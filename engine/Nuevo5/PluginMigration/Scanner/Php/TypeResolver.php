@@ -47,12 +47,13 @@ final class TypeResolver
     private array $scopes = [[]];
 
     /**
-     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>} $types
+     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types
      */
     public function __construct(
         private readonly array $types,
         private readonly ClassIndex $index,
         private readonly NameContext $nameContext,
+        private readonly ?Signatures $signatures = null,
     ) {
     }
 
@@ -258,6 +259,14 @@ final class TypeResolver
                     }
                 }
             }
+        }
+        $signature = $receiver === null ? null : $this->signatures?->returnType($receiver, $name);
+        if ($receiver !== null && $signature !== null && preg_match('/^\??([A-Za-z_][A-Za-z0-9_\\\\]*)$/', $signature['type'], $match)) {
+            if ($match[1] === 'static') {
+                return $receiver;
+            }
+
+            return str_contains($match[1], '\\') || preg_match('/^[A-Z]/', $match[1]) ? $match[1] : null;
         }
         if ($args === []) {
             foreach ($returns['*'] ?? [] as $method => $type) {

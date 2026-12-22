@@ -59,7 +59,7 @@ final class PluginWriter
         if (!mkdir($target, 0755, true)) {
             throw new RuntimeException('Das Ausgabeverzeichnis kann nicht angelegt werden: ' . $target);
         }
-        $destination = $target . '/' . basename($realRoot);
+        $destination = $target . '/' . PluginInfoReader::pluginName($realRoot);
         mkdir($destination, 0755);
 
         $iterator = new RecursiveIteratorIterator(

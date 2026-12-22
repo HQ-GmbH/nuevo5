@@ -18,7 +18,9 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\PluginMigration;
 
+use Nuevo5\PluginMigration\Migration\PluginWriter;
 use Nuevo5\PluginMigration\Plugin\PluginInfo;
+use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\JsonRenderer;
 use Nuevo5\PluginMigration\Report\TextRenderer;
@@ -127,7 +129,68 @@ class PluginScannerTest extends TestCase
         static::assertSame('plugin.xml', $maxVersion->file);
 
         $composer = $this->findingFor($report->findings, 'plugin-composer-php', 'php ^7.2');
-        static::assertSame(Outcome::BLOCKED, $composer->outcome());
+        static::assertSame(Outcome::WORKS, $composer->outcome());
+    }
+
+    /**
+     * The test suite of a plugin does not run in the shop: findings there do not decide about the plugin.
+     */
+    public function testFindingsInTheTestSuiteDoNotBlock(): void
+    {
+        $directory = $this->materialize('N5FixtureClean');
+        $root = $directory . '/N5FixtureClean';
+        mkdir($root . '/tests');
+        mkdir($root . '/Components');
+        file_put_contents($root . '/tests/Helper.php', "<?php\neach([]);\n");
+
+        $report = PluginScanner::createDefault()->scan($directory);
+        static::assertSame(Outcome::WORKS, $report->outcome());
+        $finding = $this->findingFor($report->findings, 'php-removed-functions', 'each');
+        static::assertStringEndsWith('(nur Testsuite des Plugins, nicht im Shop)', $finding->message());
+
+        file_put_contents($root . '/Components/Helper.php', "<?php\neach([]);\n");
+        static::assertSame(Outcome::BLOCKED, PluginScanner::createDefault()->scan($directory)->outcome());
+    }
+
+    /**
+     * ZIP files of a Git host have a top folder like "<Name>-master"; the folder of a plugin must have its name.
+     */
+    public function testPluginNameComesFromTheMainClass(): void
+    {
+        $directory = $this->materialize('N5FixtureClean');
+        rename($directory . '/N5FixtureClean', $directory . '/N5FixtureClean-master');
+
+        static::assertSame('N5FixtureClean', PluginScanner::createDefault()->scan($directory)->plugin->name);
+        $target = $directory . '/out';
+        $source = $directory . '/N5FixtureClean-master';
+        static::assertSame($target . '/N5FixtureClean', (new PluginWriter())->write($source, $target, []));
+
+        // Without a main class the folder name stays
+        unlink($source . '/N5FixtureClean.php');
+        static::assertSame('N5FixtureClean-master', PluginInfoReader::pluginName($source));
+    }
+
+    /**
+     * nuevo5 creates some removed class names as alias, partly on first use only: Composer does not know them.
+     */
+    public function testAliasesOfNuevo5AreNotReportedAsMissing(): void
+    {
+        $directory = $this->materialize('N5FixtureClean');
+        file_put_contents($directory . '/N5FixtureClean/Uses.php', "<?php\n\$mode = \\Doctrine\\DBAL\\FetchMode::ASSOCIATIVE;\n");
+
+        static::assertSame([], PluginScanner::createDefault()->scan($directory)->ruleIds());
+    }
+
+    public function testLibrariesOfThePluginAreNotReportedAsMissing(): void
+    {
+        $directory = $this->materialize('N5FixtureClean');
+        $root = $directory . '/N5FixtureClean';
+        file_put_contents($root . '/Uses.php', "<?php\nnew \\Symfony\\Component\\Fixture\\Removed();\n");
+        static::assertSame(['library-class-missing'], PluginScanner::createDefault()->scan($directory)->ruleIds());
+
+        mkdir($root . '/vendor');
+        file_put_contents($root . '/vendor/autoload.php', "<?php\n");
+        static::assertSame([], PluginScanner::createDefault()->scan($directory)->ruleIds());
     }
 
     public function testJsonAndTextReport(): void

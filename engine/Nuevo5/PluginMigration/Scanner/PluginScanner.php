@@ -18,8 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner;
 
+use Closure;
+use Composer\Autoload\ClassLoader;
 use FilesystemIterator;
 use InvalidArgumentException;
+use Nuevo5\Components\Filesystem\LegacyFlysystemClasses;
+use Nuevo5\Components\Model\LegacyDoctrineClasses;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\ScanReport;
@@ -48,19 +52,25 @@ final class PluginScanner
     private const PHP_EXTENSIONS = ['php', 'phtml', 'inc'];
 
     /**
-     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>} $types static type knowledge (Resources/types.php)
+     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types       static type knowledge (Resources/types.php)
+     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists tells whether a library class is installed; null: not checked
      */
     public function __construct(
         private readonly RuleSet $rules,
         private readonly array $types,
         private readonly int $maxFiles = self::DEFAULT_MAX_FILES,
         private readonly int $maxFileBytes = self::DEFAULT_MAX_FILE_BYTES,
+        private readonly ?Closure $classExists = null,
     ) {
     }
 
     public static function createDefault(): self
     {
-        return new self(RuleSet::createDefault(), require __DIR__ . '/../Resources/types.php');
+        return new self(
+            RuleSet::createDefault(),
+            require __DIR__ . '/../Resources/types.php',
+            classExists: self::isInstalled(...)
+        );
     }
 
     /**
@@ -78,9 +88,19 @@ final class PluginScanner
         [$files, $skipped, $complete] = $this->collectFiles($root);
 
         $findings = [];
+        foreach (self::bundledSmarty(array_map('strval', array_keys($files))) as $marker => $prefixes) {
+            $findings = array_merge($findings, $this->findings('bundled_smarty', $marker, 1, null, ''));
+            foreach ($files as $relative => $thirdParty) {
+                $files[$relative] = $thirdParty || array_filter($prefixes, static fn (string $prefix): bool => str_starts_with($relative, $prefix)) !== [];
+            }
+        }
+        // A plugin with its own autoloader brings its libraries along
+        $hasLibraries = array_filter(array_keys($files), static fn ($relative): bool => preg_match('#(^|/)vendor/autoload\.php$#', (string) $relative) === 1) !== [];
+        $privateServices = [];
+        $valueServices = [];
         $php = [];
         $phpMatchers = $this->entries(RuleSet::PHP_MATCHER_TYPES);
-        $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types);
+        $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists);
         $templates = new TemplateAnalyzer($this->entries(['template']));
         $xml = new XmlAnalyzer($this->entries(['xml']));
 
@@ -108,6 +128,11 @@ final class PluginScanner
                 $findings = array_merge($findings, $this->hitsToFindings($templates->analyze($content), $relative, $content));
             } elseif ($extension === 'xml') {
                 $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
+                $services = ServiceDefinitions::fromXml($content);
+                $valueServices = array_merge($valueServices, $services->values);
+                foreach ($services->private as $id => $line) {
+                    $privateServices[] = ['id' => (string) $id, 'file' => $relative, 'line' => $line, 'code' => self::line($content, $line)];
+                }
             }
             if ($relative === 'plugin.xml' || $relative === 'plugin.json') {
                 $result = MetaAnalyzer::compatibility($relative, $content);
@@ -123,7 +148,7 @@ final class PluginScanner
         }
 
         foreach ($php as $relative => $code) {
-            $hits = $analyzer->analyze($code, $relative);
+            $hits = $analyzer->analyze($code, $relative, $valueServices);
             if (\is_int($hits)) {
                 $findings = array_merge($findings, $this->findings('parse_error', $relative, $hits, null, self::line($code, $hits)));
                 continue;
@@ -131,9 +156,37 @@ final class PluginScanner
             $findings = array_merge($findings, $this->hitsToFindings($hits, $relative, $code));
         }
 
+        foreach ($privateServices as $service) {
+            if (isset($analyzer->requestedServices()[$service['id']])) {
+                $findings = array_merge($findings, $this->findings('private_service', $service['file'], $service['line'], $service['id'], $service['code'], $service['id']));
+            }
+        }
+
         usort($findings, static fn (Finding $a, Finding $b): int => [$a->file, $a->line, $a->rule->id, (string) $a->subject] <=> [$b->file, $b->line, $b->rule->id, (string) $b->subject]);
 
         return new ScanReport($plugin, $findings, \count($files), $skipped, $complete, array_map('strval', array_keys($php)));
+    }
+
+    /**
+     * True if Composer knows a file for the class (or it is loaded already, e.g. an alias of nuevo5). Loads nothing.
+     */
+    private static function isInstalled(string $class): bool
+    {
+        if (class_exists($class, false) || interface_exists($class, false) || trait_exists($class, false)) {
+            return true;
+        }
+        // Old names that nuevo5 creates as alias, partly on first use only
+        $aliases = array_merge(LegacyDoctrineClasses::ALIASES, LegacyDoctrineClasses::LAZY_ALIASES, LegacyFlysystemClasses::ALIASES);
+        if (isset(array_change_key_case($aliases)[strtolower($class)])) {
+            return true;
+        }
+        foreach (ClassLoader::getRegisteredLoaders() as $loader) {
+            if ($loader->findFile($class) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -193,6 +246,29 @@ final class PluginScanner
         return [$files, $skipped, $complete];
     }
 
+    /**
+     * Copies of Smarty inside the plugin: a file that identifies the copy => paths that belong to it.
+     *
+     * @param list<string> $files
+     *
+     * @return array<string, list<string>>
+     */
+    private static function bundledSmarty(array $files): array
+    {
+        $copies = [];
+        foreach ($files as $file) {
+            if (!self::isThirdParty($file) && preg_match('#^(|.*/)(Smarty\.class|sysplugins/smarty_internal_template)\.php$#', $file, $match)) {
+                $copies[$match[1]] ??= $file;
+            }
+        }
+        $result = [];
+        foreach ($copies as $directory => $file) {
+            $result[$file] = [$directory . 'sysplugins/', $directory . 'plugins/', $directory . 'Smarty.class.php', $directory . 'SmartyBC.class.php'];
+        }
+
+        return $result;
+    }
+
     private static function isThirdParty(string $relative): bool
     {
         $parts = explode('/', $relative);
@@ -219,18 +295,18 @@ final class PluginScanner
      *
      * @return list<Finding>
      */
-    private function findings(string $type, string $file, int $line, ?string $subject, string $code): array
+    private function findings(string $type, string $file, int $line, ?string $subject, string $code, ?string $fixArgument = null): array
     {
         $findings = [];
         foreach ($this->rules->matchersOfType([$type]) as $entry) {
-            $findings[$entry['rule']->id] = new Finding($entry['rule'], $file, $line, $subject, $code);
+            $findings[$entry['rule']->id] = new Finding($entry['rule'], $file, $line, $subject, $code, $fixArgument);
         }
 
         return array_values($findings);
     }
 
     /**
-     * @param list<array{rule: string, line: int, subject: ?string}> $hits
+     * @param list<array{rule: string, line: int, subject: ?string, argument?: ?string}> $hits
      *
      * @return list<Finding>
      */
@@ -238,7 +314,7 @@ final class PluginScanner
     {
         $findings = [];
         foreach ($hits as $hit) {
-            $findings[] = new Finding($this->rules->get($hit['rule']), $file, $hit['line'], $hit['subject'], self::line($content, $hit['line']));
+            $findings[] = new Finding($this->rules->get($hit['rule']), $file, $hit['line'], $hit['subject'], self::line($content, $hit['line']), $hit['argument'] ?? null);
         }
 
         return $findings;

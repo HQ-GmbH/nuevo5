@@ -1,0 +1,66 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Commands;
+
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Process\Process;
+
+class WithoutValueCommand extends Command
+{
+    protected function execute(InputInterface $input, OutputInterface $output) // expect: symfony-command-execute-return-type
+    {
+        if ($input->getOption('quiet')) {
+            return;
+        }
+        $output->writeln('done');
+    }
+}
+
+class UnclearCommand extends Command
+{
+    protected function execute(InputInterface $input, OutputInterface $output) // expect: symfony-command-execute-return-manual
+    {
+        return $this->install();
+    }
+
+    private function install()
+    {
+        return 1;
+    }
+}
+
+class ProcessCommand extends Command
+{
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $arguments = ['convert', 'a.png'];
+        $command = implode(' ', $arguments);
+        (new Process($command))->run(); // expect: symfony-process-string
+        (new Process('convert a.png', '/tmp'))->run(); // expect: symfony-process-string
+        (new Process($arguments))->run();
+        (new Process($this->binary()))->run(); // expect: symfony-process-argument
+        (new Process($this->path()))->run(); // expect: symfony-process-string
+        (new Process($this->pathOrArguments()))->run(); // expect: symfony-process-argument
+
+        return self::SUCCESS;
+    }
+
+    private function binary()
+    {
+        return 'convert';
+    }
+
+    private function path(): ?string
+    {
+        return null;
+    }
+
+    private function pathOrArguments(): array|string
+    {
+        return [];
+    }
+}

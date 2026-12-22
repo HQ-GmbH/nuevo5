@@ -33,6 +33,7 @@ use Exception;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use RuntimeException;
 use Shopware\Components\ContainerAwareEventManager;
 use Shopware\Components\DependencyInjection\Container;
 use stdClass;
@@ -97,6 +98,44 @@ class ContainerTest extends TestCase
         $this->container->set('someKey', $object);
 
         static::assertSame($object, $this->container->getValue('someKey'));
+    }
+
+    /**
+     * The compiled container may contain services that are arrays, e.g. the configuration of a plugin.
+     */
+    public function testServiceThatIsNoObject(): void
+    {
+        static::assertInstanceOf(ProjectServiceContainer::class, $this->container);
+        static::assertSame(['limit' => 5], $this->container->getValue('plugin.config'));
+        static::assertSame(['limit' => 5], $this->container->getValue('plugin.config.alias'));
+        static::assertTrue($this->container->has('plugin.config'));
+        static::assertTrue($this->container->initialized('plugin.config'));
+        static::assertSame(1, $this->container->configCalls);
+    }
+
+    public function testGetServiceThatIsNoObjectThrows(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Container::getValue("plugin.config")');
+        self::getService($this->container, 'plugin.config');
+    }
+
+    public function testFailedServiceIsNotKept(): void
+    {
+        for ($i = 0; $i < 2; ++$i) {
+            try {
+                self::getService($this->container, 'broken');
+                static::fail('The exception of the service is missing');
+            } catch (RuntimeException $e) {
+                static::assertSame('broken service', $e->getMessage());
+            }
+        }
+        static::assertFalse($this->container->initialized('broken'));
+    }
+
+    public function testGetServiceThatIsNotInitialized(): void
+    {
+        static::assertNull(self::getService($this->container, 'bar', ContainerInterface::IGNORE_ON_UNINITIALIZED_REFERENCE));
     }
 
     public function testHas(): void
@@ -256,5 +295,15 @@ class ContainerTest extends TestCase
         $this->expectException(ServiceCircularReferenceException::class);
 
         $this->container->get('parent');
+    }
+
+    /**
+     * The services of the test container are unknown to the container of the shop, which static analysis knows.
+     *
+     * @param ContainerInterface::* $invalidBehavior
+     */
+    private static function getService(Container $container, string $id, int $invalidBehavior = ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE): ?object
+    {
+        return $container->get($id, $invalidBehavior);
     }
 }

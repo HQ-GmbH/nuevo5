@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner\Php;
 
+use Closure;
 use PhpParser\Error;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeTraverser;
@@ -37,16 +38,29 @@ final class PhpFileAnalyzer
 
     private readonly ClassIndex $index;
 
+    private readonly Signatures $signatures;
+
     /**
-     * @param list<array{rule: string, matcher: array<string, mixed>}>                                                                                                                                                   $matchers
-     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>} $types
+     * @var array<string, true>
+     */
+    private array $requestedServices = [];
+
+    /**
+     * @param list<array{rule: string, matcher: array<string, mixed>}>                                                                                                                                                                                                                                                            $matchers
+     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types
+     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists tells whether a library class is installed; null: not checked
      */
     public function __construct(
         private readonly array $matchers,
         private readonly array $types,
+        private readonly ?Closure $classExists = null,
     ) {
         $this->parser = (new ParserFactory())->createForVersion(PhpVersion::fromComponents(8, 3));
-        $this->index = new ClassIndex($types['parents'] ?? []);
+        $this->index = new ClassIndex($types['signatures']['parents'] ?? []);
+        foreach ($types['parents'] ?? [] as $class => $parents) {
+            $this->index->add($class, $parents);
+        }
+        $this->signatures = new Signatures($types['signatures']['methods'] ?? [], $this->index);
     }
 
     /**
@@ -64,26 +78,45 @@ final class PhpFileAnalyzer
     /**
      * Second pass: checks a file.
      *
-     * @param string $file path relative to the plugin root (for path-restricted matchers)
+     * @param string       $file          path relative to the plugin root (for path-restricted matchers)
+     * @param list<string> $valueServices services of the plugin that are no objects
      *
-     * @return list<array{rule: string, line: int, subject: ?string}>|int hits, or the line of the syntax error
+     * @return list<array{rule: string, line: int, subject: ?string, argument?: ?string}>|int hits, or the line of the syntax error
      */
-    public function analyze(string $code, string $file): array|int
+    public function analyze(string $code, string $file, array $valueServices = []): array|int
     {
         $statements = $this->parse($code);
         if (\is_int($statements)) {
             return $statements;
         }
         $nameResolver = new NameResolver();
+        $types = new TypeResolver($this->types, $this->index, $nameResolver->getNameContext(), $this->signatures);
         $visitor = new RuleVisitor(
             $this->matchers,
-            new TypeResolver($this->types, $this->index, $nameResolver->getNameContext()),
+            $types,
             $this->index,
-            $file
+            $file,
+            $this->signatures,
+            new ValueTypes($types, $this->index, $this->signatures),
+            $valueServices,
+            $this->classExists
         );
         (new NodeTraverser($nameResolver, $visitor))->traverse($statements);
+        foreach ($visitor->requestedServices() as $id) {
+            $this->requestedServices[$id] = true;
+        }
 
         return $visitor->hits();
+    }
+
+    /**
+     * Service IDs that the analysed files read from the container.
+     *
+     * @return array<string, true>
+     */
+    public function requestedServices(): array
+    {
+        return $this->requestedServices;
     }
 
     /**

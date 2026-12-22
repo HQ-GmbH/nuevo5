@@ -1915,7 +1915,8 @@ EOF;
             // shopware-overwrite begin
             } else {
                 if ($definition->isPublic()) {
-                    $code = sprintf('$this->get(%s%s)', $this->doExport($id), null !== $reference ? ', '.$reference->getInvalidBehavior() : '');
+                    // nuevo5: a factory may return a value that is no object (e.g. the plugin configuration as array)
+                    $code = sprintf('$this->%s(%s%s)', $definition->getFactory() === null ? 'get' : 'getValue', $this->doExport($id), null !== $reference ? ', '.$reference->getInvalidBehavior() : '');
                 } else {
                     $code = sprintf('$this->%s()', $this->generateMethodName($id));
                 }

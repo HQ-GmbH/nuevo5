@@ -19,13 +19,20 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Fix;
 
 use InvalidArgumentException;
+use Nuevo5\PluginMigration\Fix\Fixer\ContainerGetValueFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DbalExceptionFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalFetchMethodsFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalResultFetchFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
 use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplicitNullableFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ImplodeOrderFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ParameterColonFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ProcessStringFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\PublicServiceFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\RenameFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ReturnTypeFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ZendDbExprFixer;
 
 /**
@@ -34,7 +41,7 @@ use Nuevo5\PluginMigration\Fix\Fixer\ZendDbExprFixer;
 final class FixerRegistry
 {
     /**
-     * @param array<string, Fixer> $fixers
+     * @param array<string, Fixer|TextFixer> $fixers
      */
     public function __construct(private readonly array $fixers)
     {
@@ -49,6 +56,12 @@ final class FixerRegistry
             'implicit-nullable' => new ImplicitNullableFixer(),
             'zend-db-expr' => new ZendDbExprFixer(),
             'get-class' => new GetClassFixer(),
+            'return-type' => new ReturnTypeFixer(),
+            'container-get-value' => new ContainerGetValueFixer(),
+            'process-string' => new ProcessStringFixer(),
+            'implode-order' => new ImplodeOrderFixer(),
+            'dbal-exception' => new DbalExceptionFixer(),
+            'public-service' => new PublicServiceFixer(),
             'main-request' => new RenameFixer(
                 ['isMasterRequest' => 'isMainRequest', 'getMasterRequest' => 'getMainRequest'],
                 ['Symfony\Component\HttpKernel\HttpKernelInterface' => ['MASTER_REQUEST' => ['Symfony\Component\HttpKernel\HttpKernelInterface', 'MAIN_REQUEST']]]
@@ -72,7 +85,7 @@ final class FixerRegistry
         return isset($this->fixers[$key]);
     }
 
-    public function get(string $key): Fixer
+    public function get(string $key): Fixer|TextFixer
     {
         if (!isset($this->fixers[$key])) {
             throw new InvalidArgumentException(sprintf('Unknown fixer "%s".', $key));

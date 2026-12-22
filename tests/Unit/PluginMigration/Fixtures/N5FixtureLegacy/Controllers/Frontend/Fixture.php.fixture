@@ -1,0 +1,19 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+class Shopware_Controllers_Frontend_Fixture extends \Enlight_Controller_Action
+{
+    public function indexAction($unknown): void
+    {
+        $config = $this->get('n5_fixture.config'); // expect: symfony-container-get-value
+        $config = $this->container->get('n5_fixture.config'); // expect: symfony-container-get-value
+        $config = $this->container->getValue('n5_fixture.config');
+        $session = Shopware()->Container()->get('sessionid'); // expect: symfony-container-get-value
+        $session = $unknown->get('sessionid'); // expect: symfony-container-get-value-manual
+        $service = $this->get('n5_fixture.private');
+        $service = $this->container->get('n5_fixture.closed');
+        $service = $this->get('n5_fixture.public');
+        $service = $unknown->get('n5_fixture.old');
+    }
+}

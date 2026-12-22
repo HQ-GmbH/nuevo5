@@ -73,11 +73,37 @@ class DoctrineUsage
         $this->models->getDBALQueryBuilder()->execute(); // expect: dbal-querybuilder-execute
     }
 
+    public function parameters(\Doctrine\ORM\EntityManagerInterface $em): void
+    {
+        $em->createQueryBuilder()->setParameter(':id', 1);
+        $qb = $this->connection->createQueryBuilder();
+        $names = $qb->select('name')->from('s_fixture')->where('id = 1')->execute()->fetchAll(\PDO::FETCH_KEY_PAIR); // expect: dbal-querybuilder-execute, dbal-result-fetch-removed
+        $qb->getConnection()->fetchColumn('SELECT 1'); // expect: dbal-fetch-methods
+    }
+
+    public function statement(string $name): string
+    {
+        $statement = $this->connection->prepare('DELETE FROM s_fixture WHERE name = :name');
+        $statement->bindParam(':name', $name); // expect: dbal-statement-legacy-methods
+        $statement->execute();
+
+        return 'Deleted: ' . $statement->rowCount(); // expect: dbal-statement-legacy-methods
+    }
+
+    public function schema(): void
+    {
+        $tool = new \Doctrine\ORM\Tools\SchemaTool($this->models);
+        $tool->updateSchema([], true); // expect: orm-schema-tool-save-mode
+        $tool->updateSchema([]);
+        $this->connection->getConfiguration()->setSQLLogger(new \Doctrine\DBAL\Logging\DebugStack()); // expect: dbal-sql-logger, dbal-sql-logger
+    }
+
     public function driver(\Doctrine\DBAL\Driver\Connection $driverConnection): void // expect: dbal-driver-connection-type
     {
         try {
             $driverConnection->exec('SELECT 1');
-        } catch (\Doctrine\DBAL\DBALException $exception) { // expect: dbal-removed-classes
+        } catch (\Doctrine\DBAL\DBALException $exception) { // expect: dbal-exception-name
+            throw new \Doctrine\DBAL\DBALException('fixture'); // expect: dbal-removed-classes
         }
     }
 

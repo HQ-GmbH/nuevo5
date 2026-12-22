@@ -71,7 +71,7 @@ final class DbalResultFetchFixer implements Fixer
     {
         return new class($lines, $context) extends LineVisitor {
             /**
-             * @param array<int, true> $lines
+             * @param array<int, string|true> $lines
              */
             public function __construct(array $lines, private readonly FixContext $context)
             {

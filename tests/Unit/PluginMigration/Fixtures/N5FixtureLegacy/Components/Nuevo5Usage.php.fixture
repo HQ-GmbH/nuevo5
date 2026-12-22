@@ -20,6 +20,14 @@ class Nuevo5Usage
         return number_format($rounded, 2, ',', '.'); // expect: nuevo5-rounding
     }
 
+    public function numbers(int $bytes, float $factor, float $value): void
+    {
+        $size = round($bytes / 1024, 2);
+        $width = round(800 * $factor);
+        $share = number_format($factor * 100);
+        $shown = number_format($value, 2); // expect: nuevo5-rounding
+    }
+
     public function pdf(): void
     {
         $pdf = new \Mpdf\Mpdf(); // expect: nuevo5-mpdf

@@ -35,6 +35,11 @@ final class ClassIndex
     private array $ancestors = [];
 
     /**
+     * @var array<string, true> lower-case names of the classes, interfaces and traits of the plugin
+     */
+    private array $declared = [];
+
+    /**
      * @param array<string, list<string>> $knownParents parent classes and interfaces of known classes
      */
     public function __construct(array $knownParents = [])
@@ -55,6 +60,19 @@ final class ClassIndex
             array_map(static fn (string $parent): string => ltrim($parent, '\\'), $parents)
         )));
         $this->ancestors = [];
+    }
+
+    /**
+     * Records that the plugin declares the class, interface or trait itself.
+     */
+    public function declare(string $class): void
+    {
+        $this->declared[strtolower(ltrim($class, '\\'))] = true;
+    }
+
+    public function isDeclared(string $class): bool
+    {
+        return isset($this->declared[strtolower(ltrim($class, '\\'))]);
     }
 
     /**

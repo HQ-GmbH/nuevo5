@@ -58,9 +58,34 @@ final class PluginInfoReader
         return $current;
     }
 
+    /**
+     * Technical name of the plugin: the class of its main file "<Name>.php" (namespace <Name>, class <Name>), as the plugin
+     * manager needs it as folder name; otherwise the name of the folder. ZIP files of a Git host often have a top folder
+     * such as "<Name>-master".
+     */
+    public static function pluginName(string $root): string
+    {
+        $folder = basename($root);
+        if (!is_file($root . '/plugin.xml') || is_file($root . '/' . $folder . '.php')) {
+            return $folder;
+        }
+        $names = [];
+        foreach (scandir($root) ?: [] as $file) {
+            if (!preg_match('/^([A-Z][A-Za-z0-9_]*)\.php$/', $file, $match)) {
+                continue;
+            }
+            $code = (string) self::readFile($root . '/' . $file);
+            if (preg_match('/^\s*namespace\s+' . $match[1] . '\s*[;{]/m', $code) && preg_match('/^\s*(?:final\s+)?class\s+' . $match[1] . '\s+extends\s/m', $code)) {
+                $names[] = $match[1];
+            }
+        }
+
+        return \count($names) === 1 ? $names[0] : $folder;
+    }
+
     public function read(string $root): PluginInfo
     {
-        $name = basename($root);
+        $name = self::pluginName($root);
         $format = PluginInfo::FORMAT_UNKNOWN;
         $meta = null;
         $licenses = [];

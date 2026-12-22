@@ -8,6 +8,9 @@ Ablauf für Betreiber: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-a
 - **Zustimmung:** Wie bei den Befehlen zeigt die Admin-API Bericht und Änderungen eines Plugins ohne erkannte Open-Source-Lizenz erst, wenn die schriftliche Zustimmung des Herstellers bestätigt ist. Die Bestätigung wird mit Zeitpunkt beim Upload vermerkt.
 - **Zugang:** nur Administratoren mit Sitzung, nicht mit Zugangsschlüssel. Eingeschaltet wird das Tool mit einem Schalter in `config.php` (`'plugin_migration' => ['enabled' => true]`, Standard aus; entschieden am 17.12.2026 statt eines eigenen Plugins). Der Menüeintrag „Plugin anpassen“ erscheint nur für Administratoren. Das Arbeitsverzeichnis (`var/plugin-migration/jobs/`, einstellbar) darf nicht über das Web erreichbar sein.
 
+- **Regeln nach dem Praxistest (22.12.2026):** Neun quelloffene Plugins liefen durch Prüfung, Umbau und eine Testinstallation. Daraus kamen Regeln und Umbauten für fehlende Rückgabetypen, Konsolenbefehle, private Dienste und Dienste ohne Objekt sowie weniger Fehlalarme; Funde in der Testsuite eines Plugins blockieren nicht mehr. Einzelheiten: [`STICHPUNKTE.md`](../handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln). Das Ergebnis „geht“ bleibt eine statische Aussage; ob ein Plugin läuft, zeigt erst der Testshop. Offen: Vor dem Aktivieren im Testshop lädt das Tool die Klassen des Plugins noch nicht probeweise in einem eigenen Prozess.
+- **Daten der Regeln:** `Resources/signatures.php` (Rückgabetypen) und `Resources/core-services.php` (Kerndienste) erzeugt `php build/plugin-migration/generate-core-data.php`; nach einem Update von Composer-Paketen neu ausführen.
+
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
 | M1c1 | Stand: in Arbeit seit 17.12.2026. Uploads, Zustimmung, Vergleich, angepasste Kopie und Download über die Admin-API (`/v1/plugin-migration/jobs`) | Unit-Tests für Uploads, Besitzer, Ablauf, Grenzen und ZIP-Datei; Funktionstests für die Endpunkte, Rechte und abgelehnte Dateien |

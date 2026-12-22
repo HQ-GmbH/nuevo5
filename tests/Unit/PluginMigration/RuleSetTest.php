@@ -24,6 +24,7 @@ use Nuevo5\PluginMigration\Rule\RuleSet;
 use Nuevo5\PluginMigration\Rule\Step;
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;
+use ReflectionMethod;
 
 /**
  * Rule definitions (engine/Nuevo5/PluginMigration/Resources/rules.php) and the generated PHP function data.
@@ -34,7 +35,7 @@ class RuleSetTest extends TestCase
 
     public function testEveryRuleLinksToAnExistingAnchor(): void
     {
-        preg_match_all('/<a id="([^"]+)"><\/a>/', (string) file_get_contents(self::STICHPUNKTE), $matches);
+        preg_match_all('/<a id="([^"]+)"><\/a>/', self::documentation(), $matches);
         $anchors = array_flip($matches[1]);
 
         $missing = [];
@@ -49,7 +50,7 @@ class RuleSetTest extends TestCase
 
     public function testEveryRuleIsListedInTheDocumentation(): void
     {
-        $documentation = (string) file_get_contents(self::STICHPUNKTE);
+        $documentation = self::documentation();
 
         $missing = [];
         foreach (array_keys(RuleSet::createDefault()->all()) as $id) {
@@ -130,6 +131,35 @@ class RuleSetTest extends TestCase
     }
 
     /**
+     * Samples of the generated signatures against the installed libraries (build/plugin-migration/generate-core-data.php).
+     *
+     * @param class-string $class
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('signatureProvider')]
+    public function testSignatureDataMatchesTheLibraries(string $class, string $method): void
+    {
+        $data = require __DIR__ . '/../../../engine/Nuevo5/PluginMigration/Resources/signatures.php';
+        $reflection = new ReflectionMethod($class, $method);
+
+        [$parameters, $type] = explode(' ', $data['methods'][$class][$method], 2);
+
+        static::assertSame($reflection->getNumberOfParameters(), (int) $parameters);
+        static::assertSame((string) $reflection->getReturnType(), $type);
+    }
+
+    /**
+     * @return iterable<string, array{class-string, string}>
+     */
+    public static function signatureProvider(): iterable
+    {
+        yield 'console command' => [\Symfony\Component\Console\Command\Command::class, 'execute'];
+        yield 'HTTP cache store' => [\Symfony\Component\HttpKernel\HttpCache\StoreInterface::class, 'lookup'];
+        yield 'form type extension' => [\Symfony\Component\Form\FormTypeExtensionInterface::class, 'buildForm'];
+        yield 'log handler' => [\Monolog\Handler\HandlerInterface::class, 'handle'];
+        yield 'column type' => [\Doctrine\DBAL\Types\Type::class, 'convertToPHPValue'];
+    }
+
+    /**
      * The generated data must agree with the running PHP version (build/plugin-migration/generate-php-functions.php).
      */
     public function testPhpFunctionDataMatchesRunningPhp(): void
@@ -155,5 +185,18 @@ class RuleSetTest extends TestCase
                 static::assertArrayHasKey($function, $data['deprecatedSince'], $function . ' is missing; run build/plugin-migration/generate-php-functions.php');
             }
         }
+    }
+
+    /**
+     * The handbook with the texts that are not transferred yet (changelog.d, see changelog.d/README.md).
+     */
+    private static function documentation(): string
+    {
+        $text = (string) file_get_contents(self::STICHPUNKTE);
+        foreach (glob(__DIR__ . '/../../../changelog.d/*.md') ?: [] as $fragment) {
+            $text .= "\n" . file_get_contents($fragment);
+        }
+
+        return $text;
     }
 }

@@ -39,7 +39,7 @@ class SynonymGroups extends ModelEntity
     /**
      * @var int
      */
-    #[ORM\Column(type: 'integer')]
+    #[ORM\Column(type: 'integer', options: ['unsigned' => true])]
     private $shopId;
 
     /**
@@ -101,7 +101,7 @@ class SynonymGroups extends ModelEntity
     /**
      * @var int
      */
-    #[ORM\Column(type: 'integer', nullable: true)]
+    #[ORM\Column(type: 'integer', nullable: true, options: ['unsigned' => true])]
     private $normalSearchProductStreamId;
 
     /**
