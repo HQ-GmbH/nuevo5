@@ -72,7 +72,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer));
 </script>
 
 <template>
-  <nav ref="root" :aria-label="t('nav.menu')" class="main-nav" @keydown.esc="close">
+  <nav id="main-menu" ref="root" :aria-label="t('nav.menu')" class="main-nav" @keydown.esc="close">
     <div class="main-nav__bar bg-bar">
       <button
         v-for="item in areas"
