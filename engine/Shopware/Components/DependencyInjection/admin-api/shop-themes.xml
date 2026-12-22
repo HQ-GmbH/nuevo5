@@ -51,7 +51,6 @@
         <service id="Nuevo5\AdminApi\Theme\ThemeConfigForm" class="Nuevo5\AdminApi\Theme\ThemeConfigForm">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="theme_service"/>
-            <argument type="service" id="theme_util"/>
             <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
             <argument type="service" id="events"/>
         </service>

@@ -171,6 +171,7 @@ class ShopThemesApiTest extends TestCase
         foreach ($sets as $set) {
             static::assertNotSame([], $set['values'], (string) json_encode($set));
             static::assertNotSame([], $set['colors'], (string) json_encode($set));
+            static::assertSame([], array_diff_key($set['values'], $fields));
         }
     }
 

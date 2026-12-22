@@ -22,7 +22,6 @@ use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\Components\Theme\ContrastCheck;
 use Shopware\Components\Theme\Service;
-use Shopware\Components\Theme\Util;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 
@@ -42,7 +41,6 @@ class ThemeConfigForm
     public function __construct(
         private readonly Connection $connection,
         private readonly Service $service,
-        private readonly Util $util,
         private readonly ThemeCatalog $catalog,
         private readonly Enlight_Event_EventManager $events,
     ) {
@@ -62,7 +60,7 @@ class ThemeConfigForm
             'license' => $template->getLicense(),
             'version' => $template->getVersion(),
             'parentId' => $template->getParent()?->getId(),
-            'hasConfigSet' => $this->hasConfigSets($template),
+            'hasConfigSet' => $this->configSets($template) !== [],
             'configLayout' => $template->getLayouts()->isEmpty() ? [] : $this->service->getLayout($template, $shop),
             'themeInfo' => $this->info($template, $locale),
         ], ['shop' => $shop, 'template' => $template]);
@@ -135,6 +133,9 @@ class ThemeConfigForm
             foreach ($theme['configSets'] as $set) {
                 // Values without a field in this theme would be ignored when saving
                 $values = array_intersect_key((array) $set['values'], $types);
+                if ($values === []) {
+                    continue;
+                }
                 $resolved = (new ContrastCheck())->colors($values + $defaults);
                 $colors = [];
                 foreach (array_keys($values) as $name) {
@@ -153,16 +154,6 @@ class ThemeConfigForm
         }
 
         return $sets;
-    }
-
-    private function hasConfigSets(Template $template): bool
-    {
-        if ($template->getConfigSets()->count() > 0) {
-            return true;
-        }
-        $parent = $template->getParent();
-
-        return $parent instanceof Template && $this->util->getThemeByTemplate($template)->useInheritanceConfig() && $this->hasConfigSets($parent);
     }
 
     private function info(Template $template, string $locale): ?string
