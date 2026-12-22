@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\MailBundle\Service;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
 use Exception;
@@ -162,10 +163,13 @@ class LogService implements LogServiceInterface
             }
         }
 
-        $recipients = array_unique(array_filter(array_map('trim', $recipients)));
+        $recipients = array_values(array_unique(array_filter(array_map('trim', $recipients))));
+        if ($recipients === []) {
+            return [];
+        }
 
         $sql = 'SELECT LOWER(mail_address), id FROM s_mail_log_contact WHERE mail_address IN (:addresses)';
-        $foundRecipients = $this->connection->executeQuery($sql, ['addresses' => $recipients])->fetchAllKeyValue();
+        $foundRecipients = $this->connection->executeQuery($sql, ['addresses' => $recipients], ['addresses' => ArrayParameterType::STRING])->fetchAllKeyValue();
 
         foreach ($recipients as $recipient) {
             if (\array_key_exists($recipient, $foundRecipients)) {

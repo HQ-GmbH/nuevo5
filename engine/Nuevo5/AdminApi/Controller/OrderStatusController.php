@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
+use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -79,10 +80,13 @@ final class OrderStatusController
 
     private const MAX_ATTACHMENTS = 20;
 
+    /**
+     * @param Closure(): Shopware_Components_Modules $modules needs the mail settings of the shop, which may be broken
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
-        private readonly Shopware_Components_Modules $modules,
+        private readonly Closure $modules,
         private readonly Enlight_Event_EventManager $events,
         private readonly FilesystemOperator $privateFiles,
         private readonly Shopware_Components_Translation $translation,
@@ -320,7 +324,7 @@ final class OrderStatusController
         }
         \assert(\is_string($template) && \is_string($subject) && \is_bool($isHtml));
 
-        $mail = $this->modules->Order()->createStatusMail($id, 0, $template);
+        $mail = ($this->modules)()->Order()->createStatusMail($id, 0, $template);
         if (!$mail instanceof Enlight_Components_Mail) {
             throw ProblemException::notFound('No mail can be created from this template for the order.');
         }
@@ -378,7 +382,7 @@ final class OrderStatusController
      */
     public function dispatch(Enlight_Components_Mail $mail): void
     {
-        $this->modules->Order()->sendStatusMail($mail);
+        ($this->modules)()->Order()->sendStatusMail($mail);
     }
 
     /**
@@ -389,7 +393,7 @@ final class OrderStatusController
      */
     public function draft(int $orderId, string $template): ?array
     {
-        $mail = $this->modules->Order()->createStatusMail($orderId, 0, $template);
+        $mail = ($this->modules)()->Order()->createStatusMail($orderId, 0, $template);
         if (!$mail instanceof Enlight_Components_Mail) {
             return null;
         }

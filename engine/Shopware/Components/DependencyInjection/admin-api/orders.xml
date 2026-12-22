@@ -56,7 +56,7 @@
         <service id="Nuevo5\AdminApi\Controller\OrderStatusController" class="Nuevo5\AdminApi\Controller\OrderStatusController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
-            <argument type="service" id="modules"/>
+            <argument type="service_closure" id="modules"/>
             <argument type="service" id="events"/>
             <argument type="service" id="shopware.filesystem.private"/>
             <argument type="service" id="translation"/>

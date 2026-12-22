@@ -33,7 +33,7 @@ class MailServicesOnDemandTest extends TestCase
         static::assertGreaterThan(10, \count($files));
         foreach ($files as $file) {
             static::assertDoesNotMatchRegularExpression(
-                '/type="service"\s+id="(?:mail|mailtransport|shopware\.mail_transport|templatemail|[^"]*LogEntryMailBuilder(?:Interface)?|Enlight_Components_Mail|Shopware_Components_TemplateMail)"/',
+                '/type="service"\s+id="(?:mail|mailtransport|modules|system|shopware\.mail_transport|templatemail|[^"]*LogEntryMailBuilder(?:Interface)?|Enlight_Components_Mail|Shopware_Components_TemplateMail)"/',
                 (string) file_get_contents($file),
                 basename($file) . ': use type="service_closure"'
             );

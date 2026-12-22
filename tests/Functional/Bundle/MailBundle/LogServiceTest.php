@@ -29,11 +29,15 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\MailBundle;
 
+use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
+use Shopware\Bundle\MailBundle\Service\LogEntryBuilderInterface;
 use Shopware\Bundle\MailBundle\Service\LogService;
 use Shopware\Bundle\MailBundle\Service\LogServiceInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Mail\Contact;
 use Shopware\Models\Mail\Log;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -86,5 +90,32 @@ class LogServiceTest extends TestCase
         // Long running processes flush after each mail
         $this->logService->flush();
         static::assertSame($count + 1, $repo->count([]));
+    }
+
+    public function testRecipientIsFoundWhoIsKnownAlready(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->insert('s_mail_log_contact', ['mail_address' => 'n5known@example.org']);
+        $known = (int) $connection->lastInsertId();
+        $entry = new Log();
+        $entry->setSubject('N5');
+        $entry->setSender('shop@example.org');
+        $entry->setSentAt(new DateTime());
+        $entry->setRecipients(new ArrayCollection(array_map(static function (string $address): Contact {
+            $contact = new Contact();
+            $contact->setMailAddress($address);
+
+            return $contact;
+        }, ['N5known@example.org', 'n5new@example.org'])));
+        $builder = static::createStub(LogEntryBuilderInterface::class);
+        $builder->method('build')->willReturn($entry);
+        $service = new LogService($connection, $builder, []);
+
+        $service->log($this->createSimpleMail());
+        $service->flush();
+
+        $ids = $connection->fetchFirstColumn('SELECT contact_id FROM s_mail_log_recipient WHERE log_id = (SELECT MAX(id) FROM s_mail_log) ORDER BY contact_id');
+        static::assertCount(2, $ids);
+        static::assertSame($known, (int) $ids[0]);
     }
 }

@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Components;
 
 use Enlight_Controller_Action;
+use Enlight_Controller_ActionEventArgs as ActionEventArgs;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Event_EventArgs;
@@ -131,6 +132,27 @@ class CSRFTokenValidatorTest extends TestCase
 
         $this->expectException(CSRFTokenValidationException::class);
         $tokenValidator->checkFrontendTokenValidation($enlightEventArgs);
+    }
+
+    public function testBackendRequestWithoutTokenIsRefused(): void
+    {
+        $validator = $this->getContainer()->get(CSRFTokenValidator::class);
+        $enabled = Utils::hijackAndReadProperty($validator, 'isEnabledBackend');
+        Utils::hijackProperty($validator, 'isEnabledBackend', true);
+        $this->getContainer()->get('backendsession')->offsetSet(CSRFTokenValidator::CSRF_TOKEN_HEADER, Random::getAlphanumericString(30));
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setActionName(self::EXISTING_ACTION_NAME);
+        $controller = new MockController();
+        $controller->setRequest($request);
+        $controller->setResponse(new Enlight_Controller_Response_ResponseTestCase());
+
+        try {
+            $this->expectException(CSRFTokenValidationException::class);
+            $validator->checkBackendTokenValidation(new ActionEventArgs(['subject' => $controller]));
+        } finally {
+            Utils::hijackProperty($validator, 'isEnabledBackend', $enabled);
+            $this->getContainer()->get('backendsession')->offsetUnset(CSRFTokenValidator::CSRF_TOKEN_HEADER);
+        }
     }
 }
 

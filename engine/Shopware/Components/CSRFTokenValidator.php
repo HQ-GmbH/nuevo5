@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -110,7 +113,7 @@ class CSRFTokenValidator implements SubscriberInterface
             $token = $controller->Request()->getParam(self::CSRF_TOKEN_ARGUMENT);
         }
 
-        if (!hash_equals($expected, $token)) {
+        if (!\is_string($token) || !hash_equals($expected, $token)) {
             throw new CSRFTokenValidationException(sprintf('The provided CSRF-Token is invalid. If you\'re sure that the request to path "%s" should be valid, the called controller action needs to be whitelisted using the CSRFWhitelistAware interface.', $controller->Request()->getRequestUri()));
         }
     }
