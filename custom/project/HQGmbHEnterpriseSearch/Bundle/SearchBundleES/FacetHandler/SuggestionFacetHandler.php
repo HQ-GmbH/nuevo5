@@ -111,10 +111,12 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
                 ->from('s_plugin_hq_enterprise_search_statistics', 's')
                 ->where("searchTerm LIKE CONCAT('%', :term, '%')")
                 ->andWhere('searchTerm != :term')
+                ->andWhere('s.shopId = :shopId') // every shop has its own row for a term
                 ->andWhere('s.avgScore > 0')
                 ->orderBy('avgScore', 'DESC')
                 ->addOrderBy('resultsCount', 'DESC')
                 ->setParameter('term', $facet->getTerm())
+                ->setParameter('shopId', $context->getShop()->getId())
                 ->setMaxResults(max(1, (int) $setting->getSuggestTermCount()))
                 ->executeQuery();
 

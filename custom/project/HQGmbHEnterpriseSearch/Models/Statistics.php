@@ -16,17 +16,22 @@
 
 namespace HQGmbHEnterpriseSearch\Models;
 
+use DateTime;
 use Shopware\Components\Model\ModelEntity;
 use Doctrine\ORM\Mapping AS ORM;
 /**
- * Description of Statistics
+ * Searches of the visitors: one row per shop and search term
  *
  * @author HQ GmbH
  */
-#[ORM\Entity]
-#[ORM\Table(name: 's_plugin_hq_enterprise_search_statistics', uniqueConstraints: [new ORM\UniqueConstraint(name: 'search_term', columns: ['searchTerm'])])]
+#[ORM\Entity(repositoryClass: Repository::class)]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_statistics')]
+// Not as argument of Table: Doctrine ORM 3 ignores it there
+#[ORM\UniqueConstraint(name: Statistics::UNIQUE_INDEX, columns: ['shopId', 'searchTerm'])]
 class Statistics extends ModelEntity{
-    
+
+    public const UNIQUE_INDEX = 'shop_search_term';
+
     /**
      * @var int
      */
