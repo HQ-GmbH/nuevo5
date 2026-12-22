@@ -85,9 +85,24 @@ final class ValueTypes
         }
     }
 
+    /**
+     * True if the value is a string or nothing ("?string").
+     */
     public function isString(Expr $expr): bool
     {
-        return $this->of($expr) === ['string'];
+        $atoms = $this->of($expr);
+
+        return $atoms !== null && \in_array('string', $atoms, true) && array_diff($atoms, ['string', 'null']) === [];
+    }
+
+    /**
+     * True if the value may be a string but also something else, or if nothing is known about it.
+     */
+    public function mayBeString(Expr $expr): bool
+    {
+        $atoms = $this->of($expr);
+
+        return $atoms === null || (\in_array('string', $atoms, true) && !$this->isString($expr));
     }
 
     /**

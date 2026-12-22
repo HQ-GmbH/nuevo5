@@ -43,6 +43,8 @@ class ProcessCommand extends Command
         (new Process('convert a.png', '/tmp'))->run(); // expect: symfony-process-string
         (new Process($arguments))->run();
         (new Process($this->binary()))->run(); // expect: symfony-process-argument
+        (new Process($this->path()))->run(); // expect: symfony-process-string
+        (new Process($this->pathOrArguments()))->run(); // expect: symfony-process-argument
 
         return self::SUCCESS;
     }
@@ -50,5 +52,15 @@ class ProcessCommand extends Command
     private function binary()
     {
         return 'convert';
+    }
+
+    private function path(): ?string
+    {
+        return null;
+    }
+
+    private function pathOrArguments(): array|string
+    {
+        return [];
     }
 }

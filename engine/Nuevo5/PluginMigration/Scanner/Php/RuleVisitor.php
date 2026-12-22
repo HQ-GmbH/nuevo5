@@ -782,7 +782,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             $value = self::argValue($args, (int) $matcher['argKind']['index']);
             $ok = match ((string) $matcher['argKind']['kind']) {
                 'string' => $value !== null && $this->values->isString($value),
-                'unknown' => $value !== null && $this->values->of($value) === null,
+                'unknown' => $value !== null && $this->values->mayBeString($value),
                 'literal_string' => $value instanceof String_,
                 'array' => $value instanceof Expr\Array_,
                 'list' => $value instanceof Expr\Array_ && $value->items !== [] && array_filter($value->items, static fn ($item): bool => $item !== null && $item->key !== null) === [],
