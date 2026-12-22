@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use Nuevo5\AdminApi\Form\ArticleInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\ImportExport\ArticleExportRuns;
 use Nuevo5\AdminApi\ImportExport\ArticleImportRuns;
@@ -26,6 +27,7 @@ use Nuevo5\AdminApi\ImportExport\ImportExportFiles;
 use Nuevo5\AdminApi\ImportExport\ImportExportSettings;
 use Nuevo5\AdminApi\ImportExport\ImportProperties;
 use Nuevo5\AdminApi\ImportExport\ImportTemplates;
+use Nuevo5\AdminApi\ImportExport\ImportUnits;
 use Nuevo5\AdminApi\ImportExport\TableException;
 use Nuevo5\AdminApi\ImportExport\TableFormula;
 use Nuevo5\AdminApi\ImportExport\TableReader;
@@ -88,6 +90,7 @@ class ArticleImportExportTest extends TestCase
         yield 'date invalid' => ['date', '31.02.2027', ',', ['error' => 'date']];
         yield 'date from xlsx' => ['date', 46418.0, ',', ['value' => '2027-01-31']];
         yield 'datetime' => ['datetime', '31.01.2027 12:30', ',', ['value' => '2027-01-31 12:30:00']];
+        yield 'unit' => ['unit', 'l', ',', ['value' => 'l']];
         yield 'ids' => ['ids', '3|5, 7;5', ',', ['value' => [3, 5, 7]]];
         yield 'ids invalid' => ['ids', '3|x', ',', ['error' => 'ids']];
         yield 'single price' => ['prices', '19,99', ',', ['value' => [['from' => 1, 'price' => 19.99]]]];
@@ -440,6 +443,77 @@ class ArticleImportExportTest extends TestCase
         static::assertSame(['Artikelnummer', 'Bestand'], $template['header']);
     }
 
+    public function testExampleFileWithBasePrice(): void
+    {
+        $fields = ArticleTableFields::all([], []);
+        $mapping = ['number' => 'Nummer', 'unit' => 'Einheit', 'purchaseUnit' => 'Inhalt', 'referenceUnit' => 'Grundeinheit', 'width' => 'Breite'];
+
+        static::assertSame(['BEISPIEL-1', 'l', 0.75, 1.0, 20.0], ImportTemplates::example($fields, $mapping, 19.0, [], ',', 'l')['rows'][0]);
+        static::assertSame(['BEISPIEL-1', null, null, null, 20.0], ImportTemplates::example($fields, $mapping, 19.0, [], ',')['rows'][0], 'no incomplete base price in a shop without units');
+    }
+
+    /**
+     * Every field of the variant on the article page is a column of the files.
+     */
+    public function testVariantFieldsOfTheArticlePage(): void
+    {
+        $columns = array_map(static fn (string $name): string => $name === 'unitId' ? 'unit' : $name, ArticleInput::VARIANT_FIELDS);
+
+        static::assertSame([], array_values(array_diff($columns, array_keys(ArticleTableFields::FIELDS))));
+        $fields = ArticleTableFields::all([], []);
+        foreach (['additionalText', 'width', 'height', 'length', ...ImportUnits::BASE_PRICE_FIELDS] as $name) {
+            static::assertSame('variant', $fields[$name]['group'], $name);
+            static::assertTrue($fields[$name]['clear'], $name);
+            static::assertContains($name, ArticleTableFields::defaultExport($fields));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, list<int>}>
+     */
+    public static function provideUnits(): iterable
+    {
+        yield 'short form' => ['l', [1]];
+        yield 'name' => ['Liter', [1]];
+        yield 'other case' => ['LITER', [1]];
+        yield 'spaces' => ["\u{00A0}Laufende(r)  Meter ", [5]];
+        yield 'same spelling first' => ['G', [3]];
+        yield 'umlaut in other case' => ['STÜCK', [9, 10]];
+        yield 'short form of one, name of another' => ['Stück', [9, 10]];
+        yield 'unknown' => ['Eimer', []];
+        yield 'empty' => [' ', []];
+        yield 'id' => ['1', []];
+    }
+
+    /**
+     * @param list<int> $expected
+     */
+    #[DataProvider('provideUnits')]
+    public function testUnitsByShortFormOrName(string $text, array $expected): void
+    {
+        static::assertSame($expected, ImportUnits::match(self::units(), $text));
+    }
+
+    public function testTextOfAUnitLeadsBackToIt(): void
+    {
+        $units = self::units();
+        static::assertSame('l', ImportUnits::textOf($units, 1));
+        static::assertSame('Stck.', ImportUnits::textOf($units, 9));
+        static::assertSame('Stück einzeln', ImportUnits::textOf($units, 10), 'the short form is also the name of another unit');
+        static::assertSame('Kiste', ImportUnits::textOf($units, 11), 'the same twice: no text is unique');
+        static::assertNull(ImportUnits::textOf($units, 99));
+    }
+
+    public function testMissingFieldsOfABasePrice(): void
+    {
+        static::assertSame([], ImportUnits::missing(false, null, null));
+        static::assertSame([], ImportUnits::missing(false, 0.0, 0.0));
+        static::assertSame([], ImportUnits::missing(true, 0.75, 1.0));
+        static::assertSame(['unit', 'referenceUnit'], ImportUnits::missing(false, 0.75, null));
+        static::assertSame(['purchaseUnit'], ImportUnits::missing(true, 0.0, 1.0));
+        static::assertSame(['referenceUnit'], ImportUnits::missing(true, 0.0004, 0.0004), 'the reference unit has three decimals');
+    }
+
     public function testCsvCellsAreQuotedOnlyWhereNeeded(): void
     {
         static::assertSame('Rotes Kleid', TableWriter::csvQuote('Rotes Kleid', ';'));
@@ -449,6 +523,23 @@ class ArticleImportExportTest extends TestCase
         static::assertSame('"Zoll ""24"""', TableWriter::csvQuote('Zoll "24"', ';'));
         static::assertSame("\"Zeile 1\nZeile 2\"", TableWriter::csvQuote("Zeile 1\nZeile 2", ';'));
         static::assertSame("\"a\tb\"", TableWriter::csvQuote("a\tb", "\t"));
+    }
+
+    /**
+     * @return list<array{id: int, unit: string, name: string}>
+     */
+    private static function units(): array
+    {
+        return [
+            ['id' => 1, 'unit' => 'l', 'name' => 'Liter'],
+            ['id' => 2, 'unit' => 'g', 'name' => 'Gramm'],
+            ['id' => 3, 'unit' => 'G', 'name' => 'Gebinde'],
+            ['id' => 5, 'unit' => 'lfm', 'name' => 'Laufende(r) Meter'],
+            ['id' => 9, 'unit' => 'Stck.', 'name' => 'Stück'],
+            ['id' => 10, 'unit' => 'Stück', 'name' => 'Stück einzeln'],
+            ['id' => 11, 'unit' => 'Kiste', 'name' => 'Kiste'],
+            ['id' => 12, 'unit' => 'Kiste', 'name' => 'Kiste'],
+        ];
     }
 
     /**

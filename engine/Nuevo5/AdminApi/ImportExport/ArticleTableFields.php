@@ -34,7 +34,7 @@ use Nuevo5\AdminApi\Form\ConfigFieldMapper;
  * Types: text, html, boolean, integer, number, date, datetime, select (free text fields), ids (category ids),
  * supplier (manufacturer by name), tax (tax rate in percent), prices, options (configurator options,
  * {@see ImportConfigurator}), properties (values of properties, {@see ImportProperties}), images (media or addresses,
- * {@see ImportImages}).
+ * {@see ImportImages}), unit (unit of measure by short form or name, {@see ImportUnits}).
  *
  * Variants (second stage, 20.12.2026): "mainNumber" is the number of the main variant of the article; a row with an
  * unknown number and the number of an existing (or earlier created) main variant creates a further variant of that
@@ -86,6 +86,7 @@ final class ArticleTableFields
         'propertyGroup' => ['group' => self::GROUP_ARTICLE, 'type' => 'text'],
         'properties' => ['group' => self::GROUP_ARTICLE, 'type' => 'properties', 'clear' => true],
         'images' => ['group' => self::GROUP_ARTICLE, 'type' => 'images', 'clear' => true],
+        'additionalText' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'clear' => true],
         'variantActive' => ['group' => self::GROUP_VARIANT, 'type' => 'boolean'],
         'inStock' => ['group' => self::GROUP_VARIANT, 'type' => 'integer'],
         'stockMin' => ['group' => self::GROUP_VARIANT, 'type' => 'integer'],
@@ -94,7 +95,13 @@ final class ArticleTableFields
         'shippingTime' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'clear' => true],
         'releaseDate' => ['group' => self::GROUP_VARIANT, 'type' => 'date', 'clear' => true],
         'weight' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
+        'width' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
+        'height' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
+        'length' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
         'purchasePrice' => ['group' => self::GROUP_VARIANT, 'type' => 'number'],
+        'unit' => ['group' => self::GROUP_VARIANT, 'type' => 'unit', 'clear' => true],
+        'purchaseUnit' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
+        'referenceUnit' => ['group' => self::GROUP_VARIANT, 'type' => 'number', 'clear' => true],
         'ean' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'clear' => true],
         'supplierNumber' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'clear' => true],
         'packUnit' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'clear' => true],

@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\ImportExport\ArticleImportRuns;
 use Nuevo5\AdminApi\ImportExport\ArticleTableFields;
 use Nuevo5\AdminApi\ImportExport\ImportExportSettings;
 use Nuevo5\AdminApi\ImportExport\ImportTemplates;
+use Nuevo5\AdminApi\ImportExport\ImportUnits;
 use Nuevo5\AdminApi\ImportExport\RunStore;
 use Nuevo5\AdminApi\ImportExport\TableException;
 use Nuevo5\AdminApi\ImportExport\TableReader;
@@ -168,7 +169,7 @@ final class ArticleImportController
         }
         $taxRate = (float) ($this->connection->fetchOne('SELECT tax FROM s_core_tax ORDER BY id LIMIT 1') ?: 19);
         $decimal = (string) $options['decimal'];
-        $example = ImportTemplates::example($this->importer->fields(), $mapping, $taxRate, ArticlePriceRows::requiredGroups($this->connection), $decimal);
+        $example = ImportTemplates::example($this->importer->fields(), $mapping, $taxRate, ArticlePriceRows::requiredGroups($this->connection), $decimal, (new ImportUnits($this->connection))->first());
 
         $path = tempnam(sys_get_temp_dir(), 'nuevo5-example-');
         if ($path === false) {

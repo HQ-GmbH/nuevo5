@@ -36,7 +36,7 @@ final class ImportTemplates
     /**
      * Columns of the example file without a template.
      */
-    public const EXAMPLE_FIELDS = ['number', 'name', 'active', 'supplier', 'tax', 'description', 'categories', 'inStock', 'shippingTime', 'ean'];
+    public const EXAMPLE_FIELDS = ['number', 'name', 'active', 'supplier', 'tax', 'description', 'categories', 'inStock', 'shippingTime', 'ean', 'unit', 'purchaseUnit', 'referenceUnit'];
 
     public function __construct(private readonly Connection $connection)
     {
@@ -146,10 +146,11 @@ final class ImportTemplates
      * @param array<string, array<string, mixed>> $fields
      * @param array<string, string>|null          $mapping     field => column header of a template
      * @param list<string>                        $priceGroups customer groups with a price column (without template)
+     * @param string|null                         $unit        a unit of the shop; without one the base price stays empty
      *
      * @return array{header: list<string>, rows: list<list<string|int|float|null>>}
      */
-    public static function example(array $fields, ?array $mapping, float $taxRate, array $priceGroups, string $decimal): array
+    public static function example(array $fields, ?array $mapping, float $taxRate, array $priceGroups, string $decimal, ?string $unit = null): array
     {
         if ($mapping === null) {
             $names = self::EXAMPLE_FIELDS;
@@ -167,7 +168,7 @@ final class ImportTemplates
             }
             $header[] = $column;
             foreach ([0, 1] as $index) {
-                $rows[$index][] = self::exampleValue((string) $name, $field, $index, $taxRate, $decimal);
+                $rows[$index][] = self::exampleValue((string) $name, $field, $index, $taxRate, $decimal, $unit);
             }
         }
 
@@ -177,7 +178,7 @@ final class ImportTemplates
     /**
      * @param array<string, mixed> $field
      */
-    private static function exampleValue(string $name, array $field, int $index, float $taxRate, string $decimal): string|int|float|null
+    private static function exampleValue(string $name, array $field, int $index, float $taxRate, string $decimal, ?string $unit): string|int|float|null
     {
         $value = match ($name) {
             'number' => 'BEISPIEL-' . ($index + 1),
@@ -189,9 +190,15 @@ final class ImportTemplates
             'shippingTime' => '3',
             'ean' => $index === 0 ? '4006381333931' : null,
             'categories' => null,
+            'unit' => $unit,
+            'purchaseUnit' => $unit !== null ? 0.75 : null,
+            'referenceUnit' => $unit !== null ? 1.0 : null,
+            'width' => 20.0,
+            'height' => 10.0,
+            'length' => 30.0,
             default => null,
         };
-        if ($value !== null || \in_array($name, ['ean', 'categories'], true)) {
+        if ($value !== null || \in_array($name, ['ean', 'categories', ...ImportUnits::BASE_PRICE_FIELDS], true)) {
             return \is_float($value) ? TableValues::format('number', $value, $decimal) : $value;
         }
 

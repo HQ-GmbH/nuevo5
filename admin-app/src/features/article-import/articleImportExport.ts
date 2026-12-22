@@ -138,12 +138,22 @@ export interface ExportRun {
 
 /** Fixed fields with a label and a help text in the language files (i18n/articleImportExport.ts, "fields"). */
 export const FIXED_FIELDS = [
-  'number', 'name', 'active', 'highlight', 'supplier', 'tax', 'description', 'descriptionLong', 'keywords', 'metaTitle',
-  'categories', 'variantActive', 'inStock', 'stockMin', 'lastStock', 'shippingFree', 'shippingTime', 'releaseDate',
-  'weight', 'purchasePrice', 'ean', 'supplierNumber', 'packUnit', 'minPurchase', 'purchaseSteps', 'maxPurchase',
+  'number', 'mainNumber', 'configurator', 'name', 'active', 'highlight', 'supplier', 'tax', 'description',
+  'descriptionLong', 'keywords', 'metaTitle', 'categories', 'propertyGroup', 'properties', 'images', 'additionalText',
+  'variantActive', 'inStock', 'stockMin', 'lastStock', 'shippingFree', 'shippingTime', 'releaseDate', 'weight', 'width',
+  'height', 'length', 'purchasePrice', 'unit', 'purchaseUnit', 'referenceUnit', 'ean', 'supplierNumber', 'packUnit',
+  'minPurchase', 'purchaseSteps', 'maxPurchase',
 ] as const;
 
 export const LEGAL_FIELDS = ['identifier', 'warnings', 'guaranteeYears', 'perishableNotice'] as const;
+
+/** Further column names of other programs for a field, in addition to its name and labels. */
+const COLUMN_ALIASES: Record<string, string[]> = {
+  additionalText: ['Zusatztext', 'Variantentext'],
+  unit: ['Einheit', 'Mengeneinheit', 'Unit of measure'],
+  purchaseUnit: ['Inhaltsmenge', 'Füllmenge'],
+  referenceUnit: ['Grundmenge', 'Bezugsmenge', 'Base unit'],
+};
 
 /** Order of the groups in choices. */
 export const GROUP_ORDER: FieldGroup[] = ['key', 'article', 'variant', 'price', 'legal', 'attribute'];
@@ -191,17 +201,24 @@ function normalize(text: string): string {
 
 /**
  * Proposed assignment of the columns of a file: a column named like a field (its name, as in an export, or its
- * label in German or English) is assigned to it. Every field and every column at most once.
+ * label in German or English) is assigned to it. Names and labels come before labels without their note in brackets
+ * ("Breite" for "Breite (cm)") and common other names. Every field and every column at most once.
  *
  * @returns column => field name; unassigned columns are missing
  */
 export function proposeMapping(headers: string[], fields: ImportExportField[], labels: (field: ImportExportField) => string[]): Record<string, string> {
   const byText = new Map<string, string>();
-  for (const field of fields) {
-    for (const text of [field.name, ...labels(field)]) {
-      const key = normalize(text);
-      if (key !== '' && !byText.has(key)) {
-        byText.set(key, field.name);
+  const texts = [
+    (field: ImportExportField): string[] => [field.name, ...labels(field)],
+    (field: ImportExportField): string[] => [...labels(field).map((label) => label.replace(/\s*\([^()]*\)\s*$/, '')), ...(COLUMN_ALIASES[field.name] ?? [])],
+  ];
+  for (const textsOf of texts) {
+    for (const field of fields) {
+      for (const text of textsOf(field)) {
+        const key = normalize(text);
+        if (key !== '' && !byText.has(key)) {
+          byText.set(key, field.name);
+        }
       }
     }
   }

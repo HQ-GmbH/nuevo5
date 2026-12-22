@@ -262,7 +262,7 @@ export function formatValue(value: unknown, locale: string, yes: string, no: str
     return value ? yes : no;
   }
   if (typeof value === 'number') {
-    return Number.isInteger(value) ? String(value) : new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
+    return Number.isInteger(value) ? String(value) : new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value);
   }
   if (Array.isArray(value)) {
     return value.map(String).join(', ');

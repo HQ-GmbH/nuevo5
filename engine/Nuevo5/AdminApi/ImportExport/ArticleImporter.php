@@ -71,12 +71,16 @@ use Throwable;
  * - Images ("images", {@see ImportImages}): field of the article as well, saved like the tab "Bilder"; addresses are
  *   downloaded while saving (background run); the images before are part of the backup ("images").
  *
+ * - Unit of measure ("unit", {@see ImportUnits}): by short form or name, never created. A base price that would stay
+ *   incomplete is a warning ("base_price"), not an error: the article page saves it as well.
+ *
  * Error and warning codes per field: those of the checks above and "formula", "boolean", "integer", "number",
  * "date", "prices", "ids" (cells), "required", "supplier_unknown", "tax_unknown", "tax_change", "option" (category),
  * "main_variant" (legal information only at the main variant), "article_first" (warning: article fields of a further
  * row of the same article are ignored), "configurator" and "length" (cell of the options), "main_unknown",
  * "configurator_none", "configurator_shared", "configurator_groups", "configurator_taken", "configurator_change",
- * "main_number", "variant_article" (warning).
+ * "main_number", "variant_article" (warning), "unit_unknown", "unit_ambiguous", "base_price" (warning: missing for the
+ * base price).
  *
  * @phpstan-type ImportRow array{number: string, mainNumber: string|null, configurator: list<array{group: string, option: string}>|null, propertyGroup: string|null, properties: list<array{option: string, value: string}>|null, images: list<string>|null, values: array<string, mixed>, errors: list<array{field: string, code: string}>}
  * @phpstan-type ImportVariant array{id: int, articleId: int, main: bool, tax: float, name: string}
@@ -97,6 +101,8 @@ final class ArticleImporter
     private readonly ImportConfigurator $configurator;
 
     private readonly ImportProperties $properties;
+
+    private readonly ImportUnits $units;
 
     /**
      * Lookups of the current step ({@see self::beginStep()}): variants by article number (lower case, null: not
@@ -144,6 +150,7 @@ final class ArticleImporter
     ) {
         $this->configurator = new ImportConfigurator($connection);
         $this->properties = new ImportProperties($connection, $articles);
+        $this->units = new ImportUnits($connection);
     }
 
     /**
@@ -159,6 +166,7 @@ final class ArticleImporter
         $this->supplierCache = [];
         $this->taxCache = [];
         $this->categoryCache = [];
+        $this->units->reset();
         $keys = [];
         foreach ($numbers as $number) {
             $number = trim($number);
@@ -281,7 +289,7 @@ final class ArticleImporter
                     'articleId' => $plan['articleId'],
                     'name' => $plan['name'],
                     'errors' => $errors,
-                    'warnings' => $plan['warnings'],
+                    'warnings' => self::withoutErrors($plan['warnings'], $errors),
                     'mainNumber' => $row['mainNumber'],
                     'combination' => $combination,
                     'newVariant' => true,
@@ -294,7 +302,7 @@ final class ArticleImporter
                 'plan' => $errors === [] ? self::PLAN_NEW : self::PLAN_ERROR,
                 'name' => $create['name'],
                 'errors' => $errors,
-                'warnings' => $create['warnings'],
+                'warnings' => self::withoutErrors($create['warnings'], $errors),
                 'mainNumber' => $row['number'],
                 'groups' => $row['configurator'] !== null ? ImportConfigurator::groupKeys($row['configurator']) : [],
                 'combination' => $combination,
@@ -312,8 +320,8 @@ final class ArticleImporter
         $preview = $this->editor->preview($variant['id'], $first, $update['operations'], $update['priceLists']);
         $properties = $this->propertyPlan($variant['articleId'], $row, $first, $update['warnings']);
         $images = $this->imagePlan($variant['articleId'], $row, $first, $update['warnings']);
-        $errors = array_merge($row['errors'], $this->keepErrors($variant, $row), $update['errors'], $properties['errors'], $images['errors'], $preview['errors'] ?? [['field' => '', 'code' => 'not_found']]);
-        $changes = $preview['changes'] ?? [];
+        $errors = array_merge($row['errors'], $this->keepErrors($variant, $row), $update['errors'], $properties['errors'], $images['errors'], isset($preview['errors']) ? self::unitErrors($preview['errors']) : [['field' => '', 'code' => 'not_found']]);
+        $changes = $this->unitChanges($preview['changes'] ?? []);
         foreach ([$properties['change'], $images['change']] as $change) {
             if ($change !== null) {
                 $changes[] = $change;
@@ -324,7 +332,7 @@ final class ArticleImporter
             'plan' => $errors !== [] ? self::PLAN_ERROR : ($changes !== [] ? self::PLAN_CHANGE : self::PLAN_UNCHANGED),
             'changes' => $changes,
             'errors' => $errors,
-            'warnings' => $update['warnings'],
+            'warnings' => self::withoutErrors($update['warnings'], $errors),
         ] + $result;
     }
 
@@ -460,7 +468,7 @@ final class ArticleImporter
         return [
             'state' => $result['state'],
             'backup' => $backup ? $result['backup'] : null,
-            'errors' => $result['errors'],
+            'errors' => self::unitErrors($result['errors']),
             'warnings' => array_merge($update['warnings'], $result['warnings']),
         ] + $failed;
     }
@@ -759,6 +767,9 @@ final class ArticleImporter
         $warnings = [];
         $legal = [];
         $articleValues = false;
+        $unitError = false;
+        // Unit, content and reference unit belong together: those without a column are read
+        $basePrice = array_intersect(ImportUnits::BASE_PRICE_FIELDS, array_keys($values)) !== [] ? $this->storedBasePrice($variant['id']) : null;
 
         foreach ($values as $name => $value) {
             $field = $fields[$name];
@@ -796,6 +807,20 @@ final class ArticleImporter
                     }
                     break;
                 case ArticleTableFields::GROUP_VARIANT:
+                    if ($name === 'unit') {
+                        $unit = \is_string($value) ? $this->units->find($value, $basePrice['unit'] ?? null) : ['id' => null];
+                        if (isset($unit['error'])) {
+                            $errors[] = ['field' => $name, 'code' => $unit['error']];
+                            $unitError = true;
+                        } else {
+                            $operations[] = new MassEditOperation('unitId', $operator, $unit['id'], null, MassEditOperations::SCOPE_VARIANT, 'id');
+                            $basePrice['unit'] = $unit['id'];
+                        }
+                        break;
+                    }
+                    if ($name === 'purchaseUnit' || $name === 'referenceUnit') {
+                        $basePrice[$name] = \is_int($value) || \is_float($value) ? (float) $value : null;
+                    }
                     if (\is_string($value) || \is_bool($value) || \is_int($value) || \is_float($value) || $value === null) {
                         $operations[] = new MassEditOperation($name, $operator, $field['type'] === 'number' && \is_int($value) ? (float) $value : $value, null, MassEditOperations::SCOPE_VARIANT, (string) $field['type']);
                     }
@@ -838,11 +863,108 @@ final class ArticleImporter
                 }
             }
         }
+        if ($basePrice !== null) {
+            array_push($warnings, ...self::basePriceWarnings($unitError || ($basePrice['unit'] ?? null) !== null, $basePrice));
+        }
         if ($articleValues && !$first) {
             $warnings[] = ['field' => '', 'code' => 'article_first'];
         }
 
         return ['operations' => $operations, 'priceLists' => $priceLists, 'errors' => $errors, 'warnings' => $warnings];
+    }
+
+    /**
+     * Unit (null without one or if it no longer exists), content and reference unit of a variant.
+     *
+     * @return array{unit: int|null, purchaseUnit: float|null, referenceUnit: float|null}
+     */
+    private function storedBasePrice(int $variantId): array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT u.id AS unit_id, d.purchaseunit, d.referenceunit FROM s_articles_details d LEFT JOIN s_core_units u ON u.id = d.unitID WHERE d.id = ?',
+            [$variantId]
+        );
+
+        return [
+            'unit' => isset($row['unit_id']) ? (int) $row['unit_id'] : null,
+            'purchaseUnit' => isset($row['purchaseunit']) ? (float) $row['purchaseunit'] : null,
+            'referenceUnit' => isset($row['referenceunit']) ? (float) $row['referenceunit'] : null,
+        ];
+    }
+
+    /**
+     * Warnings for the fields missing for a base price. A unit that was not found counts as given: it is an error of
+     * its own.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return list<array{field: string, code: string}>
+     */
+    private static function basePriceWarnings(bool $unit, array $values): array
+    {
+        $number = static fn (mixed $value): ?float => \is_int($value) || \is_float($value) ? (float) $value : null;
+
+        return array_map(
+            static fn (string $field): array => ['field' => $field, 'code' => 'base_price'],
+            ImportUnits::missing($unit, $number($values['purchaseUnit'] ?? null), $number($values['referenceUnit'] ?? null))
+        );
+    }
+
+    /**
+     * Without the base price warnings of fields that have an error: the value is not missing, but wrong.
+     *
+     * @param list<array<string, mixed>>               $warnings
+     * @param list<array{field: string, code: string}> $errors
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutErrors(array $warnings, array $errors): array
+    {
+        $fields = array_column($errors, 'field');
+
+        return array_values(array_filter($warnings, static fn (array $warning): bool => $warning['code'] !== 'base_price' || !\in_array($warning['field'], $fields, true)));
+    }
+
+    /**
+     * Unit of a new variant as "unitId" of the fields of the article page, or an error.
+     *
+     * @param array<string, mixed>                     $body
+     * @param list<array{field: string, code: string}> $errors
+     */
+    private function newUnit(mixed $value, array &$body, array &$errors): void
+    {
+        $unit = $this->units->find(\is_scalar($value) ? (string) $value : '');
+        if (isset($unit['error'])) {
+            $errors[] = ['field' => 'unit', 'code' => $unit['error']];
+        } else {
+            $body['unitId'] = $unit['id'];
+        }
+    }
+
+    /**
+     * Changes with the unit as the file names it instead of its id.
+     *
+     * @param list<array<string, mixed>> $changes
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function unitChanges(array $changes): array
+    {
+        return array_map(fn (array $change): array => $change['field'] === 'unitId' ? [
+            'field' => 'unit',
+            'before' => $this->units->text(\is_int($change['before']) ? $change['before'] : null),
+            'after' => $this->units->text(\is_int($change['after']) ? $change['after'] : null),
+        ] : $change, $changes);
+    }
+
+    /**
+     * @param list<array{field: string, code: string}> $errors
+     *
+     * @return list<array{field: string, code: string}>
+     */
+    private static function unitErrors(array $errors): array
+    {
+        return array_map(static fn (array $error): array => $error['field'] === 'unitId' ? ['field' => 'unit', 'code' => $error['code']] : $error, $errors);
     }
 
     /**
@@ -902,7 +1024,9 @@ final class ArticleImporter
                     break;
                 case ArticleTableFields::GROUP_VARIANT:
                     // The main variant of a new article follows "active" of the article, as on the article page
-                    if ($name !== 'variantActive') {
+                    if ($name === 'unit') {
+                        $this->newUnit($value, $body['mainVariant'], $errors);
+                    } elseif ($name !== 'variantActive') {
                         $body['mainVariant'][$name] = $field['type'] === 'number' && \is_int($value) ? (float) $value : $value;
                     }
                     break;
@@ -936,6 +1060,7 @@ final class ArticleImporter
             $field = match ($field) {
                 'taxId' => 'tax',
                 'supplierId', 'supplierName' => 'supplier',
+                'unitId' => 'unit',
                 default => $field,
             };
             // Required fields are reported above with the names of the columns
@@ -943,6 +1068,8 @@ final class ArticleImporter
                 $errors[] = ['field' => $field, 'code' => $error['code']];
             }
         }
+
+        array_push($warnings, ...self::basePriceWarnings(isset($values['unit']), $values));
 
         $priceCheck = $this->priceCheck(self::priceRows($prices, $pseudo), $taxRate);
         array_push($errors, ...$priceCheck['errors']);
@@ -1087,6 +1214,8 @@ final class ArticleImporter
                 case ArticleTableFields::GROUP_VARIANT:
                     if ($name === 'variantActive') {
                         $active = $value === true;
+                    } elseif ($name === 'unit') {
+                        $this->newUnit($value, $variantBody, $errors);
                     } else {
                         $variantBody[$name] = $field['type'] === 'number' && \is_int($value) ? (float) $value : $value;
                     }
@@ -1114,9 +1243,10 @@ final class ArticleImporter
         $checked = $this->input->check(['mainVariant' => $variantBody], null);
         foreach ($checked['errors'] as $error) {
             if (str_starts_with($error['field'], 'mainVariant.')) {
-                $errors[] = ['field' => substr($error['field'], 12), 'code' => $error['code']];
+                $errors[] = ['field' => $error['field'] === 'mainVariant.unitId' ? 'unit' : substr($error['field'], 12), 'code' => $error['code']];
             }
         }
+        array_push($warnings, ...self::basePriceWarnings(isset($row['values']['unit']), $row['values']));
 
         $priceRows = self::priceRows($prices, $pseudo);
         if ($priceRows === [] && $main !== null) {

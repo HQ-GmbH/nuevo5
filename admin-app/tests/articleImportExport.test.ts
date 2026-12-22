@@ -78,6 +78,30 @@ describe('import and export of articles', () => {
     });
   });
 
+  it('recognises the columns of base price and dimensions', () => {
+    const labels = (field: ImportExportField): string[] => [fieldLabel(field, translate('de')), fieldLabel(field, translate('en'))];
+    const field = (name: string, type: string): ImportExportField => ({ name, group: 'variant', type, clear: true, createOnly: false });
+    const fields = [
+      field('additionalText', 'text'), field('width', 'number'), field('height', 'number'), field('length', 'number'), field('unit', 'unit'),
+      field('purchaseUnit', 'number'), field('referenceUnit', 'number'), field('packUnit', 'text'), field('images', 'images'),
+      { ...field('attr.attr2', 'text'), group: 'attribute' as const, label: 'Einheit' },
+    ];
+
+    expect(proposeMapping(['Breite', 'Höhe (cm)', 'Length', 'Maßeinheit', 'Inhalt', 'Grundeinheit', 'Verpackungseinheit', 'Zusatztext', 'Bilder'], fields, labels)).toEqual({
+      Breite: 'width',
+      'Höhe (cm)': 'height',
+      Length: 'length',
+      Maßeinheit: 'unit',
+      Inhalt: 'purchaseUnit',
+      Grundeinheit: 'referenceUnit',
+      Verpackungseinheit: 'packUnit',
+      Zusatztext: 'additionalText',
+      Bilder: 'images',
+    });
+    expect(proposeMapping(['Einheit'], fields, labels), 'a label comes before other names').toEqual({ Einheit: 'attr.attr2' });
+    expect(proposeMapping(['Einheit'], fields.slice(0, -1), labels)).toEqual({ Einheit: 'unit' });
+  });
+
   it('turns the assignment into the body of the server and back', () => {
     const columns = { Nummer: 'number', Bestand: 'inStock', Notiz: null, Lager: 'inStock' };
 
