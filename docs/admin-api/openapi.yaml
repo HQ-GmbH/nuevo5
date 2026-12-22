@@ -9523,6 +9523,12 @@ components:
       in: path
       required: true
       schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
+    SettingsFormName:
+      name: name
+      in: path
+      required: true
+      description: Name of the form (s_core_config_forms.name) from GET /v1/settings/forms, or its id
+      schema: {type: string}
     RecordType:
       name: type
       in: path

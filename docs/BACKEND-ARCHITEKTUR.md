@@ -180,6 +180,7 @@ export default {
 | `classicPages` | Einträge des klassischen Menüs (Controller und Aktion aus `s_core_menu`), die auf die neue Seite führen. |
 | `classicPages[].preview` | Vorschau: Der Eintrag öffnet weiter das klassische Modul, die neue Seite steht direkt darunter mit dem Zusatz „(Vorschau)“. Erst wenn die Funktionsliste vollständig ist, `preview` entfernen: Dann führt der Eintrag auf die neue Seite. |
 | `extraPages` | Seiten ohne eigenen klassischen Eintrag. `after`: Einträge, hinter denen die Seite steht; der erste, den die Rolle sieht, gilt, sonst „Weitere Seiten“. `order`: Reihenfolge aller Module an derselben Stelle (vorhandene Seiten: 10 bis 100 in Zehnerschritten). `adminOnly`: nur für Rollen mit Adminrechten. |
+| `settingsPages` | Seiten für Bereiche der Grundeinstellungen: `form` (Name des Bereichs) und `route`. Anleitung: [`backend/settings.md`](backend/settings.md). |
 | `navTexts` | Nur die Beschriftungen der `extraPages`; sie gehören zum Start-Bundle und stehen nicht noch einmal in `i18n.ts`. |
 | `messages` | Textdateien der Seiten. Auch die anderer Module und gemeinsamer Bausteine, deren Texte die Seiten nutzen (z. B. `../../i18n/filterBuilder`, `../../i18n/backgroundRuns`). |
 

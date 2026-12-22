@@ -54,6 +54,13 @@ export interface ExtraPage {
   adminOnly?: boolean;
 }
 
+/** Page of the module for an area of the settings (docs/backend/settings.md). */
+export interface SettingsPageLink {
+  /** Name of the area: of the form (s_core_config_forms.name) or of the SettingsPage on the server */
+  form: string;
+  route: string;
+}
+
 export type Messages = Record<string, unknown>;
 export type ModuleMessages = { de: Messages; en: Messages };
 
@@ -62,6 +69,8 @@ export interface AdminModule {
   routes: readonly ModuleRoute[];
   classicPages?: readonly ClassicPage[];
   extraPages?: readonly ExtraPage[];
+  /** Pages that the settings open instead of the classic backend */
+  settingsPages?: readonly SettingsPageLink[];
   /** Labels of extraPages; part of the initial bundle, as the menu needs them before the module is opened */
   navTexts?: ModuleMessages;
   /** Text files of the pages, loaded with the first page of the module; also those of shared components and other modules */

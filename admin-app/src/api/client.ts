@@ -24,6 +24,8 @@ export interface Problem {
   /** Only with code "in_use": deleting works with ?force=1 after a confirmation. */
   forceable?: boolean;
   suggestion?: UsageSuggestion;
+  /** Only with code "plugin_form" (settings): name of the plugin the form belongs to. */
+  plugin?: string | null;
 }
 
 export interface FieldError {
