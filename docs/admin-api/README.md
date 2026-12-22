@@ -226,11 +226,11 @@ Je Modul eine Seite mit allen Endpunkten:
 | Formulare | [`forms.md`](./forms.md) |
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
-| Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
-| Gutscheine | [`vouchers.md`](./vouchers.md) |
 | E-Mail-Protokoll | [`mail-log.md`](./mail-log.md) |
 | Bewertungen | [`reviews.md`](./reviews.md) |
 | Benachrichtigungen bei Verfügbarkeit | [`stock-notifications.md`](./stock-notifications.md) |
+| Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
+| Gutscheine | [`vouchers.md`](./vouchers.md) |
 
 <!-- Ende der Liste -->
 
