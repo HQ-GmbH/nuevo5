@@ -10,10 +10,10 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Suche, Filter und Sortierungen
 - Sortierung nach Hersteller: lege eine Sortierung mit dem Kriterium „Hersteller“ an. Am besten folgt ein zweites, z. B. der Artikelname. Artikel ohne Hersteller stehen immer am Ende.
-- Sortierung nach Lieferzeit: Kriterium „Lieferzeit“. Zuerst kommen sofort lieferbare Artikel und Downloads, dann zählt die erste Zahl der Lieferzeit in Tagen („2-3“ = 2). „2 Wochen“ zählt als 14 Tage, „1 Monat“ als 30, „24 h“ als 1. Noch nicht erschienene Artikel zählen mit den Tagen bis zum Erscheinungsdatum.
-- Am Ende stehen in beiden Richtungen Texte ohne Zahl („auf Anfrage“, „KW 12“, ein Datum), danach Artikel ohne Lieferzeit und ausverkaufte Abverkaufsartikel.
+- Sortierung nach Lieferzeit: Kriterium „Lieferzeit“. Zuerst kommen sofort lieferbare Artikel und Downloads, dann zählt die erste Zahl der Lieferzeit in Tagen („2-3“ = 2). „2 Wochen“ zählt als 14 Tage, „1 Monat“ als 30, „1 Jahr“ als 365, „24 h“ als 1. Noch nicht erschienene Artikel zählen mit den Tagen bis zum Erscheinungsdatum.
+- Am Ende stehen in beiden Richtungen Texte ohne Zahl („auf Anfrage“, „KW 12“, ein Datum, „Mai 2027“), danach Artikel ohne Lieferzeit und ausverkaufte Abverkaufsartikel.
 - Beide Kriterien gelten auch in Product Streams, die eine solche Sortierung verwenden. In der Suche erscheint eine neue Sortierung erst, wenn du sie auf der Seite „Suche“ auswählst.
-- Mit Elasticsearch oder OpenSearch: nach dem Update den Index einmal neu aufbauen, sonst ordnen die neuen Kriterien nichts.
+- Mit Elasticsearch oder OpenSearch: nach dem Update den Index einmal neu aufbauen, sonst ordnen die neuen Kriterien nur Artikel, die seitdem geändert wurden.
 
 ## HANDBUCH: Plugin-Anbieter
 ### Sortierungen nach Hersteller und Lieferzeit

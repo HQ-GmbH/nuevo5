@@ -207,7 +207,8 @@ class ProductMapping implements MappingInterface
 
                 'voteAverage' => $this->getVoteAverageMapping(),
                 'manualSorting' => $this->getManualMapping(),
-                'manufacturerSortName' => $this->textMapping->getKeywordField(),
+                // The subfield is what Elasticsearch creates itself when products reach an index without this mapping
+                'manufacturerSortName' => array_merge($this->textMapping->getKeywordField(), ['fields' => ['keyword' => $this->textMapping->getKeywordField()]]),
                 'deliveryTime' => [
                     'properties' => [
                         'sortKey' => TypeMappingInterface::MAPPING_LONG_FIELD,

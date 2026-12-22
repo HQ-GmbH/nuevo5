@@ -42,13 +42,13 @@ Bedingungen kombinierter Filter prüft und zeigt der Bedingungseditor der [Produ
 | Erscheinungsdatum in der Zukunft | Tage bis dahin |
 | Download (ESD) oder Bestand mindestens so hoch wie die Mindestabnahme | 0 Tage |
 | Lieferzeit mit Zahl | erste Zahl in Tagen: „3“ = 3, „2-3“ = 2, „5-7 Werktage“ = 5 |
-| Lieferzeit in Wochen, Monaten, Stunden | „2-3 Wochen“ = 14, „1 Monat“ = 30, „24 h“ = 1 (je angefangene 24 Stunden) |
-| Lieferzeit ohne brauchbare Zahl: „auf Anfrage“, „sofort“, ein Datum („15.01.“), eine Kalenderwoche („KW 12“) | Text ohne Zahl |
+| Lieferzeit in Wochen, Monaten, Jahren, Stunden | „2-3 Wochen“ = 14, „1 Monat“ = 30, „1 Jahr“ = 365, „24 h“ = 1 (je angefangene 24 Stunden) |
+| Lieferzeit ohne brauchbare Zahl: „auf Anfrage“, „sofort“, ein Datum („15.01.“), eine Jahreszahl von 2020 bis 2099 („Mai 2027“, „01/2027“), eine Kalenderwoche („KW 12“, „12. KW“, „Woche 12“) | Text ohne Zahl |
 | keine Lieferzeit oder „0“ (zeigt auch der Shop nicht an) | ohne Angabe |
 
 - Aufsteigend: kürzeste zuerst. Absteigend: längste zuerst, sofort Lieferbares danach. In beiden Richtungen folgen dann Texte ohne Zahl und zuletzt Artikel ohne Angabe.
 - Hat die Variante keine Lieferzeit, gilt wie in der Anzeige die des Artikels. Übersetzte Lieferzeiten wertet die Sortierung mit der Datenbank und mit Elasticsearch nicht aus, sondern immer den Text der Hauptsprache.
-- Einheiten erkennt sie nur direkt hinter der Zahl: h, hr, Std, Stunde, hour; W, Wo, Woche, wk, week; Monat, month. Alles andere zählt in Tagen. Mehr als 99.999 Tage zählen als 99.999.
+- Einheiten erkennt sie nur direkt hinter der Zahl: h, hr, Std, Stunde, hour; W, Wo, Woche, wk, week; Mon, Monat, month; Jahr, year. Alles andere zählt in Tagen, auch „5 workdays“ oder „3 Wochentage“. Das Feld fasst 11 Zeichen; gekürzte Texte wie „10-14 Woche“ oder „24-48 Stund“ erkennt sie. Mehr als 99.999 Tage zählen als 99.999.
 - Der Filter „Sofort lieferbar“ berücksichtigt alle Varianten, die Sortierung nur die gezeigte.
 - Der Ausdruck steht an einer Stelle: `Nuevo5\Components\DeliveryTime\DeliveryTimeKey`. Suche in der Datenbank und Aufbau des Index nutzen beide ihn.
 
@@ -58,7 +58,7 @@ Gemessen am 22.12.2026 mit MariaDB 10.11, 20.000 Artikeln und 300 Herstellern in
 
 ### Elasticsearch und OpenSearch
 
-Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `deliveryTime` (`sortKey`, `releaseDay`). Nach dem Update den Index einmal neu aufbauen (`bin/console sw:es:index:populate`). Bis dahin gibt es keinen Fehler, aber alle Artikel gelten als ohne Angabe. Bei neuer Installation entstehen die Felder von selbst. Die Tage bis zum Erscheinungsdatum hängen vom aktuellen Datum ab und werden deshalb erst bei der Suche mit einem Painless-Skript berechnet; ist `script.allowed_types` in Elasticsearch auf `none` gesetzt, schlägt die Sortierung nach Lieferzeit fehl. Die HQ Enterprise Suche nutzt diese Felder und Handler des Kerns mit. Der Index sortiert Herstellernamen mit Umlauten wie die Datenbank (Ü wie U), Sonderzeichen können an anderer Stelle stehen.
+Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `deliveryTime` (`sortKey`, `releaseDay`). Nach dem Update den Index einmal neu aufbauen (`bin/console sw:es:index:populate`). Bis dahin gibt es keinen Fehler: Artikel gelten als ohne Angabe, bis sie nach dem Update neu in den Index kommen, z. B. weil sie geändert wurden. Deshalb sortiert das Kriterium Hersteller nach dem Unterfeld `manufacturerSortName.keyword`, das Elasticsearch in einem alten Index selbst anlegt. Bei neuer Installation entstehen die Felder von selbst. Die Tage bis zum Erscheinungsdatum hängen vom aktuellen Datum ab und werden deshalb erst bei der Suche mit einem Painless-Skript berechnet; ist `script.allowed_types` in Elasticsearch auf `none` gesetzt, schlägt die Sortierung nach Lieferzeit fehl. Die HQ Enterprise Suche nutzt diese Felder und Handler des Kerns mit. Der Index sortiert Herstellernamen mit Umlauten wie die Datenbank (Ü wie U), Sonderzeichen können an anderer Stelle stehen.
 
 ### HTTP-Cache
 

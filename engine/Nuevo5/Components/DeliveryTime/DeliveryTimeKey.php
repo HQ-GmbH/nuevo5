@@ -28,8 +28,8 @@ use DateTimeInterface;
  * - release date in the future: days until then
  * - download or enough stock for the minimum purchase: 0
  * - otherwise the text of the variant, or that of the product: its first number in days. "2-3 Wochen" counts 14,
- *   "1 Monat" 30, "24 h" 1.
- * - text without a usable number ("auf Anfrage", a date, a calendar week): TEXT
+ *   "1 Monat" 30, "1 Jahr" 365, "24 h" 1.
+ * - text without a usable number ("auf Anfrage", a date, a year, a calendar week): TEXT
  * - no text, or "0", which the shop does not show either: NONE
  *
  * The expressions expect the aliases "product" (s_articles) and "variant" (s_articles_details).
@@ -52,14 +52,22 @@ final class DeliveryTimeKey
      * in the patterns: they have to read the same in MySQL (ICU) and MariaDB (PCRE) and must not look like a parameter.
      */
     private const NUMBER = '^[^0-9]*[0-9]+([^0-9a-z]*(bis|to){0,1}[^0-9a-z]*[0-9]+){0,1}[^0-9a-z]*';
-    private const HOURS = self::NUMBER . '(h|hr|hrs|std|stunde|stunden|hour|hours)([^a-z]|$)';
-    private const WEEKS = self::NUMBER . '(w([^a-z]|$)|wk|wo|week)';
-    private const MONTHS = self::NUMBER . '(monat|month)';
 
     /**
-     * Dates ("15.01.", "2027-01-15") and calendar weeks ("KW 12")
+     * Whole words, so that "5 working days", "5 weekdays" or "5 Wochentage" stay days. The columns hold 11 characters:
+     * longer texts can be cut off there, hence "woch" and "stund".
      */
-    private const NO_DURATION = '^[^0-9]*([0-9]{1,2}[.][0-9]{1,2}[.]|[0-9]{4}-[0-9]{1,2}-)|kw[^0-9a-z]*[0-9]';
+    private const HOURS = self::NUMBER . '((h|hr|hrs|std|hour|hours)([^a-z]|$)|stund)';
+    private const WEEKS = self::NUMBER . '(w|wk|wks|wo|woc|woch|woche|wochen|week|weeks)([^a-z]|$)';
+    private const MONTHS = self::NUMBER . '((mon|month|months)([^a-z]|$)|monat)';
+    private const YEARS = self::NUMBER . '(jahr|year)';
+
+    /**
+     * Dates ("15.01.", "15.01", "2027-01-15"), years ("Mai 2027", "01/2027") and calendar weeks ("KW 12", "12. KW", "Woche 12")
+     */
+    private const NO_DURATION = '^[^0-9]*([0-9]{1,2}[.]([0-9]{1,2}[.]|(0[1-9]|1[0-2])([^0-9]|$))|[0-9]{4}-[0-9]{1,2}-)'
+        . '|(^|[^0-9])20[2-9][0-9]([^0-9]|$)'
+        . '|(^|[^a-z])(kw([^a-z]|$)|kalende)|^[^0-9]*(woche|week)[^0-9a-z]*[0-9]';
 
     /**
      * Key for ORDER BY ... ASC, also for the opposite direction: then the longest delivery time comes first, and TEXT
@@ -103,6 +111,7 @@ final class DeliveryTimeKey
             . " WHEN $text REGEXP '" . self::HOURS . "' THEN " . $days("CEIL($number / 24)")
             . " WHEN $text REGEXP '" . self::WEEKS . "' THEN " . $days("$number * 7")
             . " WHEN $text REGEXP '" . self::MONTHS . "' THEN " . $days("$number * 30")
+            . " WHEN $text REGEXP '" . self::YEARS . "' THEN " . $days("$number * 365")
             . ' ELSE ' . $days($number) . ' END)';
     }
 }

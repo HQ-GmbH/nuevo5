@@ -52,7 +52,8 @@ class ManufacturerSortingHandler implements HandlerInterface
 
     private function addSorting(ManufacturerSorting $sorting, Search $search): void
     {
-        $search->addSort(new FieldSort('manufacturerSortName', strtolower($sorting->getDirection()), ['unmapped_type' => 'keyword', 'missing' => '_last']));
+        // Subfield: in an index built before the field existed, "manufacturerSortName" itself is a text and cannot be sorted
+        $search->addSort(new FieldSort('manufacturerSortName.keyword', strtolower($sorting->getDirection()), ['unmapped_type' => 'keyword', 'missing' => '_last']));
         // Keeps the products of two manufacturers with the same name apart
         $search->addSort(new FieldSort('manufacturer.id', 'asc', ['unmapped_type' => 'long', 'missing' => '_last']));
     }

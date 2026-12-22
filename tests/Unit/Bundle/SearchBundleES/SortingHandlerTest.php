@@ -41,7 +41,7 @@ class SortingHandlerTest extends TestCase
         static::assertTrue($handler->supports(new ManufacturerSorting()));
         static::assertFalse($handler->supports(new DeliveryTimeSorting()));
         static::assertSame([
-            ['manufacturerSortName' => ['unmapped_type' => 'keyword', 'missing' => '_last', 'order' => 'desc']],
+            ['manufacturerSortName.keyword' => ['unmapped_type' => 'keyword', 'missing' => '_last', 'order' => 'desc']],
             ['manufacturer.id' => ['unmapped_type' => 'long', 'missing' => '_last', 'order' => 'asc']],
         ], $this->sort($handler, new ManufacturerSorting(SortingInterface::SORT_DESC)));
     }

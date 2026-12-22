@@ -22,9 +22,15 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\ESIndexingBundle\Product\ProductProvider;
+use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
+use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
+use Shopware\Bundle\SearchBundle\Criteria;
+use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
 use Shopware\Bundle\SearchBundle\Sorting\DeliveryTimeSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductNameSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Category\Category;
@@ -62,6 +68,69 @@ class DeliveryTimeSortingTest extends TestCase
             new DeliveryTimeSorting(),
             new ProductNameSorting(SortingInterface::SORT_DESC)
         );
+    }
+
+    public function testPagesHaveEveryProductOnce(): void
+    {
+        $context = $this->getContext();
+        $category = $this->helper->createCategory(['parent' => 3]);
+        $products = [];
+        foreach (range(10, 20) as $number) {
+            $products['n5-' . $number] = ['shippingTime' => $number < 15 ? '3' : 'auf Anfrage'];
+        }
+        $this->createProducts($products, $context, $category);
+        foreach ([SortingInterface::SORT_ASC, SortingInterface::SORT_DESC] as $direction) {
+            $numbers = [];
+            foreach ([0, 4, 8] as $offset) {
+                $criteria = new Criteria();
+                $criteria->addBaseCondition(new CategoryCondition([$category->getId()]));
+                $criteria->addSorting(new DeliveryTimeSorting($direction));
+                $criteria->addSorting(new ManufacturerSorting($direction));
+                $criteria->offset($offset)->limit(4);
+                foreach ($this->getContainer()->get(ProductNumberSearchInterface::class)->search($criteria, $context)->getProducts() as $product) {
+                    $numbers[] = $product->getNumber();
+                }
+            }
+            static::assertSame(array_keys($products), $numbers);
+        }
+    }
+
+    public function testEachVariantCountsForItself(): void
+    {
+        $context = $this->getContext();
+        $category = $this->helper->createCategory(['parent' => 3]);
+        $groups = $this->helper->insertConfiguratorData(['n5-size' => ['n5-s', 'n5-m', 'n5-l']]);
+        $configurator = $this->helper->createConfiguratorSet($groups);
+        $prices = ['prices' => $this->helper->getGraduatedPrices($context->getCurrentCustomerGroup()->getKey())];
+        $variants = $this->helper->generateVariants($configurator['groups'], 'n5-variant-', $prices + $this->helper->getUnitData());
+        static::assertCount(3, $variants);
+        foreach (['5', '1 Woche', '2'] as $index => $text) {
+            $variants[$index] = array_merge($variants[$index], ['inStock' => 0, 'lastStock' => false, 'releaseDate' => null, 'shippingTime' => $text]);
+        }
+        // The main variant has none of the options and only counts without expanded variants
+        $product = array_merge($this->getProduct('n5-variant-', $context, $category, ['shippingTime' => '9']), ['configuratorSet' => $configurator, 'variants' => $variants]);
+        $this->helper->createProduct($product);
+        $this->createProduct('n5-other', $context, $category, ['shippingTime' => '3']);
+
+        $options = array_map(static fn (array $option): int => (int) $option['id'], $configurator['groups'][0]['options']);
+        $order = function (SortingInterface $sorting, ?VariantCondition $condition) use ($category, $context): array {
+            $criteria = new Criteria();
+            $criteria->addBaseCondition(new CategoryCondition([$category->getId()]));
+            if ($condition) {
+                $criteria->addCondition($condition);
+            }
+            $criteria->addSorting($sorting);
+            $criteria->offset(0)->limit(10);
+
+            return array_values(array_map(
+                static fn (BaseProduct $product): string => $product->getNumber(),
+                $this->getContainer()->get(ProductNumberSearchInterface::class)->search($criteria, $context)->getProducts()
+            ));
+        };
+        static::assertSame(['n5-other', 'n5-variant-'], $order(new DeliveryTimeSorting(), null));
+        $expanded = new VariantCondition($options, true, (int) $configurator['groups'][0]['id']);
+        static::assertSame(['n5-variant-3', 'n5-variant-1', 'n5-variant-2'], $order(new DeliveryTimeSorting(), $expanded));
+        static::assertSame(['n5-variant-2', 'n5-variant-1', 'n5-variant-3'], $order(new DeliveryTimeSorting(SortingInterface::SORT_DESC), $expanded));
     }
 
     public function testIndexHasTheSameValues(): void

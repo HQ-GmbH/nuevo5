@@ -51,13 +51,15 @@ class DeliveryTimeKeyTest extends TestCase
             '2 Wochen' => 14, '2-3 Wochen' => 14, '2 bis 3 Wo' => 14, '2 - 3 weeks' => 14, '1 Woche' => 7, '4W' => 28, '2 WOCHEN' => 14, '2–3 Wochen' => 14,
             '3 Werktage' => 3, '1 Tag/2 Wo' => 1,
             '1 Monat' => 30, '2-3 Monate' => 60, '1 month' => 30, '2. Montag' => 2,
-            '24h' => 1, '24 h' => 1, '24 Std.' => 1, '48 Stunden' => 2, '12-24 hours' => 1, '72h' => 3, '3 Hefte' => 3,
+            '2-3 Mon.' => 60, '10-14 Monat' => 300, '1 Jahr' => 365, '2 years' => 730,
+            '3-5 working' => 3, '5 workdays' => 5, '2 weekdays' => 2, '3 Wochentage' => 3, '3 Wkt.' => 3, '2 wks' => 14, '2 bis 3 Woc' => 14, '2-wöchig' => 14,
+            '24-48 Stund' => 1, '24h' => 1, '24 h' => 1, '24 Std.' => 1, '48 Stunden' => 2, '12-24 hours' => 1, '72h' => 3, '3 Hefte' => 3,
             '99999999999' => 99999, '99999999999 Monate' => 99999, '00000000005' => 0, "5' OR 1=1" => 5, '5 € ß' => 5,
         ];
         foreach ($days as $text => $expected) {
             yield '"' . $text . '"' => [(string) $text, $expected];
         }
-        foreach (['auf Anfrage', 'sofort', '-', '15.01.2027', 'ab 15.01.', '2027-01-15', 'KW 12', 'KW12', 'ab KW. 3', '五日'] as $text) {
+        foreach (['auf Anfrage', 'sofort', '-', '15.01.2027', 'ab 15.01.', '2027-01-15', 'KW 12', 'KW12', 'ab KW. 3', '12. KW', '12.KW', 'Kalenderwoche 12', 'Woche 12', 'week 12', 'Mai 2027', '01/2027', 'Q1/2027', 'ab 15.01', '五日'] as $text) {
             yield '"' . $text . '"' => [$text, DeliveryTimeKey::TEXT];
         }
         foreach ([null, '', ' ', '0'] as $text) {
