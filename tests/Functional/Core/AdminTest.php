@@ -1616,6 +1616,9 @@ class AdminTest extends TestCase
             ]
         );
         static::assertFalse($this->module->sManageRisks(2, $basket, $customerData));
+        // The basket with its positions instead of their number
+        static::assertFalse($this->module->sManageRisks(2, ['content' => [['id' => 1]], 'AmountNumeric' => 10], $customerData));
+        static::assertTrue($this->module->sManageRisks(2, ['content' => [['id' => 1], ['id' => 2]], 'AmountNumeric' => 10], $customerData));
 
         $this->generateBasketSession();
         $this->basketModule->sAddArticle('SW10118.8');

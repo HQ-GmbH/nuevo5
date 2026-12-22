@@ -83,6 +83,10 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: payment-methods
+    description: Payment methods of the checkout
+  - name: risk-rules
+    description: Rules that block a payment method (risk management)
   - name: product-streams
     description: Article selections by conditions or by hand; resource productstream
   - name: properties
@@ -10724,6 +10728,294 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.list
+      summary: Payment methods as a list (list schema, see /v1/payment-methods/schema)
+      description: >-
+        Needs the privilege payment/read. Search (q) in the shown and the technical name. The filters countryId and shopId also
+        find payment methods without an assignment, because they apply everywhere.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/PaymentMethodSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [payment-methods]
+      operationId: payment_methods.create
+      summary: Create a payment method
+      description: >-
+        Needs the privilege payment/create. Required: description and name. Without other fields it is inactive, offered in all
+        countries and shops and comes last.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentMethodInput'}
+      responses:
+        '201':
+          description: The new payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/schema:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege payment/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/order:
+    put:
+      tags: [payment-methods]
+      operationId: payment_methods.order
+      summary: Order of all payment methods in the checkout
+      description: >-
+        Needs the privilege payment/update. "ids" names every payment method once; 409 with code changed if one was added or
+        deleted meanwhile.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, items: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/{id}:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.detail
+      summary: One payment method
+      description: >-
+        Needs the privilege payment/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [payment-methods]
+      operationId: payment_methods.update
+      summary: Change a payment method
+      description: >-
+        Needs the privilege payment/update. Only the fields sent are changed. The technical fields of a payment method of a plugin
+        cannot be changed (422 with code from_plugin). 409 with code confirm_changes and "consequences" until "confirmed" is true,
+        if the last country or shop is taken away (the payment method is then offered everywhere) or product exports use the old
+        technical name.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              allOf:
+                - {$ref: '#/components/schemas/PaymentMethodInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+                    confirmed: {type: boolean, default: false, description: 'true: the user has seen the consequences'}
+      responses:
+        '200':
+          description: The changed payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: 'Conflict; codes changed and confirm_changes'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/PaymentMethodProblem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [payment-methods]
+      operationId: payment_methods.delete
+      summary: Delete a payment method
+      description: >-
+        Needs the privilege payment/delete. Only payment methods an administrator has added (409 with code protected). 409 with
+        code in_use while orders, customers, customer streams, active product exports or the fallback of a shop need it.
+        Assignments, risk rules, translations and stored payment data of customers are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.list
+      summary: All payment methods with the number of their risk rules
+      description: >-
+        Needs the privilege riskmanagement/read. Search (q) in the shown and the technical name.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/RiskRuleSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/schema:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege riskmanagement/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/catalog:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.catalog
+      summary: Rules to choose from and the records their values name
+      description: >-
+        Needs the privilege riskmanagement/read. Rules of plugins come with their texts.
+      responses:
+        '200':
+          description: The catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleCatalog'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/{paymentId}:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.detail
+      summary: Risk rules of a payment method
+      description: >-
+        Needs the privilege riskmanagement/read. One matching rule blocks the payment method; two conditions of a rule must both be
+        met.
+      parameters:
+        - {name: paymentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleSet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [risk-rules]
+      operationId: risk_rules.update
+      summary: Replace the risk rules of a payment method
+      description: >-
+        Needs the privilege riskmanagement/save, and riskmanagement/delete if rules are left out. Conditions that did not change
+        are kept, also unknown ones of plugins; new and changed ones must be in the catalog.
+      parameters:
+        - {name: paymentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [rules, changed]
+              properties:
+                rules: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/RiskRuleInput'}}
+                changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the rules were changed since'}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The rules as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleSet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/plugins:
     get:
       tags: [plugins]
@@ -17686,6 +17978,207 @@ components:
         bodyText: {type: string}
         bodyHtml: {type: string}
         isHtml: {type: boolean}
+    PaymentMethodSummary:
+      type: object
+      required: [id, name, description, active, position, owner, plugin, esdActive, mobileInactive, surcharge, debitPercent, countrySurcharges, currency, countryCount, shopCount, riskRuleCount, shippingMethodCount, fallback]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: technical name}
+        description: {type: string, description: name shown in the shop}
+        active: {type: boolean}
+        position: {type: integer}
+        owner: {type: string, enum: [core, plugin, own]}
+        plugin: {type: [string, 'null'], description: name of the plugin}
+        esdActive: {type: boolean}
+        mobileInactive: {type: boolean}
+        surcharge: {type: number}
+        debitPercent: {type: number}
+        countrySurcharges: {type: boolean, description: has surcharges per country}
+        currency: {type: string, description: currency of the surcharges}
+        countryCount: {type: integer, description: '0: in all countries'}
+        shopCount: {type: integer, description: '0: in all shops'}
+        riskRuleCount: {type: integer}
+        shippingMethodCount: {type: integer, description: active shipping methods it is chosen for; without one it cannot be used}
+        fallback: {type: boolean, description: a shop uses it when no other payment method is left}
+    PaymentMethodInput:
+      type: object
+      properties:
+        name: {type: string, description: 'technical name, unique; letters, digits, "_", "-" and "."'}
+        description: {type: string, description: name shown in the shop}
+        additionalDescription: {type: string, description: 'HTML, shown below the name in the checkout'}
+        active: {type: boolean}
+        position: {type: integer, description: place in the checkout}
+        esdActive: {type: boolean, description: also offered for carts with downloads (ESD)}
+        mobileInactive: {type: boolean, description: not offered on smartphones}
+        surcharge: {type: number, description: 'fixed amount in the default currency; negative: discount'}
+        debitPercent: {type: number, description: 'percent of the cart; negative: discount'}
+        countryIds: {type: array, items: {type: integer}, description: 'only in these countries; empty: in all'}
+        shopIds: {type: array, items: {type: integer}, description: 'only in these shops; empty: in all'}
+        countrySurcharges:
+          type: array
+          description: 'fixed amounts per delivery country, in addition to "surcharge"'
+          items:
+            type: object
+            required: [iso, amount]
+            properties:
+              iso: {type: string, description: ISO code of the country}
+              amount: {type: [number, 'null'], description: 'null: the stored value is not a number'}
+        class: {type: string, description: class of the payment method in the shop}
+        template: {type: string, description: template file for its form}
+        table: {type: string, description: table with the payment data}
+        embedIFrame: {type: string, description: path of a page shown in the checkout}
+        attributes: {type: object, additionalProperties: true, description: free text fields}
+    PaymentMethod:
+      type: object
+      required: [id, name, description, additionalDescription, active, position, esdActive, mobileInactive, surcharge, debitPercent, countryIds, shopIds, countrySurcharges, class, template, table, embedIFrame, owner, plugin, action, lockedFields, deletable, fallbackShops, shippingMethods, riskRuleCount, currency, attributes, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: 'technical name, unique; letters, digits, "_", "-" and "."'}
+        description: {type: string, description: name shown in the shop}
+        additionalDescription: {type: string, description: 'HTML, shown below the name in the checkout'}
+        active: {type: boolean}
+        position: {type: integer, description: place in the checkout}
+        esdActive: {type: boolean, description: also offered for carts with downloads (ESD)}
+        mobileInactive: {type: boolean, description: not offered on smartphones}
+        surcharge: {type: number, description: 'fixed amount in the default currency; negative: discount'}
+        debitPercent: {type: number, description: 'percent of the cart; negative: discount'}
+        countryIds: {type: array, items: {type: integer}, description: 'only in these countries; empty: in all'}
+        shopIds: {type: array, items: {type: integer}, description: 'only in these shops; empty: in all'}
+        countrySurcharges:
+          type: array
+          description: 'fixed amounts per delivery country, in addition to "surcharge"'
+          items:
+            type: object
+            required: [iso, amount]
+            properties:
+              iso: {type: string, description: ISO code of the country}
+              amount: {type: [number, 'null'], description: 'null: the stored value is not a number'}
+        class: {type: string, description: class of the payment method in the shop}
+        template: {type: string, description: template file for its form}
+        table: {type: string, description: table with the payment data}
+        embedIFrame: {type: string, description: path of a page shown in the checkout}
+        owner: {type: string, enum: [core, plugin, own], description: 'core: part of nuevo5; plugin: added by a plugin; own: added by an administrator'}
+        plugin: {type: [string, 'null'], description: 'name of the plugin, null also if the plugin is gone'}
+        action: {type: string, description: controller of the shop that takes over the payment}
+        lockedFields: {type: array, items: {type: string}, description: fields that belong to the plugin}
+        deletable: {type: boolean}
+        fallbackShops: {type: array, items: {type: string}, description: shops that use it when no other payment method is left}
+        shippingMethods:
+          type: object
+          required: [count, examples]
+          properties:
+            count: {type: integer, description: active shipping methods it is chosen for}
+            examples: {type: array, maxItems: 5, items: {type: string}}
+        riskRuleCount: {type: integer}
+        currency: {type: string, description: currency of the surcharges}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+    PaymentMethodProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences:
+              type: array
+              description: Only with code confirm_changes
+              items:
+                type: object
+                required: [type, effect, count, examples]
+                properties:
+                  type: {type: string, enum: [all_countries, all_shops, product_exports]}
+                  effect: {type: string, enum: [check]}
+                  count: {type: integer}
+                  examples: {type: array, items: {type: string}}
+    RiskRuleSummary:
+      type: object
+      required: [id, description, name, active, position, ruleCount]
+      properties:
+        id: {type: integer, description: id of the payment method}
+        description: {type: string}
+        name: {type: string}
+        active: {type: boolean}
+        position: {type: integer}
+        ruleCount: {type: integer}
+    RiskRuleText:
+      type: object
+      required: [de, en]
+      properties: {de: {type: string}, en: {type: string}}
+    RiskRuleOption:
+      type: object
+      required: [value, label]
+      properties: {value: {type: string}, label: {type: string}}
+    RiskRuleCatalog:
+      type: object
+      required: [currency, rules, options]
+      properties:
+        currency: {type: string, description: currency of amounts}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [name, group, kind, label, sentence]
+            properties:
+              name: {type: string, example: ORDERVALUEMORE}
+              group: {type: string, enum: [order, customer, address, payment_history, shop, plugin]}
+              kind: {type: string, enum: [none, amount, integer, text, pattern, zip, customer_group, country, countries, zone, shop, currency, category, article_attribute, customer_attribute], description: how the value is entered}
+              label:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskRuleText'}]
+              sentence:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskRuleText'}]
+        options:
+          type: object
+          required: [customerGroups, countries, zones, shops, currencies, articleAttributes, customerAttributes]
+          additionalProperties: {type: array, items: {$ref: '#/components/schemas/RiskRuleOption'}}
+    RiskCondition:
+      type: object
+      required: [rule, value, label, known, issue]
+      properties:
+        rule: {type: string}
+        value: {type: string}
+        label: {type: [string, 'null'], description: name of the record in the value}
+        known: {type: boolean, description: 'false: a rule of a plugin the backend has no description of'}
+        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, several_countries, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout stops with an error'}
+    RiskConditionInput:
+      type: object
+      required: [rule]
+      properties:
+        rule: {type: string}
+        value: {type: string, maxLength: 255}
+    RiskRuleInput:
+      type: object
+      required: [first]
+      properties:
+        id: {type: [integer, 'null'], description: of a stored rule}
+        first:
+          oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskConditionInput'}]
+        second:
+          oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskConditionInput'}]
+    RiskRuleSet:
+      type: object
+      required: [payment, rules, changed]
+      properties:
+        payment:
+          type: object
+          required: [id, name, description, active, fallbackShops]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+            description: {type: string}
+            active: {type: boolean}
+            fallbackShops: {type: array, items: {type: string}}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [id, first, second]
+            properties:
+              id: {type: integer}
+              first:
+                description: 'null: the shop ignores the rule'
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskCondition'}]
+              second:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskCondition'}]
+        changed: {type: string}
     PluginConfig:
       type: object
       required: [plugin, shopId, shops, fields, unsupported]

@@ -10,5 +10,87 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Payment\FallbackPayment" class="Nuevo5\AdminApi\Payment\FallbackPayment">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\ProductExports" class="Nuevo5\AdminApi\Payment\ProductExports">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\PaymentMethodUsages" class="Nuevo5\AdminApi\Payment\PaymentMethodUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\ProductExports"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.payment-method" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>payment-method</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\PaymentMethodDetails" class="Nuevo5\AdminApi\Payment\PaymentMethodDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\PaymentMethodWriter" class="Nuevo5\AdminApi\Payment\PaymentMethodWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\PaymentMethodDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\ProductExports"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PaymentMethodController" class="Nuevo5\AdminApi\Controller\PaymentMethodController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\PaymentMethodDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\PaymentMethodWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!--
+            Risk rules. Plugins describe their rules with the tag "nuevo5.admin_api.risk_rule_provider"
+            (Nuevo5\AdminApi\Payment\RiskRuleProvider, docs/backend/payment-methods.md).
+        -->
+        <service id="Nuevo5\AdminApi\Payment\RiskRuleCatalog" class="Nuevo5\AdminApi\Payment\RiskRuleCatalog">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.risk_rule_provider"/>
+            <argument type="service" id="events"/>
+            <argument type="service_closure" id="plugins"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\RiskRuleOptions" class="Nuevo5\AdminApi\Payment\RiskRuleOptions">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware_attribute.crud_service"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\RiskRuleValues" class="Nuevo5\AdminApi\Payment\RiskRuleValues">
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleOptions"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Payment\RiskRuleSets" class="Nuevo5\AdminApi\Payment\RiskRuleSets">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleValues"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\RiskRuleController" class="Nuevo5\AdminApi\Controller\RiskRuleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleSets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\RiskRuleOptions"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\PaymentMethodDetails"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
