@@ -27,7 +27,7 @@ const ruleItems = computed(() => props.catalog.rules.map((rule) => ({
 })));
 const kind = computed<RiskValueKind | null>(() => props.catalog.rules.find((rule) => rule.name === edit.value.rule)?.kind ?? null);
 const HINTS: Partial<Record<RiskValueKind, string>> = {
-  amount: 'amountHint', zip: 'zipHint', country: 'countryHint', category: 'categoryHint', article_attribute: 'attributeHint',
+  amount: 'amountHint', zip: 'zipHint', category: 'categoryHint', article_attribute: 'attributeHint',
 };
 const hint = computed(() => {
   const name = kind.value === null ? undefined : HINTS[kind.value];

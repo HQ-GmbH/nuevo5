@@ -30,6 +30,9 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Shop\ShopRemoval;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelEntity;
@@ -989,6 +992,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $this->denyUnlessOwnView($model);
         }
 
+        if ($model instanceof Shop) {
+            $this->deleteShop($model);
+
+            return;
+        }
+
         try {
             $manager->remove($model);
             $manager->flush();
@@ -1133,6 +1142,37 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     protected function getTable($name)
     {
         return $this->tables[$name] ?? null;
+    }
+
+    /**
+     * The same rules as in the new backend: a shop with orders, customers, language shops or content of its own stays.
+     */
+    private function deleteShop(Shop $shop): void
+    {
+        $id = (int) $shop->getId();
+        $namespace = $this->get('snippets')->getNamespace('backend/config/controller/main');
+        if ($shop->getDefault() || $id === 1) {
+            $this->View()->assign(['success' => false, 'message' => $namespace->get('form/message/shop_default')]);
+
+            return;
+        }
+
+        try {
+            $this->get('dbal_connection')->transactional(function () use ($shop, $id): void {
+                // As in the Admin API: nothing else changes the shops until the end of the transaction
+                $this->get('dbal_connection')->fetchFirstColumn('SELECT id FROM s_core_shops ORDER BY id FOR UPDATE');
+                $this->get(UsageCheck::class)->assertDeletable('shop', $id, true);
+                $this->get(ShopRemoval::class)->removeAssignments($id);
+                $this->get('models')->remove($shop);
+                $this->get('models')->flush();
+            });
+        } catch (ProblemException) {
+            $this->View()->assign(['success' => false, 'message' => $namespace->get('form/message/shop_in_use')]);
+
+            return;
+        }
+
+        $this->View()->assign(['success' => true]);
     }
 
     /**

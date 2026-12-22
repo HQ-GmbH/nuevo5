@@ -50,9 +50,9 @@ class RiskRuleCatalog
         'CUSTOMERATTRIS' => ['customer', RiskRule::CUSTOMER_ATTRIBUTE],
         'CUSTOMERATTRISNOT' => ['customer', RiskRule::CUSTOMER_ATTRIBUTE],
         'LANDIS' => ['address', RiskRule::COUNTRIES],
-        'LANDISNOT' => ['address', RiskRule::COUNTRY],
+        'LANDISNOT' => ['address', RiskRule::COUNTRIES],
         'BILLINGLANDIS' => ['address', RiskRule::COUNTRIES],
-        'BILLINGLANDISNOT' => ['address', RiskRule::COUNTRY],
+        'BILLINGLANDISNOT' => ['address', RiskRule::COUNTRIES],
         'ZONEIS' => ['address', RiskRule::ZONE],
         'ZONEISNOT' => ['address', RiskRule::ZONE],
         'BILLINGZONEIS' => ['address', RiskRule::ZONE],
@@ -118,7 +118,7 @@ class RiskRuleCatalog
     }
 
     /**
-     * Whether the shop can run the rule. If not, e.g. because the plugin was removed, the checkout stops with an error.
+     * Whether the shop can run the rule. If not, e.g. because the plugin was removed, the checkout skips it.
      */
     public function isRunnable(string $name): bool
     {

@@ -30,7 +30,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Shop\ShopRemoval" class="Nuevo5\AdminApi\Shop\ShopRemoval">
+        <service id="Nuevo5\AdminApi\Shop\ShopRemoval" class="Nuevo5\AdminApi\Shop\ShopRemoval" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
 

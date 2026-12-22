@@ -496,6 +496,8 @@ Ext.define('Shopware.apps.Config.controller.Form', {
                         message += '<br />' + batch.proxy.reader.rawData.message;
                     }
                     me.createGrowlMessage(record, title, message);
+                    // The entry still exists: show it again
+                    store.load();
                 }
             });
         });

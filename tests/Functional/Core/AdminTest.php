@@ -47,6 +47,7 @@ use sAdmin;
 use sBasket;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Api\Resource\Customer as CustomerResource;
+use Shopware\Components\Logger;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Random;
 use Shopware\Models\Customer\Customer;
@@ -1422,6 +1423,55 @@ class AdminTest extends TestCase
 
         $this->deleteDummyCustomer($customer);
         $this->session->offsetSet('sUserId', null);
+    }
+
+    #[DataProvider('countryRules')]
+    public function testCountryIsNotOneOfSeveral(string $value, string $country, bool $blocked): void
+    {
+        $user = ['additional' => ['country' => ['countryiso' => $country], 'countryShipping' => ['countryiso' => $country]]];
+
+        static::assertSame([$blocked, $blocked], [$this->module->sRiskLANDISNOT($user, [], $value), $this->module->sRiskBILLINGLANDISNOT($user, [], $value)]);
+        if ($value !== '') {
+            static::assertSame([!$blocked, !$blocked], [$this->module->sRiskLANDIS($user, [], trim($value, '|')), $this->module->sRiskBILLINGLANDIS($user, [], trim($value, '|'))]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: bool}>
+     */
+    public static function countryRules(): iterable
+    {
+        yield 'the country' => ['DE', 'DE', false];
+        yield 'another country' => ['DE', 'AT', true];
+        yield 'first of several' => ['DE|AT', 'DE', false];
+        yield 'last of several' => ['DE|AT', 'AT', false];
+        yield 'none of several' => ['DE|AT', 'CH', true];
+        yield 'separator too much' => ['DE|', 'CH', true];
+        yield 'without a value' => ['', 'DE', true];
+    }
+
+    public function testUnknownRiskRulesAreSkippedAndLogged(): void
+    {
+        $logger = $this->createMock(Logger::class);
+        $logger->expects(static::exactly(2))->method('error')->with(static::stringStartsWith('Unknown risk rule'), static::callback(
+            static fn (array $context): bool => $context['paymentId'] === 2 && \in_array($context['rule'], ['sRiskN5GONE', 'sRiskN5 GONE'], true)
+        ));
+        $container = Shopware()->Container();
+        $original = $container->get('corelogger');
+        $container->set('corelogger', $logger);
+        $user = ['additional' => ['countryShipping' => ['countryiso' => 'DE']]];
+        $basket = ['content' => 1, 'AmountNumeric' => 10];
+        try {
+            $this->connection->insert('s_core_rulesets', ['paymentID' => 2, 'rule1' => 'N5GONE', 'value1' => 'x', 'rule2' => '', 'value2' => '']);
+            $this->connection->insert('s_core_rulesets', ['paymentID' => 2, 'rule1' => 'LANDIS', 'value1' => 'DE', 'rule2' => 'N5 GONE', 'value2' => '']);
+            static::assertFalse($this->module->sManageRisks(2, $basket, $user));
+            static::assertFalse($this->module->sManageRisks(2, $basket, $user), 'logged only once');
+
+            $this->connection->insert('s_core_rulesets', ['paymentID' => 2, 'rule1' => 'LANDIS', 'value1' => 'DE', 'rule2' => '', 'value2' => '']);
+            static::assertTrue($this->module->sManageRisks(2, $basket, $user), 'the other rules still apply');
+        } finally {
+            $container->set('corelogger', $original);
+        }
     }
 
     public function testsManageRisks(): void

@@ -113,7 +113,7 @@ export interface RiskRuleCatalog {
   options: Record<'customerGroups' | 'countries' | 'zones' | 'shops' | 'currencies' | 'articleAttributes' | 'customerAttributes', RiskOption[]>;
 }
 
-export type RiskIssue = 'matches_all' | 'invalid' | 'missing' | 'several_countries' | 'not_runnable';
+export type RiskIssue = 'matches_all' | 'invalid' | 'missing' | 'not_runnable';
 
 export interface RiskCondition {
   rule: string;

@@ -89,8 +89,7 @@ class RiskRuleValues
 
     /**
      * What is wrong with a stored value in the shop: "matches_all" (blocks everybody), "invalid" (never matches or
-     * stops the checkout), "missing" (the record is gone), "several_countries" (a rule with "is not" and several
-     * countries always matches).
+     * stops the checkout), "missing" (the record is gone).
      */
     public function issue(RiskRule $rule, string $value): ?string
     {
@@ -108,7 +107,7 @@ class RiskRuleValues
                     return 'invalid';
                 }
                 if ($rule->kind === RiskRule::COUNTRY && preg_match('/^[A-Z]{2}$/D', $value) !== 1) {
-                    return 'several_countries';
+                    return 'invalid';
                 }
 
                 // A pattern like "A." works, the backend just cannot name the countries

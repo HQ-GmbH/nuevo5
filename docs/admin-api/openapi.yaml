@@ -19184,7 +19184,7 @@ components:
         value: {type: string}
         label: {type: [string, 'null'], description: name of the record in the value}
         known: {type: boolean, description: 'false: a rule of a plugin the backend has no description of'}
-        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, several_countries, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout stops with an error'}
+        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout skips it'}
     RiskConditionInput:
       type: object
       required: [rule]

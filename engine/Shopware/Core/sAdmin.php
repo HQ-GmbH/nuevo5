@@ -110,6 +110,13 @@ class sAdmin implements \Enlight_Hook
     private Enlight_Components_Db_Adapter_Pdo_Mysql $db;
 
     /**
+     * Unknown risk rules already written to the log in this request
+     *
+     * @var array<string, true>
+     */
+    private array $reportedRiskRules = [];
+
+    /**
      * Event manager which is used for the event system of shopware.
      * Injected over the class constructor
      */
@@ -1618,6 +1625,12 @@ class sAdmin implements \Enlight_Hook
             return $event->getReturn();
         }
 
+        if (!method_exists($this, $rule)) {
+            $this->reportUnknownRiskRule($rule, $paymentID);
+
+            return false;
+        }
+
         return $this->$rule($user, $basket, $value);
     }
 
@@ -1800,7 +1813,7 @@ class sAdmin implements \Enlight_Hook
     }
 
     /**
-     * Risk management - Country doesn't match value
+     * Risk management - Country doesn't match value, several countries separated by "|"
      *
      * @param array $user  User data
      * @param array $order Order data
@@ -1810,11 +1823,7 @@ class sAdmin implements \Enlight_Hook
      */
     public function sRiskLANDISNOT($user, $order, $value)
     {
-        if (!preg_match("/$value/", $user['additional']['countryShipping']['countryiso'])) {
-            return true;
-        }
-
-        return $value != $user['additional']['countryShipping']['countryiso'];
+        return $this->isNoneOfTheCountries((string) $value, (string) $user['additional']['countryShipping']['countryiso']);
     }
 
     /**
@@ -1836,7 +1845,7 @@ class sAdmin implements \Enlight_Hook
     }
 
     /**
-     * Risk management - Billing Country doesn't match value
+     * Risk management - Billing Country doesn't match value, several countries separated by "|"
      *
      * @param array $user  User data
      * @param array $order Order data
@@ -1846,11 +1855,7 @@ class sAdmin implements \Enlight_Hook
      */
     public function sRiskBILLINGLANDISNOT($user, $order, $value)
     {
-        if (!preg_match("/$value/", $user['additional']['country']['countryiso'])) {
-            return true;
-        }
-
-        return $value != $user['additional']['country']['countryiso'];
+        return $this->isNoneOfTheCountries((string) $value, (string) $user['additional']['country']['countryiso']);
     }
 
     /**
@@ -4255,5 +4260,34 @@ SQL;
         );
 
         return $shippingAddressArray;
+    }
+
+    /**
+     * A rule neither the shop nor an active plugin knows, e.g. after a plugin was removed. It is skipped, because the
+     * checkout would stop with an error otherwise. The checkout asks several times, one entry in the log is enough.
+     *
+     * @param int|string|null $paymentId
+     */
+    private function reportUnknownRiskRule(string $rule, $paymentId): void
+    {
+        $key = $paymentId . '|' . $rule;
+        if (isset($this->reportedRiskRules[$key])) {
+            return;
+        }
+        $this->reportedRiskRules[$key] = true;
+        Shopware()->Container()->get('corelogger')->error(
+            'Unknown risk rule skipped. Activate the plugin it belongs to or remove the rule from the payment method.',
+            ['rule' => $rule, 'paymentId' => $paymentId]
+        );
+    }
+
+    /**
+     * @param string $value ISO codes separated by "|" or another pattern; without a value no country is excluded
+     */
+    private function isNoneOfTheCountries(string $value, string $country): bool
+    {
+        $value = trim($value, '|');
+
+        return $value === '' || !preg_match('/' . $value . '/', $country);
     }
 }
