@@ -73,6 +73,8 @@ tags:
     description: Units of base prices
   - name: number-ranges
     description: Number ranges of customers, orders, documents and articles
+  - name: document-settings
+    description: Document types (invoice, delivery note and others) with their elements and preview
   - name: list-exports
     description: Export of the lists as CSV and XLSX
   - name: mail-templates
@@ -7573,6 +7575,259 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/document-types:
+    get:
+      tags: [document-settings]
+      operationId: document_types.list
+      summary: All document types
+      description: >-
+        Needs the privilege config/read. Sorted by id, without pages. label is the name in the language of the user.
+      responses:
+        '200':
+          description: The types
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/DocumentTypeListItem'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [document-settings]
+      operationId: document_types.create
+      summary: Create an own document type
+      description: >-
+        Needs the privilege config/create. Required: name, key, numbers, template. The new type gets the elements of copyFrom
+        with their translations, otherwise the elements every type starts with. Margins and pageBreak that are not sent come
+        from there as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentTypeCreate'}
+      responses:
+        '201':
+          description: The new type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentType'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/options:
+    get:
+      tags: [document-settings]
+      operationId: document_types.options
+      summary: Choices for the form
+      description: >-
+        Needs the privilege config/read. Number ranges with the types that already use them, page templates of the themes the
+        shops use for documents, and placeholders with their value in the default shop.
+      responses:
+        '200':
+          description: The choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentTypeOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/{id}:
+    get:
+      tags: [document-settings]
+      operationId: document_types.detail
+      summary: One document type
+      description: >-
+        Needs the privilege config/read. elements has all elements of the core, also those that are not stored, and after them
+        those of plugins.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentType'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [document-settings]
+      operationId: document_types.update
+      summary: Change a document type
+      description: >-
+        Needs the privilege config/update. Only the fields sent are changed, also within elements. changed is required (value of
+        the last read); 409 with code changed if someone else saved in the meantime, unless force is true. 409 with code
+        template_error if Smarty cannot process a text, unless ignoreTemplateErrors is true. key cannot be changed (422
+        readOnly); a type without a key can get one once. Documents that exist already stay as they are.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentTypeUpdate'}
+      responses:
+        '200':
+          description: The changed type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentType'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [document-settings]
+      operationId: document_types.delete
+      summary: Delete an own document type
+      description: >-
+        Needs the privilege config/delete. 409 with code not_deletable for the types the shop comes with, with code in_use if
+        orders have documents of the type. Elements and translations are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: also with usages that do not block deleting (of plugins), schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/{id}/copy-elements:
+    post:
+      tags: [document-settings]
+      operationId: document_types.copy_elements
+      summary: Copy elements to other document types
+      description: >-
+        Needs the privilege config/update. Text and style of the given elements replace those of the target types, in one
+        transaction. Elements only a target has stay. With translations the targets also get exactly the translations of the
+        source for these elements; otherwise their own translations stay.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentTypeCopy'}
+      responses:
+        '200':
+          description: The changed types
+          content:
+            application/json:
+              schema: {type: object, required: [updatedIds], properties: {updatedIds: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/{id}/preview:
+    get:
+      tags: [document-settings]
+      operationId: document_types.preview
+      summary: Preview of the stored type
+      description: >-
+        Needs the privilege config/read. A document with invented data, with settings, theme and translation of the shop
+        (default: the default shop). Nothing is saved, no number is taken. A mistake in an element or template is reported in
+        error, with status 200.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, schema: {type: integer, minimum: 1}}
+        - {name: multiplePages, in: query, description: repeats the sample articles until there is a second page, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [document-settings]
+      operationId: document_types.preview_draft
+      summary: Preview with settings that are not saved
+      description: >-
+        Needs the privilege config/update. values replaces fields of the stored type, translation the texts of the shop. Nothing
+        is saved.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentPreviewInput'}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/{id}/preview-pdf:
+    get:
+      tags: [document-settings]
+      operationId: document_types.preview_pdf
+      summary: PDF of the stored type with invented data
+      description: >-
+        Needs the privilege config/read. As the preview, as PDF. 409 with code template_error if the document cannot be created.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, schema: {type: integer, minimum: 1}}
+        - {name: multiplePages, in: query, description: repeats the sample articles until there is a second page, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [document-settings]
+      operationId: document_types.preview_pdf_draft
+      summary: PDF with settings that are not saved
+      description: >-
+        Needs the privilege config/update. Body as for the preview. 409 with code template_error if the document cannot be
+        created.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DocumentPreviewInput'}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/legal/gpsr/status:
     get:
       tags: [legal]
@@ -18118,6 +18373,188 @@ components:
         exportId: {type: [integer, 'null']}
         background: {type: boolean, description: the common background worker continues the run}
         backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, error, fiscal_year)'}
+    DocumentTypeListItem:
+      type: object
+      required: [id, name, label, key, numbers, template, delivered, documentCount, deletable]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        label: {type: string}
+        key: {type: [string, 'null'], example: invoice}
+        numbers: {type: string}
+        template: {type: string}
+        delivered: {type: boolean, description: Type of the shop}
+        documentCount: {type: integer, description: Documents of orders of this type}
+        deletable: {type: boolean}
+    DocumentTypeOptions:
+      type: object
+      required: [numberRanges, templates, placeholders]
+      properties:
+        numberRanges:
+          type: array
+          items:
+            type: object
+            required: [name, description, next, kind, usedBy]
+            properties:
+              name: {type: string, example: doc_0}
+              description: {type: string}
+              next: {type: integer, description: Next number}
+              kind: {type: string, enum: [customers, orders, articles, documents, unused, unknown]}
+              usedBy: {type: array, items: {$ref: '#/components/schemas/IdName'}, description: Document types with this range}
+        templates:
+          type: array
+          items:
+            type: object
+            required: [file, missingIn]
+            properties:
+              file: {type: string}
+              missingIn: {type: array, items: {type: string}, description: Shops whose theme does not have the file}
+        placeholders:
+          type: array
+          items:
+            type: object
+            required: [code, name, example]
+            properties:
+              code: {type: string, example: '{config name=shopName}'}
+              name: {type: string}
+              example: {type: string}
+    DocumentTypeCreate:
+      type: object
+      additionalProperties: false
+      required: [name, key, numbers, template]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
+        numbers: {type: string, maxLength: 25, description: Name of a number range}
+        template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
+        left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
+        right: {type: integer, minimum: 0, maximum: 100}
+        top: {type: integer, minimum: 0, maximum: 100}
+        bottom: {type: integer, minimum: 0, maximum: 100}
+        pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
+        copyFrom: {type: [integer, 'null'], minimum: 1, description: Type whose elements and translations are copied}
+    DocumentTypeUpdate:
+      type: object
+      additionalProperties: false
+      required: [changed]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
+        numbers: {type: string, maxLength: 25, description: Name of a number range}
+        template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
+        left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
+        right: {type: integer, minimum: 0, maximum: 100}
+        top: {type: integer, minimum: 0, maximum: 100}
+        bottom: {type: integer, minimum: 0, maximum: 100}
+        pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
+        elements:
+          type: object
+          description: By name of the element
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              value: {type: string, maxLength: 200000, description: HTML with Smarty}
+              style: {type: string, maxLength: 200000, description: CSS declarations}
+        changed: {type: [string, 'null']}
+        force: {type: boolean, default: false}
+        ignoreTemplateErrors: {type: boolean, default: false}
+    DocumentTypeCopy:
+      type: object
+      additionalProperties: false
+      required: [targetIds, elements]
+      properties:
+        targetIds: {type: array, minItems: 1, items: {type: integer, minimum: 1}}
+        elements: {type: array, minItems: 1, items: {type: string}, example: [Logo, Footer]}
+        translations: {type: boolean, default: false}
+    DocumentType:
+      type: object
+      required: [id, name, key, numbers, template, left, right, top, bottom, pageBreak, elements, delivered, documentCount, deletable, keyEditable, sharesInvoiceNumber, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        key: {type: [string, 'null']}
+        numbers: {type: string}
+        template: {type: string}
+        left: {type: integer}
+        right: {type: integer}
+        top: {type: integer}
+        bottom: {type: integer}
+        pageBreak: {type: integer}
+        elements:
+          type: array
+          items:
+            type: object
+            required: [name, value, style, standard]
+            properties:
+              name: {type: string, example: Logo}
+              value: {type: string}
+              style: {type: string}
+              standard: {type: boolean, description: 'Element of the core, false: of a plugin'}
+        delivered: {type: boolean}
+        documentCount: {type: integer}
+        deletable: {type: boolean}
+        keyEditable: {type: boolean}
+        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: has the number of the invoice, unless the e-invoice is enabled'}
+        changed: {type: string, description: Opaque; send it back when saving}
+    DocumentPreviewInput:
+      type: object
+      additionalProperties: false
+      properties:
+        shopId: {type: [integer, 'null'], minimum: 1}
+        multiplePages: {type: boolean, default: false}
+        values:
+          type: object
+          additionalProperties: false
+          properties:
+            name: {type: string, minLength: 1, maxLength: 255}
+            key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
+            numbers: {type: string, maxLength: 25, description: Name of a number range}
+            template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
+            left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
+            right: {type: integer, minimum: 0, maximum: 100}
+            top: {type: integer, minimum: 0, maximum: 100}
+            bottom: {type: integer, minimum: 0, maximum: 100}
+            pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
+            elements:
+              type: object
+              description: By name of the element
+              additionalProperties:
+                type: object
+                additionalProperties: false
+                properties:
+                  value: {type: string, maxLength: 200000, description: HTML with Smarty}
+                  style: {type: string, maxLength: 200000, description: CSS declarations}
+        translation:
+          type: object
+          description: 'Texts of the shop by "<element>_Value" and "<element>_Style"; null: without translation'
+          additionalProperties: {type: [string, 'null']}
+    DocumentPreview:
+      type: object
+      required: [shopId, html, error, margins, hiddenSettings, unavailableImages, translatedFields]
+      properties:
+        shopId: {type: integer}
+        html: {type: [string, 'null'], description: Whole page without the margins; null with an error}
+        error:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/TemplateError'}
+        margins:
+          type: object
+          required: [left, right, top, bottom]
+          description: In mm
+          properties: {left: {type: integer}, right: {type: integer}, top: {type: integer}, bottom: {type: integer}}
+        hiddenSettings: {type: array, items: {type: string}, description: Settings the preview replaces by their name in square brackets}
+        unavailableImages:
+          type: array
+          description: Images the PDF will not show
+          items:
+            type: object
+            required: [url, reason]
+            properties:
+              url: {type: string}
+              reason: {type: string, enum: [host, missing], description: 'host: server is not in pdf.allowedRemoteHosts; missing: no such file in the shop'}
+        translatedFields: {type: array, items: {type: string}, description: Texts that come from the translation of the shop}
     IntegrationToken:
       type: object
       required: [id, name, prefix, role, createdBy, createdAt, expiresAt, revokedAt, lastUsedAt]

@@ -173,11 +173,16 @@ class HtmlToPdfRenderer
     {
         $html = (string) preg_replace('/<pagebreak\b[^>]*>(\s*<\/pagebreak>)?/i', '<div style="page-break-after: always;"></div>', $html);
 
-        return (string) preg_replace_callback(
-            '/(font-size\s*:\s*)(xx-small|x-small|small|large|x-large|xx-large)\b(?!-)/i',
-            static fn (array $match): string => $match[1] . self::MPDF_FONT_SIZE_KEYWORDS[strtolower($match[2])],
-            $html
-        );
+        return self::convertFontSizes($html);
+    }
+
+    /**
+     * nuevo5: the document for a preview in the browser, with the text sizes and line heights of the PDF. <pagebreak>
+     * stays, so the preview can show the pages.
+     */
+    public static function screenHtml(string $html): string
+    {
+        return self::prependStyles(self::convertFontSizes($html), self::MPDF_BASE_CSS);
     }
 
     /**
@@ -329,6 +334,15 @@ class HtmlToPdfRenderer
         }
 
         return array_keys($hosts);
+    }
+
+    private static function convertFontSizes(string $html): string
+    {
+        return (string) preg_replace_callback(
+            '/(font-size\s*:\s*)(xx-small|x-small|small|large|x-large|xx-large)\b(?!-)/i',
+            static fn (array $match): string => $match[1] . self::MPDF_FONT_SIZE_KEYWORDS[strtolower($match[2])],
+            $html
+        );
     }
 
     /**

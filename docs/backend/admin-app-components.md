@@ -244,7 +244,7 @@ Visueller Editor (Tiptap) mit Umschalter zum Quelltext:
 ```
 
 - Die Seiten laden ihn mit `defineAsyncComponent(() => import('…/HtmlEditor.vue'))`, er ist groß.
-- Er kennt neben Text, Listen und Links auch Bilder, Tabellen, `<div>` und `<span>`, die Attribute `class` und `id` sowie die Styles `text-align`, `vertical-align`, `width`, `height` und `float` (`EDITOR_MARKUP` in `html.ts`, Umsetzung in `htmlExtensions.ts`, ohne weitere Pakete). Skripte, Event-Attribute und andere Styles erzeugt und behält er nicht.
+- Er kennt neben Text, Listen und Links auch Bilder, Tabellen, `<div>` und `<span>`, die Attribute `class` und `id` `valign` an Tabellenzeilen sowie die Styles `text-align`, `vertical-align`, `width`, `height`, `float` und `font-size` (`EDITOR_MARKUP` in `html.ts`, Umsetzung in `htmlExtensions.ts`, ohne weitere Pakete). Skripte, Event-Attribute und andere Styles erzeugt und behält er nicht.
 - Enthält ein Wert etwas anderes oder wäre er nach dem Öffnen anders aufgebaut (`sameMarkup()`), bleibt das Feld im Quelltext und nennt den Grund. So geht nichts verloren. Einheitlich geschrieben wird erst bei einer Änderung (`<b>` wird `<strong>`).
 - Bilder kommen aus der Medienverwaltung und werden wie im klassischen Backend gespeichert: `src="{media path='media/image/a.jpg'}"`. Beide Editoren können den Text öffnen. Die Schaltfläche erscheint nur mit dem Recht, Medien zu lesen.
 - In einer Tabelle springt Tab zur nächsten Zelle und verlässt den Editor nach der letzten.

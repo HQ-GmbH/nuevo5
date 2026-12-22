@@ -104,9 +104,22 @@ export class AdminApiClient {
     return this.request<T>('DELETE', path);
   }
 
+  /** A file, e.g. a PDF that the server makes from data of the form; errors come as with the other requests. */
+  async download(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Blob> {
+    return this.withPassword(async () => (await this.send(method, path, body)).blob());
+  }
+
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    return this.withPassword(async () => {
+      const response = await this.send(method, path, body);
+
+      return (response.status === 204 ? undefined : await response.json().catch(() => null)) as T;
+    });
+  }
+
+  private async withPassword<T>(send: () => Promise<T>): Promise<T> {
     try {
-      return await this.send<T>(method, path, body);
+      return await send();
     } catch (error) {
       if (this.askPassword === null || !(error instanceof ApiError) || error.status !== 403 || error.problem.code !== 'password_required') {
         throw error;
@@ -115,11 +128,11 @@ export class AdminApiClient {
         throw new ApiError({ ...error.problem, code: 'password_cancelled' });
       }
 
-      return this.send<T>(method, path, body);
+      return send();
     }
   }
 
-  private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async send(method: string, path: string, body?: unknown): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     // Files go as multipart/form-data; the browser sets the Content-Type with the boundary itself.
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -143,11 +156,8 @@ export class AdminApiClient {
       throw new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 });
     }
 
-    if (response.status === 204) {
-      return undefined as T;
-    }
-    const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
+      const data: unknown = await response.json().catch(() => null);
       const problem = isProblem(data) ? data : { type: 'about:blank', title: response.statusText || 'Error', status: response.status };
       if (response.status === 401 && path !== '/auth/login') {
         this.onUnauthorized();
@@ -155,7 +165,7 @@ export class AdminApiClient {
       throw new ApiError(problem);
     }
 
-    return data as T;
+    return response;
   }
 }
 

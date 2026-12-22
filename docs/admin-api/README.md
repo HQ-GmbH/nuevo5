@@ -214,6 +214,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Shopseiten und Seitengruppen | [`shop-pages.md`](./shop-pages.md) |
 | Zahlungsarten und Risikomanagement | [`payment-methods.md`](./payment-methods.md) |
 | Suche, Filter und Sortierungen | [`search-settings.md`](./search-settings.md) |
+| PDF-Belege | [`document-settings.md`](./document-settings.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Wartungsläufe | [`maintenance-runs.md`](./maintenance-runs.md) |

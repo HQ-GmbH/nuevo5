@@ -54,6 +54,22 @@ describe('AdminApiClient', () => {
     await expect(client.post('/auth/logout')).resolves.toBeUndefined();
   });
 
+  it('downloads files and still reports errors as problems', async () => {
+    const calls: Array<[string, RequestInit | undefined]> = [];
+    const answers = [new Response('%PDF-1.7', { status: 200, headers: { 'Content-Type': 'application/pdf' } }), json(409, { type: 'about:blank', title: 'Conflict', status: 409, code: 'template_error' })];
+    const client = new AdminApiClient(config, async (input, init) => {
+      calls.push([input, init]);
+      return answers.shift() as Response;
+    });
+    client.setCsrfToken('token-1');
+
+    const file = await client.download('POST', '/document-types/1/preview-pdf', { values: {} });
+    expect(await file.text()).toBe('%PDF-1.7');
+    expect(file.type).toBe('application/pdf');
+    expect((calls[0]?.[1]?.headers as Record<string, string>)['X-CSRF-Token']).toBe('token-1');
+    await expect(client.download('GET', '/document-types/1/preview-pdf')).rejects.toMatchObject({ status: 409, problem: { code: 'template_error' } });
+  });
+
   it('sends files as form data without a JSON content type', async () => {
     let init: RequestInit | undefined;
     const client = new AdminApiClient(config, async (_input, requestInit) => {
