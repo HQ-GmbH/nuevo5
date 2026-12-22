@@ -74,7 +74,7 @@ export function usePluginActions(): {
   busy: Ref<string | null>;
   message: Ref<PluginMessage | null>;
   run: <T>(name: string, action: () => Promise<T>, plugin?: string) => Promise<T | null>;
-  fail: (error: unknown, plugin?: string) => void;
+  fail: (error: unknown, plugin?: string, switchingOff?: boolean) => void;
   finish: (results: PluginActionResult[], text: string) => Promise<void>;
   switchOff: (name: string) => Promise<void>;
 } {
@@ -84,7 +84,8 @@ export function usePluginActions(): {
   const busy = ref<string | null>(null);
   const message = ref<PluginMessage | null>(null);
 
-  function fail(error: unknown, plugin?: string): void {
+  /** A plugin that refuses to be switched off can still be switched off without its code. */
+  function fail(error: unknown, plugin?: string, switchingOff = false): void {
     const problem: Problem = error instanceof ApiError ? error.problem : { type: 'about:blank', title: 'Error', status: 500 };
     const key = pluginProblemText(problem);
     const name = problem.plugin ?? plugin;
@@ -92,7 +93,7 @@ export function usePluginActions(): {
       type: 'error',
       text: typeof key === 'string' ? t(key) : t(...key),
       detail: problem.reason ?? (problem.code === 'archive_invalid' ? problem.detail : null),
-      ...(isAborted(problem) && name ? { rescue: name } : {}),
+      ...((isAborted(problem) || (switchingOff && problem.code === 'plugin_failed')) && name ? { rescue: name } : {}),
     };
   }
 
@@ -106,11 +107,7 @@ export function usePluginActions(): {
     try {
       return await action();
     } catch (error) {
-      fail(error, plugin);
-      // A plugin that refuses to be switched off can still be switched off without its code
-      if (name === 'deactivate' && plugin !== undefined && message.value && error instanceof ApiError && error.problem.code === 'plugin_failed') {
-        message.value.rescue = plugin;
-      }
+      fail(error, plugin, name === 'deactivate');
       return null;
     } finally {
       busy.value = null;
