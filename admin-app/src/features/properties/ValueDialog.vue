@@ -19,11 +19,12 @@ import { leaveGuard } from '../../composables/useUnsavedChanges';
 import { returnFocus } from '../../focus';
 import { attributeFields, changedValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
+import { decimalNumber, numberInput, reasonKey } from './properties';
 
 const props = defineProps<{ valueId: number }>();
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ saved: [] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
 const id = useId();
@@ -33,13 +34,18 @@ const record = shallowRef<PropertyValueDetail | null>(null);
 const loadError = ref<string | null>(null);
 const value = ref('');
 const mediaId = ref<number | null>(null);
+const number = ref('');
+/** The number was typed here, so a new text keeps it */
+const numberTyped = ref(false);
 const attributes = ref<Record<string, FieldValue>>({});
 const fields = shallowRef<AttributeField[]>([]);
 
 function take(next: PropertyValueDetail): void {
   record.value = next;
+  numberTyped.value = false;
   value.value = next.value;
   mediaId.value = next.mediaId;
+  number.value = numberInput(next.manualNumber, locale.value);
   attributes.value = { ...next.attributes };
 }
 
@@ -70,12 +76,36 @@ watch([open, () => props.valueId], ([isOpen]) => {
 }, { immediate: true });
 
 const attributeChanges = computed(() => changedValues(attributeFields(fields.value, record.value?.attributes ?? {}), attributes.value));
+// The stored number belongs to the stored text: a new text would be found at a wrong place
+watch(value, (text) => {
+  if (record.value !== null && !numberTyped.value) {
+    number.value = text.trim() === record.value.value ? numberInput(record.value.manualNumber, locale.value) : '';
+  }
+});
+const manualNumber = computed(() => decimalNumber(number.value));
+/** Follows the stored text, so it is left out while the text is being changed */
+const numberHint = computed(() => {
+  const stored = record.value;
+  if (stored !== null && stored.manualNumber !== null && !numberTyped.value && value.value.trim() !== stored.value) {
+    return t('properties.slider.numberDropped', { number: numberInput(stored.manualNumber, locale.value) });
+  }
+  if (stored === null || value.value.trim() !== stored.value || stored.manualNumber !== null) {
+    return t('properties.slider.numberHint');
+  }
+
+  return stored.number !== null
+    ? t('properties.slider.numberRead', { number: numberInput(stored.number, locale.value) })
+    : `${t(`properties.slider.reason.${reasonKey(stored.numberReason)}`)} ${t('properties.slider.numberHint')}`;
+});
 const dirty = computed(() => record.value !== null
-  && (value.value.trim() !== record.value.value || mediaId.value !== record.value.mediaId || Object.keys(attributeChanges.value).length > 0));
+  && (value.value.trim() !== record.value.value || mediaId.value !== record.value.mediaId || manualNumber.value !== record.value.manualNumber || Object.keys(attributeChanges.value).length > 0));
 const attributeErrors = computed(() => Object.fromEntries(errors.value.filter((error) => error.field.startsWith('attributes.')).map((error) => [error.field.slice('attributes.'.length), error.code])));
 
 async function submit(force = false): Promise<void> {
-  if (await save({ value: value.value.trim(), mediaId: mediaId.value, attributes: attributeChanges.value }, force)) {
+  if (manualNumber.value === undefined) {
+    return;
+  }
+  if (await save({ value: value.value.trim(), mediaId: mediaId.value, manualNumber: manualNumber.value, attributes: attributeChanges.value }, force)) {
     emit('saved');
     open.value = false;
   }
@@ -103,6 +133,7 @@ async function close(): Promise<void> {
             <v-text-field v-model="value" :label="`${t('properties.values.value')} *`" maxlength="255" autofocus :error-messages="fieldErrors('value')" />
             <TranslationButton type="property-value" :record-id="record.id" field="value" :label="t('properties.values.value')" />
           </div>
+          <v-text-field v-model="number" :label="t('properties.slider.number')" :hint="numberHint" persistent-hint inputmode="decimal" :error-messages="manualNumber === undefined ? [t('properties.slider.numberInvalid')] : fieldErrors('manualNumber')" class="mb-3" @update:model-value="numberTyped = true" />
           <MediaField :model-value="mediaId" :label="t('properties.values.image')" :hint="t('properties.values.imageHint')" accept="image" :error-messages="fieldErrors('mediaId')" class="mb-3" @update:model-value="mediaId = typeof $event === 'number' ? $event : null" />
           <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('properties.attributes') }}</h3>
           <AttributeForm v-model="attributes" table="s_filter_values_attributes" :errors="attributeErrors" :translation="{ type: 'property-value', recordId: record.id }" @loaded="fields = $event" />
@@ -111,7 +142,7 @@ async function close(): Promise<void> {
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('properties.cancel') }}</v-btn>
-        <v-btn color="primary" type="submit" :form="`${id}-form`" :loading="saving" :disabled="!dirty">{{ t('properties.save') }}</v-btn>
+        <v-btn color="primary" type="submit" :form="`${id}-form`" :loading="saving" :disabled="!dirty || manualNumber === undefined">{{ t('properties.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
+use Nuevo5\Components\PropertySlider\PropertySliderFacets;
 use Shopware\Bundle\SearchBundle\Condition\PropertyCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\PropertyFacet;
@@ -37,6 +38,7 @@ use Shopware\Bundle\SearchBundle\FacetResult\FacetResultGroup;
 use Shopware\Bundle\SearchBundle\FacetResult\MediaListFacetResult;
 use Shopware\Bundle\SearchBundle\FacetResult\MediaListItem;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
+use Shopware\Bundle\SearchBundle\FacetResultInterface;
 use Shopware\Bundle\SearchBundleDBAL\PartialFacetHandlerInterface;
 use Shopware\Bundle\SearchBundleDBAL\QueryBuilder;
 use Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactoryInterface;
@@ -53,14 +55,18 @@ class PropertyFacetHandler implements PartialFacetHandlerInterface
 
     private string $fieldName;
 
+    private ?PropertySliderFacets $sliderFacets;
+
     public function __construct(
         PropertyGatewayInterface $propertyGateway,
         QueryBuilderFactoryInterface $queryBuilderFactory,
-        QueryAliasMapper $queryAliasMapper
+        QueryAliasMapper $queryAliasMapper,
+        ?PropertySliderFacets $sliderFacets = null
     ) {
         $this->propertyGateway = $propertyGateway;
         $this->queryBuilderFactory = $queryBuilderFactory;
         $this->fieldName = $queryAliasMapper->getShortAlias('sFilterProperties') ?? 'sFilterProperties';
+        $this->sliderFacets = $sliderFacets;
     }
 
     /**
@@ -84,7 +90,7 @@ class PropertyFacetHandler implements PartialFacetHandlerInterface
         }
         $actives = $this->getFilteredValues($criteria);
 
-        return $this->createCollectionResult($facet, $properties, $actives);
+        return $this->createCollectionResult($facet, $properties, $actives, $this->createSliders($properties, $criteria, $context));
     }
 
     /**
@@ -143,18 +149,47 @@ class PropertyFacetHandler implements PartialFacetHandlerInterface
     }
 
     /**
+     * nuevo5: entries of the properties with a slider, by the id of the property
+     *
      * @param array<Set> $sets
-     * @param array<int> $actives
+     *
+     * @return array<int, list<FacetResultInterface>>
+     */
+    private function createSliders(array $sets, Criteria $criteria, ShopContextInterface $context): array
+    {
+        if ($this->sliderFacets === null) {
+            return [];
+        }
+        $groups = [];
+        foreach ($sets as $set) {
+            array_push($groups, ...array_values($set->getGroups()));
+        }
+
+        return $this->sliderFacets->create($groups, $criteria, $context, $this->fieldName);
+    }
+
+    /**
+     * @param array<Set>                             $sets
+     * @param array<int>                             $actives
+     * @param array<int, list<FacetResultInterface>> $sliders
      */
     private function createCollectionResult(
         PropertyFacet $facet,
         array $sets,
-        array $actives
+        array $actives,
+        array $sliders
     ): FacetResultGroup {
         $results = [];
 
         foreach ($sets as $set) {
             foreach ($set->getGroups() as $group) {
+                if (isset($sliders[$group->getId()])) {
+                    // Once, even if several sets of the listing have the property
+                    array_push($results, ...$sliders[$group->getId()]);
+                    $sliders[$group->getId()] = [];
+                    continue;
+                }
+
                 $items = [];
                 $useMedia = false;
                 $isActive = false;

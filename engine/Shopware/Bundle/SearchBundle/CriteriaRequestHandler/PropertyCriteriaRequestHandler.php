@@ -30,6 +30,8 @@ namespace Shopware\Bundle\SearchBundle\CriteriaRequestHandler;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestHttp as Request;
+use Nuevo5\Components\PropertySlider\PropertyRange;
+use Nuevo5\Components\PropertySlider\PropertySliders;
 use Shopware\Bundle\SearchBundle\Condition\PropertyCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaRequestHandlerInterface;
@@ -39,9 +41,12 @@ class PropertyCriteriaRequestHandler implements CriteriaRequestHandlerInterface
 {
     private Connection $connection;
 
-    public function __construct(Connection $connection)
+    private ?PropertySliders $sliders;
+
+    public function __construct(Connection $connection, ?PropertySliders $sliders = null)
     {
         $this->connection = $connection;
+        $this->sliders = $sliders;
     }
 
     public function handleRequest(Request $request, Criteria $criteria, ShopContextInterface $context)
@@ -52,15 +57,12 @@ class PropertyCriteriaRequestHandler implements CriteriaRequestHandlerInterface
     private function addPropertyCondition(Request $request, Criteria $criteria): void
     {
         $filters = $request->getParam('sFilterProperties', []);
-        if (empty($filters)) {
-            return;
-        }
+        $filters = empty($filters) ? [] : $this->getGroupedFilters(explode('|', $filters));
 
-        $filters = explode('|', $filters);
-        $filters = $this->getGroupedFilters($filters);
-
-        if (empty($filters)) {
-            return;
+        // nuevo5: ranges of properties with a slider; other properties ignore these parameters
+        foreach ($this->sliders?->conditions(PropertyRange::fromParameters($request->getParams()), $filters) ?? [] as $groupId => $condition) {
+            $criteria->addCondition($condition);
+            unset($filters[$groupId]);
         }
 
         foreach ($filters as $filter) {

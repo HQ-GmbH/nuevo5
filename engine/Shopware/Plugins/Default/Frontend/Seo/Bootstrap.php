@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
+use Nuevo5\Components\PropertySlider\PropertyRange;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\QueryAliasMapper;
 
@@ -147,6 +148,12 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
                     $metaRobots = 'noindex,follow';
                     break;
                 }
+            }
+            // nuevo5: the sliders of properties have one parameter per property; they follow the entry for properties
+            if (empty($metaRobots) && \in_array('sFilterProperties', $queryBlacklist, true)
+                && array_filter(array_keys($request->getQuery()), static fn ($name): bool => PropertyRange::isParameter((string) $name)) !== []
+            ) {
+                $metaRobots = 'noindex,follow';
             }
         }
 

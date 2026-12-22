@@ -167,6 +167,12 @@
             stepCount: 100,
 
             /**
+             * nuevo5: exact size of one step, also from the attribute data-range-step of the min input. All positions
+             * are whole steps from the min value and are not rounded. 0 means that stepCount divides the range.
+             */
+            stepSize: 0,
+
+            /**
              * Number of digits for the display value and slide size
              */
             digits: 2,
@@ -184,6 +190,7 @@
 
             me.$minInputEl = me.$el.find(me.opts.minInputElSelector);
             me.$maxInputEl = me.$el.find(me.opts.maxInputElSelector);
+            me.opts.stepSize = parseFloat(me.$minInputEl.attr('data-range-step')) || me.opts.stepSize;
 
             me.$minLabel = me.$el.find(me.opts.minLabelElSelector);
             me.$maxLabel = me.$el.find(me.opts.maxLabelElSelector);
@@ -266,6 +273,8 @@
                 steps = 0,
                 isMax = (type === 'max'),
                 current = isMax ? me.maxValue : me.minValue,
+                // nuevo5: a tenth of the range if there are more than 100 exact steps
+                page = me.hasExactSteps ? Math.max(10, Math.round(me.range / me.stepSize / 10)) : 10,
                 position,
                 value,
                 limit;
@@ -275,9 +284,9 @@
             } else if (key === 'ArrowRight' || key === 'Right' || key === 'ArrowUp' || key === 'Up' || code === 39 || code === 38) {
                 steps = 1;
             } else if (key === 'PageDown' || code === 34) {
-                steps = -10;
+                steps = -page;
             } else if (key === 'PageUp' || code === 33) {
-                steps = 10;
+                steps = page;
             } else if (key === 'Home' || code === 36) {
                 steps = -Infinity;
             } else if (key === 'End' || code === 35) {
@@ -299,10 +308,10 @@
             value = me.getValueByPosition(position);
 
             if (isMax) {
-                limit = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.stepWidth);
+                limit = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.getMinDistance());
                 me.setMax(clamp(value, limit, me.maxRange));
             } else {
-                limit = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.stepWidth);
+                limit = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.getMinDistance());
                 me.setMin(clamp(value, me.minRange, limit));
             }
 
@@ -408,13 +417,14 @@
             }
 
             me.range = me.maxRange - me.minRange;
-            me.stepSize = me.range / int(me.opts.stepCount);
-            me.stepWidth = 100 / int(me.opts.stepCount);
+            me.hasExactSteps = int(me.opts.stepSize) > 0 && me.range > 0;
+            me.stepSize = me.hasExactSteps ? int(me.opts.stepSize) : me.range / int(me.opts.stepCount);
+            me.stepWidth = me.hasExactSteps ? 100 / me.range * me.stepSize : 100 / int(me.opts.stepCount);
 
             me.minValue = (me.opts.startMin === me.opts.rangeMin || me.opts.startMin <= me.minRange) ? me.minRange : int(me.opts.startMin);
             me.maxValue = (me.opts.startMax === me.opts.rangeMax || me.opts.startMax >= me.maxRange) ? me.maxRange : int(me.opts.startMax);
 
-            if (me.maxValue == me.minValue || me.maxValue == 0) {
+            if (!me.hasExactSteps && (me.maxValue == me.minValue || me.maxValue == 0)) {
                 me.maxValue = me.maxRange;
             }
 
@@ -502,6 +512,8 @@
 
             me.dragState = true;
             me.dragType = type;
+            // nuevo5: with the same value one handle covers the other; the direction decides which one moves
+            me.dragUndecided = me.hasExactSteps && me.minValue === me.maxValue;
 
             $.publish('plugin/swRangeSlider/onStartDrag', [me, type, $handle]);
         },
@@ -546,11 +558,16 @@
 
             event.preventDefault();
 
+            if (me.dragUndecided && value !== me.minValue) {
+                me.dragType = value < me.minValue ? 'min' : 'max';
+                me.dragUndecided = false;
+            }
+
             if (me.dragType == 'max') {
-                var minValue = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.stepWidth);
+                var minValue = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.getMinDistance());
                 me.setMax(clamp(value, minValue, me.maxRange));
             } else {
-                var maxValue = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.stepWidth);
+                var maxValue = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.getMinDistance());
                 me.setMin(clamp(value, me.minRange, maxValue));
             }
 
@@ -629,6 +646,11 @@
 
         roundValue: function(value) {
             var me = this;
+
+            // nuevo5: exact steps are already the numbers to show
+            if (me.hasExactSteps) {
+                return value;
+            }
 
             if (value < 0.1) {
                 value = me.roundTo(value, 0.001);
@@ -740,6 +762,14 @@
         _getValueLinear: function(position) {
             var me = this;
 
+            if (me.hasExactSteps) {
+                return clamp(
+                    parseFloat((me.minRange + Math.round(me.range / 100 * position / me.stepSize) * me.stepSize).toFixed(6)),
+                    me.minRange,
+                    me.maxRange
+                );
+            }
+
             return (me.range / 100 * position) + me.minRange;
         },
 
@@ -761,6 +791,14 @@
             position = position / me.stepWidth;
 
             return Math.exp(minv + scale * (position - minp));
+        },
+
+        /**
+         * nuevo5: smallest distance of the handles. With exact steps both can have the same value, so that a single
+         * number can be chosen.
+         */
+        getMinDistance: function() {
+            return this.hasExactSteps ? 0 : this.stepWidth;
         },
 
         getStepWidth: function(value) {

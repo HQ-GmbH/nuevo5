@@ -39,5 +39,7 @@ return [
     'properties.values.update' => ['PUT /v1/property-values/{id}', 'property:update'],
     'properties.values.delete' => ['DELETE /v1/property-values/{id}', 'property:delete'],
     'properties.values.order' => ['GET /v1/property-groups/{id}/values/order', 'property:read'],
+    'properties.values.numbers' => ['GET /v1/property-groups/{id}/values/numbers', 'property:read'],
+    'properties.values.number' => ['PUT /v1/property-groups/{id}/values/numbers', 'property:update'],
     'properties.values.reorder' => ['PUT /v1/property-groups/{id}/values/order', 'property:update'],
 ];

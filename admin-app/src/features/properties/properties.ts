@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Properties without Vue, so it can be tested: sorting as the shop does, input of the pages, new values.
-import type { PropertySortMode } from '../../api/types/properties';
+import type { PropertyNumberReason, PropertySortMode } from '../../api/types/properties';
 
 export const SORT_ALPHANUMERIC = 0;
 export const SORT_NUMERIC = 1;
@@ -98,4 +98,53 @@ export function valuesFromText(text: string): string[] {
 
     return true;
   });
+}
+
+/** Decimals of a slider at most */
+export const MAX_SLIDER_DIGITS = 4;
+
+/** Input of the slider of a property; "step" as typed */
+export interface SliderInput {
+  on: boolean;
+  unit: string;
+  digits: number | null;
+  step: string;
+}
+
+/** Number of a text field with comma or point and up to four decimals; null: empty, undefined: no number. */
+export function decimalNumber(input: string): number | null | undefined {
+  const text = input.trim().replace('\u2212', '-');
+  if (text === '') {
+    return null;
+  }
+
+  return /^-?\d{1,12}([.,]\d{1,4})?$/.test(text) ? Number(text.replace(',', '.')) : undefined;
+}
+
+/** Text of a number for a text field, with the decimal separator of the language. */
+export function numberInput(value: number | null, locale: string): string {
+  if (value === null) {
+    return '';
+  }
+  const text = String(value);
+
+  return locale.startsWith('de') ? text.replace('.', ',') : text;
+}
+
+/** What is wrong with the step size: no number above 0, or more decimals than the slider shows; null: nothing. */
+export function stepProblem(step: string, digits: number | null): 'invalid' | 'decimals' | null {
+  const value = decimalNumber(step);
+  if (value === null) {
+    return null;
+  }
+  if (value === undefined || value <= 0) {
+    return 'invalid';
+  }
+
+  return Number(value.toFixed(digits ?? 0)) === value ? null : 'decimals';
+}
+
+/** Key of the text for a reason; a newer server may have others. */
+export function reasonKey(reason: PropertyNumberReason | null): PropertyNumberReason {
+  return reason === 'ambiguous' || reason === 'unit' ? reason : 'none';
 }

@@ -39,6 +39,7 @@ use Nuevo5\AdminApi\Property\PropertyInput;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\PropertySlider\PropertySliders;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Media\Media;
@@ -51,7 +52,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Values of properties, e.g. "red" (docs/admin-api/properties.md). Table: s_filter_values. A property has every text
  * only once.
  *
- * @phpstan-type StoredValue array{id: int, groupId: int, value: string, position: int, mediaId: int|null}
+ * @phpstan-type StoredValue array{id: int, groupId: int, value: string, position: int, mediaId: int|null, manualNumber: float|null}
  */
 final class PropertyValueController
 {
@@ -68,6 +69,7 @@ final class PropertyValueController
         private readonly UsageCheck $usages,
         private readonly MediaLibrary $media,
         private readonly RecordFieldChecker $recordChecker,
+        private readonly PropertySliders $sliders,
     ) {
     }
 
@@ -79,6 +81,7 @@ final class PropertyValueController
             new ListColumn('groupId', 'v.optionID', ListColumn::TYPE_INTEGER),
             new ListColumn('group', 'o.name'),
             new ListColumn('position', 'v.position', ListColumn::TYPE_INTEGER),
+            new ListColumn('manualNumber', 'v.numeric_value', ListColumn::TYPE_DECIMAL),
             new ListColumn('articleCount', self::ARTICLE_COUNT, ListColumn::TYPE_INTEGER, slowSort: true),
         ], 'group,position', 'v.id');
     }
@@ -102,7 +105,7 @@ final class PropertyValueController
         $definition = self::definition();
         $query = $definition->parse($request);
         $builder = $this->connection->createQueryBuilder()
-            ->select('v.id', 'v.optionID', 'v.value', 'v.position', 'v.media_id', 'o.name AS group_name', self::ARTICLE_COUNT . ' AS article_count')
+            ->select('v.id', 'v.optionID', 'v.value', 'v.position', 'v.media_id', 'v.numeric_value', 'o.name AS group_name', self::ARTICLE_COUNT . ' AS article_count')
             ->from('s_filter_values', 'v')
             ->innerJoin('v', 's_filter_options', 'o', 'o.id = v.optionID');
         $total = $definition->apply($builder, $query);
@@ -227,6 +230,7 @@ final class PropertyValueController
             $value = $models->find(Value::class, $stored['id']) ?? throw ProblemException::notFound('Unknown value.');
             $value->setValue($input['value']);
         }
+        $value->setNumericValue($input['manualNumber']);
         if ($input['mediaId'] !== ($stored['mediaId'] ?? null)) {
             $value->setMedia($input['mediaId'] !== null ? $models->find(Media::class, $input['mediaId']) : null);
         }
@@ -247,7 +251,7 @@ final class PropertyValueController
     private function load(int $id, AdminApiContext $context): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT v.id, v.optionID, v.value, v.position, v.media_id, o.name AS group_name, ' . self::ARTICLE_COUNT . ' AS article_count
+            'SELECT v.id, v.optionID, v.value, v.position, v.media_id, v.numeric_value, o.name AS group_name, ' . self::ARTICLE_COUNT . ' AS article_count
              FROM s_filter_values v INNER JOIN s_filter_options o ON o.id = v.optionID WHERE v.id = ?',
             [$id]
         );
@@ -264,6 +268,8 @@ final class PropertyValueController
 
     /**
      * Rows of the API; "place" is the place in the order of the property, counted from 1; "mediaName", "mediaPath" and "previewPath" are null without an image or if it no longer exists.
+     * "number" is the number for the slider: the one entered by hand or the one of the text; without one, "numberReason"
+     * tells why and "numberSuggestion" is a number to confirm.
      *
      * @param list<array<string, mixed>> $rows
      *
@@ -273,15 +279,20 @@ final class PropertyValueController
     {
         $records = array_map(self::record(...), $rows);
         $media = $this->media->byIds(array_values(array_unique(array_filter(array_column($records, 'mediaId')))));
-        $places = $this->places(array_values(array_unique(array_column($records, 'groupId'))));
+        $groupIds = array_values(array_unique(array_column($records, 'groupId')));
+        $places = $this->places($groupIds);
+        $numbers = $this->sliders->numbersOfGroups($groupIds);
 
-        return array_map(static function (array $record, array $row) use ($media, $places): array {
+        return array_map(static function (array $record, array $row) use ($media, $places, $numbers): array {
             $medium = $record['mediaId'] !== null ? ($media[$record['mediaId']] ?? null) : null;
 
             return $record + [
                 'group' => (string) $row['group_name'],
                 'place' => $places[$record['id']] ?? 1,
                 'articleCount' => (int) $row['article_count'],
+                'number' => $numbers[$record['id']]['number'] ?? null,
+                'numberReason' => $numbers[$record['id']]['reason'] ?? null,
+                'numberSuggestion' => $numbers[$record['id']]['suggestion'] ?? null,
                 'mediaName' => $medium['name'] ?? null,
                 'mediaPath' => $medium['path'] ?? null,
                 'previewPath' => $medium['previewPath'] ?? null,
@@ -338,7 +349,7 @@ final class PropertyValueController
      */
     private function row(int $id, bool $lock = false): array
     {
-        $row = $this->connection->fetchAssociative('SELECT id, optionID, value, position, media_id FROM s_filter_values WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
+        $row = $this->connection->fetchAssociative('SELECT id, optionID, value, position, media_id, numeric_value FROM s_filter_values WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
         if ($row === false) {
             throw ProblemException::notFound('Unknown value.');
         }
@@ -359,6 +370,7 @@ final class PropertyValueController
             'value' => (string) $row['value'],
             'position' => (int) $row['position'],
             'mediaId' => $row['media_id'] !== null ? (int) $row['media_id'] : null,
+            'manualNumber' => $row['numeric_value'] !== null ? (float) $row['numeric_value'] : null,
         ];
     }
 }

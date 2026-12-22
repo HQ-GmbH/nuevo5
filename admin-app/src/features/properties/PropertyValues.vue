@@ -12,18 +12,25 @@ import MediaPreview from '../../components/MediaPreview.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { useDelete } from '../../composables/useDelete';
 import { useSessionStore } from '../../stores/session';
-import { valuesFromText } from './properties';
+import { numberInput, reasonKey, valuesFromText } from './properties';
 import { useAddValues } from './useAddValues';
 import ValueDialog from './ValueDialog.vue';
 import ValueOrderDialog from './ValueOrderDialog.vue';
 
-const props = defineProps<{ groupId: number; groupName: string; sets: PropertyGroupDetail['sets'] }>();
-const { t } = useI18n();
+const props = defineProps<{ groupId: number; groupName: string; sets: PropertyGroupDetail['sets']; slider: boolean }>();
+const emit = defineEmits<{ changed: [] }>();
+const { t, locale } = useI18n();
 const session = useSessionStore();
 
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const reload = (): void => void list.value?.reload();
-const { remove, busy, error } = useDelete({ type: 'property-value', path: (id) => `/property-values/${id}`, done: reload });
+defineExpose({ reload });
+/** After a change here; the numbers of the slider depend on all values */
+function changed(): void {
+  reload();
+  emit('changed');
+}
+const { remove, busy, error } = useDelete({ type: 'property-value', path: (id) => `/property-values/${id}`, done: changed });
 const canUpdate = computed(() => session.can('property', 'update'));
 const canDelete = computed(() => session.can('property', 'delete'));
 
@@ -32,6 +39,7 @@ const columns = computed(() => [
   { key: 'position', title: t('properties.values.position'), format: 'number' as const, exportColumns: [{ key: 'place', title: t('properties.values.position') }] },
   { key: 'media', title: t('properties.values.image'), exportColumns: [{ key: 'mediaName', title: t('properties.values.image') }] },
   { key: 'value', title: t('properties.values.value') },
+  ...(props.slider ? [{ key: 'number', title: t('properties.slider.number') }] : []),
   { key: 'articleCount', title: t('properties.articles'), format: 'number' as const },
   { key: 'actions', title: t('properties.actions'), align: 'end' as const, exportColumns: [] },
 ]);
@@ -60,7 +68,7 @@ async function submit(): Promise<void> {
   await add(props.groupId, values);
   added.value = values.length - failed.value.length;
   text.value = failed.value.map((item) => item.value).join('\n');
-  reload();
+  changed();
 }
 </script>
 
@@ -95,6 +103,10 @@ async function submit(): Promise<void> {
         <template #[`item.media`]="{ item }">
           <MediaPreview v-if="row(item).mediaId !== null" :medium="{ type: 'IMAGE', path: row(item).mediaPath, previewPath: row(item).previewPath }" :size="36" />
         </template>
+        <template #[`item.number`]="{ item }">
+          <template v-if="row(item).number !== null">{{ numberInput(row(item).number, locale) }}</template>
+          <span v-else class="text-medium-emphasis">{{ t('properties.slider.numberMissing') }} – {{ t(`properties.slider.reason.${reasonKey(row(item).numberReason)}`) }}</span>
+        </template>
         <template #[`item.actions`]="{ item }">
           <v-btn v-if="canUpdate" :icon="mdiPencilOutline" size="small" variant="text" :aria-label="t('properties.values.edit', { name: row(item).value })" @click="edit(row(item).id)" />
           <v-btn v-if="canDelete" :icon="mdiDeleteOutline" size="small" variant="text" :disabled="busy" :aria-label="t('properties.delete', { name: row(item).value })" @click="remove(row(item).id, row(item).value)" />
@@ -102,7 +114,7 @@ async function submit(): Promise<void> {
       </ResourceList>
     </v-card-text>
   </v-card>
-  <ValueDialog v-if="editing !== null" v-model:open="editOpen" :value-id="editing" @saved="reload" />
+  <ValueDialog v-if="editing !== null" v-model:open="editOpen" :value-id="editing" @saved="changed" />
   <ValueOrderDialog v-model:open="orderOpen" :group-id="groupId" :group-name="groupName" :sets="sets" @saved="reload" />
 </template>
 

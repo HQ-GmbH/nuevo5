@@ -90,6 +90,7 @@ final class CoreTranslationTypes implements TranslationTypeProvider
         ], 's_filter_attributes', saved: $everything);
         yield $this->type('property-group', 'propertyoption', false, ['property', 'read', 'update'], 's_filter_options', 'name', [
             [new TranslationField('name', 'optionName', maxLength: 255), 'name'],
+            [new TranslationField('sliderUnit', maxLength: 30), 'slider_unit'],
         ], 's_filter_options_attributes', saved: $everything);
         yield $this->type('property-value', 'propertyvalue', false, ['property', 'read', 'update'], 's_filter_values', 'value', [
             [new TranslationField('value', 'optionValue', maxLength: 255), 'value'],

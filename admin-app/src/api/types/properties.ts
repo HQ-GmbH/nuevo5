@@ -23,6 +23,9 @@ export interface PropertySetGroup {
   id: number;
   name: string;
   filterable: boolean;
+  /** The filter of the shop shows a slider instead of the values */
+  slider: boolean;
+  sliderUnit: string;
   valueCount: number;
   /** Articles of the set with a value of this property */
   articleCount: number;
@@ -46,6 +49,12 @@ export interface PropertyGroupRow {
   id: number;
   name: string;
   filterable: boolean;
+  /** The filter of the shop shows a slider instead of the values */
+  slider: boolean;
+  sliderUnit: string;
+  sliderDigits: number;
+  /** null: chosen from the range */
+  sliderStep: number | null;
   valueCount: number;
   setCount: number;
 }
@@ -72,6 +81,26 @@ export interface PropertyValueRow {
   mediaName: string | null;
   mediaPath: string | null;
   previewPath: string | null;
+  /** Number for the slider, entered by hand; null: the text is read */
+  manualNumber: number | null;
+  /** Number the slider uses; null: the value stays in a list */
+  number: number | null;
+  numberReason: PropertyNumberReason | null;
+  /** Number to confirm */
+  numberSuggestion: number | null;
+}
+
+/** Why a value has no number: none in the text, two readings, another unit */
+export type PropertyNumberReason = 'none' | 'ambiguous' | 'unit';
+
+/** GET /v1/property-groups/{id}/values/numbers (schema PropertyValueNumbers); data: values without a number, at most 1000. */
+export interface PropertyValueNumbers {
+  changed: string;
+  withNumber: number;
+  withoutNumber: number;
+  /** Range of the slider over all values; null without two different numbers */
+  range: { min: number; max: number; step: number } | null;
+  data: Array<{ id: number; value: string; articleCount: number; reason: PropertyNumberReason | null; suggestion: number | null }>;
 }
 
 /** GET /v1/property-values/{id} (schema PropertyValue). */

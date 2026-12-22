@@ -39,8 +39,19 @@
             <tag name="criteria_request_handler" />
         </service>
 
+        <!-- nuevo5: slider for properties -->
+        <service id="Nuevo5\Components\PropertySlider\PropertySliders" class="Nuevo5\Components\PropertySlider\PropertySliders">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\PropertySlider\PropertySliderFacets" class="Nuevo5\Components\PropertySlider\PropertySliderFacets">
+            <argument type="service" id="Nuevo5\Components\PropertySlider\PropertySliders"/>
+            <argument type="service" id="snippets"/>
+        </service>
+
         <service id="shopware_search.property_criteria_request_handler" class="Shopware\Bundle\SearchBundle\CriteriaRequestHandler\PropertyCriteriaRequestHandler">
             <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Nuevo5\Components\PropertySlider\PropertySliders"/>
 
             <tag name="criteria_request_handler"/>
         </service>
