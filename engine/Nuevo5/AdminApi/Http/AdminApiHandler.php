@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Http;
 use Doctrine\Persistence\ObjectManager;
 use Enlight_Components_Session_Namespace;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Audit\ChangeLog;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Routing\RouteLoader;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -65,6 +66,7 @@ final class AdminApiHandler
         private readonly AdminPaths $paths,
         private readonly BackendSessionManager $sessionManager,
         private readonly LoggerInterface $logger,
+        private readonly ?ChangeLog $changeLog = null,
     ) {
         foreach ($controllers as $controller) {
             $this->controllers[$controller::class] = $controller;
@@ -120,6 +122,9 @@ final class AdminApiHandler
             $result = $controller->{$parameters[RouteLoader::ATTR_METHOD]}($request, $context);
 
             $response = $result instanceof Response ? ResponseFactory::secure($result) : ResponseFactory::json((array) $result);
+            if ($unsafe && $this->changeLog !== null) {
+                $this->changeLog->record((string) $parameters['_route'], $path, $request, $response, $context);
+            }
         } catch (ProblemException $problem) {
             $response = ResponseFactory::problem($problem);
         } catch (Throwable $exception) {

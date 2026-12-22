@@ -175,11 +175,12 @@ final class CoreFormTexts
             ],
         ],
         'Log' => [
-            'intro' => ['E-Mail bei technischen Fehlern des Shops, damit du Probleme früh bemerkst.', 'E-mail about technical errors of the shop, so you notice problems early.'],
+            'intro' => ['E-Mail bei technischen Fehlern des Shops, damit du Probleme früh bemerkst, und wie lange das Backend-Protokoll gespeichert bleibt.', 'E-mail about technical errors of the shop, so you notice problems early, and how long the backend log is kept.'],
             'fields' => [
                 'logMail' => ['label' => ['Fehler per E-Mail melden', 'Report errors by e-mail']],
                 'logMailAddress' => ['visibleWhen' => [['field' => 'logMail', 'op' => 'eq', 'value' => true]], 'label' => ['Empfänger', 'Recipients'], 'help' => ['Eine Adresse je Zeile. Leer: E-Mail-Adresse des Shopbetreibers.', 'One address per line. Empty: e-mail address of the shop owner.']],
                 'logMailLevel' => ['visibleWhen' => [['field' => 'logMail', 'op' => 'eq', 'value' => true]], 'label' => ['Ab welcher Schwere', 'From which severity']],
+                'nuevo5BackendLogDays' => ['label' => ['Backend-Protokoll aufbewahren (Tage)', 'Keep the backend log (days)'], 'type' => 'number', 'options' => self::WHOLE_NUMBER, 'min' => 0, 'help' => ['Das Protokoll zeigt, wer im Backend was geändert hat. Ältere Einträge löscht der Cronjob „Aufräumen“. Dafür muss das mitgelieferte Plugin „CronRefresh“ installiert und aktiv sein. 0 = nie löschen.', 'The log shows who changed what in the backend. The clean-up cronjob deletes older entries. This needs the plugin “CronRefresh” that comes with the shop, installed and active. 0 = never delete.']],
             ],
         ],
     ];

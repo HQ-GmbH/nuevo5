@@ -224,6 +224,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Plugin-Verwaltung | [`plugin-management.md`](./plugin-management.md) |
 | Theme-Manager | [`shop-themes.md`](./shop-themes.md) |
 | Formulare | [`forms.md`](./forms.md) |
+| Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |

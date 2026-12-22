@@ -20,6 +20,8 @@
 // Modified by the nuevo5 project (HQ GmbH and contributors)
 // since 2026-12-12; see CHANGELOG.md and the Git history for details.
 
+use Nuevo5\Components\Cron\RunTracking;
+
 /**
  * Stores and executes all registered cron jobs.
  *
@@ -244,9 +246,13 @@ class Enlight_Components_Cron_Manager
             $action = str_replace(' ', '', ucwords(str_replace('_', ' ', $job->getAction())));
             $job->setAction('Shopware_CronJob_' . $action);
         }
+        $tracking = $this->adapter instanceof RunTracking ? $this->adapter : null;
 
         try {
             $this->adapter->startJob($job);
+            if ($tracking !== null) {
+                $tracking->runStarted($job);
+            }
             /** @var Enlight_Components_Cron_EventArgs $jobArgs */
             $jobArgs = new $this->eventArgsClass([
                 'subject' => $this,
@@ -296,6 +302,10 @@ class Enlight_Components_Cron_Manager
             ]);
 
             throw $e;
+        } finally {
+            if ($tracking !== null) {
+                $tracking->runEnded($job);
+            }
         }
     }
 

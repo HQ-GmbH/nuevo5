@@ -10,5 +10,77 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\SystemInfo\ServerRequirements" class="Nuevo5\AdminApi\SystemInfo\ServerRequirements">
+            <argument type="service" id="shopware.requirements"/>
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemInfo\FileIntegrity" class="Nuevo5\AdminApi\SystemInfo\FileIntegrity">
+            <argument>%kernel.root_dir%</argument>
+            <argument>%kernel.root_dir%/engine/Shopware/Components/Check/Data/Files.md5sums</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemInfo\PhpInformation" class="Nuevo5\AdminApi\SystemInfo\PhpInformation"/>
+
+        <service id="Nuevo5\AdminApi\Controller\SystemInfoController" class="Nuevo5\AdminApi\Controller\SystemInfoController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\ServerRequirements"/>
+            <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\FileIntegrity"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\PhpInformation"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\OptimizerService"/>
+            <argument type="service" id="config"/>
+            <argument>%kernel.root_dir%</argument>
+            <argument>%shopware.release.revision%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemLog\LogRedactor" class="Nuevo5\AdminApi\SystemLog\LogRedactor">
+            <argument>%kernel.root_dir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemLog\SystemLogFiles" class="Nuevo5\AdminApi\SystemLog\SystemLogFiles">
+            <argument>%kernel.logs_dir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemLog\LogReader" class="Nuevo5\AdminApi\SystemLog\LogReader">
+            <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogRedactor"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\LogController" class="Nuevo5\AdminApi\Controller\LogController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Audit\BackendLog"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemLog\SystemLogFiles"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogRedactor"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cronjob\CronjobRepository" class="Nuevo5\AdminApi\Cronjob\CronjobRepository">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cronjob\CronjobEvents" class="Nuevo5\AdminApi\Cronjob\CronjobEvents">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cronjob\CronStatus" class="Nuevo5\AdminApi\Cronjob\CronStatus">
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronjobRepository"/>
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
+            <argument type="service" id="config"/>
+            <argument>%kernel.root_dir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CronjobController" class="Nuevo5\AdminApi\Controller\CronjobController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronjobRepository"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronjobEvents"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronStatus"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogRedactor"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

@@ -21,6 +21,8 @@
 // since 2026-12-12; see CHANGELOG.md and the Git history for details.
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Cron\CronjobRuns;
+use Nuevo5\Components\Cron\RunTracking;
 
 /**
  * Database adapter for the cron job component.
@@ -28,7 +30,7 @@ use Doctrine\DBAL\Connection;
  * This adapter allows you to implement cron tasks in your application.
  * The adapter handles all action between the controller and database.
  */
-class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Adapter
+class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Adapter, RunTracking
 {
     /**
      * Database table name. Here are the Jobs are stored
@@ -51,6 +53,13 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
      * @var Enlight_Components_Cron_Job[]|null
      */
     private $overdueJobsList;
+
+    /**
+     * Ids of the jobs whose lock this connection holds
+     *
+     * @var array<int, true>
+     */
+    private $trackedRuns = [];
 
     public function __construct(Doctrine\DBAL\Connection $connection)
     {
@@ -102,6 +111,38 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
     /**
      * {@inheritdoc}
      */
+    public function runStarted(Enlight_Components_Cron_Job $job): void
+    {
+        $id = (int) $job->getId();
+        try {
+            if (CronjobRuns::start($this->connection, $id)) {
+                $this->trackedRuns[$id] = true;
+            }
+        } catch (Throwable) {
+            // The note only helps to recognize a hanging run; the job runs without it as well
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function runEnded(Enlight_Components_Cron_Job $job): void
+    {
+        $id = (int) $job->getId();
+        if (!isset($this->trackedRuns[$id])) {
+            return;
+        }
+        unset($this->trackedRuns[$id]);
+        try {
+            CronjobRuns::finish($this->connection, $id);
+        } catch (Throwable) {
+            // e.g. connection lost during the job; the database has released the lock then
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function getAllJobs()
     {
         $qb = $this->connection->createQueryBuilder();
@@ -143,8 +184,10 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
         }
 
         while (($nextJob = array_pop($this->overdueJobsList)) !== null) {
-            if ($this->isJobStillOverdue($nextJob->getId())) {
-                return $nextJob;
+            // Read again: a job before may have taken long, and the settings may have been changed meanwhile
+            $current = $this->getJobIfStillOverdue($nextJob->getId());
+            if ($current !== null) {
+                return $current;
             }
         }
 
@@ -251,9 +294,9 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
     }
 
     /**
-     * @return bool
+     * @param int|string $jobId
      */
-    private function isJobStillOverdue($jobId)
+    private function getJobIfStillOverdue($jobId): ?Enlight_Components_Cron_Job
     {
         $qb = $this->connection->createQueryBuilder();
         $qb->select('*')
@@ -266,9 +309,10 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             ->setParameter('dateNow', new DateTime(), 'datetime');
         $row = $qb->executeQuery()->fetchAssociative();
         if (!$row) {
-            return false;
+            return null;
         }
+        $row['data'] = unserialize($row['data'], ['allowed_classes' => false]);
 
-        return true;
+        return new Enlight_Components_Cron_Job($row);
     }
 }
