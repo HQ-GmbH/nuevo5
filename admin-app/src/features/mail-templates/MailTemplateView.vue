@@ -79,13 +79,13 @@ const { saving, conflict, errors, message, save, fieldErrors, clear } = useSave<
   path: () => `/mail-templates/${props.id}`,
   changed: () => data.value?.changed ?? null,
   done: apply,
-  refused: (problem) => {
+  problemKey: (problem) => {
     if (problem.code !== 'template_error') {
       return null;
     }
     templateErrors.value = problem.templateErrors ?? [];
 
-    return t('mailTemplates.error.notSaved');
+    return 'mailTemplates.error.notSaved';
   },
 });
 
