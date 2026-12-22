@@ -62,9 +62,10 @@ const parameters = computed(() => new Map((options.value?.conditionTypes ?? []).
 const attributeFields = computed(() => (options.value ? attributeFormFields(options.value.attributes.fields, stream.value?.attributes ?? {}) : []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const body = computed(() => streamBody(creating.value ? null : original.value, edit.value));
-const dirty = computed(() => creating.value || Object.keys(body.value).length > 0 || Object.keys(attributeChanges.value).length > 0);
+// without a loaded record (deleted, no right) there is nothing to save
+const dirty = computed(() => creating.value || (stream.value !== null && (Object.keys(body.value).length > 0 || Object.keys(attributeChanges.value).length > 0)));
 useRecordChanges({ dirty, saving, creating });
-const heading = computed(() => (stream.value ? t('streams.detailHeading', { name: stream.value.name }) : t('streams.newHeading')));
+const heading = computed(() => (stream.value ? t('streams.detailHeading', { name: stream.value.name }) : t(creating.value ? 'streams.newHeading' : 'streams.heading')));
 const usedTypes = computed(() => new Set(edit.value.conditions.map((condition) => condition.type)));
 const menuGroups = computed(() =>
   TYPE_GROUPS.map((group) => ({ key: group.key, types: group.types.filter((type) => parameters.value.has(type) && !usedTypes.value.has(type)) })).filter((group) => group.types.length > 0),
