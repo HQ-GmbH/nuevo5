@@ -179,7 +179,7 @@ class BlogApiTest extends TestCase
         static::assertCount(1, $this->paths($target, 1));
         // The former address leads to the new one
         static::assertSame($before, $this->paths($target, 0));
-        static::assertStringEndsWith($this->paths($target, 1)[0], $moved['addresses'][0]['url']);
+        static::assertSame([true], array_map(static fn (string $path): bool => str_ends_with($moved['addresses'][0]['url'], $path), $this->paths($target, 1)));
     }
 
     public function testTranslatingRenewsTheListsAbove(): void
@@ -362,7 +362,7 @@ class BlogApiTest extends TestCase
         $id = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_emotion');
         $field = $this->connection->fetchAssociative("SELECT id, componentID FROM s_library_component_field WHERE name = 'blog_entry_selection'");
         static::assertIsArray($field);
-        $this->connection->insert('s_emotion_element_value', ['emotionID' => $id, 'elementID' => 1, 'componentID' => $field['componentID'], 'fieldID' => $field['id'], 'value' => (string) $categoryId]);
+        $this->connection->insert('s_emotion_element_value', ['emotionID' => $id, 'elementID' => 1, 'componentID' => (int) $field['componentID'], 'fieldID' => (int) $field['id'], 'value' => (string) $categoryId]);
 
         return $id;
     }
@@ -390,7 +390,7 @@ class BlogApiTest extends TestCase
      */
     private static function pairs(array $problem): array
     {
-        return array_map(static fn (array $error): array => [$error['field'], $error['code']], $problem['errors']);
+        return array_values(array_map(static fn (array $error): array => [(string) $error['field'], (string) $error['code']], $problem['errors']));
     }
 
     /**

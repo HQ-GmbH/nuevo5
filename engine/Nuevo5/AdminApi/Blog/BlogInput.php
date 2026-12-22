@@ -60,13 +60,19 @@ final class BlogInput
     public static function check(array $body, ?array $stored, array $shopIds, array $templates): array
     {
         $values = [];
-        /** @var array{tags: list<string>|null, mediaIds: list<int>|null, articleIds: list<int>|null} $lists */
-        $lists = ['tags' => null, 'mediaIds' => null, 'articleIds' => null];
-        $preview = null;
         $errors = [];
+        $tags = \array_key_exists('tags', $body) ? self::tags($body['tags']) : null;
+        $mediaIds = \array_key_exists('mediaIds', $body) ? self::ids($body['mediaIds']) : null;
+        $articleIds = \array_key_exists('articleIds', $body) ? self::ids($body['articleIds']) : null;
+        foreach (['tags' => $tags, 'mediaIds' => $mediaIds, 'articleIds' => $articleIds] as $name => $list) {
+            if (\is_string($list)) {
+                $errors[] = ['field' => $name, 'code' => $list];
+            }
+        }
+        $preview = $body['previewMediaId'] ?? null;
         foreach ($body as $name => $value) {
             $name = (string) $name;
-            if ($name === 'attributes') {
+            if (\in_array($name, ['attributes', 'tags', 'mediaIds', 'articleIds'], true)) {
                 continue;
             }
             $result = match (true) {
@@ -78,20 +84,11 @@ final class BlogInput
                 $name === 'displayDate' => self::date($value),
                 $name === 'template' => self::template($value, $stored, $templates),
                 $name === 'shopIds' => self::shops($value, $stored, $shopIds),
-                $name === 'tags' => self::tags($value),
-                $name === 'mediaIds', $name === 'articleIds' => self::ids($value) ?? 'type',
                 $name === 'previewMediaId' => $value === null || self::isId($value) ? [] : 'type',
                 default => 'unknown',
             };
-            if ($result !== 'type' && ($name === 'mediaIds' || $name === 'articleIds') && \is_array($result) && \count($result) > self::MAX_RECORDS) {
-                $result = 'too_many';
-            }
             if (\is_string($result)) {
                 $errors[] = ['field' => $name, 'code' => $result];
-            } elseif (\array_key_exists($name, $lists)) {
-                $lists[$name] = $result;
-            } elseif ($name === 'previewMediaId') {
-                $preview = $value;
             } else {
                 $values += $result;
             }
@@ -102,7 +99,15 @@ final class BlogInput
             }
         }
 
-        return ['values' => $values, 'previewMediaId' => \is_int($preview) ? $preview : null, 'attributes' => $body['attributes'] ?? [], 'errors' => $errors] + $lists;
+        return [
+            'values' => $values,
+            'tags' => \is_array($tags) ? $tags : null,
+            'mediaIds' => \is_array($mediaIds) ? $mediaIds : null,
+            'previewMediaId' => \is_int($preview) ? $preview : null,
+            'articleIds' => \is_array($articleIds) ? $articleIds : null,
+            'attributes' => $body['attributes'] ?? [],
+            'errors' => $errors,
+        ];
     }
 
     /**
@@ -260,8 +265,8 @@ final class BlogInput
     private static function shops(mixed $value, ?array $stored, array $shopIds): array|string
     {
         $ids = self::ids($value);
-        if ($ids === null) {
-            return 'type';
+        if (\is_string($ids)) {
+            return $ids;
         }
         if (array_diff($ids, $shopIds, self::shopIds($stored !== null ? (string) $stored['shop_ids'] : null)) !== []) {
             return 'not_found';
@@ -278,14 +283,15 @@ final class BlogInput
     }
 
     /**
-     * @return list<int>|null
+     * @return list<int>|string values or the code of the error
      */
-    private static function ids(mixed $value): ?array
+    private static function ids(mixed $value): array|string
     {
         if (!\is_array($value) || !array_is_list($value) || array_filter($value, static fn (mixed $id): bool => !self::isId($id)) !== []) {
-            return null;
+            return 'type';
         }
+        $ids = array_values(array_unique($value));
 
-        return array_values(array_unique($value));
+        return \count($ids) > self::MAX_RECORDS ? 'too_many' : $ids;
     }
 }

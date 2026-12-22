@@ -81,6 +81,7 @@ class BlogInputTest extends TestCase
         yield 'unknown shop' => ['shopIds', [3], 'not_found'];
         yield 'media ids as text' => ['mediaIds', ['1'], 'type'];
         yield 'too many articles' => ['articleIds', range(1, 201), 'too_many'];
+        yield 'shops as text' => ['shopIds', '1', 'type'];
         yield 'active as number' => ['active', 1, 'type'];
         yield 'author' => ['authorId', 0, 'type'];
         yield 'calls cannot be changed' => ['views', 0, 'unknown'];

@@ -53,7 +53,10 @@ final class BlogCommentController
     #[ListExport('blogkommentare', personalData: true)]
     public function list(Request $request, AdminApiContext $context): array
     {
-        return $this->comments->list(BlogComments::definition()->parse($request));
+        $definition = BlogComments::definition();
+        $query = $definition->parse($request);
+
+        return $this->comments->list($query);
     }
 
     /**

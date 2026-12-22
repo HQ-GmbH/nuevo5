@@ -193,7 +193,7 @@ final class BlogComments
      */
     private function renew(array $blogIds): void
     {
-        BlogPages::refresh($this->connection, $this->refresh, $this->connection->fetchFirstColumn('SELECT DISTINCT category_id FROM s_blog WHERE id IN (?)', [$blogIds], [ArrayParameterType::INTEGER]));
+        BlogPages::refresh($this->connection, $this->refresh, array_map(intval(...), $this->connection->fetchFirstColumn('SELECT DISTINCT category_id FROM s_blog WHERE id IN (?)', [$blogIds], [ArrayParameterType::INTEGER])));
     }
 
     /**

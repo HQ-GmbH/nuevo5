@@ -280,7 +280,14 @@ final class BlogWriter
             throw ProblemException::invalidFields($errors);
         }
 
-        return ['attributes' => $attributes['values']] + $checked;
+        return [
+            'values' => $checked['values'],
+            'tags' => $checked['tags'],
+            'mediaIds' => $checked['mediaIds'],
+            'previewMediaId' => $checked['previewMediaId'],
+            'articleIds' => $checked['articleIds'],
+            'attributes' => $attributes['values'],
+        ];
     }
 
     /**

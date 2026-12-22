@@ -1,7 +1,7 @@
 # Blog
 
 ## CHANGELOG: Hinzugefügt
-- **Blog im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Blog/`, `engine/Nuevo5/AdminApi/Controller/BlogArticleController.php`, `BlogCommentController.php`, `admin-app/src/features/blog/`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/blog.xml`, `engine/Nuevo5/AdminApi/Usage/LinkSearch.php`): Blogartikel mit Kategoriebaum, Filtern, Vorschau, Bildern mit Vorschaubild, Tags, Artikeln, Suchmaschinenvorschau, Übersetzungen und Freitextfeldern; Kopieren, mehrere löschen, Export. Kommentare aller Artikel auf einer Seite freigeben, ausblenden, zuordnen und löschen. Kommentare zeigt nur das Recht `comments`.
+- **Blog im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Blog/`, `engine/Nuevo5/AdminApi/Controller/BlogArticleController.php`, `BlogCommentController.php`, `admin-app/src/features/blog/`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/blog.xml`, `engine/Nuevo5/AdminApi/Usage/LinkSearch.php`, `engine/Shopware/Models/Blog/Comment.php` (nur PHPDoc)): Blogartikel mit Kategoriebaum, Filtern, Vorschau, Bildern mit Vorschaubild, Tags, Artikeln, Suchmaschinenvorschau, Übersetzungen und Freitextfeldern; Kopieren, mehrere löschen, Export. Kommentare aller Artikel auf einer Seite freigeben, ausblenden, zuordnen und löschen. Kommentare zeigt nur das Recht `comments`.
   *New backend: blog articles with category tree, filters, preview, pictures, tags, products, search engine preview, translations and free text fields; copies, deleting several, export. Comments of all articles on one page. Reading comments needs the privilege `comments`.*
 
 ## CHANGELOG: Behoben

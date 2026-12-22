@@ -58,7 +58,10 @@ final class BlogArticleController
     #[ListExport('blogartikel', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
-        return $this->articles->list(BlogReader::definition()->parse($request));
+        $definition = BlogReader::definition();
+        $query = $definition->parse($request);
+
+        return $this->articles->list($query);
     }
 
     /**
