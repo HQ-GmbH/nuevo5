@@ -18,12 +18,14 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Cache\SeoUrls;
 use Nuevo5\AdminApi\Controller\PropertyGroupController;
 use Nuevo5\AdminApi\Controller\PropertyValueController;
+use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\RecordFieldChecker;
 use Nuevo5\AdminApi\Media\MediaLibrary;
@@ -34,7 +36,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
 use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
+use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\CacheManager;
+use Shopware\Components\Thumbnail\Manager;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -241,24 +245,34 @@ class PropertyApiTest extends TestCase
     public function testSearchIndexAndCache(): void
     {
         $container = $this->getContainer();
-        $cleared = 0;
+        /** @var ArrayObject<int, array{string, array<string, int>}> $journal */
+        $journal = new ArrayObject();
         $cache = static::createStub(CacheManager::class);
-        $cache->method('clearHttpCache')->willReturnCallback(static function () use (&$cleared): void {
-            ++$cleared;
+        $cache->method('clearHttpCache')->willReturnCallback(static function () use ($journal): void {
+            $journal->append(['cache', []]);
         });
-        /** @var list<array{string, array<string, int>}> $marked */
-        $marked = [];
         $backlog = static::createStub(BacklogProcessorInterface::class);
-        $backlog->method('add')->willReturnCallback(static function (array $entries) use (&$marked): void {
+        $backlog->method('add')->willReturnCallback(static function (array $entries) use ($journal): void {
             foreach ($entries as $entry) {
                 static::assertInstanceOf(Backlog::class, $entry);
-                $marked[] = [$entry->getEvent(), $entry->getPayload()];
+                $journal->append([$entry->getEvent(), $entry->getPayload()]);
             }
         });
         $refresh = new ContentRefresh(new Enlight_Event_EventManager(), $cache, $container->get(SeoUrls::class), new NullLogger());
         $writer = new PropertyWriter($container->get('models'), $this->connection, $refresh, static fn (): BacklogProcessorInterface => $backlog, true, true);
-        $values = new PropertyValueController($this->connection, $writer, $container->get(AttributeForm::class), $container->get(UsageCheck::class), $container->get(MediaLibrary::class), $container->get(RecordFieldChecker::class));
-        $groups = new PropertyGroupController($this->connection, $writer, $container->get(AttributeForm::class), $container->get(UsageCheck::class));
+        $media = new MediaLibrary($this->connection, $container->get('models'), static fn () => $container->get(MediaServiceInterface::class), static fn () => $container->get(Manager::class), new NullLogger());
+        $checker = new RecordFieldChecker($container->get(EntityTypeRegistry::class), $media);
+        $form = new AttributeForm(
+            $container->get('shopware_attribute.table_mapping'),
+            $container->get('shopware_attribute.crud_service'),
+            $container->get('snippets'),
+            $container->get('shopware_attribute.data_loader'),
+            $container->get('shopware_attribute.data_persister'),
+            $container->get(EntityTypeRegistry::class),
+            $checker
+        );
+        $values = new PropertyValueController($this->connection, $writer, $form, $container->get(UsageCheck::class), $media, $checker);
+        $groups = new PropertyGroupController($this->connection, $writer, $form, $container->get(UsageCheck::class));
         $context = new AdminApiContext(null, null, $container->get('acl'));
 
         $group = (int) $this->decode($groups->create($this->jsonRequest(['name' => $this->marker]), $context)->getContent())['id'];
@@ -267,27 +281,24 @@ class PropertyApiTest extends TestCase
         static::assertSame([
             ['property_group_inserted', ['id' => $group]],
             ['property_option_inserted', ['id' => $id, 'groupId' => $group]],
-        ], $marked);
+        ], self::take($journal));
 
-        $marked = [];
         $value = $values->update($this->jsonRequest(['changed' => $value['changed'], 'value' => 'blau'], $id), $context);
-        static::assertSame([['property_option_updated', ['id' => $id, 'groupId' => $group]]], $marked);
-        static::assertSame(0, $cleared, 'no article has the value');
+        static::assertSame([['property_option_updated', ['id' => $id, 'groupId' => $group]]], self::take($journal), 'no article has the value');
 
         $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
         $this->connection->insert('s_filter_articles', ['articleID' => $article, 'valueID' => $id]);
         $values->update($this->jsonRequest(['changed' => $value['changed'], 'value' => 'grün'], $id), $context);
-        static::assertSame(1, $cleared);
+        static::assertSame([['property_option_updated', ['id' => $id, 'groupId' => $group]], ['cache', []]], self::take($journal));
 
-        $marked = [];
         $request = new Request(['force' => '1']);
         $request->attributes->set('id', $id);
         $values->delete($request, $context);
         static::assertSame([
             ['article_updated', ['id' => $article]],
             ['property_option_deleted', ['id' => $id, 'groupId' => $group]],
-        ], $marked);
-        static::assertSame(2, $cleared);
+            ['cache', []],
+        ], self::take($journal));
     }
 
     public function testDeletingAPropertyDeletesItsValues(): void
@@ -326,6 +337,20 @@ class PropertyApiTest extends TestCase
         ]);
         static::assertSame(0, $this->countTranslations($group, ['propertyoption']) + $this->countTranslations($red, ['propertyvalue']));
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/property-sets/' . $set)['groups']);
+    }
+
+    /**
+     * Entries since the last call.
+     *
+     * @param ArrayObject<int, array{string, array<string, int>}> $journal
+     *
+     * @return array<int, array{string, array<string, int>}>
+     *
+     * @phpstan-impure
+     */
+    private static function take(ArrayObject $journal): array
+    {
+        return $journal->exchangeArray([]);
     }
 
     /**
