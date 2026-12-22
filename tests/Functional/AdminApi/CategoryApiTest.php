@@ -379,6 +379,23 @@ class CategoryApiTest extends TestCase
         $this->requestJson(200, 'GET', '/v1/categories/' . $child);
     }
 
+    public function testCustomerStreamsKeepTheirCategories(): void
+    {
+        $this->signIn();
+        $parent = $this->create('N5 Eltern', self::MAIN);
+        $child = $this->create('N5 Kind', $parent);
+        foreach (['OrderedProductOfCategoryCondition', 'NotOrderedProductOfCategoryCondition'] as $class) {
+            $this->getContainer()->get(Connection::class)->insert('s_customer_streams', [
+                'name' => 'N5',
+                'conditions' => (string) json_encode(['Shopware\\Bundle\\CustomerSearchBundle\\Condition\\' . $class => ['categoryIds' => [$child]]]),
+            ]);
+        }
+
+        $problem = $this->requestJson(409, 'DELETE', '/v1/categories/' . $parent . '?force=1');
+        static::assertFalse($problem['forceable']);
+        static::assertSame(2, array_column($problem['usages'], 'count', 'type')['customer-stream'] ?? 0);
+    }
+
     private function create(string $name, int $parentId): int
     {
         return (int) $this->requestJson(201, 'POST', '/v1/categories', ['name' => $name, 'parentId' => $parentId])['id'];
