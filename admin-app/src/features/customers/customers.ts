@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Customers (C3a1, C3a2): helpers for the customer list and the customer form.
 import type { ChartCategory } from '../../charts';
-import { ApiError, type FieldError } from '../../api/client';
+import type { FieldError } from '../../api/client';
 import type { AttributeField, ConfigField, FieldValue } from '../../api/types/common';
 import type { CustomerDetail, CustomerLoginLink, PaymentKind } from '../../api/types/customers';
 import * as shared from '../../format';
@@ -72,16 +72,6 @@ export function operatorFilters(state: CustomerFilterState): Record<string, Reco
   }
 
   return filters;
-}
-
-/** Key of the text for a request for a merchant group that could not be read or answered. */
-export function merchantRequestError(error: unknown): string {
-  if (!(error instanceof ApiError)) {
-    return 'merchantRequest.error.failed';
-  }
-  const code = { no_request: 'noRequest', changed: 'changed', group_missing: 'groupMissing', send_failed: 'sendFailed' }[error.problem.code ?? ''];
-
-  return `merchantRequest.error.${code ?? ({ 0: 'offline', 403: 'forbidden', 422: 'invalid' }[error.status] ?? 'failed')}`;
 }
 
 // Customer detail (C3a2)

@@ -11,7 +11,7 @@ import { ApiError, type FieldError } from '../../api/client';
 import type { MerchantRequest, MerchantRequestMail } from '../../api/types/customers';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
-import { merchantRequestError } from './customers';
+import { merchantRequestError } from './merchantRequest';
 
 const props = defineProps<{ request: { id: number; accept: boolean } | null }>();
 const open = defineModel<boolean>('open', { required: true });
