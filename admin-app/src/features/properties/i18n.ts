@@ -78,7 +78,7 @@ const de = {
       articleCount: 'von keinem Artikel genutzt | von 1 Artikel genutzt | von {n} Artikeln genutzt',
       remove: '„{name}“ aus dem Set entfernen',
       removeTitle: '„{name}“ aus dem Set entfernen?',
-      removeText: 'Ein Artikel dieses Sets hat Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Sie bleiben gespeichert und erscheinen wieder, wenn du die Eigenschaft erneut hinzufügst. | Ein Artikel dieses Sets hat Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Sie bleiben gespeichert und erscheinen wieder, wenn du die Eigenschaft erneut hinzufügst. | {n} Artikel dieses Sets haben Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Sie bleiben gespeichert und erscheinen wieder, wenn du die Eigenschaft erneut hinzufügst.',
+      removeText: 'Ein Artikel dieses Sets hat Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Fügst du die Eigenschaft erneut hinzu, erscheinen sie wieder, außer die Eigenschaften des Artikels wurden inzwischen neu gespeichert. | Ein Artikel dieses Sets hat Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Fügst du die Eigenschaft erneut hinzu, erscheinen sie wieder, außer die Eigenschaften des Artikels wurden inzwischen neu gespeichert. | {n} Artikel dieses Sets haben Werte dafür. Der Shop zeigt sie nach dem Speichern nicht mehr. Fügst du die Eigenschaft erneut hinzu, erscheinen sie wieder, außer die Eigenschaften des Artikels wurden inzwischen neu gespeichert.',
       removeConfirm: 'Entfernen',
     },
     groups: {
@@ -221,7 +221,7 @@ const en: typeof de = {
       articleCount: 'used by no article | used by 1 article | used by {n} articles',
       remove: 'Remove "{name}" from the set',
       removeTitle: 'Remove "{name}" from the set?',
-      removeText: 'One article of this set has values for it. After saving, the shop no longer shows them. They stay stored and appear again if you add the property again. | One article of this set has values for it. After saving, the shop no longer shows them. They stay stored and appear again if you add the property again. | {n} articles of this set have values for it. After saving, the shop no longer shows them. They stay stored and appear again if you add the property again.',
+      removeText: 'One article of this set has values for it. After saving, the shop no longer shows them. If you add the property again, they appear again, unless the properties of the article were saved in the meantime. | One article of this set has values for it. After saving, the shop no longer shows them. If you add the property again, they appear again, unless the properties of the article were saved in the meantime. | {n} articles of this set have values for it. After saving, the shop no longer shows them. If you add the property again, they appear again, unless the properties of the article were saved in the meantime.',
       removeConfirm: 'Remove',
     },
     groups: {
