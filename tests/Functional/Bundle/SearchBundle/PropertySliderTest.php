@@ -19,10 +19,15 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Bundle\SearchBundle;
 
 use Doctrine\DBAL\Connection;
+use Elasticsearch\Client;
 use Enlight_Controller_Request_RequestTestCase;
 use Nuevo5\Components\PropertySlider\PropertyRangeCondition;
 use Nuevo5\Components\PropertySlider\PropertyRangeFacetResult;
+use Nuevo5\Components\PropertySlider\PropertySliderFacets;
+use Nuevo5\Components\PropertySlider\PropertySliders;
 use PHPUnit\Framework\Attributes\Group;
+use Shopware\Bundle\ESIndexingBundle\IndexFactoryInterface;
+use Shopware\Bundle\ESIndexingBundle\Struct\ShopIndex;
 use Shopware\Bundle\SearchBundle\Condition\PropertyCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaRequestHandlerInterface;
@@ -31,8 +36,13 @@ use Shopware\Bundle\SearchBundle\FacetResult\FacetResultGroup;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
 use Shopware\Bundle\SearchBundle\FacetResultInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
+use Shopware\Bundle\SearchBundleES\FacetHandler\PropertyFacetHandler;
+use Shopware\Bundle\SearchBundleES\StructHydrator;
+use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\ProductStream\FacetFilter;
+use Shopware\Components\QueryAliasMapper;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
@@ -164,6 +174,68 @@ class PropertySliderTest extends TestCase
         foreach ($this->facets($result) as $facet) {
             static::assertNotInstanceOf(PropertyRangeFacetResult::class, $facet);
         }
+    }
+
+    /**
+     * Without a server: the answer of Elasticsearch is made up, everything after it is real.
+     */
+    public function testElasticsearchShowsTheSameFacets(): void
+    {
+        $expected = $this->facets($this->find([], ['ten', 'twenty', 'thirty', 'zero', 'custom']));
+        $source = ['id' => $this->length, 'name' => $expected[0]->getLabel(), 'filterable' => true, 'attributes' => [], 'options' => array_map(
+            fn (int $index): array => ['id' => $this->value($index), 'name' => 'x', 'position' => $index, 'media' => null, 'attributes' => []],
+            range(0, 4)
+        )];
+        $client = static::createStub(Client::class);
+        $client->method('search')->willReturn(['hits' => ['hits' => [['_source' => $source]]]]);
+        $context = $this->getContext();
+        $factory = static::createStub(IndexFactoryInterface::class);
+        $factory->method('createShopIndex')->willReturn(new ShopIndex('test', $context->getShop(), 'property'));
+        $container = $this->getContainer();
+        $handler = new PropertyFacetHandler(
+            $container->get(QueryAliasMapper::class),
+            $client,
+            $this->connection(),
+            new StructHydrator(),
+            $factory,
+            new PropertySliderFacets(new PropertySliders($this->connection()), $container->get('snippets'))
+        );
+
+        $criteria = new Criteria();
+        foreach ($this->conditions(['propertyMin' => '15']) as $condition) {
+            $criteria->addCondition($condition);
+        }
+        $result = new ProductNumberSearchResult([], 0, []);
+        $buckets = array_map(fn (int $index): array => ['key' => $this->value($index)], range(0, 4));
+        $handler->hydrate(['aggregations' => ['properties' => ['buckets' => $buckets]]], $result, $criteria, $context);
+
+        [$slider, $others] = $this->facets($result);
+        static::assertInstanceOf(PropertyRangeFacetResult::class, $slider);
+        static::assertInstanceOf(PropertyRangeFacetResult::class, $expected[0]);
+        static::assertSame([$expected[0]->getMin(), $expected[0]->getMax()], [$slider->getMin(), $slider->getMax()]);
+        static::assertSame([true, 15.0], [$slider->isActive(), $slider->getActiveMin()]);
+        static::assertInstanceOf(ValueListFacetResult::class, $others);
+        static::assertCount(1, $others->getValues());
+    }
+
+    public function testUnitInTheLanguageOfTheShop(): void
+    {
+        foreach ([901 => 'inches', 902 => 'pouces'] as $shopId => $unit) {
+            $this->connection()->insert('s_core_translations', ['objecttype' => 'propertyoption', 'objectkey' => $this->length, 'objectlanguage' => $shopId, 'objectdata' => serialize(['sliderUnit' => $unit]), 'dirty' => 1]);
+        }
+        $unit = function (int $shopId, int $fallbackId): string {
+            $shop = new Shop();
+            $shop->setId($shopId);
+            $shop->setFallbackId($fallbackId);
+            $shop->setIsDefault(false);
+            $context = static::createStub(ShopContextInterface::class);
+            $context->method('getShop')->willReturn($shop);
+
+            return (new PropertySliders($this->connection()))->settings([$this->length], $context)[$this->length]->unitText;
+        };
+        static::assertSame('inches', $unit(901, 902));
+        static::assertSame('pouces', $unit(903, 902), 'from the fallback');
+        static::assertSame('cm', $unit(903, 904), 'original');
     }
 
     /**
