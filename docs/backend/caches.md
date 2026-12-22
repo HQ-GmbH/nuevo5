@@ -26,6 +26,7 @@ await askToClearCaches(['config', 'template', 'theme', 'http', 'proxy']);
 - `clear()` gibt `null` zurück, wenn eine andere Anfrage gerade leert (`ShopLock`, 10 Sekunden). Ein Fehler bei einem Cache hält die übrigen nicht auf.
 - Die laufende Anfrage und Sitzungen bleiben bestehen: Sitzungen liegen in der Datenbank, der Container im Arbeitsspeicher der Anfrage.
 - `theme` löscht nicht den ganzen Ordner. `ThemeFiles` vergibt neue Dateinamen und behält die bisher verwendeten Dateien bis zum nächsten Leeren. So verlieren Seiten, die Besucher gerade offen haben, nicht ihr Aussehen, und Browser laden keine alte Datei aus dem eigenen Cache.
+- Einträge des allgemeinen Caches nach Schlagwort entfernt nur `TaggedCache::clean()`: APCu, der übliche Speicher auf Servern mit dieser Erweiterung, kennt keine Schlagwörter. `Zend_Cache_Core::clean()` mit Schlagwörtern bewirkt dort nichts, und der Shop arbeitet bis zu einer Stunde mit alten Einstellungen.
 - Für einzelne Artikel oder Kategorien ist `ContentRefresh` da; dafür leert niemand den ganzen Cache.
 
 Tastenkürzel: Strg+Alt+X wie im klassischen Backend. AltGr zählt nicht, weil es Zeichen erzeugt; bei offenem Dialog ist das Kürzel aus.
@@ -43,6 +44,7 @@ Tastenkürzel: Strg+Alt+X wie im klassischen Backend. AltGr zählt nicht, weil e
 
 - `SitemapEntries` nutzt den `ConfigHandler` der Sitemap. Einträge aus Plugins werden angezeigt, aber nicht in die Datenbank kopiert (`locked`).
 - Ein Ausschluss ohne ID schließt alle Seiten der Art aus. Die Oberfläche fragt deshalb ausdrücklich „Nur ausgewählte“ oder „Alle“.
+- Das klassische Modul speichert je Datensatz eine Zeile. `SitemapEntries` fasst sie je Art und Shop zusammen, damit auch lange Listen bearbeitbar bleiben.
 - `priority` ist seit Migration 3203 eine Dezimalzahl von 0,0 bis 1,0.
 
 ## Vergleich mit dem klassischen Modul

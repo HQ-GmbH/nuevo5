@@ -85,7 +85,7 @@ Angemeldet, Recht `performance` / `update`; mit Sitzung zusätzlich `X-CSRF-Toke
 
 ## `GET /v1/sitemap/exclusions` – Ausschlüsse
 
-Angemeldet, Recht `performance` / `read`. `items` mit `type` (`article`, `category`, `manufacturer`, `blog-article`, `landing-page`, `shop-page` oder `other` bei einer Ressource eines Plugins), `resource` (gespeicherter Name), `all` (alle Seiten dieser Art), `recordIds`, `shopId` und `locked`.
+Angemeldet, Recht `performance` / `read`. `items` mit `type` (`article`, `category`, `manufacturer`, `blog-article`, `landing-page`, `shop-page` oder `other` bei einer Ressource eines Plugins), `resource` (gespeicherter Name), `all` (alle Seiten dieser Art), `recordIds`, `shopId` und `locked`. Einzeln gespeicherte Datensätze derselben Art und desselben Shops erscheinen als ein Eintrag mit bis zu 500 IDs.
 
 ## `PUT /v1/sitemap/exclusions` – Ausschlüsse speichern
 

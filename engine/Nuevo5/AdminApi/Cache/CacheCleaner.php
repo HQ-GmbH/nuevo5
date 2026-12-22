@@ -24,8 +24,6 @@ use Nuevo5\Components\Dbal\ShopLock;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\CacheManager;
 use Throwable;
-use Zend_Cache;
-use Zend_Cache_Backend_ExtendedInterface;
 use Zend_Cache_Core;
 
 /**
@@ -139,11 +137,11 @@ final class CacheCleaner
             case self::SEARCH:
                 $this->cacheManager->clearSearchCache();
                 // The time of the last index run is part of the cached settings
-                $this->clearTags([CacheManager::ITEM_TAG_SEARCH, CacheManager::ITEM_TAG_CONFIG]);
+                TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_SEARCH, CacheManager::ITEM_TAG_CONFIG]);
                 break;
             case self::ROUTER:
                 $this->cacheManager->clearRewriteCache();
-                $this->clearTags([CacheManager::ITEM_TAG_CONFIG]);
+                TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_CONFIG]);
                 break;
             case self::TEMPLATE:
                 $this->cacheManager->clearTemplateCache();
@@ -155,26 +153,10 @@ final class CacheCleaner
                 $this->cacheManager->clearHttpCache();
                 break;
             case self::PROXY:
-                $this->clearTags([CacheManager::ITEM_TAG_MODELS]);
+                TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_MODELS]);
                 $this->cacheManager->clearProxyCache();
                 $this->cacheManager->clearOpCache();
                 break;
         }
-    }
-
-    /**
-     * Storages without tags (APCu) can only be cleared completely.
-     *
-     * @param non-empty-list<string> $tags
-     */
-    private function clearTags(array $tags): void
-    {
-        $backend = $this->cache->getBackend();
-        if (!$backend instanceof Zend_Cache_Backend_ExtendedInterface || empty($backend->getCapabilities()['tags'])) {
-            $this->cache->clean();
-
-            return;
-        }
-        $this->cache->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, $tags);
     }
 }

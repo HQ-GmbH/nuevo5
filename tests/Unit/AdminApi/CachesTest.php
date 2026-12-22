@@ -18,10 +18,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Cache\CacheOverview;
+use Nuevo5\AdminApi\Cache\TaggedCache;
 use Nuevo5\AdminApi\Cache\ThemeFiles;
 use Nuevo5\AdminApi\Performance\HttpCacheRules;
 use Nuevo5\AdminApi\Performance\PerformanceFields;
@@ -30,9 +32,11 @@ use Nuevo5\AdminApi\Performance\SystemChecks;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use Shopware\Bundle\SitemapBundle\Struct\Url;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Theme\PathResolver;
 use Shopware\Components\Theme\TimestampPersistor;
+use Zend_Cache;
 use Zend_Cache_Backend;
 use Zend_Cache_Backend_ExtendedInterface;
 use Zend_Cache_Core;
@@ -78,6 +82,38 @@ class CachesTest extends TestCase
         $calls = [];
         $this->expectException(InvalidArgumentException::class);
         $this->cleaner($this->cacheManager($calls))->clear([]);
+    }
+
+    public function testStorageWithoutTagsIsClearedCompletely(): void
+    {
+        foreach ([[false, []], [true, [Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, ['Shopware_Config']]]] as [$tags, $arguments]) {
+            $backend = static::createStub(CacheBackendWithTags::class);
+            $backend->method('getCapabilities')->willReturn(['tags' => $tags]);
+            $calls = [];
+            $cache = static::createStub(Zend_Cache_Core::class);
+            $cache->method('getBackend')->willReturn($backend);
+            $cache->method('clean')->willReturnCallback(static function (mixed ...$given) use (&$calls): bool {
+                $calls[] = $given;
+
+                return true;
+            });
+
+            TaggedCache::clean($cache, ['Shopware_Config']);
+
+            // Without an argument, clean() removes everything; a stub also receives the defaults
+            static::assertSame([$arguments === [] ? ['all', []] : $arguments], $calls);
+        }
+    }
+
+    public function testAddressesInTheSitemapAreValidXml(): void
+    {
+        $url = static fn (string $address): string => (string) new Url($address, new DateTimeImmutable('2026-01-02'), 'weekly', 'custom', null, 0.7);
+
+        $xml = simplexml_load_string($url('https://example.org/?a=1&b=2'));
+        static::assertNotFalse($xml);
+        static::assertSame('https://example.org/?a=1&b=2', (string) $xml->loc);
+        static::assertSame('0.7', (string) $xml->priority);
+        static::assertStringContainsString('?a=1&amp;b=2<', $url('https://example.org/?a=1&amp;b=2'), 'not escaped twice');
     }
 
     public function testThemeFilesInUseStayUntilTheNextTime(): void

@@ -43,7 +43,7 @@ const de = {
       shortcut: 'Schneller geht es von jeder Seite aus mit dem Besen-Symbol in der Kopfzeile oder mit Strg+Alt+X.',
       info: {
         config: 'Nach Änderungen an Einstellungen, Textbausteinen oder Plugins.',
-        search: 'Wenn die Suche veraltete Ergebnisse zeigt. Der Suchindex wird danach neu aufgebaut.',
+        search: 'Wenn die Suche veraltete Ergebnisse zeigt. Der Suchindex wird danach neu aufgebaut, außer er ist auf „Nur von Hand“ gestellt.',
         router: 'Wenn Adressen von Seiten nicht stimmen. In großen Shops dauert der neue Aufbau länger.',
         template: 'Nach Änderungen an Template-Dateien.',
         theme: 'Nach Änderungen am Aussehen des Themes. Der nächste Seitenaufruf dauert einige Sekunden, weil CSS und JavaScript neu erzeugt werden. Leert auch die fertigen Seiten.',
@@ -237,7 +237,7 @@ const en: typeof de = {
       shortcut: 'The broom icon in the header or Ctrl+Alt+X is faster and works on every page.',
       info: {
         config: 'After changes to settings, text modules or plugins.',
-        search: 'If the search shows outdated results. The search index is then built again.',
+        search: 'If the search shows outdated results. The search index is then built again, unless it is set to "Only by hand".',
         router: 'If addresses of pages are wrong. In large shops building them again takes longer.',
         template: 'After changes to template files.',
         theme: 'After changes to the look of the theme. The next page view takes a few seconds, because CSS and JavaScript are created again. Also clears the finished pages.',

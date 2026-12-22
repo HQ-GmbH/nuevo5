@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Performance;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Cache\TaggedCache;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Form\FieldValidator;
@@ -29,7 +30,6 @@ use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsStore;
 use Shopware\Components\CacheManager;
-use Zend_Cache;
 use Zend_Cache_Core;
 
 /**
@@ -109,7 +109,7 @@ final class PerformanceSettings
             foreach (array_filter(array_column($forms, 'plugin')) as $plugin) {
                 $tags[] = CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($plugin);
             }
-            $this->cache->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, $tags);
+            TaggedCache::clean($this->cache, $tags);
             if (($body['refreshPages'] ?? true) === true) {
                 $this->contentRefresh->everything();
             }

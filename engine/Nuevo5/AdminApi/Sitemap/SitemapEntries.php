@@ -93,7 +93,7 @@ final class SitemapEntries
     {
         $rows = array_values($this->config->get(ConfigHandler::EXCLUDED_URLS_KEY));
 
-        return ['changed' => ChangeGuard::fingerprint($this->own($rows)), 'items' => array_map(static function (array $row): array {
+        return ['changed' => ChangeGuard::fingerprint($this->own($rows)), 'items' => self::joined(array_map(static function (array $row): array {
             $type = array_search(ltrim((string) $row['resource'], '\\'), self::TYPES, true);
             $ids = array_map(static fn (string $id): int => (int) trim($id), explode(',', (string) ($row['identifier'] ?? '')));
 
@@ -106,7 +106,7 @@ final class SitemapEntries
                 'shopId' => self::shopId($row),
                 'locked' => !isset($row['id']) || $type === false,
             ];
-        }, $rows)];
+        }, $rows))];
     }
 
     /**
@@ -218,6 +218,50 @@ final class SitemapEntries
             $this->connection->fetchFirstColumn('SELECT id FROM s_core_shops ORDER BY id FOR UPDATE');
             $this->config->save([$key => $check(ChangeGuard::check($read()['changed'], $body, 'The list was changed in the meantime.'))]);
         });
+    }
+
+    /**
+     * The classic module stores one row per record. Rows of the same kind and shop are one entry here, otherwise a long
+     * list could neither be shown nor saved again.
+     *
+     * @param list<Exclusion> $items
+     *
+     * @return list<Exclusion>
+     */
+    private static function joined(array $items): array
+    {
+        $entries = [];
+        $places = [];
+        $recordIds = [];
+        foreach ($items as $item) {
+            $key = $item['type'] . ' ' . $item['shopId'];
+            if ($item['locked'] || $item['all']) {
+                $entries[] = $item;
+                continue;
+            }
+            if (!isset($places[$key])) {
+                $places[$key] = \count($entries);
+                $entries[] = $item;
+            }
+            foreach ($item['recordIds'] as $id) {
+                $recordIds[$places[$key]][$id] = $id;
+            }
+        }
+        $result = [];
+        foreach ($entries as $place => $entry) {
+            foreach (isset($recordIds[$place]) ? array_chunk($recordIds[$place], self::MAX_RECORDS) : [$entry['recordIds']] as $ids) {
+                $result[] = [
+                    'type' => $entry['type'],
+                    'resource' => $entry['resource'],
+                    'all' => $entry['all'],
+                    'recordIds' => $ids,
+                    'shopId' => $entry['shopId'],
+                    'locked' => $entry['locked'],
+                ];
+            }
+        }
+
+        return $result;
     }
 
     private static function recordError(mixed $ids, bool $all): ?string

@@ -23,12 +23,12 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Cache\TaggedCache;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
 use Shopware\Models\Shop\Shop;
-use Zend_Cache;
 use Zend_Cache_Core;
 
 /**
@@ -137,7 +137,7 @@ class SettingsStore
         if ($plugin !== null) {
             $tags[] = CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($plugin);
         }
-        $this->cache->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, $tags);
+        TaggedCache::clean($this->cache, $tags);
         if ($refreshPages) {
             $this->contentRefresh->everything();
         }

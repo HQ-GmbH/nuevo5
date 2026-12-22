@@ -238,6 +238,29 @@ class CachesApiTest extends TestCase
     }
 
     /**
+     * The classic module stores one row per record, so a long list has more rows than the API takes entries.
+     */
+    public function testRowsOfTheClassicModuleAreOneEntry(): void
+    {
+        $this->signIn();
+        $ids = range(1, 1100);
+        $rows = array_map(static fn (int $id): array => ['resource' => Article::class, 'identifier' => (string) $id, 'shopId' => null], $ids);
+        $rows[] = ['resource' => Article::class, 'identifier' => '3', 'shopId' => 1];
+        $rows[] = ['resource' => Article::class, 'identifier' => null, 'shopId' => 1];
+        (new Database($this->connection()))->saveExcludedUrls($rows);
+
+        $list = $this->requestJson(200, 'GET', self::EXCLUSIONS);
+        static::assertSame([500, 500, 100, 1, 0], array_map(count(...), array_column($list['items'], 'recordIds')));
+        static::assertSame([null, null, null, 1, 1], array_column($list['items'], 'shopId'));
+        static::assertSame([false, false, false, false, true], array_column($list['items'], 'all'));
+
+        $items = array_map(static fn (array $item): array => array_intersect_key($item, array_flip(['type', 'all', 'recordIds', 'shopId'])), $list['items']);
+        $saved = $this->requestJson(200, 'PUT', self::EXCLUSIONS, ['changed' => $list['changed'], 'items' => $items]);
+        static::assertSame($list['items'], $saved['items']);
+        static::assertSame($ids, array_merge(...array_column(\array_slice($saved['items'], 0, 3), 'recordIds')));
+    }
+
+    /**
      * The classic module saves through the same handler: an invalid row must not empty the list.
      */
     public function testFailedSavingKeepsTheList(): void

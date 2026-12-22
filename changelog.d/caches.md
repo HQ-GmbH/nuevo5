@@ -13,6 +13,10 @@
   *The priority of own sitemap addresses now keeps one decimal (0.0 to 1.0).*
 - **Eigene Adressen und Ausschlüsse der Sitemap** (2026-12-22; `engine/Shopware/Bundle/SitemapBundle/ConfigHandler/Database.php`): Schlug das Speichern einer Zeile fehl, war danach die ganze Liste leer. Die Liste wird jetzt in einer Transaktion ersetzt.
   *A failed save no longer empties the lists of own sitemap addresses and exclusions.*
+- **Einstellungen wirken auch mit APCu sofort** (2026-12-22; neu `engine/Nuevo5/AdminApi/Cache/TaggedCache.php`; geändert `engine/Nuevo5/AdminApi/Settings/SettingsStore.php`, `engine/Nuevo5/AdminApi/PluginConfig/PluginConfigService.php`): Auf Servern mit APCu blieb der Cache der Einstellungen nach dem Speichern im neuen Backend stehen; der Shop nutzte bis zu eine Stunde die alten Werte. Das galt auch für Plugin-Einstellungen.
+  *Settings saved in the new backend now take effect at once on servers with APCu.*
+- **Sitemap mit Adressen, die „&“ enthalten** (2026-12-22; `engine/Shopware/Bundle/SitemapBundle/Struct/Url.php`): Eine Adresse wie `https://example.org/?a=1&b=2` machte die ganze Datei ungültig. Sonderzeichen werden jetzt maskiert.
+  *Addresses with "&" no longer make the sitemap file invalid.*
 
 ## FEATURELISTE: Backend
 | Caches, Performance und Sitemap im neuen Backend (Vorschau): Produktivmodus, Caches leeren auch aus der Kopfzeile, Einstellungen je Shop, eigene Adressen und Ausschlüsse | in Arbeit | Betreiber | 2026-12-22 | [Caches und Performance](docs/handbuch/STICHPUNKTE.md#caches-und-performance) |
