@@ -35,7 +35,6 @@ use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\PropertySlider\PropertyNumbers;
-use Nuevo5\Components\PropertySlider\PropertySliders;
 use Nuevo5\Components\PropertySlider\PropertySliderSettings;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Components\Model\ModelManager;
@@ -68,7 +67,6 @@ final class PropertyGroupController
         private readonly PropertyWriter $writer,
         private readonly AttributeForm $attributeForm,
         private readonly UsageCheck $usages,
-        private readonly PropertySliders $sliders,
     ) {
     }
 

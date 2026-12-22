@@ -60,8 +60,8 @@ class PropertyCriteriaRequestHandler implements CriteriaRequestHandlerInterface
         $filters = empty($filters) ? [] : $this->getGroupedFilters(explode('|', $filters));
 
         // nuevo5: ranges of properties with a slider; other properties ignore these parameters
-        foreach ($this->sliders !== null ? PropertyRange::fromParameters($request->getParams()) : [] as $groupId => $range) {
-            $condition = $this->sliders->condition($range, $filters[$groupId] ?? []);
+        foreach (PropertyRange::fromParameters($request->getParams()) as $groupId => $range) {
+            $condition = $this->sliders?->condition($range, $filters[$groupId] ?? []);
             if ($condition !== null) {
                 $criteria->addCondition($condition);
                 unset($filters[$groupId]);

@@ -33,7 +33,6 @@
             <argument type="service" id="Nuevo5\AdminApi\Property\PropertyWriter"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
-            <argument type="service" id="Nuevo5\Components\PropertySlider\PropertySliders"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

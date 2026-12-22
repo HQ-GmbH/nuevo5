@@ -273,7 +273,7 @@ class PropertyApiTest extends TestCase
             $checker
         );
         $values = new PropertyValueController($this->connection, $writer, $form, $container->get(UsageCheck::class), $media, $checker, new PropertySliders($this->connection));
-        $groups = new PropertyGroupController($this->connection, $writer, $form, $container->get(UsageCheck::class), new PropertySliders($this->connection));
+        $groups = new PropertyGroupController($this->connection, $writer, $form, $container->get(UsageCheck::class));
         $context = new AdminApiContext(null, null, $container->get('acl'));
 
         $group = (int) $this->decode($groups->create($this->jsonRequest(['name' => $this->marker]), $context)->getContent())['id'];

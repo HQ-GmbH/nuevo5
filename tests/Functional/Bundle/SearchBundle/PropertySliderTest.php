@@ -42,10 +42,12 @@ use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 #[Group('elasticSearch')]
 class PropertySliderTest extends TestCase
 {
+    private int $set;
+
     /**
-     * @var array{filterGroupId: int|string, propertyValues: list<array{id: int|string, optionID: int|string}>, all: array<string, mixed>}
+     * @var list<int>
      */
-    private array $properties;
+    private array $values;
 
     private int $length;
 
@@ -53,12 +55,13 @@ class PropertySliderTest extends TestCase
     {
         parent::setUp();
         // First property: length with a value without a number; second one: colour
-        $this->properties = $this->helper->getProperties(2, 5);
-        $values = $this->properties['propertyValues'];
+        $properties = $this->helper->getProperties(2, 5);
+        $this->set = (int) $properties['filterGroupId'];
+        $this->values = array_map(intval(...), array_column($properties['propertyValues'], 'id'));
         foreach (['10 cm', '20 cm', '30,5 cm', '0 cm', 'nach Wunsch'] as $index => $text) {
-            $this->connection()->update('s_filter_values', ['value' => $text, 'position' => $index], ['id' => $values[$index]['id']]);
+            $this->connection()->update('s_filter_values', ['value' => $text, 'position' => $index], ['id' => $this->value($index)]);
         }
-        $this->length = (int) $values[0]['optionID'];
+        $this->length = (int) $properties['propertyValues'][0]['optionID'];
         $this->connection()->update('s_filter_options', ['slider' => 1, 'slider_unit' => 'cm'], ['id' => $this->length]);
     }
 
@@ -163,9 +166,12 @@ class PropertySliderTest extends TestCase
         }
     }
 
+    /**
+     * @param array<string, mixed> $additionally
+     */
     protected function getProduct(string $number, ShopContext $context, ?Category $category = null, $additionally = []): array
     {
-        return array_merge(parent::getProduct($number, $context, $category), $additionally);
+        return $additionally + parent::getProduct($number, $context, $category);
     }
 
     /**
@@ -216,19 +222,19 @@ class PropertySliderTest extends TestCase
     /**
      * @param list<int> $indexes
      *
-     * @return array{filterGroupId: int|string, propertyValues: list<array<string, mixed>>}
+     * @return array{filterGroupId: int, propertyValues: list<array{id: int}>}
      */
     private function combination(array $indexes): array
     {
         return [
-            'filterGroupId' => $this->properties['filterGroupId'],
+            'filterGroupId' => $this->set,
             'propertyValues' => array_map(fn (int $index): array => ['id' => $this->value($index)], $indexes),
         ];
     }
 
     private function value(int $index): int
     {
-        return (int) $this->properties['propertyValues'][$index]['id'];
+        return $this->values[$index];
     }
 
     private function connection(): Connection
