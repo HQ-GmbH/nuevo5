@@ -29,8 +29,9 @@ final class CheckPluginInitializer extends PluginInitializer
      * @param array<string, string> $pluginDirectories
      * @param list<string>          $active
      * @param list<string>          $inactive
+     * @param array<string, string> $files     directories used instead of the present ones, by plugin
      */
-    public function __construct(PDO $connection, array $pluginDirectories, private readonly array $active, private readonly array $inactive)
+    public function __construct(PDO $connection, array $pluginDirectories, private readonly array $active, private readonly array $inactive, private readonly array $files)
     {
         parent::__construct($connection, $pluginDirectories);
     }
@@ -43,5 +44,15 @@ final class CheckPluginInitializer extends PluginInitializer
         }
 
         return $plugins;
+    }
+
+    protected function findPlugins(): array
+    {
+        $plugins = array_filter(parent::findPlugins(), fn (array $plugin): bool => !isset($this->files[$plugin['name']]));
+        foreach ($this->files as $name => $directory) {
+            $plugins[] = ['name' => $name, 'directory' => $directory, 'namespace' => 'ShopwarePlugins'];
+        }
+
+        return array_values($plugins);
     }
 }

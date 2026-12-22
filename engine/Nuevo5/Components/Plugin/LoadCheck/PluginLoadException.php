@@ -28,6 +28,8 @@ final class PluginLoadException extends RuntimeException
 
     public const UPDATE = 'updated';
 
+    public const REPLACE = 'put in place';
+
     /**
      * @param self::* $action
      */

@@ -12,7 +12,7 @@ Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` 
 | `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. Ausschalten geht trotzdem. |
 | `409`, `not_supported` | Das Plugin lässt Installieren und Deinstallieren oder Aktualisieren nicht zu (`can` im Detail). |
 | `422`, `plugin_failed` | Das Plugin hat einen Fehler gemeldet. `reason` ist sein Text, falls es ihn selbst geschrieben hat; bei Programm- und Datenbankfehlern `null`, dann steht der Grund nur im Log. |
-| `422`, `plugin_load_failed` | Beim Einschalten und Aktualisieren: Der Shop startet mit diesem Plugin nicht. `reason` nennt den Fehler. Das Plugin ist ausgeschaltet, sonst ist nichts geändert. |
+| `422`, `plugin_load_failed` | Beim Einschalten, Aktualisieren und Übernehmen hochgeladener Dateien: Der Shop startet mit diesem Plugin nicht. `reason` nennt den Fehler. Beim Einschalten und Aktualisieren ist das Plugin danach ausgeschaltet, sonst ist nichts geändert. |
 | `500`, `plugin_aborted` | Der Code des Plugins hat die Anfrage beendet, z. B. mit `exit` oder einem schweren Fehler. Der Stand ist offen: Detail neu laden, notfalls `POST /v1/plugin-rescue/{name}/deactivate`. |
 
 ## `POST /v1/plugins/refresh` – Plugin-Ordner neu einlesen
@@ -123,7 +123,7 @@ Angemeldet, Recht `pluginmanager` / `upload`. Antwort `204`.
 
 ## `POST /v1/plugin-uploads/{id}/apply` – Dateien übernehmen
 
-Angemeldet, Recht `pluginmanager` / `upload`, Passwort bestätigt. Prüft noch einmal und setzt dann den ganzen Ordner auf einmal ein. `422` mit `checks_failed` bei Fehlern, `409` mit `warnings` bei Warnungen, dann mit `{"force": true}` wiederholen. Ersetzte Dateien bleiben für den Notfall erhalten. Installiert oder aktualisiert wird dadurch nichts: danach `POST /v1/plugins/refresh` und `install` oder `update`.
+Angemeldet, Recht `pluginmanager` / `upload`, Passwort bestätigt. Prüft noch einmal und setzt dann den ganzen Ordner auf einmal ein. `422` mit `checks_failed` bei Fehlern, `409` mit `warnings` bei Warnungen, dann mit `{"force": true}` wiederholen. Startet der Shop mit den neuen Dateien probeweise nicht, `422` mit `plugin_load_failed`, und die bisherigen Dateien bleiben. Ersetzte Dateien bleiben für den Notfall erhalten. Installiert oder aktualisiert wird dadurch nichts: danach `POST /v1/plugins/refresh` und `install` oder `update`.
 
 ## `GET /v1/plugin-rescue` – Notfall: Plugins
 

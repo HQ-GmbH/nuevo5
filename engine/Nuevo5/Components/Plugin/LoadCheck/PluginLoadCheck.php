@@ -48,7 +48,7 @@ final class PluginLoadCheck
     /**
      * Extensions only one of web server and console has, without a meaning for plugins.
      */
-    private const SERVER_EXTENSIONS = ['apache2handler', 'blackfire', 'cgi-fcgi', 'litespeed', 'newrelic', 'pcov', 'xdebug', 'zend opcache'];
+    private const SERVER_EXTENSIONS = ['apache2handler', 'blackfire', 'cgi-fcgi', 'cli_server', 'litespeed', 'newrelic', 'pcov', 'xdebug', 'zend opcache'];
 
     /**
      * Left by a request that was ended during a check.
@@ -89,16 +89,18 @@ final class PluginLoadCheck
      */
     public function assertLoads(string $plugin, string $action): PluginLoadResult
     {
-        $result = $this->check([$plugin]);
-        if ($result->status === PluginLoadResult::FAILED) {
-            $this->logger->error('The shop does not start with a plugin, so nothing was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
-            throw new PluginLoadException($plugin, $action, (string) $result->reason);
-        }
-        if ($result->status === PluginLoadResult::SKIPPED) {
-            $this->logger->warning('A plugin was not tried before it was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
-        }
+        return $this->accept($this->check([$plugin]), $plugin, $action);
+    }
 
-        return $result;
+    /**
+     * Tries new files of a plugin from another directory, before they replace the present ones: the shop loads the main
+     * file of every plugin, and with an active one the next request already runs the new code.
+     *
+     * @throws PluginLoadException if the shop does not start with the files
+     */
+    public function assertFilesLoad(string $plugin, string $directory, bool $active): PluginLoadResult
+    {
+        return $this->accept($this->judge($active ? [$plugin] : [], $active ? [$plugin] : [], [$plugin => $directory]), $plugin, PluginLoadException::REPLACE);
     }
 
     /**
@@ -112,6 +114,37 @@ final class PluginLoadCheck
         if ($plugins === []) {
             return new PluginLoadResult(PluginLoadResult::PASSED);
         }
+        $result = $this->judge($plugins, $plugins, []);
+        if ($result->status === PluginLoadResult::PASSED) {
+            $this->passed += array_fill_keys($plugins, true);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param PluginLoadException::* $action
+     */
+    private function accept(PluginLoadResult $result, string $plugin, string $action): PluginLoadResult
+    {
+        if ($result->status === PluginLoadResult::FAILED) {
+            $this->logger->error('The shop does not start with a plugin, so nothing was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
+            throw new PluginLoadException($plugin, $action, (string) $result->reason);
+        }
+        if ($result->status === PluginLoadResult::SKIPPED) {
+            $this->logger->warning('A plugin was not tried before it was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<string>          $active  switched on in the first start
+     * @param list<string>          $without switched off in the second one, which shows whether the plugins are the reason
+     * @param array<string, string> $files   see CheckPluginInitializer
+     */
+    private function judge(array $active, array $without, array $files): PluginLoadResult
+    {
         if ($this->impossible !== null) {
             return $this->impossible;
         }
@@ -119,16 +152,14 @@ final class PluginLoadCheck
             return new PluginLoadResult(PluginLoadResult::SKIPPED, 'The check is switched off in config.php.');
         }
         $php = \function_exists('proc_open') ? $this->findPhp() : null;
-        $report = $php !== null ? $this->start($php, $plugins, []) : null;
+        $report = $php !== null ? $this->start($php, $active, [], $files) : null;
         if ($report === null || !$this->isComparable($report)) {
             return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, 'The shop cannot start a PHP process of the same version and with the same extensions.');
         }
         if ($report['state'] === 'passed') {
-            $this->passed += array_fill_keys($plugins, true);
-
             return new PluginLoadResult(PluginLoadResult::PASSED);
         }
-        if (($this->start((string) $php, [], $plugins)['state'] ?? null) !== 'passed') {
+        if (($this->start((string) $php, [], $without, [])['state'] ?? null) !== 'passed') {
             return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, 'The shop does not start in a PHP process of its own, even without the plugin.');
         }
 
@@ -136,23 +167,25 @@ final class PluginLoadCheck
     }
 
     /**
-     * @param list<string> $active
-     * @param list<string> $inactive
+     * @param list<string>          $active
+     * @param list<string>          $inactive
+     * @param array<string, string> $files
      *
      * @return Report|null null: the process did not start
      */
-    private function start(string $php, array $active, array $inactive): ?array
+    private function start(string $php, array $active, array $inactive, array $files): ?array
     {
-        $files = new Filesystem();
+        $filesystem = new Filesystem();
         $directory = $this->directory . '/' . bin2hex(random_bytes(8));
         try {
-            $this->removeLeftovers($files);
-            $files->mkdir($directory, 0700);
-            $files->dumpFile($directory . '/' . CheckProcess::INPUT, json_encode([
+            $this->removeLeftovers($filesystem);
+            $filesystem->mkdir($directory, 0700);
+            $filesystem->dumpFile($directory . '/' . CheckProcess::INPUT, json_encode([
                 'environment' => $this->environment,
                 'pluginDirectories' => array_intersect_key($this->pluginDirectories, ['ShopwarePlugins' => 1, 'ProjectPlugins' => 1]),
                 'active' => $active,
                 'inactive' => $inactive,
+                'files' => $files,
             ], \JSON_THROW_ON_ERROR));
 
             $process = new Process(
@@ -177,7 +210,7 @@ final class PluginLoadCheck
             return null;
         } finally {
             try {
-                $files->remove($directory);
+                $filesystem->remove($directory);
             } catch (IOException $exception) {
                 $this->logger->warning('Files of a plugin check could not be removed.', ['exception' => $exception]);
             }
@@ -267,11 +300,11 @@ final class PluginLoadCheck
         return array_fill_keys($names, false);
     }
 
-    private function removeLeftovers(Filesystem $files): void
+    private function removeLeftovers(Filesystem $filesystem): void
     {
         foreach (glob($this->directory . '/*', \GLOB_ONLYDIR) ?: [] as $directory) {
             if ((int) @filemtime($directory) < time() - self::LEFTOVER_SECONDS) {
-                $files->remove($directory);
+                $filesystem->remove($directory);
             }
         }
     }

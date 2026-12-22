@@ -31,6 +31,7 @@ final class CheckKernel extends Kernel
      * @param array<string, string> $pluginDirectories
      * @param list<string>          $active
      * @param list<string>          $inactive
+     * @param array<string, string> $files             see CheckPluginInitializer
      */
     public function __construct(
         string $environment,
@@ -38,6 +39,7 @@ final class CheckKernel extends Kernel
         private readonly array $pluginDirectories,
         private readonly array $active,
         private readonly array $inactive,
+        private readonly array $files,
     ) {
         parent::__construct($environment, false);
     }
@@ -65,6 +67,6 @@ final class CheckKernel extends Kernel
 
     protected function createPluginInitializer(PDO $connection, array $pluginDirectories): PluginInitializer
     {
-        return new CheckPluginInitializer($connection, $pluginDirectories, $this->active, $this->inactive);
+        return new CheckPluginInitializer($connection, $pluginDirectories, $this->active, $this->inactive, $this->files);
     }
 }

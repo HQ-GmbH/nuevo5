@@ -52,14 +52,14 @@ final class CheckProcess
 
     public static function run(string $directory): void
     {
-        /** @var array{environment: string, pluginDirectories: array<string, string>, active: list<string>, inactive: list<string>} $input */
+        /** @var array{environment: string, pluginDirectories: array<string, string>, active: list<string>, inactive: list<string>, files: array<string, string>} $input */
         $input = json_decode((string) file_get_contents($directory . '/' . self::INPUT), true, 16, \JSON_THROW_ON_ERROR);
         $process = new self($directory);
         $process->report('started');
         register_shutdown_function($process->atEnd(...));
 
         try {
-            $kernel = new CheckKernel($input['environment'], $directory, $input['pluginDirectories'], $input['active'], $input['inactive']);
+            $kernel = new CheckKernel($input['environment'], $directory, $input['pluginDirectories'], $input['active'], $input['inactive'], $input['files']);
             $kernel->boot();
 
             $application = new Application($kernel);

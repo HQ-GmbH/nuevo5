@@ -23,6 +23,7 @@ use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use ReflectionClassConstant;
 
 /**
  * What the shop concludes from the trial start of a plugin. The start itself: tests/Functional/Components/Plugin.
@@ -106,6 +107,19 @@ class PluginLoadCheckTest extends TestCase
         yield 'other PHP version' => [['state' => 'failed', 'message' => 'x', 'php' => '7.4'], ['state' => 'passed']];
         yield 'missing extension' => [['state' => 'failed', 'message' => 'x', 'extensions' => ['Core']], ['state' => 'passed']];
         yield 'fails without the plugin, too' => [['state' => 'failed', 'message' => 'x'], ['state' => 'failed', 'message' => 'x']];
+    }
+
+    /**
+     * Web servers list themselves as an extension, which the console does not have.
+     */
+    public function testServerInterfaceIsNoMissingExtension(): void
+    {
+        $servers = (new ReflectionClassConstant(PluginLoadCheck::class, 'SERVER_EXTENSIONS'))->getValue();
+        static::assertSame([], array_diff(['apache2handler', 'cgi-fcgi', 'cli_server', 'litespeed'], $servers));
+
+        $extensions = array_values(array_udiff(get_loaded_extensions(), $servers, 'strcasecmp'));
+        $check = $this->world->loadCheck(['state' => 'failed', 'message' => 'x', 'extensions' => $extensions]);
+        static::assertSame(PluginLoadResult::FAILED, $check->check(['N5World'])->status);
     }
 
     public function testCheckCanBeSwitchedOffAndAWrongPhpBinaryRefusesNothing(): void

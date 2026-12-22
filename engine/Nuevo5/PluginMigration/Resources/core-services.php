@@ -480,6 +480,7 @@ return [
         'Nuevo5\Components\Media\MediaReferenceScanner',
         'Nuevo5\Components\Model\ModelMappingDriver',
         'Nuevo5\Components\News\NewsProvider',
+        'Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck',
         'Nuevo5\Components\PriceHistory\LowestPriceProvider',
         'Nuevo5\Components\PriceHistory\LowestPriceSubscriber',
         'Nuevo5\Components\PriceHistory\PriceHistoryCronSubscriber',

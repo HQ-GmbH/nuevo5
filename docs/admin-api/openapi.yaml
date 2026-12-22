@@ -13336,7 +13336,8 @@ paths:
       summary: Put the files of an upload into the plugin directory
       description: >-
         Needs the privilege pluginmanager/upload and the confirmed password. The checks run again: 422 with code checks_failed
-        or 409 with code warnings (both with "checks"). Files that are replaced are kept for /v1/plugin-rescue. Then call
+        or 409 with code warnings (both with "checks"). The shop first starts once with the new files in a PHP process of its
+        own; if that fails, 422 with code plugin_load_failed and "reason", and the present files stay. Files that are replaced are kept for /v1/plugin-rescue. Then call
         /v1/plugins/refresh.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}

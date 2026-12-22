@@ -517,6 +517,20 @@ class PluginManagementApiTest extends TestCase
         static::assertContains('N5ApiUpload', array_column($this->requestJson(200, 'GET', '/v1/plugin-rescue')['plugins'], 'name'));
     }
 
+    public function testUploadTheShopDoesNotStartWithLeavesThePresentFiles(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->signIn();
+        $this->confirmPassword();
+        $this->useLoadCheck(['state' => 'failed', 'message' => 'Class "X" not found']);
+
+        $upload = $this->upload($this->world->zip(self::PLUGIN, PluginWorld::files(self::PLUGIN, '2.0.0')), 201);
+        $problem = $this->requestJson(422, 'POST', '/v1/plugin-uploads/' . $upload['id'] . '/apply');
+        static::assertSame(['plugin_load_failed', self::PLUGIN, 'Class "X" not found'], [$problem['code'], $problem['plugin'], $problem['reason']]);
+        static::assertStringContainsString('1.0.0', (string) file_get_contents($this->world->root . '/plugins/' . self::PLUGIN . '/plugin.xml'));
+        static::assertSame(1, $this->activeInDatabase(self::PLUGIN), 'the present version runs on');
+    }
+
     public function testRefusedUploads(): void
     {
         $this->signIn();
@@ -760,7 +774,8 @@ class PluginManagementApiTest extends TestCase
                 $actions,
                 $sources,
                 $logger,
-                $uploads
+                $uploads,
+                $this->loadCheck
             ), $passwords),
             new PluginRescueController(new PluginRescue($records, $directories, $container->get(CacheCleaner::class))),
         ], $container, $container->get(AdminPaths::class), $container->get(BackendSessionManager::class), $logger);

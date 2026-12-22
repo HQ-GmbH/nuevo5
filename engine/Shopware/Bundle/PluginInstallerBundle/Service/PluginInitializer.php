@@ -90,27 +90,15 @@ class PluginInitializer
         $this->activePlugins = $activePlugins;
 
         // At first, we register all plugin namespaces, to make sure to all namespaces are available on plugin construction
-        foreach ($this->pluginDirectories as $pluginNamespace => $pluginDirectory) {
-            foreach (new DirectoryIterator($pluginDirectory) as $pluginDir) {
-                if ($pluginDir->isFile() || str_starts_with($pluginDir->getBasename(), '.')) {
-                    continue;
-                }
+        foreach ($this->findPlugins() as ['name' => $pluginName, 'directory' => $pluginDirectory, 'namespace' => $pluginNamespace]) {
+            $classLoader->addPsr4($pluginName . '\\', $pluginDirectory);
 
-                $pluginName = $pluginDir->getBasename();
-                $pluginFile = $pluginDir->getPathname() . '/' . $pluginName . '.php';
-                if (!is_file($pluginFile)) {
-                    continue;
-                }
-
-                $classLoader->addPsr4($pluginName . '\\', $pluginDir->getPathname());
-
-                $pluginsAvailable[$pluginName] = [
-                    'className' => '\\' . $pluginName . '\\' . $pluginName,
-                    'isActive' => \in_array($pluginName, $shopwarePlugins, true),
-                    'pluginFile' => $pluginFile,
-                    'pluginNamespace' => $pluginNamespace,
-                ];
-            }
+            $pluginsAvailable[$pluginName] = [
+                'className' => '\\' . $pluginName . '\\' . $pluginName,
+                'isActive' => \in_array($pluginName, $shopwarePlugins, true),
+                'pluginFile' => $pluginDirectory . '/' . $pluginName . '.php',
+                'pluginNamespace' => $pluginNamespace,
+            ];
         }
 
         foreach ($pluginsAvailable as $pluginName => $pluginDetails) {
@@ -156,6 +144,30 @@ class PluginInitializer
         if ($this->originalErrorHandler) {
             return \call_user_func($this->originalErrorHandler, $errno, $errstr, $errfile, $errline);
         }
+    }
+
+    /**
+     * nuevo5: the directories with a plugin, whether it is switched on or not.
+     *
+     * @return list<array{name: string, directory: string, namespace: string}>
+     */
+    protected function findPlugins(): array
+    {
+        $plugins = [];
+        foreach ($this->pluginDirectories as $pluginNamespace => $pluginDirectory) {
+            foreach (new DirectoryIterator($pluginDirectory) as $pluginDir) {
+                if ($pluginDir->isFile() || str_starts_with($pluginDir->getBasename(), '.')) {
+                    continue;
+                }
+
+                $pluginName = $pluginDir->getBasename();
+                if (is_file($pluginDir->getPathname() . '/' . $pluginName . '.php')) {
+                    $plugins[] = ['name' => $pluginName, 'directory' => $pluginDir->getPathname(), 'namespace' => (string) $pluginNamespace];
+                }
+            }
+        }
+
+        return $plugins;
     }
 
     /**

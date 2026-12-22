@@ -29,12 +29,12 @@ use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Commands\PluginActivateCommand;
 use Shopware\Commands\PluginInstallCommand;
 use Shopware\Commands\PluginUpdateCommand;
+use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Plugin\Context\ActivateContext;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\Container;
 
 /**
  * Starts the shop with plugins in a PHP process of its own, as before switching them on (docs/backend/plugin-management.md).
@@ -96,6 +96,27 @@ class PluginLoadCheckTest extends TestCase
         yield 'exit' => ['N5LoadExit', [], 'public function boot(): void { exit; }', 'ends the process'];
     }
 
+    public function testNewFilesAreTriedBeforeTheyReplaceThePresentOnes(): void
+    {
+        $this->addPlugin('N5LoadNew', self::subscriber('N5LoadNew'));
+        $new = $this->world->root . '/new/N5LoadNew';
+        foreach (PluginWorld::files('N5LoadNew', '2.0.0') as $file => $content) {
+            $this->world->write('new/N5LoadNew/' . $file, $content);
+        }
+        static::assertSame(PluginLoadResult::PASSED, $this->loadCheck()->assertFilesLoad('N5LoadNew', $new, true)->status);
+
+        // The shop loads this file of a plugin that is switched off, too
+        $this->world->write('new/N5LoadNew/N5LoadNew.php', '<?php namespace N5LoadNew; class N5LoadNew extends \\N5Missing\\Base {}');
+        foreach ([true, false] as $active) {
+            try {
+                $this->loadCheck()->assertFilesLoad('N5LoadNew', $new, $active);
+                static::fail('The files were accepted');
+            } catch (PluginLoadException $exception) {
+                static::assertStringContainsString('N5Missing', $exception->getReason());
+            }
+        }
+    }
+
     public function testConsoleSaysWhyAPluginStaysOff(): void
     {
         $plugin = static::createStub(Plugin::class);
@@ -107,8 +128,8 @@ class PluginLoadCheckTest extends TestCase
         $installer->method('getPluginByName')->willReturn($plugin);
         $installer->method('activatePlugin')->willThrowException(new PluginLoadException('N5World', PluginLoadException::ACTIVATE, 'Class "X" not found'));
         $installer->method('updatePlugin')->willThrowException(new PluginLoadException('N5World', PluginLoadException::UPDATE, 'Class "X" not found'));
-        $container = new Container();
-        $container->set(InstallerService::class, $installer);
+        $container = static::createStub(Container::class);
+        $container->method('get')->willReturn($installer);
 
         foreach ([
             [new PluginActivateCommand(), ['plugin' => 'N5World'], 'was not activated'],
@@ -133,8 +154,8 @@ class PluginLoadCheckTest extends TestCase
         $installer = static::createStub(InstallerService::class);
         $installer->method('getPluginByName')->willReturn($plugin);
         $installer->method('activatePlugin')->willReturn($context);
-        $container = new Container();
-        $container->set(InstallerService::class, $installer);
+        $container = static::createStub(Container::class);
+        $container->method('get')->willReturn($installer);
         $command = new PluginActivateCommand();
         $command->setContainer($container);
         $tester = new CommandTester($command);

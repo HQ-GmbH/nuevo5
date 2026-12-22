@@ -39,7 +39,7 @@ Der Probestart liegt im Kern unter `engine/Nuevo5/Components/Plugin/LoadCheck/`,
 
 ## Probestart
 
-Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Scheitert das, hält es Shop, Backend und Konsole an. `PluginInstaller` startet den Shop deshalb vor dem Einschalten und vor dem Aktualisieren einmal mit dem Plugin in einem eigenen PHP-Prozess. Das gilt für jeden Weg, der diesen Dienst nutzt: neues Backend, klassisches Backend, `sw:plugin:*`, Ende des abgesicherten Modus und Plugin-Umstellung.
+Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Scheitert das, hält es Shop, Backend und Konsole an. `PluginInstaller` startet den Shop deshalb vor dem Einschalten und vor dem Aktualisieren einmal mit dem Plugin in einem eigenen PHP-Prozess. Beim Hochladen im neuen Backend geschieht das schon, bevor die neuen Dateien in den Plugin-Ordner kommen; die bisherige Version läuft sonst einfach weiter. Der Probestart gilt für jeden Weg, der diesen Dienst nutzt: neues Backend, klassisches Backend, `sw:plugin:*`, Ende des abgesicherten Modus und Plugin-Umstellung.
 
 Ablauf (`PluginLoadCheck`):
 
@@ -65,7 +65,7 @@ Grenzen:
 
 - Der Probestart führt `build()` und `boot()` des Plugins aus, aber keine Seite des Shops. Fehler, die erst ein einzelnes Ereignis oder eine einzelne Seite auslöst, findet er nicht.
 - Plugins mit `Bootstrap.php` lädt der Shop erst bei Bedarf; für sie gibt es keinen Probestart. Ihre Hauptdatei lädt die Installation ohnehin.
-- Die Hauptdatei jedes Plugin-Ordners lädt der Shop auch bei ausgeschalteten Plugins. Ist sie nach dem Kopieren per FTP defekt, hilft nur der Notfall-Zugang mit `--withdraw`. Beim Hochladen im Backend prüft das der Upload.
+- Die Hauptdatei jedes Plugin-Ordners lädt der Shop auch bei ausgeschalteten Plugins. Ist sie nach dem Kopieren per FTP defekt, hilft nur der Notfall-Zugang mit `--withdraw`. Beim Hochladen im neuen Backend fällt das schon im Probestart auf.
 - Bei `sw:plugin:update` liegen die neuen Dateien schon im Ordner. Ein aktives Plugin bleibt dabei aktiv; die Konsole nennt den Befehl zum Ausschalten.
 
 ## Upload

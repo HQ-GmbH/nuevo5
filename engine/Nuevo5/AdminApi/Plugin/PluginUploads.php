@@ -20,6 +20,8 @@ namespace Nuevo5\AdminApi\Plugin;
 use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Plugin\Extension\PluginPackageSource;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
 use Nuevo5\PluginMigration\Migration\Workspace;
@@ -50,6 +52,7 @@ final class PluginUploads
         private readonly iterable $packageSources,
         private readonly LoggerInterface $logger,
         private readonly bool $enabled,
+        private readonly ?PluginLoadCheck $loadCheck = null,
     ) {
     }
 
@@ -162,6 +165,13 @@ final class PluginUploads
             }
             if ($level === 'warning' && !$force) {
                 throw new ProblemException(409, 'Conflict', 'The checks found something to confirm. Repeat the request with "force": true.', extensions: ['code' => 'warnings', 'checks' => $package['checks']]);
+            }
+            if ($package['format'] === 'plugin') {
+                try {
+                    $this->loadCheck?->assertFilesLoad($package['name'], $directory . '/files/' . $package['directory'], $package['active']);
+                } catch (PluginLoadException $exception) {
+                    throw PluginActions::loadFailed($package['name'], $exception);
+                }
             }
             $this->directories->replace($directory . '/files/' . $package['directory'], $package['namespace'], $package['source'], $package['name'], $this->records->find($package['name'])['version'] ?? null);
             $this->records->forgetUpdate($package['name']);
