@@ -160,6 +160,7 @@ const de = {
     contrast: {
       intro: 'Text ist nur gut lesbar, wenn er sich deutlich vom Hintergrund abhebt. Geprüft wird nach WCAG 2.2, Stufe AA.',
       count: 'Alle geprüften Farben sind gut lesbar. | 1 Farbpaar ist schwer lesbar. Der Hinweis steht beim Feld. | {n} Farbpaare sind schwer lesbar. Die Hinweise stehen bei den Feldern.',
+      white: 'weißer Hintergrund',
       warning: 'Schwer lesbar zusammen mit „{other}“: Kontrast {ratio} : 1, nötig sind {minimum} : 1.',
     },
     sketch: {
@@ -393,6 +394,7 @@ const en: typeof de = {
     contrast: {
       intro: 'Text is easy to read only if it stands out clearly from its background. The check follows WCAG 2.2, level AA.',
       count: 'All colours checked are easy to read. | 1 pair of colours is hard to read. The hint is next to the field. | {n} pairs of colours are hard to read. The hints are next to the fields.',
+      white: 'white background',
       warning: 'Hard to read together with “{other}”: contrast {ratio} : 1, needed are {minimum} : 1.',
     },
     sketch: {

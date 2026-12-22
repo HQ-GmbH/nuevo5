@@ -27,7 +27,7 @@ const { t, locale } = useI18n();
 
 const calculated = computed(() => value.value.trim() !== '' && !/^#[0-9a-f]{3,8}$/i.test(value.value.trim()));
 const warnings = computed(() => contrastsOf(props.name, props.contrast).map((entry) => t('themes.contrast.warning', {
-  other: colorLabel(entry.other, props.fields),
+  other: entry.other === '#FFFFFF' ? t('themes.contrast.white') : colorLabel(entry.other, props.fields),
   ratio: formatNumber(entry.ratio, 2, locale.value),
   minimum: formatNumber(entry.minimum, 1, locale.value),
 })));

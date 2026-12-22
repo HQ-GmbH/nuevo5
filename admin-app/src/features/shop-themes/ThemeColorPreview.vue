@@ -36,6 +36,7 @@ const heading = computed(() => ({ backgroundColor: color('panel-header-bg', colo
 <style scoped>
 .sketch {
   max-width: 420px;
+  margin: 0;
 }
 .page {
   padding: 0 16px 16px;

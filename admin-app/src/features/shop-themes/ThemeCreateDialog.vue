@@ -86,7 +86,7 @@ async function submit(): Promise<void> {
           <v-text-field v-model="form.name" required aria-required="true" autofocus maxlength="255" :label="t('themes.create.name')" :hint="t('themes.create.nameHint')" persistent-hint :error-messages="fieldErrors('name')" class="mb-3" />
           <v-select v-model="form.parentId" :items="parents" required aria-required="true" :label="t('themes.create.parent')" :hint="t('themes.create.parentHint')" persistent-hint :error-messages="fieldErrors('parentId')" class="mb-3" />
           <v-text-field v-model="form.key" required aria-required="true" maxlength="100" autocomplete="off" spellcheck="false" :label="t('themes.create.key')" :hint="t('themes.create.keyHint')" persistent-hint :error-messages="form.key !== '' && !KEY.test(form.key) ? [t('form.error.theme_key')] : fieldErrors('key')" class="mb-3" @update:model-value="ownKey = true" />
-          <v-textarea v-model="form.description" rows="2" auto-grow maxlength="255" :label="t('themes.create.description')" :error-messages="fieldErrors('description')" class="mb-1" />
+          <v-text-field v-model="form.description" maxlength="255" :label="t('themes.create.description')" :error-messages="fieldErrors('description')" class="mb-1" />
           <v-text-field v-model="form.author" maxlength="255" :label="t('themes.info.author')" :error-messages="fieldErrors('author')" class="mb-1" />
           <v-text-field v-model="form.license" maxlength="255" :label="t('themes.info.license')" :hint="t('themes.create.licenseHint')" persistent-hint :error-messages="fieldErrors('license')" />
           <button type="submit" class="d-none" tabindex="-1" aria-hidden="true" />
