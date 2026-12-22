@@ -84,6 +84,10 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | E-Mail-Vorlagen im neuen Backend (Vorschau): Vorschau mit erfundenen Daten je Shop, Quelltext mit Variablen, Anhänge, Übersetzung, Testmail, Fehlerprüfung | in Arbeit | Betreiber | 2026-12-22 | [E-Mail-Vorlagen](docs/handbuch/STICHPUNKTE.md#backend-e-mail-vorlagen) |
 | Shopseiten im neuen Backend: Baum je Gruppe, Verschieben, Unterseiten, Suche im Inhalt, Export, Editor mit Vorschau, Suchmaschinen, Übersetzung, Hinweis auf Links vor dem Löschen | in Arbeit | Betreiber | 2026-12-22 | [Shopseiten](docs/handbuch/STICHPUNKTE.md#backend-shopseiten) |
 | Seitengruppen im neuen Backend: Menüs des Shops mit eigenem Menü je Shop | in Arbeit | Betreiber | 2026-12-22 | [Shopseiten](docs/handbuch/STICHPUNKTE.md#backend-shopseiten) |
+| Caches, Performance und Sitemap im neuen Backend (Vorschau): Produktivmodus, Caches leeren auch aus der Kopfzeile, Einstellungen je Shop, eigene Adressen und Ausschlüsse | in Arbeit | Betreiber | 2026-12-22 | [Caches und Performance](docs/handbuch/STICHPUNKTE.md#caches-und-performance) |
+| Länder, Zonen, Währungen, Lokalisierungen, Preiseinheiten und Nummernkreise im neuen Backend (Vorschau): Folgen vor dem Speichern, Sammeländerung für Länder, Vorschauen, geschützte Nummernkreise mit Protokoll | in Arbeit | Betreiber | 2026-12-22 | [Länder und Nummernkreise](docs/handbuch/STICHPUNKTE.md#laender-waehrungen-nummernkreise) |
+| Suche, Filter und Sortierungen im neuen Backend: Relevanz der Suchfelder, Suchindex, Filter nach Freitextfeld oder Bedingungen, Sortierungen, Reihenfolge, Vorschau | umgesetzt | Betreiber | 2026-12-22 | [Suche, Filter und Sortierungen](docs/handbuch/STICHPUNKTE.md#suche-filter-und-sortierungen) |
+| Gutscheine im neuen Backend: Liste mit Status und Export, Formular mit Vorschau der Wirkung, individuelle Codes ergänzen oder ersetzen (große Mengen im Hintergrund), Codes suchen, exportieren und als eingelöst markieren | in Arbeit | Betreiber, Entwicklung | 2026-12-22 | [Gutscheine](docs/handbuch/STICHPUNKTE.md#gutscheine-im-neuen-backend) |
 
 ## PDF und Belege
 

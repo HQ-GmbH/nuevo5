@@ -973,6 +973,53 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nach dem Speichern sind Seite, Menüs und Adresse sofort aktuell.
 - Rechte: Ressource `site`; für ein anderes Kürzel einer Gruppe zusätzlich `config` / `update`.
 
+### Caches und Performance
+
+- Was: Cache leeren, Produktivmodus, Performance-Einstellungen und Sitemap im neuen Backend.
+- Cache leeren: Besen-Symbol in der Kopfzeile oder Strg+Alt+X, dann bestätigen. Niemand wird abgemeldet, Warenkörbe bleiben. Der Shop ist danach kurz langsamer.
+- Wann nötig: wenn eine Änderung im Shop nicht zu sehen ist, z. B. nach Arbeiten am Theme oder an Plugins. Nach dem Speichern von Artikeln und Kategorien ist es nicht nötig.
+- Einzelne Caches: „Einstellungen“ > „Caches und Performance“. Dort steht zu jedem Cache, was er enthält und was nach dem Leeren passiert.
+- Produktivmodus: im laufenden Betrieb immer einschalten. Der Entwicklungsmodus ist nur für den Aufbau des Shops gedacht.
+- Performance-Einstellungen: „Per Cronjob“ ist für Topseller, Empfehlungen, Suche, SEO-URLs und Sitemap die richtige Wahl, sobald der Cronjob des Shops eingerichtet ist.
+- Sitemap: eigene Adressen ergänzen, einzelne Artikel oder ganze Bereiche ausschließen. Änderungen stehen in der Sitemap, sobald sie neu erzeugt wurde.
+- Noch im klassischen Backend: Indizes von Hand neu aufbauen, Kategoriebaum reparieren, Cache aufwärmen.
+
+### Länder, Währungen und Nummernkreise im neuen Backend
+
+<a id="laender-waehrungen-nummernkreise"></a>
+- Wo: Einstellungen → Grundeinstellungen → Länder, Länder-Zonen, Währungen, Lokalisierungen, Preiseinheiten, Nummernkreise.
+- Land freischalten: „Aktiv“ und „Lieferung erlaubt“ einschalten, mehrere auf einmal über die Auswahl in der Liste. Danach das Land bei den Versandarten auswählen; ohne Versandart kann dorthin niemand bestellen.
+- ISO-Code, Zone oder Zonenname ändern: Vor dem Speichern zeigt das Backend, was sich dadurch ändert. Risikoregeln, Länderaufschläge der Zahlungsarten und Steuerregeln zieht es mit. Punkte unter „Bitte prüfen“ selbst ansehen.
+- Bundesland als Pflichtangabe: erst Bundesländer anlegen, dann einschalten.
+- Währungen: Der Kurs sagt, wie viel ein Euro (Standardwährung) in der anderen Währung kostet. Der Shop ruft keine Kurse ab.
+- Nummernkreise: Eingetragen wird die zuletzt vergebene Nummer, die nächste steht daneben. Ändern verlangt das Passwort und wird protokolliert (Protokoll im Backend).
+- Nummernkreise für Rechnungen, Gutschriften und Stornorechnungen lassen sich nicht unter eine vergebene Nummer senken, weil Rechnungsnummern nur einmal vorkommen dürfen. Bei Bestellungen, Kunden und Lieferscheinen fragt das Backend nach, ebenso bei Nummernkreisen von Plugins und Nummern mit Buchstaben.
+- Löschen ist gesperrt, solange Bestellungen, Kunden, Artikel oder Shops den Eintrag verwenden. Länder stattdessen abschalten. Ist ein Land bei einer Zahlungsart als einziges gewählt, dort zuerst ein anderes Land wählen.
+
+### Suche, Filter und Sortierungen
+
+- Was: festlegen, was Besucher finden, womit sie Artikellisten eingrenzen und wie sie sie sortieren.
+- Wo: neues Backend, Menü „Suche und Filter“; auch über die Grundeinstellungen erreichbar.
+- Suchfelder: Je höher die Relevanz, desto weiter oben stehen Artikel mit einem Treffer in diesem Feld. 0 schließt das Feld aus. Nach einem neuen Feld den Suchindex neu aufbauen, am besten zu einer ruhigen Zeit: Währenddessen findet die Suche weniger.
+- Filter: gelten für Kategorien und Suche. In Kategorien erscheinen sie sofort, wenn „In Kategorien anzeigen“ an ist und die Kategorie keine eigene Auswahl hat. In der Suche erst, wenn sie auf der Seite „Suche“ gewählt sind.
+- Eigene Filter: nach einem Freitextfeld (z. B. Material) oder kombiniert aus Bedingungen oder einem Product Stream (z. B. „Reduzierte Ware bis 50 Euro“).
+- Mitgelieferte Filter lassen sich abschalten, nicht löschen.
+- Vorschau: zeigt vor dem Speichern, was Besucher sehen. Bleibt sie leer, passt kein Artikel, und der Shop blendet den Filter aus.
+- Sortierungen: Mehrere Kriterien gelten nacheinander, z. B. erst Lagerbestand, dann Preis. Product Streams mit dieser Sortierung folgen der Änderung.
+- Mitgelieferte Beschriftungen übersetzt der Shop selbst. Wer sie ändert, übersetzt sie über das Übersetzungssymbol.
+- Mit der HQ Enterprise Suche und OpenSearch gelten Relevanz und Suchindex dieser Seite nicht.
+
+### Gutscheine im neuen Backend
+
+- Was: Gutscheine mit einem Code für alle oder mit individuellen Codes, die je einmal gelten.
+- Wo: Menü „Gutscheine“ unter „Marketing“; das klassische Modul erreichst du über den Link oben auf der Seite.
+- Anlegen: Bezeichnung, Art, Bestellnummer und Wert eingeben. Unter „So wirkt der Gutschein“ steht, was die Kundschaft bekommt.
+- Individuelle Codes: Gutschein speichern, dann „Codes erzeugen“. Große Mengen laufen im Hintergrund weiter (Cronjob der Hintergrundverarbeitung nötig).
+- Codes ersetzen: Nur freie Codes werden ungültig. Eingelöste und vergebene Codes und solche in einem Warenkorb bleiben. Gedruckte Codes, die der Shop nicht als vergeben kennt, gelten als frei und werden ersetzt.
+- Deaktivieren statt löschen: „Weitere Aktionen“, „Deaktivieren“ beendet den Gutschein sofort. Gutscheine mit eingelösten oder vergebenen Codes lassen sich nicht löschen.
+- Exportieren: Schaltfläche „Exportieren“ über der Liste der Codes. Die Datei enthält auch Namen von Kundinnen und Kunden und gehört in sichere Hände.
+- Rechte: `voucher` mit `read`, `create`, `update`, `delete`, `export` und `generate` (Codes erzeugen und Status ändern).
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2480,3 +2527,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Endpunkte unter `/v1/categories/{id}/…`, siehe `docs/admin-api/category-articles.md`; Aufbau: `docs/backend/category-articles.md`.
 - Läufe der Art `category_copy` in `s_nuevo5_category_copy_runs` und `s_nuevo5_category_copy_entries` (Migration 3203); abgeschlossene werden nach 30 Tagen beim nächsten Duplizieren gelöscht.
+
+### Gutscheine: Admin-API und Läufe
+
+- Endpunkte unter `/v1/vouchers`, siehe `docs/admin-api/vouchers.md`; Aufbau und Regeln der Codes: `docs/backend/vouchers.md`.
+- Läufe der Art `voucher_codes` in `s_nuevo5_voucher_code_runs` (Migration 3206); abgeschlossene werden nach 30 Tagen beim nächsten Erzeugen gelöscht.
