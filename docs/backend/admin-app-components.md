@@ -206,7 +206,7 @@ const { save, saving, message, conflict, fieldErrors } = useSave<Body, Answer>({
 | `422` | Fehler je Feld über `fieldErrors()` |
 | `403`, `404`, `413`, keine Verbindung, andere | verständliche Meldung in `message` |
 
-`save()` gibt `true` zurück, wenn gespeichert wurde. Ein zweiter Aufruf während des Speicherns wird nicht gesendet. Eigene Codes eines Moduls bei `409`: `refused: (problem) => string | null` liefert den Text dazu, `null` den allgemeinen.
+`save()` gibt `true` zurück, wenn gespeichert wurde. Ein zweiter Aufruf während des Speicherns wird nicht gesendet. Eigene Codes eines Moduls: `problemKey: (problem) => string | null` liefert den Schlüssel des Textes dazu, `null` den allgemeinen; dieselbe Option hat `useDelete`.
 
 ## useDelete und ConfirmDialog
 

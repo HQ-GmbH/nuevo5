@@ -3,9 +3,7 @@
 import type { AdminModule } from '../../modules';
 
 // Taxes with their rules, customer groups, price groups. In the classic backend they are forms of the basic settings
-// without menu entries of their own, therefore only extra pages.
-
-const AFTER = [{ controller: 'Config', action: 'Index' }];
+// without menu entries of their own, and open from the settings here as well.
 
 export default {
   routes: [
@@ -19,14 +17,10 @@ export default {
     { path: '/price-groups/new', name: 'price-group-new', component: () => import('./PriceGroupDetailView.vue') },
     { path: '/price-groups/:id(\\d+)', name: 'price-group', component: () => import('./PriceGroupDetailView.vue'), props: true },
   ],
-  extraPages: [
-    { route: 'taxes', label: 'taxes.nav', after: AFTER, order: 110 },
-    { route: 'customer-groups', label: 'customerGroups.nav', after: AFTER, order: 120 },
-    { route: 'price-groups', label: 'priceGroups.nav', after: AFTER, order: 130 },
+  settingsPages: [
+    { form: 'Tax', route: 'taxes' },
+    { form: 'CustomerGroup', route: 'customer-groups' },
+    { form: 'PriceGroup', route: 'price-groups' },
   ],
-  navTexts: {
-    de: { taxes: { nav: 'Steuern' }, customerGroups: { nav: 'Kundengruppen' }, priceGroups: { nav: 'Preisgruppen' } },
-    en: { taxes: { nav: 'Taxes' }, customerGroups: { nav: 'Customer groups' }, priceGroups: { nav: 'Price groups' } },
-  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../datev/i18n')],
 } satisfies AdminModule;

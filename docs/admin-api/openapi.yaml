@@ -5706,7 +5706,9 @@ paths:
       summary: Create an access token; the answer contains the token once
       description: >-
         Needs the privilege usermanager/create and a session; not available with an access token. The token
-        acts with the privileges of the given role. Only its SHA-256 hash is stored: it cannot be shown again.
+        acts with the privileges of the given role, so the caller needs all rights of this role (403, code
+        role_exceeds) and must have confirmed the password (403, code password_required, see
+        /v1/auth/confirm-password). Only its SHA-256 hash is stored: it cannot be shown again.
       security:
         - backendSession: []
       parameters:
@@ -5755,35 +5757,6 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/roles:
-    get:
-      tags: [user]
-      operationId: roles.list
-      summary: Roles of the backend
-      description: Needs the privilege usermanager/read. Used to choose the role of an access token.
-      responses:
-        '200':
-          description: Roles, sorted by name
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, description, enabled, admin]
-                      properties:
-                        id: {type: integer}
-                        name: {type: string}
-                        description: {type: string}
-                        enabled: {type: boolean}
-                        admin: {type: boolean, description: 'all privileges'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
   /v1/list-exports:
     get:
       tags: [list-exports]
@@ -10170,7 +10143,7 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
-        code: {type: string, description: 'Only with status 409, e.g. changed, in_use'}
+        code: {type: string, description: 'Reason for programs, with status 409 (e.g. changed, in_use) and 403 (e.g. password_required, role_exceeds)'}
         changed: {type: [string, 'null'], description: 'Only with code changed: the current value'}
         usages:
           type: array

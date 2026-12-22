@@ -186,7 +186,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Modul | Seite |
 |---|---|
 | Anmeldung, Benutzer und Menü | [`core.md`](./core.md) |
-| Zugangsschlüssel und Rollen | [`integration-tokens.md`](./integration-tokens.md) |
+| Zugangsschlüssel | [`integration-tokens.md`](./integration-tokens.md) |
 | Rechtliche Produktinformationen (GPSR) | [`gpsr.md`](./gpsr.md) |
 | Plugin-Migration | [`plugin-migration.md`](./plugin-migration.md) |
 | Freitextfelder | [`attributes.md`](./attributes.md) |

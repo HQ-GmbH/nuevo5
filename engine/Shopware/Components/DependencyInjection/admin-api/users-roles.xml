@@ -10,5 +10,102 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- Changes to users, roles and rights; also used by the Ext JS user manager and the REST API -->
+        <service id="Nuevo5\Components\Acl\BackendAccess" class="Nuevo5\Components\Acl\BackendAccess" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <!-- Own password before critical actions; other modules call require() -->
+        <service id="Nuevo5\AdminApi\Security\PasswordConfirmation" class="Nuevo5\AdminApi\Security\PasswordConfirmation">
+            <argument type="service" id="service_container"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Security\AccessGuard" class="Nuevo5\AdminApi\Security\AccessGuard">
+            <argument type="service" id="Nuevo5\Components\Acl\BackendAccess"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Form\BackendUserInput" class="Nuevo5\AdminApi\Form\BackendUserInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="validator.email"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BackendUserController" class="Nuevo5\AdminApi\Controller\BackendUserController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="passwordencoder"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\AccessGuard"/>
+            <argument type="service" id="Nuevo5\Components\Acl\BackendAccess"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\BackendUserInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\RoleController" class="Nuevo5\AdminApi\Controller\RoleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\AccessGuard"/>
+            <argument type="service" id="Nuevo5\Components\Acl\BackendAccess"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\RolePrivilegeController" class="Nuevo5\AdminApi\Controller\RolePrivilegeController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\AccessGuard"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ProfileController" class="Nuevo5\AdminApi\Controller\ProfileController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="passwordencoder"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\BackendUserInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\BackendSessionManager"/>
+            <argument type="service" id="service_container"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="nuevo5.admin_api.entity.role" class="Nuevo5\AdminApi\Entity\TableEntityType">
+            <argument type="service" id="dbal_connection"/>
+            <argument>role</argument>
+            <argument type="collection">
+                <argument type="collection">
+                    <argument>usermanager</argument>
+                    <argument>read</argument>
+                </argument>
+            </argument>
+            <argument>s_core_auth_roles e</argument>
+            <argument>e.id</argument>
+            <argument>e.name</argument>
+            <argument>null</argument>
+            <argument>e.enabled</argument>
+            <argument>null</argument>
+            <argument type="collection">
+                <argument>e.name</argument>
+            </argument>
+            <argument type="collection"/>
+            <argument>Shopware\Models\User\Role</argument>
+            <tag name="nuevo5.admin_api.entity_type"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.user" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory class="Nuevo5\AdminApi\Usage\BackendUserUsages" method="user"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.role" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory class="Nuevo5\AdminApi\Usage\BackendUserUsages" method="role"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+    </services>
 </container>

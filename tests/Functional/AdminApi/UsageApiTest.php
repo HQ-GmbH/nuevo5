@@ -33,7 +33,7 @@ class UsageApiTest extends TestCase
         'manufacturer' => 's_articles_supplier', 'category' => 's_categories', 'media' => 's_media', 'customer-group' => 's_core_customergroups', 'tax' => 's_core_tax',
         'country' => 's_core_countries', 'currency' => 's_core_currencies', 'locale' => 's_core_locales', 'unit' => 's_core_units', 'payment-method' => 's_core_paymentmeans',
         'shipping-method' => 's_premium_dispatch', 'product-stream' => 's_product_streams', 'property-set' => 's_filter', 'property-group' => 's_filter_options',
-        'property-value' => 's_filter_values', 'shop' => 's_core_shops',
+        'property-value' => 's_filter_values', 'shop' => 's_core_shops', 'price-group' => 's_core_pricegroups',
     ];
 
     public function testEveryProviderAnswers(): void

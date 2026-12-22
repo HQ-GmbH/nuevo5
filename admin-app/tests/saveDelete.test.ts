@@ -61,9 +61,9 @@ describe('useSave', () => {
     const refusal = (code: string): ApiError => problem({ type: 'about:blank', title: 'x', status: 409, code });
     const put = vi.fn().mockRejectedValueOnce(refusal('file_missing')).mockRejectedValueOnce(refusal('other'));
     useSessionStore().use({ put } as unknown as AdminApiClient);
-    const { save, message } = await inSetup(() => useSave({ path: () => '/things/4', changed: () => 'h:1', done: vi.fn(), refused: ({ code }) => (code === 'file_missing' ? 'Datei fehlt' : null) }));
+    const { save, message } = await inSetup(() => useSave({ path: () => '/things/4', changed: () => 'h:1', done: vi.fn(), problemKey: ({ code }) => (code === 'file_missing' ? 'save.notFound' : null) }));
     await save({});
-    expect(message.value?.text).toBe('Datei fehlt');
+    expect(message.value?.text).toBe(i18n.global.t('save.notFound'));
     await save({});
     expect(message.value?.text).toBe(i18n.global.t('save.refused'));
   });

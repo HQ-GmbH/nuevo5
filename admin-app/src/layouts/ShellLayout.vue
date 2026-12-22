@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 // Head, main menu and content area around every page except the sign-in (parent route in router.ts)
-import { mdiAccountCircleOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
+import { mdiAccountCircleOutline, mdiAccountCogOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
 import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -16,7 +16,12 @@ import { legacyBackendUrl, type AdminConfig } from '../config';
 import { LOCALES, type Locale } from '../i18n';
 import { useMenuReload } from '../menuReload';
 import { buildNavigation } from '../navigation';
+import { passwordQuestion } from '../passwordPrompt';
+import { sharedComponent } from '../sharedComponent';
 import { useSessionStore } from '../stores/session';
+
+// only when an action asks for the password
+const PasswordPrompt = sharedComponent(() => import('../components/PasswordPrompt.vue'));
 
 const { t, locale } = useI18n();
 const session = useSessionStore();
@@ -83,6 +88,7 @@ async function logout(): Promise<void> {
       <v-list density="compact" min-width="220">
         <v-list-item v-if="userName" :title="userName" :subtitle="session.session?.user.role?.name ?? undefined" />
         <v-divider v-if="userName" class="my-1" />
+        <v-list-item :prepend-icon="mdiAccountCogOutline" :title="t('shell.profile')" :to="{ name: 'profile' }" />
         <v-list-item :prepend-icon="mdiLogout" :title="t('shell.logout')" @click="logout" />
       </v-list>
     </v-menu>
@@ -114,6 +120,7 @@ async function logout(): Promise<void> {
       <router-view />
     </v-container>
   </v-main>
+  <PasswordPrompt v-if="passwordQuestion" :question="passwordQuestion" />
 </template>
 
 <style scoped>

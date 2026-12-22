@@ -53,7 +53,7 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; s
 - Tabelle `s_nuevo5_admin_api_token` (Migration 3018): Name, Anfang des Schlüssels zur Wiedererkennung, SHA-256-Hash, Rolle, angelegt von und am, Ablauf, Widerruf, letzte Nutzung. Der Schlüssel selbst (`nv5at_` + 32 Zufallsbytes, base64url) wird nur einmal angezeigt und nirgends gespeichert oder geloggt. SHA-256 ohne Salt reicht, weil der Schlüssel zufällig und lang ist; ein Passwort-Hash würde jede Anfrage bremsen.
 - Anmeldung mit `Authorization: Bearer …` (`Nuevo5\AdminApi\Http\AdminApiHandler`): ohne Sitzung, Cookie und CSRF-Token; die Rechte kommen aus der Rolle des Schlüssels. Abgelaufen, widerrufen, unbekannt oder Rolle deaktiviert: `401` mit `WWW-Authenticate: Bearer error="invalid_token"`.
 - Verwaltung mit den Rechten der Benutzerverwaltung (`usermanager` read/create/delete), nur mit Sitzung: Ein Schlüssel kann keine Schlüssel anlegen oder widerrufen und sich so nicht selbst verlängern. Ablaufdatum optional, höchstens 731 Tage; das neue Backend schlägt ein Jahr vor und warnt bei Rollen mit allen Rechten.
-- Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}`, dazu `GET /v1/roles` für die Auswahl der Rolle; Seite „Zugangsschlüssel“ im neuen Backend.
+- Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}`, dazu `GET /v1/roles` (Modul `users-roles`) für die Auswahl der Rolle; Seite „Zugangsschlüssel“ im neuen Backend.
 - Offen: Begrenzung fehlgeschlagener Anmeldeversuche mit Schlüsseln (Rate Limiting) folgt mit den Begrenzungen für öffentliche Endpunkte; erraten lässt sich ein Schlüssel mit 256 Bit Zufall nicht.
 
 ## Generische Bausteine (C2)

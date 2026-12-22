@@ -6,6 +6,7 @@ const de = {
   tokens: {
     title: 'Zugangsschlüssel für Anbindungen',
     intro: 'Mit einem Zugangsschlüssel greifen Warenwirtschaft, Skripte oder Assistenten auf die Admin-API zu, mit den Rechten der gewählten Rolle. Für jede Anbindung einen eigenen Schlüssel und am besten eine eigene Rolle mit genau den nötigen Rechten anlegen.',
+    roleExceeds: 'Diese Rolle hat Rechte, die du selbst nicht hast.',
     forbidden: 'Für Zugangsschlüssel fehlen Ihrer Rolle die Rechte der Benutzerverwaltung.',
     required: 'Bitte Name und Rolle angeben.',
     create: 'Neuer Zugangsschlüssel',
@@ -41,6 +42,7 @@ const en: typeof de = {
   tokens: {
     title: 'Access tokens for integrations',
     intro: 'With an access token, ERP systems, scripts or assistants use the Admin API with the privileges of the chosen role. Create one token per integration and preferably a role of its own with exactly the privileges it needs.',
+    roleExceeds: 'This role has rights that you do not have yourself.',
     forbidden: 'Your role lacks the user management privileges needed for access tokens.',
     required: 'Please enter a name and choose a role.',
     create: 'New access token',

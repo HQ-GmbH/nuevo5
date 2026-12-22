@@ -6,6 +6,7 @@ import { AdminApiClient } from './api/client';
 import App from './App.vue';
 import { readConfig } from './config';
 import { i18n, toLocale } from './i18n';
+import { askForPassword } from './passwordPrompt';
 import { vuetify } from './plugins/vuetify';
 import { createAdminRouter } from './router';
 import { useSessionStore } from './stores/session';
@@ -17,10 +18,12 @@ app.use(pinia);
 
 const router = createAdminRouter(config);
 const session = useSessionStore();
-session.use(new AdminApiClient(config, undefined, () => {
+const api = new AdminApiClient(config, undefined, () => {
   session.expired();
   void router.replace({ name: 'login' });
-}));
+});
+api.setPasswordPrompt(askForPassword);
+session.use(api);
 
 // Language of the signed-in user, once known.
 session.$subscribe((_mutation, state) => {

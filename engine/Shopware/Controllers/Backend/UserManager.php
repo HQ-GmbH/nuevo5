@@ -28,6 +28,8 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Acl\ActionRules;
+use Nuevo5\Components\Acl\BackendAccess;
+use Nuevo5\Components\Acl\LastAdministratorException;
 use Nuevo5\Components\Acl\RoleRights;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Password\Manager;
@@ -214,23 +216,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     public function deleteRoleAction()
     {
-        $rolesRepository = $this->modelManager->getRepository(Role::class);
-        $roleId = $this->Request()->getParam('id');
-
-        if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth WHERE roleID = :roleID', ['roleID' => $roleId])) {
-            throw new Exception('Role has assigned users');
-        }
-
-        $this->denyUnlessMayManageRole((int) $roleId);
-        $entity = $rolesRepository->find($roleId);
-        $this->modelManager->remove($entity);
-        // Performs all of the collected actions.
-        $this->modelManager->flush();
-
-        $this->View()->assign([
-            'success' => true,
-            'data' => $this->Request()->getParams(),
-        ]);
+        $this->changeAccess(function (): void {
+            $this->deleteRole();
+        });
     }
 
     /**
@@ -239,67 +227,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     public function updateRoleAction()
     {
-        $id = $this->Request()->getParam('id', null);
-        $rolesRepository = $this->modelManager->getRepository(Role::class);
-        $this->denyUnlessMaySave($id, 'usermanager');
-
-        if (!empty($id)) {
-            $this->denyUnlessMayManageRole((int) $id);
-            /** @var Role $role */
-            $role = $rolesRepository->find((int) $id);
-        } else {
-            $role = new Role();
-        }
-        $params = $this->Request()->getParams();
-
-        if ($params['enabled'] === 'on' || $params['enabled'] === true || $params['enabled'] === 1) {
-            $params['enabled'] = true;
-        } else {
-            $params['enabled'] = false;
-        }
-
-        if ($params['admin'] === 'on' || $params['admin'] === true || $params['admin'] === 1) {
-            $params['admin'] = true;
-        } else {
-            $params['admin'] = false;
-        }
-
-        if ($params['admin'] && !$this->isAdministrator()) {
-            throw new Enlight_Controller_Exception('Only administrators can grant all rights', 401);
-        }
-
-        $data = array_intersect_key($params, array_flip(self::ROLE_FIELDS));
-        if (\array_key_exists('parentId', $data)) {
-            $data['parentId'] = (int) $data['parentId'] ?: null;
-            if ($data['parentId'] !== null && $data['parentId'] !== (int) $role->getParentId()) {
-                $this->denyUnlessHasRightsOfRole($data['parentId']);
-                $roles = $this->loadRoleRights();
-                if (!$roles->exists($data['parentId']) || \in_array((int) $role->getId(), $roles->lineage($data['parentId']), true)) {
-                    $this->View()->assign(['success' => false, 'message' => 'Invalid parent role']);
-
-                    return;
-                }
-            }
-        }
-        $role->fromArray($data);
-
-        $this->modelManager->persist($role);
-        $this->modelManager->flush();
-
-        // Check if admin flag is set or unset
-        if ($params['admin'] == true) {
-            Shopware()->Db()->query('
-                INSERT IGNORE INTO s_core_acl_roles (roleID,resourceID,privilegeID) VALUES (?,?,?)
-                ', [$role->getId(), null, null]);
-        } else {
-            $query = $this->getUserRepository()->getAdminRuleDeleteQuery($role->getId());
-            $query->execute();
-        }
-
-        $this->View()->assign([
-            'success' => true,
-            'data' => $this->modelManager->toArray($role),
-        ]);
+        $this->changeAccess(function (): void {
+            $this->updateRole();
+        });
     }
 
     /**
@@ -357,65 +287,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     public function updateUserAction()
     {
-        $id = $this->Request()->getParam('id');
-        $isNewUser = false;
-        $this->denyUnlessMaySave($id, 'usermanager');
-
-        if (!empty($id)) {
-            $user = $this->getUserRepository()->find((int) $id);
-            if (!$user instanceof User) {
-                $this->View()->assign(['success' => false, 'message' => sprintf('User with ID "%s" not found', $id)]);
-
-                return;
-            }
-            $this->denyUnlessHasRightsOfRole((int) $user->getRoleId());
-        } else {
-            $user = new User();
-            $isNewUser = true;
-        }
-
-        $params = $this->Request()->getParams();
-        if (!empty($params['password'])) {
-            $params['encoder'] = $this->manager->getDefaultPasswordEncoderName();
-            $params['password'] = $this->manager->encodePassword($params['password'], $params['encoder']);
-        } else {
-            unset($params['password'], $params['encoder']);
-        }
-
-        $data = array_intersect_key($params, array_flip(self::USER_FIELDS));
-        if (isset($data['roleId'])) {
-            $data['roleId'] = (int) $data['roleId'];
-            $this->denyUnlessHasRightsOfRole($data['roleId']);
-            if (!$this->loadRoleRights()->exists($data['roleId'])) {
-                $this->View()->assign(['success' => false, 'message' => sprintf('Role with ID "%d" not found', $data['roleId'])]);
-
-                return;
-            }
-        }
-
-        $user->fromArray($data);
-
-        $this->modelManager->persist($user);
-        $this->modelManager->flush();
-
-        if ($isNewUser) {
-            $sql = 'INSERT INTO `s_core_widget_views` (`widget_id`, `auth_id`) VALUES ((SELECT id FROM `s_core_widgets` WHERE `name` = :widgetName LIMIT 1), :userId);';
-            Shopware()->Db()->executeQuery(
-                $sql,
-                [
-                    'widgetName' => 'swag-shopware-news-widget',
-                    'userId' => $user->getId(),
-                ]
-            );
-        }
-
-        $data = $this->modelManager->toArray($user);
-        unset($data['password'], $data['sessionId']);
-
-        $this->View()->assign([
-            'success' => true,
-            'data' => $data,
-        ]);
+        $this->changeAccess(function (): void {
+            $this->updateUser();
+        });
     }
 
     /**
@@ -448,37 +322,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     public function deleteUserAction()
     {
-        // Get posted user
-        $userID = (int) $this->Request()->getParam('id');
-        $getCurrentIdentity = $this->get('auth')->getIdentity();
-
-        // Backend users shall not delete their current login
-        if ($userID === (int) $getCurrentIdentity->id) {
-            throw new Exception('You can not delete your current account');
-        }
-
-        $entity = $this->getUserRepository()->find($userID);
-        if (!$entity instanceof User) {
-            $this->View()->assign([
-                'success' => false,
-                'data' => $this->Request()->getParams(),
-                'message' => sprintf('User with ID "%s" not found', $userID),
-            ]);
-
-            return;
-        }
-
-        $this->denyUnlessHasRightsOfRole((int) $entity->getRoleId());
-
-        $this->modelManager->remove($entity);
-
-        // Performs all of the collected actions.
-        $this->modelManager->flush();
-
-        $this->View()->assign([
-            'success' => true,
-            'data' => $this->Request()->getParams(),
-        ]);
+        $this->changeAccess(function (): void {
+            $this->deleteUser();
+        });
     }
 
     /**
@@ -686,6 +532,272 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     public function updateRolePrivilegesAction()
     {
+        $this->changeAccess(function (): void {
+            $this->updateRolePrivileges();
+        });
+    }
+
+    /**
+     * Registers the different acl permission for the different controller actions.
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermission('getUserDetails', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('getUsers', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('deleteRole', 'delete', 'Insufficient Permissions');
+        $this->addAclPermission('getRoles', 'read', 'Insufficient Permissions');
+        // creating or changing a user, see updateUserAction() for the exact right
+        $this->addAclPermissionAnyOf([['usermanager', 'create'], ['usermanager', 'update']], ['updateUser', 'updateRole']);
+        $this->addAclPermission('deleteUser', 'delete', 'Insufficient Permissions');
+        $this->addAclPermission('getResources', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('getResourceNode', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('getPrivilegeNode', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('deleteResource', 'delete', 'Insufficient Permissions');
+        $this->addAclPermission('getRolesDetails', 'read', 'Insufficient Permissions');
+        $this->addAclPermission('saveResource', 'update', 'Insufficient Permissions');
+        $this->addAclPermission('savePrivilege', 'update', 'Insufficient Permissions');
+        $this->addAclPermission('updateRolePrivileges', 'update', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['passwordConfirmationRequired']);
+        $this->addAclPermissions('update', ['unlockUser']);
+        $this->addAclPermissions('delete', ['deletePrivilege']);
+    }
+
+    /**
+     * Runs a change to users, roles or rights alone, and refuses it if no active administrator would remain.
+     *
+     * @param callable(): void $change
+     */
+    private function changeAccess(callable $change): void
+    {
+        try {
+            $this->get(BackendAccess::class)->change($change);
+        } catch (LastAdministratorException $exception) {
+            $this->View()->clearAssign();
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->snippetManager->getNamespace('backend/user_manager')->get('last_administrator', $exception->getMessage()),
+            ]);
+        }
+    }
+
+    /**
+     * @see deleteRoleAction()
+     */
+    private function deleteRole(): void
+    {
+        $rolesRepository = $this->modelManager->getRepository(Role::class);
+        $roleId = $this->Request()->getParam('id');
+
+        if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth WHERE roleID = :roleID', ['roleID' => $roleId])) {
+            throw new Exception('Role has assigned users');
+        }
+
+        $this->denyUnlessMayManageRole((int) $roleId);
+        $entity = $rolesRepository->find($roleId);
+        if (!$entity instanceof Role || $entity->getName() === 'local_admins') {
+            throw new Exception('This role cannot be deleted');
+        }
+        $this->modelManager->refresh($entity);
+        $this->modelManager->remove($entity);
+        // Performs all of the collected actions.
+        $this->modelManager->flush();
+
+        $this->View()->assign([
+            'success' => true,
+            'data' => $this->Request()->getParams(),
+        ]);
+    }
+
+    /**
+     * @see updateRoleAction()
+     */
+    private function updateRole(): void
+    {
+        $id = $this->Request()->getParam('id', null);
+        $rolesRepository = $this->modelManager->getRepository(Role::class);
+        $this->denyUnlessMaySave($id, 'usermanager');
+
+        if (!empty($id)) {
+            $this->denyUnlessMayManageRole((int) $id);
+            /** @var Role $role */
+            $role = $rolesRepository->find((int) $id);
+            $this->modelManager->refresh($role);
+        } else {
+            $role = new Role();
+        }
+        $params = $this->Request()->getParams();
+
+        if ($params['enabled'] === 'on' || $params['enabled'] === true || $params['enabled'] === 1) {
+            $params['enabled'] = true;
+        } else {
+            $params['enabled'] = false;
+        }
+
+        if ($params['admin'] === 'on' || $params['admin'] === true || $params['admin'] === 1) {
+            $params['admin'] = true;
+        } else {
+            $params['admin'] = false;
+        }
+
+        if ($params['admin'] && !$this->isAdministrator()) {
+            throw new Enlight_Controller_Exception('Only administrators can grant all rights', 401);
+        }
+
+        $data = array_intersect_key($params, array_flip(self::ROLE_FIELDS));
+        if (\array_key_exists('parentId', $data)) {
+            $data['parentId'] = (int) $data['parentId'] ?: null;
+            if ($data['parentId'] !== null && $data['parentId'] !== (int) $role->getParentId()) {
+                $this->denyUnlessHasRightsOfRole($data['parentId']);
+                $roles = $this->loadRoleRights();
+                if (!$roles->exists($data['parentId']) || \in_array((int) $role->getId(), $roles->lineage($data['parentId']), true)) {
+                    $this->View()->assign(['success' => false, 'message' => 'Invalid parent role']);
+
+                    return;
+                }
+            }
+        }
+        $before = [$role->getName(), (int) $role->getEnabled(), (int) $role->getAdmin()];
+        $role->fromArray($data);
+
+        $this->modelManager->persist($role);
+        $this->modelManager->flush();
+
+        // Check if admin flag is set or unset
+        if ($params['admin'] == true) {
+            Shopware()->Db()->query('
+                INSERT IGNORE INTO s_core_acl_roles (roleID,resourceID,privilegeID) VALUES (?,?,?)
+                ', [$role->getId(), null, null]);
+        } else {
+            $query = $this->getUserRepository()->getAdminRuleDeleteQuery($role->getId());
+            $query->execute();
+        }
+
+        if (!empty($id) && $before !== [$role->getName(), (int) $role->getEnabled(), (int) $role->getAdmin()]) {
+            $this->get(BackendAccess::class)->endSessionsOfRole((int) $role->getId());
+        }
+
+        $this->View()->assign([
+            'success' => true,
+            'data' => $this->modelManager->toArray($role),
+        ]);
+    }
+
+    /**
+     * @see updateUserAction()
+     */
+    private function updateUser(): void
+    {
+        $id = $this->Request()->getParam('id');
+        $isNewUser = false;
+        $this->denyUnlessMaySave($id, 'usermanager');
+
+        if (!empty($id)) {
+            $user = $this->getUserRepository()->find((int) $id);
+            if (!$user instanceof User) {
+                $this->View()->assign(['success' => false, 'message' => sprintf('User with ID "%s" not found', $id)]);
+
+                return;
+            }
+            $this->modelManager->refresh($user);
+            $this->denyUnlessHasRightsOfRole((int) $user->getRoleId());
+        } else {
+            $user = new User();
+            $isNewUser = true;
+        }
+
+        $params = $this->Request()->getParams();
+        if (!empty($params['password'])) {
+            $params['encoder'] = $this->manager->getDefaultPasswordEncoderName();
+            $params['password'] = $this->manager->encodePassword($params['password'], $params['encoder']);
+        } else {
+            unset($params['password'], $params['encoder']);
+        }
+
+        $data = array_intersect_key($params, array_flip(self::USER_FIELDS));
+        if (isset($data['roleId'])) {
+            $data['roleId'] = (int) $data['roleId'];
+            $this->denyUnlessHasRightsOfRole($data['roleId']);
+            if (!$this->loadRoleRights()->exists($data['roleId'])) {
+                $this->View()->assign(['success' => false, 'message' => sprintf('Role with ID "%d" not found', $data['roleId'])]);
+
+                return;
+            }
+        }
+
+        $before = [$user->getUsername(), $user->getPassword(), (int) $user->getActive(), (int) $user->getRoleId()];
+        $user->fromArray($data);
+
+        $this->modelManager->persist($user);
+        $this->modelManager->flush();
+
+        if (!$isNewUser && $before !== [$user->getUsername(), $user->getPassword(), (int) $user->getActive(), (int) $user->getRoleId()]) {
+            $this->get(BackendAccess::class)->endSessions([(int) $user->getId()]);
+        }
+
+        if ($isNewUser) {
+            $sql = 'INSERT INTO `s_core_widget_views` (`widget_id`, `auth_id`) VALUES ((SELECT id FROM `s_core_widgets` WHERE `name` = :widgetName LIMIT 1), :userId);';
+            Shopware()->Db()->executeQuery(
+                $sql,
+                [
+                    'widgetName' => 'swag-shopware-news-widget',
+                    'userId' => $user->getId(),
+                ]
+            );
+        }
+
+        $data = $this->modelManager->toArray($user);
+        unset($data['password'], $data['sessionId']);
+
+        $this->View()->assign([
+            'success' => true,
+            'data' => $data,
+        ]);
+    }
+
+    /**
+     * @see deleteUserAction()
+     */
+    private function deleteUser(): void
+    {
+        // Get posted user
+        $userID = (int) $this->Request()->getParam('id');
+        $getCurrentIdentity = $this->get('auth')->getIdentity();
+
+        // Backend users shall not delete their current login
+        if ($userID === (int) $getCurrentIdentity->id) {
+            throw new Exception('You can not delete your current account');
+        }
+
+        $entity = $this->getUserRepository()->find($userID);
+        if (!$entity instanceof User) {
+            $this->View()->assign([
+                'success' => false,
+                'data' => $this->Request()->getParams(),
+                'message' => sprintf('User with ID "%s" not found', $userID),
+            ]);
+
+            return;
+        }
+
+        $this->modelManager->refresh($entity);
+        $this->denyUnlessHasRightsOfRole((int) $entity->getRoleId());
+
+        $this->modelManager->remove($entity);
+
+        // Performs all of the collected actions.
+        $this->modelManager->flush();
+
+        $this->View()->assign([
+            'success' => true,
+            'data' => $this->Request()->getParams(),
+        ]);
+    }
+
+    /**
+     * @see updateRolePrivilegesAction()
+     */
+    private function updateRolePrivileges(): void
+    {
         /** @var Enlight_Components_Snippet_Namespace $namespace */
         $namespace = $this->snippetManager->getNamespace('backend/user_manager');
 
@@ -750,31 +862,6 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             'success' => true,
             'data' => $data,
         ]);
-    }
-
-    /**
-     * Registers the different acl permission for the different controller actions.
-     */
-    protected function initAcl()
-    {
-        $this->addAclPermission('getUserDetails', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('getUsers', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('deleteRole', 'delete', 'Insufficient Permissions');
-        $this->addAclPermission('getRoles', 'read', 'Insufficient Permissions');
-        // creating or changing a user, see updateUserAction() for the exact right
-        $this->addAclPermissionAnyOf([['usermanager', 'create'], ['usermanager', 'update']], ['updateUser', 'updateRole']);
-        $this->addAclPermission('deleteUser', 'delete', 'Insufficient Permissions');
-        $this->addAclPermission('getResources', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('getResourceNode', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('getPrivilegeNode', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('deleteResource', 'delete', 'Insufficient Permissions');
-        $this->addAclPermission('getRolesDetails', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('saveResource', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('savePrivilege', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('updateRolePrivileges', 'update', 'Insufficient Permissions');
-        $this->addAclPermissions('read', ['passwordConfirmationRequired']);
-        $this->addAclPermissions('update', ['unlockUser']);
-        $this->addAclPermissions('delete', ['deletePrivilege']);
     }
 
     /**
@@ -855,26 +942,7 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
 
     private function loadRoleRights(): RoleRights
     {
-        $connection = $this->get(Connection::class);
-        $parents = [];
-        foreach ($connection->fetchAllAssociative('SELECT id, parentID FROM s_core_auth_roles') as $role) {
-            $parents[(int) $role['id']] = $role['parentID'] === null ? null : (int) $role['parentID'];
-        }
-
-        $rights = [];
-        $rows = $connection->fetchAllAssociative(
-            'SELECT rule.roleID, resource.name AS resource, privilege.name AS privilege
-             FROM s_core_acl_roles AS rule
-             LEFT JOIN s_core_acl_resources AS resource ON resource.id = rule.resourceID
-             LEFT JOIN s_core_acl_privileges AS privilege ON privilege.id = rule.privilegeID
-             WHERE (rule.resourceID IS NULL OR resource.id IS NOT NULL)
-             AND (rule.privilegeID IS NULL OR privilege.id IS NOT NULL)'
-        );
-        foreach ($rows as $row) {
-            $rights[(int) $row['roleID']][] = ['resource' => $row['resource'], 'privilege' => $row['privilege']];
-        }
-
-        return new RoleRights($parents, $rights);
+        return $this->get(BackendAccess::class)->roleRights();
     }
 
     /**

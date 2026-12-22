@@ -272,7 +272,11 @@ class AdminApiTest extends TestCase
         $roles = $this->decode($this->request('GET', '/v1/roles', $cookies))['items'];
         static::assertContains(1, array_column($roles, 'id'));
 
-        $created = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, ['name' => 'ERP test', 'roleId' => 1, 'expiresAt' => null]);
+        $body = ['name' => 'ERP test', 'roleId' => 1, 'expiresAt' => null];
+        $unconfirmed = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, $body);
+        static::assertSame([403, 'password_required'], [$unconfirmed->getStatusCode(), $this->decode($unconfirmed)['code'] ?? null]);
+        static::assertSame(200, $this->request('POST', '/v1/auth/confirm-password', $cookies, $writing, ['password' => 'demo'])->getStatusCode());
+        $created = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, $body);
         static::assertSame(201, $created->getStatusCode(), (string) $created->getContent());
         $data = $this->decode($created);
         $token = $data['token'];
@@ -330,6 +334,7 @@ class AdminApiTest extends TestCase
         $csrf = $this->decode($this->login('demo', 'demo'))['csrfToken'];
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        static::assertSame(200, $this->request('POST', '/v1/auth/confirm-password', $cookies, $writing, ['password' => 'demo'])->getStatusCode());
 
         foreach ([
             ['name' => '', 'roleId' => 1],

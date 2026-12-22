@@ -125,7 +125,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | Modul | Inhalt |
 |---|---|
 | `core` | Pfade, Sitzung, Anfragen, Anmeldung, angemeldeter Benutzer, Menü, Kompatibilitätsmodus |
-| `integration-tokens` | Zugangsschlüssel und Rollenauswahl |
+| `integration-tokens` | Zugangsschlüssel |
 | `gpsr` | Artikel mit fehlenden Herstellerangaben |
 | `plugin-migration` | Plugin-Migrationstool |
 | `attributes` | Feldbeschreibung und Formularteil der Freitextfelder |

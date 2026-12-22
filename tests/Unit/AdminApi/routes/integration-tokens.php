@@ -23,5 +23,4 @@ return [
     'integration_tokens.list' => ['GET /v1/integration-tokens', 'usermanager:read'],
     'integration_tokens.create' => ['POST /v1/integration-tokens', 'usermanager:create'],
     'integration_tokens.revoke' => ['DELETE /v1/integration-tokens/{id}', 'usermanager:delete'],
-    'roles.list' => ['GET /v1/roles', 'usermanager:read'],
 ];

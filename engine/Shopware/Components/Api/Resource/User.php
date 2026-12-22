@@ -28,6 +28,9 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Acl\BackendAccess;
+use Nuevo5\Components\Acl\LastAdministratorException;
+use Nuevo5\Components\Acl\RoleRights;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception as ApiException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -93,8 +96,9 @@ class User extends Resource
             throw new NotFoundException(sprintf('User by id %s not found', $id));
         }
 
-        if (!$this->hasPrivilege('create', 'usermanager')
-            && !$this->hasPrivilege('update', 'usermanager')) {
+        $roleId = (int) (\is_array($user) ? $user['roleId'] : $user->getRoleId());
+        if ((!$this->hasPrivilege('create', 'usermanager') && !$this->hasPrivilege('update', 'usermanager'))
+            || !$this->hasRightsOfRole($roleId, $this->getContainer()->get(BackendAccess::class)->roleRights())) {
             if (\is_array($user)) {
                 unset($user['apiKey'], $user['sessionId'], $user['password'], $user['encoder']);
             } else {
@@ -137,12 +141,14 @@ class User extends Resource
 
         $users = iterator_to_array($paginator);
 
-        if (!$this->hasPrivilege('create', 'usermanager')
-            && !$this->hasPrivilege('update', 'usermanager')) {
-            foreach ($users as &$user) {
+        $mayChange = $this->hasPrivilege('create', 'usermanager') || $this->hasPrivilege('update', 'usermanager');
+        $rights = $this->getContainer()->get(BackendAccess::class)->roleRights();
+        foreach ($users as &$user) {
+            if (\is_array($user) && (!$mayChange || !$this->hasRightsOfRole((int) $user['roleId'], $rights))) {
                 unset($user['apiKey'], $user['sessionId'], $user['password'], $user['encoder']);
             }
         }
+        unset($user);
 
         return [
             'total' => $paginator->count(),
@@ -157,19 +163,23 @@ class User extends Resource
     {
         $this->checkPrivilege('create', 'usermanager');
 
-        // Create models
-        $user = new UserModel();
-        $params = $this->prepareAssociatedData($params, $user);
-        $user->fromArray($params);
+        return $this->changeAccess(function (RoleRights $rights) use ($params): UserModel {
+            // Create models
+            $user = new UserModel();
+            $params = $this->prepareAssociatedData($params, $user);
+            unset($params['sessionId']);
+            $user->fromArray($params);
 
-        /** @var UserValidator $userValidator */
-        $userValidator = $this->getContainer()->get('shopware.auth.validator.user_validator');
-        $userValidator->validate($user);
+            /** @var UserValidator $userValidator */
+            $userValidator = $this->getContainer()->get('shopware.auth.validator.user_validator');
+            $userValidator->validate($user);
+            $this->denyUnlessHasRightsOfRole($user, $rights);
 
-        $this->getManager()->persist($user);
-        $this->flush();
+            $this->getManager()->persist($user);
+            $this->flush();
 
-        return $user;
+            return $user;
+        });
     }
 
     /**
@@ -188,36 +198,45 @@ class User extends Resource
             throw new ParameterMissingException('id');
         }
 
-        $builder = $this->getManager()->createQueryBuilder();
-        $builder->select([
-            'user',
-            'userAttribute',
-            'role',
-        ])
-            ->from(UserModel::class, 'user')
-            ->leftJoin('user.attribute', 'userAttribute')
-            ->leftJoin('user.role', 'role')
-            ->where('user.id = ?1')
-            ->setParameter(1, $id);
+        return $this->changeAccess(function (RoleRights $rights) use ($id, $params): UserModel {
+            $builder = $this->getManager()->createQueryBuilder();
+            $builder->select([
+                'user',
+                'userAttribute',
+                'role',
+            ])
+                ->from(UserModel::class, 'user')
+                ->leftJoin('user.attribute', 'userAttribute')
+                ->leftJoin('user.role', 'role')
+                ->where('user.id = ?1')
+                ->setParameter(1, $id);
 
-        /** @var UserModel|null $user */
-        $user = $builder->getQuery()->getOneOrNullResult(self::HYDRATE_OBJECT);
+            /** @var UserModel|null $user */
+            $user = $builder->getQuery()->getOneOrNullResult(self::HYDRATE_OBJECT);
 
-        if (!$user) {
-            throw new NotFoundException(sprintf('User by id %s not found', $id));
-        }
+            if (!$user) {
+                throw new NotFoundException(sprintf('User by id %s not found', $id));
+            }
+            $this->denyUnlessHasRightsOfRole($user, $rights);
 
-        $params = $this->prepareAssociatedData($params, $user);
-        $user->fromArray($params);
+            $before = self::signInData($user);
+            $params = $this->prepareAssociatedData($params, $user);
+            unset($params['sessionId']);
+            $user->fromArray($params);
 
-        /** @var UserValidator $userValidator */
-        $userValidator = $this->getContainer()->get('shopware.auth.validator.user_validator');
-        $userValidator->validate($user);
+            /** @var UserValidator $userValidator */
+            $userValidator = $this->getContainer()->get('shopware.auth.validator.user_validator');
+            $userValidator->validate($user);
+            $this->denyUnlessHasRightsOfRole($user, $rights);
 
-        $this->getManager()->persist($user);
-        $this->flush();
+            $this->getManager()->persist($user);
+            $this->flush();
+            if ($before !== self::signInData($user)) {
+                $this->getContainer()->get(BackendAccess::class)->endSessions([(int) $user->getId()]);
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     /**
@@ -236,17 +255,20 @@ class User extends Resource
             throw new ParameterMissingException('id');
         }
 
-        /** @var UserModel|null $user */
-        $user = $this->getRepository()->find($id);
+        return $this->changeAccess(function (RoleRights $rights) use ($id): UserModel {
+            /** @var UserModel|null $user */
+            $user = $this->getRepository()->find($id);
 
-        if (!$user) {
-            throw new NotFoundException(sprintf('User by id %s not found', $id));
-        }
+            if (!$user) {
+                throw new NotFoundException(sprintf('User by id %s not found', $id));
+            }
+            $this->denyUnlessHasRightsOfRole($user, $rights);
 
-        $this->getManager()->remove($user);
-        $this->flush();
+            $this->getManager()->remove($user);
+            $this->flush();
 
-        return $user;
+            return $user;
+        });
     }
 
     /**
@@ -354,7 +376,7 @@ class User extends Resource
             throw new ApiException\CustomValidationException('A name is required');
         }
 
-        if (!isset($data['localeId'])) {
+        if (!isset($data['localeId']) && !$user->getLocaleId()) {
             $data['localeId'] = 2; // en_GB
         }
 
@@ -363,10 +385,78 @@ class User extends Resource
         $defaultEncoderName = $passwordEncoderRegistry->getDefaultPasswordEncoderName();
         $encoder = $passwordEncoderRegistry->getEncoderByName($defaultEncoderName);
 
-        $data['password'] = $encoder->encodePassword($data['password']);
-        $data['encoder'] = $encoder->getName();
+        unset($data['encoder']);
+        if (!empty($data['password'])) {
+            $data['password'] = $encoder->encodePassword($data['password']);
+            $data['encoder'] = $encoder->getName();
+        } elseif ($user->getPassword()) {
+            // Without a new password the stored one stays
+            unset($data['password']);
+        } else {
+            // A new user without password can only use the API key
+            $data['password'] = $encoder->encodePassword(bin2hex(random_bytes(32)));
+            $data['encoder'] = $encoder->getName();
+        }
 
         return $data;
+    }
+
+    /**
+     * Changes of users wait for each other, and an active administrator must remain.
+     *
+     * @param callable(RoleRights): UserModel $change
+     *
+     * @throws ApiException\CustomValidationException
+     */
+    private function changeAccess(callable $change): UserModel
+    {
+        try {
+            return $this->getContainer()->get(BackendAccess::class)->change($change);
+        } catch (LastAdministratorException $exception) {
+            throw new ApiException\CustomValidationException($exception->getMessage());
+        }
+    }
+
+    /**
+     * Users are only managed by users who have all rights of their role.
+     *
+     * @throws ApiException\PrivilegeException
+     */
+    private function denyUnlessHasRightsOfRole(UserModel $user, RoleRights $rights): void
+    {
+        $role = $user->getRole();
+        $roleId = (int) ($role instanceof Role ? $role->getId() : $user->getRoleId());
+        if (!$this->hasRightsOfRole($roleId, $rights)) {
+            throw new ApiException\PrivilegeException('The role has rights the current user does not have');
+        }
+    }
+
+    private function hasRightsOfRole(int $roleId, RoleRights $rights): bool
+    {
+        $acl = $this->getAcl();
+        $role = $this->getRole();
+
+        return $acl !== null && ($acl->isAllowed($role) || $rights->isCoveredBy(
+            $roleId,
+            static fn (string $resource, ?string $privilege): bool => $acl->isAllowed($role, $resource, $privilege)
+        ));
+    }
+
+    /**
+     * A change of these values ends the backend session.
+     *
+     * @return array{string, string, int, int}
+     */
+    private static function signInData(UserModel $user): array
+    {
+        $role = $user->getRole();
+
+        return [
+            (string) $user->getUsername(),
+            (string) $user->getPassword(),
+            (int) $user->getActive(),
+            (int) ($role instanceof Role ? $role->getId() : $user->getRoleId()),
+        ];
     }
 
     private function isLocaleId(int $id): bool
