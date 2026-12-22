@@ -27,19 +27,17 @@
 
 namespace Shopware\Controllers\Backend;
 
+use Doctrine\DBAL\Connection;
 use Exception;
-use InvalidArgumentException;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use Shopware\Bundle\PluginInstallerBundle\Service\DownloadService;
+use Nuevo5\AdminApi\Plugin\PluginDirectories;
+use Nuevo5\AdminApi\Routing\AdminPaths;
+use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Models\Plugin\Plugin;
 use Shopware_Controllers_Backend_ExtJs;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\FileBag;
 
 class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 {
@@ -152,32 +150,27 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 
     public function deletePluginAction()
     {
-        $pluginName = $this->Request()->getParam('technicalName');
+        $plugin = $this->getPluginModel($this->Request()->getParam('technicalName'));
 
-        $this->container->get(\Doctrine\DBAL\Connection::class)->delete('s_core_licenses', [
-            'module' => $pluginName,
-        ]);
-
-        $plugin = $this->getPluginModel($pluginName);
-
-        switch (true) {
-            case $plugin->getSource() == 'Default':
-                return $this->View()->assign(['success' => false, 'message' => 'Default plugins can not be deleted']);
-            case $plugin->getInstalled():
-                return $this->View()->assign(['success' => false, 'message' => 'Installed plugins can not be deleted']);
-            default:
-                try {
-                    $directory = $this->pluginManager->getPluginPath($pluginName);
-                    $this->removeDirectory($directory);
-                } catch (InvalidArgumentException $e) {
-                    // empty catch intended
-                } catch (Exception $e) {
-                    return $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
-                } finally {
-                    $this->get(ModelManager::class)->remove($plugin);
-                    $this->get(ModelManager::class)->flush();
-                }
+        if ($plugin->getSource() === 'Default') {
+            return $this->View()->assign(['success' => false, 'message' => 'Default plugins can not be deleted']);
         }
+        if ($plugin->getInstalled()) {
+            return $this->View()->assign(['success' => false, 'message' => 'Installed plugins can not be deleted']);
+        }
+
+        // nuevo5: the entry and the licence go last, so that they stay if the files cannot be deleted
+        $name = $plugin->getName();
+        $directories = $this->container->get(PluginDirectories::class);
+        try {
+            $directories->remove($plugin->getNamespace(), $plugin->getSource(), $name);
+        } catch (RuntimeException $e) {
+            return $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
+        }
+        $directories->forgetPrevious($name);
+        $this->get(ModelManager::class)->remove($plugin);
+        $this->get(ModelManager::class)->flush();
+        $this->container->get(Connection::class)->delete('s_core_licenses', ['module' => $name]);
 
         return $this->View()->assign('success', true);
     }
@@ -206,64 +199,16 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
         }
     }
 
+    /**
+     * nuevo5: plugins are uploaded on the page of the new backend only, which checks the package and asks for the
+     * password. The action stays for callers that still use it and answers where to go.
+     */
     public function uploadAction()
     {
-        // nuevo5: "plugin_management" in config.php switches the upload off in both backends
-        if (!$this->container->getParameter('shopware.plugin_management.upload')) {
-            $this->View()->assign(['success' => false, 'message' => 'The upload of plugins is switched off in config.php.']);
-
-            return;
-        }
-
-        /** @var DownloadService $pluginDownloadService */
-        $pluginDownloadService = Shopware()->Container()->get('shopware_plugininstaller.plugin_download_service');
-
-        try {
-            $fileBag = new FileBag($_FILES);
-
-            /** @var UploadedFile $file */
-            $file = $fileBag->get('plugin');
-        } catch (Exception $e) {
-            $this->View()->assign([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ]);
-
-            return;
-        }
-
-        $information = pathinfo($file->getClientOriginalName());
-        $extension = $information['extension'] ?? '';
-        if ($extension !== 'zip') {
-            $this->View()->assign([
-                'success' => false,
-                'message' => sprintf('Wrong archive extension %s. Zip archive expected', $extension),
-            ]);
-            unlink($file->getPathname());
-
-            return;
-        }
-
-        $tempFileName = tempnam(sys_get_temp_dir(), $file->getClientOriginalName());
-        $tempDirectory = \dirname(realpath($tempFileName));
-
-        try {
-            $file = $file->move($tempDirectory, $tempFileName);
-
-            $pluginName = $information['basename'];
-            $pluginDownloadService->extractPluginZip($file->getPathname(), $pluginName);
-        } catch (Exception $e) {
-            $this->View()->assign([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ]);
-
-            return;
-        } finally {
-            unlink($file->getPathname());
-        }
-
-        $this->View()->assign('success', true);
+        $this->View()->assign([
+            'success' => false,
+            'message' => 'Plugins are uploaded in the new backend: ' . $this->container->get(AdminPaths::class)->getAdminPath() . '/plugin-upload',
+        ]);
     }
 
     /**
@@ -305,25 +250,5 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
     private function getRepository()
     {
         return $this->get(ModelManager::class)->getRepository(Plugin::class);
-    }
-
-    /**
-     * @param string $path
-     */
-    private function removeDirectory($path)
-    {
-        if (!is_dir($path)) {
-            return;
-        }
-        $it = new RecursiveDirectoryIterator($path);
-        $files = new RecursiveIteratorIterator($it, RecursiveIteratorIterator::CHILD_FIRST);
-        foreach ($files as $file) {
-            if ($file->isDir()) {
-                rmdir($file->getRealPath());
-            } else {
-                unlink($file->getRealPath());
-            }
-        }
-        rmdir($path);
     }
 }

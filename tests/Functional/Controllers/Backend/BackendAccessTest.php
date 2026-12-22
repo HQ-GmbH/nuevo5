@@ -97,6 +97,13 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         static::assertTrue($this->View()->getAssign('success'), $url);
     }
 
+    public function testPluginInformationNeedsTheRight(): void
+    {
+        $this->signInWithRole($this->createRole(['overview' => ['read']]));
+        $this->assertDenied('backend/PluginManager/getPluginInformation');
+        $this->assertDenied('backend/PluginManager/checkSecret');
+    }
+
     public function testNoticeNeedsTheRight(): void
     {
         $this->signInWithRole($this->createRole(['overview' => ['read']]));

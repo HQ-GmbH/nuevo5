@@ -32,6 +32,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Exception;
+use Nuevo5\AdminApi\Routing\AdminPaths;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Context\LicenceRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
@@ -73,6 +74,15 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
             $this->getCategoryService()->synchronize();
         }
         parent::preDispatch();
+    }
+
+    /**
+     * @return void
+     */
+    public function loadAction()
+    {
+        parent::loadAction();
+        $this->View()->assign('nuevo5PluginUploadUrl', $this->Request()->getBaseUrl() . '/' . $this->container->get(AdminPaths::class)->getAdminPath() . '/plugin-upload');
     }
 
     /**
@@ -718,9 +728,9 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
      */
     protected function initAcl()
     {
-        // The backend calls these actions for every user when it starts.
-        $this->allowForSignedInUsers(['checkSecret', 'getPluginInformation']);
         $this->addAclPermissions('read', [
+            'checkSecret',
+            'getPluginInformation',
             'pingStore',
             'checkIonCubeLoader',
             'getCategories',

@@ -25,9 +25,9 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
-use Nuevo5\Components\Filesystem\ZipEntries;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Theme\ContrastCheck;
-use Shopware\Bundle\PluginInstallerBundle\Service\ZipUtils;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\OptinServiceInterface;
@@ -38,7 +38,6 @@ use Shopware\Components\Theme\Service;
 use Shopware\Components\Theme\Util;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -159,6 +158,11 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
      */
     public function createAction()
     {
+        // nuevo5: "nuevo5_code_upload" in config.php switches this off in both backends
+        if ($this->container->get(ThemeFileManager::class)->blocked() === 'disabled') {
+            throw new Exception('Creating and uploading themes is switched off in config.php (nuevo5_code_upload).');
+        }
+
         $template = $this->Request()->getParam('template');
         $name = $this->Request()->getParam('name');
         $parentId = $this->Request()->getParam('parentId');
@@ -251,7 +255,7 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
 
     /**
      * Controller action which is used to upload a theme zip file
-     * and extract it into the engine\Shopware\Themes folder.
+     * and extract it into the themes/Frontend folder.
      *
      * @throws Exception
      *
@@ -260,29 +264,22 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
     public function uploadAction()
     {
         $file = Symfony\Component\HttpFoundation\Request::createFromGlobals()->files->get('fileId');
-        $system = new Filesystem();
-
-        if (strtolower($file->getClientOriginalExtension()) !== 'zip') {
-            $name = $file->getClientOriginalName();
-
-            $system->remove($file->getPathname());
-
-            throw new Exception(sprintf('Uploaded file %s is no zip file', $name));
+        if (!$file instanceof UploadedFile || !$file->isValid()) {
+            throw new Exception('The upload failed.');
         }
-        $targetDirectory = $this->container->get(PathResolver::class)->getFrontendThemeDirectory();
+        if (strtolower($file->getClientOriginalExtension()) !== 'zip') {
+            throw new Exception(sprintf('Uploaded file %s is no zip file', $file->getClientOriginalName()));
+        }
 
-        if (!is_writable($targetDirectory)) {
-            $this->View()->assign([
-                'success' => false,
-                'error' => sprintf("Target Directory %s isn't writable", $targetDirectory),
-            ]);
+        // nuevo5: the same checks as in the new backend; as before, an own theme with this name is replaced
+        try {
+            $this->container->get(ThemeFileManager::class)->upload($file->getPathname(), true);
+        } catch (ProblemException $exception) {
+            $problem = $exception->toArray();
+            $this->View()->assign(['success' => false, 'error' => trim(($problem['detail'] ?? $problem['title']) . ' ' . ($problem['reason'] ?? $problem['archive']['reason'] ?? ''))]);
 
             return;
         }
-
-        $this->unzip($file, $targetDirectory);
-
-        $system->remove($file->getPathname());
 
         $this->View()->assign('success', true);
     }
@@ -419,26 +416,6 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
             ->groupBy('template.id');
 
         return $this->get('events')->filter('Shopware_Theme_Listing_Query_Created', $builder);
-    }
-
-    /**
-     * Helper function to decompress zip files.
-     *
-     * @throws Exception
-     */
-    private function unzip(UploadedFile $file, string $targetDirectory): void
-    {
-        $filePath = $file->getPath() . DIRECTORY_SEPARATOR . $file->getFilename();
-        $archive = ZipUtils::openZip($filePath);
-        // Themes are directories; loose files and metadata of the operating system are left out.
-        $entries = array_values(array_filter(
-            ZipEntries::names($archive),
-            static fn (string $name): bool => str_contains($name, '/') && !str_starts_with($name, '__MACOSX/')
-        ));
-        if ($entries === [] || !$archive->extractTo($targetDirectory, $entries)) {
-            throw new Exception('The zip file contains no theme');
-        }
-        $archive->close();
     }
 
     /**

@@ -95,7 +95,6 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
             'download-free-plugin': me.purchasePlugin,
             'request-plugin-test-version': me.purchasePlugin,
 
-            'upload-plugin': me.uploadPlugin,
             'delete-plugin': me.deletePlugin,
             'expired-delete-plugin': me.deleteExpiredPlugin,
             'reload-plugin': me.reloadPlugin,
@@ -108,28 +107,6 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
             'clear-all-cache': me.clearAllCache,
             scope: me
         };
-    },
-
-    uploadPlugin: function(form, callback) {
-        var me = this;
-
-        form.submit({
-            onSuccess: function(response) {
-                var result = Ext.decode(response.responseText);
-                if (!result) {
-                    result = Ext.decode(response.responseXML.body.childNodes[0].innerHTML);
-                }
-
-                if (result.success) {
-                    Shopware.Notification.createGrowlMessage('', '{s name="plugin_file_uploaded"}Plugin uploaded{/s}');
-                    if (Ext.isFunction(callback)) {
-                        callback();
-                    }
-                } else {
-                    me.displayErrorMessage(result);
-                }
-            }
-        });
     },
 
     reloadLocalListing: function() {

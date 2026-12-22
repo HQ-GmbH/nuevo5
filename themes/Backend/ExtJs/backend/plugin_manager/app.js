@@ -114,7 +114,6 @@ Ext.define('Shopware.apps.PluginManager', {
         'deactivate-plugin',
         'update-plugin',
         'update-dummy-plugin',
-        'upload-plugin',
         'delete-plugin',
         'reload-plugin',
         'store-login',

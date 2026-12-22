@@ -48,8 +48,6 @@ class ActionRulesCoverageTest extends TestCase
      * for the requested record.
      */
     private const SIGNED_IN = [
-        'Shopware\\Controllers\\Backend\\PluginManager::checkSecret',
-        'Shopware\\Controllers\\Backend\\PluginManager::getPluginInformation',
         'Shopware_Controllers_Backend_AttributeData::list',
         'Shopware_Controllers_Backend_AttributeData::loadData',
         'Shopware_Controllers_Backend_AttributeData::saveData',

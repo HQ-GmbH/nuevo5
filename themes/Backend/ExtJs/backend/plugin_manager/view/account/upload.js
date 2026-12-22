@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage Account
@@ -56,82 +59,43 @@ Ext.define('Shopware.apps.PluginManager.view.account.Upload', {
         me.callParent(arguments);
     },
 
+    /**
+     * nuevo5: plugins are uploaded on the page of the new backend, which checks the package and asks for the password
+     */
     createItems: function() {
-        var me = this;
-
-        me.fileUpload = Ext.create('Ext.form.field.File', {
-            fieldLabel: '{s name="upload_plugin"}Upload plugin{/s}',
-            name: 'plugin',
-            labelWidth: 125,
+        return Ext.create('Ext.container.Container', {
             flex: 1,
-            allowBlank: false,
-            margin: '10 0 0',
-            buttonConfig: {
-                cls: 'primary small',
-                text: '{s name="upload_select"}Select{/s}'
-            },
-            listeners: {
-                'change': function() {
-                    if (me.fileUpload.getValue()) {
-                        me.uploadButton.enable();
-                    } else {
-                        me.uploadButton.disable();
-                    }
-                }
-            }
+            padding: 20,
+            items: [{
+                xtype: 'fieldset',
+                cls: 'info',
+                title: '{s name="upload_info_title"}Tip{/s}',
+                html: '{s name="upload_info_text"}Plugins are uploaded in the new backend. It checks the ZIP file before anything changes and asks for your password. You may have to sign in there first. Afterwards, reload this list.{/s}'
+            }]
         });
-
-        me.info = Ext.create('Ext.form.FieldSet', {
-            cls: 'info',
-            title: '{s name="upload_info_title"}Tip{/s}',
-            html: '{s name="upload_info_text"}Here you can upload and install your plugins manually. Please keep in mind that plugins have to be in a ZIP archive and the file size can\'t exceed the configured upload size limit.{/s}'
-        });
-
-        me.form = Ext.create('Ext.form.Panel', {
-            items: [ me.info, me.fileUpload ],
-            bodyPadding: 20,
-            border: false,
-            url: '{url controller="PluginInstaller" action="upload"}',
-            flex: 1,
-            layout: {
-                type: 'vbox',
-                align: 'stretch'
-            }
-        });
-
-        return me.form;
     },
 
     createToolbar: function() {
         var me = this;
 
-        me.cancelButton = Ext.create('Ext.button.Button', {
-            cls: 'secondary',
-            text: '{s name="cancel"}Cancel{/s}',
-            handler: function() {
-                me.destroy();
-            }
-        });
-
-        me.uploadButton = Ext.create('Ext.button.Button', {
-            cls: 'primary',
-            text: '{s name="upload_plugin"}Upload plugin{/s}',
-            disabled: true,
-            handler: function() {
-                if (!me.form.getForm().isValid()) {
-                    return;
-                }
-
-                Shopware.app.Application.fireEvent('upload-plugin', me.form, function(success) {
-                    me.destroy();
-                    Shopware.app.Application.fireEvent('reload-local-listing');
-                });
-            }
-        });
-
         return Ext.create('Ext.toolbar.Toolbar', {
             dock: 'bottom',
-            items: [me.cancelButton, '->', me.uploadButton]
+            items: [{
+                xtype: 'button',
+                cls: 'secondary',
+                text: '{s name="cancel"}Cancel{/s}',
+                handler: function() {
+                    me.destroy();
+                }
+            }, '->', {
+                xtype: 'button',
+                cls: 'primary',
+                text: '{s name="upload_open"}Open upload page{/s}',
+                handler: function() {
+                    window.open('{$nuevo5PluginUploadUrl|escape:'javascript'}', '_blank');
+                    me.destroy();
+                }
+            }]
         });
     }
 });
