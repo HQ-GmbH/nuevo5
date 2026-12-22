@@ -8,7 +8,7 @@ Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` 
 
 | Status, Code | Bedeutung |
 |---|---|
-| `409`, `busy` | Eine andere Aktion auf Plugins läuft. |
+| `409`, `busy` | Eine andere Aktion auf Plugins läuft; auch beim Einlesen der Ordner, beim abgesicherten Modus und beim Übernehmen eines Uploads. |
 | `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. Ausschalten geht trotzdem. |
 | `409`, `not_supported` | Das Plugin lässt Installieren und Deinstallieren oder Aktualisieren nicht zu (`can` im Detail). |
 | `422`, `plugin_failed` | Das Plugin hat einen Fehler gemeldet. `reason` ist sein Text, falls es ihn selbst geschrieben hat; bei Programm- und Datenbankfehlern `null`, dann steht der Grund nur im Log. |

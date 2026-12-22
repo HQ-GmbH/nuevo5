@@ -260,6 +260,7 @@ paths:
         Needs the privilege pluginmanager/install. On: switches off all third-party plugins, a failing one without its own
         code. Off: switches on again what the safe mode switched off; plugins that fail stay off and are in "failed". If
         "enabled" is still true then, the failure interrupted the request; repeat it for the remaining plugins.
+        409 with code busy if another action on plugins is running.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -280,6 +281,7 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
         '500': {$ref: '#/components/responses/Problem'}
