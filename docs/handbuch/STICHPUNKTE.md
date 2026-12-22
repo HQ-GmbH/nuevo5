@@ -914,6 +914,65 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Grenzen: Du kannst nur Rechte vergeben, die du selbst hast. Der letzte aktive Administrator kann nicht gelöscht, deaktiviert oder herabgestuft werden.
 - Wer das Unternehmen verlässt: Benutzer deaktivieren oder löschen und unter „Zugangsschlüssel“ prüfen, ob von ihm angelegte Schlüssel noch gebraucht werden; diese bleiben sonst gültig.
 
+### Freitextfelder verwalten
+
+<a id="freitextfelder-verwalten"></a>
+- Was: eigene Felder für Artikel, Kunden, Bestellungen und viele andere Datensätze, z. B. „Material“ oder „Pflegehinweis“.
+- Wo: neues Backend, „Freitextfelder (Vorschau)“ unter „Einstellungen“. Das klassische Modul bleibt erreichbar.
+- Anlegen: Bereich wählen, „Neues Feld“, Bezeichnung eingeben, Art der Eingabe wählen, speichern. Danach steht das Feld im Formular des Datensatzes. Damit der Shop den Wert zeigt, muss das Theme das Feld ausgeben.
+- Technischer Name: entsteht aus der Bezeichnung und heißt so in Theme, Import und Export. Nach einer Umbenennung müssen Theme, Plugins und Importdateien angepasst werden.
+- Drei Gruppen: eigene Felder (alles änderbar), vorbereitete Felder wie `attr1` (einrichten ja, umbenennen und löschen nein) und Felder von Plugins oder vom Shop (nur ansehen).
+- Auswahlliste: Die Bezeichnung sieht man, der gespeicherte Wert steht in der Datenbank. Die Bezeichnung lässt sich jederzeit ändern, der Wert sollte bleiben.
+- Vorgabewert: gibt es bei Zahlen, Ja/Nein und Datum. Beim Anlegen erhalten ihn auch alle vorhandenen Datensätze, spätere Änderungen gelten nur für neue.
+- Art ändern: Die Seite zeigt vorher, wie viele Werte nicht passen. Solche Werte werden geleert. Das lässt sich nicht rückgängig machen, deshalb vorher eine Datensicherung anlegen.
+- Nicht mehr gebraucht: „In Formularen anzeigen“ ausschalten statt löschen, dann bleiben die Werte erhalten.
+- Löschen und Umbenennen gehen nicht, solange ein Product Stream, Customer Stream, Filter, eine Sortierung, ein Suchfeld oder eine gespeicherte Vorlage das Feld nennt. Die Seite nennt sie.
+- Gemeinsame Felder: Warenkorb und Bestellpositionen sowie einige andere Bereiche haben immer dieselben Felder. Anlegen und Löschen gilt für alle, „Werte leeren“ nur für den geöffneten Bereich.
+- Große Shops: Änderungen an Artikeln oder Bestellungen möglichst in ruhigen Zeiten vornehmen, weil die Datenbank die Tabelle dabei umbaut.
+- Mit Elasticsearch: Nach Änderungen an Feldern im Suchindex nennt die Seite den Befehl für den Neuaufbau.
+- „Modelle neu erzeugen“: nur nötig, wenn ein Modul ein Feld nicht kennt, z. B. weil dem Webserver Schreibrechte fehlten.
+- In den Formularen des neuen Backends stehen alle Felder, die „In Formularen anzeigen“ haben, in der eingestellten Reihenfolge und in der Sprache des Benutzers. Einige Arten von Datensätzen kann nur das klassische Backend auswählen; das Formular nennt diese Felder.
+- Rechte: Ressource `attributes` mit `read` und `update`. Die Beschreibung der Felder darf jeder angemeldete Backend-Benutzer lesen, die Werte gehören zu den Datensätzen und deren Rechten.
+- Über die Admin-API: `docs/admin-api/attributes.md`.
+
+### Kategorien: Artikel, Sortierung und Duplizieren
+
+- Was: Artikel zuordnen, Sortierungen und Filter der Artikelliste festlegen, Artikel von Hand sortieren, Kategorien duplizieren.
+- Wo: „Artikel > Kategorien“, Kategorie öffnen, Reiter „Artikel“, „Sortierungen und Filter“ und „Reihenfolge“. Der Menüpunkt öffnet die neue Seite, das klassische Modul ist oben auf der Seite verlinkt.
+- Artikel: nur in Kategorien ohne Unterkategorien und ohne Product Stream. Entfernen nimmt nur die Zuordnung weg, der Artikel bleibt.
+- Sortierungen und Filter: Vorgabe des Shops oder eigene Auswahl. Die erste Sortierung gilt, bis Kundinnen und Kunden eine andere wählen. „Auf Unterkategorien übertragen“ ersetzt deren eigene Auswahl.
+- Reihenfolge: ziehen, Schaltflächen oder Platz eintippen. Artikel davor behalten ihren Platz ebenfalls fest. Wirkt nur mit einer Sortierung nach Position (mitgeliefert: „Position“); steht sie nicht an erster Stelle, weist die Seite darauf hin.
+- Duplizieren: im Baum oder unter „Weitere Aktionen“ der Kategorie. Kopiert Unterkategorien, Texte und Übersetzungen, auf Wunsch Artikel und Reihenfolge, nicht die Einkaufswelten. Große Zweige entstehen im Hintergrund (Cronjob der Hintergrundverarbeitung nötig) und werden erst am Ende sichtbar.
+- Rechte: `category` mit `read` und `update`, zum Duplizieren `create`.
+
+### E-Mail-Vorlagen im neuen Backend
+
+<a id="backend-e-mail-vorlagen"></a>
+- Was: Texte aller E-Mails, die der Shop verschickt: Bestellbestätigung, Statusmails, Belege, Anmeldung, Newsletter und eigene Vorlagen.
+- Wo: Menüeintrag „E-Mail-Vorlagen“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Vorschau: zeigt die E-Mail mit erfundenen Daten so, wie sie im gewählten Shop aussieht, auch vor dem Speichern. Echte Kundendaten erscheinen nie.
+- Quelltext: HTML-Fassung und Textfassung mit Zeilennummern und einer Liste der Variablen zum Einfügen.
+- Fehler: Kann der Shop eine Vorlage nicht verarbeiten, nennt die Seite Feld und Zeile. Speichern geht dann nur nach einer Rückfrage, weil die E-Mail sonst nicht ankommt.
+- Testmail: geht an eine Adresse, die du eingibst, mit „[Test]“ im Betreff; höchstens 20 je Stunde.
+- Anhänge: Dateien aus der Medienverwaltung für alle Shops oder einen Shop. Änderungen gelten sofort.
+- Eigene Vorlagen lassen sich umbenennen und löschen, Vorlagen des Shops nicht. Duplizieren geht bei allen.
+- Umbenennen: Cronjobs übernehmen den neuen Namen, Plugins nicht.
+- Emojis: gehen nur in der HTML-Fassung, als Zeichencode wie `&#128512;`.
+- Rechte: Ressource `mail`.
+
+### Shopseiten im neuen Backend
+
+<a id="backend-shopseiten"></a>
+- Was: Seiten wie Impressum, AGB, Datenschutz oder „Über uns“ und die Menüs, in denen sie stehen.
+- Wo: Menüeintrag „Shopseiten“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Gruppen: Jede Gruppe ist ein Menü im Shop, z. B. eine Spalte der Fußzeile. Eine Seite kann in mehreren stehen. „In Bearbeitung“ ist die Ablage für Seiten, die in keinem Menü stehen sollen.
+- Unterseiten: Sie erscheinen im Menü nur, wenn die übergeordnete Seite in derselben Gruppe steht. Die Übersicht kennzeichnet Seiten, die deshalb fehlen.
+- Link statt Inhalt: Mit einem Linkziel führt der Menüpunkt dorthin, z. B. zum Kontaktformular. Der Inhalt bleibt gespeichert.
+- Rechtstexte: AGB, Versandkosten, Datenschutz und Widerruf sind aus dem Bestellabschluss und anderen Texten verlinkt. Vor dem Löschen oder Deaktivieren nennt das Backend diese Stellen. Den Inhalt kannst du jederzeit ändern.
+- Andere Menüs je Shop: Eine Gruppe kann eine andere in ausgewählten Shops ersetzen.
+- Nach dem Speichern sind Seite, Menüs und Adresse sofort aktuell.
+- Rechte: Ressource `site`; für ein anderes Kürzel einer Gruppe zusätzlich `config` / `update`.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2180,7 +2239,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Was: Die Admin-API beschreibt die Freitextfelder einer Tabelle, z. B. Artikel oder Bestellungen (Stand 17.12.2026, Schritt C2c). Die Formulare der Module im neuen Backend zeigen sie, sobald die Module umgestellt sind (C3).
 - Welche Felder: alle, die in der Freitextfeld-Verwaltung angelegt und „im Backend anzeigen“ markiert sind, in der dort eingestellten Reihenfolge. „Nur lesbar“ markierte Felder werden angezeigt, aber nicht bearbeitet.
 - Sprache: Bezeichnungen und Hilfetexte in der Sprache des Benutzers, wenn dafür Textbausteine gepflegt sind (Namespace `backend/attribute_columns`), sonst wie in der Freitextfeld-Verwaltung angegeben.
-- Noch nicht im neuen Backend: Felder, die Datensätze auswählen (Einfach- und Mehrfachauswahl von Artikeln, Kategorien usw.), und die Freitextfeld-Verwaltung selbst. Beides bleibt vorerst im klassischen Backend.
+- Verwaltung: „Freitextfelder verwalten“ im Kapitel Betreiberinnen und Betreiber. Nur im klassischen Backend auszufüllen sind Auswahlfelder, deren Datensätze das neue Backend noch nicht suchen kann; das Formular nennt sie.
 - Rechte: wie im klassischen Backend darf jeder angemeldete Backend-Benutzer die Beschreibungen lesen; die Werte gehören zu den Datensätzen und deren Rechten.
 - Über die Admin-API: `GET /admin-api/v1/attributes/{tabelle}`, z. B. `s_articles_attributes`. Einzelheiten: `docs/admin-api/attributes.md`.
 
@@ -2416,3 +2475,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Dienst mit dem Tag `nuevo5.admin_api.settings_page_provider`, dazu `settingsPages` in `module.ts`. Texte, Auswahllisten und Sonderlogik beim Speichern haben eigene Tags. Anleitung mit Beispiel: `docs/backend/settings.md`.
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/settings/forms/{name}`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/settings.md`.
+
+### Kategorien: Artikel und Duplizieren
+
+- Endpunkte unter `/v1/categories/{id}/…`, siehe `docs/admin-api/category-articles.md`; Aufbau: `docs/backend/category-articles.md`.
+- Läufe der Art `category_copy` in `s_nuevo5_category_copy_runs` und `s_nuevo5_category_copy_entries` (Migration 3203); abgeschlossene werden nach 30 Tagen beim nächsten Duplizieren gelöscht.

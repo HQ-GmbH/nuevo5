@@ -79,6 +79,11 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Grundeinstellungen im neuen Backend (Vorschau): alle Bereiche mit Suche, Formulare je Shop mit Erklärungen, Vorschauen und Rückfragen; Bereiche mit eigener Maske noch im klassischen Backend | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-22 | [Grundeinstellungen im neuen Backend](docs/handbuch/STICHPUNKTE.md#grundeinstellungen-im-neuen-backend) |
 | Steuern, Kundengruppen und Preisgruppen im neuen Backend (Vorschau): Regeln mit Prüfhilfe, Vorschauen, Verwendungsprüfung, Kunden verschieben | in Arbeit | Betreiber | 2026-12-22 | [Steuern und Gruppen](docs/handbuch/STICHPUNKTE.md#steuern-kundengruppen-preisgruppen) |
 | Benutzer, Rollen und Rechte im neuen Backend, eigenes Profil, Passwortbestätigung für kritische Aktionen | fertig | Betreiber | 2026-12-22 | [Benutzer, Rollen und Rechte](docs/handbuch/STICHPUNKTE.md#benutzer-rollen-und-rechte) |
+| Freitextfeld-Verwaltung im neuen Backend (Vorschau): Bereiche nach Thema, Name aus der Bezeichnung, Auswahlmöglichkeiten, Vorgabewert, Texte je Sprache, Vorschau; Zahl der betroffenen Werte und Bestätigung vor Typwechsel, Leeren und Löschen | umgesetzt | Betreiber | 2026-12-22 | [Freitextfelder](docs/handbuch/STICHPUNKTE.md#freitextfelder-verwalten) |
+| Kategorien im neuen Backend: Artikel zuordnen, Sortierungen und Filter je Kategorie, Reihenfolge von Hand, Duplizieren mit Übersetzungen im Hintergrund | in Arbeit | Betreiber, Entwicklung | 2026-12-22 | [Kategorien](docs/handbuch/STICHPUNKTE.md#kategorien-artikel-sortierung-und-duplizieren) |
+| E-Mail-Vorlagen im neuen Backend (Vorschau): Vorschau mit erfundenen Daten je Shop, Quelltext mit Variablen, Anhänge, Übersetzung, Testmail, Fehlerprüfung | in Arbeit | Betreiber | 2026-12-22 | [E-Mail-Vorlagen](docs/handbuch/STICHPUNKTE.md#backend-e-mail-vorlagen) |
+| Shopseiten im neuen Backend: Baum je Gruppe, Verschieben, Unterseiten, Suche im Inhalt, Export, Editor mit Vorschau, Suchmaschinen, Übersetzung, Hinweis auf Links vor dem Löschen | in Arbeit | Betreiber | 2026-12-22 | [Shopseiten](docs/handbuch/STICHPUNKTE.md#backend-shopseiten) |
+| Seitengruppen im neuen Backend: Menüs des Shops mit eigenem Menü je Shop | in Arbeit | Betreiber | 2026-12-22 | [Shopseiten](docs/handbuch/STICHPUNKTE.md#backend-shopseiten) |
 
 ## PDF und Belege
 

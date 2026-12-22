@@ -10777,7 +10777,7 @@ paths:
         Needs the privilege to change the type. Fields that are not sent stay, null or "" removes the translation of a
         field, stored data the API does not know is kept. 409 with code "changed" after a change by somebody else
         (repeat with force) and with code "unreadable" if the stored data cannot be read. Errors: unknown, type,
-        too_long, option for "values.<field>" or "attributes.<field>".
+        too_long, option, characters (e.g. emojis) for "values.<field>" or "attributes.<field>".
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
