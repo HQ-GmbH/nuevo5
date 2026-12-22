@@ -888,7 +888,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Vor folgenreichen Änderungen fragt das Backend nach, z. B. beim Wartungsmodus oder beim Abschalten der Widerrufsfunktion.
 - Passwörter werden nie angezeigt. Leer lassen heißt: Das gespeicherte bleibt.
 - „Shopseiten sofort aktualisieren“ leert den Seiten-Cache. Ohne Häkchen sehen Besucher Änderungen erst, wenn der Cache abläuft.
-- Noch im klassischen Backend: Shops, PDF-Belege und Cronjobs. Die Seite nennt den Weg dorthin.
+- Noch im klassischen Backend: PDF-Belege und Cronjobs. Die Seite nennt den Weg dorthin.
 
 ### Steuern, Kundengruppen, Preisgruppen
 
@@ -982,7 +982,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Produktivmodus: im laufenden Betrieb immer einschalten. Der Entwicklungsmodus ist nur für den Aufbau des Shops gedacht.
 - Performance-Einstellungen: „Per Cronjob“ ist für Topseller, Empfehlungen, Suche, SEO-URLs und Sitemap die richtige Wahl, sobald der Cronjob des Shops eingerichtet ist.
 - Sitemap: eigene Adressen ergänzen, einzelne Artikel oder ganze Bereiche ausschließen. Änderungen stehen in der Sitemap, sobald sie neu erzeugt wurde.
-- Noch im klassischen Backend: Indizes von Hand neu aufbauen, Kategoriebaum reparieren, Cache aufwärmen.
+- Von Hand neu berechnen oder aufwärmen: Seite „Wartungsläufe“.
 
 ### Länder, Währungen und Nummernkreise im neuen Backend
 
@@ -1019,6 +1019,58 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Deaktivieren statt löschen: „Weitere Aktionen“, „Deaktivieren“ beendet den Gutschein sofort. Gutscheine mit eingelösten oder vergebenen Codes lassen sich nicht löschen.
 - Exportieren: Schaltfläche „Exportieren“ über der Liste der Codes. Die Datei enthält auch Namen von Kundinnen und Kunden und gehört in sichere Hände.
 - Rechte: `voucher` mit `read`, `create`, `update`, `delete`, `export` und `generate` (Codes erzeugen und Status ändern).
+
+### Wartungsläufe
+
+- Was: Berechnete Daten des Shops erneuern, Seiten und Design vorab erzeugen, Kategorien reparieren. Wo: „Einstellungen“ > „Wartungsläufe“.
+- Im Alltag nicht nötig: Der Shop erneuert die Daten selbst. Starte einen Lauf nach größeren Änderungen, nach einem Import oder wenn etwas veraltet aussieht.
+- Läufe arbeiten im Hintergrund. Du kannst die Seite schließen, anhalten, fortsetzen oder abbrechen. Der Shop bleibt erreichbar.
+- SEO-URLs: nach Änderungen am Muster der Adressen. Alte Adressen leiten weiter.
+- Suche und Empfehlungen: Suchindex, Topseller, „Kunden kauften auch“ und „Kunden haben sich ebenfalls angesehen“, z. B. nach dem Import von Bestellungen.
+- Seiten vorab erzeugen: nach dem Leeren des Caches oder vor einer Werbeaktion. „Normal“ belastet den Server wenig.
+- Design vorab erzeugen: nach Änderungen an Theme oder Plugins. Hat ein Theme einen Fehler, behält der Shop das bisherige Design.
+- Kategorien reparieren: erst „Jetzt prüfen“. Du siehst, welche Zuordnungen ins Leere zeigen und gelöscht würden. Artikel und Kategorien löscht der Lauf nie.
+- Bleibt ein Lauf stehen, steht der Grund dabei, z. B. eine Firewall, die Aufrufe des Servers an den eigenen Shop sperrt. Danach „Fortsetzen“.
+- Rechte: Ressource `performance`: `read` zum Ansehen, `update` zum Starten; Seiten vorab erzeugen geht auch mit `clear`.
+
+### Zahlungsarten und Risikomanagement im neuen Backend
+
+- Wo: Menü „Zahlungsarten“ und „Riskmanagement“ unter „Einstellungen“; die klassischen Module erreichst du über den Link oben auf der Seite.
+- Länder und Shops: „In allen Ländern“ gilt, solange kein Land ausgewählt ist, bei Shops ebenso. Beim Entfernen der letzten Zuordnung fragt das Backend nach. Soll niemand mehr so zahlen, die Zahlungsart deaktivieren.
+- Versandarten: Eine Zahlungsart muss bei mindestens einer aktiven Versandart ausgewählt sein, sonst kann niemand damit bestellen. Die Seite weist darauf hin.
+- Passt zu einem Land und Shop gar keine Zahlungsart, bietet der Shop dort alle aktiven an.
+- Aufschläge: fester Betrag und Betrag je Lieferland (in den Versandkosten), Prozent vom Warenkorb (eigene Position). Die Versandart kann das unter „Zahlungsart-Aufschlag“ ändern oder abschalten. Ein Minus davor ist ein Nachlass. Die Beträge stehen in der Standardwährung.
+- Reihenfolge: „Reihenfolge ändern“ über der Liste, Einträge ziehen oder mit den Pfeilen verschieben.
+- E-Rechnung: „E-Rechnung: Zahlungsart (BT-81)“ steht auf der Seite der Zahlungsart unter „Freitextfelder“.
+- Risikoregeln: „Zahlungsart sperren, wenn …“. Eine zutreffende Regel genügt; bei zwei Bedingungen in einer Regel müssen beide zutreffen. Beispiel: Rechnung sperren, wenn der Kunde neu ist und der Warenwert mindestens 200 € beträgt.
+- Sperren alle Regeln jede Zahlungsart, bietet der Shop trotzdem die Fallback-Zahlungsart der Grundeinstellungen an. Die Seite nennt sie.
+- Regeln von Plugins, die das Backend nicht kennt, bleiben wirksam und unverändert. Kennt sie auch der Shop nicht mehr, warnt die Seite: Der Bestellabschluss bricht dann mit einem Fehler ab.
+- Löschen: nur selbst angelegte Zahlungsarten ohne Bestellungen und Kunden. Mitgelieferte und Zahlungsarten von Plugins deaktivieren.
+- Rechte: `payment` mit `read`, `create`, `update`, `delete`; `riskmanagement` mit `read`, `save`, `delete` (Regeln entfernen).
+
+### Shops und Sprachshops
+
+<a id="shops-und-sprachshops"></a>
+- Wo: Neues Backend > Einstellungen > Grundeinstellungen > „Shops“ (Vorschau). Das Formular im klassischen Backend bleibt.
+- Eigenständiger Shop: eigene Domain oder eigener Pfad, eigenes Design, eigene Kategorien. Sprachshop: gehört zu einem Shop und übernimmt Domain, Design, Währungen und Kundenbereich.
+- Neuen Shop anlegen: Er beginnt inaktiv. Erst alles einrichten, dann einschalten.
+- Neue Domain: Vor dem Speichern den angebotenen Prüflink öffnen. Erscheint die Anmeldung des Backends ohne Warnung, zeigt die Domain auf diesen Server und das Zertifikat passt.
+- Vor Änderungen an Domain, Pfad, Verschlüsselung, weiteren Domains, Hauptshop oder Status zeigt das Backend, was danach gilt, und fragt das Passwort ab.
+- Doppelte Adressen lehnt das Backend ab und nennt den anderen Shop.
+- Löschen geht nur ohne Bestellungen, Kunden und Widerrufe. Sonst den Shop deaktivieren. Der Standardshop lässt sich weder löschen noch deaktivieren; zum vorübergehenden Schließen den Wartungsmodus nutzen.
+- Nach einer neuen Adresse die SEO-URLs unter „Wartungsläufe“ neu erzeugen.
+
+### Textbausteine im neuen Backend
+
+- Was: Alle Texte des Shops ändern und übersetzen, zum Beispiel auf Schaltflächen, in Hinweisen und auf Belegen.
+- Wo: Menü „Textbausteine“ unter „Einstellungen“; das klassische Modul erreichst du über den Link oben auf der Seite.
+- Finden: Shop und Sprache wählen, dann den Text eingeben, den du im Shop siehst. Links lässt sich ein Bereich wählen, zum Beispiel „Warenkorb und Kasse“.
+- Ändern: Text anklicken, ändern, speichern. Der Shop zeigt ihn sofort. Platzhalter in geschweiften Klammern müssen bleiben, sie stehen für Namen oder Zahlen.
+- Übersetzen: Symbol „Text in allen Sprachen“. Ein leeres Feld bedeutet, dass der Shop den Text darunter zeigt. Was noch fehlt, zeigt „Nur nicht übersetzte“.
+- Updates: Eigene Texte bleiben erhalten. „Eigenen Text entfernen“ holt bei Übersetzungen den Standardtext zurück.
+- Löschen: Nur für eigene Textbausteine und Reste entfernter Plugins sinnvoll. Löschst du einen mitgelieferten Text, bleibt seine Stelle im Shop meist leer, bis das nächste Update ihn wieder einspielt.
+- Mit einer Datei arbeiten: „Zum Übersetzen exportieren“, in Excel bearbeiten, „Importieren“. Vor dem Speichern zeigt eine Vorschau, was neu, geändert, unverändert oder abgelehnt ist. Exportiere vorher, denn ein Import lässt sich nicht zurücknehmen. Große Dateien brauchen den Cronjob der Hintergrundverarbeitung.
+- Rechte: `snippet` mit `read`, `create`, `update` und `delete`; der Import braucht `create` und `update`.
 
 ---
 
@@ -2317,6 +2369,10 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Felder nur mit Platzhalter (WCAG 1.3.1 und 3.3.2, seit 21.12.2026): Blog-Kommentar (Name, E-Mail, Zusammenfassung, Kommentar), „Artikel weiterempfehlen“ (vier Felder), Benachrichtigung bei Lieferbarkeit und Gutscheinfeld der Bestellbestätigung haben ein `aria-label` mit dem Text des Platzhalters (ohne Pflichtfeld-Stern); die Benachrichtigung zusätzlich `autocomplete="email"`, das Gutscheinfeld `autocomplete="off"`. Der automatische axe-Test findet diese Fälle nicht, weil axe einen Platzhalter als Namen gelten lässt; gefunden mit der Prüfung des Umstiegs-Checks („Eingabefelder ohne Label“). Für eigene Themes: Felder brauchen ein Label oder `aria-label`, der Platzhalter allein reicht nicht.
 - `inputmode`: E-Mail- und Telefonfelder öffnen über `type="email"` bzw. `type="tel"` bereits die passende Bildschirmtastatur. Die Postleitzahl bekommt bewusst kein `inputmode="numeric"`, weil Postleitzahlen z. B. im Vereinigten Königreich, in den Niederlanden oder Kanada Buchstaben enthalten. Wer Templates überschreibt (`frontend/register/*_fieldset.tpl`, `frontend/address/form.tpl`, `frontend/account/profile.tpl`), sollte die Attribute übernehmen.
 
+### Risikoregeln für das neue Backend
+
+- Eigene Risikoregeln laufen weiter über `Shopware_Modules_Admin_Execute_Risk_Rule_sRisk<NAME>`. Mit dem Service-Tag `nuevo5.admin_api.risk_rule_provider` (`Nuevo5\AdminApi\Payment\RiskRuleProvider`) sind sie im neuen Backend wählbar, siehe `docs/backend/payment-methods.md`.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -2532,3 +2588,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Endpunkte unter `/v1/vouchers`, siehe `docs/admin-api/vouchers.md`; Aufbau und Regeln der Codes: `docs/backend/vouchers.md`.
 - Läufe der Art `voucher_codes` in `s_nuevo5_voucher_code_runs` (Migration 3206); abgeschlossene werden nach 30 Tagen beim nächsten Erzeugen gelöscht.
+
+### Zahlungsarten: Admin-API
+
+- Endpunkte unter `/v1/payment-methods` und `/v1/risk-rules`, siehe `docs/admin-api/payment-methods.md`; Entscheidungen und Verhalten des Shops: `docs/backend/payment-methods.md`.
+
+### Textbausteine: Admin-API und Import
+
+- Endpunkte unter `/v1/snippets`, siehe `docs/admin-api/snippets.md`; Regeln beim Speichern: `docs/backend/snippets.md`.
+- „Technische Namen“ in der Liste zeigt Namespace und Name und erlaubt Umbenennen und Löschen ganzer Bereiche, zum Beispiel nach dem Entfernen eines Plugins.
+- Importe laufen als Art `snippet_import` der Hintergrundverarbeitung und nutzen deren vorhandene Tabellen, keine Migration nötig.

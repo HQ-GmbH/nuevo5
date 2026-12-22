@@ -77,12 +77,18 @@ tags:
     description: Export of the lists as CSV and XLSX
   - name: mail-templates
     description: Mail templates with preview, test mail and attachments
+  - name: maintenance
+    description: Runs in the background that calculate data of the shop again or warm up its caches
   - name: manufacturers
     description: Manufacturers with logo, SEO texts and details for product safety
   - name: premiums
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: payment-methods
+    description: Payment methods of the checkout
+  - name: risk-rules
+    description: Rules that block a payment method (risk management)
   - name: product-streams
     description: Article selections by conditions or by hand; resource productstream
   - name: properties
@@ -8250,6 +8256,187 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.list
+      summary: Latest run and last calculation per kind
+      description: >-
+        Needs the privilege performance/read. The search index has runs of its own (type search_index of /v1/background-runs); they are started with POST /v1/search-index/rebuild.
+      responses:
+        '200':
+          description: Kinds
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.create
+      summary: Start a run
+      description: >-
+        Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. There is one unfinished run per kind. The same task again continues it; another task answers 409 with the code "running" and "runId". For the kind "categories", "orphans" has to be the number that /v1/maintenance-runs/category-check showed; otherwise 409 with the code "changed" and the current number in "orphans". Progress at GET /v1/background-runs/maintenance/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRunRequest'}
+      responses:
+        '202':
+          description: Run, handed to the background worker
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/category-check:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.category_check
+      summary: What the repair of the categories would find and delete
+      description: >-
+        Needs the privilege performance/read. Changes nothing. Can take a few seconds with many articles.
+      responses:
+        '200':
+          description: Findings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/page-kinds:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.page_kinds
+      summary: Kinds of pages for the warm-up of the HTTP cache
+      description: >-
+        Needs the privilege performance/read. Kinds of the core and of plugins with the number of pages and the choice of the signed-in user (all kinds until one is saved).
+      parameters:
+        - {name: shopId, in: query, description: only the pages of this active shop; default all active shops, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Kinds
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PageKindList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [maintenance]
+      operationId: maintenance_runs.page_kinds.update
+      summary: Remember which kinds of pages the user warms up
+      description: >-
+        Needs performance/update or performance/clear. Applies to the signed-in user, also in the classic module; not for access tokens (403). Kinds of plugins are not remembered.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PageKindSelection'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PageKindSelection'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.detail
+      summary: A run
+      description: >-
+        Needs the privilege performance/read.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/pause:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.pause
+      summary: Pause a run
+      description: >-
+        Takes the run out of the background after the current step. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/resume:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.resume
+      summary: Continue a run
+      description: >-
+        Hands a paused run, or one that stopped because of an error, to the background worker again. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/cancel:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.cancel
+      summary: Cancel a run
+      description: >-
+        Ends the run after the current step. What is done already stays. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/manufacturers:
     get:
       tags: [manufacturers]
@@ -10726,6 +10913,294 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.list
+      summary: Payment methods as a list (list schema, see /v1/payment-methods/schema)
+      description: >-
+        Needs the privilege payment/read. Search (q) in the shown and the technical name. The filters countryId and shopId also
+        find payment methods without an assignment, because they apply everywhere.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/PaymentMethodSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [payment-methods]
+      operationId: payment_methods.create
+      summary: Create a payment method
+      description: >-
+        Needs the privilege payment/create. Required: description and name. Without other fields it is inactive, offered in all
+        countries and shops and comes last.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentMethodInput'}
+      responses:
+        '201':
+          description: The new payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/schema:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege payment/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/order:
+    put:
+      tags: [payment-methods]
+      operationId: payment_methods.order
+      summary: Order of all payment methods in the checkout
+      description: >-
+        Needs the privilege payment/update. "ids" names every payment method once; 409 with code changed if one was added or
+        deleted meanwhile.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, items: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/payment-methods/{id}:
+    get:
+      tags: [payment-methods]
+      operationId: payment_methods.detail
+      summary: One payment method
+      description: >-
+        Needs the privilege payment/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [payment-methods]
+      operationId: payment_methods.update
+      summary: Change a payment method
+      description: >-
+        Needs the privilege payment/update. Only the fields sent are changed. The technical fields of a payment method of a plugin
+        cannot be changed (422 with code from_plugin). 409 with code confirm_changes and "consequences" until "confirmed" is true,
+        if the last country or shop is taken away (the payment method is then offered everywhere) or product exports use the old
+        technical name.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              allOf:
+                - {$ref: '#/components/schemas/PaymentMethodInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+                    confirmed: {type: boolean, default: false, description: 'true: the user has seen the consequences'}
+      responses:
+        '200':
+          description: The changed payment method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: 'Conflict; codes changed and confirm_changes'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/PaymentMethodProblem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [payment-methods]
+      operationId: payment_methods.delete
+      summary: Delete a payment method
+      description: >-
+        Needs the privilege payment/delete. Only payment methods an administrator has added (409 with code protected). 409 with
+        code in_use while orders, customers, customer streams, active product exports or the fallback of a shop need it.
+        Assignments, risk rules, translations and stored payment data of customers are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.list
+      summary: All payment methods with the number of their risk rules
+      description: >-
+        Needs the privilege riskmanagement/read. Search (q) in the shown and the technical name.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/RiskRuleSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/schema:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege riskmanagement/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/catalog:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.catalog
+      summary: Rules to choose from and the records their values name
+      description: >-
+        Needs the privilege riskmanagement/read. Rules of plugins come with their texts.
+      responses:
+        '200':
+          description: The catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleCatalog'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/risk-rules/{paymentId}:
+    get:
+      tags: [risk-rules]
+      operationId: risk_rules.detail
+      summary: Risk rules of a payment method
+      description: >-
+        Needs the privilege riskmanagement/read. One matching rule blocks the payment method; two conditions of a rule must both be
+        met.
+      parameters:
+        - {name: paymentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleSet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [risk-rules]
+      operationId: risk_rules.update
+      summary: Replace the risk rules of a payment method
+      description: >-
+        Needs the privilege riskmanagement/save, and riskmanagement/delete if rules are left out. Conditions that did not change
+        are kept, also unknown ones of plugins; new and changed ones must be in the catalog.
+      parameters:
+        - {name: paymentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [rules, changed]
+              properties:
+                rules: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/RiskRuleInput'}}
+                changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the rules were changed since'}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The rules as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RiskRuleSet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/plugins:
     get:
       tags: [plugins]
@@ -12984,6 +13459,187 @@ paths:
                     items: {$ref: '#/components/schemas/Shop'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [shops]
+      operationId: shops.create
+      summary: Create a shop or language shop
+      description: >-
+        Needs the privilege config/create. "mainId" makes it a language shop. Required: name, categoryId, localeId,
+        currencyId, customerGroupId, for a main shop also host, templateId and documentTemplateId. 409 with code
+        confirm_changes and "consequences" until "confirmed" is true, if the shop is active.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopInput'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '201':
+          description: The new shop, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422':
+          description: Invalid values; "conflict" names the shop that has the address
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+  /v1/shops/overview:
+    get:
+      tags: [shops]
+      operationId: shops.overview
+      summary: Shops with their address as a list (list schema, see /v1/shops/overview/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name, host and virtual path. A language shop shows the host of
+        its main shop.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShopListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/overview/schema:
+    get:
+      tags: [shops]
+      operationId: shops.overview.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/form-options:
+    get:
+      tags: [shops]
+      operationId: shops.form_options
+      summary: Selections of the form and the address in use
+      description: >-
+        Needs the privilege config/read. Templates, page groups, and the host and base path of this request.
+      responses:
+        '200':
+          description: The selections
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopFormOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/{id}:
+    get:
+      tags: [shops]
+      operationId: shops.detail
+      summary: One shop with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The shop
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shops]
+      operationId: shops.update
+      summary: Change the shop
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the shop
+        was changed since "changed" was read, with code confirm_changes and "consequences" until "confirmed" is true.
+        With a critical consequence 403 with code password_required until the password is confirmed (POST
+        /v1/auth/confirm-password); an access token cannot make such a change (403, code session_required).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '200':
+          description: The shop as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422':
+          description: Invalid values; "conflict" names the shop that has the address
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+    delete:
+      tags: [shops]
+      operationId: shops.delete
+      summary: Delete the shop
+      description: >-
+        Needs the privilege config/delete. 409 with code default_shop for the default shop and the shop with ID 1, with
+        code in_use while orders, customers or content refer to the shop. An active shop needs a confirmed password
+        (403, code password_required).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that settings and assignments of the shop are deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/snippets:
     get:
       tags: [snippets]
@@ -17614,6 +18270,147 @@ components:
               shopId: {type: [integer, 'null'], description: 'null: all shops'}
               shop: {type: [string, 'null']}
               medium: {type: [object, 'null'], description: 'File of the media manager as in GET /v1/media, null if it no longer exists'}
+    MaintenanceKind:
+      type: string
+      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories]
+      description: >-
+        seo: SEO URLs; sitemap; topseller; similar-shown: "customers also viewed"; also-bought: "customers also bought";
+        http-warmup: calls the pages so that they are in the HTTP cache; theme-warmup: compiles CSS and JavaScript;
+        categories: repairs the assignments and the index of the categories
+    MaintenanceRun:
+      type: object
+      required: [id, kind, shopId, status, background, backgroundError, done, total, stage, failed, removed, failedShopIds, createdAt, finishedAt]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        kind: {$ref: '#/components/schemas/MaintenanceKind'}
+        shopId: {type: [integer, 'null'], description: 'null: all active shops'}
+        status: {type: string, enum: [open, done, cancelled]}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
+        done: {type: integer, description: records worked on}
+        total: {type: [integer, 'null'], description: 'null until the first step has counted the records'}
+        stage:
+          description: 'part the run works on; null: finished or not counted yet'
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [name, shopId, number, count]
+              additionalProperties: false
+              properties:
+                name: {type: string, description: 'e.g. article, category, check; for http-warmup also the kinds of pages of plugins'}
+                shopId: {type: [integer, 'null']}
+                number: {type: integer, description: 'from 1'}
+                count: {type: integer}
+        failed: {type: integer, description: 'pages (http-warmup) or themes (theme-warmup) that did not work; details in the log of the shop'}
+        removed: {type: integer, description: 'assignments deleted (categories)'}
+        failedShopIds: {type: array, items: {type: integer}, description: shops whose theme has an error}
+        createdAt: {type: string}
+        finishedAt: {type: [string, 'null']}
+    MaintenanceRunRequest:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: {$ref: '#/components/schemas/MaintenanceKind'}
+        shopId: {type: [integer, 'null'], description: 'only seo, sitemap, http-warmup (active shop) and theme-warmup (main shop); null: all active shops'}
+        kinds: {type: array, minItems: 1, items: {type: string}, description: 'http-warmup, required: kinds of pages of /v1/maintenance-runs/page-kinds'}
+        clearFirst: {type: boolean, default: false, description: 'http-warmup: empty the HTTP cache before, so that all pages are generated again'}
+        concurrency: {type: integer, minimum: 1, maximum: 10, default: 2, description: 'http-warmup: pages called at the same time'}
+        orphans: {type: integer, minimum: 0, description: 'categories, required: number of assignments to delete as shown by the check'}
+    MaintenanceOverview:
+      type: object
+      required: [data, search]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [kind, lastUpdate, run]
+            additionalProperties: false
+            properties:
+              kind: {$ref: '#/components/schemas/MaintenanceKind'}
+              lastUpdate: {type: [string, 'null'], description: 'when the data were calculated, also by the cron job; seo, topseller, similar-shown: time of the oldest value; null: never or not known'}
+              run:
+                description: latest run of the kind
+                oneOf:
+                  - type: 'null'
+                  - {$ref: '#/components/schemas/MaintenanceRun'}
+        search:
+          type: object
+          required: [lastUpdate, runId]
+          additionalProperties: false
+          properties:
+            lastUpdate: {type: [string, 'null']}
+            runId: {type: [integer, 'null'], description: unfinished run of the type search_index}
+    CategoryCheck:
+      type: object
+      required: [categories, assignments, orphans, index, withoutParent]
+      additionalProperties: false
+      properties:
+        categories: {type: integer}
+        assignments: {type: integer, description: assignments of articles to categories}
+        orphans:
+          type: object
+          description: assignments whose article or category does not exist any more; the repair deletes them
+          required: [total, articleMissing, categoryMissing, examples]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            articleMissing: {type: integer}
+            categoryMissing: {type: integer, description: the article exists}
+            examples:
+              type: array
+              description: the first 20
+              items:
+                type: object
+                required: [articleId, article, categoryId, category]
+                additionalProperties: false
+                properties:
+                  articleId: {type: integer}
+                  article: {type: [string, 'null']}
+                  categoryId: {type: integer}
+                  category: {type: [string, 'null']}
+        index:
+          type: object
+          description: index of the articles shown in the categories; the repair rebuilds it
+          required: [missing, superfluous, paths]
+          additionalProperties: false
+          properties:
+            missing: {type: integer, description: entries missing in a category or a category above it}
+            superfluous: {type: integer}
+            paths: {type: integer, description: categories whose stored path does not match their parents}
+        withoutParent:
+          type: object
+          description: categories whose parent does not exist any more; the repair cannot place them
+          required: [total, examples]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            examples: {type: array, items: {type: object, required: [id, name], additionalProperties: false, properties: {id: {type: integer}, name: {type: string}}}}
+    PageKindList:
+      type: object
+      required: [data, cacheActive]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [kind, count, selected]
+            additionalProperties: false
+            properties:
+              kind: {type: string}
+              count: {type: integer, description: number of pages}
+              selected: {type: boolean, description: choice of the user}
+        cacheActive: {type: boolean, description: 'false: the shop runs without the HTTP cache, warming up has no effect'}
+    PageKindSelection:
+      type: object
+      required: [kinds]
+      additionalProperties: false
+      properties:
+        kinds: {type: array, minItems: 1, items: {type: string}}
     ManufacturerSummary:
       type: object
       required: [id, name, articles, link, hasLogo, logo, description, gpsrMissing, changed]
@@ -18228,6 +19025,207 @@ components:
         bodyText: {type: string}
         bodyHtml: {type: string}
         isHtml: {type: boolean}
+    PaymentMethodSummary:
+      type: object
+      required: [id, name, description, active, position, owner, plugin, esdActive, mobileInactive, surcharge, debitPercent, countrySurcharges, currency, countryCount, shopCount, riskRuleCount, shippingMethodCount, fallback]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: technical name}
+        description: {type: string, description: name shown in the shop}
+        active: {type: boolean}
+        position: {type: integer}
+        owner: {type: string, enum: [core, plugin, own]}
+        plugin: {type: [string, 'null'], description: name of the plugin}
+        esdActive: {type: boolean}
+        mobileInactive: {type: boolean}
+        surcharge: {type: number}
+        debitPercent: {type: number}
+        countrySurcharges: {type: boolean, description: has surcharges per country}
+        currency: {type: string, description: currency of the surcharges}
+        countryCount: {type: integer, description: '0: in all countries'}
+        shopCount: {type: integer, description: '0: in all shops'}
+        riskRuleCount: {type: integer}
+        shippingMethodCount: {type: integer, description: active shipping methods it is chosen for; without one it cannot be used}
+        fallback: {type: boolean, description: a shop uses it when no other payment method is left}
+    PaymentMethodInput:
+      type: object
+      properties:
+        name: {type: string, description: 'technical name, unique; letters, digits, "_", "-" and "."'}
+        description: {type: string, description: name shown in the shop}
+        additionalDescription: {type: string, description: 'HTML, shown below the name in the checkout'}
+        active: {type: boolean}
+        position: {type: integer, description: place in the checkout}
+        esdActive: {type: boolean, description: also offered for carts with downloads (ESD)}
+        mobileInactive: {type: boolean, description: not offered on smartphones}
+        surcharge: {type: number, description: 'fixed amount in the default currency; negative: discount'}
+        debitPercent: {type: number, description: 'percent of the cart; negative: discount'}
+        countryIds: {type: array, items: {type: integer}, description: 'only in these countries; empty: in all'}
+        shopIds: {type: array, items: {type: integer}, description: 'only in these shops; empty: in all'}
+        countrySurcharges:
+          type: array
+          description: 'fixed amounts per delivery country, in addition to "surcharge"'
+          items:
+            type: object
+            required: [iso, amount]
+            properties:
+              iso: {type: string, description: ISO code of the country}
+              amount: {type: [number, 'null'], description: 'null: the stored value is not a number'}
+        class: {type: string, description: class of the payment method in the shop}
+        template: {type: string, description: template file for its form}
+        table: {type: string, description: table with the payment data}
+        embedIFrame: {type: string, description: path of a page shown in the checkout}
+        attributes: {type: object, additionalProperties: true, description: free text fields}
+    PaymentMethod:
+      type: object
+      required: [id, name, description, additionalDescription, active, position, esdActive, mobileInactive, surcharge, debitPercent, countryIds, shopIds, countrySurcharges, class, template, table, embedIFrame, owner, plugin, action, lockedFields, deletable, fallbackShops, shippingMethods, riskRuleCount, currency, attributes, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: 'technical name, unique; letters, digits, "_", "-" and "."'}
+        description: {type: string, description: name shown in the shop}
+        additionalDescription: {type: string, description: 'HTML, shown below the name in the checkout'}
+        active: {type: boolean}
+        position: {type: integer, description: place in the checkout}
+        esdActive: {type: boolean, description: also offered for carts with downloads (ESD)}
+        mobileInactive: {type: boolean, description: not offered on smartphones}
+        surcharge: {type: number, description: 'fixed amount in the default currency; negative: discount'}
+        debitPercent: {type: number, description: 'percent of the cart; negative: discount'}
+        countryIds: {type: array, items: {type: integer}, description: 'only in these countries; empty: in all'}
+        shopIds: {type: array, items: {type: integer}, description: 'only in these shops; empty: in all'}
+        countrySurcharges:
+          type: array
+          description: 'fixed amounts per delivery country, in addition to "surcharge"'
+          items:
+            type: object
+            required: [iso, amount]
+            properties:
+              iso: {type: string, description: ISO code of the country}
+              amount: {type: [number, 'null'], description: 'null: the stored value is not a number'}
+        class: {type: string, description: class of the payment method in the shop}
+        template: {type: string, description: template file for its form}
+        table: {type: string, description: table with the payment data}
+        embedIFrame: {type: string, description: path of a page shown in the checkout}
+        owner: {type: string, enum: [core, plugin, own], description: 'core: part of nuevo5; plugin: added by a plugin; own: added by an administrator'}
+        plugin: {type: [string, 'null'], description: 'name of the plugin, null also if the plugin is gone'}
+        action: {type: string, description: controller of the shop that takes over the payment}
+        lockedFields: {type: array, items: {type: string}, description: fields that belong to the plugin}
+        deletable: {type: boolean}
+        fallbackShops: {type: array, items: {type: string}, description: shops that use it when no other payment method is left}
+        shippingMethods:
+          type: object
+          required: [count, examples]
+          properties:
+            count: {type: integer, description: active shipping methods it is chosen for}
+            examples: {type: array, maxItems: 5, items: {type: string}}
+        riskRuleCount: {type: integer}
+        currency: {type: string, description: currency of the surcharges}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+    PaymentMethodProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences:
+              type: array
+              description: Only with code confirm_changes
+              items:
+                type: object
+                required: [type, effect, count, examples]
+                properties:
+                  type: {type: string, enum: [all_countries, all_shops, product_exports]}
+                  effect: {type: string, enum: [check]}
+                  count: {type: integer}
+                  examples: {type: array, items: {type: string}}
+    RiskRuleSummary:
+      type: object
+      required: [id, description, name, active, position, ruleCount]
+      properties:
+        id: {type: integer, description: id of the payment method}
+        description: {type: string}
+        name: {type: string}
+        active: {type: boolean}
+        position: {type: integer}
+        ruleCount: {type: integer}
+    RiskRuleText:
+      type: object
+      required: [de, en]
+      properties: {de: {type: string}, en: {type: string}}
+    RiskRuleOption:
+      type: object
+      required: [value, label]
+      properties: {value: {type: string}, label: {type: string}}
+    RiskRuleCatalog:
+      type: object
+      required: [currency, rules, options]
+      properties:
+        currency: {type: string, description: currency of amounts}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [name, group, kind, label, sentence]
+            properties:
+              name: {type: string, example: ORDERVALUEMORE}
+              group: {type: string, enum: [order, customer, address, payment_history, shop, plugin]}
+              kind: {type: string, enum: [none, amount, integer, text, pattern, zip, customer_group, country, countries, zone, shop, currency, category, article_attribute, customer_attribute], description: how the value is entered}
+              label:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskRuleText'}]
+              sentence:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskRuleText'}]
+        options:
+          type: object
+          required: [customerGroups, countries, zones, shops, currencies, articleAttributes, customerAttributes]
+          additionalProperties: {type: array, items: {$ref: '#/components/schemas/RiskRuleOption'}}
+    RiskCondition:
+      type: object
+      required: [rule, value, label, known, issue]
+      properties:
+        rule: {type: string}
+        value: {type: string}
+        label: {type: [string, 'null'], description: name of the record in the value}
+        known: {type: boolean, description: 'false: a rule of a plugin the backend has no description of'}
+        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, several_countries, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout stops with an error'}
+    RiskConditionInput:
+      type: object
+      required: [rule]
+      properties:
+        rule: {type: string}
+        value: {type: string, maxLength: 255}
+    RiskRuleInput:
+      type: object
+      required: [first]
+      properties:
+        id: {type: [integer, 'null'], description: of a stored rule}
+        first:
+          oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskConditionInput'}]
+        second:
+          oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskConditionInput'}]
+    RiskRuleSet:
+      type: object
+      required: [payment, rules, changed]
+      properties:
+        payment:
+          type: object
+          required: [id, name, description, active, fallbackShops]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+            description: {type: string}
+            active: {type: boolean}
+            fallbackShops: {type: array, items: {type: string}}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [id, first, second]
+            properties:
+              id: {type: integer}
+              first:
+                description: 'null: the shop ignores the rule'
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskCondition'}]
+              second:
+                oneOf: [{type: 'null'}, {$ref: '#/components/schemas/RiskCondition'}]
+        changed: {type: string}
     PluginConfig:
       type: object
       required: [plugin, shopId, shops, fields, unsupported]
@@ -19175,6 +20173,156 @@ components:
         currency: {type: string, example: EUR}
         categoryId: {type: [integer, 'null'], description: main category}
         position: {type: integer}
+    ShopListItem:
+      type: object
+      required: [id, name, mainId, mainName, host, baseUrl, url, locale, currency, active, default, position]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        mainId: {type: [integer, 'null']}
+        mainName: {type: [string, 'null']}
+        host: {type: string, description: of a language shop the one of its main shop}
+        baseUrl: {type: string, description: virtual path}
+        url: {type: [string, 'null'], description: public address}
+        locale: {type: string, example: de_DE}
+        currency: {type: string, example: EUR}
+        active: {type: boolean}
+        default: {type: boolean}
+        position: {type: integer}
+    ShopInput:
+      type: object
+      properties:
+        mainId: {type: [integer, 'null'], description: 'main shop of a language shop, null for a main shop'}
+        name: {type: string, maxLength: 255}
+        title: {type: string, maxLength: 255, description: 'shop name for customers, e.g. in e-mails; empty: the setting shopName'}
+        position: {type: integer}
+        active: {type: boolean}
+        host: {type: string, example: www.shop.example, description: 'main shops only: host name without protocol and path, optionally with a port'}
+        basePath: {type: string, example: /shop, description: 'main shops only: directory of the installation on the web server, empty for the root'}
+        baseUrl: {type: string, example: /en, description: 'virtual path, begins with the base path'}
+        aliases: {type: array, items: {type: string}, description: 'main shops only: further hosts, they redirect to the host'}
+        secure: {type: boolean, description: 'main shops only: https'}
+        templateId: {type: [integer, 'null'], description: main shops only}
+        documentTemplateId: {type: [integer, 'null'], description: main shops only}
+        categoryId: {type: [integer, 'null']}
+        localeId: {type: [integer, 'null']}
+        currencyId: {type: [integer, 'null'], description: default currency}
+        customerGroupId: {type: [integer, 'null'], description: customer group of guests and new customers}
+        fallbackId: {type: [integer, 'null'], description: shop whose translations are used if this one has none}
+        customerScope: {type: boolean, description: 'main shops only: customers sign in only where they have registered'}
+        currencyIds: {type: array, items: {type: integer}, description: 'main shops only: currencies customers can choose, with the default currency'}
+        pageGroupIds: {type: array, items: {type: integer}, description: 'page groups of its own, each in place of a general one'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields, see /v1/attributes/s_core_shops_attributes'}
+    ShopDetail:
+      type: object
+      required: [id, mainId, name, title, position, active, host, basePath, baseUrl, aliases, secure, templateId, documentTemplateId, categoryId, localeId, currencyId, customerGroupId, fallbackId, customerScope, currencyIds, pageGroupIds, attributes, changed, default, protected, url, languageShops, notices]
+      properties:
+        id: {type: integer}
+        mainId: {type: [integer, 'null'], description: 'main shop of a language shop, null for a main shop'}
+        name: {type: string, maxLength: 255}
+        title: {type: string, maxLength: 255, description: 'shop name for customers, e.g. in e-mails; empty: the setting shopName'}
+        position: {type: integer}
+        active: {type: boolean}
+        host: {type: string, example: www.shop.example, description: 'main shops only: host name without protocol and path, optionally with a port'}
+        basePath: {type: string, example: /shop, description: 'main shops only: directory of the installation on the web server, empty for the root'}
+        baseUrl: {type: string, example: /en, description: 'virtual path, begins with the base path'}
+        aliases: {type: array, items: {type: string}, description: 'main shops only: further hosts, they redirect to the host'}
+        secure: {type: boolean, description: 'main shops only: https'}
+        templateId: {type: [integer, 'null'], description: main shops only}
+        documentTemplateId: {type: [integer, 'null'], description: main shops only}
+        categoryId: {type: [integer, 'null']}
+        localeId: {type: [integer, 'null']}
+        currencyId: {type: [integer, 'null'], description: default currency}
+        customerGroupId: {type: [integer, 'null'], description: customer group of guests and new customers}
+        fallbackId: {type: [integer, 'null'], description: shop whose translations are used if this one has none}
+        customerScope: {type: boolean, description: 'main shops only: customers sign in only where they have registered'}
+        currencyIds: {type: array, items: {type: integer}, description: 'main shops only: currencies customers can choose, with the default currency'}
+        pageGroupIds: {type: array, items: {type: integer}, description: 'page groups of its own, each in place of a general one'}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string, description: 'for "changed" when saving'}
+        default: {type: boolean, description: 'the default shop; read only'}
+        protected: {type: boolean, description: 'stays a main shop and cannot be deleted'}
+        url: {type: [string, 'null'], description: public address}
+        languageShops:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, url]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              url: {type: [string, 'null']}
+        notices:
+          type: array
+          description: 'After saving: seo_urls (create the SEO URLs again), cache_failed (not all caches could be cleared)'
+          items: {type: string, enum: [seo_urls, cache_failed]}
+    ShopFormOptions:
+      type: object
+      required: [defaults, templates, pageGroups, installation]
+      properties:
+        defaults:
+          type: object
+          description: Values of the default shop, for a new shop
+          required: [templateId, documentTemplateId, localeId, currencyId, customerGroupId]
+          properties:
+            templateId: {type: [integer, 'null']}
+            documentTemplateId: {type: [integer, 'null']}
+            localeId: {type: [integer, 'null']}
+            currencyId: {type: [integer, 'null']}
+            customerGroupId: {type: [integer, 'null']}
+        templates:
+          type: array
+          items:
+            type: object
+            required: [id, name, directory]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              directory: {type: string}
+        pageGroups:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, replaces]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              replaces: {type: [string, 'null'], description: 'general group that this one replaces in its shops; null: a general group, in every shop'}
+        installation:
+          type: object
+          description: The address under which the backend is in use
+          required: [host, basePath, secure, adminPath]
+          properties:
+            host: {type: string}
+            basePath: {type: string}
+            secure: {type: boolean}
+            adminPath: {type: string, example: admin}
+    ShopConsequence:
+      type: object
+      required: [type, critical, from, to, count, names]
+      properties:
+        type: {type: string, enum: [host, base_path, base_url, ssl_on, ssl_off, aliases_removed, current_host, base_path_mismatch, deactivated, activated, default_shop, language_shops, becomes_language_shop, becomes_main_shop, main_shop, language_shops_moved, category, locale, currency, customer_group, template, customer_scope_on, customer_scope_off, path_outside, hidden_pages]}
+        critical: {type: boolean, description: 'needs the password: shop or backend can become unreachable under the address in use'}
+        from: {type: [string, 'null']}
+        to: {type: [string, 'null']}
+        count: {type: integer, description: customers concerned}
+        names: {type: array, items: {type: string}, description: 'language shops, hosts or pages concerned'}
+    ShopProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences: {type: array, description: Only with code confirm_changes, items: {$ref: '#/components/schemas/ShopConsequence'}}
+            conflict:
+              type: object
+              description: 'Only with the field codes address_taken, host_is_alias and alias_taken: the active shop with the address'
+              required: [id, name, value]
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                value: {type: string, description: address or host}
     SnippetSetKey:
       type: object
       required: [shopId, localeId]
