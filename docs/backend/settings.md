@@ -54,7 +54,7 @@ Ohne `rights` sieht jeder den Eintrag, der die Einstellungen lesen darf; sonst g
 settingsPages: [{ form: 'Tax', route: 'taxes' }],
 ```
 
-Solange `settingsPages` für einen Bereich fehlt, zeigt das neue Backend eine Seite mit dem Weg im klassischen Backend. Das gilt für: Länder, Länder-Zonen, Cronjobs, Währungen, Filter und Sortierungen, PDF-Belege, Lokalisierungen, Nummernkreise, Suche, Shops, Preiseinheiten.
+Solange `settingsPages` für einen Bereich fehlt, zeigt das neue Backend eine Seite mit dem Weg im klassischen Backend. Das gilt für: Cronjobs, PDF-Belege, Shops.
 
 Eine Oberfläche ohne eigenen Baustein im Bundle (Plugin) lässt den zweiten Teil weg oder beschreibt ihre Felder in `config.xml`; dann erscheint sie als Konfiguration des Plugins im Baum.
 
@@ -89,4 +89,4 @@ Ein Feld mit einem unbekannten Store oder Ext-JS-Baustein erscheint nicht im For
 | Reiter je Shop | Shop-Auswahl, geerbte Werte sind gekennzeichnet |
 | Vererbung zurücksetzen durch Leeren | Schaltfläche „Zurücksetzen“ je Feld; Leeren eines Pflichtfelds wirkt weiter so |
 | Rückfrage „Cache leeren“ | Häkchen am Formular |
-| eigene Masken (Steuern, Länder, Shops …) | noch klassisch, bis das jeweilige Modul seine Seite einhängt |
+| übrige eigene Masken (Shops, Suche …) | noch klassisch, bis das jeweilige Modul seine Seite einhängt |

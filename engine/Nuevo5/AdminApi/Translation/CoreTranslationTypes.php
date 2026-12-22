@@ -201,10 +201,10 @@ final class CoreTranslationTypes implements TranslationTypeProvider
             [new TranslationField('description', 'notice', self::TEXTAREA), 'notice'],
             [new TranslationField('active', type: self::BOOLEAN), 'active'],
             [new TranslationField('allowShipping', 'allow_shipping', self::BOOLEAN), 'allow_shipping'],
-        ], 's_core_countries_attributes');
+        ], 's_core_countries_attributes', saved: $everything);
         yield $this->type('country-state', 'config_country_states', true, $config, 's_core_countries_states', 'name', [
             [new TranslationField('name', maxLength: 255), 'name'],
-        ], 's_core_countries_states_attributes');
+        ], 's_core_countries_states_attributes', saved: $everything);
         yield $this->type('unit', 'config_units', true, $config, 's_core_units', 'description', [
             [new TranslationField('name', 'description', maxLength: 255), 'description'],
             [new TranslationField('unit', maxLength: 255), 'unit'],

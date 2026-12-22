@@ -62,6 +62,42 @@ final class BodyFields
         return $value;
     }
 
+    /**
+     * Text that may stay empty.
+     */
+    public function optionalText(string $field, int $maxLength): string
+    {
+        $value = $this->body[$field] ?? '';
+        if (!\is_string($value)) {
+            $this->error($field, 'type');
+
+            return '';
+        }
+        $value = trim($value);
+        if (mb_strlen($value) > $maxLength) {
+            $this->error($field, 'length');
+        }
+
+        return $value;
+    }
+
+    public function integer(string $field, int $min, int $max): int
+    {
+        $value = $this->body[$field] ?? null;
+        if (!\is_int($value)) {
+            $this->error($field, $value === null ? 'required' : 'type');
+
+            return $min;
+        }
+        if ($value < $min) {
+            $this->error($field, 'min');
+        } elseif ($value > $max) {
+            $this->error($field, 'max');
+        }
+
+        return $value;
+    }
+
     public function decimal(string $field, float $min, float $max, int $decimals = 2): float
     {
         $value = $this->body[$field] ?? null;

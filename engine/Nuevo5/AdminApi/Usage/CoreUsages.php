@@ -42,6 +42,11 @@ final class CoreUsages
      */
     private const SUBTREE = "JOIN s_categories c ON c.id = r.id OR c.path LIKE CONCAT('%|', r.id, '|%') ";
 
+    /**
+     * Payment methods for which only one country is chosen
+     */
+    private const ONLY_COUNTRY = 'SELECT paymentID, MIN(countryID) AS countryID FROM s_core_paymentmeans_countries GROUP BY paymentID HAVING COUNT(DISTINCT countryID) = 1';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -99,8 +104,20 @@ final class CoreUsages
                 self::inUse('customer', 'JOIN s_user_addresses u ON u.country_id = r.id', 'u.user_id', deactivate: true),
                 self::removed('country-state', 'JOIN s_core_countries_states u ON u.countryID = r.id'),
                 self::removed('shipping-method', 'JOIN s_premium_dispatch_countries u ON u.countryID = r.id', 'u.dispatchID'),
-                self::removed('payment-method', 'JOIN s_core_paymentmeans_countries u ON u.countryID = r.id', 'u.paymentID'),
+                // A payment method without any country is offered in all of them, so the last one must not be taken away
+                self::inUse('payment-method', 'JOIN (' . self::ONLY_COUNTRY . ') u ON u.countryID = r.id', 'u.paymentID', reassign: true),
+                // Assigned to the country or with a surcharge for its code
+                self::removed('payment-method', "JOIN (SELECT paymentID, countryID FROM s_core_paymentmeans_countries UNION SELECT p.id, c.id FROM s_core_paymentmeans p JOIN s_core_countries c ON c.countryiso <> '' AND CONCAT(';', p.surchargestring) LIKE BINARY CONCAT('%;', c.countryiso, ':%')) u ON u.countryID = r.id AND NOT EXISTS (SELECT 1 FROM (" . self::ONLY_COUNTRY . ') o WHERE o.paymentID = u.paymentID AND o.countryID = r.id)', 'u.paymentID'),
                 self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.countryID = r.id'),
+            ]],
+            'country-state' => ['s_core_countries_states', [
+                self::inUse('order', 'JOIN (SELECT orderID, stateID FROM s_order_billingaddress UNION SELECT orderID, stateID FROM s_order_shippingaddress) u ON u.stateID = r.id', 'u.orderID', deactivate: true),
+                self::inUse('customer', 'JOIN s_user_addresses u ON u.state_id = r.id', 'u.user_id', deactivate: true),
+                self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.stateID = r.id'),
+            ]],
+            'country-area' => ['s_core_countries_areas', [
+                self::inUse('country', 'JOIN s_core_countries u ON u.areaID = r.id', reassign: true),
+                self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.areaID = r.id AND u.countryID IS NULL'),
             ]],
             'currency' => ['s_core_currencies', [
                 self::inUse('order', 'JOIN s_order u ON u.currency = r.currency AND u.status <> -1'),

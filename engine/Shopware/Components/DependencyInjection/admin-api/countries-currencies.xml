@@ -10,5 +10,153 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Country\ReferenceReader" class="Nuevo5\AdminApi\Country\ReferenceReader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Country\ReferenceRenamer" class="Nuevo5\AdminApi\Country\ReferenceRenamer">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Country\ChangeConsequences" class="Nuevo5\AdminApi\Country\ChangeConsequences">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevStatus"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Country\CountryStates" class="Nuevo5\AdminApi\Country\CountryStates">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.country-state" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>country-state</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.country-area" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>country-area</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.reference_usage.country" class="Nuevo5\AdminApi\Country\ReferenceUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+            <argument>country</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.reference_usage.country-area" class="Nuevo5\AdminApi\Country\ReferenceUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+            <argument>country-area</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.reference_usage.currency" class="Nuevo5\AdminApi\Country\ReferenceUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+            <argument>currency</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.reference_usage.locale" class="Nuevo5\AdminApi\Country\ReferenceUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceReader"/>
+            <argument>locale</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.country" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>country</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CountryController" class="Nuevo5\AdminApi\Controller\CountryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\CountryStates"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ChangeConsequences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceRenamer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CountryStateController" class="Nuevo5\AdminApi\Controller\CountryStateController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\CountryStates"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CountryAreaController" class="Nuevo5\AdminApi\Controller\CountryAreaController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ChangeConsequences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceRenamer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CurrencyController" class="Nuevo5\AdminApi\Controller\CurrencyController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ChangeConsequences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Country\ReferenceRenamer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\LocaleController" class="Nuevo5\AdminApi\Controller\LocaleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\UnitController" class="Nuevo5\AdminApi\Controller\UnitController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service_closure" id="shopware_elastic_search.backlog_processor"/>
+            <argument>%shopware.es.enabled%</argument>
+            <argument>%shopware.es.write_backlog%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\NumberRange\NumberRanges" class="Nuevo5\AdminApi\NumberRange\NumberRanges">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\NumberRange\NumberRangeLog" class="Nuevo5\AdminApi\NumberRange\NumberRangeLog">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\NumberRangeController" class="Nuevo5\AdminApi\Controller\NumberRangeController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRanges"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRangeLog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

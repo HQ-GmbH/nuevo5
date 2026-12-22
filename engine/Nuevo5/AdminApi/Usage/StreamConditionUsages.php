@@ -39,6 +39,7 @@ final class StreamConditionUsages implements UsageProvider
         ],
         'property-group' => ['product-stream' => ['PropertyCondition', 'valueIds']],
         'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds']],
+        'country' => ['customer-stream' => ['(?:HasAddressWithCountry|HasNoAddressWithCountry)Condition', 'countryIds']],
     ];
 
     private const TABLES = [

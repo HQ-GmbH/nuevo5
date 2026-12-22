@@ -209,6 +209,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Eigenschaften | [`properties.md`](./properties.md) |
 | Grundeinstellungen | [`settings.md`](./settings.md) |
 | Steuern, Kundengruppen, Preisgruppen | [`taxes-customer-groups.md`](./taxes-customer-groups.md) |
+| Länder, Zonen, Währungen, Lokalisierungen, Einheiten, Nummernkreise | [`countries-currencies.md`](./countries-currencies.md) |
 | Shops | [`shops.md`](./shops.md) |
 | Shopseiten und Seitengruppen | [`shop-pages.md`](./shop-pages.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |

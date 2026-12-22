@@ -8,7 +8,7 @@ const NONE = '–';
 
 type Maybe<T> = T | null | undefined;
 
-function currentLocale(): string {
+export function currentLocale(): string {
   return i18n.global.locale.value;
 }
 
