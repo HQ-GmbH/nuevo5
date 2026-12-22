@@ -2,6 +2,7 @@
 
 ## CHANGELOG: Hinzugefügt
 - **Produktexporte im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Controller/ProductExportController.php`, `engine/Nuevo5/AdminApi/ProductExport/`, `engine/Nuevo5/AdminApi/Sql/SqlTrial.php`, `_sql/migrations/3222-product-export-runs.php`, `admin-app/src/features/product-exports/`; geändert `engine/Shopware/Core/sExport.php`, `engine/Nuevo5/AdminApi/Shipping/SqlProbe.php`, `admin-app/src/navigation.ts`): Liste, Einstellungen, Filter und Sperrlisten, Vorlagen mit Variablen und Beispiel, Vorschau vor dem Speichern mit verständlichen Vorlagenfehlern, eigener Filter mit Probelauf, Erzeugen im Hintergrund, Kopieren, neue Adresse nach Warnung. Hinterlegte Adressen und die Zeichen der Vorlagen bleiben beim Speichern gleich.
+  In allen Auswahlfeldern mit sehr vielen Einträgen lädt die Seite nur die ersten 100 und zeigt weitere auf Wunsch (`admin-app/src/components/EntityField.vue`).
   *New backend: product exports with preview, trial of the own filter and generating in the background (preview).*
 
 ## FEATURELISTE: Backend

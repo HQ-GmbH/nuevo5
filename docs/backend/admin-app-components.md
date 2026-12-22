@@ -130,7 +130,7 @@ Sucht und zeigt Datensätze über `GET /v1/entities/{type}`.
 <EntityField v-model="form.articleNumbers" type="article" value-key="number" multiple sortable :max-items="50" :filter="{ active: true }" :label="t('premium.articles')" />
 ```
 
-Wert: ID (`value-key="id"`, Standard) oder Nummer, mit `multiple` eine Liste. Gelöschte Datensätze bleiben als „nicht mehr vorhanden“ stehen, bis jemand sie entfernt. Ohne Leserecht zeigt das Feld nur die Anzahl. `picked` liefert die gewählten Datensätze.
+Wert: ID (`value-key="id"`, Standard) oder Nummer, mit `multiple` eine Liste. Gelöschte Datensätze bleiben als „nicht mehr vorhanden“ stehen, bis jemand sie entfernt. Ohne Leserecht zeigt das Feld nur die Anzahl. `picked` liefert die gewählten Datensätze. Bei mehr als 100 Einträgen (ohne `sortable`) lädt und zeigt das Feld die ersten 100, weitere auf Klick; der Wert bleibt vollständig.
 
 ## ShopSelect
 

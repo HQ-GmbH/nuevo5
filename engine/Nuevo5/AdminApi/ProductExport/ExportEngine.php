@@ -356,6 +356,7 @@ class ExportEngine
                 $export->sSYSTEM = clone $export->sSYSTEM;
                 $export->sFeedID = (int) $row['id'];
                 $export->sHash = (string) $row['hash'];
+                $export->throwErrors = true;
                 try {
                     $export->initSettingsOf(['feedID' => $row['id']] + $row);
                 } catch (ModelNotFoundException $exception) {
@@ -427,6 +428,14 @@ class ExportEngine
         ];
         array_walk($listeners, static fn (Enlight_Event_Handler_Default $listener) => $events->registerListener($listener));
         $level = ob_get_level();
+        // The core does not notice a full disk, and half a file must not replace the old one
+        $previous = set_error_handler(static function (int $severity, string $message, string $source, int $line) use (&$previous): bool {
+            if (str_starts_with($message, 'fwrite():')) {
+                throw new ExportFailure(ExportFailure::DIRECTORY);
+            }
+
+            return $previous !== null && $previous($severity, $message, $source, $line) !== false;
+        });
         try {
             $export->executeExport($handle);
         } catch (ExportFailure $failure) {
@@ -438,8 +447,13 @@ class ExportEngine
             if ($part === 'end') {
                 $part = $this->fails($engine, (string) $export->sSettings['footer']) ? 'footer' : 'body';
             }
+            if (SqlTrial::problem($exception) !== null) {
+                // The message of the database names tables and parts of the query
+                $exception = new RuntimeException('The database refused a query of this template. For shipping costs, check the own SQL of the shipping methods.', previous: $exception);
+            }
             throw new ExportFailure(ExportFailure::TEMPLATE, MailTemplateError::fromThrowable($part, $exception));
         } finally {
+            restore_error_handler();
             // Smarty leaves its buffer open if a template fails while it is running
             while (ob_get_level() > $level) {
                 ob_end_clean();
@@ -516,6 +530,12 @@ class ExportEngine
     {
         if (!is_dir($this->cacheDir) && !@mkdir($this->cacheDir, 0777, true) && !is_dir($this->cacheDir)) {
             throw new ExportFailure(ExportFailure::DIRECTORY);
+        }
+        // Left behind by a worker that was ended; generated files have a "_" and an extension
+        foreach (glob($this->cacheDir . 'new*') ?: [] as $old) {
+            if (preg_match('/^new[A-Za-z0-9]{6}$/D', basename($old)) === 1 && (int) @filemtime($old) < time() - 86400) {
+                @unlink($old);
+            }
         }
         // tempnam() would go to the directory of the system without a warning
         $file = is_writable($this->cacheDir) ? tempnam($this->cacheDir, 'new') : false;

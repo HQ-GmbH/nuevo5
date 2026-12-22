@@ -38,6 +38,11 @@ class ExportRuns implements OwnTableRunHandler, RunProgressProvider
     private const CREATE_LOCK = 'nuevo5_product_export_new';
     private const KEEP_DAYS = 30;
 
+    /**
+     * Starts of a worker without a result, before the run is given up
+     */
+    private const MAX_ATTEMPTS = 3;
+
     public function __construct(private readonly Connection $connection, private readonly ExportEngine $engine, private readonly ExportDetails $details)
     {
     }
@@ -56,7 +61,7 @@ class ExportRuns implements OwnTableRunHandler, RunProgressProvider
             $open = $this->connection->fetchOne('SELECT id FROM ' . self::TABLE . " WHERE export_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1", [$exportId]);
             if ($open !== false) {
                 // Also continues one that stopped after an error
-                $this->connection->update(self::TABLE, ['background' => 1, 'background_error' => null], ['id' => (int) $open]);
+                $this->connection->update(self::TABLE, ['background' => 1, 'background_error' => null, 'attempts' => 0], ['id' => (int) $open]);
 
                 return (int) $open;
             }
@@ -97,10 +102,17 @@ class ExportRuns implements OwnTableRunHandler, RunProgressProvider
 
     public function workStep(int $runId, string $status): int
     {
-        $run = $this->connection->fetchAssociative('SELECT export_id, status FROM ' . self::TABLE . ' WHERE id = ?', [$runId]);
+        $run = $this->connection->fetchAssociative('SELECT export_id, status, attempts FROM ' . self::TABLE . ' WHERE id = ?', [$runId]);
         if ($run === false || $run['status'] !== 'open') {
             throw new ProblemException(409, 'Conflict', 'The run is finished.', extensions: ['code' => 'closed']);
         }
+        if ((int) $run['attempts'] >= self::MAX_ATTEMPTS) {
+            // Each time the whole worker ended, and the runs of the other modules with it
+            $this->fail($runId, new ExportFailure(ExportFailure::CRASHED));
+
+            return 1;
+        }
+        $this->connection->update(self::TABLE, ['attempts' => (int) $run['attempts'] + 1], ['id' => $runId]);
         try {
             $articles = $this->engine->generate((int) $run['export_id'], function (int $done, int $total) use ($runId): void {
                 $this->connection->update(self::TABLE, ['done' => $done, 'total' => $total], ['id' => $runId]);
@@ -111,10 +123,12 @@ class ExportRuns implements OwnTableRunHandler, RunProgressProvider
             $this->finish($runId, 'done', ['done' => $articles, 'total' => $articles]);
         } catch (ExportFailure $failure) {
             if ($failure->reason !== ExportFailure::CANCELLED) {
-                // Without details about the own filter: not everybody who sees the run may read it
-                $error = ['reason' => $failure->reason, 'templateError' => $failure->templateError?->toArray()];
-                $this->finish($runId, 'failed', ['error' => json_encode($error, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE)]);
+                $this->fail($runId, $failure);
             }
+        } catch (ProblemException $exception) {
+            // Busy: the worker was not ended
+            $this->connection->update(self::TABLE, ['attempts' => (int) $run['attempts']], ['id' => $runId]);
+            throw $exception;
         }
 
         return 1;
@@ -159,6 +173,13 @@ class ExportRuns implements OwnTableRunHandler, RunProgressProvider
         $error = \is_string($run['error']) ? json_decode($run['error'], true) : null;
 
         return RunProgress::ofRow($run, (int) $run['done'], (int) $run['total'], $run['status'] !== 'open', ['exportId' => (int) $run['export_id'], 'error' => $error]);
+    }
+
+    private function fail(int $runId, ExportFailure $failure): void
+    {
+        // Without details about the own filter: not everybody who sees the run may read it
+        $error = ['reason' => $failure->reason, 'templateError' => $failure->templateError?->toArray()];
+        $this->finish($runId, 'failed', ['error' => json_encode($error, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE)]);
     }
 
     /**

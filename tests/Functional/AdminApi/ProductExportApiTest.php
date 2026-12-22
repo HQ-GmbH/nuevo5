@@ -19,9 +19,17 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\ProductExport\ExportEngine;
+use Nuevo5\AdminApi\ProductExport\ExportFailure;
 use Nuevo5\AdminApi\ProductExport\ExportRuns;
+use Nuevo5\AdminApi\Sql\SqlTrial;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionProperty;
+use sExport;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -275,6 +283,187 @@ class ProductExportApiTest extends TestCase
         $renewed = $this->requestJson(200, 'POST', $path . '/renew-key');
         static::assertNotSame($export['url'], $renewed['url']);
         static::assertFileDoesNotExist($file);
+    }
+
+    /**
+     * The background writes the same bytes as the module of the core, and the preview shows their start.
+     */
+    #[DataProvider('deliveredTemplates')]
+    public function testDeliveredTemplatesStayTheSame(int $id): void
+    {
+        $connection = $this->connection();
+        // More than one batch of 50 articles
+        $connection->update('s_export', ['active' => 1, '`interval`' => 3600, 'count_filter' => 60], ['id' => $id]);
+        $runs = $this->getContainer()->get(ExportRuns::class);
+        $row = $connection->fetchAssociative('SELECT * FROM s_export WHERE id = ?', [$id]);
+        static::assertIsArray($row);
+        $this->signIn();
+        // Saving with the same values changes nothing in the templates
+        $path = '/v1/product-exports/' . $id;
+        $stored = $this->requestJson(200, 'GET', $path);
+        $this->requestJson(200, 'PUT', $path, array_intersect_key($stored, ['header' => 1, 'body' => 1, 'footer' => 1, 'changed' => 1]) + ['name' => 'n5']);
+        static::assertSame([$row['header'], $row['body'], $row['footer'], $row['hash'], $row['dirty']], array_values((array) $connection->fetchAssociative('SELECT header, body, footer, hash, dirty FROM s_export WHERE id = ?', [$id])));
+
+        $expected = $this->coreFile($row);
+        static::assertNotSame('', $expected);
+        $run = $this->requestJson(201, 'POST', $path . '/runs')['id'];
+        $runs->workStep($run, 'open');
+        static::assertSame('done', $runs->runStatus($run), (string) $connection->fetchOne('SELECT error FROM ' . ExportRuns::TABLE . ' WHERE id = ?', [$run]));
+        static::assertSame(bin2hex($expected), bin2hex((string) file_get_contents($this->file($id))));
+
+        $connection->update('s_export', ['count_filter' => 10], ['id' => $id]);
+        $expected = $this->coreFile(['count_filter' => 10] + $row);
+        $preview = $this->requestJson(200, 'POST', $path . '/preview', []);
+        static::assertSame([null, 10], [$preview['reason'], $preview['articles']], json_encode($preview, JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR));
+        $lines = array_map(static fn (string $line): string => mb_check_encoding($line, 'UTF-8') ? $line : mb_convert_encoding($line, 'UTF-8', 'ISO-8859-1'), explode("\n", $expected));
+        static::assertSame(implode("\n", $lines), $preview['output']);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function deliveredTemplates(): iterable
+    {
+        foreach (range(1, 17) as $id) {
+            yield 'export ' . $id => [$id];
+        }
+    }
+
+    /**
+     * Broken own SQL of a shipping method must end neither the request nor the background worker.
+     */
+    public function testShippingCostsWithFaultySql(): void
+    {
+        $this->signIn();
+        $export = $this->create(['active' => true, 'limit' => 1, 'body' => '{$sArticle|@shippingcost:"prepayment":"de"}']);
+        $this->connection()->update('s_premium_dispatch', ['calculation' => 3, 'calculation_sql' => 'b.n5_unknown'], ['id' => 9]);
+        $path = '/v1/product-exports/' . $export['id'];
+        $preview = $this->requestJson(200, 'POST', $path . '/preview', []);
+        static::assertSame(['template', 'body', 'runtime'], [$preview['reason'], $preview['templateError']['field'], $preview['templateError']['code']]);
+        static::assertStringNotContainsString('n5_unknown', $preview['templateError']['message']);
+
+        $run = $this->requestJson(201, 'POST', $path . '/runs')['id'];
+        $runs = $this->getContainer()->get(ExportRuns::class);
+        $runs->workStep($run, 'open');
+        static::assertSame('failed', $runs->runStatus($run));
+    }
+
+    /**
+     * A run that ends the whole worker each time (memory, time limit) must not hold up the others for ever.
+     */
+    public function testGivesUpAfterSeveralCrashes(): void
+    {
+        $this->signIn();
+        $export = $this->create(['active' => true, 'limit' => 1]);
+        $path = '/v1/product-exports/' . $export['id'] . '/runs';
+        $run = $this->requestJson(201, 'POST', $path)['id'];
+        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => $run]);
+        $runs = $this->getContainer()->get(ExportRuns::class);
+        static::assertSame(1, $runs->workStep($run, 'open'));
+        $progress = $this->requestJson(200, 'GET', '/v1/background-runs/product_export/' . $run);
+        static::assertSame(['failed', 'crashed'], [$progress['status'], $progress['result']['error']['reason']]);
+
+        // Asked for again by the user: a new chance
+        $run = $this->requestJson(201, 'POST', $path)['id'];
+        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => $run]);
+        static::assertSame($run, $this->requestJson(201, 'POST', $path)['id']);
+        $runs->workStep($run, 'open');
+        static::assertSame('done', $runs->runStatus($run));
+        $this->file((int) $export['id']);
+    }
+
+    /**
+     * Two workers, saving or cancelling while the file is generated: the portals keep the old file.
+     */
+    public function testKeepsTheOldFileWhileOthersWork(): void
+    {
+        $this->signIn();
+        $id = (int) $this->create(['active' => true, 'limit' => 2])['id'];
+        $engine = $this->engine();
+        $nothing = static function (): void {};
+        static::assertSame(2, $engine->generate($id, $nothing));
+        $file = $this->file($id);
+        file_put_contents($file, 'old');
+
+        $run = $this->requestJson(201, 'POST', '/v1/product-exports/' . $id . '/runs')['id'];
+        $other = SqlTrial::connect((array) $this->getContainer()->getParameter('shopware.db'), 5);
+        static::assertTrue(ShopLock::acquire($other, 'nuevo5_product_export_' . $id));
+        try {
+            $this->getContainer()->get(ExportRuns::class)->workStep($run, 'open');
+            static::fail('Generated twice at the same time');
+        } catch (ProblemException $exception) {
+            static::assertSame('busy', $exception->toArray()['code']);
+        } finally {
+            $other->close();
+        }
+        static::assertSame(0, (int) $this->connection()->fetchOne('SELECT attempts FROM ' . ExportRuns::TABLE . ' WHERE id = ?', [$run]));
+
+        $facts = 'SELECT last_export, count_articles FROM s_export WHERE id = ' . $id;
+        $before = $this->connection()->fetchAssociative($facts);
+        foreach ([
+            ExportFailure::CHANGED => fn (): int|string => $this->connection()->update('s_export', ['partnerID' => 'n5'], ['id' => $id]),
+            ExportFailure::CANCELLED => static fn () => throw new ExportFailure(ExportFailure::CANCELLED),
+        ] as $reason => $meanwhile) {
+            try {
+                $engine->generate($id, static function () use ($meanwhile): void {
+                    $meanwhile();
+                });
+                static::fail('Should have stopped: ' . $reason);
+            } catch (ExportFailure $failure) {
+                static::assertSame($reason, $failure->reason);
+            }
+            static::assertSame('old', file_get_contents($file));
+            static::assertSame($before, $this->connection()->fetchAssociative($facts));
+        }
+        static::assertSame([], glob(\dirname($file) . '/new??????'));
+    }
+
+    public function testFullDiskIsAnError(): void
+    {
+        if (!file_exists('/dev/full')) {
+            static::markTestSkipped('Needs /dev/full.');
+        }
+        $this->signIn();
+        $id = (int) $this->create(['active' => true, 'limit' => 1])['id'];
+        $engine = $this->engine();
+        $row = $this->connection()->fetchAssociative('SELECT * FROM s_export WHERE id = ?', [$id]);
+        $this->expectExceptionObject(new ExportFailure(ExportFailure::DIRECTORY));
+        (new ReflectionMethod($engine, 'isolated'))->invoke($engine, $row, function (sExport $export) use ($engine): void {
+            $smarty = clone $this->getContainer()->get('template');
+            (new ReflectionMethod($engine, 'prepare'))->invoke($engine, $export, $smarty);
+            (new ReflectionMethod($engine, 'render'))->invoke($engine, $export, $smarty, '/dev/full', static function (): void {});
+        });
+    }
+
+    private function engine(): ExportEngine
+    {
+        $engine = (new ReflectionProperty(ExportRuns::class, 'engine'))->getValue($this->getContainer()->get(ExportRuns::class));
+        static::assertInstanceOf(ExportEngine::class, $engine);
+
+        return $engine;
+    }
+
+    /**
+     * File as the cron job of the core generates it.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function coreFile(array $row): string
+    {
+        $container = $this->getContainer();
+        $export = $container->get('modules')->Export();
+        $export->sSYSTEM = $container->get('modules')->System();
+        $export->sFeedID = (int) $row['id'];
+        $export->sHash = (string) $row['hash'];
+        $export->sInitSettings();
+        $export->sSmarty = clone $container->get('template');
+        $export->sInitSmarty();
+        $this->files[] = $file = (string) tempnam(sys_get_temp_dir(), 'n5');
+        $handle = fopen($file, 'w');
+        static::assertIsResource($handle);
+        $export->executeExport($handle);
+
+        return (string) file_get_contents($file);
     }
 
     /**

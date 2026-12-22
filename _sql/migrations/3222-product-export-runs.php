@@ -20,7 +20,7 @@ use Shopware\Components\Migrations\AbstractMigration;
 
 /**
  * Generating the file of a product export in the background (docs/backend/product-exports.md). "error" has the reason of a
- * failed run as JSON. "background" and "background_error" as in migration 3181. Finished runs are deleted after 30 days.
+ * failed run as JSON. "attempts" counts how often a worker has started, so that a run that ends the worker stops. "background" and "background_error" as in migration 3181. Finished runs are deleted after 30 days.
  */
 class Migrations_Migration3222 extends AbstractMigration
 {
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `s_nuevo5_product_export_runs` (
   `background_error` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `done` int(11) unsigned NOT NULL DEFAULT 0,
   `total` int(11) unsigned NOT NULL DEFAULT 0,
+  `attempts` tinyint(3) unsigned NOT NULL DEFAULT 0,
   `error` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `finished_at` datetime DEFAULT NULL,

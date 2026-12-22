@@ -159,7 +159,7 @@ const de = {
   },
   reason: {
     template: 'In einer Vorlage ist ein Fehler. So kann der Shop keine Datei erzeugen.',
-    sql: 'Der eigene Filter hat einen Fehler. So kann der Shop keine Datei erzeugen.',
+    sql: 'Der Shop konnte die Artikel nicht abfragen. Meist liegt das am eigenen Filter (SQL) dieses Exports.',
     shop: 'Der Shop dieses Exports ist inaktiv oder gelöscht. Wähle einen anderen.',
     settings: 'Shop, Währung oder Kundengruppe dieses Exports fehlen. Prüfe den Abschnitt „Shop und Preise“.',
     directory: 'Der Shop kann die Datei nicht speichern. Bitte lass die Schreibrechte und den freien Speicherplatz auf dem Server prüfen.',
@@ -167,6 +167,7 @@ const de = {
     live: 'Der Export entsteht inzwischen bei jedem Abruf neu. Eine Datei wird nicht mehr gebraucht.',
     changed: 'Der Export wurde während des Erzeugens geändert. Bitte erzeuge die Datei noch einmal.',
     missing: 'Den Export gibt es nicht mehr.',
+    crashed: 'Das Erzeugen ist mehrmals ohne Ergebnis abgebrochen, wahrscheinlich reichen Arbeitsspeicher oder Laufzeit nicht. Verkleinere den Export mit Filtern oder lass die Grenzen auf dem Server prüfen.',
     error: 'Die Datei konnte nicht erzeugt werden. Einzelheiten stehen im Log des Shops.',
   },
   templateError: {
@@ -432,7 +433,7 @@ const en: typeof de = {
   },
   reason: {
     template: 'A template has a mistake. The shop cannot generate a file like this.',
-    sql: 'The own filter has a mistake. The shop cannot generate a file like this.',
+    sql: 'The shop could not query the articles. Usually the own filter (SQL) of this export is the reason.',
     shop: 'The shop of this export is inactive or was deleted. Choose another one.',
     settings: 'The shop, currency or customer group of this export is missing. Check the section "Shop and prices".',
     directory: 'The shop cannot save the file. Have the write permissions and the free disk space on the server checked.',
@@ -440,6 +441,7 @@ const en: typeof de = {
     live: 'The export is now created at every request. A file is no longer needed.',
     changed: 'The export was changed while the file was generated. Please generate the file again.',
     missing: 'The export no longer exists.',
+    crashed: 'Generating stopped several times without a result, probably because of too little memory or time. Make the export smaller with filters or have the limits of the server checked.',
     error: 'The file could not be generated. Details are in the log of the shop.',
   },
   templateError: {

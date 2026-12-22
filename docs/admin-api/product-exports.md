@@ -69,7 +69,7 @@ Angemeldet, Recht `productfeed` / `delete`. Datei, Freitextfelder und Sperrliste
 
 ## `POST /v1/product-exports/{id}/runs` – Datei erzeugen
 
-Angemeldet, Recht `productfeed` / `generate`. Antwort `{"id": 12}`; Fortschritt unter `GET /v1/background-runs/product_export/12`. Ein offener Lauf wird fortgesetzt statt doppelt gestartet. `409` mit `inactive` oder `live` (bei `interval: 0` gibt es keine Datei). Scheitert der Lauf, ist sein `status` `failed`, `result.error.reason` nennt den Grund und bei `template` steht unter `result.error.templateError` die Stelle. Die bisherige Datei bleibt, bis die neue vollständig ist.
+Angemeldet, Recht `productfeed` / `generate`. Antwort `{"id": 12}`; Fortschritt unter `GET /v1/background-runs/product_export/12`. Ein offener Lauf wird fortgesetzt statt doppelt gestartet. `409` mit `inactive` oder `live` (bei `interval: 0` gibt es keine Datei). Scheitert der Lauf, ist sein `status` `failed`, `result.error.reason` nennt den Grund (`crashed`: der Dienst ist mehrmals mitten im Erzeugen ausgefallen) und bei `template` steht unter `result.error.templateError` die Stelle. Die bisherige Datei bleibt, bis die neue vollständig ist.
 
 ## `POST /v1/product-exports/{id}/runs/{runId}/cancel` – Erzeugen abbrechen
 

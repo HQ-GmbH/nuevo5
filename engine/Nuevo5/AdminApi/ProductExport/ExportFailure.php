@@ -61,6 +61,11 @@ final class ExportFailure extends RuntimeException
     public const MISSING = 'missing';
 
     /**
+     * The worker ended several times while it generated the file, e.g. for lack of memory
+     */
+    public const CRASHED = 'crashed';
+
+    /**
      * @param self::*      $reason
      * @param Problem|null $sqlProblem
      */

@@ -130,6 +130,12 @@ class sExport implements Enlight_Hook
     public ?Zend_Db_Exception $queryError = null;
 
     /**
+     * nuevo5: true if the caller handles errors of the shipping costs. By default they end the whole request, as
+     * before, which must not happen to the background worker or the preview in the backend.
+     */
+    public bool $throwErrors = false;
+
+    /**
      * @var Repository|null
      */
     protected $mediaRepository;
@@ -1562,6 +1568,9 @@ class sExport implements Enlight_Hook
                 $this->sCurrency['factor'],
             ]);
         } catch (Exception $e) {
+            if ($this->throwErrors) {
+                throw $e;
+            }
             echo $e->getMessage();
             exit;
         }
