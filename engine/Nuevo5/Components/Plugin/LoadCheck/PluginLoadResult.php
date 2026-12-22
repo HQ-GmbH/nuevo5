@@ -34,9 +34,10 @@ final class PluginLoadResult
 
     /**
      * @param self::*     $status
-     * @param string|null $reason English text for messages and the log, null if passed
+     * @param string|null $reason     English text for messages and the log, null if passed
+     * @param bool        $isDatabase failed with a query to the database
      */
-    public function __construct(public readonly string $status, public readonly ?string $reason = null)
+    public function __construct(public readonly string $status, public readonly ?string $reason = null, public readonly bool $isDatabase = false)
     {
     }
 }

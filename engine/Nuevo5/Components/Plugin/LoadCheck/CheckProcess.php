@@ -20,6 +20,7 @@ namespace Nuevo5\Components\Plugin\LoadCheck;
 use Doctrine\DBAL\Exception as DatabaseException;
 use PDOException;
 use Shopware\Components\Console\Application;
+use Shopware\Components\Model\ModelManager;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Throwable;
@@ -60,6 +61,10 @@ final class CheckProcess
         try {
             $kernel = new CheckKernel($input['environment'], $directory, $input['pluginDirectories'], $input['active'], $input['inactive'], $input['files']);
             $kernel->boot();
+            // The console only warns if one of these fails, a page of the shop ends with it
+            $container = $kernel->getContainer();
+            $container->get(ModelManager::class);
+            $container->load('plugins');
 
             $application = new Application($kernel);
             $application->setAutoExit(false);

@@ -36,6 +36,7 @@ use Exception;
 use InvalidArgumentException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -272,6 +273,11 @@ class PluginInstaller
         $plugin->setUpdated(new DateTime());
 
         $this->em->flush();
+
+        if ($context->getLoadCheck() === PluginLoadResult::SKIPPED) {
+            // nuevo5: the update may have created what the new version needs to start
+            $this->assertLoads($context, PluginLoadException::ACTIVATE);
+        }
 
         return $context;
     }

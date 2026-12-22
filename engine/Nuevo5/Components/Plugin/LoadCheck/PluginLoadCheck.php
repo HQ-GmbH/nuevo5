@@ -127,9 +127,16 @@ final class PluginLoadCheck
      */
     private function accept(PluginLoadResult $result, string $plugin, string $action): PluginLoadResult
     {
+        if ($result->isDatabase && $action === PluginLoadException::UPDATE) {
+            // The new version may read what only its update() creates; the plugin is tried again after that
+            $result = new PluginLoadResult(PluginLoadResult::SKIPPED, 'Loading the new version needs changes to the database that the update makes.');
+        }
         if ($result->status === PluginLoadResult::FAILED) {
             $this->logger->error('The shop does not start with a plugin, so nothing was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
-            throw new PluginLoadException($plugin, $action, (string) $result->reason);
+            $hint = $result->isDatabase && $action === PluginLoadException::REPLACE
+                ? ' If it needs its update first: switch it off, put the files in place, update it and switch it on again.'
+                : '';
+            throw new PluginLoadException($plugin, $action, $result->reason . $hint);
         }
         if ($result->status === PluginLoadResult::SKIPPED) {
             $this->logger->warning('A plugin was not tried before it was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
@@ -163,7 +170,7 @@ final class PluginLoadCheck
             return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, 'The shop does not start in a PHP process of its own, even without the plugin.');
         }
 
-        return new PluginLoadResult(PluginLoadResult::FAILED, $this->describe($report));
+        return new PluginLoadResult(PluginLoadResult::FAILED, $this->describe($report), $report['database'] ?? false);
     }
 
     /**
@@ -289,13 +296,14 @@ final class PluginLoadCheck
     }
 
     /**
-     * PHP-FPM keeps the request in the environment, with cookies and passwords; the process needs none of it.
+     * PHP-FPM keeps the request in the environment, with cookies and passwords; the process needs none of it. Apache
+     * passes the values on with the prefix "REDIRECT_" after a rewrite.
      *
      * @return array<string, false>
      */
     private static function withoutRequest(): array
     {
-        $names = array_filter(array_keys(getenv()), static fn (string $name): bool => preg_match('/^(?:HTTP_|PHP_AUTH_|REQUEST_|REMOTE_|AUTH_TYPE$|QUERY_STRING$|CONTENT_)/', $name) === 1);
+        $names = array_filter(array_keys(getenv()), static fn (string $name): bool => preg_match('/^(?:REDIRECT_)*(?:HTTP_|PHP_AUTH_|REQUEST_|REMOTE_|AUTH_TYPE$|QUERY_STRING$|CONTENT_)/', $name) === 1);
 
         return array_fill_keys($names, false);
     }

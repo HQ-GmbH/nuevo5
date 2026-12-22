@@ -44,7 +44,7 @@ Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Sche
 Ablauf (`PluginLoadCheck`):
 
 1. `check-plugins.php` startet einen Kernel mit Konfiguration und Datenbank des Shops, in dem das Plugin als aktiv gilt (`CheckKernel`, `CheckPluginInitializer`). Er baut den Container neu, startet alle Plugins und lädt die Konsole mit allen Befehlen. Container, Proxys und Caches landen in einem eigenen Ordner unter `var/cache/…/plugin-check` und werden danach gelöscht; an der Datenbank ändert der Probestart selbst nichts.
-2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen.
+2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen. Ausnahme: Scheitert vor einer Aktualisierung nur eine Datenbankabfrage, legt vielleicht erst `update()` die Tabelle an. Dann läuft die Aktualisierung, und der Probestart folgt danach; scheitert er wieder, ist das Plugin aktualisiert, bleibt in beiden Backends aber aus.
 3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`): `proc_open` gesperrt, kein PHP für die Konsole, andere PHP-Version, fehlende Erweiterung oder kein Start auch ohne das Plugin.
 
 Beim Ende des abgesicherten Modus genügt ein Start für alle Plugins; nur wenn er scheitert, wird jedes einzeln geprüft.

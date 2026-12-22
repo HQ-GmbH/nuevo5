@@ -93,6 +93,7 @@ class PluginLoadCheckTest extends TestCase
         unset($files['Subscriber.php']);
         yield 'class of a service is missing' => ['N5LoadMissing', $files, '', 'N5LoadMissing\\Subscriber'];
         yield 'fatal error while compiling' => ['N5LoadFatal', self::subscriber('N5LoadFatal', 'static function getSubscribedEvents($a, $b)'), '', 'must be compatible'];
+        yield 'exception the console only warns of' => ['N5LoadEvent', [], 'public static function getSubscribedEvents() { return ["Enlight_Bootstrap_AfterInitResource_plugins" => "stop"]; } public function stop(): void { throw new \\RuntimeException("N5 stops the shop"); }', 'N5 stops the shop'];
         yield 'exit' => ['N5LoadExit', [], 'public function boot(): void { exit; }', 'ends the process'];
     }
 

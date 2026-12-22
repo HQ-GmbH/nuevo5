@@ -80,7 +80,45 @@ class PluginLoadCheckTest extends TestCase
         yield 'stack trace' => [['message' => "Uncaught Error: No\nStack trace:\n#0 ROOT/a.php(1): b()"], 'Uncaught Error: No'];
         yield 'exit' => [['message' => null], 'The code of the plugin ends the process.'];
         yield 'process ended without a word' => [['state' => 'started'], 'The code of the plugin ends the process.'];
-        yield 'database' => [['message' => 'Access denied for user secret', 'database' => true], 'A query to the database fails while the plugin is loaded.'];
+    }
+
+    /**
+     * The new version may read a table that only its update() creates.
+     */
+    public function testFailingQueryRefusesThePluginButNotItsUpdate(): void
+    {
+        $check = $this->world->loadCheck(['state' => 'failed', 'message' => 'Access denied for user secret', 'database' => true]);
+
+        static::assertSame(PluginLoadResult::SKIPPED, $check->assertLoads('N5World', PluginLoadException::UPDATE)->status);
+        try {
+            $check->assertFilesLoad('N5World', $this->world->root . '/new', true);
+            static::fail('The files were accepted');
+        } catch (PluginLoadException $exception) {
+            static::assertStringContainsString('switch it off, put the files in place', $exception->getReason());
+        }
+        $this->expectException(PluginLoadException::class);
+        $this->expectExceptionMessage('was not activated, because the shop would no longer start with it. A query to the database fails while the plugin is loaded.');
+        $check->assertLoads('N5World', PluginLoadException::ACTIVATE);
+    }
+
+    public function testProcessDoesNotGetTheRequest(): void
+    {
+        $names = ['HTTP_COOKIE', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_PW'];
+        foreach ($names as $name) {
+            putenv($name . '=n5secret');
+        }
+        putenv('N5_KEEP=kept');
+        try {
+            $this->world->loadCheck(['state' => 'passed'])->check(['N5World']);
+        } finally {
+            foreach ([...$names, 'N5_KEEP'] as $name) {
+                putenv($name);
+            }
+        }
+
+        $environment = (string) file_get_contents($this->world->root . '/php-env');
+        static::assertStringContainsString('N5_KEEP=kept', $environment);
+        static::assertStringNotContainsString('n5secret', $environment);
     }
 
     /**

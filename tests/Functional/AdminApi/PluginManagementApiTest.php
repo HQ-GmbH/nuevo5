@@ -114,7 +114,8 @@ class PluginManagementApiTest extends TestCase
             . ' echo "output"; $context->scheduleMessage("<p>Thank <em>you</em></p>"); $context->scheduleClearCache(["config", "theme", "unknown"]); }'
             . ' public function deactivate(\Shopware\Components\Plugin\Context\DeactivateContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Error("secret detail"); } }'
             . ' public function update(\Shopware\Components\Plugin\Context\UpdateContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Exception("No update"); }'
-            . ' if (is_file(__DIR__ . "/clear")) { Shopware()->Models()->clear(); } }',
+            . ' if (is_file(__DIR__ . "/clear")) { Shopware()->Models()->clear(); }'
+            . ' if (is_file(__DIR__ . "/migrate")) { copy(__DIR__ . "/../../php-without.json", __DIR__ . "/../../php-with.json"); } }',
             '<changelog version="1.0.0"><changes lang="de">Erste &lt;b&gt;Version&lt;/b&gt;</changes></changelog>'
         ));
         $this->world->addPlugin('plugins/' . self::CHILD, PluginWorld::files(
@@ -330,6 +331,29 @@ class PluginManagementApiTest extends TestCase
         static::assertSame('plugin_load_failed', $this->requestJson(422, 'POST', $path . '/update')['code']);
         static::assertSame(0, $this->activeInDatabase(self::PLUGIN));
         static::assertSame('1.1.0', $this->connection->fetchOne('SELECT update_version FROM s_core_plugins WHERE name = ?', [self::PLUGIN]), 'not updated');
+    }
+
+    public function testUpdateMayCreateWhatTheNewVersionReadsAtTheStart(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+        $this->world->write('plugins/' . self::PLUGIN . '/migrate', '');
+
+        $this->useLoadCheck(['state' => 'failed', 'message' => 'Table missing', 'database' => true]);
+        $result = $this->requestJson(200, 'POST', $path . '/update');
+        static::assertSame([true, 'passed'], [$result['active'], $result['loadCheck']]);
+
+        // Not created by the update either: updated, but off
+        unlink($this->world->root . '/plugins/' . self::PLUGIN . '/migrate');
+        $this->connection->update('s_core_plugins', ['update_version' => '1.2.0'], ['name' => self::PLUGIN]);
+        $this->useLoadCheck(['state' => 'failed', 'message' => 'Table missing', 'database' => true]);
+        static::assertSame('plugin_load_failed', $this->requestJson(422, 'POST', $path . '/update')['code']);
+        static::assertSame(['version' => '1.2.0', 'active' => 0], array_map(
+            static fn (mixed $value): mixed => $value === '0' ? 0 : $value,
+            (array) $this->connection->fetchAssociative('SELECT version, active FROM s_core_plugins WHERE name = ?', [self::PLUGIN])
+        ));
     }
 
     public function testAnswerSaysWhetherThePluginWasTried(): void
