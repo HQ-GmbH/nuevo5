@@ -25,6 +25,7 @@ Ext.define('Shopware.apps.Analytics.HQGmbHEnterpriseSearch.store.navigation.Sear
 
     fields: [
         'shopId',
+        'shopName',
         'searchTerm',
         'firstSearchDate',
         'lastSearchDate',

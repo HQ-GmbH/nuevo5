@@ -37,11 +37,13 @@ Ext.define('Shopware.apps.Analytics.HQGmbHEnterpriseSearch.view.table.Search', {
         me.callParent(arguments);
     },
     linkRenderer: function (value, metaData, record) {
-        var me = this,
-            shopId = record.get('shopId');
+        var shopId = record.get('shopId');
 
-        return '<a target="_blank" href="{url module=frontend controller=search action=index}?sSearch=' + value +
-            '&__shop=' + shopId + '">' + value + '</a>';
+        return '<a target="_blank" rel="noopener" href="{url module=frontend controller=search action=index}?sSearch=' + encodeURIComponent(value) +
+            '&amp;__shop=' + shopId + '">' + Ext.String.htmlEncode(value) + '</a>';
+    },
+    shopRenderer: function (value, metaData, record) {
+        return Ext.String.htmlEncode(value || '{s name="table/deletedShop"}Deleted shop, no.{/s} ' + record.get('shopId'));
     },
     getColumns: function () {
         var me = this;
@@ -50,6 +52,11 @@ Ext.define('Shopware.apps.Analytics.HQGmbHEnterpriseSearch.view.table.Search', {
                 dataIndex: 'searchTerm',
                 text: '{s name="table/term"}term{/s}',
                 renderer: me.linkRenderer
+            },
+            {
+                dataIndex: 'shopName',
+                text: '{s name="table/shop"}shop{/s}',
+                renderer: me.shopRenderer
             },
             {
                 dataIndex: 'resultsCount',

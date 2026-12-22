@@ -39,19 +39,21 @@ class HQGmbHEnterpriseSearchStatistics extends \Shopware_Controllers_Backend_Ext
                 ]
         );
         /* @var $query \Doctrine\DBAL\Query\QueryBuilder */
-        $query->select('stats.*')
+        $query->select('stats.*', 'shops.name AS shopName')
                 ->from('s_plugin_hq_enterprise_search_statistics', 'stats')
+                ->leftJoin('stats', 's_core_shops', 'shops', 'shops.id = stats.shopId')
                 ->setFirstResult((int) $start)
                 ->setMaxResults($limit === null ? null : (int) $limit);
         // Only known columns and directions: the sort parameter comes from the request.
-        $sortable = ['searchTerm', 'firstSearchDate', 'lastSearchDate', 'searchesCount', 'resultsCount', 'minScore', 'avgScore', 'maxScore', 'suggestions', 'shopId'];
+        $sortable = ['searchTerm', 'firstSearchDate', 'lastSearchDate', 'searchesCount', 'resultsCount', 'minScore', 'avgScore', 'maxScore', 'suggestions', 'shopId', 'shopName'];
         foreach ((array) $sorts as $sort) {
             if (!\is_array($sort) || !\in_array($sort['property'] ?? null, $sortable, true)) {
                 continue;
             }
             $direction = strtoupper((string) ($sort['direction'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
-            $query->addOrderBy('stats.' . $sort['property'], $direction);
+            $query->addOrderBy($sort['property'] === 'shopName' ? 'shops.name' : 'stats.' . $sort['property'], $direction);
         }
+        $query->addOrderBy('stats.id', 'ASC');
 
 
 

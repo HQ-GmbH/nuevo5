@@ -251,6 +251,7 @@ Pflege der Elasticsearch-Suche im neuen Backend: Einstellungen je Shop, Synonymg
 - Rechte: Ressource `hq_enterprise_search` mit `read`, `update`, `create`, `delete` und `index` (Index neu aufbauen, Backlog abgleichen); das Plugin legt sie bei Installation und Update an und entfernt sie bei der Deinstallation.
 - Ohne erreichbaren Elasticsearch-Server antworten Vorschau und Index-Aktionen mit 503 und `"code": "es_unavailable"`; `GET …/status` meldet den Grund als Code.
 - Zusätzliche Fehlercodes bei 422: `url`, `characters`, `duplicate`.
+- Suchstatistik: eine Zeile je Shop und Suchbegriff, Filter `shopId`, `noResults` und `lastSearchDate`, Export über [`list-exports.md`](./list-exports.md).
 - Beschreibung aller Endpunkte: [`custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml`](../../custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml)
 
 ## Für Plugin-Hersteller

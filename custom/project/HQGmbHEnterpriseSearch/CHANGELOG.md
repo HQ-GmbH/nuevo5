@@ -1,9 +1,18 @@
 # Changelog
 
 ## [Unreleased]
+
+## [1.8.0] - 2026-12-22
 ### Changed
+- Suchbegriffe werden je Shop gezählt. Das Update teilt vorhandene Zahlen mit dem Suchprotokoll des Shops auf und berichtigt die Spaltentypen älterer Installationen.
+- „Meinten Sie“-Vorschläge aus der Statistik kommen aus demselben Shop.
+- `getSearchesWithoutResults()` neu geschrieben, zusätzlich mit Zeitraum.
+### Added
+- Statistik im neuen Backend: Filter für Shop und letzte Suche, Export; im klassischen Backend Spalte „Shop“.
+### Changed (Admin-API)
 - Admin-API: Die Endpunkte deklarieren ihre Query-Parameter (`query` in `#[AdminRoute]`); unbekannte Parameter beantwortet nuevo5 mit 400.
 ### Fixed
+- Statistik im klassischen Backend: Suchbegriffe mit Sonderzeichen werden richtig angezeigt und verlinkt.
 - Änderungen an Blogartikeln, Kategorien, Herstellern, Einkaufswelten und Shopseiten über die Admin-API (neues Backend) oder die Konsole kommen in den Suchindex. Bisher gingen sie verloren.
 
 ## [1.7.0] - 2026-12-18

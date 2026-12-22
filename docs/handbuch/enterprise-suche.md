@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # HQ Enterprise Suche
 
-Stand: 18.12.2026 · Diese Anleitung beschreibt das mitgelieferte Plugin „HQ Enterprise Suche“ (`HQGmbHEnterpriseSearch`, Version 1.7.0) für Betreiberinnen und Betreiber.
+Stand: 22.12.2026 · Diese Anleitung beschreibt das mitgelieferte Plugin „HQ Enterprise Suche“ (`HQGmbHEnterpriseSearch`, Version 1.8.0) für Betreiberinnen und Betreiber.
 
 *English summary at the end.*
 
@@ -63,6 +63,17 @@ Das Plugin liegt in `custom/project/HQGmbHEnterpriseSearch` und wird mit nuevo5 
 
 Bestehende Installationen der Version 1.6.2 bekommen die Rechte-Ressource über ein Update des Plugins im Plugin-Manager.
 
+### Update auf 1.8.0
+
+Nach dem Update von nuevo5 bietet der Plugin-Manager das Update des Plugins an. Vorher zählte die Statistik jeden Suchbegriff nur einmal für alle Shops zusammen und ordnete ihn dem Shop zu, in dem er zuerst gesucht wurde; in Installationen mit Version 1.7.0 konnte jede Suche eine eigene Zeile bekommen. Das Update fasst Zeilen desselben Shops zusammen und trennt die Zahlen der Shops:
+
+- Suchen, die noch im Suchprotokoll des Shops stehen (bei aktivem Aufräum-Cronjob die letzten 30 Tage), kommen zu ihrem Shop. Begriffe, die bisher fehlten, werden ergänzt.
+- Ältere Suchen lassen sich keinem anderen Shop mehr zuordnen und bleiben beim bisherigen Shop. Es geht keine Suche verloren.
+- „Treffer“ und „Letzte Suche“ gelten danach je Shop, sobald der Begriff dort im Protokoll steht oder wieder gesucht wird. Scores und Vorschläge neuer Zeilen füllen sich mit der nächsten Suche.
+- Statistik gelöschter Shops bleibt erhalten und ist als „Gelöschter Shop“ gekennzeichnet.
+
+Vor dem Update bitte die Datenbank sichern und bei einem großen Suchprotokoll eine ruhige Zeit wählen. Bis zum Update des Plugins zählt die Statistik weiter wie bisher. Mit nur einem Shop bleibt die Summe der Suchen gleich; fehlende Suchen aus dem Protokoll können dazukommen.
+
 ## 4. Index aufbauen und aktuell halten
 
 Im neuen Backend unter **Enterprise Suche → Index**:
@@ -107,7 +118,7 @@ Synonyme, Relevanz und die phonetische Einstellung wirken erst nach einem Neuauf
 | | Präfix-Länge | So viele Anfangszeichen müssen genau stimmen. |
 | | Maximale Erweiterungen | Höchstzahl der erzeugten ähnlichen Begriffe. |
 | Präfix-Suche | Maximale Erweiterungen | Wie viele Wortendungen für den letzten Begriff gesucht werden. |
-| Suchvorschläge | Anzahl, minimale Wortlänge | Vorschläge „Meinten Sie …“ aus dem Index und der Statistik. |
+| Suchvorschläge | Anzahl, minimale Wortlänge | Vorschläge „Meinten Sie …“ aus dem Index und der Statistik desselben Shops. |
 
 Die Eingaben werden auf dem Server geprüft; fehlerhafte Felder sind markiert.
 
@@ -140,7 +151,7 @@ Die Installation legt sinnvolle Standardwerte an, zum Beispiel „Artikel-Name-E
 
 ## 9. Statistik
 
-**Enterprise Suche → Statistik** listet die Suchbegriffe der Besucher mit erster und letzter Suche, Anzahl der Suchen, Treffern, minimalem, durchschnittlichem und maximalem Score und Zahl der Vorschläge. Filter „Ohne Treffer“ zeigt Begriffe, für die es Synonyme oder neue Artikel braucht. Sortieren, Filtern und Blättern wie in den übrigen Listen des neuen Backends.
+**Enterprise Suche → Statistik** listet die Suchbegriffe der Besucher je Shop mit erster und letzter Suche, Anzahl der Suchen, Treffern, minimalem, durchschnittlichem und maximalem Score und Zahl der Vorschläge. Derselbe Begriff steht für jeden Shop, in dem er gesucht wurde, in einer eigenen Zeile. Der Filter „Ohne Treffer“ zeigt Begriffe, deren letzte Suche in diesem Shop nichts gefunden hat, für die es also Synonyme oder neue Artikel braucht. Die Filter „Shop“ und „Letzte Suche“ grenzen auf einen Shop und einen Zeitraum ein; „Suchen“ zählt dabei weiter alle Suchen seit der ersten. Die Liste lässt sich als CSV oder XLSX exportieren; der Export wird protokolliert. Sortieren, Filtern und Blättern wie in den übrigen Listen des neuen Backends.
 
 Die Statistik füllt sich nur, wenn „Ajax-Suche protokollieren“ eingeschaltet ist. Sie speichert Suchbegriffe, keine Kundendaten; Besucher können trotzdem personenbezogene Angaben ins Suchfeld tippen. Bitte die Statistik nicht ungeprüft weitergeben.
 
@@ -190,4 +201,4 @@ Das klassische Ext-JS-Modul der Suche bleibt im Kompatibilitätsmodus erreichbar
 
 ## English summary
 
-“HQ Enterprise Search” is a free Elasticsearch search plugin bundled with nuevo5 in `custom/project`, inactive until the operator installs and activates it in the plugin manager. It needs Elasticsearch 7 with `analysis-phonetic` and `es.enabled` in `config.php`; activation reports a clear reason otherwise. Settings, synonym groups, field relevance, a search preview with score explanation, search statistics and index rebuild/backlog sync are maintained in the new backend (page “Enterprise search”, ACL resource `hq_enterprise_search`). Keep the index current with `bin/console sw:es:backlog:sync` via cron. The storefront search box follows the WAI-ARIA combobox pattern with live result counts; all texts are snippets in German and English.
+“HQ Enterprise Search” is a free Elasticsearch search plugin bundled with nuevo5 in `custom/project`, inactive until the operator installs and activates it in the plugin manager. It needs Elasticsearch 7 with `analysis-phonetic` and `es.enabled` in `config.php`; activation reports a clear reason otherwise. Settings, synonym groups, field relevance, a search preview with score explanation, search statistics and index rebuild/backlog sync are maintained in the new backend (page “Enterprise search”, ACL resource `hq_enterprise_search`). Search terms are counted per shop since 1.8.0; the plugin update separates existing numbers. Keep the index current with `bin/console sw:es:backlog:sync` via cron. The storefront search box follows the WAI-ARIA combobox pattern with live result counts; all texts are snippets in German and English.

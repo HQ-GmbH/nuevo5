@@ -17,10 +17,10 @@
 namespace HQGmbHEnterpriseSearch;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\Tools\SchemaTool;
 use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use HQGmbHEnterpriseSearch\Components\CheckElasticsearch;
+use HQGmbHEnterpriseSearch\Components\SchemaUpdate;
+use HQGmbHEnterpriseSearch\Components\StatisticsImport;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Plugin;
@@ -65,7 +65,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
     }
 
     public function update(UpdateContext $context) {
-        // Adds missing tables and columns of newer versions.
+        // Adds missing tables and columns of newer versions and separates the search statistics of the shops.
         $this->createCustomModels();
         $this->installAclResource($context);
         $this->clearCache($context);
@@ -126,29 +126,15 @@ class HQGmbHEnterpriseSearch extends Plugin {
     }
 
     private function createCustomModels(): void {
-        $mm = $this->container->get(ModelManager::class);
-        $tool = new SchemaTool($mm);
-        // Only touches the tables of these classes (Nuevo5\Components\Dbal\SchemaToolTableFilter)
-        $tool->updateSchema($this->getClassMeta($mm));
+        $this->schema()->run();
     }
 
     private function removeCustomModels(): void {
-        $mm = $this->container->get(ModelManager::class);
-        $tool = new SchemaTool($mm);
-        $tool->dropSchema($this->getClassMeta($mm));
+        $this->schema()->drop();
     }
 
-    /**
-     * @return list<ClassMetadata<object>>
-     */
-    private function getClassMeta(ModelManager $mm): array {
-        return [
-            $mm->getClassMetadata(Models\Settings::class),
-            $mm->getClassMetadata(Models\Relevance::class),
-            $mm->getClassMetadata(Models\Statistics::class),
-            $mm->getClassMetadata(Models\SynonymGroups::class),
-            $mm->getClassMetadata(Models\Synonyms::class),
-        ];
+    private function schema(): SchemaUpdate {
+        return new SchemaUpdate($this->container->get(ModelManager::class), $this->getConnection());
     }
 
     private function migrate(): bool {
@@ -163,15 +149,9 @@ class HQGmbHEnterpriseSearch extends Plugin {
             return true;
         }
         // otherwise only take over the search statistics of the shop
-        $this->migrateSearchStatistics($con);
+        (new StatisticsImport($con))->addFromLog();
 
         return false;
-    }
-
-    private function migrateSearchStatistics(Connection $con): void {
-        $sql = 'INSERT IGNORE INTO `s_plugin_hq_enterprise_search_statistics` (`shopId`, `searchTerm`, `firstSearchDate`, `lastSearchDate`, `searchesCount`, `resultsCount`, `minScore`, `avgScore`, `maxScore`, `suggestions`)
-                (SELECT `shop_id`, `searchterm`, MIN(`datum`), MAX(`datum`), COUNT(1), MAX(`results`), 0, 0, 0, 0 FROM s_statistics_search GROUP BY shop_id, searchterm)';
-        $con->executeStatement($sql);
     }
 
     private function migrateOldConfigAndStatistics(Connection $con): void {

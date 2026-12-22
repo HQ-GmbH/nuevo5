@@ -181,7 +181,7 @@ const de = {
     more: 'Weitere Treffer laden',
   },
   statistics: {
-    intro: 'Suchbegriffe der Besucher (nur wenn „Ajax-Suche protokollieren“ eingeschaltet ist).',
+    intro: 'Suchbegriffe der Besucher, je Shop gezählt (nur wenn „Ajax-Suche protokollieren“ eingeschaltet ist). „Ohne Treffer“ zeigt Begriffe, deren letzte Suche in diesem Shop nichts gefunden hat.',
     searchTerm: 'Suchbegriff',
     shop: 'Shop',
     firstSearchDate: 'Erste Suche',
@@ -193,6 +193,9 @@ const de = {
     maxScore: 'Max. Score',
     suggestions: 'Vorschläge',
     noResults: 'Ohne Treffer',
+    shopId: 'Shop-Nr.',
+    deletedShop: 'Gelöschter Shop (Nr. {id})',
+    empty: 'Keine Suchbegriffe gefunden.',
   },
   index: {
     status: 'Status',
@@ -405,7 +408,7 @@ const en: typeof de = {
     more: 'Load more hits',
   },
   statistics: {
-    intro: 'Search terms of visitors (only while "Log the ajax search" is on).',
+    intro: 'Search terms of visitors, counted per shop (only while "Log the ajax search" is on). "Without hits" shows terms whose latest search in that shop found nothing.',
     searchTerm: 'Search term',
     shop: 'Shop',
     firstSearchDate: 'First search',
@@ -417,6 +420,9 @@ const en: typeof de = {
     maxScore: 'Max. score',
     suggestions: 'Suggestions',
     noResults: 'Without hits',
+    shopId: 'Shop no.',
+    deletedShop: 'Deleted shop (no. {id})',
+    empty: 'No search terms found.',
   },
   index: {
     status: 'Status',
