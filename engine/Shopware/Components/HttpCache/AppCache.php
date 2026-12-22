@@ -34,6 +34,7 @@ use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
 use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
 use Shopware\Bundle\CookieBundle\Structs\CookieStruct;
 use Shopware\Components\Privacy\CookieRemoveSubscriber;
+use Shopware\Kernel;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpCache\Esi;
@@ -261,13 +262,15 @@ class AppCache extends HttpCache
      */
     protected function forward(Request $request, bool $raw = false, ?Response $entry = null): Response
     {
+        /** @var Kernel $kernel */
+        $kernel = $this->getKernel();
         // nuevo5: the page of the new backend needs no container (Kernel::handle)
-        if ($this->getKernel()->isAdminPageRequest($request)) {
+        if ($kernel->isAdminPageRequest($request)) {
             return parent::forward($request, $raw, $entry);
         }
-        $this->getKernel()->bootFor($request);
+        $kernel->bootFor($request);
 
-        $container = $this->getKernel()->getContainer();
+        $container = $kernel->getContainer();
         $container->set('httpcache', $this);
 
         return parent::forward($request, $raw, $entry);

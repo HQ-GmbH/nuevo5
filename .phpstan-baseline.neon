@@ -19981,19 +19981,7 @@ parameters:
 			path: engine/Shopware/Components/HttpCache/AppCache.php
 
 		-
-			rawMessage: 'Call to an undefined method Symfony\Component\HttpKernel\HttpKernelInterface::boot().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Components/HttpCache/AppCache.php
-
-		-
 			rawMessage: 'Call to an undefined method Symfony\Component\HttpKernel\HttpKernelInterface::getCacheDir().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Components/HttpCache/AppCache.php
-
-		-
-			rawMessage: 'Call to an undefined method Symfony\Component\HttpKernel\HttpKernelInterface::getContainer().'
 			identifier: method.notFound
 			count: 1
 			path: engine/Shopware/Components/HttpCache/AppCache.php

@@ -450,7 +450,7 @@ class PluginManagementApiTest extends TestCase
             'active' => 0,
             'added' => '2026-01-01 00:00:00',
             'version' => '1.0.0',
-            'changes' => json_encode(['1.0.0' => ['en' => ['Erste']], '1.1.0' => ['en' => ['Neu']]]),
+            'changes' => json_encode(['1.0.0' => ['en' => ['Erste']], '1.1.0' => ['en' => ['Neu']]], JSON_THROW_ON_ERROR),
             'capability_update' => 1,
             'capability_install' => 1,
             'capability_enable' => 1,
@@ -520,7 +520,9 @@ class PluginManagementApiTest extends TestCase
         $models = $container->get(ModelManager::class);
         $release = new ShopwareReleaseStruct('5.7.20', '', '1');
         $plugins = [];
-        foreach ([self::PLUGIN, self::CHILD] as $name) {
+        /** @var list<string> $names */
+        $names = [self::PLUGIN, self::CHILD];
+        foreach ($names as $name) {
             $class = '\\' . $name . '\\' . $name;
             if (!class_exists($class, false)) {
                 // The class stays loaded, its directory is a new one for every test

@@ -851,7 +851,12 @@ class Kernel extends SymfonyKernel
 
     private function adminPaths(): AdminPaths
     {
-        return new AdminPaths(\is_array($this->config['admin'] ?? null) ? $this->config['admin'] : []);
+        $config = \is_array($this->config['admin'] ?? null) ? $this->config['admin'] : [];
+
+        return new AdminPaths([
+            'path' => (string) ($config['path'] ?? 'admin'),
+            'api_path' => (string) ($config['api_path'] ?? 'admin-api'),
+        ]);
     }
 
     private function adminPage(SymfonyRequest $request): ?SymfonyResponse
@@ -866,7 +871,7 @@ class Kernel extends SymfonyKernel
     /**
      * Returns a hash containing the plugin names
      *
-     * @param array<int, BundleInterface> $plugins
+     * @param array<BundleInterface> $plugins
      */
     private function createPluginHash(array $plugins): string
     {

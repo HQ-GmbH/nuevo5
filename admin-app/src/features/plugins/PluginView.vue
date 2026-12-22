@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 // One plugin: what it does, its state and everything that can be done with it, with the consequences before each step.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
@@ -12,6 +12,7 @@ import type { PluginActionResult, PluginConsequence, PluginDetails, PluginUpload
 import PageHeader from '../../components/PageHeader.vue';
 import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
+import { type AdminConfig, apiUrl } from '../../config';
 import { formatDate, formatDateTime } from '../../format';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
@@ -22,17 +23,18 @@ const props = defineProps<{ name: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const config = inject<AdminConfig | null>('config', null);
 const ask = useConfirm();
 const { busy, message, run, finish, switchOff } = usePluginActions();
 
 const plugin = ref<PluginDetails | null>(null);
 const loadError = ref<string | null>(null);
-const icon = ref<string | null>(null);
 const uninstallOpen = ref(false);
 returnFocus(uninstallOpen);
 const keepData = ref(true);
 const step = ref<string | null>(null);
 
+const icon = computed(() => (config !== null && plugin.value?.hasIcon ? apiUrl(config, `/plugins/${encodeURIComponent(plugin.value.name)}/icon`) : null));
 const canInstall = computed(() => session.can('pluginmanager', 'install'));
 const canUpdate = computed(() => session.can('pluginmanager', 'update'));
 const canUpload = computed(() => session.can('pluginmanager', 'upload'));
@@ -56,15 +58,7 @@ const removed = computed(() => (['shoppingWorldElements', 'cronJobs', 'menuEntri
   .map((key) => t(`pluginManage.consequence.${key}`, { count: plugin.value?.consequences[key] ?? 0 })));
 
 onMounted(load);
-onBeforeUnmount(dropIcon);
 watch(() => props.name, load);
-
-function dropIcon(): void {
-  if (icon.value !== null) {
-    URL.revokeObjectURL(icon.value);
-    icon.value = null;
-  }
-}
 
 async function load(): Promise<void> {
   loadError.value = null;
@@ -226,6 +220,7 @@ async function rescue(name: string): Promise<void> {
     <v-card tag="section" class="mb-4">
       <v-card-title tag="h2" class="text-wrap">{{ t('pluginManage.section.about') }}</v-card-title>
       <v-card-text>
+        <img v-if="icon" :src="icon" alt="" width="32" height="32" class="mb-2">
         <p class="text mb-3">{{ plugin.description ?? t('pluginManage.noDescription') }}</p>
         <dl class="facts">
           <dt>{{ t('plugins.version') }}</dt><dd>{{ plugin.version ?? '–' }}</dd>
