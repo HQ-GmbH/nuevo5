@@ -101,6 +101,7 @@ const de = {
     deleteHint: 'Das Plugin ist nicht installiert. Brauchst du es nicht mehr, kannst du seine Dateien vom Server löschen.',
     notWritable: 'Der Shop darf den Ordner dieses Plugins nicht ändern. Löschen lässt es sich nur direkt auf dem Server.',
     filesMissing: 'Die Dateien des Plugins fehlen auf dem Server. Lade es erneut hoch oder entferne es.',
+    filesMissingInstalled: 'Die Dateien des Plugins fehlen auf dem Server. Ausschalten kannst du es trotzdem. Zum Deinstallieren braucht der Shop die Dateien: Lade das Plugin dafür erneut hoch.',
     noDescription: 'Der Hersteller hat keine Beschreibung mitgeliefert.',
     updatedAt: 'Aktualisiert am',
     website: 'Internetseite',
@@ -169,6 +170,7 @@ const de = {
     nothingToDo: 'Die Dateien von „{label}“ sind ersetzt. Mehr ist nicht nötig.',
     toPlugin: 'Zum Plugin',
     unreadable: 'Die Dateien liegen auf dem Server, aber der Shop kann das Plugin nicht lesen. Auf der Notfall-Seite kannst du die Dateien wieder zurücknehmen.',
+    notRead: 'Die Dateien liegen auf dem Server, aber die Plugin-Liste ließ sich gerade nicht neu einlesen. Öffne gleich die Liste der Plugins und installiere oder aktualisiere das Plugin dort.',
   },
   pluginSafeMode: {
     title: 'Abgesicherter Modus',
@@ -185,6 +187,7 @@ const de = {
     isOff: 'Der abgesicherte Modus ist beendet.',
     onFailed: 'Der abgesicherte Modus läuft. Diese Plugins meldeten dabei einen Fehler und wurden ohne ihr Zutun ausgeschaltet:',
     offFailed: 'Diese Plugins ließen sich nicht wieder einschalten:',
+    offPartly: 'Ein Fehler hat das Einschalten unterbrochen. Beende den abgesicherten Modus noch einmal, um die übrigen Plugins einzuschalten.',
   },
   pluginRescue: {
     open: 'Notfall-Seite für Plugins',
@@ -222,6 +225,7 @@ const de = {
     no_update: 'Es gibt keine neuere Version zum Aktualisieren.',
     files_missing: 'Die Dateien des Plugins fehlen auf dem Server. Lade es erneut hoch.',
     cannot_keep_data: 'Dieses Plugin kann seine Daten nicht aufheben. Wähle „Daten löschen“ oder deaktiviere es nur.',
+    not_supported: 'Das Plugin lässt diese Aktion nicht zu.',
     core_plugin: 'Dieses Plugin gehört fest zum Shop und lässt sich nicht ändern.',
     installed: 'Deinstalliere das Plugin zuerst, dann kannst du seine Dateien löschen.',
     not_writable: 'Der Shop darf die Dateien nicht ändern. Die Dateirechte auf dem Server müssen angepasst werden.',
@@ -341,6 +345,7 @@ const en: typeof de = {
     deleteHint: 'The plugin is not installed. If you no longer need it, you can delete its files from the server.',
     notWritable: 'The shop is not allowed to change the directory of this plugin. It can only be deleted directly on the server.',
     filesMissing: 'The files of the plugin are missing on the server. Upload it again or remove it.',
+    filesMissingInstalled: 'The files of the plugin are missing on the server. You can still switch it off. To uninstall it, the shop needs the files: upload the plugin again for that.',
     noDescription: 'The vendor has not supplied a description.',
     updatedAt: 'Updated on',
     website: 'Website',
@@ -409,6 +414,7 @@ const en: typeof de = {
     nothingToDo: 'The files of “{label}” have been replaced. Nothing else is needed.',
     toPlugin: 'Go to the plugin',
     unreadable: 'The files are on the server, but the shop cannot read the plugin. You can take the files back on the emergency page.',
+    notRead: 'The files are on the server, but the list of plugins could not be read again just now. Open the list of plugins in a moment and install or update the plugin there.',
   },
   pluginSafeMode: {
     title: 'Safe mode',
@@ -425,6 +431,7 @@ const en: typeof de = {
     isOff: 'Safe mode has ended.',
     onFailed: 'Safe mode is on. These plugins reported an error and were switched off without their involvement:',
     offFailed: 'These plugins could not be switched on again:',
+    offPartly: 'An error interrupted switching on. End safe mode once more to switch on the remaining plugins.',
   },
   pluginRescue: {
     open: 'Emergency page for plugins',
@@ -462,6 +469,7 @@ const en: typeof de = {
     no_update: 'There is no newer version to update to.',
     files_missing: 'The files of the plugin are missing on the server. Upload it again.',
     cannot_keep_data: 'This plugin cannot keep its data. Choose “Delete data” or only deactivate it.',
+    not_supported: 'The plugin does not allow this action.',
     core_plugin: 'This plugin is a fixed part of the shop and cannot be changed.',
     installed: 'Uninstall the plugin first, then you can delete its files.',
     not_writable: 'The shop is not allowed to change the files. The file permissions on the server need to be adjusted.',

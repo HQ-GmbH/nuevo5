@@ -163,6 +163,7 @@ final class PluginUploads
                 throw new ProblemException(409, 'Conflict', 'The checks found something to confirm. Repeat the request with "force": true.', extensions: ['code' => 'warnings', 'checks' => $package['checks']]);
             }
             $this->directories->replace($directory . '/files/' . $package['directory'], $package['namespace'], $package['source'], $package['name'], $this->records->find($package['name'])['version'] ?? null);
+            $this->records->forgetUpdate($package['name']);
 
             return $package;
         });

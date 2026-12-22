@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Controller\PluginManagementController;
 use Nuevo5\AdminApi\Controller\PluginRescueController;
@@ -40,6 +41,7 @@ use Nuevo5\AdminApi\Plugin\PluginUploads;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\Components\Dbal\ShopLock;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -55,6 +57,7 @@ use Shopware\Components\Plugin\RequirementValidator;
 use Shopware\Components\ShopwareReleaseStruct;
 use Shopware\Components\Snippet\DatabaseHandler;
 use Shopware\Kernel;
+use Shopware\Models\Plugin\Plugin;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
 use Symfony\Component\DependencyInjection\Container;
@@ -99,7 +102,9 @@ class PluginManagementApiTest extends TestCase
             '1.0.0',
             'public function install(\Shopware\Components\Plugin\Context\InstallContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Exception("Please <b>read</b> the manual."); }'
             . ' echo "output"; $context->scheduleMessage("<p>Thank <em>you</em></p>"); $context->scheduleClearCache(["config", "theme", "unknown"]); }'
-            . ' public function deactivate(\Shopware\Components\Plugin\Context\DeactivateContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Error("secret detail"); } }',
+            . ' public function deactivate(\Shopware\Components\Plugin\Context\DeactivateContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Error("secret detail"); } }'
+            . ' public function update(\Shopware\Components\Plugin\Context\UpdateContext $context): void { if (is_file(__DIR__ . "/fail")) { throw new \Exception("No update"); }'
+            . ' if (is_file(__DIR__ . "/clear")) { Shopware()->Models()->clear(); } }',
             '<changelog version="1.0.0"><changes lang="de">Erste &lt;b&gt;Version&lt;/b&gt;</changes></changelog>'
         ));
         $this->world->addPlugin('plugins/' . self::CHILD, PluginWorld::files(
@@ -233,6 +238,55 @@ class PluginManagementApiTest extends TestCase
         static::assertSame(['version' => '1.1.0', 'update_version' => null], $row);
     }
 
+    public function testFailedUpdateLeavesThePluginAsActiveAsBefore(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN . '/update';
+
+        $this->world->write('plugins/' . self::PLUGIN . '/fail', '');
+        static::assertSame('No update', $this->requestJson(422, 'POST', $path)['reason']);
+        static::assertSame(1, $this->activeInDatabase(self::PLUGIN));
+
+        $this->markInstalled(self::PLUGIN, false);
+        $this->requestJson(422, 'POST', $path);
+        static::assertSame(0, $this->activeInDatabase(self::PLUGIN), 'never switched on by a failure');
+    }
+
+    public function testUpdateThatClearsTheEntityManagerKeepsThePluginActive(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $this->world->write('plugins/' . self::PLUGIN . '/clear', '');
+        $this->signIn();
+
+        static::assertTrue($this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/update')['active']);
+    }
+
+    public function testActionsThePluginDoesNotAllowAreRefused(): void
+    {
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+        $this->connection->update('s_core_plugins', ['capability_install' => 0, 'capability_update' => 0, 'update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+
+        static::assertSame('not_supported', $this->requestJson(409, 'POST', $path . '/install')['code']);
+        $this->markInstalled(self::PLUGIN, false);
+        static::assertSame('not_supported', $this->requestJson(409, 'POST', $path . '/update')['code']);
+        static::assertSame('not_supported', $this->requestJson(409, 'POST', $path . '/uninstall', ['keepData' => true])['code']);
+    }
+
+    public function testPluginWithoutFilesCanBeSwitchedOff(): void
+    {
+        $this->insertPlugin('N5ApiGone');
+        $this->markInstalled('N5ApiGone', true);
+        $this->signIn();
+
+        $result = $this->requestJson(200, 'POST', '/v1/plugins/N5ApiGone/deactivate');
+        static::assertSame([true, false, null], [$result['installed'], $result['active'], $result['message']]);
+        static::assertSame(0, $this->activeInDatabase('N5ApiGone'));
+    }
+
     public function testDeletingNeedsPasswordAndAnUninstalledPluginOfAThirdParty(): void
     {
         $this->signIn();
@@ -276,6 +330,57 @@ class PluginManagementApiTest extends TestCase
         static::assertFalse($state['enabled']);
         static::assertSame([self::PLUGIN], array_column($state['active'], 'name'), 'only what the safe mode switched off');
         $this->requestJson(422, 'PUT', '/v1/plugin-safe-mode', []);
+    }
+
+    public function testUninstalledPluginNoLongerBelongsToTheSafeMode(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->signIn();
+        $this->requestJson(200, 'PUT', '/v1/plugin-safe-mode', ['enabled' => true]);
+        $this->getContainer()->get('models')->clear();
+        $this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/uninstall', ['keepData' => true]);
+        $this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/install');
+
+        static::assertFalse($this->requestJson(200, 'GET', '/v1/plugin-safe-mode')['enabled']);
+    }
+
+    public function testSafeModeRemembersThePluginsAnInterruptedEndDidNotReach(): void
+    {
+        foreach ([self::PLUGIN, self::CHILD] as $name) {
+            $this->markInstalled($name, false);
+        }
+        $this->connection->executeStatement('UPDATE s_core_plugins SET in_safe_mode = 1 WHERE name IN (?, ?)', [self::PLUGIN, self::CHILD]);
+
+        // The first failure closes the entity manager
+        $installer = static::createStub(InstallerService::class);
+        $installer->method('getPluginByName')->willReturn(new Plugin());
+        $installer->method('activatePlugin')->willThrowException(new RuntimeException('Failed'));
+        $models = static::createStub(ModelManager::class);
+        $models->method('isOpen')->willReturn(false);
+        $container = new Container();
+        $container->set(InstallerService::class, $installer);
+        $container->set('models', $models);
+        $records = new PluginRecords($this->connection);
+        $safeMode = new PluginSafeMode($records, new PluginActions($container, $this->connection, $records, new NullLogger()));
+
+        static::assertCount(1, $safeMode->disable()['failed']);
+        static::assertCount(1, $safeMode->state()['switchedOff']);
+    }
+
+    public function testActionsWaitForEachOther(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->signIn();
+        $other = DriverManager::getConnection($this->connection->getParams());
+        static::assertTrue(ShopLock::acquire($other, 'admin_api_plugins'));
+        try {
+            static::assertSame('busy', $this->requestJson(409, 'PUT', '/v1/plugin-safe-mode', ['enabled' => true])['code']);
+        } finally {
+            ShopLock::release($other, 'admin_api_plugins');
+            $other->close();
+        }
+        static::assertSame(1, $this->activeInDatabase(self::PLUGIN));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT in_safe_mode FROM s_core_plugins WHERE name = ?', [self::PLUGIN]));
     }
 
     public function testUploadIsCheckedBeforeItReachesThePluginDirectory(): void
@@ -326,15 +431,21 @@ class PluginManagementApiTest extends TestCase
         $this->signIn();
         $this->confirmPassword();
 
+        $this->connection->update('s_core_plugins', ['update_version' => '2.0.0'], ['name' => self::PLUGIN]);
         $upload = $this->upload($this->world->zip(self::PLUGIN, PluginWorld::files(self::PLUGIN, '0.9.0')), 201);
         static::assertSame(['warning', '1.0.0', true], [$upload['result'], $upload['installedVersion'], $upload['exists']]);
         static::assertSame('warnings', $this->requestJson(409, 'POST', '/v1/plugin-uploads/' . $upload['id'] . '/apply')['code']);
         static::assertTrue($this->requestJson(200, 'POST', '/v1/plugin-uploads/' . $upload['id'] . '/apply', ['force' => true])['replaced']);
         static::assertStringContainsString('0.9.0', (string) file_get_contents($this->world->root . '/plugins/' . self::PLUGIN . '/plugin.xml'));
 
+        $updateVersion = fn (): mixed => $this->connection->fetchOne('SELECT update_version FROM s_core_plugins WHERE name = ?', [self::PLUGIN]);
+        static::assertNull($updateVersion(), 'the files of the update are gone');
+        $this->connection->update('s_core_plugins', ['update_version' => '2.0.0'], ['name' => self::PLUGIN]);
+
         $entry = array_column($this->requestJson(200, 'GET', '/v1/plugin-rescue')['plugins'], null, 'name')[self::PLUGIN];
         static::assertSame(['1.0.0', true], [$entry['previousVersion'], $entry['active']]);
         static::assertSame('restored', $this->requestJson(200, 'POST', '/v1/plugin-rescue/' . self::PLUGIN . '/withdraw')['result']);
+        static::assertNull($updateVersion());
         static::assertStringContainsString('1.0.0', (string) file_get_contents($this->world->root . '/plugins/' . self::PLUGIN . '/plugin.xml'));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT active FROM s_core_plugins WHERE name = ?', [self::PLUGIN]));
     }
@@ -386,6 +497,18 @@ class PluginManagementApiTest extends TestCase
         static::assertDirectoryDoesNotExist($this->world->root . '/plugins/' . self::PLUGIN);
         $this->requestJson(404, 'POST', '/v1/plugin-rescue/Cron/deactivate');
         $this->requestJson(404, 'POST', '/v1/plugin-rescue/DoesNotExist/deactivate');
+    }
+
+    public function testRescueAlsoSwitchesOffPluginsTheInstallerDoesNotManage(): void
+    {
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['capability_enable' => 0], ['name' => self::PLUGIN]);
+        $this->signIn();
+
+        $entry = array_column($this->requestJson(200, 'GET', '/v1/plugin-rescue')['plugins'], null, 'name')[self::PLUGIN];
+        static::assertTrue($entry['active']);
+        $this->requestJson(200, 'POST', '/v1/plugin-rescue/' . self::PLUGIN . '/deactivate');
+        static::assertSame(0, $this->activeInDatabase(self::PLUGIN));
     }
 
     public function testRescueKnowsPluginsWithBootstrap(): void
@@ -464,6 +587,11 @@ class PluginManagementApiTest extends TestCase
         $this->getContainer()->get('models')->clear();
 
         return (int) $this->connection->fetchOne('SELECT id FROM s_core_plugins WHERE name = ?', [$name]);
+    }
+
+    private function activeInDatabase(string $name): int
+    {
+        return (int) $this->connection->fetchOne('SELECT active FROM s_core_plugins WHERE name = ?', [$name]);
     }
 
     private function createHandler(bool $uploads = true): AdminApiHandler

@@ -67,6 +67,10 @@ final class PluginSafeMode
             try {
                 $caches[] = $this->actions->deactivate($plugin['name'])['caches'];
             } catch (ProblemException $problem) {
+                if (self::isBusy($problem)) {
+                    $this->records->setSafeMode($plugin['id'], false);
+                    throw $problem;
+                }
                 $failed[] = self::failure($plugin['name'], $plugin['label'], $problem);
             }
             $this->records->forceInactive($plugin['id']);
@@ -76,7 +80,8 @@ final class PluginSafeMode
     }
 
     /**
-     * Switches on again what enable() switched off. A plugin that fails stays off.
+     * Switches on again what enable() switched off. A plugin that fails stays off. If it makes further actions in this
+     * request impossible, the others stay remembered, so that ending the safe mode once more switches them on.
      *
      * @return array{failed: list<Failure>, caches: list<string>}
      */
@@ -93,13 +98,24 @@ final class PluginSafeMode
                 try {
                     $caches[] = $this->actions->activate($plugin['name'])['caches'];
                 } catch (ProblemException $problem) {
+                    if (self::isBusy($problem)) {
+                        throw $problem;
+                    }
                     $failed[] = self::failure($plugin['name'], $plugin['label'], $problem);
                 }
             }
             $this->records->setSafeMode($plugin['id'], false);
+            if (!$this->actions->isUsable()) {
+                break;
+            }
         }
 
         return ['failed' => $failed, 'caches' => self::merge($caches)];
+    }
+
+    private static function isBusy(ProblemException $problem): bool
+    {
+        return ($problem->toArray()['code'] ?? null) === 'busy';
     }
 
     /**

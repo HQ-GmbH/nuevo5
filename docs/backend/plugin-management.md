@@ -27,6 +27,8 @@ Alle in `engine/Nuevo5/AdminApi/Plugin/`, angemeldet in `DependencyInjection/adm
 - Ausgaben des Plugins landen nicht in der Antwort. Eine offen gelassene Transaktion wird zurückgerollt.
 - Eine Ausnahme wird zu `422` / `plugin_failed`. Den Text sieht der Benutzer nur, wenn das Plugin ihn selbst geschrieben hat; Pfade, SQL und Programmfehler stehen nur im Log.
 - Beendet das Plugin die Anfrage (`exit`, schwerer Fehler), antwortet eine Shutdown-Funktion mit `500` / `plugin_aborted`. Die Oberfläche erklärt das und bietet an, das Plugin auszuschalten.
+- Scheitert eine Aktualisierung, ist das Plugin danach so aktiv wie vorher. Beendet es dabei die Anfrage, bleibt es aus.
+- Fehlen die Dateien eines aktiven Plugins, lässt es sich ohne seinen Code ausschalten.
 - Caches leert der Server nicht selbst. `caches` nennt, was das Plugin verlangt; die Oberfläche fragt mit `askToClearCaches()`.
 
 „Neu installieren“ hat keinen eigenen Endpunkt. Die Oberfläche sendet Deinstallieren (mit Daten, wenn das Plugin sie behalten kann), Installieren und, wenn es vorher aktiv war, Aktivieren als einzelne Anfragen: So arbeitet jede mit einem frischen Container.

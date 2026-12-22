@@ -47,7 +47,7 @@ final class PluginRescue
     public function plugins(): array
     {
         $plugins = [];
-        foreach ($this->records->thirdParty() as $plugin) {
+        foreach ($this->records->thirdParty(false) as $plugin) {
             $place = [$plugin['namespace'], $plugin['source'], $plugin['name']];
             $plugins[] = [
                 'name' => $plugin['name'],
@@ -84,7 +84,7 @@ final class PluginRescue
      */
     public function find(string $name): ?array
     {
-        $plugin = $this->records->find($name);
+        $plugin = $this->records->find($name, false);
         if ($plugin !== null) {
             return $plugin['source'] === 'Default' ? null : ['namespace' => $plugin['namespace'], 'source' => $plugin['source'], 'id' => $plugin['id']];
         }
@@ -125,6 +125,7 @@ final class PluginRescue
             $this->directories->withdraw($plugin['namespace'], $plugin['source'], $name);
             $result = 'moved';
         }
+        $this->records->forgetUpdate($name);
         $this->deactivate($plugin);
 
         return $result;

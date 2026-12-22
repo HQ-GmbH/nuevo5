@@ -100,6 +100,7 @@ final class PluginManagementController
         if ($plugin['installed']) {
             throw self::conflict('already_installed', 'The plugin is already installed.');
         }
+        self::requireSupport($plugin['canInstall']);
         $this->requireFiles($plugin);
 
         return $this->actions->install($plugin['name']);
@@ -124,6 +125,7 @@ final class PluginManagementController
         if (!$plugin['installed']) {
             throw self::conflict('not_installed', 'The plugin is not installed.');
         }
+        self::requireSupport($plugin['canInstall']);
         if ($body['keepData'] && !$plugin['canKeepData']) {
             throw self::conflict('cannot_keep_data', 'This plugin cannot keep its data.');
         }
@@ -162,7 +164,8 @@ final class PluginManagementController
             $this->checkRequiredBy($plugin['name'], $body);
         }
 
-        return $this->actions->deactivate($plugin['name']);
+        // A plugin without files must not stay switched on
+        return $this->hasFiles($plugin) ? $this->actions->deactivate($plugin['name']) : $this->actions->deactivateWithoutFiles($plugin['name']);
     }
 
     /**
@@ -178,6 +181,7 @@ final class PluginManagementController
         if ($plugin['updateVersion'] === null) {
             throw self::conflict('no_update', 'There is no newer version of the plugin in the plugin directory.');
         }
+        self::requireSupport($plugin['canUpdate']);
         $this->requireFiles($plugin);
 
         return $this->actions->update($plugin['name']);
@@ -250,9 +254,28 @@ final class PluginManagementController
      */
     private function requireFiles(array $plugin): void
     {
-        $path = $this->directories->path($plugin['namespace'], $plugin['source'], $plugin['name']);
-        if ($path === null || !is_file($path . '/' . PluginDirectories::mainFile($plugin['namespace'], $plugin['name']))) {
+        if (!$this->hasFiles($plugin)) {
             throw self::conflict('files_missing', 'The files of the plugin are missing on the server.');
+        }
+    }
+
+    /**
+     * @param Record $plugin
+     */
+    private function hasFiles(array $plugin): bool
+    {
+        $path = $this->directories->path($plugin['namespace'], $plugin['source'], $plugin['name']);
+
+        return $path !== null && is_file($path . '/' . PluginDirectories::mainFile($plugin['namespace'], $plugin['name']));
+    }
+
+    /**
+     * Plugins say themselves whether they can be installed, uninstalled and updated in the backend.
+     */
+    private static function requireSupport(bool $supported): void
+    {
+        if (!$supported) {
+            throw self::conflict('not_supported', 'The plugin does not allow this action.');
         }
     }
 

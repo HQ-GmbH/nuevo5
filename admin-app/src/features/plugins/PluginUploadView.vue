@@ -9,11 +9,12 @@ import { mdiAlertCircleOutline, mdiCheckCircleOutline, mdiCloseCircleOutline } f
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { ApiError } from '../../api/client';
 import type { PluginActionResult, PluginCheck, PluginDetails, PluginUpload } from '../../api/types/plugins';
 import PageHeader from '../../components/PageHeader.vue';
 import { formatFileSize } from '../../format';
 import { useSessionStore } from '../../stores/session';
-import { actionPath, nextStep, usePluginActions } from './management';
+import { actionPath, isAborted, nextStep, usePluginActions } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 const ICONS = { ok: mdiCheckCircleOutline, warning: mdiAlertCircleOutline, error: mdiCloseCircleOutline } as const;
@@ -90,10 +91,14 @@ async function apply(): Promise<void> {
       await session.api().post('/plugins/refresh');
       return await session.api().get<PluginDetails>(`/plugins/${encodeURIComponent(value.plugin)}/details`);
     } catch (error) {
-      // The files are there, but the shop cannot read them: the emergency page can take them back
+      // The files are in place. If the shop cannot read them, only taking them back helps: the shop loads the main file
+      // of every plugin, also of those that are switched off
+      const unreadable = error instanceof ApiError && (isAborted(error.problem) || error.problem.code === 'plugin_failed');
       fail(error, value.plugin);
       upload.value = null;
-      message.value = { type: 'error', text: t('pluginUpload.unreadable'), detail: message.value?.detail, rescue: value.plugin };
+      message.value = unreadable
+        ? { type: 'error', text: t('pluginUpload.unreadable'), detail: message.value?.detail, rescuePage: true }
+        : { type: 'warning', text: t('pluginUpload.notRead') };
       return null;
     }
   });

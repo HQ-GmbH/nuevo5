@@ -9,7 +9,8 @@ Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` 
 | Status, Code | Bedeutung |
 |---|---|
 | `409`, `busy` | Eine andere Aktion auf Plugins läuft. |
-| `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. |
+| `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. Ausschalten geht trotzdem. |
+| `409`, `not_supported` | Das Plugin lässt Installieren und Deinstallieren oder Aktualisieren nicht zu (`can` im Detail). |
 | `422`, `plugin_failed` | Das Plugin hat einen Fehler gemeldet. `reason` ist sein Text, falls es ihn selbst geschrieben hat; bei Programm- und Datenbankfehlern `null`, dann steht der Grund nur im Log. |
 | `500`, `plugin_aborted` | Der Code des Plugins hat die Anfrage beendet, z. B. mit `exit` oder einem schweren Fehler. Der Stand ist offen: Detail neu laden, notfalls `POST /v1/plugin-rescue/{name}/deactivate`. |
 
@@ -55,11 +56,11 @@ Angemeldet, Recht `pluginmanager` / `install`. `409` mit `not_installed`.
 
 ## `POST /v1/plugins/{name}/deactivate` – Ausschalten
 
-Angemeldet, Recht `pluginmanager` / `install`. `409` mit `required_by`, wenn andere aktive Plugins dieses brauchen; dann mit `{"force": true}` wiederholen.
+Angemeldet, Recht `pluginmanager` / `install`. `409` mit `required_by`, wenn andere aktive Plugins dieses brauchen; dann mit `{"force": true}` wiederholen. Fehlen die Dateien des Plugins, wird es ohne seinen Code ausgeschaltet.
 
 ## `POST /v1/plugins/{name}/update` – Aktualisieren
 
-Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin auf die Version seiner Dateien (`updateVersion`). Während der Aktualisierung ist es ausgeschaltet; scheitert sie, bleibt es aus. `409` mit `not_installed` oder `no_update`.
+Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin auf die Version seiner Dateien (`updateVersion`). Während der Aktualisierung ist es ausgeschaltet. Scheitert sie, ist es danach wieder so aktiv wie vorher; nur wenn das Plugin die Anfrage beendet (`plugin_aborted`), bleibt es aus. `409` mit `not_installed` oder `no_update`.
 
 ## `DELETE /v1/plugins/{name}` – Dateien löschen
 
@@ -71,7 +72,7 @@ Angemeldet, Recht `pluginmanager` / `read`. `enabled`, `switchedOff` (durch den 
 
 ## `PUT /v1/plugin-safe-mode` – Abgesicherten Modus schalten
 
-Angemeldet, Recht `pluginmanager` / `install`. `{"enabled": true}` schaltet alle Plugins aus, die nicht zum Shop gehören, und merkt sie sich; scheitert eines dabei, wird es ohne seinen Code ausgeschaltet. `{"enabled": false}` schaltet genau diese wieder ein; Plugins mit Fehler bleiben aus. `failed` nennt sie, `caches` die Caches zum Leeren.
+Angemeldet, Recht `pluginmanager` / `install`. `{"enabled": true}` schaltet alle Plugins aus, die nicht zum Shop gehören, und merkt sie sich; scheitert eines dabei, wird es ohne seinen Code ausgeschaltet. `{"enabled": false}` schaltet genau diese wieder ein; Plugins mit Fehler bleiben aus. Ist `enabled` danach noch `true`, hat ein Fehler die Anfrage unterbrochen: für die übrigen wiederholen. `failed` nennt die Plugins mit Fehler, `caches` die Caches zum Leeren.
 
 ## `GET /v1/plugin-uploads` – Upload möglich?
 

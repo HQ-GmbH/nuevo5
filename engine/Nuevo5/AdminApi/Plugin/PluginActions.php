@@ -44,6 +44,11 @@ final class PluginActions
 {
     private const LOCK = 'admin_api_plugins';
 
+    /**
+     * Opening the plugin list reads the directories under the same lock, so a short wait avoids needless refusals.
+     */
+    private const LOCK_SECONDS = 3;
+
     private const SECONDS = 300;
 
     /**
@@ -86,7 +91,14 @@ final class PluginActions
      */
     public function uninstall(string $name, bool $keepData): array
     {
-        return $this->run($name, fn (Plugin $plugin): InstallContext => $this->installer()->uninstallPlugin($plugin, !$keepData));
+        return $this->run($name, function (Plugin $plugin) use ($keepData): InstallContext {
+            $id = (int) $plugin->getId();
+            $context = $this->installer()->uninstallPlugin($plugin, !$keepData);
+            // Otherwise the end of the safe mode would switch it on after a later installation
+            $this->records->setSafeMode($id, false);
+
+            return $context;
+        });
     }
 
     /**
@@ -111,19 +123,63 @@ final class PluginActions
     }
 
     /**
-     * The plugin is switched off while its update runs, and stays off if the update fails.
+     * Switches a plugin off whose files are missing: there is no code to run.
+     *
+     * @return Result
+     */
+    public function deactivateWithoutFiles(string $name): array
+    {
+        return $this->guard($name, function () use ($name): array {
+            $record = $this->records->find($name);
+            if ($record !== null) {
+                $this->records->forceInactive($record['id']);
+            }
+
+            return [
+                'plugin' => $name,
+                'installed' => $record['installed'] ?? false,
+                'active' => false,
+                'message' => null,
+                'caches' => [CacheCleaner::CONFIG, CacheCleaner::TEMPLATE, CacheCleaner::HTTP, CacheCleaner::PROXY],
+            ];
+        });
+    }
+
+    /**
+     * False after an error in the database closed the entity manager: no further action works in this request.
+     */
+    public function isUsable(): bool
+    {
+        return $this->models()->isOpen();
+    }
+
+    /**
+     * The plugin is switched off while its update runs. If the update fails, it is as active as before; only if the
+     * plugin ends the request, it stays off.
      *
      * @return Result
      */
     public function update(string $name): array
     {
-        return $this->run($name, function (Plugin $plugin): InstallContext {
+        return $this->run($name, function (Plugin $plugin) use ($name): InstallContext {
+            $level = $this->connection->getTransactionNestingLevel();
+            $id = (int) $plugin->getId();
             $active = $plugin->getActive();
             $plugin->setActive(false);
             $this->models()->flush();
 
-            $context = $this->installer()->updatePlugin($plugin);
+            try {
+                $context = $this->installer()->updatePlugin($plugin);
+            } catch (Throwable $exception) {
+                $this->closeTransactions($level);
+                if ($active) {
+                    $this->records->setActive($id);
+                }
+                throw $exception;
+            }
 
+            // Read again: the update may have cleared the entity manager
+            $plugin = $this->model($name);
             $plugin->setActive($active);
             $this->models()->flush();
 
@@ -153,7 +209,7 @@ final class PluginActions
      */
     public function guard(?string $name, callable $action): mixed
     {
-        if (!ShopLock::acquire($this->connection, self::LOCK)) {
+        if (!ShopLock::acquire($this->connection, self::LOCK, self::LOCK_SECONDS)) {
             throw new ProblemException(409, 'Conflict', 'Another action on plugins is running.', extensions: ['code' => 'busy']);
         }
         @set_time_limit(self::SECONDS);

@@ -19,8 +19,8 @@ const { t } = useI18n();
       <p class="mt-2 font-weight-medium">{{ t('pluginManage.messageOfPlugin') }}</p>
       <p class="detail">{{ message.detail }}</p>
     </template>
-    <div v-if="message.rescue" class="d-flex flex-wrap ga-2 mt-3">
-      <v-btn color="error" variant="flat" size="small" :loading="busy" @click="$emit('switchOff', message.rescue)">{{ t('pluginRescue.switchOffName', { name: message.rescue }) }}</v-btn>
+    <div v-if="message.rescue || message.rescuePage" class="d-flex flex-wrap ga-2 mt-3">
+      <v-btn v-if="message.rescue" color="error" variant="flat" size="small" :loading="busy" @click="$emit('switchOff', message.rescue)">{{ t('pluginRescue.switchOffName', { name: message.rescue }) }}</v-btn>
       <v-btn variant="text" size="small" :to="{ name: 'plugin-rescue' }">{{ t('pluginRescue.open') }}</v-btn>
     </div>
     <slot />

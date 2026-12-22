@@ -210,6 +210,16 @@ describe('page of a plugin', () => {
     close();
   });
 
+  it('offers the same if the plugin refuses to be switched off or the web server names no plugin', async () => {
+    const post = vi.fn().mockRejectedValueOnce(problem(422, 'plugin_failed', { plugin: 'QxDemo' })).mockRejectedValueOnce(problem(502));
+    const { state, close } = await page(details(), post);
+    await state.deactivate();
+    expect(state.message?.rescue).toBe('QxDemo');
+    await state.deactivate();
+    expect(state.message?.rescue).toBe('QxDemo');
+    close();
+  });
+
   it('offers to switch off a plugin that ended the request, through the emergency functions', async () => {
     const post = vi.fn((path: string) => (path.startsWith('/plugin-rescue') ? Promise.resolve({ result: 'deactivated' }) : Promise.reject(problem(500, 'plugin_aborted', { plugin: 'QxDemo' }))));
     const { state, close } = await page(details(), post);
@@ -222,13 +232,35 @@ describe('page of a plugin', () => {
   });
 });
 
+describe('safe mode', () => {
+  interface ListPage {
+    safeMode: { enabled: boolean } | null;
+    message: { type: string; text: string } | null;
+    switchSafeMode: () => Promise<void>;
+  }
+
+  it('asks for every cache a plugin can change and says that the end was interrupted', async () => {
+    const off = [{ name: 'QxDemo', label: 'Demo' }];
+    const get = vi.fn((path: string) => Promise.resolve(path === '/plugin-safe-mode' ? { enabled: true, switchedOff: off, active: [] } : { enabled: true, maxBytes: 1, data: [], meta: { total: 0 } }));
+    const put = vi.fn().mockResolvedValue({ enabled: true, switchedOff: off, active: [], failed: [{ name: 'QxOther', label: 'Other', reason: null }], caches: [] });
+    const { state, close } = await open<ListPage>('/plugins', 'plugins', { get, put, post: vi.fn().mockResolvedValue(undefined) });
+    await vi.waitFor(() => expect(state.safeMode?.enabled).toBe(true));
+    await state.switchSafeMode();
+    expect(put).toHaveBeenCalledWith('/plugin-safe-mode', { enabled: false });
+    expect(state.message?.type).toBe('warning');
+    expect(state.message?.text).toContain(texts.de.pluginSafeMode.offPartly);
+    expect(askToClearCaches).toHaveBeenCalledWith(['config', 'router', 'template', 'theme', 'http', 'proxy']);
+    close();
+  });
+});
+
 describe('upload', () => {
   interface UploadPage {
     file: File | null;
     upload: PluginUpload | null;
     placed: PluginDetails | null;
     next: string | null;
-    message: { rescue?: string; text: string } | null;
+    message: { rescue?: string; rescuePage?: boolean; text: string } | null;
     check: () => Promise<void>;
     apply: () => Promise<void>;
     goOn: () => Promise<void>;
@@ -258,7 +290,18 @@ describe('upload', () => {
     await state.check();
     await state.apply();
     expect(state.placed).toBeNull();
-    expect(state.message).toMatchObject({ rescue: 'QxDemo', text: texts.de.pluginUpload.unreadable });
+    expect(state.message).toMatchObject({ rescuePage: true, text: texts.de.pluginUpload.unreadable });
+    expect(state.message?.rescue).toBeUndefined();
+    close();
+  });
+
+  it('does not blame the plugin if only the list could not be read again', async () => {
+    const post = vi.fn((path: string) => (path === '/plugins/refresh' ? Promise.reject(problem(409, 'busy')) : Promise.resolve(uploaded())));
+    const { state, close } = await open<UploadPage>('/plugin-upload', 'plugin-upload', { get: vi.fn(get), post, delete: vi.fn().mockResolvedValue(undefined) });
+    state.file = new File(['x'], 'QxDemo.zip');
+    await state.check();
+    await state.apply();
+    expect(state.message).toEqual({ type: 'warning', text: texts.de.pluginUpload.notRead });
     close();
   });
 

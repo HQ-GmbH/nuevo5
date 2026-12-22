@@ -10957,7 +10957,7 @@ paths:
       operationId: plugins.install
       summary: Install a plugin
       description: >-
-        Needs the privilege pluginmanager/install. The plugin stays switched off. 409 with code already_installed or files_missing.
+        Needs the privilege pluginmanager/install. The plugin stays switched off. 409 with code already_installed, not_supported or files_missing.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -10984,7 +10984,7 @@ paths:
       summary: Uninstall a plugin with or without its data
       description: >-
         Needs the privilege pluginmanager/install; without keepData also the confirmed password (403 with code
-        password_required). 409 with code not_installed, files_missing, cannot_keep_data or required_by (with "plugins").
+        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data or required_by (with "plugins").
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -11048,6 +11048,7 @@ paths:
       summary: Switch a plugin off
       description: >-
         Needs the privilege pluginmanager/install. 409 with code required_by (with "plugins") if other active plugins need it.
+        If the files of the plugin are missing, it is switched off without its code.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -11082,8 +11083,9 @@ paths:
       operationId: plugins.update
       summary: Update a plugin to the version of its files
       description: >-
-        Needs the privilege pluginmanager/update. The plugin is switched off during the update and stays off if it fails.
-        409 with code not_installed, no_update or files_missing.
+        Needs the privilege pluginmanager/update. The plugin is switched off during the update. If the update
+        fails, it is as active as before; only if the plugin ended the request, it stays off.
+        409 with code not_installed, no_update, not_supported or files_missing.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -11125,7 +11127,8 @@ paths:
       summary: Switch the safe mode on or off
       description: >-
         Needs the privilege pluginmanager/install. On: switches off all third-party plugins, a failing one without its own
-        code. Off: switches on again what the safe mode switched off; plugins that fail stay off and are in "failed".
+        code. Off: switches on again what the safe mode switched off; plugins that fail stay off and are in "failed". If
+        "enabled" is still true then, the failure interrupted the request; repeat it for the remaining plugins.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:

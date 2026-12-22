@@ -26,6 +26,9 @@ const session = useSessionStore();
 const ask = useConfirm();
 const { busy, message, run, fail, finish, switchOff } = usePluginActions();
 
+/** As in the classic plugin manager */
+const SAFE_MODE_CACHES = ['config', 'router', 'template', 'theme', 'http', 'proxy'] as const;
+
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const view = ref<View>('all');
 const safeMode = ref<PluginSafeMode | null>(null);
@@ -115,8 +118,17 @@ async function switchSafeMode(): Promise<void> {
       text: t(enabled ? 'pluginSafeMode.onFailed' : 'pluginSafeMode.offFailed'),
       detail: failed.map((entry) => `${entry.label}${entry.reason ? `: ${entry.reason}` : ''}`).join('\n'),
     };
+    if (!enabled && result.enabled) {
+      message.value.text = `${t('pluginSafeMode.offPartly')} ${message.value.text}`;
+    }
   }
-  await askToClearCaches(['config', 'template', 'http', 'proxy']);
+  // Also the theme and the addresses: plugins add styles, scripts and routes
+  await askToClearCaches(SAFE_MODE_CACHES);
+}
+
+async function rescue(name: string): Promise<void> {
+  await switchOff(name);
+  await Promise.all([list.value?.reload(), loadSafeMode()]);
 }
 </script>
 
@@ -131,7 +143,7 @@ async function switchSafeMode(): Promise<void> {
       <v-btn color="primary" variant="flat" :prepend-icon="mdiUpload" :to="{ name: 'plugin-upload' }">{{ t('pluginUpload.open') }}</v-btn>
     </template>
   </PageHeader>
-  <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="switchOff" />
+  <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="rescue" />
   <v-alert v-if="safeMode?.enabled" type="warning" variant="tonal" class="mb-4">
     <p>{{ t('pluginSafeMode.active', { names: safeMode.switchedOff.map((entry) => entry.label).join(', ') }) }}</p>
     <v-btn v-if="canInstall" class="mt-2" size="small" variant="flat" color="primary" :loading="busy === 'safeMode'" @click="switchSafeMode">{{ t('pluginSafeMode.off') }}</v-btn>

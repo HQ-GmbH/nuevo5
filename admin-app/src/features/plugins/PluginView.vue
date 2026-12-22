@@ -79,7 +79,7 @@ async function act(id: string, steps: Array<{ action: PluginAction; body?: Recor
       results.push(await session.api().post<PluginActionResult>(actionPath(props.name, action), body));
     }
     return true;
-  });
+  }, props.name);
   step.value = null;
   await load();
   if (done === null) {
@@ -204,7 +204,7 @@ async function rescue(name: string): Promise<void> {
           <v-chip size="small" :color="state.color" variant="tonal">{{ state.text }}</v-chip>
           <span>{{ state.hint }}</span>
         </p>
-        <v-alert v-if="!plugin.filesPresent" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('pluginManage.filesMissing') }}</v-alert>
+        <v-alert v-if="!plugin.filesPresent" type="warning" variant="tonal" density="compact" class="mb-3">{{ t(plugin.installed ? 'pluginManage.filesMissingInstalled' : 'pluginManage.filesMissing') }}</v-alert>
         <v-alert v-if="plugin.can.update" type="info" variant="tonal" density="compact" class="mb-3">{{ t('pluginManage.updateReady', { installed: plugin.version, version: plugin.updateVersion }) }}</v-alert>
         <div class="d-flex flex-wrap ga-2">
           <v-btn v-if="plugin.can.install && canInstall" color="primary" variant="flat" :loading="busy === 'install'" :disabled="busy !== null" @click="install">{{ t('pluginManage.action.install') }}</v-btn>
@@ -294,7 +294,7 @@ async function rescue(name: string): Promise<void> {
       </v-card-text>
     </v-card>
 
-    <v-dialog v-model="uninstallOpen" max-width="620" scrollable aria-labelledby="uninstall-title">
+    <v-dialog v-model="uninstallOpen" max-width="620" persistent scrollable aria-labelledby="uninstall-title">
       <v-card>
         <v-card-title id="uninstall-title" tag="h2" class="text-wrap">{{ t('pluginManage.uninstallTitle', { label: plugin.label }) }}</v-card-title>
         <v-card-text>

@@ -36,11 +36,13 @@ final class PluginRecords
     }
 
     /**
+     * @param bool $managedOnly false: also a plugin that cannot be switched on or off by the installer
+     *
      * @return Record|null
      */
-    public function find(string $name): ?array
+    public function find(string $name, bool $managedOnly = true): ?array
     {
-        $row = $this->connection->fetchAssociative('SELECT p.* FROM s_core_plugins p WHERE p.name = ? AND ' . self::MANAGED . ' ORDER BY p.installation_date IS NULL, p.id LIMIT 1', [$name]);
+        $row = $this->connection->fetchAssociative('SELECT p.* FROM s_core_plugins p WHERE p.name = ?' . ($managedOnly ? ' AND ' . self::MANAGED : '') . ' ORDER BY p.installation_date IS NULL, p.id LIMIT 1', [$name]);
 
         // The collation of the column ignores the case
         return $row === false || $row['name'] !== $name ? null : self::map($row);
@@ -49,12 +51,14 @@ final class PluginRecords
     /**
      * Plugins that do not belong to the shop itself.
      *
+     * @param bool $managedOnly see find()
+     *
      * @return list<Record>
      */
-    public function thirdParty(): array
+    public function thirdParty(bool $managedOnly = true): array
     {
         return array_map(self::map(...), $this->connection->fetchAllAssociative(
-            "SELECT p.* FROM s_core_plugins p WHERE p.source <> 'Default' AND " . self::MANAGED
+            "SELECT p.* FROM s_core_plugins p WHERE p.source <> 'Default'" . ($managedOnly ? ' AND ' . self::MANAGED : '')
             . ' ORDER BY GREATEST(COALESCE(p.update_date, p.added), COALESCE(p.installation_date, p.added)) DESC, p.id DESC'
         ));
     }
@@ -73,6 +77,23 @@ final class PluginRecords
     public function forceInactive(int $id): void
     {
         $this->connection->executeStatement('UPDATE s_core_plugins SET active = 0 WHERE id = ?', [$id]);
+    }
+
+    /**
+     * Without the code of the plugin: back to the state before a failed update.
+     */
+    public function setActive(int $id): void
+    {
+        $this->connection->executeStatement('UPDATE s_core_plugins SET active = 1 WHERE id = ?', [$id]);
+    }
+
+    /**
+     * The files of the plugin are others now, so a newer version found earlier may be gone. Reading the plugin
+     * directories again sets it, but never removes it.
+     */
+    public function forgetUpdate(string $name): void
+    {
+        $this->connection->executeStatement('UPDATE s_core_plugins SET update_version = NULL, update_source = NULL WHERE name = ?', [$name]);
     }
 
     public function setSafeMode(int $id, bool $inSafeMode): void

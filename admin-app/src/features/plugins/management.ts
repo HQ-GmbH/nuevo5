@@ -19,12 +19,14 @@ export interface PluginMessage {
   detail?: string | null;
   /** Plugin that ended the request: the page offers to switch it off */
   rescue?: string;
+  /** Switching off does not help, but the emergency page does */
+  rescuePage?: boolean;
 }
 
 /** Codes with an own text, see managementTexts.ts */
 const CODES = new Set([
   'already_installed', 'archive_invalid', 'busy', 'cannot_keep_data', 'checks_failed', 'core_plugin', 'files_missing', 'installed', 'invalid_name', 'no_plugin',
-  'no_update', 'not_installed', 'not_one_folder', 'not_writable', 'not_zip', 'other_plugin', 'plugin_failed', 'size', 'source_failed', 'upload_disabled', 'warnings',
+  'no_update', 'not_installed', 'not_one_folder', 'not_supported', 'not_writable', 'not_zip', 'other_plugin', 'plugin_failed', 'size', 'source_failed', 'upload_disabled', 'warnings',
 ]);
 
 /** True if the shop could not finish the request at all. */
@@ -71,7 +73,7 @@ export function nextStep(upload: Pick<PluginUpload, 'installed' | 'installedVers
 export function usePluginActions(): {
   busy: Ref<string | null>;
   message: Ref<PluginMessage | null>;
-  run: <T>(name: string, action: () => Promise<T>) => Promise<T | null>;
+  run: <T>(name: string, action: () => Promise<T>, plugin?: string) => Promise<T | null>;
   fail: (error: unknown, plugin?: string) => void;
   finish: (results: PluginActionResult[], text: string) => Promise<void>;
   switchOff: (name: string) => Promise<void>;
@@ -95,7 +97,7 @@ export function usePluginActions(): {
   }
 
   /** Null if it failed; the message then says why. */
-  async function run<T>(name: string, action: () => Promise<T>): Promise<T | null> {
+  async function run<T>(name: string, action: () => Promise<T>, plugin?: string): Promise<T | null> {
     if (busy.value !== null) {
       return null;
     }
@@ -104,7 +106,11 @@ export function usePluginActions(): {
     try {
       return await action();
     } catch (error) {
-      fail(error);
+      fail(error, plugin);
+      // A plugin that refuses to be switched off can still be switched off without its code
+      if (name === 'deactivate' && plugin !== undefined && message.value && error instanceof ApiError && error.problem.code === 'plugin_failed') {
+        message.value.rescue = plugin;
+      }
       return null;
     } finally {
       busy.value = null;
