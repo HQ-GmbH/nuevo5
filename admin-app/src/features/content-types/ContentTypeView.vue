@@ -57,6 +57,8 @@ const nameTyped = ref(false);
 const saved = ref('');
 
 const creating = computed(() => props.name === undefined);
+/** The page that rebuilds the SEO URLs */
+const maySeeRuns = computed(() => session.can('performance', 'read'));
 const mayEdit = computed(() => session.can('contenttypemanager', 'edit'));
 const canEdit = computed(() => mayEdit.value && record.value?.origin !== 'plugin');
 const canDelete = computed(() => record.value?.origin === 'own' && session.can('contenttypemanager', 'delete'));
@@ -439,8 +441,8 @@ useUnsavedChanges(() => dirty.value);
       <router-link v-if="session.can('usermanager', 'read')" :to="{ name: 'roles' }">{{ t('contentTypes.notice.rightsLink') }}</router-link>
     </v-alert>
     <v-alert v-if="notices && !notices.cachesCleared" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t('contentTypes.notice.caches') }} <router-link :to="{ name: 'caches' }">{{ t('contentTypes.notice.cachesLink') }}</router-link></v-alert>
-    <v-alert v-if="notices && !notices.addressesWritten" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t('contentTypes.notice.addresses') }}</v-alert>
-    <v-alert v-if="notices?.addressRunNeeded" type="info" variant="tonal" density="compact" class="mb-3" role="status">{{ t('contentTypes.notice.addressRun') }}</v-alert>
+    <v-alert v-if="notices && !notices.addressesWritten" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t('contentTypes.notice.addresses') }} <router-link v-if="maySeeRuns" :to="{ name: 'maintenance-runs' }">{{ t('contentTypes.notice.toRuns') }}</router-link></v-alert>
+    <v-alert v-if="notices?.addressRunNeeded" type="info" variant="tonal" density="compact" class="mb-3" role="status">{{ t('contentTypes.notice.addressRun') }} <router-link v-if="maySeeRuns" :to="{ name: 'maintenance-runs' }">{{ t('contentTypes.notice.toRuns') }}</router-link></v-alert>
     <v-alert v-if="notices && !notices.cleanedUp" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t('contentTypes.notice.leftovers') }}</v-alert>
 
     <v-alert v-if="record?.origin === 'plugin'" type="info" variant="tonal" density="compact" class="mb-3">{{ t('contentTypes.pluginLocked', { name: record.plugin }) }}</v-alert>
@@ -546,6 +548,7 @@ useUnsavedChanges(() => dirty.value);
                 <span v-if="!address.seo" class="text-body-2 text-medium-emphasis">{{ t('contentTypes.addresses.technical') }}</span>
               </li>
             </ul>
+            <p v-if="maySeeRuns && record.addresses.some((address) => !address.seo)" class="mt-2 mb-0"><router-link :to="{ name: 'maintenance-runs' }">{{ t('contentTypes.notice.toRuns') }}</router-link></p>
           </v-card-text>
         </v-card>
 

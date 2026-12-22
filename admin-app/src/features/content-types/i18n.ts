@@ -203,7 +203,7 @@ const de = {
     addresses: {
       title: 'Adressen der Übersicht',
       text: 'Diese Seite kannst du im Shop verlinken, z. B. in einer Shopseite oder Kategorie.',
-      technical: 'Die lesbare Adresse fehlt noch. Sie entsteht beim Speichern oder mit dem nächsten SEO-Index.',
+      technical: 'Die lesbare Adresse fehlt noch. Sie entsteht beim Speichern oder beim Neuaufbau der SEO-URLs.',
     },
     table: {
       missing: 'Die Tabelle der Einträge fehlt',
@@ -273,8 +273,9 @@ const de = {
       rightsLink: 'Zu den Rollen',
       caches: 'Gespeichert, aber der Cache ließ sich nicht ganz leeren. Der Shop kennt die Änderung erst danach; installiere bis dahin keine Plugins.',
       cachesLink: 'Zu den Caches',
-      addresses: 'Gespeichert, aber die Adresse der Übersicht konnte nicht geschrieben werden. Sie entsteht mit dem nächsten SEO-Index.',
-      addressRun: 'Die Adressen der vorhandenen Einträge ändern sich erst mit dem nächsten SEO-Index.',
+      addresses: 'Gespeichert, aber die Adresse der Übersicht konnte nicht geschrieben werden. Sie entsteht beim Neuaufbau der SEO-URLs.',
+      addressRun: 'Die Adressen der vorhandenen Einträge ändern sich erst beim Neuaufbau der SEO-URLs.',
+      toRuns: 'Zu den Wartungsläufen',
       leftovers: 'Gespeichert, aber alte Texte oder Übersetzungen ließen sich nicht entfernen. Einzelheiten stehen im Log.',
     },
     problem: {
@@ -510,7 +511,7 @@ const en: typeof de = {
     addresses: {
       title: 'Addresses of the overview',
       text: 'You can link to this page in the shop, e.g. in a shop page or category.',
-      technical: 'The readable address is still missing. It is made when you save or with the next SEO index.',
+      technical: 'The readable address is still missing. It is made when you save or when the SEO URLs are rebuilt.',
     },
     table: {
       missing: 'The table of the entries is missing',
@@ -580,8 +581,9 @@ const en: typeof de = {
       rightsLink: 'Go to the roles',
       caches: 'Saved, but the cache could not be cleared completely. The shop knows the change only afterwards; do not install plugins until then.',
       cachesLink: 'Go to the caches',
-      addresses: 'Saved, but the address of the overview could not be written. It will be made with the next SEO index.',
-      addressRun: 'The addresses of the existing entries only change with the next SEO index.',
+      addresses: 'Saved, but the address of the overview could not be written. It will be made when the SEO URLs are rebuilt.',
+      addressRun: 'The addresses of the existing entries only change when the SEO URLs are rebuilt.',
+      toRuns: 'To the maintenance runs',
       leftovers: 'Saved, but old texts or translations could not be removed. Details are in the log.',
     },
     problem: {

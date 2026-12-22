@@ -59,7 +59,7 @@ Modul `content-types` des neuen Backends: Inhaltstypen anlegen, ändern und lös
 - **Verweise im Kreis sind möglich,** auch auf den eigenen Typ, z. B. „verwandte Fragen“. Beim Laden lässt `TypeResolver` einen Eintrag weg, der gerade selbst geladen wird; sonst fände der Shop kein Ende.
 - **Namen der Arten sind reserviert.** Ein Typ `product` brächte ein eigenes `product-field` mit und verdrängte die Artikelauswahl in allen Typen.
 - **Rechte:** Zum neuen Typ gehört ein eigenes Recht. Die Seite weist nach dem Anlegen auf die Rollen hin.
-- **Adressen:** Die Übersicht wird beim Speichern geschrieben, die der Einträge folgen mit dem nächsten SEO-Index.
+- **Adressen:** Die Übersicht wird beim Speichern geschrieben, die der Einträge folgen beim Neuaufbau der SEO-URLs (Lauf „SEO-URLs“ der [Wartungsläufe](./maintenance-runs.md)); die Seite verlinkt ihn.
 
 ## Reparatur
 
