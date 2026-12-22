@@ -60,8 +60,8 @@ class CustomerGroupApiTest extends TestCase
 
         $this->requestJson(204, 'DELETE', $path);
         $this->requestJson(404, 'GET', $path);
-        static::assertSame(0, $this->count('s_core_customergroups_discounts', 'groupID', $group['id']));
-        static::assertSame(0, $this->count('s_core_customergroups_attributes', 'customerGroupID', $group['id']));
+        static::assertSame(0, $this->countRows('s_core_customergroups_discounts', 'groupID', $group['id']));
+        static::assertSame(0, $this->countRows('s_core_customergroups_attributes', 'customerGroupID', $group['id']));
     }
 
     public function testInputIsChecked(): void
@@ -139,7 +139,7 @@ class CustomerGroupApiTest extends TestCase
 
         $this->requestJson(204, 'DELETE', '/v1/customer-groups/' . $id . '?force=1');
         foreach (['s_core_tax_rules' => 'customer_groupID', 's_articles_avoid_customergroups' => 'customergroupID', 's_core_pricegroups_discounts' => 'customergroupID', OssTaxRules::TABLE => 'customer_group_id'] as $table => $column) {
-            static::assertSame(0, $this->count($table, $column, $id), $table);
+            static::assertSame(0, $this->countRows($table, $column, $id), $table);
         }
         static::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_articles_prices WHERE pricegroup = 'N5A'"));
     }
@@ -170,7 +170,7 @@ class CustomerGroupApiTest extends TestCase
         $this->signIn();
         $connection = $this->connection();
         $connection->executeStatement('DELETE FROM ' . OssTaxRules::TABLE);
-        static::assertSame(0, $this->count('s_core_tax_rules', 'customer_groupID', $this->createGroup(['key' => 'N5C'])['id']), 'Without suggestions nothing is created');
+        static::assertSame(0, $this->countRows('s_core_tax_rules', 'customer_groupID', $this->createGroup(['key' => 'N5C'])['id']), 'Without suggestions nothing is created');
 
         $austria = (int) $connection->fetchOne("SELECT MIN(id) FROM s_core_countries WHERE countryiso = 'AT'");
         foreach ([1, 2] as $customerGroupId) {
@@ -227,8 +227,8 @@ class CustomerGroupApiTest extends TestCase
 
         $this->connection()->executeStatement('UPDATE s_articles SET pricegroupActive = 0 WHERE id = ?', [$articles[0]]);
         $this->requestJson(204, 'DELETE', $path);
-        static::assertSame(0, $this->count('s_core_pricegroups_discounts', 'groupID', $group['id']));
-        static::assertSame(0, $this->count('s_articles', 'pricegroupID', $group['id']));
+        static::assertSame(0, $this->countRows('s_core_pricegroups_discounts', 'groupID', $group['id']));
+        static::assertSame(0, $this->countRows('s_articles', 'pricegroupID', $group['id']));
     }
 
     /**
@@ -241,7 +241,7 @@ class CustomerGroupApiTest extends TestCase
         return $this->requestJson(201, 'POST', '/v1/customer-groups', $values + ['key' => 'N5A', 'name' => 'n5 group']);
     }
 
-    private function count(string $table, string $column, int $id): int
+    private function countRows(string $table, string $column, int $id): int
     {
         return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $column . ' = ?', [$id]);
     }

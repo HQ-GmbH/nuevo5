@@ -84,8 +84,8 @@ class TaxApiTest extends TestCase
         static::assertTrue($answer['forceable']);
         static::assertSame(['tax-rule' => 1], array_column($answer['usages'], 'count', 'type'));
         $this->requestJson(204, 'DELETE', '/v1/taxes/' . $id . '?force=1');
-        static::assertSame(0, $this->count('s_core_tax_rules', 'groupID', $id));
-        static::assertSame(0, $this->count(OssTaxRules::TABLE, 'group_id', $id));
+        static::assertSame(0, $this->countRows('s_core_tax_rules', 'groupID', $id));
+        static::assertSame(0, $this->countRows(OssTaxRules::TABLE, 'group_id', $id));
     }
 
     public function testRulesKeepTheirIds(): void
@@ -231,7 +231,7 @@ class TaxApiTest extends TestCase
         return [(int) $row['id'], (int) $row['areaID']];
     }
 
-    private function count(string $table, string $column, int $id): int
+    private function countRows(string $table, string $column, int $id): int
     {
         return (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $column . ' = ?', [$id]);
     }
