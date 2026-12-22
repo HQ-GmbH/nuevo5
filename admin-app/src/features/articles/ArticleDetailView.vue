@@ -19,6 +19,7 @@ import type { FieldValue } from '../../api/types/common';
 import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, type ArticleEdit, type PriceEdit } from './articleDetail';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
+import { useRecordChanges } from '../../composables/useRecordChanges';
 import ArticlePriceEditor from './components/ArticlePriceEditor.vue';
 import VariantsTab from './components/VariantsTab.vue';
 // C3c4 categories and C3c5 images: own cards with their own save
@@ -90,6 +91,7 @@ const attributeFields = computed(() => (options.value ? attributeFormFields(with
 const unsupportedAttributes = computed(() => withoutLegalAttributes(options.value?.attributes.unsupported ?? []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
+useRecordChanges({ dirty, saving, creating });
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
 const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...localPriceErrors.value }));
 const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
@@ -328,7 +330,6 @@ onMounted(load);
     </router-link>
     <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
       <template #actions>
-        <span v-if="dirty && canSave" class="text-body-2 text-medium-emphasis" role="status">{{ t('article.unsaved') }}</span>
         <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
         <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
       </template>
@@ -353,7 +354,8 @@ onMounted(load);
     <v-col cols="12" lg="8">
       <!-- Without the privilege to save, all fields are read only (Vuetify form); tabs stay usable -->
       <v-form :readonly="!canSave" @submit.prevent>
-        <v-card :title="t('article.masterData')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t('article.masterData') }}</v-card-title>
           <v-card-text>
             <v-row density="compact">
               <v-col cols="12" md="8">
@@ -429,14 +431,16 @@ onMounted(load);
           </v-card-text>
         </v-card>
 
-        <v-card :title="t('article.prices')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t('article.prices') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2 mb-2">{{ t('article.pricesIntro') }}</p>
             <ArticlePriceEditor v-model="prices" :groups="groups" :tax-rate="taxRate" :errors="shownPriceErrors" :can-save="canSave" />
           </v-card-text>
         </v-card>
 
-        <v-card :title="t('article.descriptions')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t('article.descriptions') }}</v-card-title>
           <v-card-text>
             <v-textarea v-model="edit.description" :label="t('article.description')" :hint="t('article.descriptionHint')" auto-grow rows="2" :error-messages="fieldError('description')" />
             <HtmlEditor :key="editorKey" v-model="edit.descriptionLong" :label="t('article.descriptionLong')" :maxlength="1000000" :disabled="!canSave" :error-messages="fieldError('descriptionLong')" />
@@ -451,7 +455,8 @@ onMounted(load);
           </v-card-text>
         </v-card>
 
-        <v-card :title="t('article.stock')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t('article.stock') }}</v-card-title>
           <v-card-text>
             <v-row density="compact">
               <v-col cols="6" md="3">
@@ -483,7 +488,8 @@ onMounted(load);
           </v-card-text>
         </v-card>
 
-        <v-card :title="t('article.basePrice')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t('article.basePrice') }}</v-card-title>
           <v-card-text>
             <v-row density="compact">
               <v-col cols="12" md="6">
@@ -505,7 +511,8 @@ onMounted(load);
           </v-card-text>
         </v-card>
 
-        <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" :title="t('article.attributes')" class="mb-4">
+        <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" class="mb-4">
+          <v-card-title tag="h2">{{ t('article.attributes') }}</v-card-title>
           <v-card-text>
             <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
             <v-alert v-if="unsupportedAttributes.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
@@ -532,19 +539,21 @@ onMounted(load);
     </v-col>
 
     <v-col cols="12" lg="4">
-      <v-card :title="t('article.classicTitle')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('article.classicTitle') }}</v-card-title>
         <v-card-text>
           <p class="text-body-2">{{ t('article.classicHint') }}</p>
           <v-btn v-if="classicLink" variant="tonal" size="small" class="mt-2" :to="classicLink">{{ t('article.classic') }}</v-btn>
         </v-card-text>
       </v-card>
 
-      <v-card v-if="article" :title="t('article.history')" class="mb-4">
+      <v-card v-if="article" class="mb-4">
+        <v-card-title tag="h2">{{ t('article.history') }}</v-card-title>
         <v-card-text>
           <p class="text-body-2 mb-2">{{ t('article.historyHint', { days: history?.periodDays ?? 30 }) }}</p>
           <template v-if="history && history.groups.length > 0">
             <section v-for="group in history.groups" :key="group.customerGroupKey" class="mb-4">
-              <h2 class="text-subtitle-1">{{ group.name }} <span class="text-caption">({{ group.taxInput ? t('article.gross') : t('article.net') }})</span></h2>
+              <h2>{{ group.name }} <span class="text-caption">({{ group.taxInput ? t('article.gross') : t('article.net') }})</span></h2>
               <v-table density="compact">
                 <caption class="d-sr-only">{{ t('article.lowestTable', { group: group.name }) }}</caption>
                 <thead>
@@ -611,7 +620,7 @@ onMounted(load);
 <style scoped>
 .article-head {
   position: sticky;
-  top: var(--v-layout-top, 48px);
+  top: calc(var(--v-layout-top, 56px) + var(--shell-tabs, 0px));
   z-index: 2;
   margin: -16px -16px 16px;
   padding: 8px 16px 12px;

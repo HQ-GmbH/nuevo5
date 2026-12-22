@@ -227,13 +227,14 @@ export function writeListUrl(query: Query, prefix: string, state: ListUrlState, 
   if (state.search.trim() !== '') {
     result[parameter(prefix, 'q')] = state.search.trim().slice(0, 100);
   }
-  for (const [key, value] of Object.entries(state.filters)) {
-    if (!isEmptyFilter(value)) {
-      result[parameter(prefix, `f.${key}`)] = isRange(value) ? `${value.from ?? ''}..${value.to ?? ''}` : String(value);
-    }
-  }
 
-  return result;
+  return { ...result, ...filtersToQuery(state.filters, prefix) };
+}
+
+/** Filters of the bar as part of an address or view. */
+export function filtersToQuery(filters: ListUrlState['filters'], prefix = ''): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter(([, value]) => !isEmptyFilter(value))
+    .map(([key, value]) => [parameter(prefix, `f.${key}`), isRange(value) ? `${value.from ?? ''}..${value.to ?? ''}` : String(value)]));
 }
 
 /** Value of a filter from the address, null if it does not fit the kind of filter. */

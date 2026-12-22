@@ -132,14 +132,15 @@ onMounted(async () => {
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }">{{ t('hqSearch.back') }}</router-link></p>
-  <h1 class="text-h4 mb-4">{{ title }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
+  <h1 class="mb-4">{{ title }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
 
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
   <v-progress-linear v-else-if="!edit" indeterminate />
   <form v-else @submit.prevent="save">
     <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-    <v-card :title="t('hqSearch.synonyms.sectionGeneral')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('hqSearch.synonyms.sectionGeneral') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.groupName" :label="`${t('hqSearch.synonyms.groupName')} *`" maxlength="255" :readonly="!canSave" :error-messages="errorText('groupName')" />
         <v-select v-model="edit.shopId" :items="shopItems" :label="`${t('hqSearch.shop')} *`" :readonly="!canSave" :error-messages="errorText('shopId')" />
@@ -179,7 +180,8 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <v-card :title="t('hqSearch.synonyms.sectionNormal')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('hqSearch.synonyms.sectionNormal') }}</v-card-title>
       <v-card-text>
         <v-text-field
           v-model="edit.normalSearchRedirectUrl"
@@ -200,7 +202,8 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <v-card :title="t('hqSearch.synonyms.sectionAjax')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('hqSearch.synonyms.sectionAjax') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.ajaxSearchBanner" :label="t('hqSearch.synonyms.banner')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchBanner')" />
         <v-text-field v-model="edit.ajaxSearchLink" :label="t('hqSearch.synonyms.link')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchLink')" />

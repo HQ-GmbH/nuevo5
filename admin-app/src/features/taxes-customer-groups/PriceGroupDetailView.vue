@@ -151,20 +151,20 @@ function copy(source: CustomerGroupListItem): void {
 
   <form v-if="(!id || group) && customerGroups.length > 0" @submit.prevent="saver.save(body)">
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('priceGroups.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('priceGroups.baseTitle') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="name" class="group-field" :label="`${t('priceGroups.name')} *`" :hint="t('priceGroups.nameHint')" persistent-hint maxlength="30" :readonly="!canSave" :error-messages="errors('name')" />
         <p v-if="group" class="mt-3 mb-0">{{ t('priceGroups.articleCount', { count: formatNumber(group.articleCount, 0) }, group.articleCount) }}</p>
       </v-card-text>
     </v-card>
 
-    <h2 class="text-h6">{{ t('priceGroups.discounts') }}</h2>
+    <h2>{{ t('priceGroups.discounts') }}</h2>
     <p class="group-text">{{ t('priceGroups.explanation') }}</p>
     <v-text-field v-model="examplePrice" class="group-field" type="number" min="0" step="0.01" density="compact" :suffix="currency ?? undefined" :label="t('priceGroups.examplePrice')" :hint="t('priceGroups.examplePriceHint')" persistent-hint />
     <v-alert v-if="copied" type="info" variant="tonal" density="compact" class="my-3" role="status">{{ copied }}</v-alert>
 
     <v-card v-for="{ customerGroup, own, preview } in sections" :id="`price-group-${customerGroup.id}`" :key="customerGroup.id" variant="outlined" class="my-4">
-      <v-card-title tag="h3" class="text-subtitle-1">{{ customerGroup.name }} ({{ customerGroup.key }})</v-card-title>
+      <v-card-title tag="h3">{{ customerGroup.name }} ({{ customerGroup.key }})</v-card-title>
       <v-card-text>
         <p v-if="own.length === 0">{{ t('priceGroups.noDiscounts') }}</p>
         <div v-else class="d-flex flex-wrap ga-6">

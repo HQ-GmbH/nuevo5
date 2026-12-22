@@ -13,5 +13,12 @@ export default {
   settingsPages: [
     { form: 'Document', route: 'document-types' },
   ],
+  navPages: [
+    { route: 'document-types', area: 'settings', group: 'documents', order: 10, rights: [['config', 'read']], listed: false },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'document-types': { label: 'PDF-Belegerstellung', hint: 'Rechnung, Lieferschein, Gutschrift', was: 'Grundeinstellungen' } } } },
+    en: { nav: { pages: { 'document-types': { label: 'PDF document creation', hint: 'Invoice, delivery note, credit', was: 'Basic settings' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

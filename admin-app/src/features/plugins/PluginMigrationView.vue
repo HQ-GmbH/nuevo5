@@ -221,7 +221,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('migration.title') }}</h1>
+  <h1 class="mb-2">{{ t('migration.title') }}</h1>
   <p class="mb-2">{{ t('migration.intro') }}</p>
   <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
 
@@ -230,7 +230,7 @@ onMounted(async () => {
 
   <template v-if="!unavailable">
     <v-card class="mb-6" variant="outlined">
-      <v-card-title>{{ t('migration.upload') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('migration.upload') }}</v-card-title>
       <v-card-text>
         <p class="mb-4 text-body-2">{{ t('migration.uploadHint') }}</p>
         <div class="d-flex flex-wrap ga-4 align-center">
@@ -249,7 +249,7 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <h2 class="text-h6 mb-2">{{ t('migration.uploads') }}</h2>
+    <h2 class="mb-2">{{ t('migration.uploads') }}</h2>
     <p v-if="jobs.length === 0" class="mb-6 text-body-2">{{ t('migration.noUploads') }}</p>
     <v-table v-else class="mb-6" density="compact">
       <thead>
@@ -281,14 +281,14 @@ onMounted(async () => {
 
     <template v-if="job">
       <v-divider class="mb-4" />
-      <h2 class="text-h5 mb-1">{{ pluginName(job.plugin) }}</h2>
+      <h2 class="mb-1">{{ pluginName(job.plugin) }}</h2>
       <p class="text-body-2 mb-4">
         {{ t('migration.licence') }}: {{ job.plugin?.licenses.length ? job.plugin.licenses.join(', ') : t('migration.noLicence') }}
         · {{ t('migration.expiresAt', { date: formatDateTime(job.expiresAt, locale) }) }}
       </p>
 
       <v-card v-if="job.consentRequest" class="mb-6" variant="outlined">
-        <v-card-title>{{ t('migration.consentTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('migration.consentTitle') }}</v-card-title>
         <v-card-text>
           <p class="mb-2">{{ t('migration.consentText') }}</p>
           <v-textarea :model-value="job.consentRequest" :label="t('migration.requestTemplate')" readonly auto-grow rows="6" class="mb-2" />
@@ -301,7 +301,7 @@ onMounted(async () => {
       </v-card>
 
       <template v-if="report">
-        <h3 class="text-h6 mb-2">{{ job.applied ? t('migration.reportAfter') : t('migration.report') }}</h3>
+        <h3 class="mb-2">{{ job.applied ? t('migration.reportAfter') : t('migration.report') }}</h3>
         <div class="d-flex flex-wrap ga-2 mb-2">
           <v-chip :color="outcomeColor(report.outcome)" label>{{ t(`migration.outcome.${report.outcome}`) }}</v-chip>
           <v-chip v-for="outcome in OUTCOMES" :key="outcome" variant="outlined" label>
@@ -335,7 +335,7 @@ onMounted(async () => {
         <p v-else class="mb-4">{{ t('migration.noFindings') }}</p>
 
         <template v-if="skipped.length > 0">
-          <h4 class="text-subtitle-1 mb-1">{{ t('migration.skipped') }}</h4>
+          <h4 class="mb-1">{{ t('migration.skipped') }}</h4>
           <ul class="mb-4 text-body-2">
             <li v-for="[path, reason] in skipped" :key="path">{{ path }}: {{ reason }}</li>
           </ul>
@@ -371,10 +371,10 @@ onMounted(async () => {
         </v-alert>
 
         <template v-if="changes">
-          <h3 class="text-h6 mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
+          <h3 class="mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
           <p v-if="changes.length === 0" class="mb-4">{{ t('migration.noChanges') }}</p>
           <section v-for="change in changes" :key="change.file" class="mb-4">
-            <h4 class="text-subtitle-1">{{ change.file }} <span class="text-body-2 text-medium-emphasis">({{ change.rules.join(', ') }})</span></h4>
+            <h4>{{ change.file }} <span class="text-body-2 text-medium-emphasis">({{ change.rules.join(', ') }})</span></h4>
             <pre class="diff" :aria-label="t('migration.diffOf', { file: change.file })"><span
               v-for="(line, index) in diffLines(change.diff)"
               :key="index"
@@ -404,19 +404,19 @@ onMounted(async () => {
   font-family: monospace;
   font-size: 0.85rem;
   overflow-x: auto;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid rgb(var(--v-border-color));
   padding: 8px;
 }
 .diff-add {
-  background: #e6f4ea;
-  color: #0b5d1e;
+  background: rgba(var(--v-theme-success), 0.12);
+  color: rgb(var(--v-theme-success));
 }
 .diff-remove {
-  background: #fde7e9;
-  color: #8a1c1c;
+  background: rgba(var(--v-theme-error), 0.1);
+  color: rgb(var(--v-theme-error));
 }
 .diff-hunk,
 .diff-meta {
-  color: #1f4e79;
+  color: rgb(var(--v-theme-primary));
 }
 </style>

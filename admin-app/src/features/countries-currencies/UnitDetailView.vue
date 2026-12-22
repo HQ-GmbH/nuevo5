@@ -50,7 +50,7 @@ const example = computed(() => t('units.example', {
     <template #actions><TranslationButton v-if="record" type="unit" :record-id="record.id" /></template>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('units.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('units.baseTitle') }}</v-card-title>
       <v-card-text>
         <div class="d-flex flex-wrap ga-4">
           <v-text-field v-model="edit.name" class="unit-field" :label="`${t('units.name')} *`" :hint="t('units.nameHint')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="errors('name')" />

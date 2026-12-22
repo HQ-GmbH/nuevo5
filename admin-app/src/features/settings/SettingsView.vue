@@ -3,18 +3,19 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Overview of the settings: all areas in groups, with a search over their fields. The search is in the address, so
-// "back" from a form returns to the results.
+// All settings on one page: the pages of the menu and the forms of the classic basic settings in groups, with a search
+// over their fields. The search is in the address, so "back" from a form returns to the results.
 import { mdiMagnify } from '@mdi/js';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
-import type { SettingsEntry, SettingsTree } from '../../api/types/settings';
+import type { SettingsTree } from '../../api/types/settings';
 import PageHeader from '../../components/PageHeader.vue';
+import { useNavigation } from '../../composables/useNavigation';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import { entryTarget, settingsRoute } from './settings';
+import { overviewGroups } from './overview';
 
 const WAIT_MS = 300;
 const SHOWN_MATCHES = 5;
@@ -26,7 +27,8 @@ const session = useSessionStore();
 
 const fromAddress = (): string => (typeof route.query.q === 'string' ? route.query.q : '');
 const search = ref(fromAddress());
-const groups = ref<SettingsTree['data']>([]);
+const navigation = useNavigation();
+const tree = ref<SettingsTree['data']>([]);
 const loading = ref(false);
 const loaded = ref(false);
 const error = ref<string | null>(null);
@@ -39,6 +41,7 @@ const classicTo = computed(() => {
   const entry = findMenuItemByController(session.menu, 'Config');
   return entry ? { name: 'legacy', params: { id: String(entry.id) } } : null;
 });
+const groups = computed(() => overviewGroups(navigation.value.areas, tree.value, shownSearch.value, t('settings.title')));
 const count = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0));
 
 async function load(): Promise<void> {
@@ -48,24 +51,24 @@ async function load(): Promise<void> {
   try {
     const { data } = await session.api().get<SettingsTree>(`/settings/forms${text !== '' ? `?q=${encodeURIComponent(text)}` : ''}`);
     if (current === latest) {
-      groups.value = data;
+      tree.value = data;
       shownSearch.value = text;
       error.value = null;
       loaded.value = true;
     }
   } catch (failure) {
     if (current === latest) {
-      error.value = failure instanceof ApiError && failure.problem.status === 403 ? t('settings.forbidden') : t('settings.loadFailed');
+      // without the right for the basic settings the pages of the menu are left
+      error.value = failure instanceof ApiError && failure.problem.status === 403 ? null : t('settings.loadFailed');
+      tree.value = [];
+      shownSearch.value = text;
+      loaded.value = true;
     }
   } finally {
     if (current === latest) {
       loading.value = false;
     }
   }
-}
-
-function isClassic(entry: SettingsEntry): boolean {
-  return entry.kind === 'area' && settingsRoute(entry.name) === null;
 }
 
 watch(search, (value) => {
@@ -80,7 +83,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <PageHeader :title="t('settings.title')" :subtitle="t('settings.intro')" :classic-to="classicTo" preview />
+  <PageHeader :title="t('settings.heading')" :subtitle="t('settings.intro')" :classic-to="classicTo" preview />
 
   <v-text-field
     :model-value="search"
@@ -103,22 +106,23 @@ onBeforeUnmount(() => clearTimeout(timer));
   <p class="text-body-2 mb-2" role="status">{{ loaded && !error && shownSearch !== '' && count > 0 ? t('settings.results', count) : '' }}</p>
   <p v-if="loaded && !error && count === 0" role="status">{{ t('settings.empty') }}</p>
 
-  <nav v-if="!error" :aria-label="t('settings.title')">
-    <section v-for="group in groups" :key="group.name" class="mb-6" :aria-labelledby="`settings-${group.name}`">
-      <h2 :id="`settings-${group.name}`" class="text-h6 mb-2">{{ group.label }}</h2>
+  <nav :aria-label="t('settings.heading')">
+    <section v-for="group in groups" :key="group.id" class="group" :aria-labelledby="`settings-${group.id}`">
+      <h2 :id="`settings-${group.id}`">{{ t(`settings.group.${group.id}.title`) }}</h2>
+      <p class="group__text">{{ t(`settings.group.${group.id}.text`) }}</p>
       <ul class="entries">
-        <li v-for="entry in group.items" :key="entry.name" class="entry">
-          <router-link :to="entryTarget(entry)" class="entry__link">{{ entry.label }}</router-link>
-          <v-chip v-if="isClassic(entry)" size="x-small" label class="ms-2">{{ t('settings.classicBadge') }}</v-chip>
-          <v-chip v-else-if="entry.kind === 'plugin'" size="x-small" label class="ms-2">{{ t('settings.pluginBadge') }}</v-chip>
-          <p v-if="entry.description" class="text-body-2 text-medium-emphasis mt-1 mb-0">{{ entry.description }}</p>
-          <p v-if="entry.matches.length > 0" class="text-body-2 mt-1 mb-0">
+        <li v-for="item in group.items" :key="item.key" class="entry">
+          <router-link :to="item.to" class="entry__link">{{ item.label }}</router-link>
+          <v-chip v-if="item.plugin" size="x-small" label class="ms-2">{{ t('settings.pluginBadge') }}</v-chip>
+          <span v-if="item.hint" class="entry__hint">{{ item.hint }}</span>
+          <span v-if="item.was" class="entry__was">{{ t('nav.was', { place: item.was }) }}</span>
+          <span v-if="item.matches.length > 0" class="entry__matches">
             {{ t('settings.found') }}
-            <template v-for="(match, index) in entry.matches.slice(0, SHOWN_MATCHES)" :key="match.name">
-              <template v-if="index > 0">, </template><router-link :to="entryTarget(entry, match.name)">{{ match.label }}</router-link>
+            <template v-for="(match, index) in item.matches.slice(0, SHOWN_MATCHES)" :key="index">
+              <template v-if="index > 0">, </template><router-link :to="match.to">{{ match.label }}</router-link>
             </template>
-            <template v-if="entry.matches.length > SHOWN_MATCHES"> {{ t('settings.more', { n: entry.matches.length - SHOWN_MATCHES }) }}</template>
-          </p>
+            <template v-if="item.matches.length > SHOWN_MATCHES"> {{ t('settings.more', { n: item.matches.length - SHOWN_MATCHES }) }}</template>
+          </span>
         </li>
       </ul>
     </section>
@@ -129,22 +133,59 @@ onBeforeUnmount(() => clearTimeout(timer));
 .search {
   max-width: 560px;
 }
+.group {
+  margin-bottom: 28px;
+}
+.group__text {
+  margin: 2px 0 10px;
+  color: rgb(var(--v-theme-muted));
+}
 .entries {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .entry {
+  position: relative;
   padding: 12px 16px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 4px;
+  border: 1px solid rgb(var(--v-border-color));
+  border-radius: 12px;
+}
+.entry:hover {
+  border-color: rgb(var(--v-theme-primary));
 }
 .entry a {
   color: rgb(var(--v-theme-primary));
 }
 .entry__link {
-  font-weight: 500;
+  font-weight: 600;
+  text-decoration: none;
+}
+/* the whole card opens the page, the links to fields stay above */
+.entry__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.entry__matches {
+  position: relative;
+  margin-top: 6px;
+}
+.entry__hint,
+.entry__was,
+.entry__matches {
+  display: block;
+}
+.entry__hint {
+  margin-top: 2px;
+  color: rgb(var(--v-theme-muted));
+}
+.entry__was {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: rgb(var(--v-theme-primary));
 }
 </style>

@@ -297,10 +297,10 @@ async function copy(): Promise<void> {
               <span class="d-sr-only" aria-live="polite">{{ copied ? t('mediaManager.detail.copied') : '' }}</span>
             </template>
             <template v-if="hasAttributes">
-              <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('mediaManager.detail.attributes') }}</h3>
+              <h3 class="mt-4 mb-2">{{ t('mediaManager.detail.attributes') }}</h3>
               <AttributeForm v-model="attributes" table="s_media_attributes" :errors="attributeErrors" :readonly="!canUpdate" />
             </template>
-            <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('mediaManager.detail.usages') }}</h3>
+            <h3 class="mt-4 mb-1">{{ t('mediaManager.detail.usages') }}</h3>
             <p v-if="usages === null" class="text-body-2">{{ t('mediaManager.detail.usagesUnknown') }}</p>
             <template v-else>
               <MediaUsageList v-if="usages.length > 0" :usages="usages" />
@@ -308,7 +308,7 @@ async function copy(): Promise<void> {
               <p class="text-body-2 text-medium-emphasis mt-1">{{ t('mediaManager.detail.usagesLimit') }}</p>
             </template>
             <template v-if="detail.thumbnails.length > 0">
-              <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('mediaManager.detail.thumbnails') }}</h3>
+              <h3 class="mt-4 mb-1">{{ t('mediaManager.detail.thumbnails') }}</h3>
               <ul class="ps-5 text-body-2">
                 <li v-for="thumbnail in detail.thumbnails" :key="thumbnail.url"><a :href="thumbnail.url" target="_blank" rel="noopener">{{ thumbnail.width }} × {{ thumbnail.height }} px</a></li>
               </ul>

@@ -101,7 +101,7 @@ function change(index: number, condition: ProductCondition): void {
       :aria-labelledby="`${id}-${keys[index]}`"
     >
       <div class="d-flex align-center mb-1">
-        <h3 :id="`${id}-${keys[index]}`" class="text-title-medium ma-0">{{ title(condition.type) }}</h3>
+        <h3 :id="`${id}-${keys[index]}`" class="ma-0">{{ title(condition.type) }}</h3>
         <v-spacer />
         <v-btn
           v-if="!readonly"
@@ -141,7 +141,7 @@ function change(index: number, condition: ProductCondition): void {
     </v-menu>
 
     <div v-if="unsupported.length > 0" class="mt-4">
-      <h3 class="text-title-medium ma-0">{{ t('productConditions.unsupportedTitle') }}</h3>
+      <h3 class="ma-0">{{ t('productConditions.unsupportedTitle') }}</h3>
       <p class="text-body-medium mt-0 mb-2">{{ t('productConditions.unsupported') }}</p>
       <div class="d-flex flex-wrap ga-2">
         <v-chip

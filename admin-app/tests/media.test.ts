@@ -1,10 +1,10 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AdminApiClient } from '../src/api/client';
 import { ApiError } from '../src/api/client';
 import type { MediaAlbum } from '../src/api/types/common';
-import { albumOptions, albumPath, errorCode, findAlbum, mediaListQuery, moveMedia, openRunId, parseSize, parts, runPhase, searchAlbums, selectable, sourceKey, storedDisplay, storeDisplay, usageName } from '../src/features/media/media';
+import { albumOptions, albumPath, errorCode, findAlbum, mediaListQuery, moveMedia, openRunId, parseSize, parts, runPhase, searchAlbums, selectable, sourceKey, usageName } from '../src/features/media/media';
 import texts from '../src/features/media/i18n';
 
 const album = (id: number, name: string, children: MediaAlbum[] = []): MediaAlbum => ({ id, name, parentId: null, position: 0, icon: null, mediaCount: 0, trash: id === -13, children });
@@ -28,28 +28,6 @@ describe('albums', () => {
     expect(searchAlbums(albums, ' RAN ')).toEqual([{ id: 21, title: 'Artikel › Sommer › Strand' }]);
     expect(searchAlbums(albums, 'papier')).toEqual([{ id: -13, title: 'Papierkorb' }]);
     expect(searchAlbums(albums, 'x')).toEqual([]);
-  });
-});
-
-describe('view of the list', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('is kept in the browser and falls back to the defaults', () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal('localStorage', { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
-    expect(storedDisplay()).toEqual({ view: 'grid', limit: 48 });
-    storeDisplay('table', 96);
-    expect(storedDisplay()).toEqual({ view: 'table', limit: 96 });
-    for (const broken of ['{', '5', '{"view":"x","limit":7}']) {
-      store.set('nuevo5.media.display', broken);
-      expect(storedDisplay(), broken).toEqual({ view: 'grid', limit: 48 });
-    }
-  });
-
-  it('works without storage', () => {
-    vi.stubGlobal('localStorage', undefined);
-    storeDisplay('table', 96);
-    expect(storedDisplay()).toEqual({ view: 'grid', limit: 48 });
   });
 });
 

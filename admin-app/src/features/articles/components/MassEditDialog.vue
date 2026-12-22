@@ -315,7 +315,8 @@ const statusText = computed(() => {
 
 <template>
   <v-dialog v-model="open" max-width="960" scrollable>
-    <v-card :title="t('massEdit.title')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('massEdit.title') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ resume ? t('massEdit.resumeIntro', { id: resume.id }) : t('massEdit.intro', { rows: sourceLabel }) }}</p>
         <v-alert v-if="error" type="warning" variant="tonal" class="mb-2" role="alert">{{ error }}</v-alert>

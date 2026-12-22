@@ -63,7 +63,7 @@ function refused(code: string | undefined): void {
 
     <div v-if="check" class="findings mb-4" role="status">
       <p v-if="clean">{{ t('maintenance.categories.clean', { assignments: number(check.assignments), categories: number(check.categories) }) }}</p>
-      <h4 class="text-subtitle-1 mt-3">{{ t('maintenance.categories.deleteTitle') }}</h4>
+      <h4 class="mt-3">{{ t('maintenance.categories.deleteTitle') }}</h4>
       <p v-if="check.orphans.total === 0">{{ t('maintenance.categories.deleteNone') }}</p>
       <template v-else>
         <p>{{ t('maintenance.categories.deleteText', { count: number(check.orphans.total), article: number(check.orphans.articleMissing), category: number(check.orphans.categoryMissing) }) }}</p>
@@ -83,7 +83,7 @@ function refused(code: string | undefined): void {
           </tbody>
         </v-table>
       </template>
-      <h4 class="text-subtitle-1 mt-3">{{ t('maintenance.categories.indexTitle') }}</h4>
+      <h4 class="mt-3">{{ t('maintenance.categories.indexTitle') }}</h4>
       <p>{{ t('maintenance.categories.indexText', { missing: number(check.index.missing), superfluous: number(check.index.superfluous), paths: number(check.index.paths) }) }}</p>
       <v-alert v-if="check.withoutParent.total > 0" type="warning" variant="tonal" density="compact" class="mt-3">
         {{ t('maintenance.categories.withoutParent', { count: number(check.withoutParent.total), names: check.withoutParent.examples.map((category) => `${category.name} (${category.id})`).join(', ') }) }}

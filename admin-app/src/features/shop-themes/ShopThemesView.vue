@@ -360,7 +360,7 @@ function otherUses(theme: ShopTheme): string[] {
 }
 .working {
   position: sticky;
-  bottom: 16px;
+  bottom: calc(var(--shell-bottom, 0px) + 16px);
   margin: 16px auto 0;
   padding: 8px 16px;
   width: fit-content;

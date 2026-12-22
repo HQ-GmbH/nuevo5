@@ -335,7 +335,7 @@ const { remove, busy, error: deleteError } = useDelete({
         <v-alert v-if="lostIn" type="warning" variant="tonal" density="compact" class="mb-3" role="status">{{ t('shopPages.lostIn', { parent: parent?.name ?? '', groups: lostIn }) }}</v-alert>
         <ShopSelect v-model="edit.shopIds" multiple :label="t('shopPages.field.shops')" :hint="t(edit.shopIds.length === 0 ? 'shopPages.field.shopsHintAll' : 'shopPages.field.shopsHint')" :readonly="readonly" :error-messages="fieldTexts('shopIds')" />
         <template v-if="data && data.children.length > 0">
-          <h3 class="text-subtitle-1 mt-4">{{ t('shopPages.children') }}</h3>
+          <h3 class="mt-4">{{ t('shopPages.children') }}</h3>
           <ul class="page-list">
             <li v-for="child in data.children" :key="child.id"><router-link :to="{ name: 'shop-page', params: { id: String(child.id) } }">{{ child.name }}</router-link></li>
           </ul>
@@ -365,14 +365,14 @@ const { remove, busy, error: deleteError } = useDelete({
             <v-textarea v-model="edit.metaKeywords" :label="t('shopPages.field.metaKeywords')" :hint="t('shopPages.field.metaKeywordsHint')" persistent-hint rows="2" auto-grow :maxlength="LIMITS.metaKeywords" :error-messages="fieldTexts('metaKeywords')" />
           </v-col>
           <v-col cols="12" md="5">
-            <h3 class="text-subtitle-1 mb-2">{{ t('shopPages.seo.preview') }}</h3>
+            <h3 class="mb-2">{{ t('shopPages.seo.preview') }}</h3>
             <v-sheet border rounded class="pa-4">
               <p v-if="data?.addresses[0]" class="text-body-2 text-medium-emphasis preview-line">{{ data.addresses[0].url }}</p>
-              <p class="text-subtitle-1 text-primary preview-line">{{ seoTitle || t('shopPages.new') }}</p>
+              <p class="text-primary preview-line">{{ seoTitle || t('shopPages.new') }}</p>
               <p class="text-body-2 preview-line">{{ seoDescription || t('shopPages.seo.noDescription') }}</p>
             </v-sheet>
             <template v-if="data && data.addresses.length > 0">
-              <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('shopPages.seo.addresses') }}</h3>
+              <h3 class="mt-4 mb-1">{{ t('shopPages.seo.addresses') }}</h3>
               <ul class="page-list">
                 <li v-for="address in data.addresses" :key="address.shopId">
                   <a :href="address.url" target="_blank" rel="noopener noreferrer">{{ t('shopPages.seo.open', { shop: address.shop }) }}<v-icon :icon="mdiOpenInNew" size="14" class="ms-1" aria-hidden="true" /><span class="d-sr-only">{{ t('shopPages.newWindow') }}</span></a>
@@ -401,14 +401,14 @@ const { remove, busy, error: deleteError } = useDelete({
         <div v-if="expert">
           <v-text-field v-model.number="edit.position" type="number" min="0" max="1000000" :label="t('shopPages.field.position')" :hint="t('shopPages.field.positionHint')" persistent-hint class="mb-4 position-input" :error-messages="fieldTexts('position')" />
           <template v-if="data">
-            <h3 class="text-subtitle-1 mb-1">{{ t('shopPages.embed.title') }}</h3>
+            <h3 class="mb-1">{{ t('shopPages.embed.title') }}</h3>
             <p class="mb-2">{{ t('shopPages.embed.text') }}</p>
             <div class="d-flex align-center ga-2 mb-4">
               <code class="embed-code">{{ code }}</code>
               <v-btn size="small" variant="tonal" :prepend-icon="mdiContentCopy" @click="copyCode">{{ t(copied ? 'shopPages.embed.copied' : 'shopPages.embed.copy') }}</v-btn>
             </div>
           </template>
-          <h3 class="text-subtitle-1 mb-1">{{ t('shopPages.templates.title') }}</h3>
+          <h3 class="mb-1">{{ t('shopPages.templates.title') }}</h3>
           <p class="mb-3">{{ t('shopPages.templates.text') }}</p>
           <v-row v-for="(pair, index) in edit.templates" :key="index" dense>
             <v-col cols="12" sm="5"><v-text-field v-model="pair.variable" :label="t('shopPages.templates.variable', { n: index + 1 })" :maxlength="LIMITS.template" :error-messages="fieldTexts(`templates.${index}.variable`)" /></v-col>

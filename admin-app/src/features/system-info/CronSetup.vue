@@ -51,16 +51,16 @@ async function refresh(): Promise<void> {
     </v-alert>
 
     <v-card v-if="help" variant="outlined" class="mb-3">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.setup.title') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('cronjobs.setup.title') }}</v-card-title>
       <v-card-text>
         <p class="mb-3">{{ t('cronjobs.setup.text') }}</p>
-        <h3 class="text-subtitle-2">{{ t('cronjobs.setup.commandTitle') }}</h3>
+        <h3>{{ t('cronjobs.setup.commandTitle') }}</h3>
         <p class="mb-2">{{ t('cronjobs.setup.commandText') }}</p>
         <pre class="code" tabindex="0" role="region" :aria-label="t('cronjobs.setup.commandTitle')">{{ data.command }}</pre>
         <v-btn size="small" variant="tonal" :prepend-icon="mdiContentCopy" class="mb-2" @click="copy('command', data.command)">{{ t(copied === 'command' ? 'cronjobs.setup.copied' : 'cronjobs.setup.copy') }}</v-btn>
         <p class="mb-4">{{ t('cronjobs.setup.php', { version: data.phpVersion }) }}</p>
         <template v-if="data.url">
-          <h3 class="text-subtitle-2">{{ t('cronjobs.setup.urlTitle') }}</h3>
+          <h3>{{ t('cronjobs.setup.urlTitle') }}</h3>
           <p class="mb-2">{{ t('cronjobs.setup.urlText') }}</p>
           <pre class="code" tabindex="0" role="region" :aria-label="t('cronjobs.setup.urlTitle')">{{ data.url }}</pre>
           <v-btn size="small" variant="tonal" :prepend-icon="mdiContentCopy" class="mb-2" @click="copy('url', data.url)">{{ t(copied === 'url' ? 'cronjobs.setup.copied' : 'cronjobs.setup.copy') }}</v-btn>

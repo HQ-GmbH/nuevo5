@@ -8,12 +8,12 @@ export default {
   routes: [
     { path: '/integration-tokens', name: 'integration-tokens', component: () => import('./IntegrationTokensView.vue') },
   ],
-  extraPages: [
-    { route: 'integration-tokens', label: 'tokens.nav', after: [{ controller: 'UserManager', action: 'Index' }], order: 100 },
+  navPages: [
+    { route: 'integration-tokens', area: 'settings', group: 'access', order: 30, rights: [['usermanager', 'read']], listed: false },
   ],
   navTexts: {
-    de: { tokens: { nav: 'Zugangsschlüssel' } },
-    en: { tokens: { nav: 'Access tokens' } },
+    de: { nav: { pages: { 'integration-tokens': { label: 'Zugangsschlüssel', hint: 'Verbindung zu Warenwirtschaft und Diensten' } } } },
+    en: { nav: { pages: { 'integration-tokens': { label: 'Access tokens', hint: 'Connection to ERP systems and services' } } } },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

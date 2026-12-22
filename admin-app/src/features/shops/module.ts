@@ -11,5 +11,12 @@ export default {
     { path: '/shops/:id(\\d+)', name: 'shop', component: () => import('./ShopDetailView.vue'), props: true },
   ],
   settingsPages: [{ form: 'Shop', route: 'shops' }],
+  navPages: [
+    { route: 'shops', area: 'settings', group: 'shop', order: 20, rights: [['config', 'read']] },
+  ],
+  navTexts: {
+    de: { nav: { pages: { shops: { label: 'Shops', hint: 'Domains, Sprachen, Währungen', was: 'Grundeinstellungen' } } } },
+    en: { nav: { pages: { shops: { label: 'Shops', hint: 'Domains, languages, currencies', was: 'Basic settings' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

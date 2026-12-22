@@ -361,7 +361,7 @@ const { remove, busy, error: deleteError } = useDelete({
         />
         <v-select v-if="templates.length > 1" v-model="edit.template" :items="templates" :label="t('blog.field.template')" :hint="t('blog.field.templateHint')" persistent-hint :error-messages="fieldTexts('template')" />
         <template v-if="data && data.addresses.length > 0">
-          <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('blog.addresses') }}</h3>
+          <h3 class="mt-4 mb-1">{{ t('blog.addresses') }}</h3>
           <ul class="plain-list">
             <li v-for="address in data.addresses" :key="address.shopId">
               <a :href="address.url" target="_blank" rel="noopener noreferrer">{{ t('blog.open', { shop: address.shop }) }}<v-icon :icon="mdiOpenInNew" size="14" class="ms-1" aria-hidden="true" /><span class="d-sr-only">{{ t('blog.newWindow') }}</span></a>
@@ -406,10 +406,10 @@ const { remove, busy, error: deleteError } = useDelete({
             <v-textarea v-model="edit.metaKeywords" :label="t('blog.field.metaKeywords')" :hint="t('blog.field.metaKeywordsHint')" persistent-hint rows="2" auto-grow :maxlength="LIMITS.metaKeywords" :error-messages="fieldTexts('metaKeywords')" />
           </v-col>
           <v-col cols="12" md="5">
-            <h3 class="text-subtitle-1 mb-2">{{ t('blog.seo.preview') }}</h3>
+            <h3 class="mb-2">{{ t('blog.seo.preview') }}</h3>
             <v-sheet border rounded class="pa-4">
               <p v-if="data?.addresses[0]" class="text-body-2 text-medium-emphasis preview-line">{{ data.addresses[0].url }}</p>
-              <p class="text-subtitle-1 text-primary preview-line">{{ seoTitle || t('blog.new') }}</p>
+              <p class="text-primary preview-line">{{ seoTitle || t('blog.new') }}</p>
               <p class="text-body-2 preview-line">{{ seoDescription || t('blog.seo.noDescription') }}</p>
             </v-sheet>
             <p class="text-caption text-medium-emphasis mt-2">{{ t('blog.seo.hint') }}</p>

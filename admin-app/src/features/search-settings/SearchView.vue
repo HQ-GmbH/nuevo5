@@ -70,7 +70,7 @@ async function removeField(field: SearchField): Promise<void> {
   <PageHeader :title="t('searchSettings.searchTitle')" :subtitle="t('searchSettings.searchIntro')" :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null" />
   <SearchTabs />
 
-  <SearchIndexCard :rebuild-needed="rebuildNeeded" @started="rebuildNeeded = false" />
+  <SearchIndexCard :rebuild-needed="rebuildNeeded" />
 
   <v-card class="mb-6">
     <v-card-title tag="h2" class="ma-0">{{ t('searchSettings.fieldsTitle') }}</v-card-title>
@@ -107,7 +107,7 @@ async function removeField(field: SearchField): Promise<void> {
     </v-card-text>
   </v-card>
 
-  <h2 class="text-title-large mb-2">{{ t('searchSettings.settingsTitle') }}</h2>
+  <h2 class="mb-2">{{ t('searchSettings.settingsTitle') }}</h2>
   <SettingsFormView name="Search" embedded />
 
   <SearchFieldDialog :field-id="editing" @close="editing = null" @saved="saved" />

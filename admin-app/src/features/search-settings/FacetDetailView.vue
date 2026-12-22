@@ -161,7 +161,7 @@ watch(() => props.id, (id) => {
     <v-card v-if="creating" class="mb-4">
       <v-card-text>
         <v-radio-group v-model="newType" :hint="t('searchSettings.typeHint')" persistent-hint>
-          <template #label><span class="text-title-medium">{{ t('searchSettings.typeTitle') }}</span></template>
+          <template #label><span>{{ t('searchSettings.typeTitle') }}</span></template>
           <v-radio v-for="kind in (['attribute', 'combined'] as const)" :key="kind" :value="kind" class="mb-2">
             <template #label>
               <span><strong>{{ t(`searchSettings.new.${kind}Title`) }}</strong><br><span class="text-body-medium">{{ t(`searchSettings.new.${kind}Text`) }}</span></span>

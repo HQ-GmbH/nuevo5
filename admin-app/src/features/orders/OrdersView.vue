@@ -7,9 +7,10 @@
 // positions and documents of the chosen order below the list, changing its status (C3b3) and deleting it. The
 // order page (C3b2) edits the rest. Batch processing of the selected orders (C3b7). The classic module stays the
 // default.
-import { mdiFilterVariant, mdiFormatListChecks, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
+import { mdiFormatListChecks, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../../api/types/orders';
 import OrderBatchDialog from './OrderBatchDialog.vue';
@@ -19,8 +20,9 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
-import { activeFilterCount, amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
-import { formatDateTime } from '../../format';
+import { amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderFiltersFromQuery, orderOperatorFilters } from './orders';
+import { presetRange } from '../../dates';
+import { formatDate, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
@@ -28,8 +30,8 @@ const session = useSessionStore();
 
 // exportColumns: fields for ListExportButton where the column is only the name to sort by
 const columns = computed(() => [
-  { key: 'orderTime', title: t('orders.orderTime') },
   { key: 'number', title: t('orders.number') },
+  { key: 'orderTime', title: t('orders.orderTime') },
   { key: 'lastname', title: t('orderList.customer'), exportColumns: customerExportColumns(t) },
   { key: 'invoiceAmount', title: t('orders.amount'), align: 'end' as const, exportColumns: amountExportColumns(t) },
   { key: 'orderStatusId', title: t('orders.orderStatus'), exportColumns: [{ key: 'orderStatus', title: t('orders.orderStatus') }] },
@@ -41,15 +43,38 @@ const columns = computed(() => [
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Order'));
 
 // filters
-const showFilters = ref(false);
-const filterState = ref(emptyOrderFilters());
-const applied = ref<Record<string, Record<string, string | number | null>>>({});
-const filterCount = computed(() => activeFilterCount(filterState.value));
-let filterTimer: ReturnType<typeof setTimeout> | undefined;
-watch(filterState, () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(() => (applied.value = orderOperatorFilters(filterState.value)), 300);
-}, { deep: true });
+// links from the start page, e.g. "?orderStatus=5"
+const filterState = ref(orderFiltersFromQuery(useRoute().query));
+/** Text of a filled filter field for its chip */
+function filterLabel(path: string, value: unknown): string {
+  if (path === 'openWithdrawal') {
+    return t('orderList.openWithdrawal');
+  }
+  const [label, choices] = {
+    orderStatusId: ['orders.orderStatus', options.value.orderStates],
+    paymentStatusId: ['orders.paymentStatus', options.value.paymentStates],
+    paymentId: ['orders.payment', options.value.payments],
+    dispatchId: ['orders.dispatch', options.value.dispatches],
+    shopId: ['orderList.shop', options.value.shops],
+    customerGroupKey: ['customers.customerGroup', options.value.customerGroups],
+    billingCountryId: ['orderList.billingCountry', options.value.countries],
+    shippingCountryId: ['orderList.shippingCountry', options.value.countries],
+    supplierId: ['orderList.supplier', options.value.suppliers],
+    partnerId: ['orderList.partner', options.value.partners],
+  }[path] as [string, Array<{ id: number | string; key?: string; name: string }>] | undefined ?? [`orderList.${path}`, []];
+  const choice = choices.find((item) => (path === 'customerGroupKey' ? item.key : item.id) === value);
+
+  return `${t(label)}: ${choice?.name ?? (path === 'from' || path === 'to' ? formatDate(String(value), locale.value) : String(value))}`;
+}
+/** Order states of the shop system by their fixed ids; without the state there is no view. */
+const PRESET_STATES = [{ id: 'open', state: 0 }, { id: 'ready', state: 5 }, { id: 'clarify', state: 8 }] as const;
+const presets = computed(() => [
+  ...PRESET_STATES.flatMap(({ id, state }) => {
+    const found = options.value.orderStates.find((item) => item.id === state);
+    return found === undefined ? [] : [{ id, name: found.name, panel: { orderStatusId: state } }];
+  }),
+  { id: 'today', name: t('orderList.today'), panel: { from: presetRange('today').from } },
+]);
 
 const options = ref<OrderFilterOptions>({ orderStates: [], paymentStates: [], payments: [], dispatches: [], shops: [], countries: [], customerGroups: [], suppliers: [], partners: [] });
 onMounted(async () => {
@@ -147,7 +172,7 @@ function formatTime(value: string | null): string {
   >
     <template #actions>
       <v-btn variant="outlined" :to="{ name: 'order-batch-runs' }">{{ t('orderBatchRuns.heading') }}</v-btn>
-      <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
+      <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('nav.pages.cancelled-orders.label') }}</v-btn>
     </template>
   </PageHeader>
 
@@ -161,26 +186,16 @@ function formatTime(value: string | null): string {
     selectable
     :columns="columns"
     exportable
-    :operator-filters="applied"
+    v-model:panel="filterState"
+    :panel-empty="emptyOrderFilters()"
+    :panel-conditions="orderOperatorFilters"
+    :panel-label="filterLabel"
+    :presets="presets"
     :search-label="t('orderList.search')"
     clickable
     @select="choose(order($event))"
   >
-    <template #toolbar>
-      <v-btn
-        :prepend-icon="mdiFilterVariant"
-        :variant="filterCount > 0 ? 'tonal' : 'text'"
-        :color="filterCount > 0 ? 'primary' : undefined"
-        :aria-expanded="showFilters"
-        aria-controls="order-filters"
-        @click="showFilters = !showFilters"
-      >
-        {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
-      </v-btn>
-      <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
-    </template>
-    <template #below-toolbar>
-      <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
+    <template #filters>
         <div class="filter-grid">
           <v-text-field v-model="filterState.from" type="date" :label="t('orderList.from')" hide-details />
           <v-text-field v-model="filterState.to" type="date" :label="t('orderList.to')" hide-details />
@@ -195,8 +210,8 @@ function formatTime(value: string | null): string {
           <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
           <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
           <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
+          <v-checkbox v-model="filterState.openWithdrawal" :label="t('orderList.openWithdrawal')" density="compact" hide-details />
         </div>
-      </v-card>
     </template>
     <template #bulk>
       <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFormatListChecks" @click="batchOpen = true">{{ t('orderList.batch') }}</v-btn>
@@ -220,7 +235,7 @@ function formatTime(value: string | null): string {
 
   <v-card v-if="current" class="mt-4" variant="outlined">
     <v-card-title class="d-flex flex-wrap align-center ga-2">
-      <h2 class="text-h6">{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
+      <h2>{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
       <v-spacer />
       <v-btn color="primary" variant="tonal" :to="{ name: 'order', params: { id: String(current.id) } }">{{ t('orderList.openDetail') }}</v-btn>
       <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="options.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
@@ -289,7 +304,8 @@ function formatTime(value: string | null): string {
   />
 
   <v-dialog v-model="confirmDelete" max-width="520">
-    <v-card :title="t('orderList.confirmTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('orderList.confirmTitle') }}</v-card-title>
       <v-card-text>{{ t('orderList.confirmText', { number: confirmNumber }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />

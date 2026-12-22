@@ -16,5 +16,12 @@ export default {
   classicPages: [
     { controller: 'Property', action: 'Index', route: 'property-sets', preview: true },
   ],
+  navPages: [
+    { route: 'property-sets', area: 'articles', order: 50 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'property-sets': { label: 'Eigenschaften', hint: 'Merkmale für Filter im Shop' } } } },
+    en: { nav: { pages: { 'property-sets': { label: 'Properties', hint: 'Attributes for shop filters' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

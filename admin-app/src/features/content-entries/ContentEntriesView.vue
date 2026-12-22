@@ -162,7 +162,7 @@ async function deleteIds(ids: number[]): Promise<void> {
     <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ error }}</v-alert>
     <v-alert v-for="message in messages" :key="message.text" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'success' ? 'status' : 'alert'">{{ message.text }}</v-alert>
 
-    <ResourceList :key="form.name" ref="list" v-model:selected="selected" :resource="path" item-key="id" :columns="columns" :hidden-columns="hidden" :filters="filters" :search-label="t('contentEntries.search')" :empty-text="t('contentEntries.empty')" column-chooser exportable :selectable="mayDelete">
+    <ResourceList :key="form.name" ref="list" v-model:selected="selected" :resource="path" item-key="id" :columns="columns" :hidden-columns="hidden" :filters="filters" :search-label="t('contentEntries.search')" :empty-text="t('contentEntries.empty')" column-chooser exportable views :selectable="mayDelete">
       <template #bulk>
         <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" :loading="working" @click="deleteSelected">{{ t('contentEntries.deleteSelected') }}</v-btn>
       </template>

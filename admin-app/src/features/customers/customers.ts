@@ -3,7 +3,6 @@
 // Customers (C3a1, C3a2): helpers for the customer list and the customer form.
 import type { ChartCategory } from '../../charts';
 import type { FieldError } from '../../api/client';
-import type { AttributeField, ConfigField, FieldValue } from '../../api/types/common';
 import type { CustomerDetail, CustomerLoginLink, PaymentKind } from '../../api/types/customers';
 import * as shared from '../../format';
 
@@ -25,19 +24,12 @@ export interface CustomerFilterState {
   lockedUntilTo: string;
   birthdayFrom: string;
   birthdayTo: string;
+  /** Only customers waiting for the approval as merchant */
+  merchantRequest: boolean;
 }
 
 export function emptyFilters(): CustomerFilterState {
-  return { text: {}, customerGroupId: null, shopId: null, countryId: null, firstLoginFrom: '', lastLoginFrom: '', lockedUntilTo: '', birthdayFrom: '', birthdayTo: '' };
-}
-
-/** Number of filled fields of the filter panel, shown on its button. */
-export function countCustomerFilters(state: CustomerFilterState): number {
-  const texts = TEXT_FILTERS.filter((key) => (state.text[key]?.trim() ?? '') !== '').length;
-  const ids = [state.customerGroupId, state.shopId, state.countryId].filter((value) => value !== null).length;
-  const dates = [state.firstLoginFrom, state.lastLoginFrom, state.lockedUntilTo, state.birthdayFrom, state.birthdayTo].filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)).length;
-
-  return texts + ids + dates;
+  return { text: {}, customerGroupId: null, shopId: null, countryId: null, firstLoginFrom: '', lastLoginFrom: '', lockedUntilTo: '', birthdayFrom: '', birthdayTo: '', merchantRequest: false };
 }
 
 /** Filter panel to operator filters of the list schema. */
@@ -65,6 +57,9 @@ export function operatorFilters(state: CustomerFilterState): Record<string, Reco
   range('lockedUntil', 'lte', state.lockedUntilTo);
   range('birthday', 'gte', state.birthdayFrom);
   range('birthday', 'lte', state.birthdayTo);
+  if (state.merchantRequest) {
+    filters.merchantRequest = { eq: 'true' };
+  }
 
   return filters;
 }

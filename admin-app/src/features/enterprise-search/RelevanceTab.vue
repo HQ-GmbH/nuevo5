@@ -141,7 +141,8 @@ function queryTypeLabel(type: QueryType): string {
     </ResourceList>
 
     <v-dialog :model-value="editing !== null" max-width="560" @update:model-value="editing = null">
-      <v-card v-if="editing" :title="editing.id === null ? t('hqSearch.relevance.newTitle') : t('hqSearch.relevance.editTitle')">
+      <v-card v-if="editing">
+        <v-card-title tag="h2">{{ editing.id === null ? t('hqSearch.relevance.newTitle') : t('hqSearch.relevance.editTitle') }}</v-card-title>
         <v-card-text>
           <v-text-field v-model="editing.input.name" :label="`${t('hqSearch.relevance.name')} *`" maxlength="255" :readonly="!canEdit" :error-messages="errorText('name')" />
           <v-combobox
@@ -169,7 +170,8 @@ function queryTypeLabel(type: QueryType): string {
     </v-dialog>
 
     <v-dialog :model-value="toDelete !== null" max-width="480" @update:model-value="toDelete = null">
-      <v-card :title="t('hqSearch.relevance.deleteTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('hqSearch.relevance.deleteTitle') }}</v-card-title>
         <v-card-text>{{ t('hqSearch.relevance.deleteText', { name: toDelete?.name ?? '' }) }}</v-card-text>
         <v-card-actions>
           <v-spacer />

@@ -10,10 +10,10 @@ const LOCALES = ['de', 'en'] as const;
 describe('module texts loaded with their pages', () => {
   it('has the menu labels of all modules in both languages before a module is loaded', () => {
     for (const locale of LOCALES) {
-      expect(menuPages().extraPages.map((page) => page.label).filter((key) => !i18n.global.te(key, locale))).toEqual([]);
+      expect(menuPages().navPages.flatMap((page) => [`nav.pages.${page.route}.label`, `nav.pages.${page.route}.hint`]).filter((key) => !i18n.global.te(key, locale))).toEqual([]);
     }
-    expect(i18n.global.t('datev.nav', {}, { locale: 'de' })).toBe('DATEV-Export');
-    expect(i18n.global.t('importExport.nav', {}, { locale: 'en' })).toBe('Import articles');
+    expect(i18n.global.t('nav.pages.datev-export.label', {}, { locale: 'de' })).toBe('DATEV-Export');
+    expect(i18n.global.t('nav.pages.article-import.label', {}, { locale: 'en' })).toBe('Import/Export');
   });
 
   it('adds the texts of each module in both languages and keeps the menu labels', async () => {
@@ -25,8 +25,8 @@ describe('module texts loaded with their pages', () => {
     for (const locale of LOCALES) {
       for (const key of [
         'hqSearch.title', 'variants.title', 'articleTabs.common.save', 'articleTranslations.translations.title', 'articleEsd.title', 'articleStatistic.title',
-        'articleCategories.title', 'articleImages.title', 'massEdit.title', 'importExport.heading', 'datev.title', 'datev.oss.homeHint', 'datev.nav',
-        'importExport.nav', 'customers.heading', 'orderList.heading', 'article.heading', 'streams.nav', 'tokens.title', 'migration.nav',
+        'articleCategories.title', 'articleImages.title', 'massEdit.title', 'importExport.heading', 'datev.title', 'datev.oss.homeHint',
+        'nav.pages.datev-export.label', 'customers.heading', 'orderList.heading', 'article.heading', 'tokens.title', 'nav.pages.plugin-migration.label',
       ]) {
         expect(i18n.global.te(key, locale), `${locale} ${key}`).toBe(true);
       }

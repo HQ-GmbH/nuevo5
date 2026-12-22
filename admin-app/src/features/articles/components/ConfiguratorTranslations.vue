@@ -87,7 +87,7 @@ onMounted(load);
 
 <template>
   <section aria-labelledby="configurator-translations-title">
-    <h3 id="configurator-translations-title" class="text-subtitle-1">{{ t('articleTranslations.translations.configurator') }}</h3>
+    <h3 id="configurator-translations-title">{{ t('articleTranslations.translations.configurator') }}</h3>
     <v-alert type="info" variant="tonal" density="compact" class="mb-3">{{ t('articleTranslations.translations.configuratorShared') }}</v-alert>
     <v-alert v-if="loadError" type="warning" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
     <template v-else-if="data">
@@ -105,7 +105,7 @@ onMounted(load);
         </v-alert>
         <v-form :readonly="!editable" @submit.prevent>
           <fieldset v-for="group in data.groups" :key="group.id" class="group mb-4">
-            <legend class="text-subtitle-2 px-1">
+            <legend class="px-1">
               {{ group.fields.name.original }}
               <span class="text-caption">({{ t('articleTranslations.translations.configuratorArticles', { count: group.articles }) }})</span>
             </legend>

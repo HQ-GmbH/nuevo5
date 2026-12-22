@@ -12,5 +12,12 @@ export default {
   classicPages: [
     { controller: 'Vote', action: 'Index', route: 'reviews' },
   ],
+  navPages: [
+    { route: 'reviews', area: 'articles', order: 70 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { reviews: { label: 'Bewertungen', hint: 'Kundenbewertungen freischalten' } } } },
+    en: { nav: { pages: { reviews: { label: 'Reviews', hint: 'Approve customer reviews' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

@@ -8,12 +8,12 @@ export default {
   routes: [
     { path: '/orders/cancelled', name: 'cancelled-orders', component: () => import('./CancelledOrdersView.vue') },
   ],
-  extraPages: [
-    { route: 'cancelled-orders', label: 'cancelledOrders.nav', after: [{ controller: 'Order', action: 'Index' }, { controller: 'CanceledOrder', action: 'Index' }], order: 40 },
+  navPages: [
+    { route: 'cancelled-orders', area: 'orders', order: 30, rights: [['canceledorder', 'read']] },
   ],
   navTexts: {
-    de: { cancelledOrders: { nav: 'Abgebrochene Bestellungen (Vorschau)' } },
-    en: { cancelledOrders: { nav: 'Cancelled orders (preview)' } },
+    de: { nav: { pages: { 'cancelled-orders': { label: 'Abgebrochene Bestellungen', hint: 'Prüfen und in Bestellung umwandeln', was: 'Abbruch-Analyse' } } } },
+    en: { nav: { pages: { 'cancelled-orders': { label: 'Canceled orders', hint: 'Check and convert to orders', was: 'Cancellation analysis' } } } },
   },
   messages: [() => import('./i18n'), () => import('../orders/i18n'), () => import('../customers/i18n')],
 } satisfies AdminModule;

@@ -63,7 +63,7 @@ async function addRow(): Promise<void> {
           <v-btn v-if="!readonly" variant="tonal" size="small" :prepend-icon="mdiPlus" class="mb-4" @click="addRow">{{ t('caches.sitemap.addUrl') }}</v-btn>
         </div>
         <template v-if="locked.length > 0">
-          <h3 class="text-subtitle-1 font-weight-medium">{{ t('caches.sitemap.pluginTitle') }}</h3>
+          <h3>{{ t('caches.sitemap.pluginTitle') }}</h3>
           <ul class="ps-6 mb-4">
             <li v-for="row in locked" :key="row.key" class="text-break">{{ row.url }} ({{ formatNumber(row.priority, 1) }}, {{ formatDateTime(row.lastModified) }})</li>
           </ul>

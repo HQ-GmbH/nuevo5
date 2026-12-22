@@ -156,7 +156,7 @@ function formatNumber(value: number): string {
     <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2" role="alert">{{ error }}</v-alert>
 
     <div class="d-flex flex-wrap align-center ga-2 mb-1">
-      <h3 class="text-subtitle-1">{{ t('orderList.positions') }}</h3>
+      <h3>{{ t('orderList.positions') }}</h3>
       <template v-if="editable">
         <v-spacer />
         <v-btn size="small" variant="tonal" :prepend-icon="mdiPlus" :disabled="!options || loading" @click="openDialog(null)">{{ t('orderPosition.add') }}</v-btn>
@@ -199,7 +199,7 @@ function formatNumber(value: number): string {
     <p v-if="editable" class="text-caption text-medium-emphasis mt-n3 mb-4">{{ t('orderPosition.listNote') }}</p>
 
     <template v-if="showDocuments">
-    <h3 class="text-subtitle-1 mb-1">{{ t('orderList.documents') }}</h3>
+    <h3 class="mb-1">{{ t('orderList.documents') }}</h3>
     <v-data-table
       :headers="documentHeaders"
       :items="documents"
@@ -238,7 +238,8 @@ function formatNumber(value: number): string {
         @saved="(result) => applyResult(result, t(editing ? 'orderPosition.saved' : 'orderPosition.added'))"
       />
       <v-dialog v-model="deleteOpen" max-width="480">
-        <v-card :title="t('orderPosition.deleteTitle', { count: selected.length }, selected.length)">
+        <v-card>
+          <v-card-title tag="h2">{{ t('orderPosition.deleteTitle', { count: selected.length }, selected.length) }}</v-card-title>
           <v-card-text>
             <v-alert v-if="deleteMessage" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ deleteMessage }}</v-alert>
             <v-alert v-if="deleteConflict" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ t('orderPosition.conflict') }}</v-alert>

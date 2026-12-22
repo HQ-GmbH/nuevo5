@@ -27,6 +27,26 @@ export interface CustomerListItem {
   newsletter: boolean;
   lockedUntil: string | null;
   birthday: string | null;
+  /** Name of the customer group the customer asks for, null without an open request */
+  requestedGroup: string | null;
+}
+
+/** Text of the mail to the customer about a request for a merchant group */
+export interface MerchantRequestMail {
+  fromMail: string;
+  fromName: string;
+  subject: string;
+  content: string;
+}
+
+/** Answer of GET /v1/customers/{id}/merchant-request */
+export interface MerchantRequest {
+  customerId: number;
+  name: string;
+  company: string | null;
+  email: string;
+  customerGroup: { key: string; name: string | null };
+  mail: MerchantRequestMail;
 }
 
 /** GET /v1/customers/filter-options */

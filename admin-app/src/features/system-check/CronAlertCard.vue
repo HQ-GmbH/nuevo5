@@ -122,7 +122,7 @@ function seen(value: string | null): string {
     <v-btn size="small" variant="text" @click="load">{{ t('systemChecks.retry') }}</v-btn>
   </v-alert>
   <v-card v-if="stored" variant="outlined" class="mb-3">
-    <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemChecks.alert.title') }}</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">{{ t('systemChecks.alert.title') }}</v-card-title>
     <v-card-text>
       <p class="mb-3">{{ t('systemChecks.alert.text') }}</p>
       <v-alert v-if="stored.copied" type="warning" variant="tonal" class="mb-3" :title="t('systemChecks.alert.copiedTitle')">{{ t('systemChecks.alert.copiedText') }}</v-alert>
@@ -144,7 +144,7 @@ function seen(value: string | null): string {
   </v-card>
 
   <v-card v-if="stored" variant="outlined">
-    <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemChecks.ways.title') }}</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">{{ t('systemChecks.ways.title') }}</v-card-title>
     <v-card-text>
       <p class="mb-3">{{ t('systemChecks.ways.text') }}</p>
       <v-table density="comfortable" class="mb-4">
@@ -162,11 +162,11 @@ function seen(value: string | null): string {
           </tr>
         </tbody>
       </v-table>
-      <h3 class="text-subtitle-2">{{ t('systemChecks.ways.name.command') }}</h3>
+      <h3>{{ t('systemChecks.ways.name.command') }}</h3>
       <p class="mb-2">{{ t('systemChecks.ways.command') }}</p>
       <pre class="code" tabindex="0" role="region" :aria-label="t('systemChecks.ways.name.command')">{{ stored.command }}</pre>
       <v-btn size="small" variant="tonal" :prepend-icon="mdiContentCopy" class="mb-4" @click="copy">{{ t(copied ? 'systemChecks.ways.copied' : 'systemChecks.ways.copy') }}</v-btn>
-      <h3 class="text-subtitle-2">{{ t('systemChecks.ways.name.outside') }}</h3>
+      <h3>{{ t('systemChecks.ways.name.outside') }}</h3>
       <p class="mb-2">{{ t('systemChecks.ways.outside') }}</p>
       <pre class="code" tabindex="0" role="region" :aria-label="t('systemChecks.ways.name.outside')">{{ heartbeat }}</pre>
     </v-card-text>

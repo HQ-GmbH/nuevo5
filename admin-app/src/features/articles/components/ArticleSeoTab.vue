@@ -79,7 +79,8 @@ watch(() => props.changed, () => void load());
 </script>
 
 <template>
-  <v-card :title="t('articleTranslations.seo.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTranslations.seo.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('articleTranslations.seo.intro') }}</p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
@@ -87,7 +88,7 @@ watch(() => props.changed, () => void load());
         <v-alert v-if="!data.active" type="info" variant="tonal" density="compact" class="mb-3">{{ t('articleTranslations.seo.inactiveArticle') }}</v-alert>
 
         <section class="mb-5">
-          <h3 class="text-subtitle-1">{{ t('articleTranslations.seo.preview') }}</h3>
+          <h3>{{ t('articleTranslations.seo.preview') }}</h3>
           <template v-if="data.canPreview">
             <p class="text-body-2 mb-2">{{ t('articleTranslations.seo.previewHint') }}</p>
             <div class="d-flex flex-wrap ga-2 align-center">
@@ -100,9 +101,9 @@ watch(() => props.changed, () => void load());
         </section>
 
         <section v-for="shop in data.shops" :key="shop.id" class="mb-5">
-          <h3 class="text-subtitle-1">{{ shopTitle(shop) }}</h3>
+          <h3>{{ shopTitle(shop) }}</h3>
           <v-alert v-if="!shop.inShop" type="warning" variant="tonal" density="compact" class="my-2">{{ t('articleTranslations.seo.notInShop') }}</v-alert>
-          <h4 class="text-subtitle-2 mt-2">{{ t('articleTranslations.seo.urls') }}</h4>
+          <h4 class="mt-2">{{ t('articleTranslations.seo.urls') }}</h4>
           <ul v-if="shop.urls.length > 0" class="urls text-body-2">
             <li v-for="url in shop.urls" :key="url.path">
               <a :href="url.url" target="_blank" rel="noopener noreferrer">{{ url.url }}</a>
@@ -110,7 +111,7 @@ watch(() => props.changed, () => void load());
             </li>
           </ul>
           <p v-else class="text-body-2">{{ t('articleTranslations.seo.noUrls') }}</p>
-          <h4 class="text-subtitle-2 mt-2">{{ t('articleTranslations.seo.texts') }}</h4>
+          <h4 class="mt-2">{{ t('articleTranslations.seo.texts') }}</h4>
           <dl class="facts text-body-2">
             <template v-for="name in textNames" :key="name">
               <dt>{{ t(`articleTranslations.seo.field.${name}`) }}</dt>

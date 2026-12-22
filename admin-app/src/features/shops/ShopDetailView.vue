@@ -269,7 +269,7 @@ const remover = useDelete({
 
   <form v-if="!id || shop" @submit.prevent="save()">
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.type') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.type') }}</v-card-title>
       <v-card-text>
         <v-radio-group v-model="edit.languageShop" :label="t('shopForm.type.label')" :readonly="readonly" :disabled="shop?.protected" :hint="shop?.protected ? t('shopForm.type.locked') : undefined" persistent-hint>
           <v-radio :value="false" aria-describedby="shop-type-main">
@@ -292,7 +292,7 @@ const remover = useDelete({
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.address') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.address') }}</v-card-title>
       <v-card-text>
         <v-switch v-if="!edit.languageShop" v-model="edit.secure" color="primary" :label="t('shopForm.secure')" :hint="t('shopForm.secureHint')" persistent-hint :readonly="readonly" :error-messages="errors('secure')" />
         <v-alert v-if="!edit.languageShop && !edit.secure" type="warning" variant="tonal" density="compact" class="my-2">{{ t('shopForm.secureOff') }}</v-alert>
@@ -374,7 +374,7 @@ const remover = useDelete({
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.language') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.language') }}</v-card-title>
       <v-card-text class="d-flex flex-wrap ga-4">
         <EntityField v-model="edit.localeId" class="shop-field" type="locale" :label="`${t('shopForm.locale')} *`" :hint="t('shopForm.localeHint')" :readonly="readonly" :error-messages="errors('localeId')" />
         <v-select v-if="!shop?.default" v-model="edit.fallbackId" class="shop-field" :items="fallbackShops" :label="t('shopForm.fallback')" :hint="t('shopForm.fallbackHint')" persistent-hint :readonly="readonly" :error-messages="errors('fallbackId')" />
@@ -384,7 +384,7 @@ const remover = useDelete({
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.content') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.content') }}</v-card-title>
       <v-card-text class="d-flex flex-wrap ga-4">
         <EntityField v-model="edit.categoryId" class="shop-field" type="category" :label="`${t('shopForm.category')} *`" :hint="t('shopForm.categoryHint')" :readonly="readonly" :error-messages="errors('categoryId')" />
         <v-select v-if="pageGroups.length > 0" v-model="edit.pageGroupIds" class="shop-field" :items="pageGroups" multiple chips :label="t('shopForm.pageGroups')" :hint="t('shopForm.pageGroupsHint')" persistent-hint :readonly="readonly" :error-messages="errors('pageGroupIds')" />
@@ -393,7 +393,7 @@ const remover = useDelete({
     </v-card>
 
     <v-card v-if="!edit.languageShop" variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.design') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.design') }}</v-card-title>
       <v-card-text class="d-flex flex-wrap ga-4">
         <v-select v-model="edit.templateId" class="shop-field" :items="templates" :label="`${t('shopForm.template')} *`" :hint="t('shopForm.templateHint')" persistent-hint :readonly="readonly" :error-messages="errors('templateId')" />
         <v-select v-model="edit.documentTemplateId" class="shop-field" :items="templates" :label="`${t('shopForm.documentTemplate')} *`" :hint="t('shopForm.documentTemplateHint')" persistent-hint :readonly="readonly" :error-messages="errors('documentTemplateId')" />
@@ -401,7 +401,7 @@ const remover = useDelete({
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.customers') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.customers') }}</v-card-title>
       <v-card-text>
         <EntityField v-model="edit.customerGroupId" class="shop-field" type="customer-group" :label="`${t('shopForm.customerGroup')} *`" :hint="t('shopForm.customerGroupHint')" :readonly="readonly" :error-messages="errors('customerGroupId')" />
         <v-switch v-if="!edit.languageShop" v-model="edit.customerScope" color="primary" :label="t('shopForm.customerScope')" :hint="t('shopForm.customerScopeHint')" persistent-hint :readonly="readonly" :error-messages="errors('customerScope')" />
@@ -409,14 +409,14 @@ const remover = useDelete({
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.status') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.status') }}</v-card-title>
       <v-card-text>
         <v-switch v-model="edit.active" color="primary" :label="t('shopForm.active')" :hint="t(shop?.default ? 'shopForm.activeDefault' : 'shopForm.activeHint')" persistent-hint :readonly="readonly" :disabled="shop?.default && shop.active" :error-messages="errors('active')" />
       </v-card-text>
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.attributes') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('shopForm.section.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="attributes" table="s_core_shops_attributes" :errors="attributeErrors" :readonly="readonly" />
       </v-card-text>
@@ -431,7 +431,7 @@ const remover = useDelete({
   </form>
 
   <v-card v-if="shop && shop.languageShops.length > 0" variant="outlined" class="mt-6">
-    <v-card-title tag="h2" class="text-subtitle-1">{{ t('shopForm.section.languageShops') }}</v-card-title>
+    <v-card-title tag="h2">{{ t('shopForm.section.languageShops') }}</v-card-title>
     <v-card-text>
       <p>{{ t('shopForm.languageShopsText') }}</p>
       <ul class="ms-6">

@@ -163,12 +163,13 @@ export default {
   classicPages: [
     { controller: 'Supplier', action: 'Index', route: 'suppliers', preview: true },
   ],
-  extraPages: [
-    { route: 'supplier-report', label: 'suppliers.navReport', after: [{ controller: 'Supplier', action: 'Index' }], order: 25 },
+  navPages: [
+    { route: 'suppliers', area: 'articles', order: 40 },
+    { route: 'supplier-report', area: 'reports', order: 50, rights: [['supplier', 'read']] },
   ],
   navTexts: {
-    de: { suppliers: { navReport: 'Herstellerbericht' } },
-    en: { suppliers: { navReport: 'Manufacturer report' } },
+    de: { nav: { pages: { suppliers: { label: 'Hersteller', hint: 'Marken mit Logo und Text' }, 'supplier-report': { label: 'Herstellerbericht', hint: 'Umsatz je Marke' } } } },
+    en: { nav: { pages: { suppliers: { label: 'Manufacturers', hint: 'Brands with logo and text' }, 'supplier-report': { label: 'Manufacturer report', hint: 'Sales by brand' } } } },
   },
   messages: [() => import('./i18n')],
 } satisfies AdminModule;
@@ -178,16 +179,28 @@ export default {
 |---|---|
 | `routes` | Seiten: Adresse, eindeutiger Name, Komponente; `props: true` übergibt die Parameter der Adresse, `fluid: true` nutzt die ganze Breite. |
 | `classicPages` | Einträge des klassischen Menüs (Controller und Aktion aus `s_core_menu`), die auf die neue Seite führen. |
-| `classicPages[].preview` | Vorschau: Der Eintrag öffnet weiter das klassische Modul, die neue Seite steht direkt darunter mit dem Zusatz „(Vorschau)“. Erst wenn die Funktionsliste vollständig ist, `preview` entfernen: Dann führt der Eintrag auf die neue Seite. |
-| `contentTypePage` | Seite für die Menüpunkte der Inhaltstypen, deren Controller vorher nicht feststehen; der technische Name kommt als Parameter `name`. Nur ein Modul nennt sie (`content-entries`). |
-| `extraPages` | Seiten ohne eigenen klassischen Eintrag. `after`: Einträge, hinter denen die Seite steht; der erste, den die Rolle sieht, gilt, sonst „Weitere Seiten“. `order`: Reihenfolge aller Module an derselben Stelle (vorhandene Seiten: 10 bis 100 in Zehnerschritten). `adminOnly`: nur für Rollen mit Adminrechten. |
+| `classicPages[].preview` | Vorschau: Die neue Seite steht im Menü, direkt dahinter das klassische Modul mit dem Zusatz „(klassisch)“. Erst wenn die Funktionsliste vollständig ist, `preview` entfernen: Dann bleibt nur die neue Seite. |
+| `navPages` | Platz der Seiten im [Hauptmenü](#hauptmenü): `area` (Bereich), in den Einstellungen `group`, `order` (vorhandene Seiten in Zehnerschritten). Jede Seite aus `classicPages` braucht einen Eintrag. Seiten ohne klassischen Eintrag nennen unter `rights` die Rechte ihrer Endpunkte (eines genügt) oder `adminOnly`. `listed: false`: nur unter „Alle Einstellungen“ und in der Suche. |
+| `contentTypePage` | Seite für die Menüpunkte der Inhaltstypen, deren Controller vorher nicht feststehen; der technische Name kommt als Parameter `name`. Sie stehen im Bereich ihres klassischen Oberpunkts. Nur ein Modul nennt sie (`content-entries`). |
 | `settingsPages` | Seiten für Bereiche der Grundeinstellungen: `form` (Name des Bereichs) und `route`. Anleitung: [`backend/settings.md`](backend/settings.md). |
-| `navTexts` | Nur die Beschriftungen der `extraPages`; sie gehören zum Start-Bundle und stehen nicht noch einmal in `i18n.ts`. |
+| `navTexts` | Nur die Texte der `navPages`: `nav.pages.<route>` mit `label`, `hint` (eine kurze Zeile) und, wenn die Seite umgezogen ist, `was` (bisheriger Ort oder Name). Sie gehören zum Start-Bundle und stehen nicht noch einmal in `i18n.ts`. |
 | `messages` | Textdateien der Seiten. Auch die anderer Module und gemeinsamer Bausteine, deren Texte die Seiten nutzen (z. B. `../../i18n/filterBuilder`, `../../i18n/backgroundRuns`). |
 
 - Rechte prüft weiterhin nur die Admin-API; das Menü zeigt klassische Einträge nach den Rechten der Rolle.
 - Braucht ein Modul einen Vuetify-Baustein, der in `admin-app/src/plugins/vuetify.ts` nicht registriert ist, importiert ihn die Komponente selbst: `import { VSnackbar } from 'vuetify/components';`. Nicht registrierte Bausteine zeigt der Browser als leeres Element an.
 - Das Start-Bundle darf höchstens 750 kB groß sein (`.github/scripts/check-admin-bundle.sh`).
+
+### Hauptmenü
+
+Quelle ist weiter `s_core_menu` über `GET /v1/menu`, gefiltert nach den Rechten der Rolle; weder Tabelle noch Endpunkt kennen die neuen Bereiche. `admin-app/src/navigation.ts` ordnet die Einträge ein:
+
+1. Eine Seite des neuen Backends steht dort, wo ihr Modul es in `navPages` angibt.
+2. Klassische Module des Kerns ohne neue Seite haben einen festen Platz in `CORE_PLACES` (Texte: `nav.core.<name>`).
+3. Einträge von Plugins folgen dem Eintrag, unter dem sie hängen, in dessen neuen Bereich. In den Einstellungen stehen sie unter „Plugins“.
+4. Plugins mit eigenem Hauptpunkt stehen nach den Bereichen des Kerns: einer oder zwei einzeln, ab drei gemeinsam unter „Weitere“.
+5. Einträge des klassischen Hilfemenüs und „Cache leeren“ stehen in der Kopfzeile.
+
+Bereiche: Heute, Bestellungen, Artikel, Kunden, Inhalte, Marketing, Auswertungen, Einstellungen. Ein Bereich ohne sichtbaren Eintrag fehlt. Rahmen, Kürzel und offene Vorgänge: [`backend/shell.md`](backend/shell.md).
 
 ## Seiten von Plugins im neuen Backend
 

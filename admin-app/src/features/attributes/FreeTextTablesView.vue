@@ -55,7 +55,7 @@ onMounted(load);
   <v-progress-linear v-else-if="loading" indeterminate :aria-label="t('freeTextFields.loading')" />
   <template v-else>
     <section class="how mb-4" aria-labelledby="free-text-how">
-      <h2 id="free-text-how" class="text-subtitle-1">{{ t('freeTextFields.overview.how') }}</h2>
+      <h2 id="free-text-how">{{ t('freeTextFields.overview.how') }}</h2>
       <ol class="ps-5 text-body-2">
         <li>{{ t('freeTextFields.overview.step1') }}</li>
         <li>{{ t('freeTextFields.overview.step2') }}</li>
@@ -68,7 +68,7 @@ onMounted(load);
 
     <div class="groups">
       <v-card v-for="group in groups" :key="group.name">
-        <v-card-title tag="h2" class="text-h6 text-wrap">{{ t(`freeTextFields.group.${group.name}`) }}</v-card-title>
+        <v-card-title tag="h2" class="text-wrap">{{ t(`freeTextFields.group.${group.name}`) }}</v-card-title>
         <v-card-text>
           <ul class="areas">
             <li v-for="table in group.tables" :key="table.name">

@@ -106,6 +106,11 @@ export class AdminApiClient {
     return this.request<T>('PUT', path, body);
   }
 
+  /** PUT that the browser finishes although the page is being left; the answer is not of interest. At most 64 kB. */
+  putOnLeave(path: string, body: unknown): void {
+    this.send('PUT', path, body, true).catch(() => undefined);
+  }
+
   delete<T>(path: string): Promise<T> {
     return this.request<T>('DELETE', path);
   }
@@ -138,7 +143,7 @@ export class AdminApiClient {
     }
   }
 
-  private async send(method: string, path: string, body?: unknown): Promise<Response> {
+  private async send(method: string, path: string, body?: unknown, keepalive = false): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     // Files go as multipart/form-data; the browser sets the Content-Type with the boundary itself.
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -157,6 +162,7 @@ export class AdminApiClient {
         body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         credentials: 'same-origin',
         cache: 'no-store',
+        ...(keepalive ? { keepalive } : {}),
       });
     } catch {
       throw new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 });

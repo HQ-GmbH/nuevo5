@@ -89,7 +89,8 @@ watch(open, (value) => {
 
 <template>
   <v-dialog v-model="open" max-width="760" scrollable>
-    <v-card :title="purpose === 'label' ? t('articleTabs.media.titleImage') : t('articleTabs.media.title')">
+    <v-card>
+      <v-card-title tag="h2">{{ purpose === 'label' ? t('articleTabs.media.titleImage') : t('articleTabs.media.title') }}</v-card-title>
       <v-card-text>
         <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" role="status">{{ message.text }}</v-alert>
         <form class="d-flex ga-2 mb-3" role="search" @submit.prevent="load">
@@ -127,7 +128,7 @@ watch(open, (value) => {
         </v-table>
         <p v-if="total > items.length" class="text-caption mt-1">{{ items.length }} / {{ total }}</p>
 
-        <h3 class="text-subtitle-1 mt-4">{{ t('articleTabs.media.upload') }}</h3>
+        <h3 class="mt-4">{{ t('articleTabs.media.upload') }}</h3>
         <template v-if="canUpload">
           <p class="text-body-2 mb-2">{{ t('articleTabs.media.uploadHint') }}</p>
           <div class="d-flex flex-wrap ga-2 align-center">

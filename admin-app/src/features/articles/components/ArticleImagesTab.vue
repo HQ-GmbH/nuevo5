@@ -379,7 +379,7 @@ onMounted(load);
   >
     <v-card-item>
       <v-card-title class="d-flex align-center flex-wrap ga-2">
-        <h2 class="text-h6">{{ t('articleImages.title') }}</h2>
+        <h2>{{ t('articleImages.title') }}</h2>
         <!-- Counter as text, not only colour (R5) -->
         <v-chip v-if="hintCount > 0" size="small" color="warning" variant="tonal" :prepend-icon="mdiAlertOutline">
           {{ t('articleImages.missingAltCount', { count: hintCount }, hintCount) }}
@@ -537,7 +537,8 @@ onMounted(load);
     </v-card-text>
 
     <v-dialog v-model="mediaOpen" max-width="900" scrollable>
-      <v-card :title="t('articleImages.mediaTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('articleImages.mediaTitle') }}</v-card-title>
         <v-card-text>
           <v-row density="compact">
             <v-col cols="12" md="7">
@@ -585,7 +586,8 @@ onMounted(load);
     </v-dialog>
 
     <v-dialog :model-value="rulesIndex !== null" max-width="700" scrollable @update:model-value="!$event && (rulesIndex = null)">
-      <v-card v-if="rulesImage" :title="t('articleImages.rulesTitle', { name: label(rulesImage) })">
+      <v-card v-if="rulesImage">
+        <v-card-title tag="h2">{{ t('articleImages.rulesTitle', { name: label(rulesImage) }) }}</v-card-title>
         <v-card-text>
           <p class="text-body-2 mb-2">{{ t('articleImages.rulesIntro') }}</p>
           <p v-if="rulesDraft.length === 0" class="text-body-2 mb-2">{{ t('articleImages.rulesNone') }}</p>
@@ -601,7 +603,7 @@ onMounted(load);
               />
             </li>
           </ul>
-          <h3 class="text-subtitle-1 mb-1">{{ t('articleImages.ruleNew') }}</h3>
+          <h3 class="mb-1">{{ t('articleImages.ruleNew') }}</h3>
           <v-row density="compact">
             <v-col v-for="group in groups" :key="group.id" cols="12" md="6">
               <v-select

@@ -14,5 +14,12 @@ export default {
   classicPages: [
     { controller: 'Attributes', action: 'Index', route: 'free-text-tables', preview: true },
   ],
+  navPages: [
+    { route: 'free-text-tables', area: 'settings', group: 'plugins', order: 50, listed: false },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'free-text-tables': { label: 'Freitextfeld-Verwaltung', hint: 'Eigene Felder für Artikel, Kunden und mehr' } } } },
+    en: { nav: { pages: { 'free-text-tables': { label: 'Free text field management', hint: 'Own fields for items, customers and more' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

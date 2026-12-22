@@ -150,7 +150,7 @@ function errorsOf(index: number, part: 'first' | 'second'): { rule: string[]; va
           <v-card-text>
             <div class="rules__head">
               <div class="rules__text">
-                <h3 class="text-subtitle-2">{{ t('risk.number', { n: index + 1 }) }}</h3>
+                <h3>{{ t('risk.number', { n: index + 1 }) }}</h3>
                 <p aria-live="polite">{{ sentence(rule) === null ? t('risk.ignored') : t('risk.sentence', { text: sentence(rule) ?? '' }) }}</p>
               </div>
               <div v-if="!readonly">

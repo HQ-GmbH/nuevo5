@@ -95,7 +95,7 @@ describe('ShopPreview', () => {
   });
   async function render(groups: PropertySetGroup[], sortMode: number): Promise<string> {
     const app = createSSRApp(ShopPreview, { groups, sortMode }).use(i18n);
-    for (const name of ['VCard', 'VCardText']) {
+    for (const name of ['VCard', 'VCardText', 'VCardTitle']) {
       app.component(name, defineComponent({ setup: (_props, { slots }) => () => h('div', slots.default?.()) }));
     }
     // without the attributes of scoped styles

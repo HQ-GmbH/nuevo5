@@ -15,13 +15,30 @@ export default {
     { path: '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', name: 'plugin-migration', component: () => import('./PluginMigrationView.vue'), props: true },
   ],
   classicPages: [{ controller: 'PluginManager', action: 'Index', route: 'plugins', preview: true }],
-  extraPages: [
-    { route: 'plugin-config', label: 'pluginConfig.nav', after: [{ controller: 'PluginManager', action: 'Index' }], order: 80 },
-    { route: 'plugin-migration', label: 'migration.nav', after: [{ controller: 'PluginManager', action: 'Index' }], order: 90, adminOnly: true },
+  navPages: [
+    { route: 'plugins', area: 'settings', group: 'plugins', order: 10 },
+    { route: 'plugin-config', area: 'settings', group: 'plugins', order: 20, rights: [['config', 'read']], listed: false },
+    { route: 'plugin-migration', area: 'settings', group: 'plugins', order: 30, adminOnly: true },
   ],
   navTexts: {
-    de: { pluginConfig: { nav: 'Plugin-Konfiguration' }, migration: { nav: 'Plugin anpassen' } },
-    en: { pluginConfig: { nav: 'Plugin configuration' }, migration: { nav: 'Adapt plugin' } },
+    de: {
+      nav: {
+        pages: {
+          plugins: { label: 'Plugin Manager', hint: 'Installieren, aktualisieren, abschalten' },
+          'plugin-config': { label: 'Plugin-Einstellungen', hint: 'Einstellungen aller Plugins an einem Ort', was: 'Plugin Manager' },
+          'plugin-migration': { label: 'Plugin anpassen', hint: 'Shopware-5-Plugin umstellen' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          plugins: { label: 'Plugin Manager', hint: 'Install, update, disable' },
+          'plugin-config': { label: 'Plugin settings', hint: 'Settings of all plugins in one place', was: 'Plugin Manager' },
+          'plugin-migration': { label: 'Adapt plugin', hint: 'Convert a Shopware 5 plugin' },
+        },
+      },
+    },
   },
   messages: [() => import('./i18n'), () => import('./managementTexts'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

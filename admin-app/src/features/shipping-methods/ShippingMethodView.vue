@@ -421,7 +421,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
           <p v-for="line in summary" :key="line">{{ line }}</p>
         </div>
         <template v-if="uses.customerTexts">
-          <h3 class="text-subtitle-1 mb-1">{{ t('shippingMethod.summary.preview') }}</h3>
+          <h3 class="mb-1">{{ t('shippingMethod.summary.preview') }}</h3>
           <div class="checkout">
             <span class="checkout__radio" aria-hidden="true" />
             <div class="checkout__text">
@@ -444,7 +444,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
     <v-expansion-panels v-model="moreOpen" class="mb-4">
       <v-expansion-panel>
         <v-expansion-panel-title>
-          <h2 class="text-h6">{{ t('shippingMethod.group.more') }}</h2>
+          <h2>{{ t('shippingMethod.group.more') }}</h2>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
           <v-text-field v-model="edit.comment" :maxlength="LIMITS.comment" class="mb-4" :label="t('shippingMethod.field.comment')" :hint="t('shippingMethod.field.commentHint')" persistent-hint :error-messages="fieldErrors('comment')" />

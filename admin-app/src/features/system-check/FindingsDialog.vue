@@ -189,7 +189,7 @@ function close(): void {
           </template>
 
           <v-card v-if="markable.length > 0" variant="outlined" class="mb-4">
-            <v-card-title tag="h3" class="text-subtitle-1 text-wrap">{{ t('systemChecks.dialog.markTitle') }}</v-card-title>
+            <v-card-title tag="h3" class="text-wrap">{{ t('systemChecks.dialog.markTitle') }}</v-card-title>
             <v-card-text>
               <p class="mb-3">{{ t(isSecurity ? 'systemChecks.dialog.markSecurity' : 'systemChecks.dialog.markText') }}</p>
               <v-text-field v-model="comment" :label="t('systemChecks.dialog.comment')" :hint="t('systemChecks.dialog.commentHint')" persistent-hint maxlength="500" class="mb-3" :error-messages="errors.comment ? t('systemChecks.dialog.commentRequired') : []" />
@@ -200,7 +200,7 @@ function close(): void {
         </template>
 
         <template v-if="marked && marked.data.length > 0">
-          <h3 class="text-subtitle-1 mb-1">{{ t('systemChecks.dialog.intended') }}</h3>
+          <h3 class="mb-1">{{ t('systemChecks.dialog.intended') }}</h3>
           <v-table density="comfortable">
             <caption class="d-sr-only">{{ t('systemChecks.dialog.intended') }}</caption>
             <thead>

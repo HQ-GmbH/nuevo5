@@ -218,26 +218,6 @@ export function withArticleFields(item: ArticleListItem, saved: ArticleListItem)
   return next;
 }
 
-/** Key in the browser storage for the chosen free text field columns. */
-export const ATTRIBUTE_COLUMNS_STORAGE_KEY = 'nuevo5.articles.attributeColumns';
-
-/** Chosen free text field columns from the browser storage, at most 30; unknown names are dropped once the fields are known. */
-export function parseAttributeColumns(value: string | null, known?: ReadonlyArray<{ name: string }>): string[] {
-  if (value === null) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    const names = parsed.filter((name): name is string => typeof name === 'string' && /^attr\.[A-Za-z0-9_]{1,64}$/.test(name));
-    return [...new Set(names)].filter((name) => known === undefined || known.some((column) => column.name === name)).slice(0, 30);
-  } catch {
-    return [];
-  }
-}
-
 /** Text of a free text field value in a cell; long text is shortened, HTML is shown as text (never as markup). */
 export function attributeText(value: unknown, column: Pick<ArticleAttributeColumn, 'type' | 'options'>, yes: string, no: string, locale: string): string {
   if (value === null || value === undefined || value === '') {

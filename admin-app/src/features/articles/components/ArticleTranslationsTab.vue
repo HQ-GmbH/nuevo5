@@ -210,7 +210,8 @@ onMounted(() => loadOverview(true));
 </script>
 
 <template>
-  <v-card :title="t('articleTranslations.translations.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTranslations.translations.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('articleTranslations.translations.intro') }}</p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
@@ -247,7 +248,7 @@ onMounted(() => loadOverview(true));
 
             <v-form :readonly="!canSave" @submit.prevent>
               <section class="mb-4">
-                <h3 class="text-subtitle-1 mb-2">{{ t('articleTranslations.translations.texts') }}</h3>
+                <h3 class="mb-2">{{ t('articleTranslations.translations.texts') }}</h3>
                 <template v-for="field in textFields" :key="field.name">
                   <div v-if="field.type === 'html'" class="mb-4">
                     <HtmlEditor
@@ -273,7 +274,7 @@ onMounted(() => loadOverview(true));
               </section>
 
               <section class="mb-4">
-                <h3 class="text-subtitle-1 mb-2">{{ t('articleTranslations.translations.meta') }}</h3>
+                <h3 class="mb-2">{{ t('articleTranslations.translations.meta') }}</h3>
                 <template v-for="field in META_FIELDS" :key="field.name">
                   <v-text-field
                     v-if="field.type === 'text'"
@@ -301,7 +302,7 @@ onMounted(() => loadOverview(true));
               </section>
 
               <section v-if="overview.attributes.length > 0" class="mb-4">
-                <h3 class="text-subtitle-1 mb-2">{{ t('articleTranslations.translations.attributes') }}</h3>
+                <h3 class="mb-2">{{ t('articleTranslations.translations.attributes') }}</h3>
                 <template v-for="field in overview.attributes" :key="field.name">
                   <div v-if="field.type === 'html'" class="mb-4">
                     <HtmlEditor
@@ -339,7 +340,7 @@ onMounted(() => loadOverview(true));
               </section>
 
               <section v-for="part in NAME_PARTS" v-show="data[part].length > 0" :key="part" class="mb-4">
-                <h3 class="text-subtitle-1 mb-2">{{ t(`articleTranslations.translations.${part}`) }}</h3>
+                <h3 class="mb-2">{{ t(`articleTranslations.translations.${part}`) }}</h3>
                 <v-text-field
                   v-for="row in data[part]"
                   :key="row.id"
@@ -354,7 +355,7 @@ onMounted(() => loadOverview(true));
               </section>
 
               <section v-if="data.images.length > 0" class="mb-4">
-                <h3 class="text-subtitle-1 mb-2">{{ t('articleTranslations.translations.images') }}</h3>
+                <h3 class="mb-2">{{ t('articleTranslations.translations.images') }}</h3>
                 <v-text-field
                   v-for="image in data.images"
                   :key="image.id"
@@ -377,7 +378,7 @@ onMounted(() => loadOverview(true));
             <p v-else class="text-caption mt-2 mb-4">{{ t('articleTabs.common.readOnly') }}</p>
 
             <section v-if="overview.variants > 0">
-              <h3 class="text-subtitle-1">{{ t('articleTranslations.translations.variants') }}</h3>
+              <h3>{{ t('articleTranslations.translations.variants') }}</h3>
               <p class="text-body-2 mb-2">{{ t('articleTranslations.translations.variantsIntro') }}</p>
               <v-text-field v-model="variantSearch" :label="t('articleTranslations.translations.variantsSearch')" density="compact" clearable class="search mb-2" maxlength="100" />
               <v-alert v-if="variantError" type="warning" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.common.loadFailed') }} {{ variantError }}</v-alert>

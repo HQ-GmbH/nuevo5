@@ -2,181 +2,163 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { MenuItem } from '../src/api/types/common';
-import { buildNavigation, classicPageRoute, type MenuPages, menuPages, type NavEntry } from '../src/navigation';
+import type { AdminModule } from '../src/modules';
+import { activeEntry, allEntries, buildNavigation, classicPageRoute, entryRoute, listedSections, type MenuPages, type Navigation, type NavEntry } from '../src/navigation';
 
 function item(id: number, label: string, controller: string | null, action: string | null, children: MenuItem[] = []): MenuItem {
   return { id, label, icon: null, controller, action, shortcut: null, target: 'legacy', hasLegacyHandler: false, children };
 }
 
 /** Menu of a standard installation (s_core_menu), shortened */
-function menu(): MenuItem[] {
+function menu(extra: MenuItem[] = []): MenuItem[] {
   return [
-    item(1, 'Artikel', 'Article', null, [
-      item(2, 'Anlegen', 'Article', 'Detail'),
-      item(66, 'Übersicht', 'ArticleList', 'Index'),
-      item(4, 'Kategorien', 'Category', 'Index'),
-      item(6, 'Hersteller', 'Supplier', 'Index'),
-    ]),
-    item(7, 'Inhalte', 'Content', null, [item(127, 'Import/Export', 'PluginManager', 'ImportExport'), item(15, 'Shopseiten', 'Site', 'Index')]),
+    item(1, 'Artikel', 'Article', null, [item(2, 'Anlegen', 'Article', 'Detail'), item(66, 'Übersicht', 'ArticleList', 'Index'), item(50, 'Bewertungen', 'Vote', 'Index')]),
+    item(7, 'Inhalte', 'Content', null, [item(127, 'Import/Export', 'PluginManager', 'ImportExport')]),
     item(20, 'Kunden', 'Customer', null, [
       item(21, 'Kundenliste', 'Customer', 'Index'),
-      item(75, 'Anlegen', 'Customer', 'Detail'),
-      item(22, 'Bestellungen', 'Order', 'Index'),
-      item(128, 'Customer Streams', 'Customer', 'customer_stream'),
+      item(22, 'Bestellungen', 'Order', 'Index', [item(300, 'Lieferscheine', 'AcmeShipping', 'Index')]),
     ]),
     item(23, 'Einstellungen', 'ConfigurationMenu', null, [
       item(110, 'Grundeinstellungen', 'Config', 'Index'),
-      item(25, 'Benutzerverwaltung', 'UserManager', 'Index'),
-      item(27, 'Zahlungsarten', 'Payment', 'Index'),
       item(120, 'Plugin Manager', 'PluginManager', 'Index'),
+      item(301, 'Acme', 'AcmeSettings', 'Index'),
+      item(29, 'Caches / Performance', 'Performance', null, [item(151, 'Caches', 'Performance', 'Config')]),
     ]),
-    item(30, 'Marketing', 'Marketing', null, [item(69, 'Auswertungen', 'AnalysisMenu', null, [item(59, 'Abbruch-Analyse', 'CanceledOrder', 'Index')])]),
-    item(40, '', null, null, [item(114, 'Hilfe', 'HelpMenu', null, [{ ...item(41, 'Onlinehilfe aufrufen', 'Onlinehelp', null), hasLegacyHandler: true }])]),
+    item(30, 'Marketing', 'Marketing', null, [item(69, 'Auswertungen', 'AnalysisMenu', null, [item(59, 'Abbruch-Analyse', 'CanceledOrder', 'Index'), item(302, 'Acme-Bericht', 'AcmeReport', 'Index')])]),
+    ...extra,
+    item(40, '', null, null, [item(114, 'Hilfe', 'HelpMenu', null, [{ ...item(41, 'Onlinehilfe', 'Onlinehelp', null), hasLegacyHandler: true }, item(303, 'Acme-Hilfe', 'AcmeHelp', 'Index')])]),
   ];
 }
 
-const translate = (key: string): string => `t:${key}`;
-
-/** Pages the expectations below are about; pages of later modules are left out, so they do not change this test */
-const ROUTES = [
-  'article-new', 'articles', 'customers', 'customer-new', 'customer-streams', 'orders', 'article-import', 'hq-enterprise-search',
-  'gpsr', 'cancelled-orders', 'datev-export', 'datev-settings', 'plugins', 'plugin-config', 'plugin-migration', 'integration-tokens',
-];
-const all = menuPages();
 const pages: MenuPages = {
-  classicPages: all.classicPages.filter((page) => ROUTES.includes(page.route)),
-  extraPages: all.extraPages.filter((page) => ROUTES.includes(page.route)),
+  classicPages: [
+    { controller: 'Article', action: 'Detail', route: 'article-new' },
+    { controller: 'ArticleList', action: 'Index', route: 'articles' },
+    { controller: 'Customer', action: 'Index', route: 'customers' },
+    { controller: 'Order', action: 'Index', route: 'orders' },
+    { controller: 'PluginManager', action: 'Index', route: 'plugins', preview: true },
+    { controller: 'AcmeSearch', route: 'acme-search' },
+    { controller: 'Vote', action: 'Index', route: 'reviews' },
+  ],
+  navPages: [
+    { route: 'orders', area: 'orders', order: 10 },
+    { route: 'order-batch-runs', area: 'orders', order: 20, rights: [['order', 'read']] },
+    { route: 'articles', area: 'articles', order: 10 },
+    { route: 'article-new', area: 'articles', order: 20 },
+    { route: 'reviews', area: 'articles', order: 70 },
+    { route: 'customers', area: 'customers', order: 10 },
+    { route: 'plugins', area: 'settings', group: 'plugins', order: 10 },
+    { route: 'plugin-migration', area: 'settings', group: 'plugins', order: 30, adminOnly: true },
+    { route: 'roles', area: 'settings', group: 'access', order: 20, rights: [['usermanager', 'read']], listed: false },
+    { route: 'settings', area: 'settings', order: 0 },
+    { route: 'acme-search', area: 'settings', group: 'plugins', order: 40 },
+  ],
 };
-const pageRoute = (entry: MenuItem): string | null => classicPageRoute(entry, pages.classicPages);
 
-function find(entries: NavEntry[], key: string): NavEntry | null {
-  for (const entry of entries) {
-    if (entry.key === key) {
-      return entry;
-    }
-    const inner = find(entry.children, key);
-    if (inner !== null) {
-      return inner;
-    }
-  }
-  return null;
-}
+const translate = (key: string, values?: Record<string, unknown>): string => (key === 'nav.pages.orders.label' ? 'Alle Bestellungen' : values?.label !== undefined ? `${String(values.label)}+` : key);
+const build = (items: MenuItem[], admin = true, rights: string[] | null = null): Navigation => buildNavigation(items, translate, {
+  admin,
+  canAny: (wanted) => rights === null || wanted.some((right) => rights.includes(right.join('.'))),
+}, pages);
 
-function keys(entries: NavEntry[]): string[] {
-  return entries.map((entry) => entry.key);
+function keys(navigation: Navigation): Record<string, string[]> {
+  return Object.fromEntries(navigation.areas.map((area) => [area.id, allEntries([area]).map((entry) => entry.key)]));
 }
 
 describe('main menu', () => {
   it('leads the entries of content types to the page of their type', () => {
     const items = [item(7, 'Inhalte', 'Content', null, [{ ...item(300, 'FAQ', 'CustomFaq', 'Index'), contentType: 'faq' }])];
-    const [content] = buildNavigation(items, translate, { admin: false }).entries;
-    expect(content?.children).toMatchObject([{ key: 'menu-300', label: 'FAQ', route: 'content-entries', params: { name: 'faq' }, legacyId: null }]);
+    const role = { admin: false, canAny: () => false };
+    const navigation = buildNavigation(items, translate, role);
+    expect(navigation.areas.map((area) => area.id)).toEqual(['content']);
+    const entries = allEntries(navigation.areas);
+    expect(entries).toMatchObject([{ key: 'menu-300', label: 'FAQ', route: 'content-entries', params: { name: 'faq' }, path: '/content-entries/faq', aliases: ['Inhalte › FAQ'] }]);
+    expect(entryRoute(entries[0]!)).toEqual({ name: 'content-entries', params: { name: 'faq' } });
     // without the page they keep opening the classic module
-    const [classic] = buildNavigation(items, translate, { admin: false }, pages).entries;
-    expect(classic?.children).toMatchObject([{ route: null, legacyId: 300 }]);
+    expect(allEntries(buildNavigation(items, translate, role, pages).areas)).toMatchObject([{ route: null, menuId: 300 }]);
+  });
+
+  it('marks only the content type that is open', () => {
+    const type = (id: number, name: string): MenuItem => ({ ...item(id, name, `Custom${name}`, 'Index'), contentType: name });
+    const { areas } = buildNavigation([item(7, 'Inhalte', 'Content', null, [type(300, 'faq'), type(301, 'faq2')])], translate, { admin: false, canAny: () => false });
+    const active = (name: string, path: string): string | undefined => activeEntry(areas, { name, path, menuId: null, module: 'content-entries' })?.entry.key;
+    expect(active('content-entries', '/content-entries/faq2')).toBe('menu-301');
+    expect(active('content-entry', '/content-entries/faq/5')).toBe('menu-300');
+    expect(active('content-entries', '/content-entries/gone')).toBeUndefined();
   });
 
   it('leads classic entries with a new page to that page, by controller and action', () => {
-    expect(pageRoute(item(2, 'Anlegen', 'Article', 'Detail'))).toBe('article-new');
-    expect(pageRoute(item(9, 'x', 'Article', 'detail'))).toBe('article-new');
-    expect(pageRoute(item(66, 'Übersicht', 'ArticleList', 'Index'))).toBe('articles');
-    expect(pageRoute(item(21, 'Kundenliste', 'Customer', 'Index'))).toBe('customers');
-    expect(pageRoute(item(75, 'Anlegen', 'Customer', 'Detail'))).toBe('customer-new');
-    expect(pageRoute(item(128, 'Streams', 'Customer', 'customer_stream'))).toBe('customer-streams');
-    expect(pageRoute(item(22, 'Bestellungen', 'Order', 'Index'))).toBe('orders');
-    expect(pageRoute(item(127, 'Import/Export', 'PluginManager', 'ImportExport'))).toBe('article-import');
-    expect(pageRoute(item(500, 'Suche', 'HQGmbHEnterpriseSearch', 'Index'))).toBe('hq-enterprise-search');
+    expect(classicPageRoute(item(9, 'x', 'Article', 'detail'), pages.classicPages)).toBe('article-new');
+    expect(classicPageRoute(item(9, 'x', 'AcmeSearch', null), pages.classicPages)).toBe('acme-search');
+    expect(classicPageRoute(item(9, 'x', 'constructor', 'Index'), pages.classicPages)).toBeNull();
+    expect(classicPageRoute(item(120, 'x', 'PluginManager', 'Index'), pages.classicPages), 'a preview does not replace the module').toBeNull();
   });
 
-  it('leads the entry of a plugin to its page for every action, and only that entry', () => {
-    expect(pageRoute(item(500, 'Suche', 'HQGmbHEnterpriseSearch', null))).toBe('hq-enterprise-search');
-    expect(pageRoute(item(501, 'x', null, 'Index'))).toBeNull();
-    expect(pageRoute(item(502, 'x', 'constructor', 'Index'))).toBeNull();
+  it('puts every entry into its area; plugins follow the entry they hang below', () => {
+    const navigation = build(menu());
+    expect(keys(navigation)).toEqual({
+      orders: ['orders', 'order-batch-runs', 'menu-300'],
+      articles: ['articles', 'article-new', 'reviews'],
+      customers: ['customers'],
+      content: ['menu-127'],
+      reports: ['classic-cancellations', 'menu-302'],
+      settings: ['settings', 'classic-settings', 'roles', 'plugins', 'menu-120', 'plugin-migration', 'menu-301'],
+    });
+    expect(navigation.help.map((entry) => entry.key)).toEqual(['menu-303']);
   });
 
-  it('keeps the embedded module for entries without a new page', () => {
-    for (const entry of [item(120, 'Plugin Manager', 'PluginManager', 'Index'), item(59, 'Abbruch', 'CanceledOrder', 'Index'), item(110, 'Grund', 'Config', 'Index'), item(1, 'Artikel', 'Article', null)]) {
-      expect(pageRoute(entry)).toBeNull();
-    }
-    const { entries } = buildNavigation(menu(), translate, { admin: true }, pages);
-    expect(find(entries, 'menu-120')).toMatchObject({ route: null, legacyId: 120 });
-    expect(find(entries, 'menu-59')).toMatchObject({ route: null, legacyId: 59 });
-    expect(find(entries, 'menu-41')).toMatchObject({ route: null, legacyId: 41 });
-    expect(find(entries, 'menu-2')).toMatchObject({ route: 'article-new', legacyId: null, label: 'Anlegen' });
-    expect(find(entries, 'menu-66')).toMatchObject({ route: 'articles', legacyId: null });
+  it('uses the texts of the module and keeps the classic names for the search', () => {
+    const orders = allEntries(build(menu()).areas).find((entry) => entry.key === 'orders');
+    expect(orders).toMatchObject({ label: 'Alle Bestellungen', aliases: ['Kunden › Bestellungen'], menuId: 22, route: 'orders' });
+    expect(allEntries(build(menu()).areas).find((entry) => entry.key === 'menu-120')?.label).toBe('Plugin Manager+');
   });
 
-  it('places new pages without classic entry after the entry they belong to', () => {
-    const { entries, others } = buildNavigation(menu(), translate, { admin: true }, pages);
-    expect(others).toEqual([]);
-    expect(keys(find(entries, 'menu-1')?.children ?? [])).toEqual(['menu-2', 'menu-66', 'page-gpsr', 'menu-4', 'menu-6']);
-    expect(keys(find(entries, 'menu-20')?.children ?? [])).toEqual(['menu-21', 'menu-75', 'menu-22', 'page-cancelled-orders', 'page-datev-export', 'menu-128']);
-    expect(keys(find(entries, 'menu-23')?.children ?? [])).toEqual([
-      'menu-110', 'menu-25', 'page-integration-tokens', 'menu-27', 'page-datev-settings', 'menu-120', 'page-plugins', 'page-plugin-config', 'page-plugin-migration',
-    ]);
-    expect(find(entries, 'page-gpsr')).toMatchObject({ route: 'gpsr', label: 't:gpsr.nav' });
-    // reached through "Inhalte > Import/Export" and "Kunden > Customer Streams": not a second time
-    expect(find(entries, 'page-article-import')).toBeNull();
-    expect(find(entries, 'page-customer-streams')).toBeNull();
-    expect(find(entries, 'menu-127')).toMatchObject({ route: 'article-import' });
+  it('shows only what the role may see', () => {
+    const limited = [item(20, 'Kunden', 'Customer', null, [item(22, 'Bestellungen', 'Order', 'Index')])];
+    expect(keys(build(limited, false, []))).toEqual({ orders: ['orders'] });
+    expect(keys(build(limited, false, ['usermanager.read']))).toEqual({ orders: ['orders'], settings: ['settings', 'roles'] });
+    expect(keys(build(menu(), false)).settings).not.toContain('plugin-migration');
+    expect(keys(build([], false, []))).toEqual({});
   });
 
-  it('shows the migration of plugins to admins only', () => {
-    const { entries } = buildNavigation(menu(), translate, { admin: false }, pages);
-    expect(find(entries, 'page-plugin-migration')).toBeNull();
-    expect(find(entries, 'page-plugins')).not.toBeNull();
+  it('lists hidden pages only on the page of all settings', () => {
+    const settings = build(menu()).areas.find((area) => area.id === 'settings');
+    expect(settings && listedSections(settings).flatMap((section) => section.entries.map((entry) => entry.key))).not.toContain('roles');
   });
 
-  it('follows the menu of the role: missing entries move pages to their next place or to "others"', () => {
-    // A role that sees only the article overview and the orders
-    const limited = [
-      item(1, 'Artikel', 'Article', null, [item(66, 'Übersicht', 'ArticleList', 'Index')]),
-      item(20, 'Kunden', 'Customer', null, [item(22, 'Bestellungen', 'Order', 'Index')]),
-    ];
-    const { entries, others } = buildNavigation(limited, translate, { admin: false }, pages);
-    expect(keys(find(entries, 'menu-1')?.children ?? [])).toEqual(['menu-66', 'page-article-import', 'page-gpsr']);
-    expect(keys(find(entries, 'menu-20')?.children ?? [])).toEqual(['menu-22', 'page-cancelled-orders', 'page-datev-export']);
-    expect(keys(others)).toEqual(['page-customer-streams', 'page-datev-settings', 'page-plugin-config', 'page-integration-tokens']);
-    expect(find(entries, 'menu-75')).toBeNull();
+  it('shows one or two plugins with a main entry on their own, more of them together', () => {
+    const plugin = (id: number): MenuItem => item(id, `Plugin ${id}`, null, null, [item(id + 1, 'Seite', `Acme${id}`, 'Index')]);
+    expect(keys(build(menu([plugin(500), plugin(510)])))).toMatchObject({ 'plugin-500': ['menu-501'], 'plugin-510': ['menu-511'] });
+    const many = build(menu([plugin(500), plugin(510), plugin(520)]));
+    expect(many.areas.map((area) => area.id)).toEqual(['orders', 'articles', 'customers', 'content', 'reports', 'settings', 'more']);
+    expect(many.areas.at(-1)?.sections.map((section) => section.label)).toEqual(['Plugin 500+', 'Plugin 510+', 'Plugin 520+']);
+    expect(keys(build(menu([item(600, 'Leer', null, null)])))).not.toHaveProperty('plugin-600');
   });
 
-  it('leaves out categories without entries and names the help menu', () => {
-    const { entries } = buildNavigation([...menu(), item(99, 'Leer', 'Empty', null, [item(98, 'Nichts', null, null)])], translate, { admin: true }, pages);
-    expect(find(entries, 'menu-99')).toBeNull();
-    expect(find(entries, 'menu-40')?.label).toBe('t:shell.help');
-    expect(find(entries, 'menu-1')?.icon).not.toBeNull();
-    expect(find(entries, 'menu-2')?.icon).toBeNull();
+  it('opens a page of the new backend or the classic module', () => {
+    const entry = (values: Partial<NavEntry>): string => JSON.stringify(entryRoute({ route: null, menuId: 5, ...values }));
+    expect(entry({})).toBe('{"name":"legacy","params":{"id":"5"}}');
+    expect(entry({ route: 'orders' })).toBe('{"name":"orders"}');
+  });
+});
+
+describe('entry of the current page', () => {
+  const component = (): never => { throw new Error('not opened'); };
+  const modules: Array<AdminModule & { name: string }> = [
+    { name: 'orders', routes: [{ path: '/orders', name: 'orders', component }, { path: '/orders/:id(\\d+)', name: 'order', component }] },
+    { name: 'articles', routes: [{ path: '/articles', name: 'articles', component }, { path: '/articles/new', name: 'article-new', component }, { path: '/other/:id', name: 'other', component }] },
+  ];
+  const active = (route: { name: string; path: string; menuId?: number; module?: string }): string | undefined => activeEntry(build(menu()).areas, { menuId: null, ...route }, modules)?.entry.key;
+
+  it('is the page, else the page above it, else the first one of the module', () => {
+    expect(active({ name: 'article-new', path: '/articles/new' })).toBe('article-new');
+    expect(active({ name: 'order', path: '/orders/5' })).toBe('orders');
+    expect(active({ name: 'other', path: '/other/5', module: 'articles' })).toBe('articles');
+    expect(active({ name: 'home', path: '/' })).toBeUndefined();
   });
 
-  it('keeps the classic entry of a preview page and places the page after it', () => {
-    const preview: MenuPages = {
-      classicPages: [
-        { controller: 'Supplier', action: 'Index', route: 'suppliers', preview: true },
-        { controller: 'Category', action: 'Index', route: 'categories' },
-      ],
-      extraPages: [
-        { route: 'supplier-extra', label: 'supplier.nav', after: [{ controller: 'Supplier', action: 'Index' }], order: 1 },
-        // Already in the menu as a preview page
-        { route: 'suppliers', label: 'suppliers.nav', after: [{ controller: 'Supplier', action: 'Index' }], order: 2 },
-      ],
-    };
-    const label = (key: string, values?: Record<string, unknown>): string => (key === 'shell.previewPage' ? `${String(values?.label)} (preview)` : key);
-    const { entries, others } = buildNavigation(menu(), label, { admin: false }, preview);
-    expect(classicPageRoute(item(6, 'Hersteller', 'Supplier', 'Index'), preview.classicPages)).toBeNull();
-    expect(find(entries, 'menu-6')).toMatchObject({ route: null, legacyId: 6, label: 'Hersteller' });
-    expect(find(entries, 'page-suppliers')).toMatchObject({ route: 'suppliers', legacyId: null, label: 'Hersteller (preview)' });
-    expect(keys(find(entries, 'menu-1')?.children ?? [])).toEqual(['menu-2', 'menu-66', 'menu-4', 'menu-6', 'page-suppliers', 'page-supplier-extra']);
-    expect(others).toEqual([]);
-    // Without the classic entry the role may not see the module: no preview page either, only the extra pages
-    expect(keys(buildNavigation([], label, { admin: false }, { ...preview, extraPages: [] }).others)).toEqual([]);
-  });
-
-  it('sorts extra pages of all modules by "order"', () => {
-    const after = [{ controller: 'Order', action: 'Index' }];
-    const { extraPages } = menuPages([
-      { routes: [], extraPages: [{ route: 'c', label: 'c', after, order: 30 }, { route: 'b', label: 'b', after, order: 10 }] },
-      { routes: [], extraPages: [{ route: 'a', label: 'a', after, order: 10 }] },
-    ]);
-    expect(extraPages.map((page) => page.route)).toEqual(['a', 'b', 'c']);
+  it('is the entry of the classic module inside the frame', () => {
+    expect(active({ name: 'legacy', path: '/legacy/59', menuId: 59 })).toBe('classic-cancellations');
+    expect(active({ name: 'legacy', path: '/legacy/120', menuId: 120 })).toBe('menu-120');
   });
 });

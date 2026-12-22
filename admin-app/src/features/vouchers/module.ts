@@ -13,5 +13,12 @@ export default {
   classicPages: [
     { controller: 'Voucher', action: 'Index', route: 'vouchers' },
   ],
+  navPages: [
+    { route: 'vouchers', area: 'marketing', order: 30 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { vouchers: { label: 'Gutscheine', hint: 'Codes und Rabatte verwalten' } } } },
+    en: { nav: { pages: { vouchers: { label: 'Vouchers', hint: 'Manage codes and discounts' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

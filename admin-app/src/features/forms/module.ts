@@ -13,5 +13,12 @@ export default {
   classicPages: [
     { controller: 'Form', action: 'Index', route: 'forms' },
   ],
+  navPages: [
+    { route: 'forms', area: 'content', order: 30 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { forms: { label: 'Formulare', hint: 'Kontakt- und Anfrageformulare' } } } },
+    en: { nav: { pages: { forms: { label: 'Forms', hint: 'Contact and inquiry forms' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('datev.title') }}</h1>
+  <h1 class="mb-2">{{ t('datev.title') }}</h1>
   <p class="mb-2">{{ t('datev.intro') }}</p>
   <p class="text-body-2 mb-4">{{ t('datev.taxAdvice') }} <router-link :to="{ name: 'datev-settings' }">{{ t('datev.toSettings') }}</router-link></p>
   <v-alert v-if="loadError" type="error" variant="tonal" role="alert">{{ loadError }}</v-alert>
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
     <v-alert v-if="status.missingAccounts.length" type="warning" variant="tonal" class="mb-2">{{ t('datev.missingAccounts', { slots: status.missingAccounts.join(', ') }) }}</v-alert>
 
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.export.period') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.export.period') }}</v-card-title>
       <v-card-text>
         <v-row dense>
           <v-col cols="12" sm="4"><v-text-field v-model="period.from" type="date" :label="t('datev.export.from')" /></v-col>
@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
     <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" role="status">{{ notice }}</v-alert>
 
     <v-card v-if="run" class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t(`datev.export.kind.${run.kind}`) }} {{ run.from }} – {{ run.to }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t(`datev.export.kind.${run.kind}`) }} {{ run.from }} – {{ run.to }}</v-card-title>
       <v-card-text>
         <div aria-live="polite">
           <template v-if="run.status === 'open'">
@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
           {{ t('datev.export.gaps', { list: run.summary.gaps.map((gap) => `${t(`datev.export.type.${gap.type}`)} ${gap.from === gap.to ? gap.from : `${gap.from}–${gap.to}`}`).join(', ') }) }}
         </v-alert>
         <template v-if="run.summary.accounts.length">
-          <h3 class="text-subtitle-1">{{ t('datev.export.totals') }}</h3>
+          <h3>{{ t('datev.export.totals') }}</h3>
           <v-table density="compact" class="mb-2">
             <thead>
               <tr>
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
         </template>
 
         <template v-if="run.status !== 'open'">
-          <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.problems') }} ({{ problemsTotal }})</h3>
+          <h3 class="mt-2">{{ t('datev.export.problems') }} ({{ problemsTotal }})</h3>
           <p v-if="problems.length === 0" class="text-body-2">{{ t('datev.export.noProblems') }}</p>
           <v-table v-else density="compact" class="mb-2">
             <thead>
@@ -362,7 +362,7 @@ onBeforeUnmount(() => {
             </tbody>
           </v-table>
           <template v-if="run.files.length">
-            <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.files') }}</h3>
+            <h3 class="mt-2">{{ t('datev.export.files') }}</h3>
             <div class="d-flex flex-wrap ga-2">
               <v-btn v-for="file in run.files" :key="file.key" :href="fileUrl(run, file.key)" :prepend-icon="mdiDownload" variant="tonal" :aria-label="t('datev.export.download', { name: file.name })">{{ file.name }}</v-btn>
             </div>
@@ -373,12 +373,12 @@ onBeforeUnmount(() => {
     </v-card>
 
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.oss.title') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.oss.title') }}</v-card-title>
       <v-card-text><DatevOssPanel :oss="status.oss" /></v-card-text>
     </v-card>
 
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.export.runs') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.export.runs') }}</v-card-title>
       <v-card-text>
         <v-table density="compact">
           <tbody>
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
     </v-card>
 
     <v-card class="mb-8" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.export.exports') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.export.exports') }}</v-card-title>
       <v-card-text>
         <p v-if="exportsList.length === 0">{{ t('datev.export.noExports') }}</p>
         <v-table v-else density="compact">
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
 
   <v-dialog v-model="confirmFinal" max-width="560">
     <v-card>
-      <v-card-title>{{ t('datev.export.finalConfirm.title') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('datev.export.finalConfirm.title') }}</v-card-title>
       <v-card-text>{{ t('datev.export.finalConfirm.text', { from: period.from, to: period.to }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
 
   <v-dialog :model-value="unlockDialog !== null" max-width="560" @update:model-value="(open: boolean) => { if (!open) unlockDialog = null; }">
     <v-card v-if="unlockDialog">
-      <v-card-title>{{ t('datev.export.unlockTitle', { id: unlockDialog.id }) }}</v-card-title>
+      <v-card-title tag="h2">{{ t('datev.export.unlockTitle', { id: unlockDialog.id }) }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('datev.export.unlockText') }}</p>
         <v-text-field v-model="unlockReason" :label="t('datev.export.unlockReason')" />

@@ -1,0 +1,78 @@
+# nuevo5 Admin API – OpenAPI description, module "user-settings"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/user-settings/{name}:
+    get:
+      tags: [user]
+      operationId: user_settings.get
+      summary: A personal setting of the signed-in user
+      description: >-
+        Always answers for the own account. Without a stored value, or if the stored value does not match its schema,
+        the answer has the default and "stored" is false. Not available with an access token (403, code session_required).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/UserSettingName'}
+      responses:
+        '200':
+          description: Setting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserSetting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [user]
+      operationId: user_settings.update
+      summary: Store a personal setting of the signed-in user
+      description: >-
+        Replaces the whole value; missing properties are filled with the default when reading. A value that does not match
+        the schema of the setting or is too large is rejected (422, field e.g. "value.theme"). The last change counts.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/UserSettingName'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: {type: object, additionalProperties: true}
+            example: {value: {theme: dark, menuHints: true}}
+      responses:
+        '200':
+          description: Setting as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserSetting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    UserSettingName:
+      name: name
+      in: path
+      required: true
+      description: 'One of the known names; anything else is answered with 404'
+      schema: {type: string, maxLength: 80, pattern: '^[a-z0-9.-]+$', example: nuevo5.shell}
+  schemas:
+    UserSetting:
+      type: object
+      required: [name, value, stored]
+      properties:
+        name: {type: string, example: nuevo5.shell}
+        value: {type: object, additionalProperties: true, description: 'the properties depend on the setting, see docs/admin-api/user-settings.md'}
+        stored: {type: boolean, description: 'false: the value is the default'}

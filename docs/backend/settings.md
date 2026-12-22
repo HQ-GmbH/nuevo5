@@ -15,6 +15,10 @@ Seite „Einstellungen“ des neuen Backends: alle Bereiche der Grundeinstellung
 
 Sprachen: Deutsch für `de_*`, sonst Englisch. Felder ohne eigene Beschreibung behalten die Texte aus der Datenbank.
 
+## Übersicht
+
+Die Seite `/settings` zeigt jede Einstellung einmal, in sechs Gruppen (`features/settings/overview.ts`): zuerst die Seiten des Menüs aus dem Bereich „Einstellungen“ (`navPages` mit `group` oder `overview`), dann die Formulare aus `GET /v1/settings/forms`, die keine eigene Seite haben, mit dem Zusatz „bisher: Grundeinstellungen“. Kernformulare haben eine feste Gruppe, andere folgen der Gruppe des klassischen Baums, Formulare von Plugins stehen unter „Plugins und eigene Felder“. Die Suche durchsucht die Formulare mit ihren Feldern auf dem Server und die Seiten im Browser. Ohne das Recht `config`/`read` bleiben die Seiten, die die Rolle sehen darf.
+
 ## Eigene Seite in die Einstellungen einhängen
 
 Ein Modul oder Plugin ändert dafür keine gemeinsame Datei. Es braucht zwei Teile.

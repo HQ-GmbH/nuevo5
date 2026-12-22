@@ -549,7 +549,7 @@ function problemText(e: unknown, fallback: string): string {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('importExport.heading') }}</h1>
+  <h1 class="mb-2">{{ t('importExport.heading') }}</h1>
   <p class="mb-4">{{ t('importExport.intro') }}</p>
 
   <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
@@ -561,7 +561,7 @@ function problemText(e: unknown, fallback: string): string {
 
     <!-- 1. File -->
     <v-card v-if="run === null" class="mb-4">
-      <v-card-title><h2 class="text-h6">{{ t('importExport.file.title') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('importExport.file.title') }}</v-card-title>
       <v-card-text>
         <div class="d-flex flex-wrap align-center ga-2">
           <v-file-input
@@ -604,7 +604,7 @@ function problemText(e: unknown, fallback: string): string {
 
     <!-- 2. Columns and options -->
     <v-card v-if="file && run === null" class="mb-4">
-      <v-card-title><h2 class="text-h6">{{ t('importExport.mapping.title') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('importExport.mapping.title') }}</v-card-title>
       <v-card-text>
         <div v-if="isCsv" class="d-flex flex-wrap align-center ga-2 mb-4">
           <v-select v-model="options.delimiter" :items="delimiterChoices" :label="t('importExport.csv.delimiter')" hide-details class="field">
@@ -653,7 +653,7 @@ function problemText(e: unknown, fallback: string): string {
         </v-table>
         <v-alert v-if="mappingError" type="info" variant="tonal" density="compact" class="mb-4">{{ mappingError }}</v-alert>
 
-        <h3 class="text-subtitle-1 mb-2">{{ t('importExport.options.title') }}</h3>
+        <h3 class="mb-2">{{ t('importExport.options.title') }}</h3>
         <div class="d-flex flex-wrap align-center ga-4">
           <v-checkbox v-model="options.create" :label="t('importExport.options.create')" hide-details density="compact">
             <template #append><ImportExportHint :label="t('importExport.options.create')" :text="t('importExport.options.createHelp')" /></template>
@@ -689,9 +689,7 @@ function problemText(e: unknown, fallback: string): string {
 
     <!-- 3./4. Test run, import, undo -->
     <v-card v-if="run" class="mb-4">
-      <v-card-title>
-        <h2 class="text-h6">{{ ['checking', 'checked'].includes(run.status) ? t('importExport.check.title') : t('importExport.run.title') }}</h2>
-      </v-card-title>
+      <v-card-title tag="h2">{{ ['checking', 'checked'].includes(run.status) ? t('importExport.check.title') : t('importExport.run.title') }}</v-card-title>
       <v-card-subtitle>{{ run.file }} · {{ formatDate(run.createdAt, locale) }} · {{ run.userName }}</v-card-subtitle>
       <v-card-text>
         <p v-if="run.status === 'checking' && working === null" class="mb-2">{{ t('importExport.check.intro') }}</p>
@@ -716,7 +714,7 @@ function problemText(e: unknown, fallback: string): string {
         <v-alert v-if="run.status === 'checked' && !hasWork(run)" type="info" variant="tonal" density="compact" class="mb-4">{{ t('importExport.run.nothing') }}</v-alert>
 
         <!-- Rows -->
-        <h3 class="text-subtitle-1 mb-2">{{ t('importExport.rows.title') }}</h3>
+        <h3 class="mb-2">{{ t('importExport.rows.title') }}</h3>
         <v-chip-group v-model="rowsFilter" mandatory selected-class="text-primary" :aria-label="t('importExport.rows.filter')" class="mb-2">
           <v-chip v-for="choice in filterChoices" :key="choice.value" :value="choice.value" filter variant="outlined">
             {{ choice.title }}<template v-if="choice.count !== null"> ({{ choice.count }})</template>
@@ -779,7 +777,7 @@ function problemText(e: unknown, fallback: string): string {
 
     <!-- Recent imports -->
     <v-card>
-      <v-card-title><h2 class="text-h6">{{ t('importExport.runs.title') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('importExport.runs.title') }}</v-card-title>
       <v-card-text>
         <p v-if="runs.length === 0">{{ t('importExport.runs.none') }}</p>
         <v-table v-else density="compact">
@@ -810,7 +808,8 @@ function problemText(e: unknown, fallback: string): string {
   </template>
 
   <v-dialog v-model="confirmImport" max-width="520">
-    <v-card v-if="run" :title="t('importExport.run.confirmTitle')">
+    <v-card v-if="run">
+      <v-card-title tag="h2">{{ t('importExport.run.confirmTitle') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('importExport.run.confirmText', { new: run.plans.new, change: run.plans.change }) }}</p>
         <p>{{ run.options.backup === false ? t('importExport.run.confirmNoBackup') : t('importExport.run.confirmBackup') }}</p>
@@ -824,7 +823,8 @@ function problemText(e: unknown, fallback: string): string {
   </v-dialog>
 
   <v-dialog v-model="confirmRestore" max-width="520">
-    <v-card :title="t('importExport.run.restore')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('importExport.run.restore') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('importExport.run.restoreConfirm') }}</p>
         <p>{{ t('importExport.run.restoreHelp') }}</p>
@@ -838,7 +838,8 @@ function problemText(e: unknown, fallback: string): string {
   </v-dialog>
 
   <v-dialog :model-value="deleteRunId !== null" max-width="520" @update:model-value="(value: boolean) => { if (!value) deleteRunId = null; }">
-    <v-card :title="t('importExport.runs.delete')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('importExport.runs.delete') }}</v-card-title>
       <v-card-text>{{ t('importExport.runs.deleteConfirm') }}</v-card-text>
       <v-card-actions>
         <v-spacer />

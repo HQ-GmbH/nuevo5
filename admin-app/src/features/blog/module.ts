@@ -14,5 +14,12 @@ export default {
   classicPages: [
     { controller: 'Blog', action: 'Index', route: 'blog' },
   ],
+  navPages: [
+    { route: 'blog', area: 'content', order: 20 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { blog: { label: 'Blog', hint: 'Beiträge schreiben und planen' } } } },
+    en: { nav: { pages: { blog: { label: 'Blog', hint: 'Write and schedule posts' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

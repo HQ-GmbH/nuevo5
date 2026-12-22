@@ -167,7 +167,7 @@ async function removeSelected(): Promise<void> {
   <v-row>
     <v-col cols="12" md="3">
       <v-card tag="section">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('blog.categories') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('blog.categories') }}</v-card-title>
         <v-card-text>
           <v-btn block variant="text" class="justify-start mb-1" :aria-pressed="category === null" :active="category === null" @click="chosen = []">{{ t('blog.allCategories') }}</v-btn>
           <TreeView v-model:selected="chosen" :load="loadTree" :label="t('blog.categories')" selection="single">

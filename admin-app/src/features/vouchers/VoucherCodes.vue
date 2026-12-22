@@ -158,7 +158,7 @@ async function resumeRun(): Promise<void> {
   <VoucherCodesDialog v-if="canGenerate" v-model:open="dialog" :voucher-id="voucher.id" :codes="codes" @started="started" />
 
   <template v-if="codes.total > 0">
-    <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('vouchers.codes.list') }}</h3>
+    <h3 class="mt-4 mb-2">{{ t('vouchers.codes.list') }}</h3>
     <!-- not in the address: the search also finds names of customers -->
     <ResourceList
       ref="list"

@@ -73,7 +73,8 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <v-card :title="t('properties.values.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('properties.values.title') }}</v-card-title>
     <v-card-text>
       <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ error }}</v-alert>
       <form v-if="session.can('property', 'create')" class="add mb-4" @submit.prevent="submit">

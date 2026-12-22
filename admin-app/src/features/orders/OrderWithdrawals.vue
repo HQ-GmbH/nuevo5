@@ -35,7 +35,8 @@ onMounted(async () => {
 
 <template>
   <v-alert v-if="message" type="error" variant="tonal" density="compact" class="mb-4">{{ message }}</v-alert>
-  <v-card v-if="items.length > 0" :title="t('withdrawal.title')" class="mb-4">
+  <v-card v-if="items.length > 0" class="mb-4">
+    <v-card-title tag="h2">{{ t('withdrawal.title') }}</v-card-title>
     <v-card-text>
       <section v-for="item in items" :key="item.id" class="withdrawal">
         <dl class="facts">

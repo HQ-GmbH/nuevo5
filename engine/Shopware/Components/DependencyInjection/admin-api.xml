@@ -13,6 +13,7 @@
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <imports>
         <import resource="admin-api/core.xml"/>
+        <import resource="admin-api/user-settings.xml"/>
         <import resource="admin-api/integration-tokens.xml"/>
         <import resource="admin-api/gpsr.xml"/>
         <import resource="admin-api/plugin-migration.xml"/>

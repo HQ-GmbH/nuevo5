@@ -154,7 +154,7 @@ onMounted(async () => {
           <span class="d-sr-only">({{ t(`systemChecks.status.${groupStatus(group)}`) }})</span>
         </v-tab>
       </v-tabs>
-      <h2 class="text-title-large mb-1">{{ t(`systemChecks.group.${tab ?? 'server'}`) }}</h2>
+      <h2 class="mb-1">{{ t(`systemChecks.group.${tab ?? 'server'}`) }}</h2>
       <p class="mb-4">{{ t(`systemChecks.groupText.${tab ?? 'server'}`) }}</p>
       <nav v-if="tab === 'data'" class="d-flex flex-wrap align-center ga-2 mb-4" :aria-label="t('systemChecks.lists.title')">
         <span>{{ t('systemChecks.lists.title') }}:</span>

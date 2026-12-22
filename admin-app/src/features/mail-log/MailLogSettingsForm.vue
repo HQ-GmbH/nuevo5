@@ -51,7 +51,7 @@ function reload(): void {
       <v-card-title tag="h2">{{ t('mailLog.settings.log') }}</v-card-title>
       <v-card-text>
         <v-switch v-model="edit.active" color="primary" :label="t('mailLog.settings.active')" :hint="t('mailLog.settings.activeHint')" persistent-hint class="mb-4" :error-messages="fieldErrors('active')" />
-        <h3 class="text-subtitle-1">{{ t('mailLog.settings.kinds') }}</h3>
+        <h3>{{ t('mailLog.settings.kinds') }}</h3>
         <p class="mb-2">{{ t('mailLog.settings.kindsText') }}</p>
         <v-checkbox v-for="kind in data.kinds" :key="kind" v-model="edit.logged" :value="kind" :label="kindText(kind, 'label')" :hint="kindText(kind, 'hint')" persistent-hint density="compact" :disabled="!edit.active" />
         <p v-if="fieldErrors('skipped').length > 0" role="alert" class="text-error">{{ fieldErrors('skipped').join(' ') }}</p>

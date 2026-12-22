@@ -14,12 +14,27 @@ export default {
   classicPages: [
     { controller: 'Shipping', action: 'Index', route: 'shipping-methods' },
   ],
-  extraPages: [
-    { route: 'holidays', label: 'shippingNav.holidays', after: [{ controller: 'Shipping', action: 'Index' }], order: 10 },
+  navPages: [
+    { route: 'shipping-methods', area: 'settings', group: 'sales', order: 20 },
+    { route: 'holidays', area: 'settings', group: 'sales', order: 40, rights: [['shipping', 'read']], listed: false },
   ],
   navTexts: {
-    de: { shippingNav: { holidays: 'Feiertage' } },
-    en: { shippingNav: { holidays: 'Holidays' } },
+    de: {
+      nav: {
+        pages: {
+          'shipping-methods': { label: 'Versandkosten', hint: 'Versandarten und Preise' },
+          holidays: { label: 'Feiertage', hint: 'Tage ohne Versand', was: 'Versandkosten' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          'shipping-methods': { label: 'Shipping costs', hint: 'Shipping methods and prices' },
+          holidays: { label: 'Holidays', hint: 'Days without shipping', was: 'Shipping costs' },
+        },
+      },
+    },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

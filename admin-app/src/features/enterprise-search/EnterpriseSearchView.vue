@@ -53,7 +53,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('hqSearch.title') }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
+  <h1 class="mb-2">{{ t('hqSearch.title') }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
   <p class="mb-4">
     {{ t('hqSearch.intro') }}
     <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('hqSearch.classic') }}</router-link>

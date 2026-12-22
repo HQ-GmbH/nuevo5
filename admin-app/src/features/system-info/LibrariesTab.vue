@@ -30,7 +30,7 @@ const libraries = computed(() => {
   <LoadState :busy="busy" :error="error" @retry="load" />
   <template v-if="data">
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemInfo.libraries.support') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('systemInfo.libraries.support') }}</v-card-title>
       <v-card-text>
         <ul class="support mb-2">
           <li v-for="product in data.support.products" :key="product.product">
@@ -43,7 +43,7 @@ const libraries = computed(() => {
       </v-card-text>
     </v-card>
     <v-card variant="outlined">
-      <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemInfo.libraries.title') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('systemInfo.libraries.title') }}</v-card-title>
       <v-card-text>
         <p class="mb-3">{{ t('systemInfo.libraries.text') }}</p>
         <v-alert v-if="data.missing.length > 0" type="info" variant="tonal" density="compact" class="mb-3">{{ t('systemInfo.libraries.incomplete', { groups: data.missing.map((group) => t(`systemInfo.libraries.group.${group}`)).join(', ') }) }}</v-alert>

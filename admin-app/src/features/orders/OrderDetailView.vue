@@ -15,6 +15,8 @@ import type { AttributeFields, FieldValue } from '../../api/types/common';
 import type { OrderDetail, OrderFilterOptions, OrderFormOptions, OrderHistoryEntry, OrderPositionsResult, OrderStatusResult } from '../../api/types/orders';
 import AddressFields from '../customers/AddressFields.vue';
 import ConfigForm from '../../components/ConfigForm.vue';
+import PageHeader from '../../components/PageHeader.vue';
+import { useRecordChanges } from '../../composables/useRecordChanges';
 import OrderDocuments from './OrderDocuments.vue';
 import OrderItems from './OrderItems.vue';
 import OrderMailDialog from './OrderMailDialog.vue';
@@ -96,6 +98,7 @@ const attributeChanges = computed(() => changedValues(attributeFields.value, att
 const attributeErrors = computed(() => Object.fromEntries(Object.entries(errors.value).filter(([key]) => key.startsWith('attributes.')).map(([key, code]) => [key.slice(11), code])));
 const changes = computed(() => (edit.value && original.value ? orderChanges(original.value, edit.value) : {}));
 const dirty = computed(() => Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(detailChanges.value).length > 0);
+useRecordChanges({ dirty, saving });
 
 function errorText(code: string | undefined): string[] {
   if (!code) {
@@ -226,29 +229,28 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
 </script>
 
 <template>
-  <div class="d-flex flex-wrap align-center ga-2 mb-4">
-    <h1 class="text-h4">{{ order ? t('orderList.detailHeading', { number: order.number }) : t('order.title') }}</h1>
-    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-    <template v-if="order">
+  <PageHeader :title="order ? t('orderList.detailHeading', { number: order.number }) : t('order.title')" preview>
+    <template v-if="order" #status>
       <v-chip size="small" variant="outlined">{{ t('order.orderStatusChip', { status: order.orderStatus.name }) }}</v-chip>
       <v-chip size="small" variant="outlined">{{ t('order.paymentStatusChip', { status: order.paymentStatus.name }) }}</v-chip>
     </template>
-    <v-spacer />
-    <v-btn variant="text" :to="{ name: 'orders' }">{{ t('order.back') }}</v-btn>
-    <template v-if="order">
-      <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="states.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
-      <v-btn :prepend-icon="mdiEmailOutline" variant="tonal" @click="mailOpen = true">{{ t('orderMail.open') }}</v-btn>
+    <template #actions>
+      <v-btn variant="text" :to="{ name: 'orders' }">{{ t('order.back') }}</v-btn>
+      <template v-if="order">
+        <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="states.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
+        <v-btn :prepend-icon="mdiEmailOutline" variant="tonal" @click="mailOpen = true">{{ t('orderMail.open') }}</v-btn>
+      </template>
+      <v-btn
+        v-if="classicModule && order"
+        :prepend-icon="mdiOpenInApp"
+        variant="tonal"
+        :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(order.id) } }"
+      >
+        {{ t('order.openClassic') }}
+      </v-btn>
+      <v-btn color="primary" :loading="saving" :disabled="!dirty || loading" @click="save()">{{ t('order.save') }}</v-btn>
     </template>
-    <v-btn
-      v-if="classicModule && order"
-      :prepend-icon="mdiOpenInApp"
-      variant="tonal"
-      :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(order.id) } }"
-    >
-      {{ t('order.openClassic') }}
-    </v-btn>
-    <v-btn color="primary" :loading="saving" :disabled="!dirty || loading" @click="save()">{{ t('order.save') }}</v-btn>
-  </div>
+  </PageHeader>
 
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4" role="alert">
@@ -262,7 +264,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
 
   <v-row v-if="order && edit">
     <v-col cols="12" lg="8">
-      <v-card :title="t('order.edit')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.edit') }}</v-card-title>
         <v-card-text>
           <div class="form-grid">
             <v-text-field v-model="edit.clearedDate" type="date" :label="t('order.clearedDate')" clearable :error-messages="errorText(errors.clearedDate)" />
@@ -283,7 +286,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('order.detailsTitle')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.detailsTitle') }}</v-card-title>
         <v-card-text>
           <div class="form-grid">
             <v-select v-model="details.shopId" :items="states.shops" item-title="name" item-value="id" :label="t('orderList.shop')" :error-messages="errorText(errors.shopId)" />
@@ -295,7 +299,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
       </v-card>
 
       <template v-for="name in ADDRESS_NAMES" :key="name">
-        <v-card :title="t(name === 'billingAddress' ? 'order.billingAddress' : 'order.shippingAddress')" class="mb-4">
+        <v-card class="mb-4">
+          <v-card-title tag="h2">{{ t(name === 'billingAddress' ? 'order.billingAddress' : 'order.shippingAddress') }}</v-card-title>
           <v-card-text>
             <template v-if="addresses[name] && formOptions">
               <v-alert v-if="errors[name]" type="warning" variant="tonal" density="compact" class="mb-2">{{ errorText(errors[name])[0] }}</v-alert>
@@ -315,7 +320,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card>
       </template>
 
-      <v-card :title="t('order.comments')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.comments') }}</v-card-title>
         <v-card-text>
           <v-textarea v-model="edit.customerComment" :label="t('orderList.customerComment')" auto-grow rows="2" :error-messages="errorText(errors.customerComment)" />
           <v-textarea v-model="edit.comment" :label="t('order.externalComment')" :hint="t('order.externalHint')" persistent-hint auto-grow rows="2" class="mb-2" :error-messages="errorText(errors.comment)" />
@@ -323,7 +329,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card-text>
       </v-card>
 
-      <v-card v-if="attributeFields.length > 0 || (attributeDescription?.unsupported.length ?? 0) > 0" :title="t('order.attributes')" class="mb-4">
+      <v-card v-if="attributeFields.length > 0 || (attributeDescription?.unsupported.length ?? 0) > 0" class="mb-4">
+        <v-card-title tag="h2">{{ t('order.attributes') }}</v-card-title>
         <v-card-text>
           <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
           <v-alert v-if="(attributeDescription?.unsupported.length ?? 0) > 0" type="info" variant="tonal" density="compact" class="mt-2">
@@ -332,19 +339,22 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('order.items')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.items') }}</v-card-title>
         <v-card-text>
           <OrderItems :order-id="order.id" :currency="order.currency" editable :changed="order.changed" :show-documents="false" @updated="positionsUpdated" />
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('orderDocument.title')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('orderDocument.title') }}</v-card-title>
         <v-card-text>
           <OrderDocuments :order-id="order.id" :currency="order.currency" />
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('order.history')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.history') }}</v-card-title>
         <v-card-text>
           <v-table v-if="history.length > 0" density="compact">
             <thead>
@@ -370,7 +380,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
     </v-col>
 
     <v-col cols="12" lg="4">
-      <v-card :title="t('order.details')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('order.details') }}</v-card-title>
         <v-card-text>
           <dl class="facts">
             <dt>{{ t('orders.orderTime') }}</dt>
@@ -413,7 +424,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('orderList.customer')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('orderList.customer') }}</v-card-title>
         <v-card-text>
           <p v-if="order.customer.deleted">{{ t('orderList.customerDeleted') }}</p>
           <p v-else>

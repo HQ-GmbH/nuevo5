@@ -13,6 +13,29 @@ export default {
   classicPages: [
     { controller: 'Order', action: 'Index', route: 'orders' },
   ],
+  navPages: [
+    // own right: the classic entry hangs below "Kunden" and is missing for roles without rights for customers
+    { route: 'orders', area: 'orders', order: 10, rights: [['order', 'read']] },
+    { route: 'order-batch-runs', area: 'orders', order: 20, rights: [['order', 'read']] },
+  ],
+  navTexts: {
+    de: {
+      nav: {
+        pages: {
+          orders: { label: 'Alle Bestellungen', hint: 'Suchen, prüfen, Status ändern', was: 'Kunden' },
+          'order-batch-runs': { label: 'Stapelläufe', hint: 'Viele Bestellungen auf einmal' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          orders: { label: 'All orders', hint: 'Search, check, change status', was: 'Customers' },
+          'order-batch-runs': { label: 'Batch runs', hint: 'Many orders at once' },
+        },
+      },
+    },
+  },
   // Customer texts: names, salutations and the address form; hints of the background processing
-  messages: [() => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/backgroundRuns')],
+  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

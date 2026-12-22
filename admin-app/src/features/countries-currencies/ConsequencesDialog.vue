@@ -41,7 +41,7 @@ function answer(confirmed: boolean): void {
       <v-card-text>
         <p :id="`${id}-text`">{{ t('baseData.consequences.intro') }}</p>
         <section v-for="{ effect, items } in shown" :key="effect" class="mt-4">
-          <h3 class="text-subtitle-1">{{ t(`baseData.consequences.effect.${effect}`) }}</h3>
+          <h3>{{ t(`baseData.consequences.effect.${effect}`) }}</h3>
           <ul class="ms-6">
             <li v-for="item in items" :key="item.type" class="mt-1">
               {{ t(`baseData.consequences.type.${item.type}`, item.count) }}

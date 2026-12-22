@@ -146,7 +146,8 @@ function problemText(e: unknown): string {
 
 <template>
   <v-dialog v-model="open" max-width="900" scrollable>
-    <v-card :title="t('importExport.export.title')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('importExport.export.title') }}</v-card-title>
       <v-card-subtitle>{{ t('importExport.export.source', { label: sourceLabel }) }}</v-card-subtitle>
       <v-card-text>
         <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
@@ -171,7 +172,7 @@ function problemText(e: unknown): string {
           </div>
 
           <div class="d-flex flex-wrap align-center ga-2 mb-2">
-            <h3 class="text-subtitle-1">{{ t('importExport.export.fields') }}</h3>
+            <h3>{{ t('importExport.export.fields') }}</h3>
             <ImportExportHint :label="t('importExport.export.fields')" :text="t('importExport.export.fieldsHelp')" />
             <v-spacer />
             <v-btn size="small" variant="text" @click="chosen = [...standard]">{{ t('importExport.export.standard') }}</v-btn>
@@ -179,7 +180,7 @@ function problemText(e: unknown): string {
             <v-btn size="small" variant="text" @click="chosen = []">{{ t('importExport.export.none') }}</v-btn>
           </div>
           <fieldset v-for="entry in groups" :key="entry.group" class="group mb-2">
-            <legend class="text-subtitle-2">{{ t(`importExport.groups.${entry.group}`) }}</legend>
+            <legend>{{ t(`importExport.groups.${entry.group}`) }}</legend>
             <div class="field-grid">
               <div v-for="field in entry.fields" :key="field.name" class="d-flex align-center">
                 <v-checkbox v-model="chosen" :value="field.name" :label="label(field)" density="compact" hide-details />

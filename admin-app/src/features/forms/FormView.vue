@@ -236,7 +236,7 @@ const { remove, busy, error: deleteError } = useDelete({
         <v-text-field v-model="edit.name" :label="t('forms.field.name')" :hint="t('forms.field.nameHint')" persistent-hint required aria-required="true" :maxlength="LIMITS.name" class="mb-3" :error-messages="fieldTexts('name')" />
         <v-switch v-model="edit.active" color="primary" :label="t('forms.field.active')" :hint="t('forms.field.activeHint')" persistent-hint class="mb-4" :error-messages="fieldTexts('active')" />
         <ShopSelect v-model="edit.shopIds" multiple :label="t('forms.field.shops')" :hint="t(edit.shopIds.length === 0 ? 'forms.field.shopsHintAll' : 'forms.field.shopsHint')" :readonly="readonly" :error-messages="fieldTexts('shopIds')" />
-        <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('forms.link.title') }}</h3>
+        <h3 class="mt-4 mb-1">{{ t('forms.link.title') }}</h3>
         <ul v-if="data.addresses.length > 0" class="plain-list mb-2">
           <li v-for="address in data.addresses" :key="address.shopId">
             <a :href="address.url" target="_blank" rel="noopener noreferrer">{{ t('forms.link.open', { shop: address.shop }) }}<v-icon :icon="mdiOpenInNew" size="14" class="ms-1" aria-hidden="true" /><span class="d-sr-only">{{ t('forms.link.newWindow') }}</span></a>

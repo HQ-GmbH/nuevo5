@@ -45,6 +45,9 @@ const filters = computed(() => [
   { key: 'date', title: t('reviews.column.date') },
 ]);
 
+/** Also the link of the start page: the reviews it has counted */
+const presets = computed(() => [{ id: 'waiting', name: t('reviews.waiting'), filters: { active: false } }]);
+
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
 const busy = ref<'approve' | 'hide' | 'delete' | null>(null);
@@ -103,6 +106,7 @@ async function run(action: 'approve' | 'hide' | 'delete'): Promise<void> {
     item-key="id"
     :columns="columns"
     :filters="filters"
+    :presets="presets"
     :search-label="t('reviews.search')"
     :empty-text="t('reviews.empty')"
     column-chooser

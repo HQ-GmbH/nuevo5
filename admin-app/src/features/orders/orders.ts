@@ -20,6 +20,8 @@ export interface OrderFilterState {
   shippingCountryId: number | null;
   supplierId: number | null;
   articleNumber: string;
+  /** Only orders with a withdrawal that still needs an answer */
+  openWithdrawal: boolean;
 }
 
 export function emptyOrderFilters(): OrderFilterState {
@@ -37,7 +39,15 @@ export function emptyOrderFilters(): OrderFilterState {
     shippingCountryId: null,
     supplierId: null,
     articleNumber: '',
+    openWithdrawal: false,
   };
+}
+
+/** Filters in the address: "?orderStatus=5&paymentStatus=12" and "?openWithdrawal=1", links from the start page. */
+export function orderFiltersFromQuery(query: Record<string, unknown>): OrderFilterState {
+  const id = (value: unknown): number | null => (typeof value === 'string' && /^\d{1,4}$/.test(value) ? Number.parseInt(value, 10) : null);
+
+  return { ...emptyOrderFilters(), orderStatusId: id(query.orderStatus), paymentStatusId: id(query.paymentStatus), openWithdrawal: query.openWithdrawal === '1' };
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -84,16 +94,11 @@ export function orderOperatorFilters(state: OrderFilterState): Record<string, Re
   if (articleNumber !== '') {
     filters.articleNumber = { contains: articleNumber };
   }
+  if (state.openWithdrawal) {
+    filters.openWithdrawal = { eq: 'true' };
+  }
 
   return filters;
-}
-
-/** Number of filters in use, shown on the filter button. */
-export function activeFilterCount(state: OrderFilterState): number {
-  const filters = orderOperatorFilters(state);
-  const dates = filters.orderTime ? Object.keys(filters.orderTime).length - 1 : 0;
-
-  return Object.keys(filters).length + dates;
 }
 
 /** Kind of a position (s_order_details.modus) as translation key; unknown kinds fall back to "other". */

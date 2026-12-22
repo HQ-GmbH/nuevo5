@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it, vi } from 'vitest';
-import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, countCustomerFilters, editState, emptyFilters, formatDate, formatMoney, formatMonth, generatePassword, isShopUrl, monthCategories, openShopAsCustomer, operatorFilters, paymentChanges, splitErrors } from '../src/features/customers/customers';
+import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, emptyFilters, formatDate, formatMoney, formatMonth, generatePassword, isShopUrl, monthCategories, openShopAsCustomer, operatorFilters, paymentChanges, splitErrors } from '../src/features/customers/customers';
 import type { CustomerDetail } from '../src/api/types/customers';
 
 describe('formatDate', () => {
@@ -184,12 +184,5 @@ describe('log in as customer (C3a8)', () => {
     await expect(openShopAsCustomer(async () => ({ ...link, url: 'javascript:alert(1)' }), () => invalid)).rejects.toThrow();
     expect(invalid.closed).toBe(true);
     expect(invalid.replaced).toEqual([]);
-  });
-});
-
-describe('countCustomerFilters', () => {
-  it('counts the filled fields of the filter panel', () => {
-    expect(countCustomerFilters(emptyFilters())).toBe(0);
-    expect(countCustomerFilters({ ...emptyFilters(), text: { city: ' Berlin ', email: '  ' }, shopId: 1, birthdayFrom: '2000-01-01', birthdayTo: '2000-1' })).toBe(3);
   });
 });

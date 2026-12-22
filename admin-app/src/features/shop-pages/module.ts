@@ -20,5 +20,12 @@ export default {
   settingsPages: [
     { form: 'PageGroup', route: 'page-groups' },
   ],
+  navPages: [
+    { route: 'shop-pages', area: 'content', order: 10 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'shop-pages': { label: 'Shopseiten', hint: 'AGB, Impressum, Infoseiten' } } } },
+    en: { nav: { pages: { 'shop-pages': { label: 'Shop pages', hint: 'Terms, legal notice, info pages' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

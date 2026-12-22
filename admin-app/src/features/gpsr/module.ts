@@ -8,12 +8,12 @@ export default {
   routes: [
     { path: '/legal/gpsr', name: 'gpsr', component: () => import('./GpsrView.vue') },
   ],
-  extraPages: [
-    { route: 'gpsr', label: 'gpsr.nav', after: [{ controller: 'ArticleList', action: 'Index' }, { controller: 'Supplier', action: 'Index' }], order: 20 },
+  navPages: [
+    { route: 'gpsr', area: 'articles', order: 90, rights: [['article', 'read']] },
   ],
   navTexts: {
-    de: { gpsr: { nav: 'Herstellerangaben (GPSR)' } },
-    en: { gpsr: { nav: 'Manufacturer details (GPSR)' } },
+    de: { nav: { pages: { gpsr: { label: 'Herstellerangaben (GPSR)', hint: 'Fehlende Pflichtangaben finden' } } } },
+    en: { nav: { pages: { gpsr: { label: 'Manufacturer details (GPSR)', hint: 'Find missing mandatory details' } } } },
   },
   messages: [() => import('./i18n')],
 } satisfies AdminModule;

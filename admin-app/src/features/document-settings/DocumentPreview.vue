@@ -158,7 +158,7 @@ const translated = computed(() => [...new Set((preview.value?.translatedFields ?
 <template>
   <section aria-labelledby="document-preview" class="preview">
     <div class="d-flex flex-wrap align-center ga-2 mb-1">
-      <h2 id="document-preview" class="text-title-large flex-grow-1 my-0">{{ t('documentTypes.preview.title') }}</h2>
+      <h2 id="document-preview" class="flex-grow-1 my-0">{{ t('documentTypes.preview.title') }}</h2>
       <v-btn size="small" variant="tonal" :prepend-icon="mdiFilePdfBox" :loading="downloading" @click="download">{{ t('documentTypes.preview.pdf') }}</v-btn>
     </div>
     <p class="text-body-2 mb-1">{{ t('documentTypes.preview.sample') }} <template v-if="unsaved">{{ t('documentTypes.preview.unsaved') }}</template></p>
@@ -191,7 +191,7 @@ const translated = computed(() => [...new Set((preview.value?.translatedFields ?
 @media (min-width: 1280px) {
   .preview {
     position: sticky;
-    top: 72px;
+    top: calc(var(--v-layout-top, 56px) + var(--shell-tabs, 0px) + 8px);
   }
 }
 .progress {

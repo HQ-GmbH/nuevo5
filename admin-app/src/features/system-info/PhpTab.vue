@@ -29,11 +29,11 @@ const groups = computed(() => [...new Set((data.value?.settings ?? []).map((sett
   <LoadState :busy="busy" :error="error" @retry="php.load" />
   <template v-if="data">
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">PHP {{ data.version }}</v-card-title>
+      <v-card-title tag="h2">PHP {{ data.version }}</v-card-title>
       <v-card-text>
         <p>{{ data.system }}, {{ data.architecture }}, {{ data.sapi }}</p>
         <section v-for="group in groups" :key="group.name" class="mt-4">
-          <h3 class="text-subtitle-2">{{ te(`systemInfo.php.group.${group.name}`) ? t(`systemInfo.php.group.${group.name}`) : group.name }}</h3>
+          <h3>{{ te(`systemInfo.php.group.${group.name}`) ? t(`systemInfo.php.group.${group.name}`) : group.name }}</h3>
           <v-table density="compact">
             <caption class="d-sr-only">{{ group.name }}</caption>
             <thead class="d-sr-only">
@@ -53,7 +53,7 @@ const groups = computed(() => [...new Set((data.value?.settings ?? []).map((sett
       </v-card-text>
     </v-card>
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('systemInfo.php.extensions') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('systemInfo.php.extensions') }}</v-card-title>
       <v-card-text>
         <ul class="extensions">
           <li v-for="extension in data.extensions" :key="extension.name">{{ extension.version ? `${extension.name} ${extension.version}` : extension.name }}</li>
@@ -63,7 +63,7 @@ const groups = computed(() => [...new Set((data.value?.settings ?? []).map((sett
   </template>
 
   <v-card variant="outlined">
-    <v-card-title tag="h2" class="text-subtitle-1">{{ t('systemInfo.pictures.title') }}</v-card-title>
+    <v-card-title tag="h2">{{ t('systemInfo.pictures.title') }}</v-card-title>
     <v-card-text>
       <p class="mb-3">{{ t('systemInfo.pictures.text') }}</p>
       <LoadState :busy="optimizerBusy" :error="optimizerError" @retry="pictures.load" />

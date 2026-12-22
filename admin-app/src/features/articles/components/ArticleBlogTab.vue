@@ -66,7 +66,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleTabs.blog.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTabs.blog.title') }}</v-card-title>
     <v-card-text>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
       <template v-else-if="data">
@@ -85,7 +86,7 @@ onMounted(load);
         <EntityField v-model="ids" type="blog-article" multiple :max-items="200" :label="t('articleTabs.blog.search')" :initial="records" :readonly="!canSave" :error-messages="fieldError('blogArticleIds', 'blog')" />
 
         <template v-if="data.blogArticles.length > 0">
-          <h3 class="text-subtitle-1 mt-4">{{ t('articleTabs.blog.open') }}</h3>
+          <h3 class="mt-4">{{ t('articleTabs.blog.open') }}</h3>
           <ul class="ps-5">
             <li v-for="item in data.blogArticles" :key="item.id" class="text-body-2">
               <router-link :to="{ name: 'blog-article', params: { id: String(item.id) } }">{{ item.title }}</router-link>

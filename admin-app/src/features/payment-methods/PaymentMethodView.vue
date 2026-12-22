@@ -309,7 +309,7 @@ const { remove, busy, error: deleteError } = useDelete({
           <p class="mb-4">{{ t('payment.field.surchargeIntro', { currency: currency ?? 'EUR' }) }}</p>
           <v-text-field v-model="edit.surcharge" inputmode="text" maxlength="15" class="short mb-2" :label="t('payment.field.surcharge')" :suffix="currency ?? undefined" :error-messages="fieldErrors('surcharge')" />
           <v-text-field v-model="edit.debitPercent" inputmode="text" maxlength="15" class="short mb-2" :label="t('payment.field.debitPercent')" suffix="%" :error-messages="fieldErrors('debitPercent')" />
-          <h3 class="text-subtitle-1 mb-1">{{ t('payment.field.countrySurcharges') }}</h3>
+          <h3 class="mb-1">{{ t('payment.field.countrySurcharges') }}</h3>
           <p class="text-body-2 mb-3">{{ t('payment.field.countrySurchargesHint') }}</p>
           <div v-for="(entry, index) in edit.countrySurcharges" :key="index" class="surcharge mb-2">
             <EntityField v-model="entry.iso" type="country" value-key="number" :label="t('payment.field.surchargeCountry')" :readonly="readonly" :error-messages="fieldErrors(`countrySurcharges.${index}.iso`)" @picked="countryPicked" />
@@ -339,7 +339,7 @@ const { remove, busy, error: deleteError } = useDelete({
               <SandboxPreview v-if="edit.additionalDescription" :html="edit.additionalDescription" :title="t('payment.summary.frame')" :height="120" :devices="false" class="mt-2" />
             </div>
           </div>
-          <h3 class="text-subtitle-1 mb-1">{{ t('payment.summary.title') }}</h3>
+          <h3 class="mb-1">{{ t('payment.summary.title') }}</h3>
           <div aria-live="polite">
             <p v-for="line in summary" :key="line">{{ line }}</p>
           </div>
@@ -357,7 +357,7 @@ const { remove, busy, error: deleteError } = useDelete({
       <v-expansion-panels v-model="technicalOpen" class="mb-4">
         <v-expansion-panel>
           <v-expansion-panel-title>
-            <h2 class="text-h6">{{ t('payment.group.technical') }}</h2>
+            <h2>{{ t('payment.group.technical') }}</h2>
           </v-expansion-panel-title>
           <v-expansion-panel-text>
             <p class="mb-4">{{ t(fromPlugin ? 'payment.field.technicalPlugin' : 'payment.field.technicalIntro') }}</p>

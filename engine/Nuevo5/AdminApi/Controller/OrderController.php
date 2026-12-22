@@ -44,6 +44,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class OrderController
 {
+    /**
+     * A withdrawal is not done as long as the order (alias "o") is neither cancelled (status 4) nor refunded (payment
+     * status 20). Also the rule of the start page (WithdrawalsTask).
+     */
+    public const WITHDRAWAL_PENDING = 'o.status <> 4 AND o.cleared <> 20';
+
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
@@ -102,6 +108,8 @@ final class OrderController
             // Filters of the Ext JS backend on the positions
             new ListColumn('articleNumber', 'od.articleordernumber', sortable: false, exists: 'FROM s_order_details od WHERE od.orderID = o.id', operators: ['contains']),
             new ListColumn('supplierId', 'a.supplierID', ListColumn::TYPE_INTEGER, sortable: false, exists: 'FROM s_order_details od INNER JOIN s_articles a ON a.id = od.articleID WHERE od.orderID = o.id', operators: ['eq', 'in']),
+            // Orders whose withdrawal (s_nuevo5_withdrawal) still needs an answer
+            new ListColumn('openWithdrawal', '(' . self::WITHDRAWAL_PENDING . ' AND EXISTS (SELECT 1 FROM s_nuevo5_withdrawal w WHERE w.order_id = o.id))', ListColumn::TYPE_BOOLEAN, sortable: false),
         ], '-orderTime', 'o.id');
     }
 

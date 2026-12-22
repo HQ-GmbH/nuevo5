@@ -139,7 +139,8 @@ async function remove(): Promise<void> {
     </ResourceList>
 
     <v-dialog :model-value="toDelete !== null" max-width="480" @update:model-value="toDelete = null">
-      <v-card :title="t('hqSearch.synonyms.deleteTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('hqSearch.synonyms.deleteTitle') }}</v-card-title>
         <v-card-text>{{ t('hqSearch.synonyms.deleteText', { name: toDelete?.groupName ?? '' }) }}</v-card-text>
         <v-card-actions>
           <v-spacer />

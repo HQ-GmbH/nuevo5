@@ -1,0 +1,187 @@
+/* nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+   Fonts, headings and sizes of the design for all pages (docs/backend/shell.md). Vuetify keeps its styles in cascade
+   layers, so the rules here win without !important; :where() keeps them weaker than the styles of a component. */
+
+/* Space Grotesk, SIL Open Font License 1.1 (assets/fonts/OFL.txt), delivered by the shop itself */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../assets/fonts/SpaceGrotesk-wght.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --v-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --v-font-heading: 'Space Grotesk', system-ui, sans-serif;
+}
+
+html,
+body {
+  font-family: var(--v-font-body);
+  font-size: 16px;
+}
+
+.v-application {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* Links in running text; without a rule they had the blue of the browser, unreadable on the dark background */
+:where(a:not([class*='v-'], [class*='text-'])) {
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Headings: the level decides, not a class */
+:where(h1, h2, h3, h4) {
+  margin: 0;
+  font-family: var(--v-font-heading);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+:where(h1) {
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+}
+:where(h2),
+.v-card-title {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+:where(h3) {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+:where(h4) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.v-card-title {
+  font-family: var(--v-font-heading);
+  font-weight: 600;
+  white-space: normal;
+}
+.v-card-title > :is(h1, h2, h3, h4) {
+  font-size: inherit;
+  line-height: inherit;
+}
+.v-dialog .v-card-title {
+  padding: 24px 24px 8px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+/* Links in texts and tables */
+.v-main :where(a:not([class])),
+.v-dialog :where(a:not([class])) {
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Focus for the keyboard, visible on every surface */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  /* not "primary": filled buttons change it in the dark, and the frame lies on the page around them */
+  outline: 3px solid rgb(var(--v-theme-focus));
+  outline-offset: 2px;
+}
+:where(#main):focus-visible {
+  outline: none;
+}
+.bg-bar :where(a, button):focus-visible {
+  outline-color: #fff;
+}
+/* fields show the focus with their own frame */
+.v-field :where(input, textarea, select):focus-visible {
+  outline: none;
+}
+
+/* Buttons: at least 44 px high, small ones inside tables and bars 36 px */
+.v-btn {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.v-btn--size-default:not(.v-btn--icon, .v-btn--stacked, .v-tab) {
+  --v-btn-height: 44px;
+}
+.v-btn--size-small:not(.v-btn--icon, .v-btn--stacked) {
+  --v-btn-height: 36px;
+  font-size: 0.875rem;
+}
+.v-btn--variant-outlined {
+  border-color: rgb(var(--v-theme-muted));
+}
+/* filled buttons keep the petrol of the signet with white text */
+.v-theme--dark .bg-primary:is(.v-btn, .v-chip) {
+  --v-theme-primary: 11, 110, 105;
+  --v-theme-on-primary: 255, 255, 255;
+}
+.v-tab.v-tab--selected {
+  font-weight: 600;
+}
+.v-tab:not(.v-tab--selected) {
+  font-weight: 400;
+}
+
+/* Cards: quiet frame; Vuetify takes the colour of the text for "outlined" */
+.v-card--variant-outlined {
+  border-color: rgb(var(--v-border-color));
+}
+
+/* Fields: frame with enough contrast, corners of 4 px */
+.v-field--variant-outlined {
+  --v-field-border-opacity: 0.76;
+  border-radius: 4px;
+}
+.v-theme--dark .v-field--variant-outlined:not(.v-field--disabled) {
+  background: rgb(var(--v-theme-surface-light));
+}
+
+/* Tables */
+.v-table {
+  border: 1px solid rgb(var(--v-border-color));
+  border-radius: 12px;
+}
+.v-table .v-table {
+  border: 0;
+  border-radius: 0;
+}
+.v-table > .v-table__wrapper > table > thead > tr > th {
+  background: rgb(var(--v-theme-surface-light));
+  font-weight: 600;
+}
+
+/* A field on a phone must not make the browser zoom in */
+@media (max-width: 759.98px) {
+  .v-field__input {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Sizes of texts without a heading (Vuetify 4 has other names for them) */
+.text-body-1 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.text-body-2 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.text-caption {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.text-medium-emphasis {
+  color: rgb(var(--v-theme-muted));
+}

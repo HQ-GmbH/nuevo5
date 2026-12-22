@@ -24,8 +24,8 @@ const { t } = useI18n();
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="t('save.conflictTitle')">
     <p>{{ t('save.conflictText') }}</p>
     <div class="d-flex flex-wrap ga-2 mt-2">
-      <v-btn size="small" variant="tonal" @click="emit('reload')">{{ t('save.reload') }}</v-btn>
-      <v-btn size="small" variant="text" @click="emit('force')">{{ t('save.force') }}</v-btn>
+      <v-btn size="small" color="primary" variant="flat" @click="emit('reload')">{{ t('save.reload') }}</v-btn>
+      <v-btn size="small" variant="outlined" @click="emit('force')">{{ t('save.force') }}</v-btn>
     </div>
   </v-alert>
   <v-alert v-else-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" :role="message.type === 'success' ? 'status' : 'alert'">

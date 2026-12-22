@@ -9,13 +9,27 @@ export default {
     { path: '/datev', name: 'datev-export', component: () => import('./DatevExportView.vue') },
     { path: '/datev/settings', name: 'datev-settings', component: () => import('./DatevSettingsView.vue') },
   ],
-  extraPages: [
-    { route: 'datev-export', label: 'datev.nav', after: [{ controller: 'Order', action: 'Index' }], order: 50 },
-    { route: 'datev-settings', label: 'datev.navSettings', after: [{ controller: 'Payment', action: 'Index' }, { controller: 'Config', action: 'Index' }], order: 60 },
+  navPages: [
+    { route: 'datev-export', area: 'orders', order: 60, rights: [['datev', 'read']] },
+    { route: 'datev-settings', area: 'settings', group: 'documents', order: 60, rights: [['datev', 'read']], listed: false },
   ],
   navTexts: {
-    de: { datev: { nav: 'DATEV-Export', navSettings: 'DATEV-Einstellungen' } },
-    en: { datev: { nav: 'DATEV export', navSettings: 'DATEV settings' } },
+    de: {
+      nav: {
+        pages: {
+          'datev-export': { label: 'DATEV-Export', hint: 'Belege an die Steuerberatung geben' },
+          'datev-settings': { label: 'DATEV-Einstellungen', hint: 'Kontenrahmen und Konten' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          'datev-export': { label: 'DATEV export', hint: 'Send documents to accounting' },
+          'datev-settings': { label: 'DATEV settings', hint: 'Chart of accounts and accounts' },
+        },
+      },
+    },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

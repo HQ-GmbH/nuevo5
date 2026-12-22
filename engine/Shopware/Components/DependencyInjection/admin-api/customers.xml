@@ -37,6 +37,21 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Requests for a merchant group (docs/backend/dashboard.md) -->
+        <service id="Nuevo5\AdminApi\Customer\MerchantRequests" class="Nuevo5\AdminApi\Customer\MerchantRequests" public="true">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\MerchantRequestController" class="Nuevo5\AdminApi\Controller\MerchantRequestController">
+            <argument type="service" id="Nuevo5\AdminApi\Customer\MerchantRequests"/>
+            <argument type="service" id="validator.email"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <!-- Log in as customer (step C3a8): one-time link of the Admin API, redeemed by the shop -->
         <service id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" class="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" public="true">
             <argument type="service" id="dbal_connection"/>

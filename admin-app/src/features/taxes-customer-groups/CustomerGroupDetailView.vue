@@ -214,7 +214,7 @@ async function moved(): Promise<void> {
 
     <form @submit.prevent="saver.save(body)">
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.baseTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('customerGroups.baseTitle') }}</v-card-title>
         <v-card-text class="d-flex flex-wrap ga-4">
           <v-text-field v-model="edit.name" class="group-field" :label="`${t('customerGroups.name')} *`" :hint="t('customerGroups.nameHint')" persistent-hint maxlength="30" :readonly="!canSave" :error-messages="errors('name')" />
           <v-text-field v-model="edit.key" class="group-field" :label="`${t('customerGroups.key')} *`" :hint="keyHint" persistent-hint maxlength="15" :readonly="!canSave || group?.keyLocked" :error-messages="errors('key')" />
@@ -222,7 +222,7 @@ async function moved(): Promise<void> {
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.pricesTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('customerGroups.pricesTitle') }}</v-card-title>
         <v-card-text>
           <v-radio-group v-model="edit.showGross" :label="t('customerGroups.showLabel')" :readonly="!canSave" :error-messages="errors('showGross')">
             <v-radio :value="true" :label="t('customerGroups.showGross')" />
@@ -244,7 +244,7 @@ async function moved(): Promise<void> {
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.minimumTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('customerGroups.minimumTitle') }}</v-card-title>
         <v-card-text>
           <v-text-field v-model="edit.minimumOrder" class="group-field" type="number" min="0" step="0.01" :suffix="currency ?? undefined" :label="t('customerGroups.minimumOrder')" :hint="t('customerGroups.minimumHint')" persistent-hint :readonly="!canSave" :error-messages="errors('minimumOrder')" />
           <template v-if="body.minimumOrder > 0">
@@ -259,7 +259,7 @@ async function moved(): Promise<void> {
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.basketTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('customerGroups.basketTitle') }}</v-card-title>
         <v-card-text>
           <p class="group-text">{{ t('customerGroups.basketText') }}</p>
           <div v-if="edit.basketDiscounts.length > 0" ref="tierTable">
@@ -289,7 +289,7 @@ async function moved(): Promise<void> {
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.attributesTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('customerGroups.attributesTitle') }}</v-card-title>
         <v-card-text>
           <AttributeForm v-model="attributes" table="s_core_customergroups_attributes" :errors="attributeErrors" :readonly="!canSave" />
         </v-card-text>
@@ -300,7 +300,7 @@ async function moved(): Promise<void> {
     </form>
 
     <v-card v-if="group" variant="outlined" class="mt-6">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('customerGroups.customers') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('customerGroups.customers') }}</v-card-title>
       <v-card-text>
         <p>{{ t('customerGroups.customerCount', { count: formatNumber(group.customerCount, 0) }, group.customerCount) }}</p>
         <p v-if="group.pendingCustomerCount > 0">{{ t('customerGroups.pendingCount', { count: formatNumber(group.pendingCustomerCount, 0) }, group.pendingCustomerCount) }}</p>

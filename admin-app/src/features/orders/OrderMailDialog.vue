@@ -159,7 +159,7 @@ function formatDay(value: string): string {
     <v-card>
       <div class="mail-head">
         <div class="d-flex align-center ga-2">
-          <h2 class="text-h6 flex-grow-1">{{ t('orderMail.title') }}</h2>
+          <h2 class="flex-grow-1">{{ t('orderMail.title') }}</h2>
           <v-btn :icon="mdiClose" variant="text" size="small" :aria-label="t('orderMail.close')" :disabled="sending" @click="open = false" />
         </div>
         <v-alert v-if="notice" type="success" variant="tonal" density="compact" class="mt-2" role="status">{{ notice }}</v-alert>
@@ -223,7 +223,7 @@ function formatDay(value: string): string {
             :error-messages="errorText(errors.bodyText)"
           />
           <fieldset class="mt-4">
-            <legend class="text-subtitle-2">{{ t('orderMail.attachments') }}</legend>
+            <legend>{{ t('orderMail.attachments') }}</legend>
             <p v-if="documents.length === 0" class="text-medium-emphasis">{{ t('orderMail.noDocuments') }}</p>
             <v-checkbox
               v-for="document in documents"

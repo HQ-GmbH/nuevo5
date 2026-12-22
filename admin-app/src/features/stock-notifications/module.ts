@@ -11,5 +11,12 @@ export default {
   classicPages: [
     { controller: 'Notification', action: 'Index', route: 'stock-notifications' },
   ],
+  navPages: [
+    { route: 'stock-notifications', area: 'reports', order: 40 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'stock-notifications': { label: 'E-Mail-Benachrichtigung', hint: 'Nachfrage nach ausverkauften Artikeln', was: 'Marketing' } } } },
+    en: { nav: { pages: { 'stock-notifications': { label: 'Email notification', hint: 'Demand for sold-out items', was: 'Marketing' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

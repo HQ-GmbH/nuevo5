@@ -174,7 +174,8 @@ onMounted(loadState);
   </div>
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-  <v-card v-if="showAmounts" id="stream-amounts" :title="t('streams.amountPerStream')" class="mb-4">
+  <v-card v-if="showAmounts" id="stream-amounts" class="mb-4">
+    <v-card-title tag="h2">{{ t('streams.amountPerStream') }}</v-card-title>
     <v-card-text>
       <v-alert v-if="amountsError" type="info" variant="tonal" density="compact">{{ amountsError }}</v-alert>
       <v-progress-linear v-else-if="!amounts" indeterminate />
@@ -210,7 +211,8 @@ onMounted(loadState);
   </ResourceList>
 
   <v-dialog :model-value="toDelete !== null" max-width="480" @update:model-value="toDelete = null">
-    <v-card :title="t('streams.deleteTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('streams.deleteTitle') }}</v-card-title>
       <v-card-text>{{ t('streams.deleteText', { name: toDelete?.name ?? '' }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />

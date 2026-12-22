@@ -254,7 +254,7 @@ function sectionOf(item: ThemeTab, index: number): string | null {
           </v-card-text>
         </v-card>
         <template v-for="(group, index) in item.groups" :key="group.name">
-          <h2 v-if="sectionOf(item, index)" class="text-h6 mt-6 mb-3">{{ sectionOf(item, index) }}</h2>
+          <h2 v-if="sectionOf(item, index)" class="mt-6 mb-3">{{ sectionOf(item, index) }}</h2>
           <v-card tag="section" class="mb-4">
             <v-card-title v-if="group.title" :tag="group.section ? 'h3' : 'h2'" class="text-wrap">{{ group.title }}</v-card-title>
             <v-card-text class="fields">

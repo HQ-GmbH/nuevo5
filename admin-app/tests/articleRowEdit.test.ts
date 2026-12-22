@@ -7,7 +7,6 @@ import {
   attributeText,
   cellError,
   draftFrom,
-  parseAttributeColumns,
   parseNumber,
   ROW_FIELDS,
   rowChanges,
@@ -172,13 +171,6 @@ describe('row editing of the article list (C3c13)', () => {
 });
 
 describe('free text fields as columns (C3c13)', () => {
-  it('reads the chosen columns from the browser storage', () => {
-    expect(parseAttributeColumns(null)).toEqual([]);
-    expect(parseAttributeColumns('{')).toEqual([]);
-    expect(parseAttributeColumns('["attr.attr1","attr.attr1","attr.a-b",5,"name"]')).toEqual(['attr.attr1']);
-    expect(parseAttributeColumns('["attr.attr1","attr.attr9"]', ATTRIBUTES)).toEqual(['attr.attr1']);
-  });
-
   it('shows values as text', () => {
     expect(attributeText(true, BOOLEAN, 'Ja', 'Nein', 'de')).toBe('Ja');
     expect(attributeText(false, BOOLEAN, 'Ja', 'Nein', 'de')).toBe('Nein');

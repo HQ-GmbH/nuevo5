@@ -9,6 +9,7 @@
 - `getSearchesWithoutResults()` neu geschrieben, zusätzlich mit Zeitraum.
 ### Added
 - Statistik im neuen Backend: Filter für Shop und letzte Suche, Export; im klassischen Backend Spalte „Shop“.
+- Kachel „Suche ohne Treffer“ für die Startseite des neuen Backends (`AdminApi/Dashboard/EmptySearchesTile.php`).
 ### Changed (Admin-API)
 - Admin-API: Die Endpunkte deklarieren ihre Query-Parameter (`query` in `#[AdminRoute]`); unbekannte Parameter beantwortet nuevo5 mit 400.
 ### Fixed

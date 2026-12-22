@@ -111,14 +111,14 @@ onMounted(load);
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('tokens.title') }}</h1>
+  <h1 class="mb-2">{{ t('tokens.title') }}</h1>
   <p class="mb-4">{{ t('tokens.intro') }}</p>
 
   <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
 
   <template v-if="!loadError || tokens.length > 0">
     <v-card class="mb-6" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('tokens.create') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('tokens.create') }}</v-card-title>
       <v-form @submit.prevent="create">
         <v-card-text>
           <v-alert v-if="formError" type="error" variant="tonal" class="mb-4" role="alert">{{ formError }}</v-alert>
@@ -170,7 +170,7 @@ onMounted(load);
 
   <v-dialog :model-value="created !== null" max-width="640" persistent>
     <v-card v-if="created">
-      <v-card-title><h2 class="text-h6">{{ t('tokens.createdTitle') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('tokens.createdTitle') }}</v-card-title>
       <v-card-text>
         <v-alert type="warning" variant="tonal" class="mb-4">{{ t('tokens.onlyOnce') }}</v-alert>
         <v-text-field :model-value="created.token" :label="t('tokens.token')" readonly class="token-field" @focus="($event.target as HTMLInputElement).select()" />
@@ -186,7 +186,7 @@ onMounted(load);
 
   <v-dialog :model-value="revoking !== null" max-width="480" @update:model-value="revoking = null">
     <v-card v-if="revoking">
-      <v-card-title><h2 class="text-h6">{{ t('tokens.revokeTitle') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('tokens.revokeTitle') }}</v-card-title>
       <v-card-text>{{ t('tokens.revokeText', { name: revoking.name }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />

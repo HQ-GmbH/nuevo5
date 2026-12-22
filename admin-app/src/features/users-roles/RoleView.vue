@@ -244,7 +244,7 @@ watch(() => props.id, () => void load());
     <v-alert v-if="removeError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ removeError }}</v-alert>
     <v-alert v-if="readonly" type="info" variant="tonal" class="mb-3">{{ t('access.role.readonly') }}</v-alert>
     <v-card variant="outlined" class="mb-4 details">
-      <v-card-title tag="h2" class="text-h6">{{ t('access.role.about') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('access.role.about') }}</v-card-title>
       <v-form :readonly="readonly" @submit.prevent="submit()">
         <v-card-text>
           <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="submit(true)" />
@@ -281,7 +281,7 @@ watch(() => props.id, () => void load());
     </v-card>
 
     <v-card v-if="role" variant="outlined" class="rights">
-      <v-card-title tag="h2" class="text-h6">{{ t('access.editor.title') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('access.editor.title') }}</v-card-title>
       <v-card-text>
         <v-alert v-if="role.administrator" type="info" variant="tonal">{{ t('access.editor.all') }}</v-alert>
         <v-alert v-else-if="rightsError" type="error" variant="tonal" role="alert">
@@ -342,7 +342,7 @@ watch(() => props.id, () => void load());
 }
 .save-bar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--shell-bottom, 0px);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;

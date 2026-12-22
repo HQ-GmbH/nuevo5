@@ -80,7 +80,7 @@ onMounted(async () => {
 
 <template>
   <section v-if="rules" :aria-label="t('datev.ossRules.title')" class="mt-6">
-    <h3 class="text-subtitle-1 d-flex align-center ga-1">
+    <h3 class="d-flex align-center ga-1">
       {{ t('datev.ossRules.title') }}
       <InfoHint id="datev-oss-rules-hint" :label="t('datev.ossRules.title')" :text="t('datev.ossRules.help', { source: rules.source })" />
     </h3>
@@ -150,7 +150,7 @@ onMounted(async () => {
 
     <v-dialog :model-value="confirm !== null" max-width="560" @update:model-value="(open: boolean) => { if (!open) confirm = null; }">
       <v-card v-if="confirm !== null">
-        <v-card-title>{{ confirm ? t('datev.ossRules.confirmOnTitle') : t('datev.ossRules.confirmOffTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ confirm ? t('datev.ossRules.confirmOnTitle') : t('datev.ossRules.confirmOffTitle') }}</v-card-title>
         <v-card-text>{{ confirm ? t('datev.ossRules.confirmOn') : t('datev.ossRules.confirmOff') }}</v-card-text>
         <v-card-actions>
           <v-spacer />

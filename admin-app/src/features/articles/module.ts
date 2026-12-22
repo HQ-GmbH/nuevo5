@@ -14,8 +14,30 @@ export default {
     { controller: 'Article', action: 'Detail', route: 'article-new' },
     { controller: 'ArticleList', action: 'Index', route: 'articles' },
   ],
+  navPages: [
+    { route: 'articles', area: 'articles', order: 10 },
+    { route: 'article-new', area: 'articles', order: 20 },
+  ],
+  navTexts: {
+    de: {
+      nav: {
+        pages: {
+          articles: { label: 'Übersicht', hint: 'Alle Artikel suchen und bearbeiten' },
+          'article-new': { label: 'Anlegen', hint: 'Neuen Artikel erfassen' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          articles: { label: 'Overview', hint: 'Search and edit all items' },
+          'article-new': { label: 'Create', hint: 'Add a new item' },
+        },
+      },
+    },
+  },
   messages: [
-    () => import('./i18n/articles'),
+    () => import('../../i18n/shared'), () => import('./i18n/articles'),
     () => import('./i18n/articleCategoriesImages'),
     () => import('./i18n/articleVariants'),
     () => import('./i18n/articleTabs'),

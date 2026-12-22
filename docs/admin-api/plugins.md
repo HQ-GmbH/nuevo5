@@ -79,7 +79,7 @@ In `Resources/services.xml` des Plugins:
 </service>
 ```
 
-Plugins melden mit weiteren Tags eigene Datensätze an, die dann Auswahlfelder, Übersetzungsdialog und Löschprüfung des neuen Backends kennen: `nuevo5.admin_api.entity_type`, `nuevo5.admin_api.translation_type` und `nuevo5.admin_api.usage_provider`. Beschreibung mit Beispielen: [`../backend/shared-records.md`](../backend/shared-records.md).
+Plugins melden mit weiteren Tags eigene Datensätze an, die dann Auswahlfelder, Übersetzungsdialog und Löschprüfung des neuen Backends kennen: `nuevo5.admin_api.entity_type`, `nuevo5.admin_api.translation_type` und `nuevo5.admin_api.usage_provider`. Beschreibung mit Beispielen: [`../backend/shared-records.md`](../backend/shared-records.md). Für Kacheln und Aufgaben der Startseite und für Treffer der globalen Suche: `nuevo5.admin_api.dashboard_tile`, `nuevo5.admin_api.dashboard_task` und `nuevo5.admin_api.search_provider`, siehe [`../backend/dashboard.md`](../backend/dashboard.md).
 
 Danach den Cache leeren. Prüfen:
 

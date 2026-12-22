@@ -20,6 +20,7 @@ Stand: 21.12.2026 · Diese Anleitung beschreibt, wie Du einen bestehenden Shop m
 8. [Prüfung nach dem Umstieg](#8-prüfung-nach-dem-umstieg)
 9. [Rückweg zum alten Stand](#9-rückweg-zum-alten-stand)
 10. [Hilfe](#10-hilfe)
+11. [Neues Backend: wo alles steht](#11-neues-backend-wo-alles-steht)
 
 ## 1. Warum Software und PHP-Version zusammen wechseln
 
@@ -228,6 +229,28 @@ Wenn etwas nicht funktioniert und sich nicht schnell beheben lässt:
 - Fragen und Probleme: [GitHub-Discussions](https://github.com/HQ-GmbH/nuevo5/discussions) bzw. Issues dieses Projekts, wie in der [`README.md`](../../README.md) beschrieben. Hilfreich ist die Ausgabe des Umstiegs-Checks.
 - **Keine Zugangsdaten, Kundendaten oder anderen personenbezogenen Daten mitschicken.** Der Check gibt das Datenbank-Passwort nicht aus; prüfe die Ausgabe trotzdem vor dem Teilen (Pfade, Shop-Namen, Plugin-Namen).
 - Sicherheitslücken nicht öffentlich melden, sondern wie in [`SECURITY.md`](../../SECURITY.md) beschrieben.
+
+## 11. Neues Backend: wo alles steht
+
+Das neue Backend (`/admin/`) nutzt dieselben Namen wie bisher. Umgezogen ist, was täglich gebraucht wird oder zu tief lag. Die Suche in der Kopfzeile (Strg+K) findet jede Seite auch unter ihrem bisherigen Namen.
+
+| Neu | Bisher |
+|---|---|
+| Bestellungen › Alle Bestellungen | Kunden › Bestellungen |
+| Bestellungen › Abgebrochene Bestellungen | Marketing › Auswertungen › Abbruch-Analyse |
+| Bestellungen › Zahlungen (nur mit Zahlungsplugins) | Kunden › Zahlungen |
+| Bestellungen › Stapelläufe, DATEV-Export | neu in nuevo5 |
+| Artikel › Import/Export | Inhalte › Import/Export |
+| Artikel › Herstellerangaben (GPSR) | neu in nuevo5 |
+| Auswertungen › Übersicht, Statistiken / Diagramme, Abbruch-Analyse, E-Mail-Benachrichtigung | Marketing › Auswertungen |
+| Einstellungen › Shops | Einstellungen › Grundeinstellungen |
+| Einstellungen › Wartungsläufe | Einstellungen › Performance |
+| Einstellungen › Plugin anpassen | neu in nuevo5 |
+| Einstellungen › Alle Einstellungen | Einstellungen › Grundeinstellungen; außerdem Zugangsschlüssel, Freitextfeld-Verwaltung und Inhaltstypen |
+| Kopfzeile, „Hilfe“ | ?-Menü mit Onlinehilfe, Feedback, Tastaturkürzeln und „Über nuevo5“ |
+| Kopfzeile, „Cache leeren“ | Einstellungen › Caches / Performance › Shopcache leeren |
+
+Kunden, Inhalte und Marketing sind sonst unverändert. Einträge von Plugins stehen dort, wo ihr bisheriger Oberpunkt steht. Ein Plugin mit eigenem Hauptpunkt hat einen eigenen Bereich nach „Einstellungen“; ab drei solchen Plugins stehen sie unter „Weitere“.
 
 ---
 

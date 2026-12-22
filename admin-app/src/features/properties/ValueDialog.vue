@@ -135,7 +135,7 @@ async function close(): Promise<void> {
           </div>
           <v-text-field v-model="number" :label="t('properties.slider.number')" :hint="numberHint" persistent-hint inputmode="decimal" :error-messages="manualNumber === undefined ? [t('properties.slider.numberInvalid')] : fieldErrors('manualNumber')" class="mb-3" @update:model-value="numberTyped = true" />
           <MediaField :model-value="mediaId" :label="t('properties.values.image')" :hint="t('properties.values.imageHint')" accept="image" :error-messages="fieldErrors('mediaId')" class="mb-3" @update:model-value="mediaId = typeof $event === 'number' ? $event : null" />
-          <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('properties.attributes') }}</h3>
+          <h3 class="mt-4 mb-2">{{ t('properties.attributes') }}</h3>
           <AttributeForm v-model="attributes" table="s_filter_values_attributes" :errors="attributeErrors" :translation="{ type: 'property-value', recordId: record.id }" @loaded="fields = $event" />
         </form>
       </v-card-text>

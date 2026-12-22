@@ -82,6 +82,10 @@ tags:
     description: Units of base prices
   - name: number-ranges
     description: Number ranges of customers, orders, documents and articles
+  - name: dashboard
+    description: Start page of the new backend with its tiles and the own note
+  - name: search
+    description: Global search over articles, customers, orders, settings and records of plugins
   - name: document-settings
     description: Document types (invoice, delivery note and others) with their elements and preview
   - name: forms
@@ -2035,7 +2039,7 @@ paths:
         the customer group EK from quantity 1. additionalText is the text of the variant, or for variants of a
         configurator article without own text the names of their options. Search (q) in article name, article number
         and manufacturer. Filters: categoryId (eq, in; the category with its subcategories), priceGroup (eq, in;
-        variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, configurator and the
+        variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, belowStockMin, configurator and the
         columns of the schema. conditions (C3c12): a tree of the filter builder as JSON, in addition to filters and
         search (fields: /v1/articles/filter-fields); invalid JSON 400, invalid conditions 422. Free text fields (C3c13):
         attributes names the free text fields of s_articles_attributes whose values the rows carry in "attributes"
@@ -7751,6 +7755,87 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request:
+    get:
+      tags: [customers]
+      operationId: customers.merchant_request
+      summary: Open request of a customer for a merchant group
+      description: >-
+        The request with the prepared mail for the decision, from the template sCUSTOMERGROUP<group>ACCEPTED or
+        ...REJECTED in the language of the customer; subject and content are empty without a template. Needs customer/read
+        and widgets/swag-merchant-widget. 404 (code no_request) without an open request. Open requests are found with
+        filter[merchantRequest]=true of the customer list.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: decision, in: query, required: true, schema: {type: string, enum: [accept, reject]}}
+      responses:
+        '200':
+          description: Request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MerchantRequest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request/accept:
+    post:
+      tags: [customers]
+      operationId: customers.merchant_request.accept
+      summary: Accept the request for a merchant group
+      description: >-
+        Sends the mail and moves the customer to the requested group.
+        Needs customer/read and widgets/swag-merchant-widget. The mail goes to the address of the customer; the text is
+        sent as it is. 404 (code no_request) without an open request, 409 with code changed if the customer asks for
+        another group in the meantime, or group_missing, 502 with code send_failed if the mail server
+        refused the mail: then nothing changes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MerchantRequestAnswer'}
+      responses:
+        '204': {description: Request answered and mail sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request/reject:
+    post:
+      tags: [customers]
+      operationId: customers.merchant_request.reject
+      summary: Reject the request for a merchant group
+      description: >-
+        Sends the mail; the customer keeps the present group.
+        Needs customer/read and widgets/swag-merchant-widget. The mail goes to the address of the customer; the text is
+        sent as it is. 404 (code no_request) without an open request, 409 with code changed if the customer asks for
+        another group in the meantime, 502 with code send_failed if the mail server
+        refused the mail: then nothing changes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MerchantRequestAnswer'}
+      responses:
+        '204': {description: Request answered and mail sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
   /v1/customers/{id}/addresses:
     get:
       tags: [customers]
@@ -7964,6 +8049,114 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/dashboard:
+    get:
+      tags: [dashboard]
+      operationId: dashboard.tiles
+      summary: Tiles of the start page the user may see
+      description: >-
+        Every signed-in user. Lists only tiles the role has the right for, in the default order; "visible" tells whether
+        a tile belongs to the default selection. The own selection and order is the user setting "nuevo5.home". Plugins
+        add tiles (docs/backend/dashboard.md); only these have a label and a hint here, the user interface has the texts
+        of the others.
+      responses:
+        '200':
+          description: Tiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tiles]
+                properties:
+                  tiles: {type: array, items: {$ref: '#/components/schemas/DashboardTile'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/dashboard/tiles/{name}:
+    get:
+      tags: [dashboard]
+      operationId: dashboard.tile
+      summary: Data of a tile
+      description: >-
+        One request per tile, so a slow or broken tile does not hold up the others. The form of "data" depends on the
+        tile and is described in docs/admin-api/dashboard.md. Without the right for the tile the answer is 404, as for an
+        unknown tile. 503 with code too_slow if the queries took too long. The tile "note" belongs to a person and is not
+        available with an access token (403, code session_required).
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,63}$', example: sales}}
+      responses:
+        '200':
+          description: Data of the tile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, data]
+                properties:
+                  name: {type: string}
+                  data: {type: object, additionalProperties: true}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/dashboard/note:
+    put:
+      tags: [dashboard]
+      operationId: dashboard.note
+      summary: Save the own note
+      description: >-
+        Needs the privilege widgets/swag-notice-widget and a backend session (not available with access tokens: 403, code
+        session_required). The note is the same as in the widget of the classic backend. At most 65,535 bytes, without
+        characters above U+FFFF such as emojis (422, code characters).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, changed]
+              properties:
+                text: {type: string}
+                changed: {type: [string, 'null'], description: 'value of the last read; another state is answered with 409 (code changed)'}
+                force: {type: boolean, default: false, description: save although the note was changed in the meantime}
+      responses:
+        '200':
+          description: Note as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DashboardNote'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: Search over articles, customers, orders and settings
+      description: >-
+        Every signed-in user. A group appears only with its right: orders (order/read), articles (article/read), customers
+        (customer/read), settings (config/read); plugins add their own. At most five hits per group, the best first. A
+        group that fails or takes too long has "failed" true and does not hold up the others. Pages of the menu are not
+        searched here, the user interface knows them already. With less than two characters the list is empty.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}, description: 'start of a number, mail address, name or company; for articles also words in the name', example: '20047'}
+      responses:
+        '200':
+          description: Hits by group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: {type: array, items: {$ref: '#/components/schemas/SearchGroup'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
   # DATEV export (docs/handbuch/datev-export.md)
   /v1/datev/settings:
     get:
@@ -11474,7 +11667,8 @@ paths:
         without number and orders with status -1 (cancelled) are not listed. Search (q) in order number, transaction
         id, the three comments, customer number, e-mail, name, company, street, zip code and city of the billing and
         shipping address, and document numbers. Filters on the positions: articleNumber (contains), supplierId (eq,
-        in). Name and company of the customer come from the billing address of the order.
+        in). openWithdrawal finds orders with a withdrawal that are neither cancelled nor refunded. Name and company of the
+        customer come from the billing address of the order.
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
@@ -18969,6 +19163,63 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/user-settings/{name}:
+    get:
+      tags: [user]
+      operationId: user_settings.get
+      summary: A personal setting of the signed-in user
+      description: >-
+        Always answers for the own account. Without a stored value, or if the stored value does not match its schema,
+        the answer has the default and "stored" is false. Not available with an access token (403, code session_required).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/UserSettingName'}
+      responses:
+        '200':
+          description: Setting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserSetting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [user]
+      operationId: user_settings.update
+      summary: Store a personal setting of the signed-in user
+      description: >-
+        Replaces the whole value; missing properties are filled with the default when reading. A value that does not match
+        the schema of the setting or is too large is rejected (422, field e.g. "value.theme"). The last change counts.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/UserSettingName'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: {type: object, additionalProperties: true}
+            example: {value: {theme: dark, menuHints: true}}
+      responses:
+        '200':
+          description: Setting as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserSetting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/users:
     get:
       tags: [users]
@@ -19950,6 +20201,12 @@ components:
       in: path
       required: true
       schema: {type: integer}
+    UserSettingName:
+      name: name
+      in: path
+      required: true
+      description: 'One of the known names; anything else is answered with 404'
+      schema: {type: string, maxLength: 80, pattern: '^[a-z0-9.-]+$', example: nuevo5.shell}
   responses:
     Problem:
       description: Error (RFC 9457)
@@ -22638,7 +22895,7 @@ components:
             attributes: {type: object, additionalProperties: true}
     CustomerListItem:
       type: object
-      required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday]
+      required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday, requestedGroup]
       properties:
         id: {type: integer}
         active: {type: boolean}
@@ -22663,6 +22920,66 @@ components:
         newsletter: {type: boolean}
         lockedUntil: {type: [string, 'null'], format: date-time}
         birthday: {type: [string, 'null'], format: date}
+        requestedGroup: {type: [string, 'null'], description: 'name of the merchant group the customer asks for, null without an open request'}
+    MerchantRequest:
+      type: object
+      required: [customerId, name, company, email, customerGroup, mail]
+      properties:
+        customerId: {type: integer}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        email: {type: string}
+        customerGroup:
+          type: object
+          required: [key, name]
+          properties:
+            key: {type: string, example: H}
+            name: {type: [string, 'null'], description: 'null if the group does not exist any more'}
+        mail:
+          type: object
+          required: [fromMail, fromName, subject, content]
+          properties:
+            fromMail: {type: string}
+            fromName: {type: string}
+            subject: {type: string}
+            content: {type: string}
+    MerchantRequestAnswer:
+      type: object
+      required: [customerGroup, fromMail, fromName, subject, content]
+      properties:
+        customerGroup: {type: string, description: key of the requested group as read before}
+        fromMail: {type: string, maxLength: 254}
+        fromName: {type: string, maxLength: 255}
+        subject: {type: string, maxLength: 255}
+        content: {type: string, maxLength: 50000, description: plain text}
+    DashboardTile:
+      type: object
+      required: [name, plugin, label, hint, wide, visible]
+      properties:
+        name: {type: string, example: sales}
+        plugin: {type: [string, 'null'], description: 'name of the plugin the tile comes from, null for nuevo5'}
+        label: {type: [string, 'null'], description: 'null for tiles of nuevo5'}
+        hint: {type: [string, 'null']}
+        wide: {type: boolean, description: two columns instead of one}
+        visible: {type: boolean, description: part of the default selection}
+    DashboardNote:
+      type: object
+      required: [text, changed]
+      properties:
+        text: {type: string}
+        changed: {type: string, description: state for the next saving}
+    SearchGroup:
+      type: object
+      required: [name, plugin, failed, items]
+      properties:
+        name: {type: string, example: orders}
+        plugin: {type: [string, 'null']}
+        failed: {type: boolean}
+        items:
+          type: array
+          maxItems: 5
+          description: 'the properties depend on the group, see docs/admin-api/dashboard.md'
+          items: {type: object, additionalProperties: true}
     DatevSettingsPayload:
       type: object
       properties:
@@ -26907,6 +27224,13 @@ components:
           items: {$ref: '#/components/schemas/PriceGroupDiscount'}
         changed: {type: string}
         articleCount: {type: integer, description: articles for which the price group is active}
+    UserSetting:
+      type: object
+      required: [name, value, stored]
+      properties:
+        name: {type: string, example: nuevo5.shell}
+        value: {type: object, additionalProperties: true, description: 'the properties depend on the setting, see docs/admin-api/user-settings.md'}
+        stored: {type: boolean, description: 'false: the value is the default'}
     BackendLocale:
       type: object
       required: [id, locale, name]

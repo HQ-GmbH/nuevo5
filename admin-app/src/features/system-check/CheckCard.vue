@@ -49,7 +49,7 @@ const openLabel = computed(() => {
 
 <template>
   <v-card variant="outlined" class="mb-3">
-    <v-card-title tag="h3" class="text-subtitle-1 text-wrap d-flex flex-wrap align-center ga-2">
+    <v-card-title tag="h3" class="text-wrap d-flex flex-wrap align-center ga-2">
       <span class="name">{{ title(entry.key) }}</span>
       <StatusChip :status="status" />
     </v-card-title>

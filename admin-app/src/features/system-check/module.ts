@@ -7,10 +7,12 @@ import type { AdminModule } from '../../modules';
 
 export default {
   routes: [{ path: '/system-checks', name: 'system-checks', component: () => import('./SystemChecksView.vue') }],
-  extraPages: [{ route: 'system-checks', label: 'systemChecksNav.title', after: [{ controller: 'Systeminfo', action: 'Index' }], order: 5 }],
+  navPages: [
+    { route: 'system-checks', area: 'settings', group: 'system', order: 65, rights: [['systeminfo', 'read']] },
+  ],
   navTexts: {
-    de: { systemChecksNav: { title: 'Systemprüfung' } },
-    en: { systemChecksNav: { title: 'System check' } },
+    de: { nav: { pages: { 'system-checks': { label: 'Systemprüfung', hint: 'Zustand des Shops mit Empfehlungen' } } } },
+    en: { nav: { pages: { 'system-checks': { label: 'System check', hint: 'State of the shop with advice' } } } },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

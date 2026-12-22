@@ -136,7 +136,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('pluginConfig.title') }}</h1>
+  <h1 class="mb-2">{{ t('pluginConfig.title') }}</h1>
   <p class="mb-4">{{ t('pluginConfig.intro') }}</p>
 
   <div class="d-flex flex-wrap ga-4 mb-2">

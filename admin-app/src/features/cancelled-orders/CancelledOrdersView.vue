@@ -103,7 +103,7 @@ async function convert(): Promise<void> {
 
   <v-card v-if="current" class="mt-4" variant="outlined">
     <v-card-title class="d-flex flex-wrap align-center ga-2">
-      <h2 class="text-h6">{{ t('cancelledOrders.detailHeading', { time: formatTime(current.orderTime) }) }}</h2>
+      <h2>{{ t('cancelledOrders.detailHeading', { time: formatTime(current.orderTime) }) }}</h2>
       <v-spacer />
       <v-btn color="primary" variant="tonal" :disabled="current.customer === null" @click="confirmOpen = true">{{ t('cancelledOrders.convert') }}</v-btn>
     </v-card-title>
@@ -115,7 +115,8 @@ async function convert(): Promise<void> {
   </v-card>
 
   <v-dialog v-model="confirmOpen" max-width="520">
-    <v-card :title="t('cancelledOrders.confirmTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('cancelledOrders.confirmTitle') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('cancelledOrders.confirmText') }}</p>
         <v-checkbox v-model="refreshInStock" :label="t('cancelledOrders.refreshInStock')" hide-details density="compact" />

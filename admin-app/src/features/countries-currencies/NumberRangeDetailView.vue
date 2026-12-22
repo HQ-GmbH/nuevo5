@@ -56,7 +56,7 @@ function numberSaved(next: NumberRange): void {
     :delete-label="record?.deletable ? label : null"
   >
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('numberRanges.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('numberRanges.baseTitle') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.description" class="range-field" :label="`${t('numberRanges.description')} *`" :hint="t('numberRanges.descriptionHint')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="errors('description')" />
       </v-card-text>
@@ -64,7 +64,7 @@ function numberSaved(next: NumberRange): void {
 
     <template v-if="record" #after>
       <v-card variant="outlined" class="mt-6">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('numberRanges.numberTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('numberRanges.numberTitle') }}</v-card-title>
         <v-card-text>
           <v-alert v-if="savedText" type="success" variant="tonal" density="compact" role="status" class="mb-3">{{ savedText }}</v-alert>
           <dl class="range-facts">

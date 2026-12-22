@@ -48,14 +48,6 @@ export function askToClearCaches(caches: readonly CacheName[] = SHOP_CACHES): Pr
   return pending;
 }
 
-/** Ctrl+Alt+X as in the classic backend. AltGr is reported as Ctrl+Alt by Windows, but types a character. */
-export function isClearShortcut(event: Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey' | 'getModifierState' | 'key' | 'metaKey' | 'repeat' | 'shiftKey'>): boolean {
-  // macOS sends another character with Alt, therefore also the position of the key
-  const isX = event.key.toLowerCase() === 'x' || (!/^[a-z]$/i.test(event.key) && event.code === 'KeyX');
-
-  return isX && event.ctrlKey && event.altKey && !event.metaKey && !event.shiftKey && !event.repeat && !event.getModifierState('AltGraph');
-}
-
 export interface ClearMessage {
   type: 'success' | 'warning' | 'error';
   /** Key of the text */

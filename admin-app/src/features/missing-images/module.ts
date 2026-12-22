@@ -6,5 +6,12 @@ import type { AdminModule } from '../../modules';
 
 export default {
   routes: [{ path: '/missing-images', name: 'missing-images', component: () => import('./MissingImagesView.vue') }],
+  navPages: [
+    { route: 'missing-images', area: 'articles', order: 100, rights: [['article', 'read']], listed: false },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'missing-images': { label: 'Fehlende Bilder', hint: 'Varianten ohne Bild, Bilder ohne Datei' } } } },
+    en: { nav: { pages: { 'missing-images': { label: 'Missing pictures', hint: 'Variants without picture, pictures without file' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../maintenance-runs/i18n'), () => import('../../i18n/shared'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

@@ -48,14 +48,12 @@ async function submit(): Promise<void> {
       <div class="login-brand d-flex align-center mb-6">
         <BrandSignet :size="56" />
         <div class="ml-3">
-          <div class="login-wordmark">nuevo5</div>
+          <div class="login-wordmark">nuevo<span class="login-five">5</span></div>
           <div class="text-body-2 text-medium-emphasis">{{ t('login.subtitle') }}</div>
         </div>
       </div>
       <v-card width="400" max-width="100%" elevation="2" class="login-card">
-        <v-card-title>
-          <h1 class="text-h5">{{ t('login.title') }}</h1>
-        </v-card-title>
+        <v-card-title tag="h1">{{ t('login.title') }}</v-card-title>
         <v-form @submit.prevent="submit">
           <v-card-text>
             <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
@@ -91,11 +89,11 @@ async function submit(): Promise<void> {
 
 <style scoped>
 .login {
-  background: linear-gradient(160deg, #e6f1f0 0%, #f7faf9 55%, #ffffff 100%);
+  background: rgb(var(--v-theme-surface-light));
 }
 
 .login-card {
-  border-top: 4px solid #0b6e69;
+  border-top: 4px solid rgb(var(--v-theme-primary));
 }
 
 .login-wordmark {
@@ -103,6 +101,13 @@ async function submit(): Promise<void> {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  color: #0b6e69;
+  color: rgb(var(--v-theme-primary));
+  font-family: var(--v-font-heading);
+}
+.login-five {
+  color: #c4400e;
+}
+.v-theme--dark .login-five {
+  color: #ff8a5b;
 }
 </style>

@@ -87,7 +87,8 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
     <v-alert v-if="!canSave" type="info" variant="tonal" density="compact" class="mb-3">{{ t('properties.readOnly') }}</v-alert>
 
     <form id="property-group" @submit.prevent="submit">
-      <v-card :title="t('properties.general')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('properties.general') }}</v-card-title>
         <v-card-text>
           <div class="field">
             <v-text-field v-model="name" :label="`${t('properties.name')} *`" maxlength="255" :hint="t('properties.groups.nameHint')" persistent-hint :readonly="!canSave" :error-messages="fieldErrors('name')" />
@@ -108,7 +109,8 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       />
     </form>
 
-    <v-card v-if="record" :title="t('properties.groups.sets')" class="mb-4">
+    <v-card v-if="record" class="mb-4">
+      <v-card-title tag="h2">{{ t('properties.groups.sets') }}</v-card-title>
       <v-card-text>
         <p v-if="record.sets.length === 0" class="text-body-2 mb-0">{{ t('properties.groups.noSets') }} <router-link :to="{ name: 'property-sets' }">{{ t('properties.groups.toSets') }}</router-link></p>
         <ul v-else class="ps-4">
@@ -123,7 +125,8 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
     <PropertyValues v-if="record" ref="values" :slider="record.slider" :group-id="record.id" :group-name="record.name" :sets="record.sets" @changed="valueChanges += 1" />
     <v-alert v-else type="info" variant="tonal" density="compact" class="mb-4">{{ t('properties.values.saveFirst') }}</v-alert>
 
-    <v-card :title="t('properties.attributes')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('properties.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="attributes" table="s_filter_options_attributes" :errors="attributeErrors" :readonly="!canSave" :translation="record ? { type: 'property-group', recordId: record.id } : undefined" @loaded="attributesLoaded" />
       </v-card-text>

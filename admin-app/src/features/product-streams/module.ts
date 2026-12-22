@@ -11,5 +11,12 @@ export default {
   classicPages: [
     { controller: 'ProductStream', action: 'index', route: 'product-streams' },
   ],
+  navPages: [
+    { route: 'product-streams', area: 'articles', order: 60 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'product-streams': { label: 'Product Streams', hint: 'Artikel automatisch gruppieren' } } } },
+    en: { nav: { pages: { 'product-streams': { label: 'Product Streams', hint: 'Group items automatically' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/productConditions'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

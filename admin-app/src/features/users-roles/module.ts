@@ -17,12 +17,27 @@ export default {
   classicPages: [
     { controller: 'UserManager', action: 'Index', route: 'users' },
   ],
-  extraPages: [
-    { route: 'roles', label: 'access.navRoles', after: [{ controller: 'UserManager', action: 'Index' }], order: 95 },
+  navPages: [
+    { route: 'users', area: 'settings', group: 'system', overview: 'access', order: 20 },
+    { route: 'roles', area: 'settings', group: 'access', order: 22, rights: [['usermanager', 'read']], listed: false },
   ],
   navTexts: {
-    de: { access: { navRoles: 'Rollen und Rechte' } },
-    en: { access: { navRoles: 'Roles and rights' } },
+    de: {
+      nav: {
+        pages: {
+          users: { label: 'Benutzerverwaltung', hint: 'Zugänge und Rechte' },
+          roles: { label: 'Rollen und Rechte', hint: 'Was eine Rolle sehen und ändern darf', was: 'Benutzerverwaltung' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          users: { label: 'User administration', hint: 'Accounts and permissions' },
+          roles: { label: 'Roles and rights', hint: 'What a role can see and change', was: 'User administration' },
+        },
+      },
+    },
   },
   messages: [() => import('./i18n'), () => import('./i18nPrivileges'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

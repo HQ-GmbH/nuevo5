@@ -155,7 +155,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleTabs.crossSelling.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTabs.crossSelling.title') }}</v-card-title>
     <v-card-text>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
       <template v-else-if="data">
@@ -170,7 +171,7 @@ onMounted(load);
 
         <v-form :readonly="!canSave" @submit.prevent>
           <section v-for="part in parts" :key="part" class="mb-5">
-            <h3 class="text-subtitle-1">{{ t(`articleTabs.crossSelling.${part}`) }}</h3>
+            <h3>{{ t(`articleTabs.crossSelling.${part}`) }}</h3>
             <p class="text-body-2 mb-2">{{ t(`articleTabs.crossSelling.${part}Intro`) }} {{ t('articleTabs.crossSelling.mutualHint') }}</p>
             <v-table v-if="edit[part].length > 0" density="compact">
               <caption class="d-sr-only">{{ t(`articleTabs.crossSelling.${part}`) }}</caption>
@@ -221,7 +222,7 @@ onMounted(load);
           </section>
 
           <section class="mb-5">
-            <h3 class="text-subtitle-1">{{ t('articleTabs.crossSelling.streams') }}</h3>
+            <h3>{{ t('articleTabs.crossSelling.streams') }}</h3>
             <p class="text-body-2 mb-2">{{ t('articleTabs.crossSelling.streamsIntro') }}</p>
             <div v-if="edit.streams.length > 0" class="d-flex flex-wrap ga-2 mb-2">
               <v-chip v-for="(stream, index) in edit.streams" :key="stream.id" :closable="canSave" :close-label="t('articleTabs.crossSelling.removeEntry', { name: stream.name })" @click:close="remove('streams', index)">
@@ -249,7 +250,7 @@ onMounted(load);
           </section>
 
           <section class="mb-5">
-            <h3 class="text-subtitle-1">{{ t('articleTabs.crossSelling.links') }}</h3>
+            <h3>{{ t('articleTabs.crossSelling.links') }}</h3>
             <p class="text-body-2 mb-2">{{ t('articleTabs.crossSelling.linksIntro') }}</p>
             <div v-for="(link, index) in edit.links" :key="link.id ?? `new-${index}`" class="d-flex flex-wrap ga-2 align-start mb-2">
               <v-text-field v-model="link.name" :label="t('articleTabs.crossSelling.linkName')" maxlength="255" class="field" :error-messages="fieldError(`links.${index}.name`, 'crossSelling')" />
@@ -272,7 +273,7 @@ onMounted(load);
           </section>
 
           <section>
-            <h3 class="text-subtitle-1">{{ t('articleTabs.crossSelling.downloads') }}</h3>
+            <h3>{{ t('articleTabs.crossSelling.downloads') }}</h3>
             <p class="text-body-2 mb-2">{{ t('articleTabs.crossSelling.downloadsIntro') }}</p>
             <div v-for="(download, index) in edit.downloads" :key="download.id ?? `new-${index}`" class="d-flex flex-wrap ga-2 align-start mb-2">
               <v-text-field v-model="download.name" :label="t('articleTabs.crossSelling.downloadName')" :placeholder="t('articleTabs.crossSelling.downloadNameHint')" maxlength="255" class="field" :error-messages="fieldError(`downloads.${index}.name`, 'crossSelling')" />

@@ -55,7 +55,7 @@ function used(row: OptionRow): string | undefined {
 
 <template>
   <fieldset ref="box" class="options">
-    <legend class="text-subtitle-1">{{ t('freeTextFields.options.title') }}</legend>
+    <legend>{{ t('freeTextFields.options.title') }}</legend>
     <p class="text-body-2 text-medium-emphasis">{{ t('freeTextFields.options.text') }}</p>
     <v-alert v-if="errors('options').length > 0" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ errors('options').join(' ') }}</v-alert>
     <SortableList v-if="rows.length > 0" v-model:items="rows" item-key="key" :item-label="(row) => row.label || t('freeTextFields.options.row', { n: rows.indexOf(row) + 1 })" :label="t('freeTextFields.options.title')" :disabled="readonly">

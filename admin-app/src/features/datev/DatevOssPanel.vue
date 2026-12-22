@@ -43,7 +43,7 @@ const needsAction = computed(() => props.oss.status !== 'ok');
         {{ t('datev.oss.missingRules', { countries: oss.countriesWithoutTaxRules.join(', ') }) }}
       </v-alert>
       <template v-if="oss.countries.length">
-        <h3 class="text-subtitle-1 mt-3">{{ t('datev.oss.countries') }}</h3>
+        <h3 class="mt-3">{{ t('datev.oss.countries') }}</h3>
         <ul class="text-body-2 pl-4">
           <li v-for="entry in oss.countries" :key="entry.country">
             {{ entry.country }}: {{ euro(entry.cents, numberLocale) }}<span v-if="!entry.taxRules"> ({{ t('datev.oss.noTaxRule') }})</span>

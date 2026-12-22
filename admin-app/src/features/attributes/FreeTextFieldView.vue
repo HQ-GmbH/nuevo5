@@ -471,7 +471,7 @@ useUnsavedChanges(() => dirty.value);
     <div class="layout">
       <form id="free-text-field" class="layout__main" novalidate @submit.prevent="save()">
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('freeTextFields.form.general') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('freeTextFields.form.general') }}</v-card-title>
           <v-card-text class="fields">
             <v-text-field v-model="form.label" :label="`${t('freeTextFields.form.label')} *`" maxlength="255" :hint="t('freeTextFields.form.labelHint')" persistent-hint :readonly="!canEdit" :error-messages="errorTexts('label')" />
             <v-text-field v-model="form.name" :label="`${t('freeTextFields.form.name')} *`" maxlength="64" spellcheck="false" autocapitalize="off" :hint="nameHint" persistent-hint :readonly="!canRename" :error-messages="nameMessages" @update:model-value="nameTyped = $event !== ''" />
@@ -493,7 +493,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('freeTextFields.form.help') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('freeTextFields.form.help') }}</v-card-title>
           <v-card-text class="fields">
             <v-text-field v-model="form.supportText" :label="t('freeTextFields.form.supportText')" maxlength="500" :hint="t('freeTextFields.form.supportTextHint')" persistent-hint :readonly="!canEdit" :error-messages="errorTexts('supportText')" />
             <v-textarea v-model="form.helpText" :label="t('freeTextFields.form.helpText')" rows="2" auto-grow maxlength="10000" :hint="t('freeTextFields.form.helpTextHint')" persistent-hint :readonly="!canEdit" :error-messages="errorTexts('helpText')" />
@@ -501,7 +501,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('freeTextFields.form.display') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('freeTextFields.form.display') }}</v-card-title>
           <v-card-text class="fields">
             <v-switch v-model="form.displayInBackend" color="primary" :label="t('freeTextFields.form.visible')" :hint="t('freeTextFields.form.visibleHint')" persistent-hint :readonly="!canEdit" />
             <v-switch v-model="form.readOnly" color="primary" :label="t('freeTextFields.form.readOnly')" :hint="t('freeTextFields.form.readOnlyHint')" persistent-hint :readonly="!canEdit" />
@@ -515,7 +515,7 @@ useUnsavedChanges(() => dirty.value);
 
       <div class="layout__side">
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('freeTextFields.form.preview') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('freeTextFields.form.preview') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2 text-medium-emphasis">{{ t('freeTextFields.form.previewText') }}</p>
             <v-alert v-if="!form.displayInBackend" type="info" variant="tonal" density="compact" class="mb-3">{{ t('freeTextFields.form.previewHidden') }}</v-alert>
@@ -525,7 +525,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card v-if="record && canEdit">
-          <v-card-title tag="h2" class="text-h6">{{ t('freeTextFields.danger.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('freeTextFields.danger.title') }}</v-card-title>
           <v-card-text class="fields">
             <div>
               <p class="text-body-2">{{ t('freeTextFields.danger.resetText') }}</p>

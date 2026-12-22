@@ -15,6 +15,10 @@ const props = defineProps<{
   title: string;
   text?: string;
   confirmLabel: string;
+  /** Other text of the button that keeps everything as it is */
+  cancelLabel?: string;
+  /** Keeping is what is suggested: its button is the filled one */
+  suggestCancel?: boolean;
   /** Red button, for deleting */
   danger?: boolean;
   /** Where the record is used */
@@ -115,8 +119,8 @@ function confirm(): void {
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn ref="cancelButton" :disabled="busy" @click="cancel">{{ blocked ? t('confirm.close') : t('confirm.cancel') }}</v-btn>
-        <v-btn v-if="!blocked" :color="danger ? 'error' : 'primary'" variant="flat" :loading="busy" :disabled="!ready" @click="confirm">{{ confirmLabel }}</v-btn>
+        <v-btn ref="cancelButton" :variant="suggestCancel ? 'flat' : 'outlined'" :color="suggestCancel ? 'primary' : undefined" :disabled="busy" @click="cancel">{{ blocked ? t('confirm.close') : cancelLabel ?? t('confirm.cancel') }}</v-btn>
+        <v-btn v-if="!blocked" :color="danger ? 'error' : 'primary'" :variant="suggestCancel ? 'outlined' : 'flat'" :loading="busy" :disabled="!ready" @click="confirm">{{ confirmLabel }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

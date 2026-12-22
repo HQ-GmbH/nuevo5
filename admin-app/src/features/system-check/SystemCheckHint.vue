@@ -36,6 +36,6 @@ onMounted(async () => {
     <ul class="mb-2 ps-5">
       <li v-for="key in urgent(summary)" :key="key">{{ te(`systemChecks.hint.item.${key}`) ? t(`systemChecks.hint.item.${key}`) : title(key) }}</li>
     </ul>
-    <router-link :to="{ name: 'system-checks' }">{{ t('systemChecks.hint.open') }}</router-link>
+    <router-link :to="{ name: 'system-checks' }" class="text-primary">{{ t('systemChecks.hint.open') }}</router-link>
   </v-alert>
 </template>

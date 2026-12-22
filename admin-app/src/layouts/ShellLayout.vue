@@ -3,140 +3,303 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Head, main menu and content area around every page except the sign-in (parent route in router.ts)
-import { mdiAccountCircleOutline, mdiAccountCogOutline, mdiBroom, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
+// Header, main menu, open records and content area around every page except the sign-in (parent route in router.ts).
+// Docs: docs/backend/shell.md
+import { computed, defineAsyncComponent, inject, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
-import { useDisplay } from 'vuetify';
-import { askToClearCaches, CLEAR_RIGHTS, clearRequested, isClearShortcut } from '../clearCaches';
-import BrandSignet from '../components/BrandSignet.vue';
-import LegalNotice from '../components/LegalNotice.vue';
-import MainMenu from '../components/MainMenu.vue';
-import { legacyBackendUrl, type AdminConfig } from '../config';
-import { LOCALES, type Locale } from '../i18n';
+import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
+import { useDisplay, useTheme } from 'vuetify';
+import { askToClearCaches, CLEAR_RIGHTS, clearRequested } from '../clearCaches';
+import AboutDialog from '../components/AboutDialog.vue';
+import ErrorPage from '../components/ErrorPage.vue';
+import MainNav from '../components/shell/MainNav.vue';
+import MobileNav from '../components/shell/MobileNav.vue';
+import OpenTabs from '../components/shell/OpenTabs.vue';
+import { creatableRecords, FEEDBACK_URL, HELP_URL, type HelpItem, shopLinks } from '../components/shell/shellActions';
+import ShellHeader from '../components/shell/ShellHeader.vue';
+import { useShellNavigation, withArea } from '../components/shell/shellNavigation';
+import { useRecordTabs } from '../composables/useRecordTabs';
+import { useShops } from '../composables/useShops';
+import { type AdminConfig, legacyBackendUrl } from '../config';
+import { pageIsDirty } from '../dirtyPages';
 import { useMenuReload } from '../menuReload';
-import { buildNavigation } from '../navigation';
+import { MODULES } from '../modules';
+import { activeEntry, allEntries, entryRoute } from '../navigation';
+import { missingRight } from '../pageAccess';
+import { pageFailure, reportPageFailure, stopsPage } from '../pageFailure';
+import { usePageTitle } from '../pageTitle';
 import { passwordQuestion } from '../passwordPrompt';
 import { sharedComponent } from '../sharedComponent';
+import { useShellSettings, useViewSettings } from '../shellSettings';
+import { navigationItems, openSearch, registerSearchProvider, type SearchItem, searchOpen } from '../shellSearch';
+import { CLEAR_LETTERS, entryByLetter, isSearchShortcut, pressedLetter } from '../shortcuts';
+import { isRecordPage, useOpenTabsStore } from '../stores/openTabs';
 import { useSessionStore } from '../stores/session';
+import { flushUserSettings, leaveUserSettings } from '../stores/userSettings';
+import { applyTheme } from '../theme';
 
-// only when an action asks for the password
+// only when they are needed
 const PasswordPrompt = sharedComponent(() => import('../components/PasswordPrompt.vue'));
-
-// with the first question about clearing caches
 const ClearCaches = sharedComponent(() => import('../components/ClearCaches.vue'));
+const SearchDialog = defineAsyncComponent(() => import('../components/shell/SearchDialog.vue'));
+const ShortcutsDialog = defineAsyncComponent(() => import('../components/shell/ShortcutsDialog.vue'));
+const FavoritesDialog = defineAsyncComponent(() => import('../components/shell/FavoritesDialog.vue'));
+
+/** Widths of the design: phone below 760, list of the menu beside the page from 1280 */
+const PHONE = 760;
+const DESKTOP = 1280;
+const HELP_LETTER = 'h';
 
 const { t, locale } = useI18n();
 const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
-// Whole width instead of a centred column
-const fluid = computed(() => route.meta.fluid === true);
 const config = inject<AdminConfig>('config')!;
-const { smAndDown } = useDisplay();
+const { width } = useDisplay();
+const mobile = computed(() => width.value < PHONE);
+const overlay = computed(() => width.value < DESKTOP);
+// Whole width instead of a column
+const fluid = computed(() => route.meta.fluid === true);
 
-// null: Vuetify decides (open on wide screens, closed on small ones)
-const drawer = ref<boolean | null>(null);
+// Settings of the user
+
+const settings = useShellSettings();
+const views = useViewSettings();
+void settings.load();
+void views.load();
+onMounted(() => window.addEventListener('pagehide', leaveUserSettings));
+onBeforeUnmount(() => window.removeEventListener('pagehide', leaveUserSettings));
+const theme = useTheme();
+watch(() => [settings.loaded.value, settings.value.value.theme] as const, ([loaded, choice]) => {
+  // until the answer is there, the copy in the browser applies (main.ts)
+  if (loaded) {
+    applyTheme(choice, theme.change);
+  }
+});
+
+// Menu
+
+/** Address of every page that opens without parameter */
+const paths = new Map(MODULES.flatMap((module) => module.routes.filter((page) => !/:(?!.*\?$)/.test(page.path)).map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const)));
 const { failed: menuError } = useMenuReload(route, session);
+const { areas, navigation, views: viewEntries } = useShellNavigation(paths);
+const docked = ref(true);
+/** Start page and its settings */
+const atHome = computed(() => route.meta.module === 'dashboard');
+const active = computed(() => (atHome.value ? null : activeEntry(navigation.value.areas, {
+  name: route.name, path: route.path, module: route.meta.module, menuId: route.name === 'legacy' ? Number(route.params.id) : null,
+})));
+const activeArea = computed(() => active.value?.area.id ?? 'today');
+const activeKey = computed(() => (atHome.value ? 'home' : active.value?.entry.key ?? null));
+const entries = computed(() => allEntries(navigation.value.areas));
 
-// Classic menu with the pages of the new backend in place of their Ext JS modules (navigation.ts)
-const navigation = computed(() => buildNavigation(session.menu, (key, values) => t(key, values ?? {}), { admin: session.session?.user.role?.admin === true }));
-const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
+// Actions of the header
 
 const canClearCaches = computed(() => session.canAny(CLEAR_RIGHTS));
+const { shops } = useShops();
+const storefronts = computed(() => shopLinks(shops.value, config));
+const creatable = computed(() => creatableRecords(entries.value, session.can, (key) => t(key)));
+const aboutOpen = ref(false);
+const shortcutsOpen = ref(false);
+const shortcutsUsed = ref(false);
+const favoritesOpen = ref(false);
+const favoritesUsed = ref(false);
+const searchUsed = ref(false);
+// orders, articles, customers, settings and hits of plugins; the server checks the rights
+registerSearchProvider({
+  name: 'records',
+  search: async (text) => (await import('../searchRecords')).searchRecords(session.api(), text, {
+    t: (key, values) => t(key, values ?? {}), locale: locale.value, menu: session.menu, hasRoute: (name) => router.hasRoute(name),
+  }),
+});
+watch(searchOpen, (value) => {
+  searchUsed.value ||= value;
+});
 
-/** Shortcut of the classic backend; not while another dialog is open. */
+function showShortcuts(): void {
+  shortcutsUsed.value = true;
+  shortcutsOpen.value = true;
+}
+function showFavorites(): void {
+  favoritesUsed.value = true;
+  favoritesOpen.value = true;
+}
+
+const help = computed<HelpItem[]>(() => [
+  { key: 'online', label: t('shell.onlineHelp'), href: HELP_URL },
+  { key: 'feedback', label: t('shell.feedback'), href: FEEDBACK_URL },
+  { key: 'shortcuts', label: t('shell.shortcuts'), run: showShortcuts },
+  // help pages of plugins
+  ...navigation.value.help.map((entry) => ({ key: entry.key, label: entry.label, to: entryRoute(entry) as RouteLocationRaw })),
+  { key: 'classic', label: t('shell.classicBackend'), href: legacyBackendUrl(config) },
+  { key: 'about', label: t('about.open'), run: () => { aboutOpen.value = true; } },
+]);
+
+const searchables = computed<SearchItem[]>(() => {
+  const action = (key: string, label: string, run: () => void, extra: Partial<SearchItem> = {}): SearchItem => ({ key: `action-${key}`, kind: t('search.action'), label, place: '', names: [label], words: '', run, ...extra });
+
+  return [
+    ...navigationItems(navigation.value.areas, { page: t('search.page') }),
+    ...viewEntries.value.map((view): SearchItem => ({ key: view.key, kind: t('search.view'), label: view.label, place: view.hint ?? '', to: view.to, names: [view.label], words: view.hint ?? '' })),
+    ...creatable.value.map((item): SearchItem => ({ key: `new-${item.route}`, kind: t('search.action'), label: `${t('shell.create')}: ${item.label}`, place: '', to: { name: item.route }, names: [`${t('shell.create')} ${item.label}`], words: t('search.words.create') })),
+    ...(canClearCaches.value ? [action('caches', t('shell.clearCaches'), () => void askToClearCaches(), { shortcut: t('shell.clearCachesKey'), words: t('search.words.caches') })] : []),
+    { key: 'home', kind: t('search.page'), label: t('nav.areas.today'), place: '', to: { name: 'home' }, names: [t('nav.areas.today')], words: t('search.words.home') },
+    { key: 'home-settings', kind: t('search.page'), label: t('search.customizeHome'), place: t('nav.areas.today'), to: { name: 'home-settings' }, names: [t('search.customizeHome')], words: t('search.words.customizeHome') },
+    { key: 'profile', kind: t('search.page'), label: t('shell.profile'), place: '', to: { name: 'profile' }, names: [t('shell.profile')], words: '' },
+    action('shortcuts', t('shell.shortcuts'), showShortcuts),
+    action('about', t('about.open'), () => { aboutOpen.value = true; }, { words: t('nav.license') }),
+  ];
+});
+
+/** Shortcuts of the classic backend as the menu of this role has them. */
+const shortcutRows = computed(() => [
+  ...navigation.value.areas.flatMap((area) => area.sections.flatMap((section) => section.entries.filter((entry) => entry.shortcut !== null).map((entry) => ({ keys: entry.shortcut ?? '', label: withArea(area, entry).label })))),
+  ...(canClearCaches.value ? [{ keys: t('shell.clearCachesKey'), label: t('shortcuts.clearCaches') }] : []),
+  { keys: `${t('shortcuts.control')} + ${t('shortcuts.alt')} + H`, label: t('shortcuts.help') },
+]);
+
+/** Not while a dialog is open. */
 function onKeydown(event: KeyboardEvent): void {
-  if (canClearCaches.value && isClearShortcut(event) && document.querySelector('.v-dialog.v-overlay--active') === null) {
+  if (document.querySelector('.v-dialog.v-overlay--active') !== null) {
+    return;
+  }
+  if (isSearchShortcut(event)) {
+    event.preventDefault();
+    openSearch();
+    return;
+  }
+  const letter = pressedLetter(event);
+  if (letter === null) {
+    return;
+  }
+  const entry = entryByLetter(entries.value, letter);
+  if (CLEAR_LETTERS.includes(letter) && canClearCaches.value) {
     event.preventDefault();
     void askToClearCaches();
+  } else if (letter === HELP_LETTER) {
+    event.preventDefault();
+    showShortcuts();
+  } else if (entry !== null) {
+    event.preventDefault();
+    void router.push(entryRoute(entry));
   }
 }
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-function setLocale(value: Locale): void {
-  locale.value = value;
-  document.documentElement.lang = value;
+// Page: title, open records, errors
+
+const title = usePageTitle('#main', () => route.path);
+const tabsStore = useOpenTabsStore();
+watch(() => session.session?.user.id, (id) => {
+  if (id !== undefined) {
+    tabsStore.start(id);
+  }
+}, { immediate: true });
+useRecordTabs(route, title, () => failure.value !== null, tabsStore);
+watch(title, (value) => {
+  document.title = value !== '' ? `${value} – nuevo5` : t('app.title');
+});
+const recordPage = computed(() => isRecordPage(route));
+/** The list a record belongs to */
+const listRoute = computed<RouteLocationRaw>(() => (active.value !== null ? entryRoute(active.value.entry) : { name: 'home' }));
+
+async function closeTab(path: string): Promise<void> {
+  if (path === route.path) {
+    const others = tabsStore.tabs.filter((tab) => tab.path !== path);
+    const index = tabsStore.tabs.findIndex((tab) => tab.path === path);
+    // asks about unsaved input first; the tab stays if the user does
+    const stayed = await router.push(others[Math.min(index, others.length - 1)]?.path ?? listRoute.value);
+    if (stayed !== undefined) {
+      return;
+    }
+  }
+  tabsStore.close(path);
 }
 
+const missing = computed(() => missingRight(String(route.name ?? ''), { admin: session.session?.user.role?.admin === true, canAny: session.canAny }));
+const failure = computed<403 | 500 | null>(() => (pageFailure.value !== null ? 500 : missing.value !== null ? 403 : null));
+watch(() => route.fullPath, () => {
+  pageFailure.value = null;
+});
+onErrorCaptured((error, _instance, info) => {
+  if (stopsPage(info)) {
+    console.error(error);
+    reportPageFailure(route.fullPath);
+    return false;
+  }
+  return true;
+});
+
+const showTabs = computed(() => !mobile.value && tabsStore.tabs.length > 0);
+const mainStyle = computed(() => ({ '--shell-tabs': showTabs.value ? '44px' : '0px', '--shell-bottom': mobile.value ? '72px' : '0px' }));
+
 async function logout(): Promise<void> {
+  // unsaved input is asked about by the page; signing out cannot be taken back
+  const stayed = await router.push({ name: 'home' });
+  if (stayed !== undefined && route.name !== 'home') {
+    return;
+  }
+  await flushUserSettings();
   await session.logout().catch(() => undefined);
+  tabsStore.end();
   await router.replace({ name: 'login' });
 }
 </script>
 
 <template>
   <a href="#main" class="skip-link">{{ t('app.skipToContent') }}</a>
-  <v-app-bar color="primary" density="compact" flat>
-    <v-app-bar-nav-icon :aria-label="t('shell.toggleMenu')" :aria-expanded="drawer !== false" aria-controls="main-menu" @click="drawer = !drawer" />
-    <router-link :to="{ name: 'home' }" class="shell-brand" :aria-label="t('shell.home')">
-      <BrandSignet :size="26" outline />
-      <span class="shell-brand__name">nuevo5</span>
-    </router-link>
-    <v-spacer />
-    <v-btn v-if="canClearCaches" :icon="mdiBroom" :aria-label="t('shell.clearCaches')" :title="t('shell.clearCaches')" aria-haspopup="dialog" aria-keyshortcuts="Control+Alt+X" @click="askToClearCaches()" />
-    <v-btn
-      :href="legacyBackendUrl(config)"
-      target="_blank"
-      rel="noopener"
-      variant="text"
-      :icon="smAndDown"
-      :append-icon="smAndDown ? undefined : mdiOpenInNew"
-      :aria-label="smAndDown ? t('shell.classicBackend') : undefined"
-      :title="t('shell.classicBackendHint')"
-    >
-      <v-icon v-if="smAndDown" :icon="mdiOpenInNew" />
-      <template v-else>{{ t('shell.classicBackend') }}</template>
-    </v-btn>
-    <v-menu>
-      <template #activator="{ props }">
-        <v-btn v-bind="props" :icon="mdiTranslate" :aria-label="t('shell.language')" :title="t('shell.language')" />
-      </template>
-      <v-list density="compact" :aria-label="t('shell.language')">
-        <v-list-item v-for="code in LOCALES" :key="code" :title="t(`shell.locales.${code}`)" :active="locale === code" :lang="code" @click="setLocale(code)" />
-      </v-list>
-    </v-menu>
-    <v-menu>
-      <template #activator="{ props }">
-        <v-btn v-bind="props" :icon="mdiAccountCircleOutline" :aria-label="t('shell.account', { name: userName })" :title="userName" class="mr-1" />
-      </template>
-      <v-list density="compact" min-width="220">
-        <v-list-item v-if="userName" :title="userName" :subtitle="session.session?.user.role?.name ?? undefined" />
-        <v-divider v-if="userName" class="my-1" />
-        <v-list-item :prepend-icon="mdiAccountCogOutline" :title="t('shell.profile')" :to="{ name: 'profile' }" />
-        <v-list-item :prepend-icon="mdiLogout" :title="t('shell.logout')" @click="logout" />
-      </v-list>
-    </v-menu>
-  </v-app-bar>
-  <v-navigation-drawer id="main-menu" v-model="drawer" width="280">
-    <nav :aria-label="t('shell.menu')" class="shell-nav">
-      <v-alert v-if="menuError" type="warning" variant="tonal" density="compact" class="ma-2">{{ t('menu.loadFailed') }}</v-alert>
-      <!-- "group": the entries are links and buttons, which the role "list" of Vuetify does not allow as children -->
-      <v-list density="compact" nav open-strategy="multiple" class="shell-nav__list" role="group">
-        <v-list-item :title="t('shell.home')" :prepend-icon="mdiHomeOutline" :to="{ name: 'home' }" exact />
-        <MainMenu :items="navigation.entries" />
-        <!-- Pages of the new backend without a matching entry in the classic menu for this role -->
-        <v-list-group v-if="navigation.others.length > 0" value="others">
-          <template #activator="{ props, isOpen }">
-            <v-list-item v-bind="props" role="button" :aria-expanded="isOpen" :aria-selected="undefined" :title="t('shell.morePages')" :prepend-icon="mdiPlusCircleMultipleOutline" />
-          </template>
-          <MainMenu :items="navigation.others" />
-        </v-list-group>
-      </v-list>
-    </nav>
-    <template #append>
-      <div class="shell-nav__footer">
-        <LegalNotice variant="plain" />
-      </div>
-    </template>
+  <ShellHeader
+    :mobile="mobile"
+    :narrow="overlay"
+    :title="route.name === 'home' ? '' : title"
+    :back="recordPage ? listRoute : null"
+    :creatable="creatable"
+    :can-clear-caches="canClearCaches"
+    :shops="storefronts"
+    :help="help"
+    @search="openSearch"
+    @clear-caches="askToClearCaches()"
+    @logout="logout"
+  />
+  <v-navigation-drawer v-if="!mobile" permanent :width="overlay || !docked ? 96 : 332" class="shell-drawer" tag="div">
+    <MainNav
+      v-model:docked="docked"
+      :areas="areas"
+      :active-area="activeArea"
+      :active-entry="activeKey"
+      :overlay="overlay"
+      :failed="menuError"
+      @about="aboutOpen = true"
+      @favorites="showFavorites"
+    />
   </v-navigation-drawer>
-  <v-main id="main" tabindex="-1">
-    <v-container :fluid="fluid" :class="{ 'pa-0': fluid }">
-      <router-view />
-    </v-container>
+  <v-main id="main-area" class="shell-main" :style="mainStyle">
+    <OpenTabs v-if="showTabs" :tabs="tabsStore.tabs" :active="route.path" :dirty="pageIsDirty" @close="closeTab" />
+    <div id="main" tabindex="-1" class="shell-page" :class="{ 'shell-page--fluid': fluid && failure === null, 'shell-page--legacy': route.name === 'legacy', 'shell-page--record': recordPage }">
+      <ErrorPage v-if="failure !== null" :status="failure" :right="failure === 403 ? missing : null" />
+      <router-view v-else />
+    </div>
   </v-main>
+  <MobileNav
+    v-if="mobile"
+    :areas="areas"
+    :active-area="activeArea"
+    :active-entry="activeKey"
+    :can-clear-caches="canClearCaches"
+    :shops="storefronts"
+    :help="help"
+    :failed="menuError"
+    @search="openSearch"
+    @clear-caches="askToClearCaches()"
+    @about="aboutOpen = true"
+    @favorites="showFavorites"
+    @logout="logout"
+  />
+  <AboutDialog v-model:open="aboutOpen" />
+  <SearchDialog v-if="searchUsed" v-model:open="searchOpen" :items="searchables" />
+  <ShortcutsDialog v-if="shortcutsUsed" v-model:open="shortcutsOpen" :pages="shortcutRows" />
+  <FavoritesDialog v-if="favoritesUsed" v-model:open="favoritesOpen" :areas="navigation.areas" :views="viewEntries" />
   <ClearCaches v-if="clearRequested" />
   <PasswordPrompt v-if="passwordQuestion" :question="passwordQuestion" />
 </template>
@@ -152,35 +315,44 @@ async function logout(): Promise<void> {
   top: 8px;
   padding: 8px 12px;
   background: #fff;
-  color: #000;
+  color: #0f2524;
 }
-.shell-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  color: inherit;
-  text-decoration: none;
+/* the list over the page (MainNav.vue) reaches beyond the bar */
+.shell-drawer,
+.shell-drawer :deep(.v-navigation-drawer__content) {
+  overflow: visible;
 }
-.shell-brand:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+.shell-main {
+  padding-bottom: var(--shell-bottom);
 }
-.shell-brand__name {
-  font-size: 1.125rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+.shell-page {
+  max-width: 1280px;
+  padding: 24px 32px 40px;
 }
-.shell-nav__list :deep(.v-list-group__items .v-list-item) {
-  padding-inline-start: 44px !important;
+.shell-page--fluid {
+  max-width: none;
 }
-.shell-nav__list :deep(.v-list-group__items .v-list-group__items .v-list-item) {
-  padding-inline-start: 60px !important;
+.shell-page--legacy {
+  padding: 0;
 }
-.shell-nav__footer {
-  padding: 4px 8px 8px;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+.shell-page:focus {
+  outline: none;
+}
+@media (max-width: 759.98px) {
+  .shell-page {
+    padding: 16px;
+  }
+  .shell-page--legacy {
+    padding: 0;
+  }
+  /* room for the actions of the record (PageHeader.vue) */
+  .shell-page--record {
+    padding-bottom: 88px;
+  }
+  /* the header shows the title of the page */
+  .shell-page :deep(.page-header__title h1) {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
 }
 </style>

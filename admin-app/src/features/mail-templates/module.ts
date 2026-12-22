@@ -12,5 +12,12 @@ export default {
   classicPages: [
     { controller: 'Mail', action: 'Index', route: 'mail-templates' },
   ],
+  navPages: [
+    { route: 'mail-templates', area: 'settings', group: 'system', overview: 'documents', order: 10 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'mail-templates': { label: 'E-Mail-Verwaltung', hint: 'Vorlagen aller Shop-E-Mails' } } } },
+    en: { nav: { pages: { 'mail-templates': { label: 'Email management', hint: 'Templates of all shop emails' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

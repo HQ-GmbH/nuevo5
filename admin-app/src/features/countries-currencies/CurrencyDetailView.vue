@@ -77,7 +77,7 @@ const rateChanged = computed(() => record.value !== null && toNumber(edit.value.
     :delete-label="record && !record.standard ? record.name : null"
   >
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('currencies.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('currencies.baseTitle') }}</v-card-title>
       <v-card-text class="d-flex flex-wrap ga-4">
         <v-text-field v-model="edit.code" class="currency-field" :label="`${t('currencies.code')} *`" :hint="codeHint" persistent-hint maxlength="3" autocapitalize="characters" :readonly="!canSave || record?.codeLocked" :error-messages="errors('code')" :messages="unknownCode ? [t('currencies.codeUnknown')] : undefined" />
         <div class="currency-field">
@@ -91,7 +91,7 @@ const rateChanged = computed(() => record.value !== null && toNumber(edit.value.
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('currencies.factorTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('currencies.factorTitle') }}</v-card-title>
       <v-card-text>
         <v-text-field
           v-model="edit.factor"

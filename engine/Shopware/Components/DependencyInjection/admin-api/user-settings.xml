@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "user-settings" (docs/backend/user-settings.md):
+    personal settings of the backend users. A module adds its own with a service tagged "nuevo5.admin_api.user_settings".
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\UserSettings\BackendUserSettings" class="Nuevo5\AdminApi\UserSettings\BackendUserSettings">
+            <tag name="nuevo5.admin_api.user_settings"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\UserSettings\UserSettingRegistry" class="Nuevo5\AdminApi\UserSettings\UserSettingRegistry">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.user_settings"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\UserSettings\UserSettingStore" class="Nuevo5\AdminApi\UserSettings\UserSettingStore">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\UserSettingsController" class="Nuevo5\AdminApi\Controller\UserSettingsController">
+            <argument type="service" id="Nuevo5\AdminApi\UserSettings\UserSettingRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\UserSettings\UserSettingStore"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

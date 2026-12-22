@@ -278,7 +278,7 @@ watch(open, (value) => {
           <v-pagination v-if="pages > 1" v-model="page" :length="pages" :total-visible="6" density="comfortable" class="mt-3" @update:model-value="load" />
 
           <section v-if="canUpload" class="mt-4" :aria-label="t('media.upload')">
-            <h3 class="text-subtitle-1">{{ t('media.upload') }}</h3>
+            <h3>{{ t('media.upload') }}</h3>
             <p class="text-body-2 mb-2">{{ t(album.length > 0 ? 'media.uploadHere' : 'media.uploadUnsorted') }}</p>
             <div class="d-flex flex-wrap align-center ga-2">
               <v-file-input v-model="files" multiple :accept="accept === 'any' ? undefined : `${accept}/*`" :label="t('media.uploadFiles')" :disabled="uploading" prepend-icon="" density="compact" hide-details class="media-picker__files" />
