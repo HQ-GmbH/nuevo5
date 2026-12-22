@@ -91,9 +91,9 @@ class PaymentMethodWriter
             }
             $this->usages->assertDeletable(self::TYPE, $id, $force, $context);
             // The database knows no references from these tables
-            foreach (['s_core_rulesets' => 'paymentID', 's_premium_dispatch_paymentmeans' => 'paymentID', 's_core_payment_data' => 'payment_mean_id'] as $table => $column) {
-                $this->connection->delete($table, [$column => $id]);
-            }
+            $this->connection->delete('s_core_rulesets', ['paymentID' => $id]);
+            $this->connection->delete('s_premium_dispatch_paymentmeans', ['paymentID' => $id]);
+            $this->connection->delete('s_core_payment_data', ['payment_mean_id' => $id]);
             $this->translations->remove($this->translationTypes->get(self::TYPE) ?? throw new LogicException('No translation type for payment methods.'), $id);
             // Its countries and shops go with it
             $this->models->remove($this->model($id));

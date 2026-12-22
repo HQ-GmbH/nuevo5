@@ -32,7 +32,7 @@ class RiskRuleOptions
         RiskRule::CUSTOMER_GROUP => "SELECT groupkey, description FROM s_core_customergroups WHERE groupkey <> '' ORDER BY id",
         RiskRule::COUNTRY => "SELECT countryiso, countryname FROM s_core_countries WHERE countryiso <> '' ORDER BY active DESC, countryname",
         // The shop only knows active zones (sAdmin::sGetUserData)
-        RiskRule::ZONE => 'SELECT name, name AS label FROM s_core_countries_areas WHERE active = 1 ORDER BY position, name',
+        RiskRule::ZONE => 'SELECT name, name AS label FROM s_core_countries_areas WHERE active = 1 ORDER BY name',
         RiskRule::SHOP => 'SELECT id, name FROM s_core_shops ORDER BY main_id IS NOT NULL, position, name',
         RiskRule::CURRENCY => 'SELECT currency, name FROM s_core_currencies ORDER BY position, name',
     ];

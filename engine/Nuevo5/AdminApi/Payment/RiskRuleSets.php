@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Payment;
 
 use Doctrine\DBAL\Connection;
+use LogicException;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -98,10 +99,11 @@ class RiskRuleSets
             foreach ($removed as $id) {
                 $this->models->remove($this->model($id));
             }
+            $payment = $this->models->getReference(Payment::class, $paymentId) ?? throw new LogicException('Missing payment method.');
             foreach ($rules as $rule) {
                 $model = $rule['id'] !== null ? $this->model($rule['id']) : new RuleSet();
                 $model->setPaymentId($paymentId);
-                $model->setPayment($this->models->getReference(Payment::class, $paymentId));
+                $model->setPayment($payment);
                 $model->setRule1($rule['rule1']);
                 $model->setValue1($rule['value1']);
                 $model->setRule2($rule['rule2']);
@@ -174,20 +176,19 @@ class RiskRuleSets
                 continue;
             }
             $old = $id !== null ? $stored[$id] : null;
-            $conditions = [];
-            foreach (['first' => ['rule1', 'value1'], 'second' => ['rule2', 'value2']] as $part => [$rule, $value]) {
-                $conditions[$part] = $this->condition($entry[$part] ?? null, $old !== null ? ['rule' => $old[$rule], 'value' => $old[$value]] : null, $field . '.' . $part, $errors);
-            }
-            if ($conditions['first']['rule'] === '' && ($old === null || $old['rule1'] !== '' || $conditions['second']['rule'] !== $old['rule2'])) {
-                // The shop ignores rules without the first condition
+            $found = \count($errors);
+            $first = $this->condition($entry['first'] ?? null, $old !== null ? ['rule' => $old['rule1'], 'value' => $old['value1']] : null, $field . '.first', $errors);
+            $second = $this->condition($entry['second'] ?? null, $old !== null ? ['rule' => $old['rule2'], 'value' => $old['value2']] : null, $field . '.second', $errors);
+            if ($first['rule'] === '' && \count($errors) === $found && ($old === null || $old['rule1'] !== '' || $second['rule'] !== $old['rule2'])) {
+                // The shop ignores rules without the first condition; a wrong one has its own error
                 $errors[] = ['field' => $field . '.first', 'code' => 'required'];
             }
             $rules[] = [
                 'id' => $id,
-                'rule1' => $conditions['first']['rule'],
-                'value1' => $conditions['first']['value'],
-                'rule2' => $conditions['second']['rule'],
-                'value2' => $conditions['second']['value'],
+                'rule1' => $first['rule'],
+                'value1' => $first['value'],
+                'rule2' => $second['rule'],
+                'value2' => $second['value'],
             ];
         }
         if ($errors !== []) {

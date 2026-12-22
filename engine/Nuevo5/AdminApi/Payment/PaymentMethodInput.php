@@ -134,7 +134,10 @@ final class PaymentMethodInput
             }
         }
 
-        return ['values' => $values, 'errors' => $fields->errors()];
+        /** @var Values $checked the cases above set each field with its type */
+        $checked = $values;
+
+        return ['values' => $checked, 'errors' => $fields->errors()];
     }
 
     private static function format(BodyFields $fields, string $name, string $value): void

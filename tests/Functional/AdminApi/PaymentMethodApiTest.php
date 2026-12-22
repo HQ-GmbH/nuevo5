@@ -62,8 +62,8 @@ class PaymentMethodApiTest extends TestCase
         static::assertSame(2, $this->countRows('s_core_paymentmeans_countries', 'paymentID', $payment['id']));
         static::assertSame([], $this->requestJson(200, 'PUT', $path, $body + ['confirmed' => true])['countryIds']);
 
-        $this->connection()->insert('s_core_rulesets', ['paymentID' => $payment['id'], 'rule1' => 'DIFFER', 'value1' => '', 'rule2' => '', 'value2' => '']);
-        $this->connection()->insert('s_premium_dispatch_paymentmeans', ['dispatchID' => 9, 'paymentID' => $payment['id']]);
+        $this->connection()->insert('s_core_rulesets', ['paymentID' => (int) $payment['id'], 'rule1' => 'DIFFER', 'value1' => '', 'rule2' => '', 'value2' => '']);
+        $this->connection()->insert('s_premium_dispatch_paymentmeans', ['dispatchID' => 9, 'paymentID' => (int) $payment['id']]);
         static::assertTrue($this->requestJson(409, 'DELETE', $path)['forceable']);
         $this->requestJson(204, 'DELETE', $path . '?force=1');
         foreach (['s_core_paymentmeans' => 'id', 's_core_paymentmeans_subshops' => 'paymentID', 's_core_rulesets' => 'paymentID', 's_premium_dispatch_paymentmeans' => 'paymentID', 's_core_paymentmeans_attributes' => 'paymentmeanID'] as $table => $column) {
@@ -80,7 +80,7 @@ class PaymentMethodApiTest extends TestCase
         $path = '/v1/payment-methods/' . $payment['id'];
         $plugin = $this->connection()->fetchAssociative('SELECT id, label FROM s_core_plugins ORDER BY id LIMIT 1');
         static::assertIsArray($plugin);
-        $this->connection()->update('s_core_paymentmeans', ['pluginID' => $plugin['id'], 'source' => null, 'surchargestring' => 'DE:5,50;zz:1'], ['id' => $payment['id']]);
+        $this->connection()->update('s_core_paymentmeans', ['pluginID' => (int) $plugin['id'], 'source' => null, 'surchargestring' => 'DE:5,50;zz:1'], ['id' => (int) $payment['id']]);
         $payment = $this->requestJson(200, 'GET', $path);
         static::assertSame(['plugin', $plugin['label'], false], [$payment['owner'], $payment['plugin'], $payment['deletable']]);
         static::assertSame(['name' => 'from_plugin', 'class' => 'from_plugin'], $this->codes('PUT', $path, ['name' => 'n5_other', 'class' => 'other', 'changed' => $payment['changed']]));
@@ -134,8 +134,8 @@ class PaymentMethodApiTest extends TestCase
         $this->requestJson(404, 'GET', '/v1/risk-rules/999999');
 
         // A rule of a plugin nobody knows here, and one the shop ignores
-        $this->connection()->insert('s_core_rulesets', ['paymentID' => $payment['id'], 'rule1' => 'N5GONE', 'value1' => ' a|b ', 'rule2' => 'LANDISNOT', 'value2' => 'DE|AT']);
-        $this->connection()->insert('s_core_rulesets', ['paymentID' => $payment['id'], 'rule1' => '', 'value1' => '', 'rule2' => 'DIFFER', 'value2' => '']);
+        $this->connection()->insert('s_core_rulesets', ['paymentID' => (int) $payment['id'], 'rule1' => 'N5GONE', 'value1' => ' a|b ', 'rule2' => 'LANDISNOT', 'value2' => 'DE|AT']);
+        $this->connection()->insert('s_core_rulesets', ['paymentID' => (int) $payment['id'], 'rule1' => '', 'value1' => '', 'rule2' => 'DIFFER', 'value2' => '']);
         $set = $this->requestJson(200, 'GET', $path);
         static::assertSame([[false, 'not_runnable'], [true, 'several_countries']], [[$set['rules'][0]['first']['known'], $set['rules'][0]['first']['issue']], [$set['rules'][0]['second']['known'], $set['rules'][0]['second']['issue']]]);
         static::assertNull($set['rules'][1]['first']);

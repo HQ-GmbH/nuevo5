@@ -50,8 +50,11 @@ final class PaymentMethodUsages implements UsageProvider
                 $usages[$id][] = new Usage('payment-fallback', \count($fallback[$id]), Usage::EFFECT_BLOCKS, suggestion: Usage::SUGGEST_REASSIGN);
             }
         }
-        $names = $this->connection->fetchAllKeyValue('SELECT id, name FROM s_core_paymentmeans WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]);
-        foreach ($this->exports->using(array_map(strval(...), $names)) as $id => $exports) {
+        $names = [];
+        foreach ($this->connection->fetchAllKeyValue('SELECT id, name FROM s_core_paymentmeans WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]) as $id => $name) {
+            $names[(int) $id] = (string) $name;
+        }
+        foreach ($this->exports->using($names) as $id => $exports) {
             $usages[$id][] = new Usage('product-export', \count($exports), Usage::EFFECT_BLOCKS, \array_slice(array_keys($exports), 0, Usage::MAX_EXAMPLES), suggestion: Usage::SUGGEST_REASSIGN);
         }
         foreach ($this->connection->fetchAllKeyValue(
