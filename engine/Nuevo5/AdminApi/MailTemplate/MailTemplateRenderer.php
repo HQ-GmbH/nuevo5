@@ -54,13 +54,13 @@ class MailTemplateRenderer
 
     /**
      * @param array<string, string|bool> $values          fields that replace the stored ones
-     * @param int|null                   $shopId          null: the default shop
+     * @param int|null                   $shopId          null: the default shop; also shops that are not active yet
      * @param bool                       $withAttachments only needed for a mail that is sent
      */
     public function render(Mail $stored, array $values, ?int $shopId, bool $withAttachments): RenderedMail
     {
         $repository = $this->models->getRepository(Shop::class);
-        $shop = $shopId === null ? $repository->getActiveDefault() : $repository->getActiveById($shopId);
+        $shop = $shopId === null ? $repository->getActiveDefault() : $repository->getById($shopId);
         if (!$shop instanceof Shop) {
             throw ProblemException::invalidFields([['field' => 'shopId', 'code' => 'not_found']]);
         }

@@ -14,6 +14,7 @@ import ShopSelect from '../../components/ShopSelect.vue';
 import { useShops } from '../../composables/useShops';
 import { problemKey } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
+import { invalidValues } from './mailTemplates';
 import TemplateErrorAlert from './TemplateErrorAlert.vue';
 
 const PAUSE_MS = 700;
@@ -67,7 +68,8 @@ async function load(): Promise<void> {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    problem.value = t(problemKey(error.problem));
+    const invalid = invalidValues(error.problem).map((field) => t(`mailTemplates.field.${field}`));
+    problem.value = invalid.length > 0 ? t('mailTemplates.error.invalidFields', { fields: invalid.join(', ') }) : t(problemKey(error.problem));
   } finally {
     if (current === request) {
       loading.value = false;
@@ -109,7 +111,7 @@ onBeforeUnmount(() => {
     {{ problem }}
     <v-btn size="small" variant="text" @click="load">{{ t('mailTemplates.preview.refresh') }}</v-btn>
   </v-alert>
-  <TemplateErrorAlert v-if="preview?.error" :error="preview.error" class="mb-3" @show="emit('show', $event)" />
+  <TemplateErrorAlert v-if="preview?.error" :error="preview.error" :translated="preview.translatedFields.includes(preview.error.field)" class="mb-3" @show="emit('show', $event)" />
   <v-alert v-if="translated !== ''" type="info" variant="tonal" density="compact" class="mb-3">{{ t('mailTemplates.preview.translated', { fields: translated }) }}</v-alert>
   <v-alert v-if="preview && preview.hiddenSettings.length > 0" type="info" variant="tonal" density="compact" class="mb-3">{{ t('mailTemplates.preview.hidden', { names: preview.hiddenSettings.join(', ') }) }}</v-alert>
 

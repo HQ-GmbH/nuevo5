@@ -11,6 +11,7 @@ import { ApiError, type Problem } from '../../api/client';
 import ShopSelect from '../../components/ShopSelect.vue';
 import { problemKey } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
+import { invalidValues } from './mailTemplates';
 
 const props = defineProps<{
   templateId: number;
@@ -38,6 +39,10 @@ watch(open, (value) => {
 }, { immediate: true });
 
 function problemText(problem: Problem): string {
+  const fields = invalidValues(problem).map((field) => t(`mailTemplates.field.${field}`));
+  if (fields.length > 0) {
+    return t('mailTemplates.error.invalidFields', { fields: fields.join(', ') });
+  }
   switch (problem.code) {
     case 'rate_limit':
       return t('mailTemplates.testMail.limit', Math.max(1, Math.ceil((problem.retryAfter ?? 60) / 60)));

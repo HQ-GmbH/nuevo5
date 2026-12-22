@@ -8,12 +8,13 @@ Seiten: `/mail-templates` (Liste nach Gruppen) und `/mail-templates/{id}`. Der M
 
 - Alle Funktionen sind vorhanden: Gruppen für Bestellstatus, Zahlungsstatus, System, Belege und eigene Vorlagen, Anlegen, Duplizieren, Löschen, Absender, Betreff, Text und HTML, Variablen, Vorschau, Testmail, Anhänge je Shop, Freitextfelder, Übersetzung.
 - Die Vorschau ist der Standard, der Quelltext ein zweiter Reiter. Technische Namen wie `sORDER` haben eine verständliche Bezeichnung und eine Erklärung, wann der Shop die Mail verschickt.
-- Vorschau und Testmail zeigen den Stand im Formular, auch vor dem Speichern, für jeden aktiven Shop mit dessen Übersetzung, Einstellungen und Theme.
+- Vorschau und Testmail zeigen den Stand im Formular, auch vor dem Speichern, für jeden Shop, auch vor dessen Freischaltung, mit dessen Übersetzung, Einstellungen und Theme.
 - Die Testmail ging an die Adresse des Shops; jetzt muss die Adresse eingegeben werden.
 - Duplizieren geht auch bei Vorlagen des Shops. Die Kopie enthält Anhänge, Übersetzungen und Freitextfelder.
 - Löschen prüft auf dem Server, ob ein Cronjob die Vorlage nutzt (`s_crontab.inform_template`), und entfernt die Übersetzungen mit.
+- Beim Umbenennen einer eigenen Vorlage übernehmen Cronjobs, die sie nutzen, den neuen Namen.
 - Ein Anhang, der für einen Shop gilt, kann wieder für alle Shops gelten.
-- Fehler in Smarty-Texten fallen beim Speichern auf, mit Feld und Zeile. Nach einer Rückfrage lassen sie sich trotzdem speichern, z. B. für Funktionen eines Plugins, das gerade nicht aktiv ist.
+- Fehler in Smarty-Texten fallen beim Speichern auf, mit Feld und Zeile. Nach einer Rückfrage lassen sie sich trotzdem speichern, z. B. für Funktionen eines Plugins, das gerade nicht aktiv ist. Übersetzungen prüft der gemeinsame Dialog nicht; nach dem Speichern zeigt die Vorschau deshalb den übersetzten Shop und meldet Fehler dort.
 
 ## Erfundene Daten
 
@@ -36,3 +37,5 @@ Die Vorschau im Browser steht in einem Rahmen ohne Skripte, Formulare und Links 
 ## Speichern
 
 `changed` ist eine Prüfsumme über Texte und Freitextfelder, denn die Tabelle hat keine Änderungszeit. Eine Mail, die der Shop zwischendurch verschickt, ändert sie nicht. Name, Art und Status von Vorlagen des Shops sind nicht änderbar: Der Shop findet sie über den Namen.
+
+Die Tabelle verwendet den Zeichensatz `utf8` von MySQL. Emojis würden darin ohne Fehlermeldung zu Fragezeichen, deshalb lehnt die API sie mit `characters` ab. In HTML gehen sie als Zeichencode. Nach einer Umstellung der Tabelle auf `utf8mb4` entfällt die Prüfung von selbst.

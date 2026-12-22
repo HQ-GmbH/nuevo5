@@ -16,8 +16,11 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import { groupTemplates, LIMITS } from './mailTemplates';
+import { groupTemplates, LIMITS, visibleSelection } from './mailTemplates';
 import { useTemplateNames } from './useTemplateNames';
+
+/** Limit of the API for one request */
+const MAX_DELETE = 100;
 
 const { t, te } = useI18n();
 const router = useRouter();
@@ -34,6 +37,7 @@ const messages = ref<Array<{ type: 'success' | 'warning' | 'error'; text: string
 
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Mail'));
 const groups = computed(() => groupTemplates(items.value, search.value ?? '', names));
+const chosen = computed(() => visibleSelection(groups.value, selected.value).slice(0, MAX_DELETE));
 const canCreate = computed(() => session.can('mail', 'create'));
 const canDelete = computed(() => session.can('mail', 'delete'));
 
@@ -70,8 +74,9 @@ async function duplicate(item: MailTemplateListItem): Promise<void> {
 }
 
 async function deleteSelected(): Promise<void> {
-  const ids = selected.value.slice(0, 100);
-  if (!(await ask({ title: t('mailTemplates.deleteConfirm.title', ids.length), text: t('mailTemplates.deleteConfirm.text'), confirmLabel: t('mailTemplates.delete'), danger: true }))) {
+  const ids = chosen.value.map((item) => item.id);
+  const list = chosen.value.map((item) => names(item).title).join(', ');
+  if (!(await ask({ title: t('mailTemplates.deleteConfirm.title', ids.length), text: `${t('mailTemplates.deleteConfirm.names', { names: list })} ${t('mailTemplates.deleteConfirm.text')}`, confirmLabel: t('mailTemplates.delete'), danger: true }))) {
     return;
   }
   messages.value = [];
@@ -84,8 +89,9 @@ async function deleteSelected(): Promise<void> {
     if (result.refused.length > 0) {
       messages.value.push({ type: 'warning', text: t('mailTemplates.kept', { names: result.refused.map((item) => item.name).join(', ') }) });
     }
-    await load();
   });
+  // Also after an error: some templates may be gone already
+  await load();
   busy.value = false;
 }
 
@@ -103,7 +109,7 @@ function openDialog(): void {
 
 function draftError(field: string): string[] {
   return draftErrors.value.filter((error) => error.field === field)
-    .map(({ code }) => (code === 'taken' ? t('mailTemplates.field.taken') : t(te(`form.error.${code}`) ? `form.error.${code}` : 'form.error.invalid')));
+    .map(({ code }) => (code === 'taken' || code === 'characters' ? t(`mailTemplates.field.${code}`) : t(te(`form.error.${code}`) ? `form.error.${code}` : 'form.error.invalid')));
 }
 
 async function create(): Promise<void> {
@@ -151,7 +157,7 @@ async function create(): Promise<void> {
     <v-card-text>
       <p class="mb-2">{{ t(`mailTemplates.group.${group}.text`) }}</p>
       <div v-if="group === 'user' && canDelete" class="mb-2">
-        <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" :disabled="selected.length === 0" :loading="busy" @click="deleteSelected">{{ t('mailTemplates.deleteSelected') }}</v-btn>
+        <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" :disabled="chosen.length === 0" :loading="busy" @click="deleteSelected">{{ t('mailTemplates.deleteSelected') }}</v-btn>
       </div>
       <v-table density="comfortable">
         <thead>

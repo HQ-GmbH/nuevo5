@@ -109,7 +109,8 @@ paths:
       description: >-
         Needs the privilege mail/update. Only the fields sent are changed. changed is required (value of the last read); 409 with
         code changed if someone else saved in the meantime, unless force is true. 409 with code template_error if Smarty cannot
-        process a text, unless ignoreTemplateErrors is true. name only for own templates (group user).
+        process a text, unless ignoreTemplateErrors is true. name only for own templates (group user); cron jobs that use the template
+        take over the new name. 422 with code characters for emojis the table cannot store.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}

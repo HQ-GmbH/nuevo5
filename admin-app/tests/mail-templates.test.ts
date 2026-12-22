@@ -1,9 +1,10 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
+import type { Problem } from '../src/api/client';
 import type { MailTemplate, MailTemplateListItem } from '../src/api/types/mail-templates';
 import texts from '../src/features/mail-templates/i18n';
-import { codeVariables, groupTemplates, hasVariables, previewValues, templateBody, templateState } from '../src/features/mail-templates/mailTemplates';
+import { codeVariables, groupTemplates, hasVariables, invalidValues, previewValues, templateBody, templateState, visibleSelection } from '../src/features/mail-templates/mailTemplates';
 
 const template: MailTemplate = {
   id: 2,
@@ -42,6 +43,12 @@ describe('mail template form', () => {
     expect(previewValues({ name: 'x', subject: 'Hello', isHtml: false, attributes: { a: 'b' } })).toEqual({ subject: 'Hello', isHtml: false });
   });
 
+  it('names the fields that prevent a preview', () => {
+    const problem = { title: '', status: 422, errors: [{ field: 'values.subject', code: 'required' }, { field: 'values.subject', code: 'length' }, { field: 'values.other', code: 'unknown' }, { field: 'recipient', code: 'invalid' }] };
+    expect(invalidValues(problem as Problem)).toEqual(['subject']);
+    expect(invalidValues({ title: '', status: 500 } as Problem)).toEqual([]);
+  });
+
   it('finds variables, but not plain brackets', () => {
     expect(hasVariables('{config name=mail}')).toBe(true);
     expect(hasVariables('Order {$sOrderNumber}')).toBe(true);
@@ -59,6 +66,13 @@ describe('list of mail templates', () => {
 
   it('keeps the order of the groups and leaves out empty ones', () => {
     expect(groupTemplates(items, '', names).map(({ group }) => group)).toEqual(['system', 'orderStatus', 'user']);
+  });
+
+  it('deletes only marked templates that are visible', () => {
+    const own = [item({ id: 1, name: 'summer', deletable: true }), item({ id: 2, name: 'winter', deletable: true }), item({ id: 3, name: 'sORDER', group: 'system' })];
+    const chosen = (search: string) => visibleSelection(groupTemplates(own, search, names), [1, 2, 3]).map(({ id }) => id);
+    expect(chosen('')).toEqual([1, 2]);
+    expect(chosen('winter')).toEqual([2]);
   });
 
   it('searches readable names, technical names and subjects', () => {

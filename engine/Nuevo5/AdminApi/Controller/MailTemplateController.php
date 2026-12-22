@@ -174,8 +174,12 @@ final class MailTemplateController
             $this->models->flush();
             $newId = (int) $copy->getId();
 
-            $this->attributePersister->cloneAttribute(self::ATTRIBUTES, $id, $newId);
-            $this->attributePersister->cloneAttributeTranslations(self::ATTRIBUTES, $id, $newId);
+            // cloneAttribute() copies the translations too, but only if the template has a row of its own
+            if ($this->connection->fetchOne('SELECT 1 FROM ' . self::ATTRIBUTES . ' WHERE mailID = ?', [$id]) !== false) {
+                $this->attributePersister->cloneAttribute(self::ATTRIBUTES, $id, $newId);
+            } else {
+                $this->attributePersister->cloneAttributeTranslations(self::ATTRIBUTES, $id, $newId);
+            }
             foreach ($this->connection->fetchFirstColumn(
                 'SELECT objectlanguage FROM s_core_translations WHERE objecttype = ? AND objectkey = ?',
                 [self::TRANSLATION, $id]
@@ -325,6 +329,10 @@ final class MailTemplateController
             $mail->setDirty(true);
             $this->models->flush();
             $id = (int) $mail->getId();
+            if ($stored !== null && isset($values['name']) && $values['name'] !== $stored['name']) {
+                // Cron jobs know the template by its name only
+                $this->connection->update('s_crontab', ['inform_template' => $values['name']], ['inform_template' => $stored['name']]);
+            }
             if ($attributes['values'] !== []) {
                 $this->attributes->persist(self::ATTRIBUTES, $id, $attributes['values']);
             }
@@ -361,7 +369,25 @@ final class MailTemplateController
             }
         }
 
+        foreach ($values as $field => $value) {
+            if (\is_string($value) && preg_match('/[\x{10000}-\x{10FFFF}]/u', $value) === 1 && !$this->storesAllCharacters()) {
+                $errors[] = ['field' => $field, 'code' => 'characters'];
+            }
+        }
+
         return $errors;
+    }
+
+    /**
+     * The table comes with the character set "utf8" of MySQL, in which emojis would become question marks without an
+     * error.
+     */
+    private function storesAllCharacters(): bool
+    {
+        return $this->connection->fetchOne(
+            "SELECT CHARACTER_SET_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_core_config_mails' AND COLUMN_NAME = 'subject'"
+        ) === 'utf8mb4';
     }
 
     /**

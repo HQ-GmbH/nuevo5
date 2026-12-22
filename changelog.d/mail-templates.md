@@ -18,4 +18,6 @@
 - Testmail: geht an eine Adresse, die du eingibst, mit „[Test]“ im Betreff; höchstens 20 je Stunde.
 - Anhänge: Dateien aus der Medienverwaltung für alle Shops oder einen Shop. Änderungen gelten sofort.
 - Eigene Vorlagen lassen sich umbenennen und löschen, Vorlagen des Shops nicht. Duplizieren geht bei allen.
+- Umbenennen: Cronjobs übernehmen den neuen Namen, Plugins nicht.
+- Emojis: gehen nur in der HTML-Fassung, als Zeichencode wie `&#128512;`.
 - Rechte: Ressource `mail`.

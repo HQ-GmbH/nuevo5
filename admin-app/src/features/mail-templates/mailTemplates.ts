@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Functions of the mail template pages, without Vue (tests/mail-templates.test.ts)
+import type { Problem } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { MailTemplate, MailTemplateGroup, MailTemplateListItem, MailTemplateVariable } from '../../api/types/mail-templates';
 import type { CodeVariable } from '../../code';
@@ -93,6 +94,18 @@ export function groupTemplates(
   });
 
   return GROUPS.map((group) => ({ group, items: found.filter((item) => item.group === group) })).filter(({ items: list }) => list.length > 0);
+}
+
+/** Marked templates the list shows: the search may hide some, and nobody should delete what is not visible. */
+export function visibleSelection(groups: ReadonlyArray<{ items: readonly MailTemplateListItem[] }>, selected: readonly number[]): MailTemplateListItem[] {
+  return groups.flatMap(({ items }) => items.filter((item) => item.deletable && selected.includes(item.id)));
+}
+
+/** Fields of the form that keep the server from making a preview or a test mail. */
+export function invalidValues(problem: Problem): string[] {
+  const fields = (problem.errors ?? []).filter(({ field }) => field.startsWith('values.')).map(({ field }) => field.slice('values.'.length));
+
+  return [...new Set(fields)].filter((field) => field === 'isHtml' || (TEXT_FIELDS as readonly string[]).includes(field));
 }
 
 /** Variables for CodeField: readable name with the example, below the name of the variable. */

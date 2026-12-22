@@ -9,7 +9,11 @@ import { useI18n } from 'vue-i18n';
 import type { TemplateError } from '../../api/client';
 import { TEXT_FIELDS } from './mailTemplates';
 
-const props = defineProps<{ error: TemplateError }>();
+const props = defineProps<{
+  error: TemplateError;
+  /** The text comes from the translation of the shop, not from the form */
+  translated: boolean;
+}>();
 defineEmits<{ show: [error: TemplateError] }>();
 const { t } = useI18n();
 
@@ -25,7 +29,8 @@ const reason = computed(() => [
   <v-alert type="warning" variant="tonal" role="alert" :title="t('mailTemplates.error.title')">
     <p>{{ reason }}</p>
     <p class="text-body-2 message">{{ t('mailTemplates.error.details', { message: error.message }) }}</p>
-    <v-btn v-if="known" size="small" variant="tonal" class="mt-2" @click="$emit('show', error)">{{ t('mailTemplates.error.show') }}</v-btn>
+    <p v-if="translated">{{ t('mailTemplates.error.translated') }}</p>
+    <v-btn v-else-if="known" size="small" variant="tonal" class="mt-2" @click="$emit('show', error)">{{ t('mailTemplates.error.show') }}</v-btn>
   </v-alert>
 </template>
 

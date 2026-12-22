@@ -28,11 +28,11 @@ Angemeldet, Recht `mail` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Pfl
 | `attributes` | Freitextfelder wie `GET /v1/attributes/s_core_config_mails_attributes` |
 | `ignoreTemplateErrors` | speichert auch Texte, die Smarty nicht verarbeiten kann |
 
-Antwort `201` wie `GET`, `422` mit `errors`. `409` mit `code: template_error` und `templateErrors` (`field`, `code`, `line`, `message`), wenn der Shop mit diesen Texten keine Mail verschicken könnte.
+Antwort `201` wie `GET`, `422` mit `errors`, darunter `characters` für Emojis und andere Zeichen, die die Tabelle nicht speichern kann. `409` mit `code: template_error` und `templateErrors` (`field`, `code`, `line`, `message`), wenn der Shop mit diesen Texten keine Mail verschicken könnte.
 
 ## `PUT /v1/mail-templates/{id}` – Vorlage ändern
 
-Angemeldet, Recht `mail` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich; geprüft werden auch nur sie. `changed` ist Pflicht: `409` mit `code: changed`, wenn jemand anderes inzwischen gespeichert hat, außer mit `force: true`. `template_error` wie beim Anlegen. Eine gespeicherte Vorlage gilt als geändert (`edited`), Updates des Shops lassen sie dann in Ruhe.
+Angemeldet, Recht `mail` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich; geprüft werden auch nur sie. `changed` ist Pflicht: `409` mit `code: changed`, wenn jemand anderes inzwischen gespeichert hat, außer mit `force: true`. `template_error` wie beim Anlegen. Eine gespeicherte Vorlage gilt als geändert (`edited`), Updates des Shops lassen sie dann in Ruhe. Ändert sich `name`, übernehmen Cronjobs mit dieser Vorlage den neuen Namen.
 
 ## `DELETE /v1/mail-templates/{id}` – eigene Vorlage löschen
 
@@ -48,7 +48,7 @@ Angemeldet, Recht `mail` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Bod
 
 ## `GET /v1/mail-templates/{id}/preview` – Vorschau
 
-Angemeldet, Recht `mail` / `read`. Die gespeicherte Vorlage mit Einstellungen, Theme und Übersetzung des Shops `shopId` (ohne Angabe: Standardshop). Antwort: `shopId`, `subject`, `fromMail`, `fromName`, `text`, `html` (`null` ohne HTML), `translatedFields` (Felder, für die die Übersetzung des Shops gilt), `hiddenSettings` (Einstellungen, die durch ihren Namen in eckigen Klammern ersetzt sind) und `error`. Ein Fehler in der Vorlage steht in `error` (Status `200`), die Texte sind dann `null`. `code` ist `syntax`, `blocked` (Funktion oder Tag, das hier nicht erlaubt ist) oder `runtime`.
+Angemeldet, Recht `mail` / `read`. Die gespeicherte Vorlage mit Einstellungen, Theme und Übersetzung des Shops `shopId` (ohne Angabe: Standardshop, auch ein noch nicht aktiver Shop). Antwort: `shopId`, `subject`, `fromMail`, `fromName`, `text`, `html` (`null` ohne HTML), `translatedFields` (Felder, für die die Übersetzung des Shops gilt), `hiddenSettings` (Einstellungen, die durch ihren Namen in eckigen Klammern ersetzt sind) und `error`. Ein Fehler in der Vorlage steht in `error` (Status `200`), die Texte sind dann `null`. `code` ist `syntax`, `blocked` (Funktion oder Tag, das hier nicht erlaubt ist) oder `runtime`.
 
 ## `POST /v1/mail-templates/{id}/preview` – Vorschau ungespeicherter Texte
 

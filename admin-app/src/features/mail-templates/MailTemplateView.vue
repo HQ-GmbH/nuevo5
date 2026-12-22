@@ -108,8 +108,8 @@ const attributeErrors = computed(() => Object.fromEntries(errors.value.filter((e
 
 function errorsOf(field: string): string[] {
   const code = errors.value.find((error) => error.field === field)?.code;
-  if (code === 'taken') {
-    return [t('mailTemplates.field.taken')];
+  if (code === 'taken' || code === 'characters') {
+    return [t(`mailTemplates.field.${code}`)];
   }
   if (code === 'invalid') {
     return [t(field === 'fromMail' ? 'mailTemplates.field.address' : 'mailTemplates.field.lineBreak')];
@@ -175,6 +175,12 @@ async function show(error: TemplateError): Promise<void> {
   }
 }
 
+/** Texts of a translation are not checked when they are saved; the preview of the shop shows mistakes. */
+function showTranslation(shop: number): void {
+  shopId.value = shop;
+  version.value += 1;
+}
+
 async function discard(): Promise<void> {
   if (await ask({ title: t('mailTemplates.discard.title'), text: t('mailTemplates.discard.text'), confirmLabel: t('mailTemplates.discard.confirm'), danger: true })) {
     edit.value = templateState(data.value);
@@ -219,7 +225,7 @@ const { remove, busy, error: deleteError } = useDelete({
     <template #actions>
       <v-btn variant="text" :to="{ name: 'mail-templates' }">{{ t('mailTemplates.backToList') }}</v-btn>
       <template v-if="data">
-        <TranslationButton type="mail-template" :record-id="data.id" @saved="version += 1" />
+        <TranslationButton type="mail-template" :record-id="data.id" @saved="showTranslation($event.shopId)" />
         <v-btn v-if="session.can('mail', 'create')" variant="text" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty" :title="t('mailTemplates.duplicateHint')" @click="duplicate">{{ t('mailTemplates.duplicate') }}</v-btn>
         <v-btn v-if="data.deletable && session.can('mail', 'delete')" variant="text" color="error" :prepend-icon="mdiDeleteOutline" :loading="busy" @click="remove(data.id, data.name)">{{ t('mailTemplates.delete') }}</v-btn>
         <v-btn v-if="!readonly" variant="tonal" :prepend-icon="mdiEmailFastOutline" @click="testing = true">{{ t('mailTemplates.testMail.open') }}</v-btn>

@@ -109,6 +109,38 @@ class MailTemplateApiTest extends TestCase
         $this->requestJson(404, 'PUT', '/v1/mail-templates/987654321', ['changed' => null]);
     }
 
+    /**
+     * Cron jobs know a template by its name only.
+     */
+    public function testCronJobsFollowANewName(): void
+    {
+        $this->signIn();
+        $created = $this->requestJson(201, 'POST', '/v1/mail-templates', ['name' => 'N5 Cron', 'subject' => 'Hello']);
+        $job = (int) $this->connection->fetchOne("SELECT id FROM s_crontab WHERE action = 'article_stock'");
+        $others = $this->connection->fetchAllKeyValue('SELECT id, inform_template FROM s_crontab WHERE id <> ?', [$job]);
+        $this->connection->update('s_crontab', ['inform_template' => 'N5 Cron'], ['id' => $job]);
+
+        $this->requestJson(200, 'PUT', '/v1/mail-templates/' . $created['id'], ['changed' => $created['changed'], 'name' => 'N5 Cron new']);
+
+        static::assertSame('N5 Cron new', $this->connection->fetchOne('SELECT inform_template FROM s_crontab WHERE id = ?', [$job]));
+        static::assertSame($others, $this->connection->fetchAllKeyValue('SELECT id, inform_template FROM s_crontab WHERE id <> ?', [$job]));
+        static::assertSame('in_use', $this->requestJson(409, 'DELETE', '/v1/mail-templates/' . $created['id'])['code']);
+    }
+
+    /**
+     * MySQL would store question marks without an error.
+     */
+    public function testEmojisAreNotLostSilently(): void
+    {
+        $this->signIn();
+        $created = $this->requestJson(201, 'POST', '/v1/mail-templates', ['name' => 'N5 Emoji', 'subject' => 'Grüße – 20 €']);
+        static::assertSame('Grüße – 20 €', $created['subject']);
+
+        $refused = $this->requestJson(422, 'PUT', '/v1/mail-templates/' . $created['id'], ['changed' => $created['changed'], 'subject' => "Sale \u{1F600}"]);
+        static::assertSame([['field' => 'subject', 'code' => 'characters']], $refused['errors']);
+        static::assertSame($created['changed'], $this->requestJson(200, 'GET', '/v1/mail-templates/' . $created['id'])['changed']);
+    }
+
     public function testTemplatesOfTheShopKeepTheirNameAndStay(): void
     {
         $this->signIn();
@@ -198,6 +230,20 @@ class MailTemplateApiTest extends TestCase
         $preview = $this->requestJson(200, 'GET', '/v1/mail-templates/' . $id . '/preview?shopId=' . $shopId);
         static::assertSame([$shopId, 'Translated 20003', ['subject']], [$preview['shopId'], $preview['subject'], $preview['translatedFields']]);
         static::assertNotSame('Translated 20003', $this->requestJson(200, 'GET', '/v1/mail-templates/' . $id . '/preview')['subject']);
+    }
+
+    /**
+     * The choice of shops offers them, and their mails are prepared before the shop opens.
+     */
+    public function testPreviewOfAShopThatIsNotActive(): void
+    {
+        $this->signIn();
+        $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 0 ORDER BY id LIMIT 1');
+        $this->connection->update('s_core_shops', ['active' => 0], ['id' => $shopId]);
+        $this->getContainer()->get('models')->clear();
+
+        $preview = $this->requestJson(200, 'GET', '/v1/mail-templates/' . $this->idOf('sORDER') . '/preview?shopId=' . $shopId);
+        static::assertSame([$shopId, null], [$preview['shopId'], $preview['error']]);
     }
 
     public function testPreviewHidesSettings(): void
@@ -312,6 +358,34 @@ class MailTemplateApiTest extends TestCase
         static::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM s_core_translations WHERE objecttype = 'config_mails' AND objectkey = ?", [$copy['id']]));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_mails_attachments WHERE mailID = ?', [$copy['id']]));
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_mails_attachments WHERE mailID = ? AND mediaID = ?', [$id, $mediaId]));
+    }
+
+    #[DataProvider('attributeRows')]
+    public function testDuplicateCopiesTranslationsOfFreeTextFields(bool $hasRow): void
+    {
+        $this->signIn();
+        $id = $this->idOf('sVOUCHER');
+        $table = 's_core_config_mails_attributes';
+        $this->connection->delete($table, ['mailID' => $id]);
+        if ($hasRow) {
+            $this->connection->insert($table, ['mailID' => $id]);
+        }
+        $data = serialize(['__attribute_n5_note' => 'Note']);
+        $this->connection->insert('s_core_translations', ['objecttype' => $table, 'objectdata' => $data, 'objectkey' => $id, 'objectlanguage' => '2', 'dirty' => 1]);
+
+        $copy = $this->requestJson(201, 'POST', '/v1/mail-templates/' . $id . '/duplicate', []);
+
+        static::assertSame([$data], $this->connection->fetchFirstColumn('SELECT objectdata FROM s_core_translations WHERE objecttype = ? AND objectkey = ?', [$table, $copy['id']]));
+        static::assertSame($hasRow ? 1 : 0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE mailID = ?', [$copy['id']]));
+    }
+
+    /**
+     * @return iterable<string, array{0: bool}>
+     */
+    public static function attributeRows(): iterable
+    {
+        yield 'with free text fields' => [true];
+        yield 'translation only' => [false];
     }
 
     public function testAttachmentsForAllShopsOrOne(): void
