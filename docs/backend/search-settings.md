@@ -28,6 +28,42 @@ Bedingungen kombinierter Filter prüft und zeigt der Bedingungseditor der [Produ
 - Kategorien (`facet_ids`, `sorting_ids`) und die Einstellungen `searchFacets` und `searchSortings` wählen mit Listen wie `|1|4|` aus.
 - Gespeichert wird über die Doctrine-Modelle, damit Ereignisse der Modelle weiter ausgelöst werden. Reihenfolge und Aufräumen nach dem Löschen laufen direkt in SQL.
 
+## Sortierung nach Hersteller
+
+`Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting`: nach dem Namen, ohne Groß- und Kleinschreibung. Artikel ohne Hersteller stehen in beiden Richtungen am Ende. Heißen zwei Hersteller gleich, bleiben ihre Artikel getrennt beieinander. Innerhalb eines Herstellers gilt das nächste Kriterium, sonst die ID.
+
+## Sortierung nach Lieferzeit
+
+`Shopware\Bundle\SearchBundle\Sorting\DeliveryTimeSorting`. Die Reihenfolge folgt der Anzeige im Shop (`frontend/plugins/index/delivery_informations.tpl`). Ausgewertet wird die Variante, die die Liste zeigt: die Hauptvariante, bei aufgefächerten Varianten jede für sich. Die erste zutreffende Zeile gilt:
+
+| Artikel | zählt als |
+|---|---|
+| Abverkauf ohne ausreichenden Bestand (nicht bestellbar) | ohne Angabe |
+| Erscheinungsdatum in der Zukunft | Tage bis dahin |
+| Download (ESD) oder Bestand mindestens so hoch wie die Mindestabnahme | 0 Tage |
+| Lieferzeit mit Zahl | erste Zahl in Tagen: „3“ = 3, „2-3“ = 2, „5-7 Werktage“ = 5 |
+| Lieferzeit in Wochen, Monaten, Stunden | „2-3 Wochen“ = 14, „1 Monat“ = 30, „24 h“ = 1 (je angefangene 24 Stunden) |
+| Lieferzeit ohne brauchbare Zahl: „auf Anfrage“, „sofort“, ein Datum („15.01.“), eine Kalenderwoche („KW 12“) | Text ohne Zahl |
+| keine Lieferzeit oder „0“ (zeigt auch der Shop nicht an) | ohne Angabe |
+
+- Aufsteigend: kürzeste zuerst. Absteigend: längste zuerst, sofort Lieferbares danach. In beiden Richtungen folgen dann Texte ohne Zahl und zuletzt Artikel ohne Angabe.
+- Hat die Variante keine Lieferzeit, gilt wie in der Anzeige die des Artikels. Übersetzte Lieferzeiten wertet die Sortierung mit der Datenbank und mit Elasticsearch nicht aus, sondern immer den Text der Hauptsprache.
+- Einheiten erkennt sie nur direkt hinter der Zahl: h, hr, Std, Stunde, hour; W, Wo, Woche, wk, week; Monat, month. Alles andere zählt in Tagen. Mehr als 99.999 Tage zählen als 99.999.
+- Der Filter „Sofort lieferbar“ berücksichtigt alle Varianten, die Sortierung nur die gezeigte.
+- Der Ausdruck steht an einer Stelle: `Nuevo5\Components\DeliveryTime\DeliveryTimeKey`. Suche in der Datenbank und Aufbau des Index nutzen beide ihn.
+
+### Laufzeit
+
+Gemessen am 22.12.2026 mit MariaDB 10.11, 20.000 Artikeln und 300 Herstellern in einer Kategorie, erste Seite mit 24 Artikeln, ohne Zwischenspeicher, auf einem Server mit weiterer Last: Name 105 ms, Lagerbestand 100 ms, Hersteller 130 ms, Lieferzeit 190 ms je Richtung. Eine eigene Spalte oder ein Index ist dafür nicht nötig. Mit MySQL 8 ist die Laufzeit nicht gemessen; der Ausdruck nutzt nur Funktionen, die es in MySQL 8.0 und MariaDB 10.6 gibt.
+
+### Elasticsearch und OpenSearch
+
+Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `deliveryTime` (`sortKey`, `releaseDay`). Nach dem Update den Index einmal neu aufbauen (`bin/console sw:es:index:populate`). Bis dahin gibt es keinen Fehler, aber alle Artikel gelten als ohne Angabe. Bei neuer Installation entstehen die Felder von selbst. Die Tage bis zum Erscheinungsdatum hängen vom aktuellen Datum ab und werden deshalb erst bei der Suche mit einem Painless-Skript berechnet; ist `script.allowed_types` in Elasticsearch auf `none` gesetzt, schlägt die Sortierung nach Lieferzeit fehl. Die HQ Enterprise Suche nutzt diese Felder und Handler des Kerns mit. Der Index sortiert Herstellernamen mit Umlauten wie die Datenbank (Ü wie U), Sonderzeichen können an anderer Stelle stehen.
+
+### HTTP-Cache
+
+Artikellisten liegen im HTTP-Cache. Eine geänderte Lieferzeit, ein geänderter Bestand oder ein erreichtes Erscheinungsdatum verändert die Reihenfolge einer schon gespeicherten Seite erst, wenn sie erneuert wird, wie bei der Sortierung nach Lagerbestand. Änderungen an der Sortierung selbst erneuern den Cache sofort.
+
 ## Sicherheit
 
 - Der Suchindexer und die Attribut-Klassen setzen Namen ohne Maskierung in SQL ein. Deshalb kommen Tabellen nur aus `s_search_tables`, Spalten nur aus dem Schema der Datenbank, und jede Spalte wird vor dem Speichern mit einer Abfrage erprobt.
@@ -50,4 +86,4 @@ Ein Plugin mit eigenem Filter braucht nichts zu ändern. Seine Einstellungen än
 
 ## Tests
 
-`tests/Unit/AdminApi/SearchSettingsTest.php`, `tests/Functional/AdminApi/SearchSettingsApiTest.php`, `admin-app/tests/searchSettings.test.ts`, `admin-app/tests/searchSettingsPages.test.ts`.
+`tests/Unit/AdminApi/SearchSettingsTest.php`, `tests/Functional/AdminApi/SearchSettingsApiTest.php`, `admin-app/tests/searchSettings.test.ts`, `admin-app/tests/searchSettingsPages.test.ts`. Sortierungen nach Hersteller und Lieferzeit: `tests/Functional/Components/DeliveryTime/DeliveryTimeKeyTest.php`, `tests/Functional/Bundle/SearchBundle/Sorting/`, `tests/Unit/Bundle/SearchBundleES/SortingHandlerTest.php`, `tests/Unit/Bundle/ESIndexingBundle/Product/ProductSortingLoaderTest.php`.

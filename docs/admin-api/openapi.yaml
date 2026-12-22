@@ -24829,7 +24829,7 @@ components:
       type: object
       required: [type]
       properties:
-        type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute, unknown]}
+        type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, manufacturer, deliveryTime, searchRanking, manual, attribute, unknown]}
         direction: {type: string, enum: [ASC, DESC]}
         field: {type: string, description: 'attribute: free text field'}
         key: {type: string, description: 'unknown: stored class name, e.g. of a plugin'}
@@ -24877,7 +24877,7 @@ components:
       type: object
       required: [criteria, attributeFields, currencies, customerGroups]
       properties:
-        criteria: {type: array, items: {type: object, required: [type, directions], properties: {type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute]}, directions: {type: array, items: {type: string, enum: [ASC, DESC]}}}}}
+        criteria: {type: array, items: {type: object, required: [type, directions], properties: {type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, manufacturer, deliveryTime, searchRanking, manual, attribute]}, directions: {type: array, items: {type: string, enum: [ASC, DESC]}}}}}
         attributeFields: {type: array, items: {$ref: '#/components/schemas/SearchArticleField'}}
         currencies: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
         customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}

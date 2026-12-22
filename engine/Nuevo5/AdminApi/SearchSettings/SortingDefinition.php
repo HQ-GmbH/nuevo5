@@ -44,6 +44,8 @@ final class SortingDefinition
         'popularity' => S\PopularitySorting::class,
         'releaseDate' => S\ReleaseDateSorting::class,
         'stock' => S\ProductStockSorting::class,
+        'manufacturer' => S\ManufacturerSorting::class,
+        'deliveryTime' => S\DeliveryTimeSorting::class,
         self::SEARCH_RANKING => S\SearchRankingSorting::class,
         'manual' => S\ManualSorting::class,
         self::ATTRIBUTE => S\ProductAttributeSorting::class,
