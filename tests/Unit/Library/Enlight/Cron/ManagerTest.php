@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Library\Enlight\Cron;
 
+use ArrayObject;
 use Enlight_Components_Cron_Adapter;
 use Enlight_Components_Cron_Job;
 use Enlight_Components_Cron_Manager;
@@ -35,11 +36,11 @@ class ManagerTest extends TestCase
     public function testSuccessWithoutResultClearsTheEarlierError(): void
     {
         $job = $this->job('');
-        $fails = true;
+        $errors = new ArrayObject([new RuntimeException('No connection')]);
         $events = new Enlight_Event_EventManager();
-        $events->addListener(self::EVENT, static function () use (&$fails): void {
-            if ($fails) {
-                throw new RuntimeException('No connection');
+        $events->addListener(self::EVENT, static function () use ($errors): void {
+            foreach ($errors as $error) {
+                throw $error;
             }
         });
         $manager = new Enlight_Components_Cron_Manager(static::createStub(Enlight_Components_Cron_Adapter::class), $events);
@@ -52,7 +53,7 @@ class ManagerTest extends TestCase
         }
         static::assertSame(['error' => 'No connection'], $job->getData());
 
-        $fails = false;
+        $errors->exchangeArray([]);
         $manager->runJob($job);
         static::assertNull($job->getData());
     }

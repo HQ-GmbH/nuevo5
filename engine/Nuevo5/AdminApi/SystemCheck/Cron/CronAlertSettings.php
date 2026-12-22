@@ -98,7 +98,11 @@ class CronAlertSettings
     public function update(array $values): void
     {
         $this->connection->executeStatement('INSERT IGNORE INTO ' . self::TABLE . ' (id) VALUES (1)');
-        $this->connection->update(self::TABLE, $values, ['id' => 1]);
+        $query = $this->connection->createQueryBuilder()->update(self::TABLE)->where('id = 1');
+        foreach ($values as $column => $value) {
+            $query->set($column, ':' . $column)->setParameter($column, $value);
+        }
+        $query->executeStatement();
     }
 
     /**

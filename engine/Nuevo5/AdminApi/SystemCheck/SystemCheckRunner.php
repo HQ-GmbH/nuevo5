@@ -84,11 +84,12 @@ class SystemCheckRunner
     {
         $results = [];
         foreach ($this->connection->fetchAllAssociative('SELECT * FROM ' . self::TABLE) as $row) {
+            /** @var list<Detail>|null $details */
             $details = json_decode((string) $row['details'], true);
             $results[(string) $row['check_key']] = [
                 'status' => (string) $row['status'],
                 'count' => (int) $row['finding_count'],
-                'details' => \is_array($details) ? $details : [],
+                'details' => $details ?? [],
                 'checkedAt' => (new DateTimeImmutable((string) $row['checked_at']))->format(DATE_ATOM),
             ];
         }

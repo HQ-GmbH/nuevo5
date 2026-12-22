@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\SystemCheck\Cron\CronAlert;
@@ -43,7 +44,12 @@ class CronAlertApiTest extends TestCase
 
     private CronAlertMailer $mailer;
 
-    private Zend_Mail_Transport_Abstract $transport;
+    /**
+     * @var list<array{recipients: string, header: string, body: string}>
+     */
+    private array $sent = [];
+
+    private bool $broken = false;
 
     private DateTimeImmutable $now;
 
@@ -60,24 +66,23 @@ class CronAlertApiTest extends TestCase
     protected function setUp(): void
     {
         $this->connection = $this->getContainer()->get(Connection::class);
-        $this->transport = new class() extends Zend_Mail_Transport_Abstract {
+        $this->sent = [];
+        $this->broken = false;
+        $transport = new class($this->deliver(...)) extends Zend_Mail_Transport_Abstract {
             /**
-             * @var list<array{recipients: string, header: string, body: string}>
+             * @param Closure(string, string, string): void $deliver
              */
-            public array $sent = [];
-
-            public bool $broken = false;
+            public function __construct(private readonly Closure $deliver)
+            {
+            }
 
             protected function _sendMail(): void
             {
-                if ($this->broken) {
-                    throw new RuntimeException('mail server');
-                }
-                $this->sent[] = ['recipients' => (string) $this->recipients, 'header' => (string) $this->header, 'body' => quoted_printable_decode((string) $this->body)];
+                ($this->deliver)((string) $this->recipients, (string) $this->header, quoted_printable_decode((string) $this->body));
             }
         };
         $this->mailer = $this->getContainer()->get(CronAlertMailer::class);
-        $this->mailer->transport = $this->transport;
+        $this->mailer->transport = $transport;
         $this->now = new DateTimeImmutable('2026-12-22 08:00:00');
         // A healthy shop: every job has run and is not due
         $this->connection->executeStatement("UPDATE s_crontab SET `next` = DATE_ADD(NOW(), INTERVAL 1 DAY), `start` = NOW(), `end` = NOW(), data = ''");
@@ -105,29 +110,29 @@ class CronAlertApiTest extends TestCase
         $this->requestJson(422, 'POST', self::PATH . '/test');
 
         $body = ['active' => true, 'recipients' => ['a@example.org', 'b@example.org'], 'thresholdMinutes' => 30, 'changed' => $state['changed']];
-        $this->transport->broken = true;
+        $this->broken = true;
         static::assertSame('send_failed', $this->requestJson(502, 'PUT', self::PATH, $body)['code']);
         static::assertFalse($this->requestJson(200, 'GET', self::PATH)['active']);
 
-        $this->transport->broken = false;
+        $this->broken = false;
         $saved = $this->requestJson(200, 'PUT', self::PATH, $body);
         static::assertSame([true, ['a@example.org', 'b@example.org'], 30], [$saved['active'], $saved['recipients'], $saved['thresholdMinutes']]);
-        static::assertCount(1, $this->transport->sent);
-        static::assertStringContainsString('b@example.org', $this->transport->sent[0]['recipients']);
+        static::assertCount(1, $this->sent);
+        static::assertStringContainsString('b@example.org', $this->sent[0]['recipients']);
         static::assertSame('changed', $this->requestJson(409, 'PUT', self::PATH, $body)['code']);
 
         // Another threshold needs no mail, another address does
         $saved = $this->requestJson(200, 'PUT', self::PATH, ['thresholdMinutes' => 90, 'changed' => $saved['changed']] + $body);
-        static::assertCount(1, $this->transport->sent);
+        static::assertCount(1, $this->sent);
         $saved = $this->requestJson(200, 'PUT', self::PATH, ['recipients' => ['c@example.org'], 'changed' => $saved['changed']] + $body);
-        static::assertCount(2, $this->transport->sent);
+        static::assertCount(2, $this->sent);
         static::assertSame(1, $this->requestJson(200, 'POST', self::PATH . '/test')['recipients']);
 
         // The database of the shop on another domain
         $this->connection->executeStatement("UPDATE s_core_shops SET host = 'copy.test' WHERE `default` = 1");
         static::assertTrue($this->requestJson(200, 'GET', self::PATH)['copied']);
         $this->requestJson(200, 'PUT', self::PATH, ['active' => false, 'changed' => $saved['changed']] + $body);
-        static::assertCount(3, $this->transport->sent);
+        static::assertCount(3, $this->sent);
     }
 
     public function testHeartbeat(): void
@@ -135,7 +140,7 @@ class CronAlertApiTest extends TestCase
         $this->signInWithPrivileges(['systeminfo' => ['heartbeat']]);
         static::assertSame(['status' => 'ok'], $this->requestJson(200, 'GET', '/v1/system-checks/heartbeat'));
         $this->requestJson(403, 'GET', '/v1/system-checks');
-        $this->connection->executeStatement("UPDATE s_crontab SET `next` = '2020-01-01 00:00:00', `start` = '2020-01-01 00:00:00' WHERE active = 1");
+        $this->connection->executeStatement("UPDATE s_crontab SET `next` = '2020-01-01 00:00:00', `start` = '2020-01-01 00:00:00'");
         $problem = $this->requestJson(503, 'GET', '/v1/system-checks/heartbeat');
         static::assertSame(['cron_late', ['cron']], [$problem['code'], $problem['problems']]);
         static::assertSame([], $this->getContainer()->get(CronAlert::class)->stored());
@@ -162,14 +167,14 @@ class CronAlertApiTest extends TestCase
         // Too early: after a restart everything is late for a moment
         static::assertNull($alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+9 minutes'))['mail']);
         static::assertSame('warning', $alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+15 minutes'))['mail']);
-        static::assertCount(1, $this->transport->sent);
-        static::assertStringContainsString('/admin/system-checks?tab=cron', $this->transport->sent[0]['body']);
+        static::assertCount(1, $this->sent);
+        static::assertStringContainsString('/admin/system-checks?tab=cron', $this->sent[0]['body']);
 
         // A new problem waits until an hour has passed
         $this->problems[] = self::problem('long', 7);
         static::assertNull($alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+30 minutes'))['mail']);
         static::assertSame('warning', $alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+80 minutes'))['mail']);
-        static::assertStringContainsString('Job 7', $this->transport->sent[1]['body']);
+        static::assertStringContainsString('Job 7', $this->sent[1]['body']);
 
         $time = $this->now;
         for ($day = 1; $day <= 6; ++$day) {
@@ -177,11 +182,11 @@ class CronAlertApiTest extends TestCase
             $alert->run(CronAlert::VIA_CONSOLE, $time);
         }
         // Three reminders for each, sent together where both are due
-        $reminders = \count($this->transport->sent) - 2;
+        $reminders = \count($this->sent) - 2;
         static::assertGreaterThanOrEqual(3, $reminders);
         static::assertLessThanOrEqual(6, $reminders);
         $alert->run(CronAlert::VIA_CONSOLE, $time->modify('+30 hours'));
-        static::assertCount(2 + $reminders, $this->transport->sent);
+        static::assertCount(2 + $reminders, $this->sent);
 
         $this->problems = [self::problem('cron')];
         static::assertNull($alert->run(CronAlert::VIA_CONSOLE, $time->modify('+31 hours'))['mail']);
@@ -217,21 +222,21 @@ class CronAlertApiTest extends TestCase
         $this->switchOn();
         $alert = $this->alert();
         $this->problems = [self::problem('long', 7)];
-        $this->transport->broken = true;
+        $this->broken = true;
         static::assertSame('failed', $alert->run(CronAlert::VIA_CRON, $this->now)['mail']);
         static::assertNull($alert->stored()['long-7']['notifiedAt']);
         static::assertNull($alert->run(CronAlert::VIA_CRON, $this->now->modify('+10 minutes'))['mail']);
         static::assertSame('failed', $alert->run(CronAlert::VIA_CRON, $this->now->modify('+16 minutes'))['mail']);
         static::assertNull($alert->run(CronAlert::VIA_CRON, $this->now->modify('+40 minutes'))['mail']);
-        $this->transport->broken = false;
+        $this->broken = false;
         static::assertSame('warning', $alert->run(CronAlert::VIA_CRON, $this->now->modify('+77 minutes'))['mail']);
         static::assertNull($this->getContainer()->get(CronAlertSettings::class)->read()['lastErrorAt']);
 
         // The all-clear is tried again as well
         $this->problems = [];
-        $this->transport->broken = true;
+        $this->broken = true;
         static::assertSame('failed', $alert->run(CronAlert::VIA_CRON, $this->now->modify('+90 minutes'))['mail']);
-        $this->transport->broken = false;
+        $this->broken = false;
         static::assertSame('resolved', $alert->run(CronAlert::VIA_CRON, $this->now->modify('+106 minutes'))['mail']);
     }
 
@@ -246,7 +251,7 @@ class CronAlertApiTest extends TestCase
         // Known to whoever switches it on
         $alert->acceptExisting($this->now->modify('+1 day'));
         static::assertNull($alert->run(CronAlert::VIA_CRON, $this->now->modify('+25 hours'))['mail']);
-        static::assertSame([], $this->transport->sent);
+        static::assertSame([], $this->sent);
     }
 
     private function alert(): CronAlert
@@ -269,5 +274,13 @@ class CronAlertApiTest extends TestCase
     private static function problem(string $type, int $jobId = 0): array
     {
         return ['key' => $type . ($jobId > 0 ? '-' . $jobId : ''), 'type' => $type, 'jobId' => $jobId, 'jobName' => $jobId > 0 ? 'Job ' . $jobId : null, 'detail' => null, 'since' => '2026-12-22 01:00:00', 'count' => 1];
+    }
+
+    private function deliver(string $recipients, string $header, string $body): void
+    {
+        if ($this->broken) {
+            throw new RuntimeException('mail server');
+        }
+        $this->sent[] = ['recipients' => $recipients, 'header' => $header, 'body' => $body];
     }
 }

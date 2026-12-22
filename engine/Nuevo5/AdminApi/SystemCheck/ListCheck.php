@@ -21,8 +21,6 @@ use Closure;
 
 /**
  * Check in PHP that has few findings and returns them all.
- *
- * @internal
  */
 final class ListCheck extends SystemCheck
 {

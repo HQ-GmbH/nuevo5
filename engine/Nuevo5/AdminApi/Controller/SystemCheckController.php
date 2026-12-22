@@ -211,7 +211,7 @@ final class SystemCheckController
             $wanted[] = [$row->integer('entityId', 0, 4294967295), $row->text('reason', Acknowledgements::MAX_REASON), $row];
             $errors = [...$errors, ...$row->errors()];
         }
-        if ($wanted === [] && $fields->errors() === []) {
+        if ($wanted === [] && !\in_array('findings', array_column($fields->errors(), 'field'), true)) {
             $fields->error('findings', 'required');
         }
         $fields->assertValid($errors);

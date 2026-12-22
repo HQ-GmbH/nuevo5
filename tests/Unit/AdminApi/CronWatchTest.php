@@ -100,11 +100,14 @@ class CronWatchTest extends TestCase
             }
         }
 
-        return $values + [
+        /** @var CronjobRow $job */
+        $job = $values + [
             'id' => 1, 'name' => 'Job', 'action' => 'N5Test', 'data' => '',
             'next' => date('Y-m-d H:i:s', time() + 600), 'start' => date('Y-m-d H:i:s', time() - self::HOUR * 2), 'end' => date('Y-m-d H:i:s', time() - self::HOUR * 2),
             'interval' => 600, 'active' => true, 'disableOnError' => false, 'informTemplate' => '', 'informMail' => '',
             'pluginId' => null, 'pluginName' => null, 'pluginLabel' => null, 'working' => false, 'runEnded' => false,
         ];
+
+        return $job;
     }
 }

@@ -24,8 +24,6 @@ use LogicException;
 /**
  * Check in SQL, for data of which there may be a lot. The query returns "entity_id" and "reason", each pair once; the
  * acknowledged findings are left out in the database.
- *
- * @internal
  */
 final class SqlCheck extends SystemCheck
 {

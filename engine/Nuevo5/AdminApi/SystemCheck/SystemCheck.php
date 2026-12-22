@@ -24,8 +24,6 @@ use Nuevo5\AdminApi\Security\RegisteredRights;
 /**
  * One check of the page "System check" (docs/backend/system-check.md). Internal: the contract for checks of plugins
  * follows with the texts, links and rights they need.
- *
- * @internal
  */
 abstract class SystemCheck
 {

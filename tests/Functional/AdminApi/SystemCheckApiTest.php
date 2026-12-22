@@ -424,11 +424,11 @@ class SystemCheckApiTest extends TestCase
                 default => '',
             };
         }
-        $quoted = [];
+        $query = $this->connection->createQueryBuilder()->insert($table);
         foreach ($values as $column => $value) {
-            $quoted['`' . $column . '`'] = $value;
+            $query->setValue('`' . $column . '`', ':' . $column)->setParameter($column, $value);
         }
-        $this->connection->insert($table, $quoted);
+        $query->executeStatement();
 
         return (int) $this->connection->lastInsertId();
     }

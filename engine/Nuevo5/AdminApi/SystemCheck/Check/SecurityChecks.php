@@ -79,7 +79,7 @@ final class SecurityChecks implements SystemCheckProvider
                 }
             }
         }, webOnly: true);
-        yield $this->check('error-display', static fn (): iterable => self::errorDisplay((string) \ini_get('display_errors'), (string) get_cfg_var('display_errors')), webOnly: true);
+        yield $this->check('error-display', static fn (): iterable => self::errorDisplay((string) \ini_get('display_errors'), implode('', (array) get_cfg_var('display_errors'))), webOnly: true);
         yield $this->check('error-log', static function (): iterable {
             if (!filter_var(\ini_get('log_errors'), \FILTER_VALIDATE_BOOLEAN)) {
                 yield CheckFinding::of('off', Severity::Warning);

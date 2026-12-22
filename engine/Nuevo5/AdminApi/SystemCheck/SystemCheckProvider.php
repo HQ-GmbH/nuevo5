@@ -19,8 +19,6 @@ namespace Nuevo5\AdminApi\SystemCheck;
 
 /**
  * Service with checks, tag "nuevo5.system_check_provider". Internal for now, see SystemCheck.
- *
- * @internal
  */
 interface SystemCheckProvider
 {
