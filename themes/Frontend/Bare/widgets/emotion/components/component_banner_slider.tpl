@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-22; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_widgets_banner_slider"}
     <div class="emotion--banner-slider image-slider"
          data-image-slider="true"
@@ -84,7 +86,7 @@
 
                                     {if $banner.link}
                                         {block name="frontend_widgets_banner_slider_link"}
-                                            <a class="banner-slider--link" href="{$banner.link}" title="{$banner.title|escape}">
+                                            <a class="banner-slider--link" href="{$banner.link|escape:'html':null:false}" title="{$banner.title|escape}">
                                                 {$banner.altText}
                                             </a>
                                         {/block}

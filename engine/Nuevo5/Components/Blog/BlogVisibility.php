@@ -25,8 +25,8 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 /**
- * The conditions under which the shop shows a blog article: the same for listing, detail page, comments, emotions and
- * sitemap.
+ * The conditions under which the shop shows a blog article: the same for listing, detail page, comments, emotions,
+ * sitemap and search.
  */
 final class BlogVisibility
 {
@@ -59,15 +59,29 @@ final class BlogVisibility
 
     public static function isVisible(Connection $connection, int $blogId, ShopContextInterface $context): bool
     {
+        return self::visibleIds($connection, [$blogId], $context) !== [];
+    }
+
+    /**
+     * @param array<int> $blogIds
+     *
+     * @return list<int>
+     */
+    public static function visibleIds(Connection $connection, array $blogIds, ShopContextInterface $context): array
+    {
+        if ($blogIds === []) {
+            return [];
+        }
+
         $query = $connection->createQueryBuilder()
             ->select('blog.id')
             ->from('s_blog', 'blog')
             ->innerJoin('blog', 's_categories', 'category', 'category.id = blog.category_id')
-            ->where('blog.id = :blogId')
-            ->setParameter('blogId', $blogId);
+            ->where('blog.id IN (:blogIds)')
+            ->setParameter('blogIds', $blogIds, ArrayParameterType::INTEGER);
         self::restrict($query, $context);
 
-        return $query->executeQuery()->fetchOne() !== false;
+        return array_map(intval(...), $query->executeQuery()->fetchFirstColumn());
     }
 
     /**

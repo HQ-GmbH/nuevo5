@@ -83,12 +83,16 @@ class BlogListingDate implements InvalidationDateInterface
 
         $query->select('display_date')
             ->from('s_blog', 'blog')
-            ->where('blog.category_id = :resourceId')
+            ->innerJoin('blog', 's_categories', 'category', 'category.id = blog.category_id')
+            // The listing shows the articles of all categories below as well
+            ->where('category.id = :resourceId OR category.path LIKE :path')
             ->andWhere('blog.active = 1')
-            ->andWhere('blog.display_date IS NOT NULL')
-            ->orderBy('blog.display_date', 'DESC')
+            ->andWhere('blog.display_date > :now')
+            ->orderBy('blog.display_date', 'ASC')
             ->setMaxResults(1)
-            ->setParameter('resourceId', $resourceId);
+            ->setParameter('resourceId', $resourceId)
+            ->setParameter('path', '%|' . $resourceId . '|%')
+            ->setParameter('now', date('Y-m-d H:i:s'));
 
         return $query;
     }

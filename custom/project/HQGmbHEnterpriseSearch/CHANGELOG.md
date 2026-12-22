@@ -5,6 +5,7 @@
 - Admin-API: Die Endpunkte deklarieren ihre Query-Parameter (`query` in `#[AdminRoute]`); unbekannte Parameter beantwortet nuevo5 mit 400.
 ### Fixed
 - Änderungen an Blogartikeln, Kategorien, Herstellern, Einkaufswelten und Shopseiten über die Admin-API (neues Backend) oder die Konsole kommen in den Suchindex. Bisher gingen sie verloren.
+- Blogtreffer beachten Anzeigedatum und Freigaben der Kategorie.
 
 ## [1.7.0] - 2026-12-18
 ### Changed

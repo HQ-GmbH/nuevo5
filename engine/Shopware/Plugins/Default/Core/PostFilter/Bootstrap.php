@@ -183,8 +183,9 @@ class Shopware_Plugins_Core_PostFilter_Bootstrap extends Shopware_Components_Plu
             $link = $this->handleMediaPlugin($link);
         } else {
             $anchorPart = '';
-            if (strpos($link, '#') !== false) {
-                $anchorPart = substr($link, strpos($link, '#'));
+            // The "#" of an entity such as &#039; does not start an anchor
+            if (preg_match('/#(?!(?<=&#)(?:\d+|x[\da-f]+);).*$/is', $link, $matches) === 1) {
+                $anchorPart = $matches[0];
             }
 
             // If the link begins with the baseFile (default shopware.php) we always want to rewrite the link

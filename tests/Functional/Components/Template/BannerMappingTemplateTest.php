@@ -25,7 +25,7 @@ use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Smarty_Internal_Template;
 
 /**
- * Links in the areas of a banner (component_banner.tpl)
+ * Links in the areas of a banner (component_banner.tpl) and in the banner slider (component_banner_slider.tpl)
  */
 class BannerMappingTemplateTest extends TestCase
 {
@@ -70,7 +70,39 @@ class BannerMappingTemplateTest extends TestCase
         static::assertStringContainsString('<a href="/?a=1&amp;b=2"', $this->render('/?a=1&amp;b=2'));
     }
 
+    #[DataProvider('links')]
+    public function testAddressInSliderStaysTheSame(string $link, ?string $expected = null): void
+    {
+        $html = $this->fetch('component_banner_slider.tpl', ['Data' => ['values' => [
+            ['link' => $link, 'title' => 'Banner', 'altText' => 'Banner', 'source' => 'media/image/test.jpg', 'thumbnails' => [], 'fileInfo' => ['width' => 100, 'height' => 100]],
+        ]]]);
+        $document = new DOMDocument();
+        static::assertTrue($document->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOERROR));
+
+        $anchors = $document->getElementsByTagName('a');
+        static::assertCount(1, $anchors);
+        $anchor = $anchors->item(0);
+        static::assertInstanceOf(DOMElement::class, $anchor);
+        static::assertSame($expected ?? $link, $anchor->getAttribute('href'));
+        static::assertSame('Banner', $anchor->getAttribute('title'));
+    }
+
     private function render(string $link): string
+    {
+        return $this->fetch('component_banner.tpl', [
+            'Data' => [
+                'fileInfo' => ['width' => 100, 'height' => 100], 'bannerPosition' => 'center', 'thumbnails' => [],
+                'source' => 'media/image/test.jpg', 'file' => 'media/image/test.jpg', 'title' => 'Banner', 'link' => '',
+                'bannerMapping' => [['link' => $link, 'title' => '', 'x' => 0, 'y' => 0, 'width' => 50, 'height' => 50, 'as_tooltip' => 0, 'linkLocation' => 'internal']],
+            ],
+            'itemSize' => '', 'srcSet' => '', 'retinaSrcSet' => '', 'retinaBaseSource' => '',
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     */
+    private function fetch(string $file, array $variables): string
     {
         $template = $this->getContainer()->get('template');
         static::assertInstanceOf(Enlight_Template_Manager::class, $template);
@@ -78,16 +110,9 @@ class BannerMappingTemplateTest extends TestCase
         $template->setTemplateDir([self::THEME_DIR]);
 
         try {
-            $tpl = $template->createTemplate('widgets/emotion/components/component_banner.tpl', null, null, $template);
+            $tpl = $template->createTemplate('widgets/emotion/components/' . $file, null, null, $template);
             static::assertInstanceOf(Smarty_Internal_Template::class, $tpl);
-            $tpl->assign([
-                'Data' => [
-                    'fileInfo' => ['width' => 100, 'height' => 100], 'bannerPosition' => 'center', 'thumbnails' => [],
-                    'source' => 'media/image/test.jpg', 'file' => 'media/image/test.jpg', 'title' => 'Banner', 'link' => '',
-                    'bannerMapping' => [['link' => $link, 'title' => '', 'x' => 0, 'y' => 0, 'width' => 50, 'height' => 50, 'as_tooltip' => 0, 'linkLocation' => 'internal']],
-                ],
-                'itemSize' => '', 'srcSet' => '', 'retinaSrcSet' => '', 'retinaBaseSource' => '',
-            ]);
+            $tpl->assign($variables);
 
             return $tpl->fetch();
         } finally {

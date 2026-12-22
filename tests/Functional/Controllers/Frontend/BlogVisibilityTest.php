@@ -31,6 +31,7 @@ use Shopware\Bundle\StoreFrontBundle\Service\BlogServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CategoryServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
+use Shopware\Components\HttpCache\InvalidationDate\BlogListingDate;
 use Shopware\Components\HttpCache\UrlProvider\BlogProvider;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\RouterInterface;
@@ -119,11 +120,7 @@ class BlogVisibilityTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testListingLeavesOutHiddenSubcategories(): void
     {
-        $this->connection()->insert('s_categories', [
-            'parent' => self::CATEGORY, 'path' => '|17|3|', 'description' => 'n5 blog', 'active' => 1, 'blog' => 1,
-            '`left`' => 0, '`right`' => 0, 'level' => 0, 'added' => '2026-01-01', 'changed' => '2026-01-01', 'hidefilter' => 0, 'hidetop' => 0,
-        ]);
-        $id = (int) $this->connection()->lastInsertId();
+        $id = $this->addSubcategory();
         $this->connection()->update('s_blog', ['category_id' => $id], ['id' => self::ARTICLE]);
 
         static::assertContains(self::ARTICLE, $this->listedArticles());
@@ -141,7 +138,45 @@ class BlogVisibilityTest extends Enlight_Components_Test_Controller_TestCase
 
         $translation->write(self::SHOP, 'blog', self::ARTICLE, ['title' => 'n5', 'active' => 0]);
         static::assertFalse($this->shownIn()['sitemap']);
-        static::assertSame(404, $this->failureCode('/blog/detail/?blogArticle=' . self::ARTICLE));
+        foreach (['detail', 'rating'] as $action) {
+            static::assertSame(404, $this->failureCode('/blog/' . $action . '/?blogArticle=' . self::ARTICLE), $action);
+            static::assertTrue($this->Response()->headers->hasCacheControlDirective('no-store'), $action);
+        }
+    }
+
+    public function testListingIsCachedUntilTheNextDisplayDate(): void
+    {
+        $connection = $this->connection();
+        $connection->executeStatement('UPDATE s_blog SET display_date = "2020-01-01 00:00:00"');
+        static::assertSame('', $this->listingExpires());
+
+        $ids = array_map(intval(...), $connection->fetchFirstColumn('SELECT id FROM s_blog WHERE category_id = ? AND id <> ? ORDER BY id LIMIT 1', [self::CATEGORY, self::ARTICLE]));
+        static::assertCount(1, $ids);
+        $connection->update('s_blog', ['active' => 1, 'display_date' => '2098-01-01 00:00:00'], ['id' => $ids[0]]);
+        static::assertSame('2098-01-01', $this->listingExpires());
+
+        // The next article counts, also one of a category below
+        $connection->update('s_blog', ['category_id' => $this->addSubcategory(), 'display_date' => '2097-01-01 00:00:00'], ['id' => self::ARTICLE]);
+        static::assertSame('2097-01-01', $this->listingExpires());
+    }
+
+    private function listingExpires(): string
+    {
+        $request = $this->Request();
+        $request->setParam('sCategory', self::CATEGORY);
+        $date = (new BlogListingDate($this->connection()))->getInvalidationDate($request);
+
+        return $date === null ? '' : $date->format('Y-m-d');
+    }
+
+    private function addSubcategory(): int
+    {
+        $this->connection()->insert('s_categories', [
+            'parent' => self::CATEGORY, 'path' => '|17|3|', 'description' => 'n5 blog', 'active' => 1, 'blog' => 1,
+            '`left`' => 0, '`right`' => 0, 'level' => 0, 'added' => '2026-01-01', 'changed' => '2026-01-01', 'hidefilter' => 0, 'hidetop' => 0,
+        ]);
+
+        return (int) $this->connection()->lastInsertId();
     }
 
     private function connection(): Connection
