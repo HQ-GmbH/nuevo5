@@ -98,7 +98,7 @@ final class PropertyInput
      * "slider": the filter shows a slider instead of the values, with a unit, decimals and a step size (null: chosen
      * from the range).
      *
-     * @param array<string, mixed>                                                                                                          $body
+     * @param array<string, mixed>                                                                                                         $body
      * @param array{name: string, filterable: bool, slider: bool, sliderUnit: string, sliderDigits: int, sliderStep: float|null, ...}|null $stored null for a new property
      *
      * @return array{name: string, filterable: bool, slider: bool, sliderUnit: string, sliderDigits: int, sliderStep: float|null, errors: list<Error>}
@@ -196,7 +196,7 @@ final class PropertyInput
      * The property of a value cannot be changed, so "groupId" is only allowed (and required) for a new value. A new
      * text without "manualNumber" loses the number that was entered for the old one.
      *
-     * @param array<string, mixed>                                                                       $body
+     * @param array<string, mixed>                                                                      $body
      * @param array{groupId: int, value: string, mediaId: int|null, manualNumber: float|null, ...}|null $stored null for a new value
      *
      * @return array{groupId: int|null, value: string, mediaId: int|null, manualNumber: float|null, errors: list<Error>}

@@ -77,21 +77,21 @@ class ListingTest extends ControllerTestCase
         // Parameters left over from other tests would change the robots entry
         $_GET = [];
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
-        static::assertStringNotContainsString('name="propertyMin2"', (string) $this->Response()->getBody(), 'off by default');
+        static::assertStringNotContainsString('name="propertyMin2"', $this->body(), 'off by default');
 
         // Demo data: size of the bottle, "0,2 Liter" to "5,0 Liter"
         $connection->update('s_filter_options', ['slider' => 1, 'slider_unit' => 'Liter "x"', 'slider_digits' => 1], ['id' => 2]);
         $connection->executeStatement("UPDATE s_filter_values SET value = REPLACE(value, ' Liter', '') WHERE optionID = 2");
         $this->reset();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertMatchesRegularExpression('/data-facet-name="propertyRange2".*?data-suffix="Liter &quot;x&quot;".*?data-range-step="0\.1"/s', $body);
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*disabled/', $body);
         static::assertStringNotContainsString('noindex', $body);
 
         $this->reset();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14) . '&propertyMin2=0.6');
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*value="0\.6"\s*\/>/', $body);
         static::assertMatchesRegularExpression('/name="propertyMax2"[^>]*disabled/', $body);
         static::assertStringContainsString('noindex,follow', $body);
@@ -271,5 +271,13 @@ SQL;
         $category->setActive(true);
 
         return $category;
+    }
+
+    private function body(): string
+    {
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+
+        return $body;
     }
 }

@@ -69,7 +69,7 @@ final class PropertySliderSettings
     private function automaticStep(float $width): float
     {
         $needed = $width / self::AUTOMATIC_STEPS * (1 - 1e-9);
-        for ($power = 10 ** -$this->digits; ; $power *= 10) {
+        for ($power = 10 ** -$this->digits;; $power *= 10) {
             foreach ([1, 2, 5] as $factor) {
                 if ($power * $factor >= $needed) {
                     return Rounding::round($power * $factor, $this->digits);

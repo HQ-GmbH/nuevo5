@@ -221,7 +221,7 @@ class PropertySliderTest extends TestCase
     public function testUnitInTheLanguageOfTheShop(): void
     {
         foreach ([901 => 'inches', 902 => 'pouces'] as $shopId => $unit) {
-            $this->connection()->insert('s_core_translations', ['objecttype' => 'propertyoption', 'objectkey' => $this->length, 'objectlanguage' => $shopId, 'objectdata' => serialize(['sliderUnit' => $unit]), 'dirty' => 1]);
+            $this->connection()->insert('s_core_translations', ['objecttype' => 'propertyoption', 'objectkey' => $this->length, 'objectlanguage' => (string) $shopId, 'objectdata' => serialize(['sliderUnit' => $unit]), 'dirty' => 1]);
         }
         $unit = function (int $shopId, int $fallbackId): string {
             $shop = new Shop();
