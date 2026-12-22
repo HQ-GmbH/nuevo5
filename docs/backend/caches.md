@@ -1,6 +1,6 @@
 # Modul „Caches, Performance, Sitemap“
 
-Modulname `caches`. Endpunkte: [`../admin-api/caches.md`](../admin-api/caches.md). Ersetzt das Ext-JS-Modul `performance` (Tabs „Start“, „Cache“, „Einstellungen“) und den Menüpunkt „Shopcache leeren“. Die Seiten sind eine Vorschau, solange die Läufe fehlen (siehe unten).
+Modulname `caches`. Endpunkte: [`../admin-api/caches.md`](../admin-api/caches.md). Ersetzt das Ext-JS-Modul `performance` (Tabs „Start“, „Cache“, „Einstellungen“) und den Menüpunkt „Shopcache leeren“. Läufe wie SEO-URLs, Suchindex und Aufwärmen: [`maintenance-runs.md`](./maintenance-runs.md).
 
 ## Caches leeren
 
@@ -57,4 +57,4 @@ Tastenkürzel: Strg+Alt+X wie im klassischen Backend. AltGr zählt nicht, weil e
 | Prüfungen (PHP, OPcache, APCu) | ebenda, mit Hinweis, was zu tun ist |
 | Einstellungen je Bereich | Seite „Performance-Einstellungen“, je Shop |
 | Sitemap: eigene Adressen, Ausschlüsse | Seite „Sitemap“ |
-| SEO-URLs, Suchindex, Topseller, Empfehlungen neu aufbauen, Kategoriebaum reparieren, HTTP- und Theme-Cache aufwärmen, Sitemap erzeugen | noch klassisch (Modul `maintenance-runs`) |
+| SEO-URLs, Suchindex, Topseller, Empfehlungen neu aufbauen, Kategoriebaum reparieren, HTTP- und Theme-Cache aufwärmen, Sitemap erzeugen | Seite „Wartungsläufe“, siehe [`maintenance-runs.md`](./maintenance-runs.md) |
