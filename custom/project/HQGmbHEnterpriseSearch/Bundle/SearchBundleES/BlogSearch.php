@@ -16,7 +16,9 @@
 
 namespace HQGmbHEnterpriseSearch\Bundle\SearchBundleES;
 
+use Doctrine\DBAL\Connection;
 use Elasticsearch\Client;
+use Nuevo5\Components\Blog\BlogVisibility;
 use ONGR\ElasticsearchDSL\Query\FullText\MultiMatchQuery;
 use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
@@ -36,6 +38,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @author HQ GmbH
  */
 class BlogSearch implements ProductSearchInterface {
+
+    /**
+     * Additional hits that replace those the shop does not show
+     */
+    private const RESERVE = 50;
 
     /**
      * @var ProductSearchInterface
@@ -108,7 +115,8 @@ class BlogSearch implements ProductSearchInterface {
         
         $search = new \Shopware\Bundle\ESIndexingBundle\EsSearch();
         $search->addQuery($query);
-        $search->setFrom(0)->setSize($this->settings->getBlogMaxItems());
+        $maxItems = (int) $this->settings->getBlogMaxItems();
+        $search->setFrom(0)->setSize($maxItems > 0 ? $maxItems + self::RESERVE : 0);
         
         $index = $this->indexFactory->createShopIndex($context->getShop(), BlogMapping::TYPE);
         $params = [
@@ -117,7 +125,22 @@ class BlogSearch implements ProductSearchInterface {
         ];
         $raw = $this->client->search($params);
        
-        return $this->createBlogStructs($raw);
+        return \array_slice($this->filterVisible($this->createBlogStructs($raw), $context), 0, $maxItems);
+    }
+
+    /**
+     * The index knows neither display date nor shop and customer group
+     *
+     * @param list<Blog> $blogs
+     *
+     * @return list<Blog>
+     */
+    private function filterVisible(array $blogs, ProductContextInterface $context): array
+    {
+        $ids = array_map(static fn (Blog $blog): int => (int) $blog->getId(), $blogs);
+        $visible = BlogVisibility::visibleIds($this->container->get(Connection::class), $ids, $context);
+
+        return array_values(array_filter($blogs, static fn (Blog $blog): bool => \in_array((int) $blog->getId(), $visible, true)));
     }
 
     private function createSearchQuery(SearchTermCondition $condition)

@@ -29,6 +29,7 @@ namespace Shopware\Bundle\SitemapBundle\Provider;
 
 use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Bundle\SitemapBundle\Struct\Url;
 use Shopware\Bundle\SitemapBundle\UrlProviderInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -65,7 +66,6 @@ class BlogUrlProvider implements UrlProviderInterface
             return [];
         }
 
-        $shopId = $shopContext->getShop()->getId();
         $parentId = $shopContext->getShop()->getCategory()->getId();
 
         $query = $this->modelManager->getRepository(Category::class)->getBlogCategoriesByParentQuery($parentId);
@@ -81,24 +81,21 @@ class BlogUrlProvider implements UrlProviderInterface
             return [];
         }
 
-        $blogs = $this->modelManager->getConnection()->createQueryBuilder()
+        $blogQuery = $this->modelManager->getConnection()->createQueryBuilder()
             ->addSelect('blog.id, blog.category_id, DATE(blog.display_date) as changed')
             ->from('s_blog', 'blog')
-            ->where('blog.active = 1')
             ->innerJoin('blog', 's_categories', 'cat', 'cat.id = blog.category_id')
-            ->andWhere('category_id IN (:ids)')
-            ->andWhere('cat.shops IS NULL OR cat.shops LIKE :shopLike')
-            ->andWhere('blog.shop_ids IS NULL OR blog.shop_ids LIKE :shopLike')
-            ->setParameter('shopLike', '%|' . $shopId . '|%')
-            ->setParameter('ids', $blogIds, ArrayParameterType::INTEGER)
-            ->executeQuery()
-            ->fetchAllAssociative();
+            ->where('category_id IN (:ids)')
+            ->setParameter('ids', $blogIds, ArrayParameterType::INTEGER);
+        BlogVisibility::restrict($blogQuery, $shopContext, 'blog', 'cat');
+        $blogs = $blogQuery->executeQuery()->fetchAllAssociative();
 
         $blogIds = array_column($blogs, 'id');
         $blogTranslations = $this->fetchTranslations($blogIds, $shopContext);
 
         foreach ($blogs as $key => &$blog) {
-            if (isset($blogTranslations[$blog['id']]) && empty($blogTranslations[$blog['id']]['active'])) {
+            // Only a translation that switches the article off hides it, as on the detail page
+            if (\array_key_exists('active', $blogTranslations[$blog['id']] ?? []) && empty($blogTranslations[$blog['id']]['active'])) {
                 unset($blogs[$key]);
                 continue;
             }

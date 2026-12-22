@@ -98,7 +98,7 @@ class Repository extends ModelRepository
         ->leftJoin('mappingMedia.media', 'media')
         ->leftJoin('blog.attribute', 'attribute')
         ->where('blog.active = 1')
-        ->andWhere('blog.displayDate < :now')
+        ->andWhere('blog.displayDate <= :now')
         ->setParameter('now', new DateTime())
         ->orderBy('blog.displayDate', 'DESC');
 
@@ -336,7 +336,7 @@ class Repository extends ModelRepository
         $builder->leftJoin('blog.tags', 'tags')
             ->leftJoin('blog.author', 'author')
             ->where('blog.active = 1')
-            ->andWhere('blog.displayDate < :now')
+            ->andWhere('blog.displayDate <= :now')
             ->setParameter('now', new DateTime())
             ->orderBy('blog.displayDate', 'DESC');
 

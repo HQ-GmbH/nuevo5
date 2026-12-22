@@ -499,6 +499,11 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
             return false;
         }
 
+        // The controller asked for an answer that is not stored
+        if ($this->response->headers->hasCacheControlDirective('no-store')) {
+            return false;
+        }
+
         if ($cacheControl->useNoCacheControl($this->request, $this->response, $shopId)) {
             $this->response->headers->set('cache-control', 'private, no-cache', true);
 

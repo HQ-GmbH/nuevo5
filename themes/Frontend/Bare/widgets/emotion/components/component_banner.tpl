@@ -75,7 +75,7 @@
                     {if $Data.bannerMapping}
                         <div class="banner--mapping {$Data.bannerPosition}">
                             {foreach $Data.bannerMapping as $mapping}
-                                <a href="{$mapping.link}"
+                                <a href="{$mapping.link|escape:'html':null:false}"
                                    class="banner--mapping-link"
                                    aria-label="{$mapping.title|default:$Data.title|escape}"
                                    style="width:{({$mapping.width} / ({$dataFileInfoWidth} / 100))|round:3}%;

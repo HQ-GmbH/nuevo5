@@ -20,9 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Media;
@@ -177,6 +182,13 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $query = $this->getCategoryRepository()->getBlogCategoriesByParentQuery($categoryId);
         $blogCategoryIds = array_column($query->getArrayResult(), 'id');
         $blogCategoryIds[] = $categoryId;
+        $context = $this->get(ContextServiceInterface::class)->getShopContext();
+        // Subcategories count only if the shop shows them
+        $blogCategoryIds = BlogVisibility::visibleCategoryIds($this->get(Connection::class), $blogCategoryIds, $context);
+        if (!\in_array($categoryId, $blogCategoryIds, true)) {
+            throw new Enlight_Controller_Exception(sprintf('Blog category by id "%d" is invalid', $categoryId), 404);
+        }
+
         $shopId = (int) $this->get('shop')->getId();
         $blogArticlesQuery = $this->getRepository()->getListQuery($blogCategoryIds, $limitStart, $limitEnd, $filter, $shopId);
         $blogArticlesQuery->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
@@ -197,7 +209,6 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             }
         }, $blogArticles);
 
-        $context = $this->get(ContextServiceInterface::class)->getShopContext();
         $medias = $this->get(MediaServiceInterface::class)->getList($mediaIds, $context);
 
         foreach ($blogArticles as $key => $blogArticle) {
@@ -290,6 +301,8 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             throw new Enlight_Controller_Exception('Missing necessary parameter "blogArticle"', Enlight_Controller_Exception::PROPERTY_NOT_FOUND);
         }
 
+        $this->requireVisibleArticle($blogArticleId);
+
         $shop = $this->get('shop');
 
         $blogArticleQuery = $this->getRepository()->getDetailQuery($blogArticleId, $shop->getId());
@@ -298,29 +311,8 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $translation = $this->get(Shopware_Components_Translation::class)->readWithFallback($shop->getId(), $shop->getFallback() ? $shop->getFallback()->getId() : null, 'blog', $blogArticleId);
         $blogArticleData = array_merge($blogArticleData ?? [], $translation ?? []);
 
-        // Redirect if the blog item is not available
         if (empty($blogArticleData) || empty($blogArticleData['active'])) {
             throw new Enlight_Controller_Exception(sprintf('Blog article with id %d not found or inactive', $blogArticleId), 404);
-        }
-
-        // Redirect if category is not available, inactive or external
-        /** @var Category|null $category */
-        $category = $this->getCategoryRepository()->find($blogArticleData['categoryId']);
-        if ($category === null || !$category->getActive()) {
-            $location = ['controller' => 'index'];
-        }
-
-        // Redirect if blog's category is not a child of the current shop's category
-        $shopCategory = Shopware()->Shop()->getCategory();
-        $isChild = ($shopCategory && $category) ? $category->isChildOf($shopCategory) : false;
-        if (!$isChild) {
-            $location = ['controller' => 'index'];
-        }
-
-        if (isset($location)) {
-            $this->redirect($location, ['code' => 301]);
-
-            return;
         }
 
         // Load the right template
@@ -396,6 +388,8 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $sErrorFlag = [];
 
         if (!empty($blogArticleId)) {
+            $this->requireVisibleArticle($blogArticleId);
+
             $blogArticleQuery = $this->getRepository()->getDetailQuery($blogArticleId, $this->get('shop')->getId());
             $blogArticleData = $blogArticleQuery->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
 
@@ -721,6 +715,35 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         }
 
         return $filter;
+    }
+
+    /**
+     * Detail page and comments follow the same conditions as the listing.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function requireVisibleArticle(int $blogArticleId): void
+    {
+        $connection = $this->get(Connection::class);
+        $context = $this->get(ContextServiceInterface::class)->getShopContext();
+        if (BlogVisibility::isVisible($connection, $blogArticleId, $context) && !$this->isSwitchedOffByTranslation($blogArticleId)) {
+            return;
+        }
+
+        if ($connection->fetchOne('SELECT id FROM s_blog WHERE id = ?', [$blogArticleId]) !== false) {
+            // The article can appear at any time, for example on its display date: the HTTP cache must not keep this answer
+            $this->Response()->headers->addCacheControlDirective('no-store');
+        }
+
+        throw new Enlight_Controller_Exception(sprintf('Blog article with id %d not found or inactive', $blogArticleId), 404);
+    }
+
+    private function isSwitchedOffByTranslation(int $blogArticleId): bool
+    {
+        $shop = $this->get('shop');
+        $translation = $this->get(Shopware_Components_Translation::class)->readWithFallback($shop->getId(), $shop->getFallback() ? $shop->getFallback()->getId() : null, 'blog', $blogArticleId) ?? [];
+
+        return \array_key_exists('active', $translation) && empty($translation['active']);
     }
 
     private function translateBlogArticles(array $blogArticles): array

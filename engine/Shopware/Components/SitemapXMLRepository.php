@@ -32,6 +32,7 @@ use DateTimeInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Bundle\SearchBundle\Condition\LastProductIdCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
@@ -219,17 +220,14 @@ class SitemapXMLRepository
             return $blogs;
         }
 
-        $sql = '
-            SELECT id, category_id, DATE(display_date) as changed
-            FROM s_blog
-            WHERE active = 1 AND category_id IN(?)
-        ';
-
-        $result = $this->connection->executeQuery(
-            $sql,
-            [$blogIds],
-            [ArrayParameterType::INTEGER]
-        );
+        $blogQuery = $this->connection->createQueryBuilder()
+            ->select('blog.id', 'blog.category_id', 'DATE(blog.display_date) as changed')
+            ->from('s_blog', 'blog')
+            ->innerJoin('blog', 's_categories', 'category', 'category.id = blog.category_id')
+            ->where('blog.category_id IN (:categoryIds)')
+            ->setParameter('categoryIds', $blogIds, ArrayParameterType::INTEGER);
+        BlogVisibility::restrict($blogQuery, $this->contextService->getShopContext());
+        $result = $blogQuery->executeQuery();
 
         while ($blog = $result->fetchAssociative()) {
             $blog['changed'] = new DateTime($blog['changed']);

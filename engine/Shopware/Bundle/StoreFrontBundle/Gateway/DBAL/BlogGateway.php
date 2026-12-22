@@ -134,7 +134,8 @@ class BlogGateway implements BlogGatewayInterface
 
         $query->select('blog_id', 'ordernumber')
             ->from('s_blog_assigned_articles', 'blogArticles')
-            ->innerJoin('blogArticles', 's_articles_details', 'details', 'details.id = blogArticles.article_id')
+            ->innerJoin('blogArticles', 's_articles', 'product', 'product.id = blogArticles.article_id')
+            ->innerJoin('product', 's_articles_details', 'details', 'details.id = product.main_detail_id')
             ->where('blogArticles.blog_id IN (:blogIds)')
             ->setParameter('blogIds', $blogIds, ArrayParameterType::INTEGER);
 
