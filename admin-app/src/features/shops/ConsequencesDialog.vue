@@ -34,8 +34,9 @@ const stillActive = (item: ShopConsequence): boolean => item.type === 'deactivat
 </script>
 
 <template>
-  <v-dialog :model-value="open" max-width="680" scrollable :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-text`" @update:model-value="answer(false)">
-    <v-card>
+  <!-- persistent: while the dialog opens, a click on its buttons goes to the page behind and would cancel unnoticed -->
+  <v-dialog :model-value="open" persistent max-width="680" scrollable :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-text`" @update:model-value="answer(false)">
+    <v-card @keydown.esc.stop="answer(false)">
       <v-card-title :id="`${id}-title`" tag="h2">{{ t('shopForm.consequences.title') }}</v-card-title>
       <v-card-text :id="`${id}-text`">
         <v-alert v-if="shown.critical.length > 0" type="warning" variant="tonal" class="mb-4">
