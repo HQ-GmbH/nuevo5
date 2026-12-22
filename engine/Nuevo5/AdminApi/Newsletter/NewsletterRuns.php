@@ -58,10 +58,16 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
     private const STEP_SECONDS = 20.0;
 
     /**
-     * SQL of runs "r" of newsletters "m" with work to do now
+     * Within this time not more mails than the basic setting "MailCampaignsPerCall" allows for one call of the cron
+     * address: mail providers have limits, and refused mails are not repeated.
+     */
+    private const LIMIT_SECONDS = 60;
+
+    /**
+     * SQL of runs "r" of newsletters "m" with work to do now; the parameter is the time of PHP, as in the term
      */
     private const DUE = 'FROM ' . self::TABLE . " r INNER JOIN s_campaigns_mailings m ON m.id = r.newsletter_id
-        WHERE r.background = 1 AND r.status = 'sending' AND (m.timed_delivery IS NULL OR m.timed_delivery <= NOW())";
+        WHERE r.background = 1 AND r.status = 'sending' AND (m.timed_delivery IS NULL OR m.timed_delivery <= ?)";
 
     public function __construct(
         private readonly ContainerInterface $container,
@@ -137,7 +143,7 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
                 throw self::problem('closed', 'The run is finished.');
             }
             $newsletterId = (int) $run['newsletter_id'];
-            $newsletter = $this->connection->fetchAssociative('SELECT status, languageID, customergroup, timed_delivery > NOW() AS early FROM s_campaigns_mailings WHERE id = ?', [$newsletterId]);
+            $newsletter = $this->connection->fetchAssociative('SELECT status, languageID, customergroup, timed_delivery > ? AS early FROM s_campaigns_mailings WHERE id = ?', [self::now(), $newsletterId]);
             if ($newsletter === false || (int) $newsletter['status'] === 0) {
                 $this->finish($runId, self::CANCELLED);
 
@@ -157,8 +163,7 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
             }
             $sent = $this->shop->in((int) $newsletter['languageID'], (string) $newsletter['customergroup'], fn (): ?int => $this->send($newsletterId));
             if ($sent === null) {
-                $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 2 WHERE id = ? AND status = 1', [$newsletterId]);
-                $this->finish($runId, self::DONE);
+                $this->sender->complete($newsletterId);
             }
 
             return $sent ?? 0;
@@ -171,13 +176,13 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
     {
         return array_map(
             static fn (mixed $id): array => ['id' => (int) $id, 'status' => self::SENDING],
-            $this->connection->fetchFirstColumn('SELECT r.id ' . self::DUE . ' ORDER BY r.id LIMIT ' . max(1, $limit))
+            $this->connection->fetchFirstColumn('SELECT r.id ' . self::DUE . ' ORDER BY r.id LIMIT ' . max(1, $limit), [self::now()])
         );
     }
 
     public function pendingCount(): int
     {
-        return (int) $this->connection->fetchOne('SELECT COUNT(*) ' . self::DUE);
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) ' . self::DUE, [self::now()]);
     }
 
     public function runStatus(int $runId): ?string
@@ -226,17 +231,21 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
         if (!\is_array($mailing) || $mailing === []) {
             throw self::problem('template_missing', 'The template of the newsletter does not exist.');
         }
-        $emails = \array_slice(array_values($controller->getMailingEmails($newsletterId, self::STEP) ?: []), 0, self::STEP);
+        $limit = min(self::STEP, ((int) $this->container->get('config')->get('MailCampaignsPerCall') ?: 1000) - $this->deliveries->recent(self::LIMIT_SECONDS));
+        if ($limit < 1) {
+            throw self::problem('busy', 'The limit of mails is reached for the moment.');
+        }
+        $emails = array_values($controller->getMailingEmails($newsletterId, $limit) ?: []);
         if ($emails === []) {
             return null;
         }
-        $result = $this->sender->send($controller, $mailing, $emails, self::STEP_SECONDS);
+        $result = $this->sender->send($controller, $mailing, $emails, self::STEP_SECONDS, $limit);
         if ($result['refused']) {
             throw self::problem('send_failed', 'The mail server does not accept the mails.');
         }
 
         // Plugins may name addresses that have the newsletter already: without a new one it is finished
-        return $result['claimed'] === 0 && !$result['withdrawn'] ? null : $result['claimed'];
+        return $result['claimed'] === 0 && $result['complete'] ? null : $result['claimed'];
     }
 
     private function finish(int $runId, string $status): void

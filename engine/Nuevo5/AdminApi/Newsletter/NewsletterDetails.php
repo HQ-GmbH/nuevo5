@@ -49,16 +49,6 @@ class NewsletterDetails
     public const SENT = 'sent';
 
     /**
-     * SQL of the status of a newsletter "m". In the column "status" 0 is a draft, 1 released and 2 finished; -1 marks
-     * copies the Ext JS backend makes for its preview.
-     */
-    public const STATUS = "(CASE WHEN m.status = 2 THEN 'sent'
-        WHEN m.status = 1 AND m.timed_delivery > NOW() THEN 'scheduled'
-        WHEN m.status = 1 THEN 'sending'
-        WHEN EXISTS (SELECT 1 FROM " . NewsletterDeliveries::TABLE . " nd WHERE nd.newsletter_id = m.id) THEN 'paused'
-        ELSE 'draft' END)";
-
-    /**
      * Orders that came by a link of a newsletter, without cancelled ones and carts that were not ordered
      */
     private const ORDERS = 'SELECT partnerID, COUNT(*) AS orders, SUM((invoice_amount_net - invoice_shipping_net) / IF(currencyFactor > 0, currencyFactor, 1)) AS revenue
@@ -73,11 +63,25 @@ class NewsletterDetails
     }
 
     /**
+     * SQL of the status of a newsletter "m". In the column "status" 0 is a draft, 1 released and 2 finished; -1 marks
+     * copies the Ext JS backend makes for its preview. The term is compared with the time of PHP, the clock of the
+     * database may have another time zone.
+     */
+    public static function statusSql(): string
+    {
+        return \sprintf("(CASE WHEN m.status = 2 THEN 'sent'
+            WHEN m.status = 1 AND m.timed_delivery > '%s' THEN 'scheduled'
+            WHEN m.status = 1 THEN 'sending'
+            WHEN EXISTS (SELECT 1 FROM " . NewsletterDeliveries::TABLE . " nd WHERE nd.newsletter_id = m.id) THEN 'paused'
+            ELSE 'draft' END)", date('Y-m-d H:i:s'));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function load(int $id): array
     {
-        $row = $this->connection->fetchAssociative('SELECT m.*, ' . self::STATUS . ' AS state FROM s_campaigns_mailings m WHERE m.id = ? AND m.status >= 0', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT m.*, ' . self::statusSql() . ' AS state FROM s_campaigns_mailings m WHERE m.id = ? AND m.status >= 0', [$id]);
         if ($row === false) {
             throw ProblemException::notFound('Unknown newsletter.');
         }

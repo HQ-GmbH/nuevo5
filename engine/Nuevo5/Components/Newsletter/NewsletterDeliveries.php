@@ -108,6 +108,19 @@ class NewsletterDeliveries
         ];
     }
 
+    /**
+     * Addresses claimed in the last seconds, for all newsletters.
+     */
+    public function recent(int $seconds): int
+    {
+        $now = time();
+
+        return (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM ' . self::TABLE . ' WHERE claimed_at > ? AND claimed_at <= ?',
+            [date('Y-m-d H:i:s', $now - $seconds), date('Y-m-d H:i:s', $now)]
+        );
+    }
+
     public function forget(int $newsletterId): void
     {
         $this->connection->delete(self::TABLE, ['newsletter_id' => $newsletterId]);

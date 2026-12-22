@@ -422,10 +422,11 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         FROM s_campaigns_mailings cm, s_campaigns_templates ct
         WHERE ct.id=cm.templateID
         AND ' . $where . '
-        AND (`timed_delivery` <= NOW()
+        AND (`timed_delivery` <= ?
         OR `timed_delivery` IS NULL)';
 
-        return Shopware()->Db()->fetchRow($sql);
+        // The time of PHP, as in the term: the clock of the database may have another time zone
+        return Shopware()->Db()->fetchRow($sql, [date('Y-m-d H:i:s')]);
     }
 
     /**
@@ -755,11 +756,12 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
                 return;
             }
 
+            $sender = Shopware()->Container()->get(NewsletterSender::class);
             $emails = $this->getMailingEmails($mailing['id']) ?: [];
             $result = null;
             if ($emails !== []) {
                 echo \count($emails) . " Recipients fetched\n";
-                $result = Shopware()->Container()->get(NewsletterSender::class)->send($this, $mailing, array_values($emails));
+                $result = $sender->send($this, $mailing, array_values($emails));
                 foreach ($result['messages'] as $message) {
                     echo $message . "\n";
                 }
@@ -767,10 +769,14 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             }
 
             // Also if a plugin names only addresses that have the newsletter already
-            if ($result === null || ($result['claimed'] === 0 && !$result['withdrawn'])) {
-                Shopware()->Db()->query('UPDATE s_campaigns_mailings SET status=2 WHERE id=? AND status=1', [$mailing['id']]);
+            if ($result === null || ($result['claimed'] === 0 && $result['complete'])) {
+                $sender->complete((int) $mailing['id']);
                 echo "Mailing completed\n";
 
+                return;
+            }
+            if ($result['refused']) {
+                // The sender has set a longer break
                 return;
             }
 

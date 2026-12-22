@@ -25,8 +25,10 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Bricht der Server genau zwischen Eintrag und Versand ab, ist offen, ob die E-Mail hinausging. Sie wird nicht wiederholt und zählt als „unklar“.
 - Eine gemeinsame Sperre (`ShopLock`, `nuevo5_newsletter_send`) sorgt dafür, dass Cron-Adresse und Hintergrundverarbeitung nacheinander arbeiten. Sie endet mit der Datenbankverbindung, ein abgebrochener Aufruf blockiert also nichts.
 - Vor jeder E-Mail wird geprüft, ob die Freigabe noch gilt und die Adresse noch angemeldet ist.
-- Lehnt der Mailserver fünf E-Mails nacheinander ab, hält der Versand an. Die übrigen Adressen bleiben offen; „Versand fortsetzen“ macht weiter. Die abgelehnten zählen als nicht zugestellt und werden nicht wiederholt.
-- Der Hintergrundlauf verschickt bis zu 100 E-Mails oder arbeitet 20 Sekunden je Schritt. `MailCampaignsPerCall` gilt weiter für die Cron-Adresse.
+- Lehnt der Mailserver fünf E-Mails nacheinander ab, hält der Versand an. Die übrigen Adressen bleiben offen; „Versand fortsetzen“ macht weiter. Die Cron-Adresse versucht es frühestens nach 15 Minuten wieder. Die abgelehnten zählen als nicht zugestellt und werden nicht wiederholt.
+- Der Hintergrundlauf verschickt bis zu 100 E-Mails oder arbeitet 20 Sekunden je Schritt. `MailCampaignsPerCall` („E-Mails je Durchlauf“) begrenzt die Cron-Adresse je Aufruf und den Hintergrundlauf je Minute; gezählt werden alle Newsletter beider Wege zusammen.
+- Wird ein Newsletter während des Versands zurückgenommen und neu freigegeben, endet die laufende Portion. Die Übrigen erhalten den neuen Text.
+- Der Termin gilt in der Zeit von PHP, nicht in der der Datenbank.
 - Gespeichert wird nur ein Hash der Adresse. Er wird mit dem Newsletter gelöscht. Beim Update werden die Empfänger angefangener Newsletter übernommen; für fertige ist die Zahl der Zustellungen nicht bekannt.
 - Plugins: Die E-Mails entstehen weiter mit den öffentlichen Methoden von `Shopware_Controllers_Backend_Newsletter` (`getMailingEmails`, `getMailingUserByEmail`, `initTemplate`, `trackFilter` …), Hooks darauf laufen in beiden Wegen. Neu ist `fillMail()`. `s_campaigns_mailaddresses.lastmailing` wird weiter gesetzt.
 

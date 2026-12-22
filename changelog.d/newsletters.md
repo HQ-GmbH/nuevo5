@@ -26,6 +26,7 @@
 - Versand: Der Shop verschickt im Hintergrund, du kannst die Seite verlassen. Dafür muss der Cronjob des Shops laufen. Die bisherige Cron-Adresse für Newsletter funktioniert weiter.
 - Zurücknehmen: Es geht keine weitere E-Mail hinaus. Nach einer neuen Freigabe erhalten ihn nur die, die ihn noch nicht haben.
 - Niemand erhält einen Newsletter doppelt. Wurde der Versand unterbrochen, kann eine Adresse als „unklar“ zählen; sie wird nicht noch einmal angeschrieben.
+- Tempo: „E-Mails je Durchlauf“ in den Grundeinstellungen unter „Newsletter“ begrenzt den Versand, im Hintergrund je Minute. Beachte die Grenzen deines E-Mail-Anbieters.
 - Hält der Versand an, weil der Mailserver ablehnt, prüfe die E-Mail-Einstellungen und wähle „Versand fortsetzen“.
 - Empfänger: „Bestätigt“ heißt, dass die Anmeldung per E-Mail bestätigt wurde (Double-Opt-in). Von Hand hinzugefügte Adressen sind nicht bestätigt; du brauchst einen eigenen Nachweis der Einwilligung.
 - Öffnungen und Klicks: Schalter in den Grundeinstellungen unter „Newsletter“. Kläre vor dem Einschalten, ob du eine Einwilligung brauchst. Ohne das Zählen gibt es auch keinen Umsatz je Newsletter.

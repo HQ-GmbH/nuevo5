@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS `s_nuevo5_newsletter_deliveries` (
   `status` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `claimed_at` datetime NOT NULL,
   PRIMARY KEY (`newsletter_id`, `email_hash`),
-  KEY `status` (`newsletter_id`, `status`)
+  KEY `status` (`newsletter_id`, `status`),
+  KEY `claimed_at` (`claimed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
         $this->addSql(<<<'SQL'

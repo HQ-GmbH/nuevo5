@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Closure;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Enlight_Controller_Request_RequestTestCase;
@@ -236,15 +237,102 @@ class NewsletterApiTest extends TestCase
         $this->setting('MailCampaignsPerCall', 1);
         static::assertStringContainsString('1 out of 1 Mails sent successfully', $this->cron());
         static::assertStringContainsString('seconds ...', $this->cron());
+        // The limit holds for both together
+        static::assertSame('busy', $this->problemOfStep($runId));
+        static::assertCount(1, $this->recipients());
+        $this->setting('MailCampaignsPerCall', 1000);
         static::assertSame(2, $this->runs()->workStep($runId, NewsletterRuns::SENDING));
         static::assertEqualsCanonicalizing(['n5-a@example.org', 'n5-b@example.org', 'n5-c@example.org'], $this->recipients());
 
         $this->connection->executeStatement('UPDATE s_campaigns_mailings SET locked = NULL WHERE id = ?', [$id]);
         static::assertStringContainsString('Mailing completed', $this->cron());
         static::assertStringContainsString('Nothing to do', $this->cron());
-        static::assertSame(0, $this->runs()->workStep($runId, NewsletterRuns::SENDING));
+        // The cron address has finished the run, too
         static::assertSame(NewsletterRuns::DONE, $this->runs()->runStatus($runId));
+        static::assertSame('closed', $this->problemOfStep($runId));
         static::assertCount(3, $this->recipients());
+    }
+
+    /**
+     * Withdrawn, changed and released again while a mail is being sent: the batch must not go on with the old text.
+     */
+    public function testNewReleaseEndsTheBatchWithTheOldText(): void
+    {
+        $this->signIn();
+        [$id, $changed] = $this->createForGroup(['n5-a@example.org', 'n5-b@example.org'], ['content' => '<p>Alt</p>']);
+        $first = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+        $second = 0;
+        $this->transport->onSend = function () use ($id, &$second): void {
+            $this->transport->onSend = null;
+            $withdrawn = $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/withdraw');
+            $saved = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $withdrawn['changed'], 'content' => '<p>Neu</p>']);
+            $second = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $saved['changed']])['run']['id'];
+        };
+        static::assertSame(1, $this->runs()->workStep($first, NewsletterRuns::SENDING));
+        static::assertCount(1, $this->recipients());
+        static::assertSame(1, $this->runs()->workStep($second, NewsletterRuns::SENDING));
+        static::assertEqualsCanonicalizing(['n5-a@example.org', 'n5-b@example.org'], $this->recipients());
+        static::assertStringContainsString('Alt', $this->transport->bodies[0]);
+        static::assertStringContainsString('Neu', $this->transport->bodies[1]);
+    }
+
+    public function testUnsubscribedWhileSendingAndLinkToUnsubscribe(): void
+    {
+        $this->signIn();
+        [$id, $changed] = $this->createForGroup(['n5-a@example.org', 'n5-b@example.org']);
+        $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+        $this->transport->onSend = function (): void {
+            $this->connection->executeStatement("DELETE FROM s_campaigns_mailaddresses WHERE email LIKE 'n5-%'");
+        };
+        $this->runs()->workStep($runId, NewsletterRuns::SENDING);
+        static::assertCount(1, $this->recipients());
+        static::assertSame(['sent' => 1, 'failed' => 0, 'skipped' => 1, 'unclear' => 0], $this->deliveries()->counts($id));
+        $host = preg_quote((string) $this->connection->fetchOne('SELECT host FROM s_core_shops WHERE id = 1'), '#');
+        static::assertMatchesRegularExpression('#href="https?://' . $host . '[^"]*sUnsubscribe[=/]1#', $this->transport->bodies[0]);
+    }
+
+    /**
+     * The term is entered in the time of PHP; the database may run in another time zone.
+     */
+    public function testTermDoesNotDependOnTheClockOfTheDatabase(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+        $zone = (string) $this->connection->fetchOne('SELECT @@session.time_zone');
+        try {
+            foreach (['-12:00', '+12:00'] as $other) {
+                $this->connection->executeStatement('SET time_zone = ?', [$other]);
+                [$due, $changed] = $this->createForGroup(['n5-due@example.org'], ['scheduledAt' => date('Y-m-d H:i', time() - 3600)]);
+                $released = $this->requestJson(200, 'POST', '/v1/newsletters/' . $due . '/release', ['changed' => $changed]);
+                static::assertSame('sending', $released['status'], $other);
+                static::assertContains($released['run']['id'], array_column($this->runs()->pendingRuns(100), 'id'));
+                $this->requestJson(200, 'POST', '/v1/newsletters/' . $due . '/withdraw');
+
+                [$later, $changed] = $this->createForGroup(['n5-later@example.org'], ['scheduledAt' => date('Y-m-d H:i', time() + 3600)]);
+                $released = $this->requestJson(200, 'POST', '/v1/newsletters/' . $later . '/release', ['changed' => $changed]);
+                static::assertSame('scheduled', $released['status'], $other);
+                static::assertSame('busy', $this->problemOfStep((int) $released['run']['id']));
+                static::assertStringContainsString('Nothing to do', $this->cron());
+                $this->requestJson(200, 'POST', '/v1/newsletters/' . $later . '/withdraw');
+            }
+        } finally {
+            $this->connection->executeStatement('SET time_zone = ?', [$zone]);
+        }
+        static::assertSame([], $this->recipients());
+    }
+
+    public function testCronAddressWaitsWhenTheMailServerRefuses(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+        [$id, $changed] = $this->createForGroup(array_map(static fn (int $number): string => 'n5-' . $number . '@example.org', range(1, 7)));
+        $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed]);
+        $this->transport->refuses = true;
+        static::assertStringContainsString('0 out of 7 Mails sent successfully', $this->cron());
+        $locked = strtotime((string) $this->connection->fetchOne('SELECT locked FROM s_campaigns_mailings WHERE id = ?', [$id]));
+        static::assertGreaterThan(time() + 600, $locked);
+        static::assertStringContainsString('Wait ', $this->cron());
+        static::assertSame(NewsletterSender::MAX_FAILURES, $this->deliveries()->counts($id)['failed']);
     }
 
     /**
@@ -269,13 +357,7 @@ class NewsletterApiTest extends TestCase
         static::assertTrue(ShopLock::acquire($other, NewsletterDeliveries::LOCK));
         try {
             static::assertStringContainsString('Lock condition detected', $this->cron());
-            $code = null;
-            try {
-                $this->runs()->workStep($runId, NewsletterRuns::SENDING);
-            } catch (ProblemException $exception) {
-                $code = $exception->toArray()['code'] ?? null;
-            }
-            static::assertSame('busy', $code);
+            static::assertSame('busy', $this->problemOfStep($runId));
             static::assertSame([], $this->recipients());
         } finally {
             $other->close();
@@ -289,13 +371,7 @@ class NewsletterApiTest extends TestCase
         [$id, $changed] = $this->createForGroup($emails);
         $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
         $this->transport->refuses = true;
-        $code = null;
-        try {
-            $this->runs()->workStep($runId, NewsletterRuns::SENDING);
-        } catch (ProblemException $exception) {
-            $code = $exception->toArray()['code'] ?? null;
-        }
-        static::assertSame('send_failed', $code);
+        static::assertSame('send_failed', $this->problemOfStep($runId));
         $this->runs()->stopRun($runId, 'send_failed');
         $stopped = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id);
         static::assertSame(['sending', false, 'send_failed', NewsletterSender::MAX_FAILURES], [$stopped['status'], $stopped['run']['background'], $stopped['run']['backgroundError'], $stopped['statistics']['deliveries']['failed']]);
@@ -439,6 +515,20 @@ class NewsletterApiTest extends TestCase
         $this->getContainer()->get('config')->setShop($this->getContainer()->get('shop'));
     }
 
+    /**
+     * Code of the problem of a step in the background, null without one.
+     */
+    private function problemOfStep(int $runId): ?string
+    {
+        try {
+            $this->runs()->workStep($runId, NewsletterRuns::SENDING);
+        } catch (ProblemException $exception) {
+            return (string) ($exception->toArray()['code'] ?? '');
+        }
+
+        return null;
+    }
+
     private function runs(): NewsletterRuns
     {
         return $this->getContainer()->get(NewsletterRuns::class);
@@ -485,6 +575,11 @@ class NewsletterTestTransport extends Zend_Mail_Transport_Abstract
     public bool $refuses = false;
 
     /**
+     * Called for each mail before it is accepted
+     */
+    public ?Closure $onSend = null;
+
+    /**
      * @var list<string>
      */
     public array $accepted = [];
@@ -498,6 +593,9 @@ class NewsletterTestTransport extends Zend_Mail_Transport_Abstract
     {
         if ($this->refuses) {
             throw new Zend_Mail_Transport_Exception('refused');
+        }
+        if ($this->onSend !== null) {
+            ($this->onSend)();
         }
         $this->accepted[] = (string) $this->recipients;
         $this->bodies[] = quoted_printable_decode((string) $this->body);

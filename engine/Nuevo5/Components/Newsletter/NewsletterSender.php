@@ -20,6 +20,7 @@ namespace Nuevo5\Components\Newsletter;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
+use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Components\Validator\EmailValidatorInterface;
@@ -41,6 +42,11 @@ class NewsletterSender
     public const MAX_FAILURES = 5;
 
     /**
+     * How long the cron address waits after that. Every try costs addresses, because refused mails are not repeated.
+     */
+    private const REFUSED_SECONDS = 900;
+
+    /**
      * Used instead of the transport of the shop, for tests.
      */
     public ?Zend_Mail_Transport_Abstract $transport = null;
@@ -58,32 +64,35 @@ class NewsletterSender
     }
 
     /**
-     * Stops early if the newsletter is withdrawn, the time is over or the mail server refuses everything.
+     * Stops early if the newsletter is withdrawn (even if it is released again at once: its text may be another one), the
+     * limit is reached or the mail server refuses everything.
      *
      * @param array<string, mixed> $mailing row of the newsletter with its template, from initMailing()
      * @param list<string>         $emails
      * @param float|null           $seconds time limit, null for none
+     * @param int|null             $limit   most addresses to claim, null for all
      *
-     * @return array{claimed: int, sent: int, refused: bool, withdrawn: bool, messages: list<string>} claimed: addresses nobody else had
+     * @return array{claimed: int, sent: int, refused: bool, complete: bool, messages: list<string>} claimed: addresses nobody else had; complete: none of the given addresses is left
      */
-    public function send(Shopware_Controllers_Backend_Newsletter $controller, array $mailing, array $emails, ?float $seconds = null): array
+    public function send(Shopware_Controllers_Backend_Newsletter $controller, array $mailing, array $emails, ?float $seconds = null, ?int $limit = null): array
     {
         $id = (int) $mailing['id'];
-        $end = $seconds !== null ? microtime(true) + $seconds : null;
+        $release = $this->release($id);
         $template = $controller->initTemplate($mailing);
         $mail = clone $this->container->get('mail');
         \assert($mail instanceof Enlight_Components_Mail);
         $mail->setFrom($template->fetch('string:' . $mailing['sendermail'], $template), $template->fetch('string:' . $mailing['sendername'], $template));
 
-        $result = ['claimed' => 0, 'sent' => 0, 'refused' => false, 'withdrawn' => false, 'messages' => []];
+        // Making the template may take long the first time and does not count
+        $end = $seconds !== null ? microtime(true) + $seconds : null;
+        $result = ['claimed' => 0, 'sent' => 0, 'refused' => false, 'complete' => false, 'messages' => []];
         $failures = 0;
         foreach ($emails as $email) {
-            if ($end !== null && microtime(true) >= $end) {
-                break;
+            if (($end !== null && microtime(true) >= $end) || ($limit !== null && $result['claimed'] >= $limit)) {
+                return $result;
             }
-            if ((int) $this->connection->fetchOne('SELECT status FROM s_campaigns_mailings WHERE id = ?', [$id]) !== 1) {
-                $result['withdrawn'] = true;
-                break;
+            if ($release === null || $this->release($id) !== $release) {
+                return $result;
             }
             if (!$this->deliveries->claim($id, $email)) {
                 $this->remember($id, $email);
@@ -117,7 +126,9 @@ class NewsletterSender
                 $result['messages'][] = $exception->getMessage();
                 if (++$failures >= self::MAX_FAILURES) {
                     $result['refused'] = true;
-                    break;
+                    $this->connection->executeStatement('UPDATE s_campaigns_mailings SET locked = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + self::REFUSED_SECONDS), $id]);
+
+                    return $result;
                 }
                 continue;
             }
@@ -125,8 +136,37 @@ class NewsletterSender
             $this->finish($id, $email, NewsletterDeliveries::SENT);
             ++$result['sent'];
         }
+        $result['complete'] = true;
 
         return $result;
+    }
+
+    /**
+     * Marks the newsletter as sent, with its run in the background, whoever sent the last mail.
+     */
+    public function complete(int $id): void
+    {
+        if ($this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 2 WHERE id = ? AND status = 1', [$id]) === 0) {
+            return;
+        }
+        $this->connection->update(
+            NewsletterRuns::TABLE,
+            ['status' => NewsletterRuns::DONE, 'background' => 0, 'background_error' => null, 'finished_at' => date('Y-m-d H:i:s')],
+            ['newsletter_id' => $id, 'status' => NewsletterRuns::SENDING]
+        );
+    }
+
+    /**
+     * Changes with every release after a withdrawal; null if the newsletter is not released.
+     */
+    private function release(int $id): ?int
+    {
+        $run = $this->connection->fetchOne(
+            'SELECT COALESCE((SELECT MAX(r.id) FROM ' . NewsletterRuns::TABLE . ' r WHERE r.newsletter_id = m.id), 0) FROM s_campaigns_mailings m WHERE m.id = ? AND m.status = 1',
+            [$id]
+        );
+
+        return $run !== false ? (int) $run : null;
     }
 
     /**

@@ -63,7 +63,7 @@ final class NewsletterController
         return new ListDefinition([
             new ListColumn('id', 'm.id', ListColumn::TYPE_INTEGER),
             new ListColumn('subject', 'm.subject', searchable: true),
-            new ListColumn('status', NewsletterDetails::STATUS, operators: ['eq', 'in']),
+            new ListColumn('status', NewsletterDetails::statusSql(), operators: ['eq', 'in']),
             new ListColumn('createdOn', 'm.datum', ListColumn::TYPE_DATE),
             new ListColumn('scheduledAt', 'm.timed_delivery', ListColumn::TYPE_DATETIME),
             new ListColumn('shopId', 'm.languageID', ListColumn::TYPE_INTEGER),
@@ -94,7 +94,7 @@ final class NewsletterController
         $definition = self::definition();
         $query = $definition->parse($request);
         $builder = $this->connection->createQueryBuilder()
-            ->select('m.*', NewsletterDetails::STATUS . ' AS state', 's.name AS shop')
+            ->select('m.*', NewsletterDetails::statusSql() . ' AS state', 's.name AS shop')
             ->from('s_campaigns_mailings', 'm')
             ->leftJoin('m', 's_core_shops', 's', 's.id = m.languageID')
             ->where('m.status >= 0');
