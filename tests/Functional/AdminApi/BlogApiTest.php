@@ -22,7 +22,10 @@ use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
 use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ORMBacklogSubscriber;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Shopware\Components\ShopRegistrationServiceInterface;
+use Shopware\Models\Article\Article;
+use Shopware\Models\Blog\Blog;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch\PluginAutoloader;
@@ -399,6 +402,154 @@ class BlogApiTest extends TestCase
         $entries = $this->connection->fetchAllAssociative("SELECT event, payload FROM s_es_backlog WHERE event LIKE 'blog%' ORDER BY id");
         static::assertSame(['blog_inserted', 'blog_updated', 'blog_deleted'], array_values(array_unique(array_column($entries, 'event'))));
         static::assertSame(['{"id":' . $id . '}'], array_values(array_unique(array_column($entries, 'payload'))));
+    }
+
+    public function testAssignsBlogArticlesToAProduct(): void
+    {
+        $this->signIn();
+        [$product, $further] = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 2');
+        $this->connection->delete('s_blog_assigned_articles', ['article_id' => $product]);
+        $first = (int) $this->create(['title' => 'N5 Eins', 'active' => true, 'articleIds' => [$further, $product]])['id'];
+        $second = (int) $this->create(['title' => 'N5 Zwei', 'active' => true, 'categoryId' => $this->other, 'displayDate' => '2999-01-01 08:00', 'articleIds' => [$further]])['id'];
+        $path = '/v1/articles/' . $product . '/blog-articles';
+
+        $read = $this->requestJson(200, 'GET', $path);
+        static::assertSame([['id' => $first, 'title' => 'N5 Eins', 'active' => true, 'planned' => false, 'displayDate' => '2020-02-01 08:00:00', 'category' => 'Deutsch > N5 Magazin > N5 Trends']], $read['blogArticles']);
+        static::assertSame([[], true], [$read['shops'], $read['canSave']]);
+        $this->connection->update('s_core_config_elements', ['value' => 'b:1;'], ['name' => 'nuevo5ProductBlogActive']);
+        static::assertNotEmpty($this->requestJson(200, 'GET', $path)['shops']);
+
+        $updated = [];
+        $handler = new Enlight_Event_Handler_Default('Shopware\\Models\\Blog\\Blog::postUpdate', static function (Enlight_Event_EventArgs $args) use (&$updated): void {
+            $updated[] = (int) $args->get('entity')->getId();
+        });
+        $this->getContainer()->get('events')->registerListener($handler);
+        $this->startNewRequest();
+        $saved = [];
+        try {
+            $renewed = $this->renewedBy(function () use ($path, $read, $second, &$saved): void {
+                $saved = $this->requestJson(200, 'PUT', $path, ['changed' => $read['changed'], 'blogArticleIds' => [$second]]);
+            });
+        } finally {
+            $this->getContainer()->get('events')->removeListener($handler);
+        }
+        static::assertEqualsCanonicalizing([$first, $second], $updated);
+        static::assertSame([[$second, true]], array_map(static fn (array $row): array => [$row['id'], $row['planned']], $saved['blogArticles']));
+        static::assertSame([], array_diff(['a' . $product, 'c' . $this->below, 'c' . $this->blog, 'c' . $this->other], $renewed));
+        // The other products stay
+        static::assertSame([$further], $this->requestJson(200, 'GET', '/v1/blog/articles/' . $first)['articleIds']);
+        static::assertSame([$further, $product], $this->requestJson(200, 'GET', '/v1/blog/articles/' . $second)['articleIds']);
+
+        // Changed in the blog meanwhile
+        $this->connection->insert('s_blog_assigned_articles', ['blog_id' => $first, 'article_id' => $product]);
+        $this->startNewRequest();
+        static::assertSame('changed', $this->requestJson(409, 'PUT', $path, ['changed' => $saved['changed'], 'blogArticleIds' => []])['code']);
+        $this->startNewRequest();
+        static::assertSame([], $this->requestJson(200, 'PUT', $path, ['changed' => null, 'force' => true, 'blogArticleIds' => []])['blogArticles']);
+        static::assertFalse($this->connection->fetchOne('SELECT id FROM s_blog_assigned_articles WHERE article_id = ?', [$product]));
+    }
+
+    public function testRejectsInvalidAssignments(): void
+    {
+        $this->signIn();
+        $product = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 1')[0];
+        $this->connection->delete('s_blog_assigned_articles', ['article_id' => $product]);
+        $blog = (int) $this->create()['id'];
+        $path = '/v1/articles/' . $product . '/blog-articles';
+        foreach ([[[987654321], 'not_found'], [['x'], 'type'], [range(1, 201), 'too_many']] as [$ids, $code]) {
+            static::assertSame([['blogArticleIds', $code]], self::pairs($this->requestJson(422, 'PUT', $path, ['changed' => null, 'force' => true, 'blogArticleIds' => $ids])));
+        }
+        static::assertEqualsCanonicalizing([['blogArticleIds', 'required'], ['title', 'unknown']], self::pairs($this->requestJson(422, 'PUT', $path, ['changed' => null, 'force' => true, 'title' => 'x'])));
+        for ($index = 1; $index <= 200; ++$index) {
+            $this->connection->insert('s_blog_assigned_articles', ['blog_id' => $blog, 'article_id' => 900000 + $index]);
+        }
+        static::assertSame([['blogArticleIds', 'full']], self::pairs($this->requestJson(422, 'PUT', $path, ['changed' => null, 'force' => true, 'blogArticleIds' => [$blog]])));
+        $this->requestJson(400, 'PUT', $path, ['blogArticleIds' => []]);
+        $this->requestJson(404, 'GET', '/v1/articles/987654321/blog-articles');
+        $this->requestJson(404, 'PUT', '/v1/articles/987654321/blog-articles', ['changed' => null, 'blogArticleIds' => []]);
+    }
+
+    public function testAssignmentsNeedBothPrivileges(): void
+    {
+        $path = '/v1/articles/' . $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 1')[0] . '/blog-articles';
+        $this->signInWithPrivileges(['blog' => ['read', 'update']]);
+        $this->requestJson(403, 'GET', $path);
+        $this->requestJson(403, 'PUT', $path, ['changed' => null, 'force' => true, 'blogArticleIds' => []]);
+        $this->signInWithPrivileges(['blog' => ['read'], 'article' => ['read', 'save']]);
+        static::assertFalse($this->requestJson(200, 'GET', $path)['canSave']);
+        $this->requestJson(403, 'PUT', $path, ['changed' => null, 'force' => true, 'blogArticleIds' => []]);
+    }
+
+    /**
+     * The Ext JS module and plugins save through the model without this API.
+     */
+    public function testTheCachePluginRenewsProductsAssignedElsewhere(): void
+    {
+        $models = $this->getContainer()->get('models');
+        [$first, $second] = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 2');
+        $this->signIn();
+        $id = (int) $this->create(['articleIds' => [$first]])['id'];
+        $plugin = Shopware()->Plugins()->Core()->HttpCache();
+        $buffer = [];
+        $handler = new Enlight_Event_Handler_Default('Shopware\\Models\\Blog\\Blog::postUpdate', static function (Enlight_Event_EventArgs $args) use ($plugin, &$buffer): void {
+            $plugin->onPostPersist($args);
+            $buffer = (new ReflectionProperty($plugin, 'cacheInvalidationBuffer'))->getValue($plugin);
+        });
+        $this->getContainer()->get('events')->registerListener($handler);
+        try {
+            $article = $models->find(Blog::class, $id);
+            static::assertNotNull($article);
+            $article->setTitle('N5 Klassisch');
+            $article->getAssignedArticles()->add($models->find(Article::class, $second));
+            $models->flush();
+            $assigned = array_keys($buffer);
+            // The cached pages carry the former category
+            $article->setCategoryId($this->other);
+            $models->flush();
+            $moved = array_keys($buffer);
+            // Without a former category they carry none
+            $this->connection->executeStatement('UPDATE s_blog SET category_id = NULL WHERE id = ?', [$id]);
+            $models->clear();
+            $article = $models->find(Blog::class, $id);
+            static::assertNotNull($article);
+            $article->setCategoryId($this->below);
+            $models->flush();
+            $placed = array_keys($buffer);
+        } finally {
+            $this->getContainer()->get('events')->removeListener($handler);
+        }
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'a' . $second], $assigned);
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'c' . $this->other], $moved);
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'a' . $first, 'a' . $second], $placed);
+    }
+
+    public function testRenewsProductsWhenAnArticleGetsItsFirstCategory(): void
+    {
+        $this->signIn();
+        $product = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 1')[0];
+        $id = (int) $this->create(['articleIds' => [$product]])['id'];
+        $this->connection->executeStatement('UPDATE s_blog SET category_id = NULL WHERE id = ?', [$id]);
+        $changed = $this->requestJson(200, 'GET', '/v1/blog/articles/' . $id)['changed'];
+        $this->startNewRequest();
+        static::assertContains('a' . $product, $this->renewedBy(fn (): array => $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => $changed, 'categoryId' => $this->below])));
+    }
+
+    /**
+     * Pages of products carry the id of the blog category only once they are assigned.
+     */
+    public function testRenewsNewlyAssignedProducts(): void
+    {
+        $this->signIn();
+        [$first, $second] = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 2');
+        $created = [];
+        $renewed = $this->renewedBy(function () use ($first, &$created): void {
+            $created = $this->create(['articleIds' => [$first]]);
+        });
+        static::assertContains('a' . $first, $renewed);
+        $renewed = $this->renewedBy(fn (): array => $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $created['id'], ['changed' => $created['changed'], 'articleIds' => [$first, $second]]));
+        static::assertContains('a' . $second, $renewed);
+        $this->startNewRequest();
+        static::assertContains('a' . $first, $this->renewedBy(fn (): array => $this->requestJson(201, 'POST', '/v1/blog/articles/' . $created['id'] . '/duplicate', ['title' => 'N5 Kopie'])));
     }
 
     /**

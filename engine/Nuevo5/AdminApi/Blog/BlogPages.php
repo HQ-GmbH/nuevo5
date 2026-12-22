@@ -23,7 +23,8 @@ use Nuevo5\AdminApi\Cache\ContentRefresh;
 
 /**
  * Cached pages that show the articles of a blog category: the category and its articles, the blog categories above it
- * (they list the articles of all categories below) and the shopping worlds with a blog element or category teaser.
+ * (they list the articles of all categories below), the shopping worlds with a blog element or category teaser and the
+ * pages of assigned products: these carry the ids of the blog categories (Nuevo5\Components\Blog\ProductBlogArticles).
  */
 final class BlogPages
 {

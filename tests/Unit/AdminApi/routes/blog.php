@@ -29,6 +29,8 @@ return [
     'blog.articles.duplicate' => ['POST /v1/blog/articles/{id}/duplicate', 'blog:create'],
     'blog.articles.delete' => ['DELETE /v1/blog/articles/{id}', 'blog:delete'],
     'blog.articles.delete_many' => ['POST /v1/blog/articles/delete', 'blog:delete'],
+    'blog.product' => ['GET /v1/articles/{id}/blog-articles', 'blog:read'],
+    'blog.product.update' => ['PUT /v1/articles/{id}/blog-articles', 'blog:update'],
     'blog.comments.list' => ['GET /v1/blog/comments', 'blog:comments'],
     'blog.comments.schema' => ['GET /v1/blog/comments/schema', 'blog:comments'],
     'blog.comments.detail' => ['GET /v1/blog/comments/{id}', 'blog:comments'],

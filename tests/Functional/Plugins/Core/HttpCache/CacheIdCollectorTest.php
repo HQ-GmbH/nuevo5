@@ -39,16 +39,26 @@ class CacheIdCollectorTest extends TestCase
     }
 
     /**
+     * A product page carries the categories of its blog articles; a template without them only its own id.
+     */
+    public function testBlogArticlesOfAProduct(): void
+    {
+        static::assertSame(['a2', 'c7', 'c8'], $this->collect('detail', 'index', ['sArticle' => '2'], 'frontend', [7, 8]));
+        static::assertSame(['a2'], $this->collect('detail', 'index', ['sArticle' => '2'], 'frontend'));
+    }
+
+    /**
      * @param array<string, string> $parameters
+     * @param list<int>|null        $blogCategoryIds
      *
      * @return array<string>
      */
-    private function collect(string $controller, string $action, array $parameters): array
+    private function collect(string $controller, string $action, array $parameters, string $module = 'widgets', ?array $blogCategoryIds = null): array
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
-        $request->setModuleName('widgets')->setControllerName($controller)->setActionName($action)->setParams($parameters);
+        $request->setModuleName($module)->setControllerName($controller)->setActionName($action)->setParams($parameters);
         $view = static::createStub(Enlight_View_Default::class);
-        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', []]]);
+        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', []], ['nuevo5BlogCategoryIds', $blogCategoryIds]]);
         $subject = static::createStub(Enlight_Controller_Action::class);
         $subject->method('Request')->willReturn($request);
         $subject->method('View')->willReturn($view);

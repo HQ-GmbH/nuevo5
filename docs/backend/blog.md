@@ -24,6 +24,19 @@ Listen, Einkaufswelten und soziale Netzwerke zeigen ein Bild je Artikel. `BlogIn
 - Die technische Adresse eines Blogartikels enthält die Kategorie. Nach dem Verschieben zeigen die bisherigen SEO-URLs auf die neue Adresse und leiten weiter (`SeoUrls::write()`); sonst wäre derselbe Artikel unter zwei Adressen erreichbar.
 - Geplante Artikel (Anzeigedatum in der Zukunft) bekommen ihre SEO-URL erst mit dem nächsten Lauf der SEO-URLs nach diesem Zeitpunkt, wie im Ext-JS-Modul. Bis dahin funktioniert die technische Adresse. Der HTTP-Cache weiß vom Anzeigedatum nichts: Listen zeigen den Artikel, sobald ihre Laufzeit im Cache abgelaufen ist.
 
+## Blogartikel auf der Artikelseite
+
+Die Artikelseite im Shop kann die Blogartikel zeigen, denen der Artikel zugeordnet ist. Der Kern speichert diese Zuordnung in `s_blog_assigned_articles` und zeigte sie bisher nur am Blogartikel.
+
+- Einstellungen im Formular `Blog`, je Shop: `nuevo5ProductBlogActive` (Vorgabe aus), `nuevo5ProductBlogLimit` (1 bis 12, Vorgabe 3), `nuevo5ProductBlogSorting` (`newest`, `oldest`, `popular`). Ausgeschaltet fragt die Artikelseite die Datenbank dafür nicht ab.
+- Pflege: am Blogartikel unter „Artikel“ oder in der Karte „Blogartikel“ der Artikelseite im neuen Backend. Beide Seiten schreiben dieselbe Zuordnung über das Model `Blog`. Die Rechte sind die des Blogs.
+- `Nuevo5\Components\Blog\ProductBlogArticles` wählt die Artikel aus: aktiv, Anzeigedatum erreicht, für diesen Shop, in einer Blogkategorie dieses Shops, die samt den Kategorien darüber aktiv und für Shop und Kundengruppe freigegeben ist; eine Übersetzung kann den Artikel für ihre Sprache ausblenden. Die Zahl der Abfragen hängt nicht von der Zahl der Artikel ab.
+- Ausgabe: `$nuevo5BlogArticles` in `frontend/detail/blog_articles.tpl`, Block `frontend_detail_index_blog_articles` in `frontend/detail/content.tpl`. Die Antwort beim Wechsel der Variante lässt sie weg, der Bereich bleibt dabei stehen.
+- HTTP-Cache: Die Seite trägt die Kennungen der Kategorien aller zugeordneten Blogartikel, auch der gerade unsichtbaren. Was Blogseiten erneuert, erneuert damit auch sie. Neu zugeordnete Artikel erneuert das Speichern einzeln, auch im klassischen Modul (`HttpCache/Bootstrap.php`). Nach dem Verschieben eines Blogartikels werden auch die Seiten mit der bisherigen Kategorie erneuert.
+- Geplante Blogartikel: `ProductBlogDate` begrenzt die Laufzeit der Seite im Cache auf das nächste Anzeigedatum. `DynamicCacheTimeService` nimmt dafür den frühesten Zeitpunkt aller Quellen statt des ersten.
+- „Meistgelesene zuerst“ gilt mit dem Stand, als die Seite in den Cache kam; Aufrufe allein erneuern sie nicht.
+- Eigene Themes, die `frontend/detail/content.tpl` ganz ersetzen, müssen den neuen Block übernehmen.
+
 ## Ereignisse
 
 Jedes Speichern löst `preUpdate` und `postUpdate` des Models `Shopware\Models\Blog\Blog` aus, auch wenn sich nur Tags, Bilder, Artikel oder Freitextfelder ändern. So war es im Ext-JS-Modul, und Plugins verlassen sich darauf, zum Beispiel die Enterprise Suche mit ihrem Index der Blogartikel.

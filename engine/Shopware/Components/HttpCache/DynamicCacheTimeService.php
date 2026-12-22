@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache;
@@ -62,18 +65,20 @@ class DynamicCacheTimeService implements CacheTimeServiceInterface
     public function getCacheTime(Request $request)
     {
         $action = $this->cacheRouteGeneration->getActionRoute($request);
-        $invalidationDate = null;
-        $defaultInvalidationTime = $this->cacheTimeService->getCacheTime($request);
+        $cacheTime = $this->cacheTimeService->getCacheTime($request);
 
-        /** @var InvalidationDateInterface $dateProvider */
+        // nuevo5: several providers can support a route, the earliest date counts
         foreach ($this->invalidationDateProvider as $dateProvider) {
-            if ($dateProvider->supportsRoute($action) && $invalidationDate = $dateProvider->getInvalidationDate($request)) {
-                $difference = (int) $invalidationDate->format('U') - (int) (new DateTime())->format('U');
-
-                return $difference > 0 && $difference < $defaultInvalidationTime ? $difference : $defaultInvalidationTime;
+            $invalidationDate = $dateProvider->supportsRoute($action) ? $dateProvider->getInvalidationDate($request) : null;
+            if ($invalidationDate === null) {
+                continue;
+            }
+            $difference = (int) $invalidationDate->format('U') - (int) (new DateTime())->format('U');
+            if ($difference > 0 && $difference < $cacheTime) {
+                $cacheTime = $difference;
             }
         }
 
-        return $defaultInvalidationTime;
+        return $cacheTime;
     }
 }

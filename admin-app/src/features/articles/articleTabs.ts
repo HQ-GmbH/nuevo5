@@ -264,3 +264,30 @@ export function legalHints(edit: Pick<Record<LegalField, string>, 'guaranteeYear
   }
   return [];
 }
+
+// Blog articles of the product
+
+/** GET /v1/articles/{id}/blog-articles. */
+export interface ArticleBlog {
+  /** Of the assignment, not of the article */
+  changed: string | null;
+  blogArticles: Array<{
+    id: number;
+    title: string;
+    active: boolean;
+    /** Active, but displayDate is still to come */
+    planned: boolean;
+    displayDate: string | null;
+    category: string | null;
+  }>;
+  /** Active shops that show blog articles on the product page */
+  shops: string[];
+  canSave: boolean;
+}
+
+/** What saving sends, null without a change. The order has no meaning. */
+export function blogBody(ids: readonly number[], stored: ArticleBlog | null): { blogArticleIds: number[] } | null {
+  const before = new Set((stored?.blogArticles ?? []).map((item) => item.id));
+
+  return stored === null || (ids.length === before.size && ids.every((id) => before.has(id))) ? null : { blogArticleIds: [...ids] };
+}

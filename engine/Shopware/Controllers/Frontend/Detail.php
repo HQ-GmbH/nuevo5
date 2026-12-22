@@ -27,8 +27,10 @@ declare(strict_types=1);
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Blog\ProductBlogArticles;
 use Nuevo5\Components\Review\ReviewDecision;
 use Nuevo5\Components\Review\ReviewVerification;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Random;
 use Shopware\Components\Validator\EmailValidator;
 use Shopware\Models\Category\Category;
@@ -162,6 +164,11 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
         $view->assign('sBreadcrumb', $breadcrumb);
         $view->assign('sCategoryInfo', $categoryInfo);
         $view->assign('sArticle', $product);
+        // nuevo5: blog articles about the product; the answer for another variant replaces only the part above them
+        $blog = $tpl === 'ajax' ? ['articles' => [], 'categoryIds' => []] : $this->container->get(ProductBlogArticles::class)
+            ->load((int) $product['articleID'], $this->container->get(ContextServiceInterface::class)->getShopContext());
+        $view->assign('nuevo5BlogArticles', $blog['articles']);
+        $view->assign('nuevo5BlogCategoryIds', $blog['categoryIds']);
         $view->assign('rand', Random::getAlphanumericString(32));
     }
 

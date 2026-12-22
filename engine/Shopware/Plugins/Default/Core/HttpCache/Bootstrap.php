@@ -26,6 +26,7 @@
  */
 
 use Doctrine\Common\EventArgs;
+use Doctrine\ORM\PersistentCollection;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_ResponseHttp as Response;
 use Nuevo5\Components\Model\ClassUtils;
@@ -663,6 +664,23 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
                 break;
 
             case Shopware\Models\Blog\Blog::class:
+                $cacheIds[] = 'c' . $entity->getCategoryId();
+                // nuevo5: after a move, cached pages still carry the id of the former category
+                $formerCategory = Shopware()->Container()->get(ModelManager::class)->getUnitOfWork()->getEntityChangeSet($entity)['categoryId'] ?? null;
+                if (!empty($formerCategory[0])) {
+                    $cacheIds[] = 'c' . $formerCategory[0];
+                }
+                // nuevo5: pages of newly assigned products do not carry the id of the blog category yet; without a former
+                // category this applies to all assigned products
+                $assigned = $entity->getAssignedArticles();
+                if ($assigned instanceof PersistentCollection) {
+                    $renewAll = $formerCategory !== null && empty($formerCategory[0]);
+                    foreach ($renewAll ? $assigned->toArray() : $assigned->getInsertDiff() as $product) {
+                        $cacheIds[] = 'a' . $product->getId();
+                    }
+                }
+                break;
+
             case Shopware\Models\Banner\Banner::class:
                 $cacheIds[] = 'c' . $entity->getCategoryId();
                 break;

@@ -220,6 +220,29 @@ final class BlogReader
     }
 
     /**
+     * Names from the main category down, e.g. "Deutsch > Magazin > Trends".
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, string>
+     */
+    public function categoryPaths(array $ids): array
+    {
+        $above = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, path FROM s_categories WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]) as $row) {
+            // The path is stored from the parent up
+            $above[(int) $row['id']] = array_reverse(array_map(intval(...), array_filter(explode('|', (string) $row['path']), ctype_digit(...))));
+        }
+        $names = $this->connection->fetchAllKeyValue('SELECT id, description FROM s_categories WHERE id IN (?)', [array_values(array_unique([...array_keys($above), ...array_merge([], ...array_values($above))]))], [ArrayParameterType::INTEGER]);
+        $paths = [];
+        foreach ($above as $id => $parents) {
+            $paths[$id] = implode(' > ', array_filter(array_map(static fn (int $category): string => (string) ($names[$category] ?? ''), [...$parents, $id]), static fn (string $name): bool => $name !== ''));
+        }
+
+        return $paths;
+    }
+
+    /**
      * @param array<string, mixed> $row
      * @param array<int, string>   $paths
      *
@@ -265,29 +288,6 @@ final class BlogReader
             'active' => (int) $row['active'] === 1,
             'blog' => (int) $row['blog'] === 1,
         ], $rows);
-    }
-
-    /**
-     * Names from the main category down, e.g. "Deutsch > Magazin > Trends".
-     *
-     * @param list<int> $ids
-     *
-     * @return array<int, string>
-     */
-    private function categoryPaths(array $ids): array
-    {
-        $above = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT id, path FROM s_categories WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]) as $row) {
-            // The path is stored from the parent up
-            $above[(int) $row['id']] = array_reverse(array_map(intval(...), array_filter(explode('|', (string) $row['path']), ctype_digit(...))));
-        }
-        $names = $this->connection->fetchAllKeyValue('SELECT id, description FROM s_categories WHERE id IN (?)', [array_values(array_unique([...array_keys($above), ...array_merge([], ...array_values($above))]))], [ArrayParameterType::INTEGER]);
-        $paths = [];
-        foreach ($above as $id => $parents) {
-            $paths[$id] = implode(' > ', array_filter(array_map(static fn (int $category): string => (string) ($names[$category] ?? ''), [...$parents, $id]), static fn (string $name): bool => $name !== ''));
-        }
-
-        return $paths;
     }
 
     private function isCategoryActive(int $id): bool
