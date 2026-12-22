@@ -68,6 +68,14 @@ describe('useSave', () => {
     expect(message.value?.text).toBe(i18n.global.t('save.refused'));
   });
 
+  it('fills the placeholders of the text of the module', async () => {
+    const put = vi.fn().mockRejectedValue(problem({ type: 'about:blank', title: 'x', status: 409, code: 'in_use' }));
+    useSessionStore().use({ put } as unknown as AdminApiClient);
+    const { save, message } = await inSetup(() => useSave({ path: () => '/things/4', changed: () => 'h:1', done: vi.fn(), problemKey: () => ['html.toolbar', { field: 'Text 7' }] }));
+    await save({});
+    expect(message.value?.text).toContain('Text 7');
+  });
+
   it('offers to save anyway after a conflict', async () => {
     const put = vi.fn().mockRejectedValueOnce(problem(changed)).mockResolvedValue({ changed: 'h:3' });
     const { save, conflict, message } = await setup({ put });

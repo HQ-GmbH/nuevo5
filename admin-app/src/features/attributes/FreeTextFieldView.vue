@@ -15,7 +15,7 @@ import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import SaveMessages from '../../components/SaveMessages.vue';
 import { useConfirm } from '../../composables/confirm';
-import { problemKey, type SaveMessage, useSave } from '../../composables/useSave';
+import { problemKey, type ProblemText, type SaveMessage, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
@@ -285,13 +285,13 @@ const impactTexts = computed(() => {
 
 const notice = shallowRef<FreeTextNotices | null>(null);
 
-function refused(problem: Problem): string | null {
+function ownProblem(problem: Problem): ProblemText | null {
   const key = `freeTextFields.problem.${problem.code ?? ''}`;
   const usages = (problem.usages ?? []).map((usage) => {
     const type = `usage.type.${usage.type}`;
     return `${te(type) ? t(type) : usage.type} (${number(usage.count)})`;
   }).join(', ');
-  return te(key) ? t(key, { usages }) : null;
+  return te(key) ? [key, { usages }] : null;
 }
 
 const path = computed(() => `/attribute-tables/${props.table}/fields`);
@@ -299,8 +299,8 @@ const done = (answer: FreeTextDetail): void => {
   take(answer);
   notice.value = answer.notices ?? null;
 };
-const update = useSave<object, FreeTextDetail>({ path: () => `${path.value}/${encodeURIComponent(record.value?.name ?? '')}`, changed: () => record.value?.changed ?? null, done, refused });
-const create = useSave<object, FreeTextDetail>({ method: 'post', path: () => path.value, changed: () => null, done, refused });
+const update = useSave<object, FreeTextDetail>({ path: () => `${path.value}/${encodeURIComponent(record.value?.name ?? '')}`, changed: () => record.value?.changed ?? null, done, problemKey: ownProblem });
+const create = useSave<object, FreeTextDetail>({ method: 'post', path: () => path.value, changed: () => null, done, problemKey: ownProblem });
 
 /** Questions before saving; the answer has the confirmation for the server, null: cancelled */
 async function questions(): Promise<{ confirm?: string } | null> {
@@ -430,7 +430,8 @@ async function remove(kind: 'reset' | 'delete'): Promise<void> {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    actionMessage.value = { type: 'error', text: refused(error.problem) ?? t(problemKey(error.problem)) };
+    const text = ownProblem(error.problem) ?? problemKey(error.problem);
+    actionMessage.value = { type: 'error', text: typeof text === 'string' ? t(text) : t(...text) };
   } finally {
     working.value = null;
   }

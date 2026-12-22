@@ -20,9 +20,12 @@ export interface SaveOptions<TAnswer> {
   changed: () => string | null;
   /** Takes over the answer, e.g. the new "changed" */
   done: (answer: TAnswer) => void;
-  /** Key of an own text for a problem, e.g. by its code; null: the general one */
-  problemKey?: (problem: Problem) => string | null;
+  /** Key of an own text for a problem, e.g. by its code; with values for its placeholders as [key, values]; null: the general one */
+  problemKey?: (problem: Problem) => ProblemText | null;
 }
+
+/** Key of a text, or the key with the values for its placeholders */
+export type ProblemText = string | [key: string, values: Record<string, string>];
 
 /** Key of the text for a problem that is neither a conflict nor a field error. */
 export function problemKey(problem: Problem): string {
@@ -96,7 +99,8 @@ export function useSave<TBody extends object, TAnswer extends { changed: string 
         conflict.value = true;
       } else {
         errors.value = problem.status === 422 ? problem.errors ?? [] : [];
-        message.value = { type: 'error', text: t(options.problemKey?.(problem) ?? problemKey(problem)) };
+        const text = options.problemKey?.(problem) ?? problemKey(problem);
+        message.value = { type: 'error', text: typeof text === 'string' ? t(text) : t(...text) };
       }
 
       return false;
