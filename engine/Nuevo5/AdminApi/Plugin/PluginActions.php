@@ -307,7 +307,8 @@ final class PluginActions
     private function registerThemes(array $plugin): ?string
     {
         $path = $this->directories->path($plugin['namespace'], $plugin['source'], $plugin['name']);
-        if ($path === null || (glob($path . '/Themes/Frontend/*/Theme.php') ?: []) === []) {
+        $themes = PluginDirectories::isNewStyle($plugin['namespace']) ? '/Resources/Themes/Frontend/*/Theme.php' : '/Themes/Frontend/*/Theme.php';
+        if ($path === null || (glob($path . $themes) ?: []) === []) {
             return null;
         }
         if (!$plugin['active']) {

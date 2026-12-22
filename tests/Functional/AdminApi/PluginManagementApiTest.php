@@ -92,6 +92,8 @@ class PluginManagementApiTest extends TestCase
 
     private int $themeRuns = 0;
 
+    private bool $themesUnreadable = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -210,15 +212,18 @@ class PluginManagementApiTest extends TestCase
         $path = '/v1/plugins/' . self::PLUGIN;
         static::assertNull($this->requestJson(200, 'POST', $path . '/install')['themes'], 'Plugin without themes');
         $this->requestJson(200, 'POST', $path . '/uninstall', ['keepData' => true]);
-        $this->world->addPlugin('plugins/' . self::PLUGIN, ['Themes/Frontend/Demo/Theme.php' => '<?php']);
+        $this->world->addPlugin('plugins/' . self::PLUGIN, ['Resources/Themes/Frontend/Demo/Theme.php' => '<?php']);
 
         static::assertSame('after_activation', $this->requestJson(200, 'POST', $path . '/install')['themes']);
         static::assertSame(0, $this->themeRuns);
 
+        static::assertSame('registered', $this->requestJson(200, 'POST', $path . '/activate')['themes']);
+        static::assertSame(1, $this->themeRuns);
+
+        $this->themesUnreadable = true;
         $answer = $this->requestJson(200, 'POST', $path . '/activate');
         static::assertSame('failed', $answer['themes'], 'A mistake in a theme does not undo the activation');
         static::assertTrue($answer['active']);
-        static::assertSame(1, $this->themeRuns);
         static::assertNull($this->requestJson(200, 'POST', $path . '/deactivate')['themes']);
     }
 
@@ -657,7 +662,11 @@ class PluginManagementApiTest extends TestCase
         $installerContainer->set('models', $container->get(ModelManager::class));
         $actions = new PluginActions($installerContainer, $this->connection, $records, $directories, function (): ThemeFileManager {
             ++$this->themeRuns;
-            throw new RuntimeException('Unreadable');
+            if ($this->themesUnreadable) {
+                throw new RuntimeException('Unreadable');
+            }
+
+            return $this->getContainer()->get(ThemeFileManager::class);
         }, $logger);
         $sources = [$this->createPackageSource()];
         $licences = [new class() implements PluginLicenceProvider {
