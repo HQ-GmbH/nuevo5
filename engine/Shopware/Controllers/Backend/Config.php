@@ -700,8 +700,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 }
 
                 if (!empty($data['id']) && !empty($data['mainId'])) {
-                    $sql = 'UPDATE s_core_shops SET main_id = 1 WHERE main_id = ?';
-                    Shopware()->Db()->query($sql, [$data['id']]);
+                    // The shop becomes a language shop: its own language shops move to its new main shop
+                    $sql = 'UPDATE s_core_shops SET main_id = ? WHERE main_id = ?';
+                    Shopware()->Db()->query($sql, [(int) $data['mainId'], $data['id']]);
                 }
 
                 $fields = [

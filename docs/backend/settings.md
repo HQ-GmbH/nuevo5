@@ -54,7 +54,7 @@ Ohne `rights` sieht jeder den Eintrag, der die Einstellungen lesen darf; sonst g
 settingsPages: [{ form: 'Tax', route: 'taxes' }],
 ```
 
-Solange `settingsPages` für einen Bereich fehlt, zeigt das neue Backend eine Seite mit dem Weg im klassischen Backend. Das gilt für: Cronjobs, PDF-Belege, Shops.
+Solange `settingsPages` für einen Bereich fehlt, zeigt das neue Backend eine Seite mit dem Weg im klassischen Backend. Das gilt für: Cronjobs, PDF-Belege.
 
 Eine Oberfläche ohne eigenen Baustein im Bundle (Plugin) lässt den zweiten Teil weg oder beschreibt ihre Felder in `config.xml`; dann erscheint sie als Konfiguration des Plugins im Baum.
 

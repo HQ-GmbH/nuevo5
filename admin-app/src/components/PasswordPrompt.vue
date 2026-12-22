@@ -9,6 +9,7 @@ import { mdiEyeOffOutline, mdiEyeOutline } from '@mdi/js';
 import { onBeforeUnmount, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
+import { returnFocus } from '../focus';
 import type { PasswordQuestion } from '../passwordPrompt';
 import { useSessionStore } from '../stores/session';
 
@@ -22,6 +23,8 @@ const visible = ref(false);
 const busy = ref(false);
 const error = ref<string | null>(null);
 let answered = false;
+const open = ref(true);
+returnFocus(open);
 
 function answer(confirmed: boolean): void {
   if (!answered) {
@@ -59,7 +62,10 @@ function cancel(): void {
 }
 
 // the session has ended meanwhile: the layout goes away with the question
-onBeforeUnmount(() => answer(false));
+onBeforeUnmount(() => {
+  answer(false);
+  open.value = false;
+});
 </script>
 
 <template>

@@ -15,5 +15,49 @@
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopReader" class="Nuevo5\AdminApi\Shop\ShopReader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopValidation" class="Nuevo5\AdminApi\Shop\ShopValidation">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopConsequences" class="Nuevo5\AdminApi\Shop\ShopConsequences">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopRemoval" class="Nuevo5\AdminApi\Shop\ShopRemoval">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopWriter" class="Nuevo5\AdminApi\Shop\ShopWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="shopware.api.shop"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopRemoval"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shop\ShopUsages" class="Nuevo5\AdminApi\Shop\ShopUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopController" class="Nuevo5\AdminApi\Controller\ShopController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopValidation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopConsequences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

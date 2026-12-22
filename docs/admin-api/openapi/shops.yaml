@@ -28,6 +28,187 @@ paths:
                     items: {$ref: '#/components/schemas/Shop'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [shops]
+      operationId: shops.create
+      summary: Create a shop or language shop
+      description: >-
+        Needs the privilege config/create. "mainId" makes it a language shop. Required: name, categoryId, localeId,
+        currencyId, customerGroupId, for a main shop also host, templateId and documentTemplateId. 409 with code
+        confirm_changes and "consequences" until "confirmed" is true, if the shop is active.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopInput'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '201':
+          description: The new shop, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422':
+          description: Invalid values; "conflict" names the shop that has the address
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+  /v1/shops/overview:
+    get:
+      tags: [shops]
+      operationId: shops.overview
+      summary: Shops with their address as a list (list schema, see /v1/shops/overview/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name, host and virtual path. A language shop shows the host of
+        its main shop.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ShopListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/overview/schema:
+    get:
+      tags: [shops]
+      operationId: shops.overview.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/form-options:
+    get:
+      tags: [shops]
+      operationId: shops.form_options
+      summary: Selections of the form and the address in use
+      description: >-
+        Needs the privilege config/read. Templates, page groups, and the host and base path of this request.
+      responses:
+        '200':
+          description: The selections
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopFormOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shops/{id}:
+    get:
+      tags: [shops]
+      operationId: shops.detail
+      summary: One shop with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The shop
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shops]
+      operationId: shops.update
+      summary: Change the shop
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the shop
+        was changed since "changed" was read, with code confirm_changes and "consequences" until "confirmed" is true.
+        With a critical consequence 403 with code password_required until the password is confirmed (POST
+        /v1/auth/confirm-password); an access token cannot make such a change (403, code session_required).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '200':
+          description: The shop as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422':
+          description: Invalid values; "conflict" names the shop that has the address
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShopProblem'}
+    delete:
+      tags: [shops]
+      operationId: shops.delete
+      summary: Delete the shop
+      description: >-
+        Needs the privilege config/delete. 409 with code default_shop for the default shop and the shop with ID 1, with
+        code in_use while orders, customers or content refer to the shop. An active shop needs a confirmed password
+        (403, code password_required).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that settings and assignments of the shop are deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
 components:
   schemas:
     Shop:
@@ -45,3 +226,153 @@ components:
         currency: {type: string, example: EUR}
         categoryId: {type: [integer, 'null'], description: main category}
         position: {type: integer}
+    ShopListItem:
+      type: object
+      required: [id, name, mainId, mainName, host, baseUrl, url, locale, currency, active, default, position]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        mainId: {type: [integer, 'null']}
+        mainName: {type: [string, 'null']}
+        host: {type: string, description: of a language shop the one of its main shop}
+        baseUrl: {type: string, description: virtual path}
+        url: {type: [string, 'null'], description: public address}
+        locale: {type: string, example: de_DE}
+        currency: {type: string, example: EUR}
+        active: {type: boolean}
+        default: {type: boolean}
+        position: {type: integer}
+    ShopInput:
+      type: object
+      properties:
+        mainId: {type: [integer, 'null'], description: 'main shop of a language shop, null for a main shop'}
+        name: {type: string, maxLength: 255}
+        title: {type: string, maxLength: 255, description: 'shop name for customers, e.g. in e-mails; empty: the setting shopName'}
+        position: {type: integer}
+        active: {type: boolean}
+        host: {type: string, example: www.shop.example, description: 'main shops only: host name without protocol and path, optionally with a port'}
+        basePath: {type: string, example: /shop, description: 'main shops only: directory of the installation on the web server, empty for the root'}
+        baseUrl: {type: string, example: /en, description: 'virtual path, begins with the base path'}
+        aliases: {type: array, items: {type: string}, description: 'main shops only: further hosts, they redirect to the host'}
+        secure: {type: boolean, description: 'main shops only: https'}
+        templateId: {type: [integer, 'null'], description: main shops only}
+        documentTemplateId: {type: [integer, 'null'], description: main shops only}
+        categoryId: {type: [integer, 'null']}
+        localeId: {type: [integer, 'null']}
+        currencyId: {type: [integer, 'null'], description: default currency}
+        customerGroupId: {type: [integer, 'null'], description: customer group of guests and new customers}
+        fallbackId: {type: [integer, 'null'], description: shop whose translations are used if this one has none}
+        customerScope: {type: boolean, description: 'main shops only: customers sign in only where they have registered'}
+        currencyIds: {type: array, items: {type: integer}, description: 'main shops only: currencies customers can choose, with the default currency'}
+        pageGroupIds: {type: array, items: {type: integer}, description: 'page groups of its own, each in place of a general one'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields, see /v1/attributes/s_core_shops_attributes'}
+    ShopDetail:
+      type: object
+      required: [id, mainId, name, title, position, active, host, basePath, baseUrl, aliases, secure, templateId, documentTemplateId, categoryId, localeId, currencyId, customerGroupId, fallbackId, customerScope, currencyIds, pageGroupIds, attributes, changed, default, protected, url, languageShops, notices]
+      properties:
+        id: {type: integer}
+        mainId: {type: [integer, 'null'], description: 'main shop of a language shop, null for a main shop'}
+        name: {type: string, maxLength: 255}
+        title: {type: string, maxLength: 255, description: 'shop name for customers, e.g. in e-mails; empty: the setting shopName'}
+        position: {type: integer}
+        active: {type: boolean}
+        host: {type: string, example: www.shop.example, description: 'main shops only: host name without protocol and path, optionally with a port'}
+        basePath: {type: string, example: /shop, description: 'main shops only: directory of the installation on the web server, empty for the root'}
+        baseUrl: {type: string, example: /en, description: 'virtual path, begins with the base path'}
+        aliases: {type: array, items: {type: string}, description: 'main shops only: further hosts, they redirect to the host'}
+        secure: {type: boolean, description: 'main shops only: https'}
+        templateId: {type: [integer, 'null'], description: main shops only}
+        documentTemplateId: {type: [integer, 'null'], description: main shops only}
+        categoryId: {type: [integer, 'null']}
+        localeId: {type: [integer, 'null']}
+        currencyId: {type: [integer, 'null'], description: default currency}
+        customerGroupId: {type: [integer, 'null'], description: customer group of guests and new customers}
+        fallbackId: {type: [integer, 'null'], description: shop whose translations are used if this one has none}
+        customerScope: {type: boolean, description: 'main shops only: customers sign in only where they have registered'}
+        currencyIds: {type: array, items: {type: integer}, description: 'main shops only: currencies customers can choose, with the default currency'}
+        pageGroupIds: {type: array, items: {type: integer}, description: 'page groups of its own, each in place of a general one'}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string, description: 'for "changed" when saving'}
+        default: {type: boolean, description: 'the default shop; read only'}
+        protected: {type: boolean, description: 'stays a main shop and cannot be deleted'}
+        url: {type: [string, 'null'], description: public address}
+        languageShops:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, url]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              url: {type: [string, 'null']}
+        notices:
+          type: array
+          description: 'After saving: seo_urls (create the SEO URLs again), cache_failed (not all caches could be cleared)'
+          items: {type: string, enum: [seo_urls, cache_failed]}
+    ShopFormOptions:
+      type: object
+      required: [defaults, templates, pageGroups, installation]
+      properties:
+        defaults:
+          type: object
+          description: Values of the default shop, for a new shop
+          required: [templateId, documentTemplateId, localeId, currencyId, customerGroupId]
+          properties:
+            templateId: {type: [integer, 'null']}
+            documentTemplateId: {type: [integer, 'null']}
+            localeId: {type: [integer, 'null']}
+            currencyId: {type: [integer, 'null']}
+            customerGroupId: {type: [integer, 'null']}
+        templates:
+          type: array
+          items:
+            type: object
+            required: [id, name, directory]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              directory: {type: string}
+        pageGroups:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, replaces]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              replaces: {type: [string, 'null'], description: 'general group that this one replaces in its shops; null: a general group, in every shop'}
+        installation:
+          type: object
+          description: The address under which the backend is in use
+          required: [host, basePath, secure, adminPath]
+          properties:
+            host: {type: string}
+            basePath: {type: string}
+            secure: {type: boolean}
+            adminPath: {type: string, example: admin}
+    ShopConsequence:
+      type: object
+      required: [type, critical, from, to, count, names]
+      properties:
+        type: {type: string, enum: [host, base_path, base_url, ssl_on, ssl_off, aliases_removed, current_host, base_path_mismatch, deactivated, activated, default_shop, language_shops, becomes_language_shop, becomes_main_shop, main_shop, language_shops_moved, category, locale, currency, customer_group, template, customer_scope_on, customer_scope_off, path_outside, hidden_pages]}
+        critical: {type: boolean, description: 'needs the password: shop or backend can become unreachable under the address in use'}
+        from: {type: [string, 'null']}
+        to: {type: [string, 'null']}
+        count: {type: integer, description: customers concerned}
+        names: {type: array, items: {type: string}, description: 'language shops, hosts or pages concerned'}
+    ShopProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences: {type: array, description: Only with code confirm_changes, items: {$ref: '#/components/schemas/ShopConsequence'}}
+            conflict:
+              type: object
+              description: 'Only with the field codes address_taken, host_is_alias and alias_taken: the active shop with the address'
+              required: [id, name, value]
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                value: {type: string, description: address or host}

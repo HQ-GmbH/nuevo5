@@ -21,4 +21,11 @@ declare(strict_types=1);
  */
 return [
     'shops.list' => ['GET /v1/shops', 'authenticated'],
+    'shops.overview' => ['GET /v1/shops/overview', 'config:read'],
+    'shops.overview.schema' => ['GET /v1/shops/overview/schema', 'config:read'],
+    'shops.form_options' => ['GET /v1/shops/form-options', 'config:read'],
+    'shops.detail' => ['GET /v1/shops/{id}', 'config:read'],
+    'shops.create' => ['POST /v1/shops', 'config:create'],
+    'shops.update' => ['PUT /v1/shops/{id}', 'config:update'],
+    'shops.delete' => ['DELETE /v1/shops/{id}', 'config:delete'],
 ];

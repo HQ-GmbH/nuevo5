@@ -60,6 +60,14 @@ final class AdminPaths
     }
 
     /**
+     * True for the first segment of a path that belongs to the shop software, so no shop can have it as virtual path.
+     */
+    public function isReserved(string $segment): bool
+    {
+        return $segment === $this->adminPath || $segment === $this->apiPath || \in_array($segment, self::RESERVED, true);
+    }
+
+    /**
      * True for "/<api_path>" and everything below it; $pathInfo is relative to the base path.
      */
     public function isApiRequest(string $pathInfo): bool

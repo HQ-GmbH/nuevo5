@@ -47,6 +47,16 @@ final class CoreUsages
      */
     private const ONLY_COUNTRY = 'SELECT paymentID, MIN(countryID) AS countryID FROM s_core_paymentmeans_countries GROUP BY paymentID HAVING COUNT(DISTINCT countryID) = 1';
 
+    /**
+     * Payment methods for which only one shop is chosen
+     */
+    private const ONLY_SHOP = 'SELECT paymentID, MIN(subshopID) AS subshopID FROM s_core_paymentmeans_subshops GROUP BY paymentID HAVING COUNT(DISTINCT subshopID) = 1';
+
+    /**
+     * Emotions of a category for which only one shop is chosen
+     */
+    private const ONLY_SHOP_EMOTION = 'SELECT s.emotion_id, MIN(s.shop_id) AS shop_id FROM s_emotion_shops s JOIN s_emotion e ON e.id = s.emotion_id AND e.is_landingpage = 0 GROUP BY s.emotion_id HAVING COUNT(DISTINCT s.shop_id) = 1';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -160,12 +170,16 @@ final class CoreUsages
             'shop' => ['s_core_shops', [
                 self::inUse('order', 'JOIN s_order u ON (u.subshopID = r.id OR u.language = CAST(r.id AS CHAR)) AND u.status <> -1', deactivate: true),
                 self::inUse('customer', 'JOIN s_user u ON u.subshopID = r.id OR u.language = CAST(r.id AS CHAR)', deactivate: true),
-                self::inUse('shop', 'JOIN s_core_shops u ON u.main_id = r.id OR u.fallback_id = r.id', reassign: true),
+                self::inUse('shop', 'JOIN s_core_shops u ON (u.main_id = r.id OR u.fallback_id = r.id) AND u.id <> r.id', reassign: true),
                 self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.subshopID = r.id', reassign: true),
                 self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.multishopID = r.id', reassign: true),
                 self::inUse('product-export', 'JOIN s_export u ON u.languageID = r.id OR u.multishopID = r.id', reassign: true),
-                self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id', 'u.emotion_id'),
-                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id', 'u.paymentID'),
+                // The same goes for emotions of a category; a landing page without a shop is in none
+                self::inUse('emotion', 'JOIN (' . self::ONLY_SHOP_EMOTION . ') u ON u.shop_id = r.id', 'u.emotion_id', reassign: true),
+                self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP_EMOTION . ') o WHERE o.emotion_id = u.emotion_id AND o.shop_id = r.id)', 'u.emotion_id'),
+                // A payment method without any shop is offered in all of them, so the last one must not be taken away
+                self::inUse('payment-method', 'JOIN (' . self::ONLY_SHOP . ') u ON u.subshopID = r.id', 'u.paymentID', reassign: true),
+                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP . ') o WHERE o.paymentID = u.paymentID AND o.subshopID = r.id)', 'u.paymentID'),
                 self::removed('translation', 'JOIN s_core_translations u ON u.objectlanguage = CAST(r.id AS CHAR)'),
             ]],
             default => throw new InvalidArgumentException(sprintf('No usages are defined for "%s".', $recordType)),
