@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
+use Doctrine\DBAL\Types\Types;
 use Shopware\Bundle\ContentTypeBundle\Structs\Field;
 use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Components\Model\ModelManager;
@@ -137,7 +138,9 @@ class SynchronizerService implements SynchronizerServiceInterface
 
             /** @var Field $field */
             foreach ($type->getFields() as $field) {
-                $myTable->addColumn($field->getName(), $field->getType()::getDbalType(), ['notnull' => $field->isRequired()]);
+                $dbalType = $field->getType()::getDbalType();
+                // DBAL 4 has no default length for strings any more
+                $myTable->addColumn($field->getName(), $dbalType, ['notnull' => $field->isRequired()] + ($dbalType === Types::STRING ? ['length' => 255] : []));
             }
 
             $myTable->addColumn('created_at', 'datetime', []);

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
@@ -55,9 +58,11 @@ class ContentTypeCleanupService implements ContentTypeCleanupServiceInterface
 
     private function removeSeoUrls(string $contentTypeName): void
     {
-        $this->connection->executeQuery('DELETE FROM s_core_rewrite_urls WHERE org_path = :normalController or org_path LIKE :actionOrgPath', [
-            'normalController' => 'sViewport=custom' . $contentTypeName,
-            'actionOrgPath' => 'sViewport=custom' . $contentTypeName . '&sAction=detail%',
+        // Overview ("&sAction=index") and entries ("&sAction=detail&id=…"); "_" would stand for any character
+        $path = 'sViewport=custom' . $contentTypeName;
+        $this->connection->executeStatement('DELETE FROM s_core_rewrite_urls WHERE org_path = :path OR org_path LIKE :actions', [
+            'path' => $path,
+            'actions' => addcslashes($path, '\\%_') . '&%',
         ]);
     }
 }

@@ -217,6 +217,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
+| Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
 <!-- Ende der Liste -->

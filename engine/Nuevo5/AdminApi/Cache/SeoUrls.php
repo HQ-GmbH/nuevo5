@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Entity\ContentTypes;
 use Shopware\Bundle\ContentTypeBundle\Services\FrontendTypeTranslatorInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
+use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ManufacturerServiceInterface;
 use Shopware\Components\Model\ModelManager;
@@ -74,6 +75,38 @@ final class SeoUrls
         $shopIds = $shopId !== null
             ? $this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 AND (id = ? OR fallback_id = ?) ORDER BY id', [$shopId, $shopId])
             : $this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 ORDER BY id');
+        $this->inShops($shopIds, function (Shop $shop) use ($method, $id): void {
+            $url = $method($id, $shop);
+            if ($url === null) {
+                return;
+            }
+            $table = $this->rewriteTable();
+            $path = $table->sCleanupPath($this->render($url['template'], $url['data']));
+            if (!($url['shared'] ?? false) || !$this->isTaken($path, $shop->getId(), $url['target'])) {
+                $table->sInsertUrl($url['target'], $path);
+            }
+        });
+    }
+
+    /**
+     * Address of the overview of a content type in every active shop. Those of its entries belong to the entries, see
+     * write().
+     *
+     * @param callable(): Type $type makes a new object for each shop, because the core translates it in place
+     */
+    public function writeContentTypeOverview(callable $type): void
+    {
+        $this->inShops($this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 ORDER BY id'), function () use ($type): void {
+            $this->rewriteTable()->createSingleContentTypeUrl($type());
+        });
+    }
+
+    /**
+     * @param array<mixed>         $shopIds
+     * @param callable(Shop): void $work
+     */
+    private function inShops(array $shopIds, callable $work): void
+    {
         try {
             foreach ($shopIds as $current) {
                 $shop = $this->models->getRepository(Shop::class)->getById((int) $current);
@@ -81,15 +114,7 @@ final class SeoUrls
                     continue;
                 }
                 $this->container->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
-                $url = $method($id, $shop);
-                if ($url === null) {
-                    continue;
-                }
-                $table = $this->rewriteTable();
-                $path = $table->sCleanupPath($this->render($url['template'], $url['data']));
-                if (!($url['shared'] ?? false) || !$this->isTaken($path, $shop->getId(), $url['target'])) {
-                    $table->sInsertUrl($url['target'], $path);
-                }
+                $work($shop);
             }
         } finally {
             // Texts of the backend do not depend on a shop
