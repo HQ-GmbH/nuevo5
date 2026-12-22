@@ -215,4 +215,13 @@ class HtmlToPdfRendererTest extends TestCase
     {
         return (int) preg_match_all('#/Type\s*/Page[^s]#', $pdf);
     }
+
+    public function testScreenHtmlHasTheSizesOfThePdfAndKeepsPageBreaks(): void
+    {
+        $html = HtmlToPdfRenderer::screenHtml('<html><head><style>a{}</style></head><body><p style="font-size: xx-small;">x</p><pagebreak /></body></html>');
+
+        static::assertStringContainsString('font-size: 0.7em;', $html);
+        static::assertStringContainsString('<pagebreak />', $html);
+        static::assertLessThan(strpos($html, 'a{}'), strpos($html, 'line-height: 1.04'));
+    }
 }

@@ -139,6 +139,11 @@ async function store(force = false): Promise<void> {
   }
 }
 
+function showCopied(count: number): void {
+  active.value.clear();
+  copied.value = count;
+}
+
 const removed = ref(false);
 const { confirmLeave } = useUnsavedChanges(() => dirty.value && !removed.value);
 
@@ -384,7 +389,7 @@ const { remove, busy, error: deleteError } = useDelete({
               />
             </template>
 
-            <details v-if="hasText && options" class="mb-3">
+            <details v-if="options && (advanced || (hasText && area !== 'logo'))" class="mb-3">
               <summary>{{ t('documentTypes.placeholders.title') }}</summary>
               <p class="text-body-2 mt-2">{{ t('documentTypes.placeholders.text') }}</p>
               <v-table density="compact">
@@ -407,7 +412,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-col>
   </v-row>
 
-  <CopyElementsDialog v-if="data && mayUpdate" v-model:open="copying" :type-id="data.id" :elements="data.elements" :area="area" @copied="copied = $event" />
+  <CopyElementsDialog v-if="data && mayUpdate" v-model:open="copying" :type-id="data.id" :elements="data.elements" :area="area" @copied="showCopied" />
 </template>
 
 <style scoped>
