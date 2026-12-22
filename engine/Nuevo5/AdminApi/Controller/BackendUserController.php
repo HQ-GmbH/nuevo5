@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
+use Nuevo5\AdminApi\Blog\BlogPages;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\BackendUserInput;
@@ -367,9 +368,7 @@ final class BackendUserController
      */
     private function refreshBlog(array $categories): void
     {
-        foreach (array_unique($categories) as $categoryId) {
-            $this->refresh->category($categoryId);
-        }
+        BlogPages::refresh($this->connection, $this->refresh, $categories);
     }
 
     private function setApiKey(int $id, #[SensitiveParameter] ?string $key, AdminApiContext $context): void

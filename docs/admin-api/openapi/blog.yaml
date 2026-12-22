@@ -1,0 +1,431 @@
+# nuevo5 Admin API – OpenAPI description, module "blog"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: blog
+    description: Blog articles and the comments of visitors
+paths:
+  /v1/blog/articles:
+    get:
+      tags: [blog]
+      operationId: blog.articles.list
+      summary: Blog articles (list schema, see /v1/blog/articles/schema)
+      description: >-
+        Needs the privilege blog/read. Search (q) in title, short description and tags. filter[branchId]: a category with all categories below it; filter[shopId]: articles without a selection of shops belong to every shop.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BlogArticleListItem'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [blog]
+      operationId: blog.articles.create
+      summary: Create a blog article
+      description: >-
+        Needs the privilege blog/create. Required: title, shortDescription and categoryId (a blog category, else code no_blog). Without active the article is inactive, without displayDate it gets the current time.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BlogArticleInput'}
+      responses:
+        '201':
+          description: The new article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogArticle'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/blog/articles/schema:
+    get:
+      tags: [blog]
+      operationId: blog.articles.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege blog/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/articles/delete:
+    post:
+      tags: [blog]
+      operationId: blog.articles.delete_many
+      summary: Delete several blog articles
+      description: >-
+        Needs the privilege blog/delete. Each article on its own: those something links to stay and are named in inUse, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, force: {type: boolean, default: false}}}
+      responses:
+        '200':
+          description: What happened to the articles
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, notFound, inUse], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}, inUse: {type: array, items: {type: object, required: [id, name, forceable], properties: {id: {type: integer}, name: {type: string}, forceable: {type: boolean}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/articles/{id}:
+    get:
+      tags: [blog]
+      operationId: blog.articles.detail
+      summary: One blog article
+      description: >-
+        Needs the privilege blog/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogArticle'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [blog]
+      operationId: blog.articles.update
+      summary: Change a blog article
+      description: >-
+        Needs the privilege blog/update. Only the fields sent are changed. Renews the pages of the former and the new category and the SEO URLs.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BlogArticleInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}, force: {type: boolean, default: false}}}]}
+      responses:
+        '200':
+          description: The changed article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogArticle'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [blog]
+      operationId: blog.articles.delete
+      summary: Delete a blog article
+      description: >-
+        Needs the privilege blog/delete. Also deletes its comments and translations. 409 with code in_use and the usages if texts or settings link to the article; force=1 deletes it anyway.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/blog/articles/{id}/duplicate:
+    post:
+      tags: [blog]
+      operationId: blog.articles.duplicate
+      summary: Copy a blog article
+      description: >-
+        Needs the privilege blog/create. Copies pictures, tags, articles, free text fields and translations (without the title). The copy is inactive and has no comments.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [title], properties: {title: {type: string, maxLength: 255}}, additionalProperties: false}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogArticle'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/blog/form-options:
+    get:
+      tags: [blog]
+      operationId: blog.form_options
+      summary: What list and form offer
+      description: >-
+        Needs the privilege blog/read. Authors are the users of the backend, only with id and name. Templates come from the setting blogdetailtemplates; the empty id is the one of the theme.
+      responses:
+        '200':
+          description: Categories, authors, templates and the longest description
+          content:
+            application/json:
+              schema: {type: object, required: [categories, authors, templates, metaDescriptionLength], properties: {categories: {type: array, description: blog categories and the ones above them, items: {type: object, required: [id, parentId, name, path, active, blog], properties: {id: {type: integer}, parentId: {type: integer}, name: {type: string}, path: {type: string}, active: {type: boolean}, blog: {type: boolean, description: 'false: only on the way to a blog category'}}}}, authors: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}, templates: {type: array, items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}}, metaDescriptionLength: {type: integer, minimum: 1, maximum: 150}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/comments:
+    get:
+      tags: [blog]
+      operationId: blog.comments.list
+      summary: Comments of all blog articles (list schema, see /v1/blog/comments/schema)
+      description: >-
+        Needs the privilege blog/comments. Search (q) in name, headline, comment and mail address; the address itself is only part of a single comment. filter[blogId]: comments of one article; filter[active]=0: those to be approved.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of comments
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BlogCommentSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/comments/schema:
+    get:
+      tags: [blog]
+      operationId: blog.comments.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege blog/comments.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/comments/status:
+    post:
+      tags: [blog]
+      operationId: blog.comments.status
+      summary: Approve or hide several comments
+      description: >-
+        Needs the privilege blog/comments. Unknown ids are left out.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids, active], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, active: {type: boolean}}}
+      responses:
+        '200':
+          description: Ids of the comments
+          content:
+            application/json:
+              schema: {type: object, required: [updated], properties: {updated: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/comments/delete:
+    post:
+      tags: [blog]
+      operationId: blog.comments.delete
+      summary: Delete comments
+      description: >-
+        Needs the privilege blog/comments. Unknown ids are left out.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Ids of the deleted comments
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/blog/comments/{id}:
+    get:
+      tags: [blog]
+      operationId: blog.comments.detail
+      summary: One comment with the mail address
+      description: >-
+        Needs the privilege blog/comments.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The comment
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogComment'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [blog]
+      operationId: blog.comments.update
+      summary: Approve, hide or assign a comment
+      description: >-
+        Needs the privilege blog/comments. The words of the visitor cannot be changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{type: object, properties: {active: {type: boolean}, shopId: {type: [integer, 'null'], minimum: 1, description: 'null: every shop'}}}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}, force: {type: boolean, default: false}}}]}
+      responses:
+        '200':
+          description: The changed comment
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlogComment'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    BlogArticleListItem:
+      type: object
+      required: [id, title, active, planned, displayDate, categoryId, category, authorId, author, views, pendingComments, comments, shopIds, shops]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        active: {type: boolean}
+        planned: {type: boolean, description: 'active, but displayDate is still to come'}
+        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the server'}
+        categoryId: {type: [integer, 'null']}
+        category: {type: [string, 'null'], description: 'names from the main category down, e.g. Deutsch > Magazin > Trends'}
+        authorId: {type: [integer, 'null']}
+        author: {type: [string, 'null']}
+        views: {type: integer}
+        pendingComments: {type: integer}
+        comments: {type: integer}
+        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
+        shops: {type: array, items: {type: string}, description: names of the shops}
+    BlogArticle:
+      type: object
+      required: [id, title, active, planned, displayDate, categoryId, category, authorId, author, views, pendingComments, comments, shopIds, categoryActive, shortDescription, description, template, metaTitle, metaKeywords, metaDescription, tags, mediaIds, previewMediaId, media, articleIds, attributes, addresses, changed]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        active: {type: boolean}
+        planned: {type: boolean, description: 'active, but displayDate is still to come'}
+        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the server'}
+        categoryId: {type: [integer, 'null']}
+        category: {type: [string, 'null'], description: 'names from the main category down, e.g. Deutsch > Magazin > Trends'}
+        authorId: {type: [integer, 'null']}
+        author: {type: [string, 'null']}
+        views: {type: integer}
+        pendingComments: {type: integer}
+        comments: {type: integer}
+        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
+        categoryActive: {type: boolean}
+        shortDescription: {type: string}
+        description: {type: string, description: 'HTML as stored, with Smarty tags such as {media}'}
+        template: {type: string, description: 'empty: the one of the theme'}
+        metaTitle: {type: string}
+        metaKeywords: {type: string}
+        metaDescription: {type: string}
+        tags: {type: array, items: {type: string}}
+        mediaIds: {type: array, items: {type: integer}}
+        previewMediaId: {type: [integer, 'null'], description: 'the picture lists show; null without pictures'}
+        media: {type: array, items: {$ref: '#/components/schemas/ArticleMedia'}, description: the pictures that exist}
+        articleIds: {type: array, items: {type: integer}}
+        attributes: {type: object, additionalProperties: true}
+        addresses: {type: array, items: {type: object, required: [shopId, shop, url, seo], properties: {shopId: {type: integer}, shop: {type: string}, url: {type: string}, seo: {type: boolean, description: 'false: no SEO URL yet'}}}, description: empty while nobody can see the article}
+        changed: {type: string}
+    BlogArticleInput:
+      type: object
+      properties:
+        title: {type: [string, 'null'], maxLength: 255}
+        shortDescription: {type: [string, 'null'], maxLength: 20000}
+        description: {type: [string, 'null'], description: 'HTML, characters above U+FFFF become entities'}
+        active: {type: boolean}
+        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM, optionally with seconds'}
+        categoryId: {type: [integer, 'null']}
+        authorId: {type: [integer, 'null']}
+        template: {type: [string, 'null']}
+        shopIds: {type: array, items: {type: integer}}
+        metaTitle: {type: [string, 'null'], maxLength: 255}
+        metaKeywords: {type: [string, 'null'], maxLength: 5000}
+        metaDescription: {type: [string, 'null'], maxLength: 150}
+        tags: {type: array, items: {type: string}, description: a comma separates tags}
+        mediaIds: {type: array, items: {type: integer}, description: pictures in the order of the shop}
+        previewMediaId: {type: [integer, 'null'], description: 'one of mediaIds; without it the present one stays, else the first'}
+        articleIds: {type: array, items: {type: integer}}
+        attributes: {type: object, additionalProperties: true}
+    BlogCommentSummary:
+      type: object
+      required: [id, blogId, blogTitle, name, headline, comment, created, active, points, shopId, shop]
+      properties:
+        id: {type: integer}
+        blogId: {type: integer}
+        blogTitle: {type: string}
+        name: {type: string}
+        headline: {type: string}
+        comment: {type: string}
+        created: {type: [string, 'null']}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: '0 to 10, two for each star'}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+    BlogComment:
+      type: object
+      required: [id, blogId, blogTitle, name, headline, comment, created, active, points, shopId, shop, email, changed]
+      properties:
+        id: {type: integer}
+        blogId: {type: integer}
+        blogTitle: {type: string}
+        name: {type: string}
+        headline: {type: string}
+        comment: {type: string}
+        created: {type: [string, 'null']}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: '0 to 10, two for each star'}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        email: {type: string}
+        changed: {type: string}

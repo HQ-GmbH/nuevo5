@@ -226,6 +226,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Formulare | [`forms.md`](./forms.md) |
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
+| Blog | [`blog.md`](./blog.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 

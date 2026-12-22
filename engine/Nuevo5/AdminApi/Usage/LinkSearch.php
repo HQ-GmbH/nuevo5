@@ -48,8 +48,9 @@ final class LinkSearch
     ];
 
     /**
-     * @param string $parameter name of the id in links, "sCustom" or "sFid"
-     * @param string $target    technical address of the SEO URLs without the id, e.g. "sViewport=custom&sCustom="
+     * @param string $parameter name of the id in links, e.g. "sCustom" or "sFid"
+     * @param string $target    technical address of the SEO URLs without the id, e.g. "sViewport=custom&sCustom="; "%" stands
+     *                          for a part that can change, as in LIKE
      * @param string $ownType   type of the linked records: a record that links to itself is no reason
      */
     public function __construct(
@@ -147,7 +148,7 @@ final class LinkSearch
         }
         $found = [];
         foreach ($links !== [] ? $ids : [] as $id) {
-            $paths = $this->connection->fetchFirstColumn('SELECT DISTINCT path FROM s_core_rewrite_urls WHERE org_path = ?', [$this->target . $id]);
+            $paths = $this->connection->fetchFirstColumn('SELECT DISTINCT path FROM s_core_rewrite_urls WHERE org_path LIKE ?', [$this->target . $id]);
             foreach ($links as [$type, $record, $address]) {
                 if (self::leadsTo($address, $paths)) {
                     $found[] = [$id, $type, $record];
