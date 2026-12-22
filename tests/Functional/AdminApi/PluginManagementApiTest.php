@@ -166,7 +166,7 @@ class PluginManagementApiTest extends TestCase
 
         static::assertSame('not_installed', $this->requestJson(409, 'POST', $path . '/activate')['code']);
         $result = $this->requestJson(200, 'POST', $path . '/install');
-        static::assertSame(['plugin' => self::PLUGIN, 'installed' => true, 'active' => false, 'message' => 'Thank you', 'caches' => ['config', 'theme']], $result);
+        static::assertSame(['plugin' => self::PLUGIN, 'installed' => true, 'active' => false, 'message' => 'Thank you', 'caches' => ['config', 'theme'], 'themes' => null], $result);
         static::assertSame('already_installed', $this->requestJson(409, 'POST', $path . '/install')['code']);
         static::assertTrue($this->requestJson(200, 'POST', $path . '/activate')['active']);
 
@@ -228,16 +228,16 @@ class PluginManagementApiTest extends TestCase
         $this->signIn();
         $this->connection->insert('s_core_templates', ['template' => 'N5PluginTheme', 'name' => 'Plugin theme', 'esi' => 1, 'style_support' => 1, 'emotion' => 1, 'version' => 3, 'plugin_id' => $id]);
         $themeId = (int) $this->connection->lastInsertId();
-        $shop = $this->connection->fetchAssociative('SELECT id, name, template_id FROM s_core_shops WHERE `default` = 1');
-        static::assertIsArray($shop);
-        $this->connection->update('s_core_shops', ['template_id' => $themeId], ['id' => $shop['id']]);
+        $shopName = $this->connection->fetchOne('SELECT name FROM s_core_shops WHERE `default` = 1');
+        $before = (int) $this->connection->fetchOne('SELECT template_id FROM s_core_shops WHERE `default` = 1');
+        $this->connection->executeStatement('UPDATE s_core_shops SET template_id = ? WHERE `default` = 1', [$themeId]);
         $path = '/v1/plugins/' . self::PLUGIN . '/uninstall';
 
         $problem = $this->requestJson(409, 'POST', $path, ['keepData' => true, 'force' => true]);
         static::assertSame('theme_in_use', $problem['code']);
-        static::assertSame([['shopName' => $shop['name']]], $problem['usedBy']);
+        static::assertSame([['shopName' => $shopName]], $problem['usedBy']);
 
-        $this->connection->update('s_core_shops', ['template_id' => $shop['template_id']], ['id' => $shop['id']]);
+        $this->connection->executeStatement('UPDATE s_core_shops SET template_id = ? WHERE `default` = 1', [$before]);
         $this->connection->insert('s_core_templates', ['template' => 'N5ChildTheme', 'name' => 'Child', 'esi' => 1, 'style_support' => 1, 'emotion' => 1, 'version' => 3, 'parent_id' => $themeId]);
         static::assertSame(['Child'], $this->requestJson(409, 'POST', $path, ['keepData' => true])['childNames']);
 

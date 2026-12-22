@@ -52,6 +52,8 @@ class PluginActionsTest extends TestCase
                 new Symfony\Component\DependencyInjection\Container(),
                 $connection,
                 new Nuevo5\AdminApi\Plugin\PluginRecords($connection),
+                new Nuevo5\AdminApi\Plugin\PluginDirectories([], sys_get_temp_dir()),
+                static fn () => throw new RuntimeException('Not needed'),
                 new Psr\Log\NullLogger()
             );
             $actions->guard('N5World', function () use ($argv) { echo 'output of the plugin'; eval($argv[2]); });

@@ -28975,12 +28975,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
 
 		-
-			rawMessage: 'Method Shopware\Controllers\Backend\PluginInstaller::removeDirectory() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
-
-		-
 			rawMessage: 'Method Shopware\Controllers\Backend\PluginInstaller::secureUninstallPluginAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -29001,18 +28995,6 @@ parameters:
 		-
 			rawMessage: 'Method Shopware\Controllers\Backend\PluginInstaller::uploadAction() has no return type specified.'
 			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
-
-		-
-			rawMessage: 'Parameter #1 $path of function dirname expects string, string|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
-
-		-
-			rawMessage: 'Query error: Column "s_core_licenses.module" expects value type string, got type mixed'
-			identifier: dba.keyValue
 			count: 1
 			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
 

@@ -38,7 +38,7 @@ const skipped = computed(() => Object.entries(report.value?.skipped ?? {}));
 const downloadUrl = computed(() => (job.value ? apiUrl(config, `/plugin-migration/jobs/${encodeURIComponent(job.value.id)}/download`) : ''));
 
 /** Codes with an own text; the others name what went wrong in the message itself */
-const CODES = new Set(['already_installed', 'consent_missing', 'namespace_required', 'no_plugin', 'not_applied', 'not_installed', 'plugin_exists', 'too_many_jobs']);
+const CODES = new Set(['already_installed', 'consent_missing', 'namespace_required', 'not_applied', 'not_installed', 'plugin_exists', 'too_many_jobs']);
 
 function problemText(error: unknown): string {
   if (error instanceof ApiError) {

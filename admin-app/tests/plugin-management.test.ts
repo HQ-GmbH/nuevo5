@@ -103,7 +103,7 @@ describe('texts', () => {
   it('explain every check and every problem', () => {
     expect(Object.keys(texts.de.pluginUpload.checks).sort()).toEqual([...CHECKS].sort());
     for (const code of Object.keys(texts.de.pluginProblem)) {
-      expect(pluginProblemText(problem(409, code).problem)).toBe(`pluginProblem.${code}`);
+      expect([pluginProblemText(problem(409, code).problem)].flat()[0]).toBe(`pluginProblem.${code}`);
     }
   });
 });
