@@ -86,7 +86,7 @@ final class NotificationReader
 
     /**
      * What happens next, with the conditions of the cron job: "done" (nobody waits), "missing" (no such article any
-     * more), "inactive" (article), "disabled" (notifications of the article), "waiting" (for stock), "ready" (mails go
+     * more), "inactive" (article or variant), "disabled" (notifications of the article), "waiting" (for stock), "ready" (mails go
      * out with the next run).
      *
      * @param array<string, mixed> $row
@@ -96,7 +96,7 @@ final class NotificationReader
         return match (true) {
             (int) $row['waiting'] === 0 => 'done',
             $row['article_id'] === null => 'missing',
-            (int) $row['active'] !== 1 => 'inactive',
+            (int) $row['active'] !== 1, (int) $row['variant_active'] !== 1 => 'inactive',
             (int) $row['notification'] !== 1 => 'disabled',
             (int) $row['instock'] <= 0, (int) $row['minpurchase'] > (int) $row['instock'] => 'waiting',
             default => 'ready',

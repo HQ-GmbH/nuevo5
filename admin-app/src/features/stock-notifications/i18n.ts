@@ -26,7 +26,7 @@ const de = {
     stateText: {
       ready: 'Beim nächsten Lauf des Cronjobs.',
       waiting: 'Der Bestand muss die Mindestabnahme erreichen.',
-      inactive: 'Aktiviere den Artikel, sonst bekommt niemand eine E-Mail.',
+      inactive: 'Aktiviere den Artikel und die Variante, sonst bekommt niemand eine E-Mail.',
       disabled: 'Schalte beim Artikel die Benachrichtigung ein.',
       missing: 'Diese Artikelnummer gibt es nicht mehr. Die Anmeldungen kannst du löschen.',
       done: 'Niemand wartet mehr.',
@@ -90,7 +90,7 @@ const en: typeof de = {
     stateText: {
       ready: 'With the next run of the cronjob.',
       waiting: 'The stock must reach the minimum purchase.',
-      inactive: 'Activate the product, otherwise nobody gets an e-mail.',
+      inactive: 'Activate the product and the variant, otherwise nobody gets an e-mail.',
       disabled: 'Switch on the notification for the product.',
       missing: 'This product number no longer exists. You can delete the registrations.',
       done: 'Nobody is waiting any more.',

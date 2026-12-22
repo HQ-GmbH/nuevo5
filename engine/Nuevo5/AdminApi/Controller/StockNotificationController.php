@@ -137,7 +137,7 @@ final class StockNotificationController
         $definition = self::articlesDefinition();
         $query = $definition->parse($request);
         $builder = $this->connection->createQueryBuilder()
-            ->select('n.*', 'a.id AS article_id', 'a.name AS article', 'a.active', 'a.notification', 'd.additionaltext', 'd.instock', 'd.minpurchase')
+            ->select('n.*', 'a.id AS article_id', 'a.name AS article', 'a.active', 'd.active AS variant_active', 'a.notification', 'd.additionaltext', 'd.instock', 'd.minpurchase')
             ->from(self::ARTICLES, 'n')
             ->leftJoin('n', 's_articles_details', 'd', 'd.ordernumber = n.ordernumber')
             ->leftJoin('d', 's_articles', 'a', 'a.id = d.articleID');

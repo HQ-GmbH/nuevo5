@@ -16,7 +16,7 @@ Angemeldet, Recht `notification` / `read`. Liste nach den Regeln unter „Listen
 |---|---|
 | `ready` | E-Mails gehen mit dem nächsten Lauf des Cronjobs hinaus |
 | `waiting` | Bestand fehlt oder liegt unter der Mindestabnahme |
-| `inactive` | Artikel ist inaktiv |
+| `inactive` | Artikel oder Variante ist inaktiv |
 | `disabled` | Benachrichtigung ist beim Artikel ausgeschaltet |
 | `missing` | Artikelnummer gibt es nicht mehr |
 | `done` | niemand wartet |

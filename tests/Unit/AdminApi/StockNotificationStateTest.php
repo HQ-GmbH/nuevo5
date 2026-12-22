@@ -36,6 +36,7 @@ class StockNotificationStateTest extends TestCase
         yield 'nobody waits' => [['waiting' => 0, 'active' => 0], 'done'];
         yield 'article deleted' => [['article_id' => null], 'missing'];
         yield 'article inactive' => [['active' => 0], 'inactive'];
+        yield 'variant inactive' => [['variant_active' => 0], 'inactive'];
         yield 'notification off' => [['notification' => 0], 'disabled'];
         yield 'no stock' => [['instock' => 0, 'minpurchase' => 0], 'waiting'];
         yield 'less than the minimum' => [['instock' => 4, 'minpurchase' => 5], 'waiting'];
@@ -47,6 +48,6 @@ class StockNotificationStateTest extends TestCase
     #[DataProvider('rows')]
     public function testState(array $row, string $expected): void
     {
-        static::assertSame($expected, NotificationReader::state($row + ['waiting' => 2, 'article_id' => 5, 'active' => 1, 'notification' => 1, 'instock' => 3, 'minpurchase' => 1]));
+        static::assertSame($expected, NotificationReader::state($row + ['waiting' => 2, 'article_id' => 5, 'active' => 1, 'variant_active' => 1, 'notification' => 1, 'instock' => 3, 'minpurchase' => 1]));
     }
 }

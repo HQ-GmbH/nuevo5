@@ -9,8 +9,8 @@
   *New backend: articles customers wait for with the reason why no mail went out yet, registrations with search and export, retention after the mail in days.*
 
 ## CHANGELOG: Behoben
-- **Benachrichtigung bei Verfügbarkeit** (2026-12-22; `engine/Shopware/Plugins/Default/Frontend/Notification/Bootstrap.php`): Wartete mehr als eine Person auf denselben Artikel, bekam nur die erste eine E-Mail. Jetzt bekommen alle eine. Eine abgelehnte Adresse bricht den Lauf nicht mehr ab. Nach einem Tippfehler in Adresse oder Captcha ist ein neuer Versuch möglich, „bereits angemeldet“ wird für Varianten richtig erkannt, und der Bestätigungslink nimmt nur eigene Codes an.
-  *Availability notification: if several customers waited for the same article, only the first got a mail; now all of them do. A refused address no longer stops the run, a typing error no longer blocks a second attempt, “already registered” is recognized for variants, and the confirmation link accepts its own codes only.*
+- **Benachrichtigung bei Verfügbarkeit** (2026-12-22; `engine/Shopware/Plugins/Default/Frontend/Notification/Bootstrap.php`): Wartete mehr als eine Person auf denselben Artikel, bekam nur die erste eine E-Mail. Jetzt bekommen alle eine, auch bei mehrfacher Anmeldung derselben Adresse genau eine. Eine abgelehnte Adresse bricht den Lauf nicht mehr ab. Nach einem Tippfehler in Adresse oder Captcha ist ein neuer Versuch möglich, „bereits angemeldet“ wird für Varianten richtig erkannt, und der Bestätigungslink nimmt nur eigene Codes an.
+  *Availability notification: if several customers waited for the same article, only the first got a mail; now all of them do, exactly one even if an address was registered several times. A refused address no longer stops the run, a typing error no longer blocks a second attempt, “already registered” is recognized for variants, and the confirmation link accepts its own codes only.*
 - **Datum der Antwort auf Bewertungen** (2026-12-22; `engine/Shopware/Models/Article/Vote.php`): Ohne Antwort speicherte das Modell das heutige Datum statt keines.
   *Date of the answer to a review: without an answer, the model stored today's date instead of none.*
 

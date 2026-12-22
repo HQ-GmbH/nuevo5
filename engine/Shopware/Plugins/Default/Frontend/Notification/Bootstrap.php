@@ -25,7 +25,10 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Nuevo5\Components\Dbal\ShopLock;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
@@ -55,6 +58,8 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
      * After so many failures in a row the mail server is probably down; the others are sent with the next run.
      */
     private const MAX_MAIL_FAILURES = 5;
+
+    private const CRON_LOCK = 'nuevo5_stock_notification';
 
     /**
      * Installation of plugin
@@ -358,6 +363,20 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
      */
     public function onRunCronJob(Shopware_Components_Cron_CronJob $job)
     {
+        // The cron manager can start a job twice at the same time, e.g. by hand while it runs: nobody gets two mails
+        $connection = $this->get(Connection::class);
+        if (!ShopLock::acquire($connection, self::CRON_LOCK)) {
+            return;
+        }
+        try {
+            $this->sendNotifications($job);
+        } finally {
+            ShopLock::release($connection, self::CRON_LOCK);
+        }
+    }
+
+    private function sendNotifications(Shopware_Components_Cron_CronJob $job): void
+    {
         $modelManager = $this->get(ModelManager::class);
 
         $conn = $this->get(Connection::class);
@@ -377,7 +396,14 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
 
         // In changing order: otherwise a few addresses that always fail could keep all others waiting
         shuffle($notifications);
+        // Somebody may have registered several times for the same article, e.g. with two devices: that is one mail
+        $registrations = [];
+        foreach ($notifications as $notify) {
+            $registrations[self::registrationKey($notify)][] = (int) $notify['id'];
+        }
         $failures = 0;
+        $failed = 0;
+        $sent = 0;
         foreach ($notifications as $notify) {
             $queryBuilder = $conn->createQueryBuilder();
 
@@ -440,6 +466,11 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
 
             $productInformation = $this->get('legacy_struct_converter')->convertListProductStruct($productInformation);
 
+            // Right before the mail: already informed through another registration, or deleted during the run
+            if ($conn->fetchOne('SELECT 1 FROM s_articles_notification WHERE id = ? AND send = 0', [$notify['id']]) === false) {
+                continue;
+            }
+
             $link = Shopware()->Front()->ensureRouter()->assemble([
                 'sViewport' => 'detail',
                 'sArticle' => $product['articleID'],
@@ -464,19 +495,49 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                     'Sending an availability notification failed: ' . str_replace($notify['mail'], '***', $exception->getMessage()),
                     ['notification' => (int) $notify['id']]
                 );
+                ++$failed;
                 if (++$failures >= self::MAX_MAIL_FAILURES) {
                     break;
                 }
                 continue;
             }
             $failures = 0;
+            ++$sent;
 
-            // Only this registration: others for the same article get a mail of their own
-            $conn->update(
-                's_articles_notification',
-                ['send' => 1, 'sent_at' => date('Y-m-d H:i:s')],
-                ['id' => $notify['id']]
+            // Only the registrations of this address: others for the same article get a mail of their own
+            $conn->executeStatement(
+                'UPDATE s_articles_notification SET send = 1, sent_at = ? WHERE id IN (?) AND send = 0',
+                [date('Y-m-d H:i:s'), $registrations[self::registrationKey($notify)]],
+                [ParameterType::STRING, ArrayParameterType::INTEGER]
             );
         }
+
+        $this->noteResult($job, $failures >= self::MAX_MAIL_FAILURES || ($failed > 0 && $sent === 0));
+    }
+
+    /**
+     * Shows in the backend that no mails go out. An exception would switch the cron job off for good.
+     */
+    private function noteResult(Shopware_Components_Cron_CronJob $job, bool $broken): void
+    {
+        $cronjob = $job->get('job');
+        if (!$cronjob instanceof Enlight_Components_Cron_Job) {
+            return;
+        }
+        if ($broken) {
+            $cronjob->setData(['error' => 'The mail server did not accept the availability notifications. The log of the shop has the reason.']);
+        } elseif (\is_array($cronjob->getData()) && isset($cronjob->getData()['error'])) {
+            $cronjob->setData('');
+        }
+    }
+
+    /**
+     * Compared here, not in the database: its collation takes "müller@" and "muller@" for the same address.
+     *
+     * @param array<string, mixed> $registration
+     */
+    private static function registrationKey(array $registration): string
+    {
+        return mb_strtolower($registration['ordernumber'] . "\n" . trim((string) $registration['mail']));
     }
 }

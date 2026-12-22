@@ -18,10 +18,15 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Closure;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Enlight_Components_Cron_Job;
 use Enlight_Components_Mail;
 use Enlight_Event_Handler_Default;
+use Nuevo5\AdminApi\Cronjob\CronjobRepository;
 use Nuevo5\AdminApi\StockNotification\NotificationRetention;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
@@ -66,6 +71,9 @@ class StockNotificationApiTest extends TestCase
         $rows = $this->requestJson(200, 'GET', '/v1/stock-notifications/articles')['data'];
         static::assertSame([[$article['ordernumber'], 2, 1, 'ready'], ['N5-GONE', 1, 0, 'missing']], array_map(static fn (array $row): array => [$row['articleNumber'], $row['waiting'], $row['sent'], $row['state']], $rows));
         static::assertCount(1, $this->requestJson(200, 'GET', '/v1/stock-notifications/articles?filter[waiting][gte]=2&q=' . urlencode($article['ordernumber']))['data']);
+
+        $this->connection->update('s_articles_details', ['active' => 0], ['ordernumber' => $article['ordernumber']]);
+        static::assertSame('inactive', $this->requestJson(200, 'GET', '/v1/stock-notifications/articles?q=' . urlencode($article['ordernumber']))['data'][0]['state']);
 
         $rows = array_column($this->requestJson(200, 'GET', '/v1/stock-notifications?filter[articleNumber]=' . urlencode($article['ordernumber']))['data'], null, 'id');
         static::assertCount(3, $rows);
@@ -119,25 +127,87 @@ class StockNotificationApiTest extends TestCase
         $first = $this->register($article['ordernumber'], 'n5a@example.org');
         $refused = $this->register($article['ordernumber'], 'n5refused@example.org');
         $second = $this->register($article['ordernumber'], 'n5b@example.org');
-        $transport = new class() extends Zend_Mail_Transport_Abstract {
-            /**
-             * @var list<string>
-             */
-            public array $delivered = [];
+        $transport = $this->runCronJob();
+        sort($transport->delivered);
+        static::assertSame(['n5a@example.org', 'n5b@example.org'], $transport->delivered);
+        $rows = $this->connection->fetchAllAssociativeIndexed('SELECT id, send, sent_at FROM s_articles_notification');
+        static::assertSame([1, 1, 0], [(int) $rows[$first]['send'], (int) $rows[$second]['send'], (int) $rows[$refused]['send']]);
+        static::assertNotNull($rows[$first]['sent_at']);
+        static::assertNull($rows[$refused]['sent_at']);
+    }
 
-            protected function _sendMail(): void
-            {
-                if (str_contains((string) $this->recipients, 'refused')) {
-                    throw new Zend_Mail_Transport_Exception('550 unknown');
-                }
-                $this->delivered[] = (string) $this->recipients;
-            }
-        };
+    /**
+     * Somebody who has registered several times gets one mail; similar addresses are different people.
+     */
+    public function testCronJobSendsOneMailPerAddress(): void
+    {
+        $article = $this->article();
+        foreach (['n5a@example.org', 'N5A@example.org', 'n5ä@example.org'] as $email) {
+            $this->register($article['ordernumber'], $email);
+        }
+        $this->register('N5-GONE', 'n5a@example.org');
+        static::assertCount(2, $this->runCronJob()->delivered);
+        static::assertSame(['N5-GONE'], $this->connection->fetchFirstColumn('SELECT ordernumber FROM s_articles_notification WHERE send = 0'));
+        static::assertSame([], $this->runCronJob()->delivered);
+    }
+
+    public function testDeletedDuringTheRunGetsNoMail(): void
+    {
+        $article = $this->article();
+        $this->register($article['ordernumber'], 'n5a@example.org');
+        $this->register($article['ordernumber'], 'n5b@example.org');
+        $transport = $this->runCronJob(function (): void {
+            $this->connection->executeStatement('DELETE FROM s_articles_notification WHERE send = 0');
+        });
+        static::assertCount(1, $transport->delivered);
+    }
+
+    /**
+     * A second start while the job runs must not send the same mails again.
+     */
+    public function testCronJobDoesNotRunTwiceAtTheSameTime(): void
+    {
+        $article = $this->article();
+        $this->register($article['ordernumber'], 'n5a@example.org');
+        $other = DriverManager::getConnection($this->connection->getParams());
+        static::assertTrue(ShopLock::acquire($other, 'nuevo5_stock_notification'));
+        try {
+            static::assertSame([], $this->runCronJob()->delivered);
+        } finally {
+            ShopLock::release($other, 'nuevo5_stock_notification');
+            $other->close();
+        }
+        static::assertSame(['n5a@example.org'], $this->runCronJob()->delivered);
+    }
+
+    /**
+     * Without an exception, which would switch the cron job off.
+     */
+    public function testCronJobSaysThatNoMailsGoOut(): void
+    {
+        $article = $this->article();
+        $this->register($article['ordernumber'], 'n5refused@example.org');
+        $job = new Enlight_Components_Cron_Job(['id' => 1, 'name' => 'n5', 'action' => 'notification', 'data' => '', 'interval' => 86400, 'active' => true]);
+        $this->runCronJob(null, $job);
+        static::assertNotNull(CronjobRepository::error(serialize($job->getData())));
+        $this->register($article['ordernumber'], 'n5a@example.org');
+        $this->runCronJob(null, $job);
+        static::assertNull(CronjobRepository::error(serialize($job->getData())));
+    }
+
+    /**
+     * Runs the cron job with a transport that keeps the mails and refuses addresses with "refused".
+     *
+     * @param (Closure(): void)|null $afterMail called after each delivered mail
+     */
+    private function runCronJob(?Closure $afterMail = null, ?Enlight_Components_Cron_Job $job = null): StockNotificationTestTransport
+    {
+        $transport = new StockNotificationTestTransport($afterMail);
         // Right before each mail: registering the shop of a registration creates the transport of the shop again
         $listener = new Enlight_Event_Handler_Default('Enlight_Components_Mail_Send', static fn () => Enlight_Components_Mail::setDefaultTransport($transport));
         $this->getContainer()->get('events')->registerListener($listener);
         try {
-            $this->plugin()->onRunCronJob(new Shopware_Components_Cron_CronJob([]));
+            $this->plugin()->onRunCronJob(new Shopware_Components_Cron_CronJob($job !== null ? ['job' => $job] : []));
         } finally {
             $this->getContainer()->get('events')->removeListener($listener);
             $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
@@ -145,12 +215,8 @@ class StockNotificationApiTest extends TestCase
             $this->getContainer()->reset('mailtransport');
             $this->getContainer()->load('mailtransport');
         }
-        sort($transport->delivered);
-        static::assertSame(['n5a@example.org', 'n5b@example.org'], $transport->delivered);
-        $rows = $this->connection->fetchAllAssociativeIndexed('SELECT id, send, sent_at FROM s_articles_notification');
-        static::assertSame([1, 1, 0], [(int) $rows[$first]['send'], (int) $rows[$second]['send'], (int) $rows[$refused]['send']]);
-        static::assertNotNull($rows[$first]['sent_at']);
-        static::assertNull($rows[$refused]['sent_at']);
+
+        return $transport;
     }
 
     private function plugin(): Shopware_Plugins_Frontend_Notification_Bootstrap
@@ -195,5 +261,34 @@ class StockNotificationApiTest extends TestCase
         $builder->executeStatement();
 
         return (int) $this->connection->lastInsertId();
+    }
+}
+
+/**
+ * Keeps the addresses instead of sending the mails.
+ */
+class StockNotificationTestTransport extends Zend_Mail_Transport_Abstract
+{
+    /**
+     * @var list<string>
+     */
+    public array $delivered = [];
+
+    /**
+     * @param (Closure(): void)|null $afterMail
+     */
+    public function __construct(private readonly ?Closure $afterMail = null)
+    {
+    }
+
+    protected function _sendMail(): void
+    {
+        if (str_contains((string) $this->recipients, 'refused')) {
+            throw new Zend_Mail_Transport_Exception('550 unknown');
+        }
+        $this->delivered[] = (string) $this->recipients;
+        if ($this->afterMail !== null) {
+            ($this->afterMail)();
+        }
     }
 }

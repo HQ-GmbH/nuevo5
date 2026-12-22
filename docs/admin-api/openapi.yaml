@@ -24872,7 +24872,7 @@ components:
           type: string
           enum: [done, missing, inactive, disabled, waiting, ready]
           description: >-
-            what happens next - ready (mails go out with the next run), waiting (for stock), inactive (article is inactive),
+            what happens next - ready (mails go out with the next run), waiting (for stock), inactive (article or variant is inactive),
             disabled (notifications of the article are switched off), missing (article number no longer exists), done (nobody waits)
     StockNotification:
       type: object
