@@ -350,6 +350,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             case 'alphanumeric':
             case 'file':
             case 'date':
+            case 'nourl': // nuevo5: keeps the input like "text" and shows the preset
                 if (\is_array($post)) {
                     break;
                 }
@@ -684,17 +685,14 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                             $valid = false;
                             break;
                         }
-                        if (\strlen($values[0]) === 4) {
-                            $value = mktime(0, 0, 0, (int) $values[1], (int) $values[2], (int) $values[0]);
-                        } else {
-                            $value = mktime(0, 0, 0, (int) $values[0], (int) $values[2], (int) $values[1]);
-                        }
-                        if (empty($value) || ((int) $value === -1)) {
+                        // nuevo5: year first as browsers send it, otherwise day first; mktime() turned impossible dates into others
+                        [$year, $month, $day] = array_map(intval(...), \strlen($values[0]) === 4 ? $values : array_reverse($values));
+                        if ($year < 1000 || $year > 9999 || !checkdate($month, $day, $year)) {
                             unset($value);
                             $valid = false;
                             break;
                         }
-                        $value = date('Y-m-d', $value);
+                        $value = sprintf('%04d-%02d-%02d', $year, $month, $day);
                         break;
 
                     case 'email':

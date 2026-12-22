@@ -171,7 +171,7 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
             static::assertMatchesRegularExpression('/<input type="date" class="normal is--required required" [^>]*value="2026-01-02" id="n5date"/', $body);
 
             // Without "Submit" the shop checks the input and shows the form again, but sends nothing
-            foreach (['2026-03-05' => false, 'tomorrow' => true] as $date => $error) {
+            foreach (['2026-03-05' => false, '5.3.2026' => false, 'tomorrow' => true, '2026-02-30' => true] as $date => $error) {
                 $this->reset();
                 $this->Request()->setMethod('POST');
                 $this->Request()->setPost(['n5date' => $date]);
@@ -182,6 +182,36 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
                 static::assertSame($error, str_contains($body, 'Kein Datum'));
                 static::assertSame(!$error, str_contains($body, 'value="2026-03-05"'));
             }
+        } finally {
+            $connection->rollBack();
+            $this->getContainer()->get(ModelManager::class)->clear();
+        }
+    }
+
+    /**
+     * A field for text without web addresses shows its preset and keeps the input like a text field.
+     */
+    public function testFieldWithoutWebAddresses(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $connection->beginTransaction();
+        try {
+            $connection->insert('s_cms_support_fields', [
+                'supportID' => self::PARTNER_FORM_ID, 'name' => 'n5nourl', 'label' => 'Thema', 'typ' => 'nourl', 'class' => 'normal', 'value' => 'Vorgabe',
+                'note' => '', 'error_msg' => '', 'required' => 0, 'position' => 99, 'added' => '2026-01-01', 'ticket_task' => '',
+            ]);
+            $this->dispatch('/partnerformular');
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+            static::assertMatchesRegularExpression('/<input type="text" class="normal " [^>]*value="Vorgabe" id="n5nourl"/', $body);
+
+            $this->reset();
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['n5nourl' => 'A "B" <i>C</i>']);
+            $this->dispatch('/partnerformular');
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+            static::assertMatchesRegularExpression('/value="A [^"<>]*B[^"<>]* &lt;i&gt;C&lt;\/i&gt;" id="n5nourl"/', $body);
         } finally {
             $connection->rollBack();
             $this->getContainer()->get(ModelManager::class)->clear();
