@@ -16,12 +16,13 @@ import {
   canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
   listQuery, type ListUrlState, readListUrl, tableLength, writeListUrl,
 } from '../lists';
-import { sharedComponent } from '../sharedComponent';
+import { exportComponent, sharedComponent } from '../sharedComponent';
 import { useSessionStore } from '../stores/session';
 
 // with their texts, only for lists with such filters
 const DateRange = sharedComponent(() => import('./DateRange.vue'));
 const EntityField = sharedComponent(() => import('./EntityField.vue'));
+const ListExportButton = exportComponent(() => import('./ListExportButton.vue'));
 
 const props = defineProps<{
   /** Path of the list endpoint, e.g. "/plugins" */
@@ -37,6 +38,8 @@ const props = defineProps<{
     currencyKey?: string;
     /** The value is a link, e.g. to the page of the record */
     link?: (item: T) => RouteLocationRaw;
+    /** Fields of the rows to export instead of the column (docs/backend/list-exports.md); an empty list leaves it out */
+    exportColumns?: ReadonlyArray<{ key: string; title: string }>;
   }>;
   /** Boolean columns offered as filters (yes / no / all) */
   booleanFilters?: Array<{ key: string; title: string }>;
@@ -62,6 +65,8 @@ const props = defineProps<{
   urlState?: string;
   /** The user can hide columns; remembered in the browser */
   columnChooser?: boolean;
+  /** Button to export all hits as CSV or XLSX; the endpoint of the list needs the attribute ListExport */
+  exportable?: boolean;
   /** Text of the empty list, instead of "no entries" */
   emptyText?: string;
 }>();
@@ -84,7 +89,9 @@ const filterValues = ref<Record<string, ListFilterValue>>({});
 const options = ref({ page: 1, itemsPerPage: 25, sortBy: [] as Array<{ key: string; order?: 'asc' | 'desc' | boolean }> });
 
 const END_FORMATS: readonly CellFormat[] = ['money', 'number', 'percent'];
-const headers = computed(() => props.columns.filter((column) => !hidden.value.includes(column.key)).map((column) => ({
+/** The export has the columns the user sees. */
+const shownColumns = computed(() => props.columns.filter((column) => !hidden.value.includes(column.key)));
+const headers = computed(() => shownColumns.value.map((column) => ({
   key: column.key,
   title: column.title,
   align: column.align ?? (column.format && END_FORMATS.includes(column.format) ? 'end' as const : undefined),
@@ -414,7 +421,9 @@ onMounted(async () => {
     <v-btn v-if="isFiltered" variant="text" size="small" :prepend-icon="mdiFilterOffOutline" @click="setFilters({})">{{ t('list.resetFilters') }}</v-btn>
     <slot name="toolbar" />
     <v-spacer class="list-toolbar__spacer" />
-    <slot name="export" />
+    <slot name="export">
+      <ListExportButton v-if="exportable" :resource="resource" :columns="shownColumns" :query="currentQuery" />
+    </slot>
     <v-menu v-if="columnChooser" :close-on-content-click="false">
       <template #activator="{ props: activator }">
         <v-btn v-bind="activator" variant="text" size="small" :prepend-icon="mdiViewColumnOutline">{{ t('list.columns') }}</v-btn>

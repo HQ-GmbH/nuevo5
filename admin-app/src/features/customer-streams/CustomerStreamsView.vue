@@ -193,7 +193,7 @@ onMounted(loadState);
     </v-card-text>
   </v-card>
 
-  <ResourceList ref="list" resource="/customer-streams" item-key="id" :columns="columns">
+  <ResourceList ref="list" resource="/customer-streams" item-key="id" :columns="columns" exportable>
     <template #item.name="{ item }">
       <router-link :to="{ name: 'customer-stream', params: { id: String(stream(item).id) } }">{{ stream(item).name }}</router-link>
       <div v-if="stream(item).description" class="text-caption text-medium-emphasis description">{{ stream(item).description }}</div>

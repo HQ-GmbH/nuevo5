@@ -36,8 +36,8 @@ function reachable(start: readonly string[]): string[] {
       continue;
     }
     found.add(file);
-    // sharedComponent() loads the texts of the component itself; tests/sharedTexts.test.ts checks them
-    for (const [, target] of sources[file].replace(/sharedComponent\(\(\) => import\('[^']+'\)\)/g, '').matchAll(/(?:from |import\()'(\.[^']+)'/g)) {
+    // sharedComponent() and exportComponent() load the texts of the component itself; tests/sharedTexts.test.ts checks them
+    for (const [, target] of sources[file].replace(/(?:shared|export)Component\(\(\) => import\('[^']+'\)\)/g, '').matchAll(/(?:from |import\()'(\.[^']+)'/g)) {
       const path = posix.join(posix.dirname(file), target ?? '');
       open.push(/\.(ts|vue)$/.test(path) ? path : `${path}.ts`);
     }

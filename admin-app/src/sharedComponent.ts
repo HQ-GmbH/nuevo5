@@ -3,11 +3,22 @@
 // Shared components loaded on demand together with their texts (i18n/shared.ts), for components used on pages that do not
 // list these texts in their module.ts (ConfigForm, ResourceList, HtmlEditor).
 import { type Component, defineAsyncComponent } from 'vue';
-import { loadSharedMessages } from './i18n';
+import { loadExportMessages, loadSharedMessages } from './i18n';
 
-export function sharedComponent<T extends Component>(load: () => Promise<{ default: T }>): T {
+type Loader<T> = () => Promise<{ default: T }>;
+
+function withTexts<T extends Component>(load: Loader<T>, texts: () => Promise<void>): T {
   return defineAsyncComponent(async (): Promise<T> => {
-    const [component] = await Promise.all([load(), loadSharedMessages()]);
+    const [component] = await Promise.all([load(), texts()]);
     return component.default;
   });
+}
+
+export function sharedComponent<T extends Component>(load: Loader<T>): T {
+  return withTexts(load, loadSharedMessages);
+}
+
+/** The export button of ResourceList with its own texts */
+export function exportComponent<T extends Component>(load: Loader<T>): T {
+  return withTexts(load, loadExportMessages);
 }

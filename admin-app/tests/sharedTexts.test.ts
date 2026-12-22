@@ -3,7 +3,7 @@
 // Texts of the shared components: same keys in both languages, no clash with the shell and the modules, and every
 // component finds the texts it uses (sharedComponent() loads them on pages that do not list them).
 import { describe, expect, it } from 'vitest';
-import { i18n, loadSharedMessages } from '../src/i18n';
+import { i18n, loadExportMessages, loadSharedMessages } from '../src/i18n';
 import de from '../src/i18n/de';
 import filterBuilder from '../src/i18n/filterBuilder';
 import shared from '../src/i18n/shared';
@@ -44,6 +44,16 @@ describe('texts of the shared components', () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('loads the texts of the export button without the module', async () => {
+    await loadExportMessages();
+    const used = [...(sources['../src/components/ListExportButton.vue'] ?? '').matchAll(/\bt\('([a-zA-Z.]+)'/g)].map(([, key]) => key ?? '');
+    expect(used.length).toBeGreaterThan(5);
+    for (const key of used) {
+      expect(i18n.global.te(key, 'de'), key).toBe(true);
+      expect(i18n.global.te(key, 'en'), key).toBe(true);
+    }
   });
 
   it('finds names with hyphens and digits', async () => {

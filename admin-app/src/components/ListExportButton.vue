@@ -4,8 +4,8 @@
 -->
 <script setup lang="ts">
 // Button and dialog to export a list as CSV or XLSX (docs/backend/list-exports.md). Large exports go on in the
-// background when the dialog is closed; it shows them again until they are deleted after a day. Needs i18n/listExport.ts
-// and i18n/backgroundRuns.ts in the "messages" of the module.
+// background when the dialog is closed; it shows them again until they are deleted after a day. ResourceList shows it with
+// "exportable" and loads its texts (sharedComponent.ts); elsewhere the module lists i18n/listExport.ts and backgroundRuns.ts.
 import { mdiDelete, mdiDownload } from '@mdi/js';
 import { computed, inject, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

@@ -467,6 +467,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
       resource="/articles"
       item-key="id"
       :columns="columns"
+      exportable
       :operator-filters="applied"
       :extra-query="extraQuery"
       :editing-key="editing?.row.id"

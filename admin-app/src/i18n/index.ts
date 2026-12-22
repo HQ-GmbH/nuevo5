@@ -47,6 +47,11 @@ export function loadSharedMessages(): Promise<void> {
   return loadOnce('shared components', [() => import('./shared')]);
 }
 
+/** Texts of the export button of ResourceList (listExport.ts, backgroundRuns.ts) */
+export function loadExportMessages(): Promise<void> {
+  return loadOnce('list export', [() => import('./listExport'), () => import('./backgroundRuns')]);
+}
+
 function loadOnce(name: string, files: NonNullable<AdminModule['messages']>): Promise<void> {
   let promise = loading.get(name);
   if (!promise) {

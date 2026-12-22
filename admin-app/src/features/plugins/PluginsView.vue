@@ -55,7 +55,7 @@ function openConfig(row: Record<string, unknown>): void {
     :classic-to="pluginManagerEntry ? { name: 'legacy', params: { id: String(pluginManagerEntry.id) } } : null"
     :classic-label="t('plugins.manager')"
   />
-  <ResourceList resource="/plugins" item-key="name" :columns="columns" :boolean-filters="booleanFilters" clickable @select="openConfig">
+  <ResourceList resource="/plugins" item-key="name" :columns="columns" exportable :boolean-filters="booleanFilters" clickable @select="openConfig">
     <template #item.active="{ item }">
       <v-chip size="small" :color="plugin(item).active ? 'success' : undefined" variant="tonal">
         {{ !plugin(item).installed ? t('plugins.notInstalled') : plugin(item).active ? t('plugins.active') : t('plugins.inactive') }}

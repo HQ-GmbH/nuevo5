@@ -130,6 +130,7 @@ function salutation(value: string | null): string {
     resource="/customers"
     item-key="id"
     :columns="columns"
+    exportable
     :boolean-filters="booleanFilters"
     :operator-filters="applied"
     :search-label="t('customers.search')"

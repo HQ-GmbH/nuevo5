@@ -93,7 +93,7 @@ async function convert(): Promise<void> {
     <router-link v-if="message.orderId" :to="{ name: 'order', params: { id: String(message.orderId) } }">{{ t('cancelledOrders.openOrder') }}</router-link>
   </v-alert>
 
-  <ResourceList ref="list" resource="/orders/cancelled" item-key="id" :columns="columns" @select="current = row($event)">
+  <ResourceList ref="list" resource="/orders/cancelled" item-key="id" :columns="columns" exportable @select="current = row($event)">
     <template #item.orderTime="{ item }">{{ formatTime(row(item).orderTime) }}</template>
     <template #item.lastname="{ item }">{{ customerText(row(item)) }}</template>
     <template #item.email="{ item }">{{ row(item).customer?.email ?? '' }}</template>

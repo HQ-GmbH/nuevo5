@@ -160,6 +160,7 @@ function formatTime(value: string | null): string {
     item-key="id"
     selectable
     :columns="columns"
+    exportable
     :operator-filters="applied"
     :search-label="t('orderList.search')"
     clickable

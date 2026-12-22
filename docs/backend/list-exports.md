@@ -16,7 +16,7 @@ public function list(Request $request, AdminApiContext $context): array
 - Die Methode darf nur `Request` und `AdminApiContext` erwarten, muss `ListDefinition::result()` mit den Zeilen der Abfrage zurückgeben (Blättern mit `after`) und für die Sprache den Kontext verwenden, nicht die Sitzung: Im Hintergrund gibt es keine.
 - `ListExportTest::testEveryListHasAnExport` schlägt fehl, wenn einer Liste das Attribut fehlt.
 
-In der Oberfläche: `components/ListExportButton.vue` mit `resource` (Pfad der Liste), `columns` (sichtbare Spalten mit Überschrift) und `query` (Funktion, die die aktuellen Filter liefert).
+In der Oberfläche bekommt `ResourceList` die Eigenschaft `exportable`. Exportiert werden die eingeblendeten Spalten mit den aktuellen Filtern, der Suche und der Sortierung; die Texte lädt der Baustein selbst. Listen ohne `ResourceList` verwenden `components/ListExportButton.vue` mit `resource` (Pfad der Liste), `columns` (sichtbare Spalten mit Überschrift) und `query` (Funktion, die die aktuellen Filter liefert).
 
 Heißt eine Spalte der Seite anders als das Feld der Zeilen (etwa `lastname` zum Sortieren, angezeigt wird der Kunde), nennt sie die Felder mit `exportColumns`; eine leere Liste lässt sie weg (Schaltflächen):
 

@@ -52,7 +52,7 @@ onMounted(async () => {
     <v-alert v-if="status.articles === 0" type="success" variant="tonal" class="mb-4">{{ t('gpsr.allComplete') }}</v-alert>
     <v-alert v-else type="warning" variant="tonal" class="mb-4">{{ t('gpsr.summary', { articles: status.articles, manufacturers: status.manufacturers }) }}</v-alert>
   </template>
-  <ResourceList resource="/legal/gpsr/articles" item-key="id" :columns="columns" :boolean-filters="booleanFilters">
+  <ResourceList resource="/legal/gpsr/articles" item-key="id" :columns="columns" exportable :boolean-filters="booleanFilters">
     <template #item.missing="{ item }">
       <v-chip v-for="key in missingKeys(article(item).missing)" :key="key" size="small" color="warning" variant="tonal" class="mr-1">{{ t(key) }}</v-chip>
     </template>
