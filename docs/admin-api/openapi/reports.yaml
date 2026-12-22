@@ -1,0 +1,217 @@
+# nuevo5 Admin API – OpenAPI description, module "reports"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: reports
+    description: Reports of turnover, customers, articles and visitors, also of plugins
+paths:
+  /v1/reports:
+    get:
+      tags: [reports]
+      operationId: reports.list
+      summary: Reports the user may see
+      description: >-
+        Every signed-in user; lists only reports the role has the right for, by group. Texts are in the language of the
+        user. Plugins add reports and groups (docs/backend/reports.md).
+      responses:
+        '200':
+          description: Groups with their reports
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, reports]
+                      properties:
+                        name: {type: string, example: turnover}
+                        label: {type: string}
+                        reports: {type: array, items: {$ref: '#/components/schemas/ReportEntry'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/reports/{name}:
+    get:
+      tags: [reports]
+      operationId: reports.read
+      summary: Figures of a report
+      description: >-
+        Needs the right of the report: analytics / read, for "daily" also overview / read. Without from and to the last 30
+        days. 422 with code period_too_long and "max" if the period has more days than the report allows, 503 with code
+        too_slow if a query took too long.
+      parameters:
+        - {$ref: '#/components/parameters/ReportName'}
+        - {$ref: '#/components/parameters/ReportFrom'}
+        - {$ref: '#/components/parameters/ReportTo'}
+        - {$ref: '#/components/parameters/ReportShops'}
+        - {$ref: '#/components/parameters/ReportAmount'}
+        - {$ref: '#/components/parameters/ReportParent'}
+        - {$ref: '#/components/parameters/ReportSort'}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 100000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+        - {name: chart, in: query, description: '0 leaves out the chart, e.g. for further pages of the table', schema: {type: string, enum: ['0', '1'], default: '1'}}
+      responses:
+        '200':
+          description: Figures
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportData'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/reports/{name}/export:
+    get:
+      tags: [reports]
+      operationId: reports.export
+      summary: All rows of a report as a file
+      description: >-
+        Same right and choices as GET /v1/reports/{name}. CSV in UTF-8 with the separators usual in the language of the
+        user. 422 with code too_many_rows and "max" above 100,000 rows. Exports of what visitors have typed in (search
+        terms, addresses of referring pages) are written to the backend log.
+      parameters:
+        - {$ref: '#/components/parameters/ReportName'}
+        - {$ref: '#/components/parameters/ReportFrom'}
+        - {$ref: '#/components/parameters/ReportTo'}
+        - {$ref: '#/components/parameters/ReportShops'}
+        - {$ref: '#/components/parameters/ReportAmount'}
+        - {$ref: '#/components/parameters/ReportParent'}
+        - {$ref: '#/components/parameters/ReportSort'}
+        - {name: format, in: query, schema: {type: string, enum: [csv, xlsx], default: csv}}
+      responses:
+        '200':
+          description: File
+          content:
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    ReportName: {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,63}$', example: month}}
+    ReportFrom: {name: from, in: query, description: First day, schema: {type: string, format: date}}
+    ReportTo: {name: to, in: query, description: 'Last day, included; default: today', schema: {type: string, format: date}}
+    ReportShops:
+      name: shops
+      in: query
+      description: 'shops[]=1&shops[]=2: only these shops, language shops count on their own. Two and more are also compared in columns of their own. Ignored by reports without shops.'
+      schema: {type: array, minItems: 1, maxItems: 20, items: {type: integer}}
+    ReportAmount: {name: amount, in: query, description: Amounts with or without VAT, schema: {type: string, enum: [gross, net], default: gross}}
+    ReportParent: {name: parent, in: query, description: 'Value of the row a report is opened from ("drills"), e.g. the id of a category', schema: {type: string, maxLength: 255}}
+    ReportSort: {name: sort, in: query, description: 'Name of a sortable column, with "-" for descending', schema: {type: string, maxLength: 101}}
+  schemas:
+    ReportEntry:
+      type: object
+      required: [name, plugin, label, hint, note, group, shops, amounts, maxDays, listed]
+      properties:
+        name: {type: string}
+        plugin: {type: [string, 'null'], description: 'null for reports of nuevo5'}
+        label: {type: string}
+        hint: {type: string}
+        note: {type: [string, 'null'], description: How the figures are calculated}
+        group: {type: string}
+        shops: {type: boolean, description: can be limited to shops}
+        amounts: {type: boolean, description: gross or net can be chosen}
+        maxDays: {type: integer, description: longest period}
+        listed: {type: boolean, description: 'false: only opened from a row of another report'}
+    ReportColumn:
+      type: object
+      required: [name, type, label, help, shopId, sortable, article]
+      properties:
+        name: {type: string, description: key in the rows}
+        type: {type: string, enum: [day, month, week, weekday, hour, text, integer, decimal, money, percent, url]}
+        label: {type: string}
+        help: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: the values belong to this shop only}
+        sortable: {type: boolean}
+        article: {type: [string, 'null'], description: key in the rows with the id of the article}
+    ReportChart:
+      type: object
+      required: [type, categoryType, categoryLabel, categories, measures]
+      properties:
+        type: {type: string, enum: [lines, columns, shares]}
+        categoryType: {type: string}
+        categoryLabel: {type: string}
+        categories: {type: array, items: {type: [string, integer]}, description: 'empty for "shares"'}
+        measures:
+          type: array
+          items:
+            type: object
+            required: [label, valueType, series, shares]
+            properties:
+              label: {type: string}
+              valueType: {type: string}
+              series:
+                type: array
+                items:
+                  type: object
+                  required: [name, label, values]
+                  properties:
+                    name: {type: string}
+                    label: {type: string}
+                    values: {type: array, items: {type: [number, 'null']}, description: one value for each category}
+              shares:
+                type: array
+                description: the ten largest rows
+                items:
+                  type: object
+                  required: [label, value]
+                  properties:
+                    label: {type: [string, 'null'], description: 'null: the sum of all others'}
+                    value: {type: number}
+    ReportData:
+      type: object
+      required: [report, from, to, shops, amount, currency, columns, rows, totals, sort, chart, drills, path, page, limit, total]
+      properties:
+        report: {$ref: '#/components/schemas/ReportEntry'}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        shops: {type: array, items: {type: integer}}
+        amount: {type: [string, 'null'], enum: [gross, net, null]}
+        currency: {type: string, description: code of the default currency, example: EUR}
+        columns: {type: array, items: {$ref: '#/components/schemas/ReportColumn'}}
+        rows:
+          type: array
+          items: {type: object, additionalProperties: {type: [string, number, boolean, 'null']}}
+        totals:
+          type: object
+          description: values of the whole period by the name of the column
+          additionalProperties: {type: [number, 'null']}
+        sort: {type: [string, 'null'], description: 'null: order of the report'}
+        chart:
+          oneOf:
+            - {$ref: '#/components/schemas/ReportChart'}
+            - {type: 'null'}
+        drills:
+          type: array
+          description: links of the rows to other reports
+          items:
+            type: object
+            required: [report, label, key, when]
+            properties:
+              report: {type: string}
+              label: {type: string}
+              key: {type: string, description: key in the rows with the value for "parent"}
+              when: {type: [string, 'null'], description: 'key in the rows that is true if the row has the link'}
+        path:
+          type: array
+          description: rows above the current one, the outermost first
+          items:
+            type: object
+            required: [parent, label]
+            properties:
+              parent: {type: string}
+              label: {type: string}
+        page: {type: integer}
+        limit: {type: integer}
+        total: {type: integer}

@@ -37,8 +37,6 @@ export default {
       banners: { label: 'Banners', hint: 'Ad spaces in categories' },
       newsletter: { label: 'Newsletter', hint: 'Recipients, content, sending' },
       partners: { label: 'Partner program', hint: 'Partner links and commissions' },
-      overview: { label: 'Overview', hint: 'Revenue and visitors per day', was: 'Marketing' },
-      analytics: { label: 'Statistics / charts', hint: 'Revenue by item, country and more', was: 'Marketing' },
       cancellations: { label: 'Cancellation analysis', hint: 'Where orders are abandoned', was: 'Marketing' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },
       updates: { label: 'Updates', hint: 'Check and update nuevo5' },

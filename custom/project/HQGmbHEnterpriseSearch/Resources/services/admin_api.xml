@@ -89,5 +89,11 @@
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.dashboard_tile"/>
         </service>
+
+        <!-- Report "Suche ohne Treffer" in the area "Auswertungen" (docs/backend/reports.md) -->
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Report\EmptySearchesReport" class="HQGmbHEnterpriseSearch\AdminApi\Report\EmptySearchesReport">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
     </services>
 </container>

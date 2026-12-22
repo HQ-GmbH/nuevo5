@@ -53,8 +53,6 @@ tags:
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
       ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
       an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
-  - name: blog
-    description: Blog articles and the comments of visitors
   - name: caches
     description: Overview of the caches and the common endpoint to clear them
   - name: performance
@@ -65,11 +63,6 @@ tags:
     description: Categories
   - name: category-articles
     description: Articles, listing, manual sorting and duplicating of categories
-  - name: content-entries
-    description: >-
-      Entries of the content types. Every type has a resource of its own, "custom<name>" in lower case, with the privileges
-      read, create, edit and delete. Without the right, the answer is 403 for unknown types too; only users who may
-      read the management of the content types (contenttypemanager) get 404 for them.
   - name: content-types
     description: Management of the content types, their fields and tables. Resource "contenttypemanager".
   - name: countries
@@ -92,8 +85,6 @@ tags:
     description: Forms of the shop such as the contact form, their fields and the mail they send
   - name: list-exports
     description: Export of the lists as CSV and XLSX
-  - name: mail-log
-    description: Log of the mails the shop has sent
   - name: mail-templates
     description: Mail templates with preview, test mail and attachments
   - name: maintenance
@@ -104,22 +95,16 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
-  - name: missing-images
-    description: Variants without a picture and pictures without a file
-  - name: not-found-pages
-    description: Pages visitors did not find, and redirects for them
   - name: payment-methods
     description: Payment methods of the checkout
   - name: risk-rules
     description: Rules that block a payment method (risk management)
-  - name: product-exports
-    description: Files with articles for price portals
   - name: product-streams
     description: Article selections by conditions or by hand; resource productstream
   - name: properties
     description: Property sets, properties and their values
-  - name: reviews
-    description: Reviews of articles
+  - name: reports
+    description: Reports of turnover, customers, articles and visitors, also of plugins
   - name: search-settings
     description: Search fields and index, filters and sortings of categories and search; resource config
   - name: settings
@@ -138,10 +123,6 @@ tags:
     description: Shops and language shops
   - name: snippets
     description: Text snippets of storefront, documents and backend
-  - name: stock-notifications
-    description: Registrations for a mail when an article is available again
-  - name: system-checks
-    description: Traffic light of the shop with checks of server, security, data and cron jobs
   - name: system
     description: Server requirements, write permissions, files, versions and PHP
   - name: logs
@@ -166,8 +147,6 @@ paths:
       summary: Fields, options and limits of the article import and export
       description: >-
         Needs the privilege articlelist/read. Fields of the files (column names are the field names): fixed fields,
-        among them the base price (unit: short form or name of a unit of measure, purchaseUnit, referenceUnit) and the
-        dimensions (width, height, length in cm),
         price.<customer group> (price list "19,99" or graduated "1:19,99|10:17,99"), pseudoPrice.<customer group>,
         legal.<field> and the free text fields attr.<column>. Also customer groups, tax rates, limits of the basic
         settings (form "Artikel-Import und -Export"), default options and whether the user may import (articlelist/import
@@ -188,7 +167,7 @@ paths:
                       properties:
                         name: {type: string}
                         group: {type: string, enum: [key, article, variant, price, legal, attribute]}
-                        type: {type: string, enum: [text, html, supplier, tax, ids, boolean, integer, number, date, datetime, select, prices, options, properties, images, unit]}
+                        type: {type: string, enum: [text, html, supplier, tax, ids, boolean, integer, number, date, datetime, select, prices, options, properties, images]}
                         clear: {type: boolean, description: an empty cell can empty the field (option emptyCells clear)}
                         createOnly: {type: boolean, description: only read when an article is created}
                         label: {type: string}
@@ -4234,370 +4213,6 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/blog/articles:
-    get:
-      tags: [blog]
-      operationId: blog.articles.list
-      summary: Blog articles (list schema, see /v1/blog/articles/schema)
-      description: >-
-        Needs the privilege blog/read. Search (q) in title, short description and tags. filter[branchId]: a category with all categories below it; filter[shopId]: articles without a selection of shops belong to every shop.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of articles
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BlogArticleListItem'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [blog]
-      operationId: blog.articles.create
-      summary: Create a blog article
-      description: >-
-        Needs the privilege blog/create. Required: title, shortDescription and categoryId (a blog category, else code no_blog). Without active the article is inactive, without displayDate it gets the current time.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/BlogArticleInput'}
-      responses:
-        '201':
-          description: The new article
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogArticle'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/blog/articles/schema:
-    get:
-      tags: [blog]
-      operationId: blog.articles.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege blog/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/articles/delete:
-    post:
-      tags: [blog]
-      operationId: blog.articles.delete_many
-      summary: Delete several blog articles
-      description: >-
-        Needs the privilege blog/delete. Each article on its own: those something links to stay and are named in inUse, unless force is true.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, force: {type: boolean, default: false}}}
-      responses:
-        '200':
-          description: What happened to the articles
-          content:
-            application/json:
-              schema: {type: object, required: [deleted, notFound, inUse], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}, inUse: {type: array, items: {type: object, required: [id, name, forceable], properties: {id: {type: integer}, name: {type: string}, forceable: {type: boolean}}}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/articles/{id}:
-    get:
-      tags: [blog]
-      operationId: blog.articles.detail
-      summary: One blog article
-      description: >-
-        Needs the privilege blog/read.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The article
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogArticle'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [blog]
-      operationId: blog.articles.update
-      summary: Change a blog article
-      description: >-
-        Needs the privilege blog/update. Only the fields sent are changed. Renews the pages of the former and the new category and the SEO URLs.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {allOf: [{$ref: '#/components/schemas/BlogArticleInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}, force: {type: boolean, default: false}}}]}
-      responses:
-        '200':
-          description: The changed article
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogArticle'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [blog]
-      operationId: blog.articles.delete
-      summary: Delete a blog article
-      description: >-
-        Needs the privilege blog/delete. Also deletes its comments and translations. 409 with code in_use and the usages if texts or settings link to the article; force=1 deletes it anyway.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/blog/articles/{id}/duplicate:
-    post:
-      tags: [blog]
-      operationId: blog.articles.duplicate
-      summary: Copy a blog article
-      description: >-
-        Needs the privilege blog/create. Copies pictures, tags, articles, free text fields and translations (without the title). The copy is inactive and has no comments.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [title], properties: {title: {type: string, maxLength: 255}}, additionalProperties: false}
-      responses:
-        '201':
-          description: The copy
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogArticle'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/articles/{id}/blog-articles:
-    get:
-      tags: [blog]
-      operationId: blog.product
-      summary: Blog articles of a product
-      description: >-
-        Needs the privileges blog/read and article/read. The same assignment as articleIds of the blog articles, from the side of the product.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The blog articles, newest first
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductBlogArticles'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [blog]
-      operationId: blog.product.update
-      summary: Assign blog articles to a product
-      description: >-
-        Needs the privileges blog/update and article/read. blogArticleIds replaces the assignment; the blog articles have no order of their own at the product. Code full: one of the blog articles already has 200 products. Renews the pages of the product and of the changed blog articles.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: false, required: [changed, blogArticleIds], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the assignment was changed since'}, force: {type: boolean, default: false}, blogArticleIds: {type: array, maxItems: 200, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: The blog articles after the change
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductBlogArticles'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/blog/form-options:
-    get:
-      tags: [blog]
-      operationId: blog.form_options
-      summary: What list and form offer
-      description: >-
-        Needs the privilege blog/read. Authors are the users of the backend, only with id and name. Templates come from the setting blogdetailtemplates; the empty id is the one of the theme.
-      responses:
-        '200':
-          description: Categories, authors, templates and the longest description
-          content:
-            application/json:
-              schema: {type: object, required: [categories, authors, templates, metaDescriptionLength], properties: {categories: {type: array, description: blog categories and the ones above them, items: {type: object, required: [id, parentId, name, path, active, blog], properties: {id: {type: integer}, parentId: {type: integer}, name: {type: string}, path: {type: string}, active: {type: boolean}, blog: {type: boolean, description: 'false: only on the way to a blog category'}}}}, authors: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}, templates: {type: array, items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}}, metaDescriptionLength: {type: integer, minimum: 1, maximum: 150}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/comments:
-    get:
-      tags: [blog]
-      operationId: blog.comments.list
-      summary: Comments of all blog articles (list schema, see /v1/blog/comments/schema)
-      description: >-
-        Needs the privilege blog/comments. Search (q) in name, headline, comment and mail address; the address itself is only part of a single comment. filter[blogId]: comments of one article; filter[active]=0: those to be approved.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of comments
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BlogCommentSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/comments/schema:
-    get:
-      tags: [blog]
-      operationId: blog.comments.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege blog/comments.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/comments/status:
-    post:
-      tags: [blog]
-      operationId: blog.comments.status
-      summary: Approve or hide several comments
-      description: >-
-        Needs the privilege blog/comments. Unknown ids are left out.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids, active], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, active: {type: boolean}}}
-      responses:
-        '200':
-          description: Ids of the comments
-          content:
-            application/json:
-              schema: {type: object, required: [updated], properties: {updated: {type: array, items: {type: integer}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/comments/delete:
-    post:
-      tags: [blog]
-      operationId: blog.comments.delete
-      summary: Delete comments
-      description: >-
-        Needs the privilege blog/comments. Unknown ids are left out.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: Ids of the deleted comments
-          content:
-            application/json:
-              schema: {type: object, required: [deleted], properties: {deleted: {type: array, items: {type: integer}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/blog/comments/{id}:
-    get:
-      tags: [blog]
-      operationId: blog.comments.detail
-      summary: One comment with the mail address
-      description: >-
-        Needs the privilege blog/comments.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The comment
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogComment'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [blog]
-      operationId: blog.comments.update
-      summary: Approve, hide or assign a comment
-      description: >-
-        Needs the privilege blog/comments. The words of the visitor cannot be changed.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {allOf: [{type: object, properties: {active: {type: boolean}, shopId: {type: [integer, 'null'], minimum: 1, description: 'null: every shop'}}}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}, force: {type: boolean, default: false}}}]}
-      responses:
-        '200':
-          description: The changed comment
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BlogComment'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
   /v1/caches:
     get:
       tags: [caches]
@@ -5441,222 +5056,6 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-entries/{name}:
-    get:
-      tags: [content-entries]
-      operationId: content_entries.list
-      summary: Entries as a list (list schema, see /v1/content-entries/{name}/schema)
-      description: >-
-        Needs the privilege read of the type. A column "field.<name>" per field: linked records and choices with their names,
-        formatted text without markup and shortened. Newest entry first.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of entries
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, meta]
-                properties:
-                  data: {type: array, items: {$ref: '#/components/schemas/ContentEntryListItem'}}
-                  meta: {$ref: '#/components/schemas/ListMeta'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [content-entries]
-      operationId: content_entries.create
-      summary: Create an entry
-      description: >-
-        Needs the privilege create of the type. A field with a missing value gets none. Renews the pages and the SEO URL.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [values], additionalProperties: false, properties: {values: {$ref: '#/components/schemas/ContentEntryValues'}}}
-      responses:
-        '201':
-          description: The new entry
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentEntry'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-entries/{name}/form:
-    get:
-      tags: [content-entries]
-      operationId: content_entries.form
-      summary: Fields of the form
-      description: >-
-        Needs the privilege read of the type. Labels and help texts in the language of the user, as in the classic backend.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-      responses:
-        '200':
-          description: Description of the form
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentEntryForm'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/content-entries/{name}/schema:
-    get:
-      tags: [content-entries]
-      operationId: content_entries.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege read of the type.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/content-entries/{name}/delete:
-    post:
-      tags: [content-entries]
-      operationId: content_entries.delete_many
-      summary: Delete several entries
-      description: >-
-        Needs the privilege delete of the type. Every entry is deleted on its own. Entries that are selected somewhere stay and are
-        named in inUse, unless force is true.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ids]
-              properties:
-                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
-                force: {type: boolean, default: false}
-      responses:
-        '200':
-          description: What was deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [deleted, notFound, inUse]
-                properties:
-                  deleted: {type: array, items: {type: integer}}
-                  notFound: {type: array, items: {type: integer}}
-                  inUse:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, forceable]
-                      properties:
-                        id: {type: integer}
-                        name: {type: string}
-                        forceable: {type: boolean}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/content-entries/{name}/{id}:
-    get:
-      tags: [content-entries]
-      operationId: content_entries.detail
-      summary: One entry
-      description: >-
-        Needs the privilege read of the type.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The entry
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentEntry'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [content-entries]
-      operationId: content_entries.update
-      summary: Change an entry
-      description: >-
-        Needs the privilege edit of the type. Only the values sent are changed; values of fields only a plugin can read stay as they
-        are. Renews the pages and the SEO URLs.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [values, changed]
-              additionalProperties: false
-              properties:
-                values: {$ref: '#/components/schemas/ContentEntryValues'}
-                changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the entry was changed since'}
-                force: {type: boolean, default: false}
-      responses:
-        '200':
-          description: The changed entry
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentEntry'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [content-entries]
-      operationId: content_entries.delete
-      summary: Delete an entry
-      description: >-
-        Needs the privilege delete of the type. Deletes translations and SEO URLs too. 409 with code in_use and the usages if other
-        entries, shopping worlds or free text fields select it; force=1 deletes it anyway.
-      parameters:
-        - {$ref: '#/components/parameters/ContentEntryType'}
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
   /v1/content-types:
     get:
       tags: [content-types]
@@ -9526,173 +8925,6 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log:
-    get:
-      tags: [mail-log]
-      operationId: mail_log.list
-      summary: Logged mails as a list (list schema, see /v1/mail-log/schema)
-      description: >-
-        Needs the privilege maillog/read. Search (q) in subject, sender and recipients, with the privilege order/read also in the order number. The content cannot be searched.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of mails
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/MailLogEntry'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/schema:
-    get:
-      tags: [mail-log]
-      operationId: mail_log.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege maillog/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/settings:
-    get:
-      tags: [mail-log]
-      operationId: mail_log.settings
-      summary: Settings of the mail log
-      description: >-
-        Needs the privilege maillog/manage.
-      responses:
-        '200':
-          description: Settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/MailLogSettings'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [mail-log]
-      operationId: mail_log.update_settings
-      summary: Change the settings of the mail log
-      description: >-
-        Needs the privilege maillog/manage. All fields are required, cleanupActive only if the cron job exists.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/MailLogSettingsInput'}
-      responses:
-        '200':
-          description: The saved settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/MailLogSettings'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/delete:
-    post:
-      tags: [mail-log]
-      operationId: mail_log.delete_many
-      summary: Delete mails from the log
-      description: >-
-        Needs the privilege maillog/manage. Addresses no other logged mail was sent to are deleted as well.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: Result
-          content:
-            application/json:
-              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/{id}:
-    get:
-      tags: [mail-log]
-      operationId: mail_log.detail
-      summary: Logged mail
-      description: >-
-        Needs the privilege maillog/read. HTML and text are prepared for display - links are text only, secrets in addresses are replaced by dots.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The mail
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/MailLogMail'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/{id}/content:
-    get:
-      tags: [mail-log]
-      operationId: mail_log.content
-      summary: HTML of a logged mail as a document for a sandboxed frame
-      description: >-
-        Needs the privilege maillog/read. The same HTML as in the detail, with a Content-Security-Policy that allows pictures of other hosts and nothing else. Only open it after the user has agreed.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The document
-          content:
-            text/html: {schema: {type: string}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/mail-log/{id}/resend:
-    post:
-      tags: [mail-log]
-      operationId: mail_log.resend
-      summary: Send a logged mail again
-      description: >-
-        Needs the privilege maillog/resend. Codes of 409 - secret_links (personal links, only the original recipients are possible), sender_missing. 502 with the code send_failed if the mail server refuses it.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [recipients], properties: {recipients: {type: array, minItems: 1, maxItems: 10, items: {type: string}}}}
-      responses:
-        '200':
-          description: The recipients
-          content:
-            application/json:
-              schema: {type: object, required: [recipients], properties: {recipients: {type: array, items: {type: string}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '502': {$ref: '#/components/responses/Problem'}
   /v1/mail-templates:
     get:
       tags: [mail-templates]
@@ -11402,263 +10634,6 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
-  /v1/missing-images/overview:
-    get:
-      tags: [missing-images]
-      operationId: missing_images.overview
-      summary: When the files were looked for last, and the latest run
-      description: >-
-        Needs the privilege article/read. Start a run with POST /v1/maintenance-runs and the kind image-files.
-      responses:
-        '200':
-          description: Overview
-          content:
-            application/json:
-              schema: {type: object, required: [kind, lastUpdate, run], properties: {kind: {type: string, enum: [image-files]}, lastUpdate: {type: [string, 'null'], format: date-time}, run: {oneOf: [{$ref: '#/components/schemas/MaintenanceRun'}, {type: 'null'}]}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/missing-images/variants:
-    get:
-      tags: [missing-images]
-      operationId: missing_images.variants
-      summary: Active variants without a picture of their own (list schema, see /v1/missing-images/variants/schema)
-      description: >-
-        Needs the privilege article/read. Search (q) in number and article. manufacturerId can be used as a filter.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/VariantWithoutImage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/missing-images/variants/schema:
-    get:
-      tags: [missing-images]
-      operationId: missing_images.variants.schema
-      summary: Columns for sorting, filtering and search
-      description: >-
-        Needs the privilege article/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/missing-images/originals:
-    get:
-      tags: [missing-images]
-      operationId: missing_images.originals
-      summary: Pictures of articles without a medium or without a file (list schema, see /v1/missing-images/originals/schema)
-      description: >-
-        Needs the privilege article/read. Search (q) in article, number and file.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ImageWithoutFile'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/missing-images/originals/schema:
-    get:
-      tags: [missing-images]
-      operationId: missing_images.originals.schema
-      summary: Columns for sorting, filtering and search
-      description: >-
-        Needs the privilege article/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages:
-    get:
-      tags: [not-found-pages]
-      operationId: not_found_pages.list
-      summary: Addresses as a list (list schema, see /v1/not-found-pages/schema)
-      description: >-
-        Needs the privilege systeminfo/read. Search (q) in address and referring page.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of addresses
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/NotFoundPage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [not-found-pages]
-      operationId: not_found_pages.clear
-      summary: Delete all entries without a redirect
-      description: >-
-        Needs the privilege systeminfo/update.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages/schema:
-    get:
-      tags: [not-found-pages]
-      operationId: not_found_pages.schema
-      summary: Columns for sorting, filtering and search
-      description: >-
-        Needs the privilege systeminfo/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages/overview:
-    get:
-      tags: [not-found-pages]
-      operationId: not_found_pages.overview
-      summary: Whether addresses are collected, and how many there are
-      description: >-
-        Needs the privilege systeminfo/read.
-      responses:
-        '200':
-          description: Overview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/NotFoundOverview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages/settings:
-    put:
-      tags: [not-found-pages]
-      operationId: not_found_pages.update_settings
-      summary: Switch the collection on or off and change how long entries are kept
-      description: >-
-        Needs the privilege systeminfo/update.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [active, retentionDays, changed], properties: {active: {type: boolean}, retentionDays: {type: integer, minimum: 1, maximum: 365}, changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}}}
-      responses:
-        '200':
-          description: The overview with the saved settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/NotFoundOverview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages/delete:
-    post:
-      tags: [not-found-pages]
-      operationId: not_found_pages.delete_many
-      summary: Delete several entries
-      description: >-
-        Needs the privilege systeminfo/update. Redirects stay.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: Result
-          content:
-            application/json:
-              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/not-found-pages/{id}/redirect:
-    put:
-      tags: [not-found-pages]
-      operationId: not_found_pages.redirect
-      summary: Redirect the address permanently (301) to a page of the same shop
-      description: >-
-        Needs the privilege systeminfo/update. 409 with code incomplete if a part of the address was removed or it has parameters, taken if it belongs to an existing record. 422 for targetId with code not_found, inactive (the target is switched off) or no_address (the page has no SEO URL in this shop).
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [type, targetId], properties: {type: {type: string, enum: [article, category, manufacturer, shop-page]}, targetId: {type: integer, minimum: 1}}}
-      responses:
-        '200':
-          description: The entry
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/NotFoundPage'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [not-found-pages]
-      operationId: not_found_pages.redirect.delete
-      summary: Remove the redirect
-      description: >-
-        Needs the privilege systeminfo/update.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '200':
-          description: The entry without its redirect
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/NotFoundPage'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -13582,8 +12557,6 @@ paths:
       summary: Switch a plugin on
       description: >-
         Needs the privilege pluginmanager/install. 409 with code not_installed or files_missing.
-        The shop first starts once with the plugin in a PHP process of its own (see loadCheck); if that fails, 422 with
-        code plugin_load_failed and "reason", and nothing is changed.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -13646,8 +12619,7 @@ paths:
       summary: Update a plugin to the version of its files
       description: >-
         Needs the privilege pluginmanager/update. The plugin is switched off during the update. If the update
-        fails, it is as active as before; only if the plugin ended the request, or if the shop does not start with the
-        new files (422 with code plugin_load_failed, see activate), it stays off.
+        fails, it is as active as before; only if the plugin ended the request, it stays off.
         409 with code not_installed, no_update, not_supported or files_missing.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
@@ -13840,8 +12812,7 @@ paths:
       summary: Put the files of an upload into the plugin directory
       description: >-
         Needs the privilege pluginmanager/upload and the confirmed password. The checks run again: 422 with code checks_failed
-        or 409 with code warnings (both with "checks"). The shop first starts once with the new files in a PHP process of its
-        own; if that fails, 422 with code plugin_load_failed and "reason", and the present files stay. Files that are replaced are kept for /v1/plugin-rescue. Then call
+        or 409 with code warnings (both with "checks"). Files that are replaced are kept for /v1/plugin-rescue. Then call
         /v1/plugins/refresh.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -14181,324 +13152,6 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports:
-    get:
-      tags: [product-exports]
-      operationId: product_exports.list
-      summary: Product exports as a list (list schema, see /v1/product-exports/schema)
-      description: >-
-        Needs the privilege productfeed/read. Search (q) in name and file name. The address for the portals is only in the
-        detail.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of the list
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, meta]
-                properties:
-                  data: {type: array, items: {$ref: '#/components/schemas/ProductExportSummary'}}
-                  meta: {$ref: '#/components/schemas/ListMeta'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [product-exports]
-      operationId: product_exports.create
-      summary: Create a product export
-      description: >-
-        Needs the privilege productfeed/create, with an own filter also productfeed/sqli. Required: name and fileName. Without
-        other fields it is inactive, has active main articles only and is generated once a day. The key of the address is made
-        by the server.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ProductExportInput'}
-      responses:
-        '201':
-          description: The new product export
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExport'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/schema:
-    get:
-      tags: [product-exports]
-      operationId: product_exports.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege productfeed/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/test-sql:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.test_sql
-      summary: Try an own filter without saving it
-      description: >-
-        Needs the privilege productfeed/sqli. Runs the query of the export with the filter on a connection of its own, read-
-        only and for at most 5 seconds. The answer is 200 also if the SQL is faulty; "problem" then has a code.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [sql]
-              properties:
-                sql: {type: string, maxLength: 65535}
-                id: {type: [integer, 'null'], description: 'stored product export whose other settings are used; null: those of a new one'}
-      responses:
-        '200':
-          description: Result of the trial
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExportSqlTrial'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/preview:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.preview_new
-      summary: Preview of a product export that is not saved yet
-      description: >-
-        Needs the privilege productfeed/create. Fields as for creating; name and fileName may be missing.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ProductExportInput'}
-      responses:
-        '200':
-          description: Start of the file
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExportPreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}:
-    get:
-      tags: [product-exports]
-      operationId: product_exports.detail
-      summary: One product export
-      description: >-
-        Needs the privilege productfeed/read. Without productfeed/sqli ownFilter is null; hasOwnFilter tells that there is
-        one.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The product export
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExport'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [product-exports]
-      operationId: product_exports.update
-      summary: Change a product export
-      description: >-
-        Needs the privilege productfeed/update, for the own filter also productfeed/sqli. Only the fields sent are changed: a
-        missing list stays as it is, an empty one clears it. The address keeps its key. The own filter is tried before it is
-        saved or gets into use: 422 with a code beginning with sql_, and sql_faulty without the privilege. 409 with code
-        template_error and "templateErrors" if Smarty cannot process a template.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - {$ref: '#/components/schemas/ProductExportInput'}
-                - type: object
-                  required: [changed]
-                  properties:
-                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
-                    force: {type: boolean, default: false}
-      responses:
-        '200':
-          description: The changed product export
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExport'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [product-exports]
-      operationId: product_exports.delete
-      summary: Delete a product export
-      description: >-
-        Needs the privilege productfeed/delete. The generated file, the free text fields and the lists of blocked records go
-        with it.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: 'Deleted'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}/duplicate:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.duplicate
-      summary: Copy a product export
-      description: >-
-        Needs the privilege productfeed/create. The copy is inactive and has an address of its own; everything else is taken
-        over, also an own filter the user may not read.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name: {type: string, maxLength: 255}
-      responses:
-        '201':
-          description: The copy
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExport'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}/renew-key:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.renew_key
-      summary: New key for the address
-      description: >-
-        Needs the privilege productfeed/update. The old address stops working at once; portals need the new one.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '200':
-          description: The product export with the new address
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExport'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}/preview:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.preview
-      summary: Start of the file with up to ten articles
-      description: >-
-        Needs the privilege productfeed/read. The body can have changes that are not saved, which needs productfeed/update.
-        Nothing is saved. The answer is 200 also if the export fails; "reason" then has a code.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ProductExportInput'}
-      responses:
-        '200':
-          description: Start of the file
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ProductExportPreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}/runs:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.generate
-      summary: Generate the file in the background
-      description: >-
-        Needs the privilege productfeed/generate. Progress: GET /v1/background-runs/product_export/{id}. A run that is open
-        already is continued. The old file is delivered until the new one is complete. 409 with code inactive, or live if the
-        file is generated with every request.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '201':
-          description: The run
-          content:
-            application/json:
-              schema: {type: object, required: [id], properties: {id: {type: integer}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/product-exports/{id}/runs/{runId}/cancel:
-    post:
-      tags: [product-exports]
-      operationId: product_exports.cancel
-      summary: Stop generating the file
-      description: >-
-        Needs the privilege productfeed/generate. The old file stays.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: runId, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: 'Stopped'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
   /v1/product-streams:
     get:
       tags: [product-streams]
@@ -15236,196 +13889,96 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/property-groups/{id}/values/numbers:
+  /v1/reports:
     get:
-      tags: [properties]
-      operationId: properties.values.numbers
-      summary: Numbers of the values for the slider
+      tags: [reports]
+      operationId: reports.list
+      summary: Reports the user may see
       description: >-
-        Needs the privilege property/read. How many values have a number, the range of the slider over all of them, and the values without a number, at most the first 1000.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        Every signed-in user; lists only reports the role has the right for, by group. Texts are in the language of the
+        user. Plugins add reports and groups (docs/backend/reports.md).
       responses:
         '200':
-          description: The numbers
+          description: Groups with their reports
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PropertyValueNumbers'}
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, reports]
+                      properties:
+                        name: {type: string, example: turnover}
+                        label: {type: string}
+                        reports: {type: array, items: {$ref: '#/components/schemas/ReportEntry'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/reports/{name}:
+    get:
+      tags: [reports]
+      operationId: reports.read
+      summary: Figures of a report
+      description: >-
+        Needs the right of the report: analytics / read, for "daily" also overview / read. Without from and to the last 30
+        days. 422 with code period_too_long and "max" if the period has more days than the report allows, 503 with code
+        too_slow if a query took too long.
+      parameters:
+        - {$ref: '#/components/parameters/ReportName'}
+        - {$ref: '#/components/parameters/ReportFrom'}
+        - {$ref: '#/components/parameters/ReportTo'}
+        - {$ref: '#/components/parameters/ReportShops'}
+        - {$ref: '#/components/parameters/ReportAmount'}
+        - {$ref: '#/components/parameters/ReportParent'}
+        - {$ref: '#/components/parameters/ReportSort'}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 100000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+        - {name: chart, in: query, description: '0 leaves out the chart, e.g. for further pages of the table', schema: {type: string, enum: ['0', '1'], default: '1'}}
+      responses:
+        '200':
+          description: Figures
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportData'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [properties]
-      operationId: properties.values.number
-      summary: Enter numbers for values
-      description: >-
-        Needs the privilege property/update. Values left out keep their number. changed is required, 409 (changed) as for the record.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PropertyValueNumbersInput'}
-      responses:
-        '200':
-          description: The new numbers
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PropertyValueNumbers'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/reviews:
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/reports/{name}/export:
     get:
-      tags: [reviews]
-      operationId: reviews.list
-      summary: Reviews as a list (list schema, see /v1/reviews/schema)
+      tags: [reports]
+      operationId: reports.export
+      summary: All rows of a report as a file
       description: >-
-        Needs the privilege vote/read. Search (q) in headline, text, name, mail address and article.
+        Same right and choices as GET /v1/reports/{name}. CSV in UTF-8 with the separators usual in the language of the
+        user. 422 with code too_many_rows and "max" above 100,000 rows. Exports of what visitors have typed in (search
+        terms, addresses of referring pages) are written to the backend log.
       parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
+        - {$ref: '#/components/parameters/ReportName'}
+        - {$ref: '#/components/parameters/ReportFrom'}
+        - {$ref: '#/components/parameters/ReportTo'}
+        - {$ref: '#/components/parameters/ReportShops'}
+        - {$ref: '#/components/parameters/ReportAmount'}
+        - {$ref: '#/components/parameters/ReportParent'}
+        - {$ref: '#/components/parameters/ReportSort'}
+        - {name: format, in: query, schema: {type: string, enum: [csv, xlsx], default: csv}}
       responses:
         '200':
-          description: One page of reviews
+          description: File
           content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ReviewSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/reviews/schema:
-    get:
-      tags: [reviews]
-      operationId: reviews.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege vote/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/reviews/approve:
-    post:
-      tags: [reviews]
-      operationId: reviews.approve
-      summary: Show reviews in the shop or hide them
-      description: >-
-        Needs the privilege vote/accept.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids, approved], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, approved: {type: boolean, description: 'true: visible in the shop'}}}
-      responses:
-        '200':
-          description: Changed reviews; those that had the state already are in neither list
-          content:
-            application/json:
-              schema: {type: object, required: [changed, notFound], properties: {changed: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/reviews/delete:
-    post:
-      tags: [reviews]
-      operationId: reviews.delete_many
-      summary: Delete several reviews
-      description: >-
-        Needs the privilege vote/delete.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: Result
-          content:
-            application/json:
-              schema: {type: object, required: [deleted, notFound], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/reviews/{id}:
-    get:
-      tags: [reviews]
-      operationId: reviews.detail
-      summary: Review
-      description: >-
-        Needs the privilege vote/read. The customer needs customer/read, the order order/read in addition, otherwise they are null.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The review
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Review'}
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [reviews]
-      operationId: reviews.update
-      summary: Answer a review or assign it to a shop
-      description: >-
-        Needs the privilege vote/comment. Text, stars, name and the mark "verified purchase" cannot be changed. The date of the answer follows its text.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ReviewInput'}
-      responses:
-        '200':
-          description: The saved review
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Review'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [reviews]
-      operationId: reviews.delete
-      summary: Delete a review
-      description: >-
-        Needs the privilege vote/delete.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /v1/search-fields:
     get:
       tags: [search-settings]
@@ -18025,400 +16578,6 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications:
-    get:
-      tags: [stock-notifications]
-      operationId: stock_notifications.list
-      summary: Registrations as a list (list schema, see /v1/stock-notifications/schema)
-      description: >-
-        Needs the privilege notification/read. Search (q) in mail address, article number and article.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of registrations
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotification'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/schema:
-    get:
-      tags: [stock-notifications]
-      operationId: stock_notifications.schema
-      summary: Columns of the registrations for sorting, filtering and search
-      description: >-
-        Needs the privilege notification/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/articles:
-    get:
-      tags: [stock-notifications]
-      operationId: stock_notifications.articles.list
-      summary: Articles people wait for (list schema, see /v1/stock-notifications/articles/schema)
-      description: >-
-        Needs the privilege notification/read. One row per article number.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of articles
-          content:
-            application/json:
-              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotificationArticle'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/articles/schema:
-    get:
-      tags: [stock-notifications]
-      operationId: stock_notifications.articles.schema
-      summary: Columns of the articles for sorting, filtering and search
-      description: >-
-        Needs the privilege notification/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/overview:
-    get:
-      tags: [stock-notifications]
-      operationId: stock_notifications.overview
-      summary: Numbers, cron job and how long registrations are kept
-      description: >-
-        Needs the privilege notification/read.
-      responses:
-        '200':
-          description: Overview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/settings:
-    put:
-      tags: [stock-notifications]
-      operationId: stock_notifications.update_settings
-      summary: Change how long registrations are kept
-      description: >-
-        Needs the privilege notification/delete.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/StockNotificationSettingsInput'}
-      responses:
-        '200':
-          description: The overview with the saved setting
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/delete:
-    post:
-      tags: [stock-notifications]
-      operationId: stock_notifications.delete_many
-      summary: Delete several registrations
-      description: >-
-        Needs the privilege notification/delete. Nobody is informed.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
-      responses:
-        '200':
-          description: Result
-          content:
-            application/json:
-              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/stock-notifications/{id}:
-    delete:
-      tags: [stock-notifications]
-      operationId: stock_notifications.delete
-      summary: Delete a registration
-      description: >-
-        Needs the privilege notification/delete.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.list
-      summary: Traffic light and last results
-      description: >-
-        Needs the privilege systeminfo/read. Results are those of the last check; only the cron jobs and the maintenance mode
-        are read now. An entry with restricted: true has no count and details, the user lacks a privilege. Without the
-        privilege systeminfo/security all security checks are one entry with the key security.
-      responses:
-        '200':
-          description: State of all checks
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemCheckOverview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/summary:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.summary
-      summary: Traffic light in short, for the start page
-      description: >-
-        Needs the privilege systeminfo/read. The three most serious entries, the state of the cron jobs and whether a shop is
-        closed for maintenance. Starts no check.
-      responses:
-        '200':
-          description: Short state
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemCheckSummary'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/heartbeat:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.heartbeat
-      summary: Whether the cron jobs run, for a monitoring from outside
-      description: >-
-        Needs only the privilege systeminfo/heartbeat. 200 if the cron jobs run, otherwise 503 with the code cron_late and the
-        kinds of problems (cron, long, starving, stuck, disabled, failed, background). Problems marked as intended do not
-        count. Let the monitoring fail twice in a row before it warns: after a restart all cron jobs are late for a moment.
-      responses:
-        '200':
-          description: The cron jobs run
-          content:
-            application/json:
-              schema: {type: object, required: [status], properties: {status: {const: ok}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '503': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/check:
-    post:
-      tags: [system-checks]
-      operationId: system_checks.check
-      summary: Run checks now
-      description: >-
-        Needs the privilege systeminfo/read and those of every check. busy lists checks that already run somewhere else; their
-        old result stays. A check that fails is unknown and does not stop the others.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [keys], additionalProperties: false, properties: {keys: {type: array, minItems: 1, items: {type: string}}}}
-      responses:
-        '200':
-          description: New results
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemCheckRun'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/results/{key}/findings:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.findings
-      summary: Findings of a check
-      description: >-
-        Needs the privilege systeminfo/read and those of the check. Read now, at most 200, without those marked as intended.
-        Customers appear with their number only.
-      parameters:
-        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
-      responses:
-        '200':
-          description: Findings
-          content:
-            application/json:
-              schema: {type: object, required: [total, limit, data], properties: {total: {type: integer}, limit: {type: integer}, data: {type: array, items: {$ref: '#/components/schemas/SystemCheckFinding'}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/results/{key}/acknowledgements:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.acknowledgements
-      summary: Findings marked as intended
-      description: >-
-        Needs the privilege systeminfo/read and those of the check. At most 200, the newest first.
-      parameters:
-        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
-      responses:
-        '200':
-          description: Marked findings
-          content:
-            application/json:
-              schema: {type: object, required: [total, limit, data], properties: {total: {type: integer}, limit: {type: integer}, data: {type: array, items: {$ref: '#/components/schemas/SystemCheckAcknowledgement'}}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [system-checks]
-      operationId: system_checks.acknowledge
-      summary: Mark findings as intended
-      description: >-
-        Needs the privilege systeminfo/update and those of the check. Marked findings do not count any more until expiresOn
-        (last day). Security checks need expiresOn, at most 180 days ahead. 422 with not_found if the finding does not exist and
-        with not_acknowledgeable if it must not be marked. The check runs again.
-      parameters:
-        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [findings, comment], additionalProperties: false, properties: {findings: {type: array, minItems: 1, maxItems: 200, items: {type: object, required: [entityId, reason], additionalProperties: false, properties: {entityId: {type: integer, minimum: 0}, reason: {type: string, maxLength: 50}}}}, comment: {type: string, minLength: 1, maxLength: 500, description: Why this is intended}, expiresOn: {type: string, description: 'Last day as YYYY-MM-DD, empty: no end'}}}
-      responses:
-        '200':
-          description: New result of the check
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemCheckRun'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/results/{key}/acknowledgements/delete:
-    post:
-      tags: [system-checks]
-      operationId: system_checks.acknowledgements.delete
-      summary: Take a mark back
-      description: >-
-        Needs the privilege systeminfo/update and those of the check. The finding counts again, the check runs again.
-      parameters:
-        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [entityId, reason], additionalProperties: false, properties: {entityId: {type: integer, minimum: 0}, reason: {type: string, maxLength: 50}}}
-      responses:
-        '200':
-          description: New result of the check
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemCheckRun'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/cron-alert:
-    get:
-      tags: [system-checks]
-      operationId: system_checks.cron_alert
-      summary: E-mail warning if the cron jobs stop
-      description: >-
-        Needs the privilege config/read.
-      responses:
-        '200':
-          description: Settings and state
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CronAlert'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [system-checks]
-      operationId: system_checks.cron_alert.update
-      summary: Change the warning
-      description: >-
-        Needs the privilege config/update. Switching on and changing the addresses sends a mail to all of them first: 502 with
-        the code send_failed if the mail server refuses it, then nothing is stored. These mails count to the test mails (20 per
-        user and hour, then 429). 422 with the code no_host if the main shop has no domain.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, required: [active, recipients, thresholdMinutes, changed], additionalProperties: false, properties: {active: {type: boolean}, recipients: {type: array, maxItems: 5, items: {type: string}}, thresholdMinutes: {type: integer, minimum: 15, maximum: 1440}, changed: {type: [string, 'null']}, force: {type: boolean}}}
-      responses:
-        '200':
-          description: New settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/CronAlert'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '429': {$ref: '#/components/responses/Problem'}
-        '502': {$ref: '#/components/responses/Problem'}
-  /v1/system-checks/cron-alert/test:
-    post:
-      tags: [system-checks]
-      operationId: system_checks.cron_alert.test_mail
-      summary: Send a test mail to the stored addresses
-      description: >-
-        Needs the privilege config/update. At most 20 per user and hour, then 429 with Retry-After. 502 with the code
-        send_failed if the mail server refuses it.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '200':
-          description: Sent
-          content:
-            application/json:
-              schema: {type: object, required: [recipients, remaining], properties: {recipients: {type: integer}, remaining: {type: integer, description: Test mails left within the hour}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '429': {$ref: '#/components/responses/Problem'}
-        '502': {$ref: '#/components/responses/Problem'}
   /v1/system/requirements:
     get:
       tags: [system]
@@ -18433,22 +16592,6 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SystemRequirements'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/system/libraries:
-    get:
-      tags: [system]
-      operationId: system.libraries
-      summary: Libraries of other projects, and how long PHP and the database get updates
-      description: >-
-        Needs the privilege systeminfo/read. Read from files of the release; nothing is asked on the internet.
-      responses:
-        '200':
-          description: Libraries
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemLibraries'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -20516,12 +18659,6 @@ components:
       description: '1: only blog categories and the categories above them, 0: without blog categories'
       schema: {type: integer, enum: [0, 1]}
     CategoryArticlesId: {name: id, in: path, required: true, description: 'the root of the tree (1) is no category', schema: {type: integer, minimum: 1}}
-    ContentEntryType:
-      name: name
-      in: path
-      required: true
-      description: Technical name of the content type. 409 with code table_missing or table_differs if its table must be repaired first.
-      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$'}
     ContentTypeName:
       name: name
       in: path
@@ -20550,6 +18687,17 @@ components:
       in: path
       required: true
       schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
+    ReportName: {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,63}$', example: month}}
+    ReportFrom: {name: from, in: query, description: First day, schema: {type: string, format: date}}
+    ReportTo: {name: to, in: query, description: 'Last day, included; default: today', schema: {type: string, format: date}}
+    ReportShops:
+      name: shops
+      in: query
+      description: 'shops[]=1&shops[]=2: only these shops, language shops count on their own. Two and more are also compared in columns of their own. Ignored by reports without shops.'
+      schema: {type: array, minItems: 1, maxItems: 20, items: {type: integer}}
+    ReportAmount: {name: amount, in: query, description: Amounts with or without VAT, schema: {type: string, enum: [gross, net], default: gross}}
+    ReportParent: {name: parent, in: query, description: 'Value of the row a report is opened from ("drills"), e.g. the id of a category', schema: {type: string, maxLength: 255}}
+    ReportSort: {name: sort, in: query, description: 'Name of a sortable column, with "-" for descending', schema: {type: string, maxLength: 101}}
     SettingsFormName:
       name: name
       in: path
@@ -20643,8 +18791,8 @@ components:
           items: {$ref: '#/components/schemas/Usage'}
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
-        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed, plugin_load_failed and plugin_aborted: the plugin'}
-        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with plugin_load_failed: error of the trial start; with install_failed and not_installable (plugin migration): path or technical message'}
+        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
+        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with install_failed and not_installable (plugin migration): path or technical message'}
         archive:
           type: object
           description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'
@@ -20662,9 +18810,8 @@ components:
           items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
         templateErrors:
           type: array
-          description: Only with code template_error, the texts of a mail template or product export Smarty cannot process
+          description: Only with code template_error, the texts of a mail template Smarty cannot process
           items: {$ref: '#/components/schemas/TemplateError'}
-        ignorable: {type: boolean, description: 'Only with code template_error of product exports: ignoreTemplateErrors saves the draft anyway'}
         retryAfter: {type: integer, description: 'Only with status 429, seconds until the next attempt'}
         unknownParameters:
           type: array
@@ -21790,129 +19937,6 @@ components:
         pending: {type: integer, description: runs with work in the background}
         stale: {type: boolean, description: runs wait and no worker has worked for staleSeconds}
         staleSeconds: {type: integer}
-    BlogArticleListItem:
-      type: object
-      required: [id, title, active, planned, displayDate, categoryId, category, authorId, author, views, pendingComments, comments, shopIds, shops]
-      properties:
-        id: {type: integer}
-        title: {type: string}
-        active: {type: boolean}
-        planned: {type: boolean, description: 'active, but displayDate is still to come'}
-        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the server'}
-        categoryId: {type: [integer, 'null']}
-        category: {type: [string, 'null'], description: 'names from the main category down, e.g. Deutsch > Magazin > Trends'}
-        authorId: {type: [integer, 'null']}
-        author: {type: [string, 'null']}
-        views: {type: integer}
-        pendingComments: {type: integer}
-        comments: {type: integer}
-        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
-        shops: {type: array, items: {type: string}, description: names of the shops}
-    BlogArticle:
-      type: object
-      required: [id, title, active, planned, displayDate, categoryId, category, authorId, author, views, pendingComments, comments, shopIds, categoryActive, shortDescription, description, template, metaTitle, metaKeywords, metaDescription, tags, mediaIds, previewMediaId, media, articleIds, attributes, addresses, changed]
-      properties:
-        id: {type: integer}
-        title: {type: string}
-        active: {type: boolean}
-        planned: {type: boolean, description: 'active, but displayDate is still to come'}
-        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the server'}
-        categoryId: {type: [integer, 'null']}
-        category: {type: [string, 'null'], description: 'names from the main category down, e.g. Deutsch > Magazin > Trends'}
-        authorId: {type: [integer, 'null']}
-        author: {type: [string, 'null']}
-        views: {type: integer}
-        pendingComments: {type: integer}
-        comments: {type: integer}
-        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
-        categoryActive: {type: boolean}
-        shortDescription: {type: string}
-        description: {type: string, description: 'HTML as stored, with Smarty tags such as {media}'}
-        template: {type: string, description: 'empty: the one of the theme'}
-        metaTitle: {type: string}
-        metaKeywords: {type: string}
-        metaDescription: {type: string}
-        tags: {type: array, items: {type: string}}
-        mediaIds: {type: array, items: {type: integer}}
-        previewMediaId: {type: [integer, 'null'], description: 'the picture lists show; null without pictures'}
-        media: {type: array, items: {$ref: '#/components/schemas/ArticleMedia'}, description: the pictures that exist}
-        articleIds: {type: array, items: {type: integer}}
-        attributes: {type: object, additionalProperties: true}
-        addresses: {type: array, items: {type: object, required: [shopId, shop, url, seo], properties: {shopId: {type: integer}, shop: {type: string}, url: {type: string}, seo: {type: boolean, description: 'false: no SEO URL yet'}}}, description: empty while nobody can see the article}
-        changed: {type: string}
-    BlogArticleInput:
-      type: object
-      properties:
-        title: {type: [string, 'null'], maxLength: 255}
-        shortDescription: {type: [string, 'null'], maxLength: 20000}
-        description: {type: [string, 'null'], description: 'HTML, characters above U+FFFF become entities'}
-        active: {type: boolean}
-        displayDate: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM, optionally with seconds'}
-        categoryId: {type: [integer, 'null']}
-        authorId: {type: [integer, 'null']}
-        template: {type: [string, 'null']}
-        shopIds: {type: array, items: {type: integer}}
-        metaTitle: {type: [string, 'null'], maxLength: 255}
-        metaKeywords: {type: [string, 'null'], maxLength: 5000}
-        metaDescription: {type: [string, 'null'], maxLength: 150}
-        tags: {type: array, items: {type: string}, description: a comma separates tags}
-        mediaIds: {type: array, items: {type: integer}, description: pictures in the order of the shop}
-        previewMediaId: {type: [integer, 'null'], description: 'one of mediaIds; without it the present one stays, else the first'}
-        articleIds: {type: array, items: {type: integer}}
-        attributes: {type: object, additionalProperties: true}
-    ProductBlogArticles:
-      type: object
-      additionalProperties: false
-      required: [changed, blogArticles, shops, canSave]
-      properties:
-        changed: {type: string}
-        blogArticles:
-          type: array
-          items:
-            type: object
-            additionalProperties: false
-            required: [id, title, active, planned, displayDate, category]
-            properties:
-              id: {type: integer}
-              title: {type: string}
-              active: {type: boolean}
-              planned: {type: boolean, description: 'active, but displayDate is still to come'}
-              displayDate: {type: [string, 'null']}
-              category: {type: [string, 'null'], description: names from the main category down}
-        shops: {type: array, items: {type: string}, description: 'names of the active shops that show blog articles on the product page (setting nuevo5ProductBlogActive)'}
-        canSave: {type: boolean}
-    BlogCommentSummary:
-      type: object
-      required: [id, blogId, blogTitle, name, headline, comment, created, active, points, shopId, shop]
-      properties:
-        id: {type: integer}
-        blogId: {type: integer}
-        blogTitle: {type: string}
-        name: {type: string}
-        headline: {type: string}
-        comment: {type: string}
-        created: {type: [string, 'null']}
-        active: {type: boolean, description: visible in the shop}
-        points: {type: number, description: '0 to 10, two for each star'}
-        shopId: {type: [integer, 'null']}
-        shop: {type: [string, 'null']}
-    BlogComment:
-      type: object
-      required: [id, blogId, blogTitle, name, headline, comment, created, active, points, shopId, shop, email, changed]
-      properties:
-        id: {type: integer}
-        blogId: {type: integer}
-        blogTitle: {type: string}
-        name: {type: string}
-        headline: {type: string}
-        comment: {type: string}
-        created: {type: [string, 'null']}
-        active: {type: boolean, description: visible in the shop}
-        points: {type: number, description: '0 to 10, two for each star'}
-        shopId: {type: [integer, 'null']}
-        shop: {type: [string, 'null']}
-        email: {type: string}
-        changed: {type: string}
     CacheName:
       type: string
       enum: [config, search, router, template, theme, http, proxy]
@@ -22306,106 +20330,6 @@ components:
       properties:
         id: {type: integer, description: the copy}
         runId: {type: [integer, 'null']}
-    ContentEntryValues:
-      type: object
-      description: >-
-        Values by the name of the field: text, whole number, yes/no, date as YYYY-MM-DD, choice as text, media, shops and entries by
-        their id, products by their order number, several as a list. null or an empty list: no value.
-      additionalProperties: true
-    ContentEntryListItem:
-      type: object
-      required: [id, label, createdAt, updatedAt]
-      description: further members "field.<name>"
-      additionalProperties: true
-      properties:
-        id: {type: integer}
-        label: {type: string, description: 'value of the title field, "#<id>" without one'}
-        createdAt: {type: [string, 'null'], format: date-time}
-        updatedAt: {type: [string, 'null'], format: date-time}
-    ContentEntry:
-      type: object
-      required: [id, label, values, classicFilled, addresses, createdAt, updatedAt, changed]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        label: {type: string}
-        values: {$ref: '#/components/schemas/ContentEntryValues'}
-        classicFilled: {type: array, items: {type: string}, description: names of the classicFields of the form that have a value}
-        addresses:
-          type: array
-          description: Page of the entry in the active shops, empty if the type is not shown in the shop
-          items:
-            type: object
-            required: [shopId, shop, url, seo]
-            additionalProperties: false
-            properties:
-              shopId: {type: integer}
-              shop: {type: string}
-              url: {type: string}
-              seo: {type: boolean, description: 'false: technical address, there is no SEO address yet'}
-        createdAt: {type: [string, 'null'], format: date-time}
-        updatedAt: {type: [string, 'null'], format: date-time}
-        changed: {type: string, description: Send it back when saving}
-    ContentEntryForm:
-      type: object
-      required: [name, label, recordType, showInFrontend, titleField, menuId, groups, fields, classicFields, translatable]
-      additionalProperties: false
-      properties:
-        name: {type: string}
-        label: {type: string}
-        recordType: {type: string, description: 'name of the type in /v1/entities, /v1/translations and /v1/usages'}
-        showInFrontend: {type: boolean}
-        titleField: {type: [string, 'null'], description: field with the name of an entry}
-        menuId: {type: [integer, 'null'], description: menu entry of the classic module}
-        groups:
-          type: array
-          items: {type: object, required: [name, label], additionalProperties: false, properties: {name: {type: string}, label: {type: string, description: can be empty}}}
-        fields: {type: array, items: {$ref: '#/components/schemas/ContentEntryField'}}
-        classicFields:
-          type: array
-          description: Fields only the classic backend can fill, e.g. of a plugin. Their values stay when the entry is saved.
-          items:
-            type: object
-            required: [name, label, type, known, required, listed]
-            additionalProperties: false
-            properties:
-              name: {type: string}
-              label: {type: string}
-              type: {type: string}
-              known: {type: boolean, description: 'false: the plugin with this kind of field is missing'}
-              required: {type: boolean, description: 'without a value the entry can only be saved in the classic backend'}
-              listed: {type: boolean}
-        translatable: {type: boolean, description: at least one field can be translated}
-    ContentEntryField:
-      type: object
-      description: Input of the form, as ConfigField
-      required: [name, type, label, help, required, scope, default, value, inherited, readOnly, translatable, group, listed]
-      additionalProperties: false
-      properties:
-        name: {type: string}
-        type: {type: string, enum: [text, textarea, html, boolean, integer, select, date, media, entity]}
-        code: {type: boolean, description: 'only for textarea: source code'}
-        label: {type: string}
-        help: {type: [string, 'null'], description: plain text}
-        required: {type: boolean}
-        scope: {type: string, enum: [record]}
-        default: {type: 'null'}
-        value: {type: 'null'}
-        inherited: {type: boolean}
-        readOnly: {type: boolean}
-        translatable: {type: boolean}
-        group: {type: [string, 'null'], description: name of the group}
-        listed: {type: boolean, description: shown in the list}
-        maxLength: {type: integer}
-        min: {type: number}
-        max: {type: number}
-        multiple: {type: boolean, description: 'true: the value is a list'}
-        maxItems: {type: integer}
-        media: {$ref: '#/components/schemas/MediaSelection'}
-        entity: {$ref: '#/components/schemas/EntitySelection'}
-        options:
-          type: array
-          items: {type: object, required: [value, label], additionalProperties: false, properties: {value: {type: string}, label: {type: string}}}
     ContentTypeSummary:
       type: object
       required: [name, label, origin, plugin, menuIcon, showInFrontend, fields, entries, tableState, menuId]
@@ -22682,7 +20606,7 @@ components:
             legacyBackend: {type: string, example: backend}
     MenuItem:
       type: object
-      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, children]
+      required: [id, label, icon, controller, action, shortcut, target, hasLegacyHandler, children]
       properties:
         id: {type: integer}
         label: {type: string, description: in the language of the user}
@@ -22690,7 +20614,6 @@ components:
         controller: {type: [string, 'null']}
         action: {type: [string, 'null']}
         shortcut: {type: [string, 'null']}
-        contentType: {type: [string, 'null'], description: 'technical name of the content type whose entries the menu entry opens, see /v1/content-entries/{name}'}
         target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
         hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
         children:
@@ -23881,89 +21804,6 @@ components:
         createdAt: {type: string, format: date-time}
         finishedAt: {type: [string, 'null'], format: date-time}
         expiresAt: {type: string, format: date-time, description: then file and record are deleted}
-    MailLogEntry:
-      type: object
-      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber]
-      properties:
-        id: {type: integer}
-        sentAt: {type: [string, 'null'], format: date-time}
-        subject: {type: string}
-        sender: {type: string}
-        recipients: {type: array, items: {type: string}}
-        templateId: {type: [integer, 'null']}
-        template: {type: [string, 'null'], description: technical name of the mail template}
-        shopId: {type: [integer, 'null']}
-        shop: {type: [string, 'null']}
-        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
-        orderNumber: {type: [string, 'null']}
-    MailLogMail:
-      type: object
-      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber, html, text, links, secretLinks, attachments]
-      properties:
-        id: {type: integer}
-        sentAt: {type: [string, 'null'], format: date-time}
-        subject: {type: string}
-        sender: {type: string}
-        recipients: {type: array, items: {type: string}}
-        templateId: {type: [integer, 'null']}
-        template: {type: [string, 'null'], description: technical name of the mail template}
-        shopId: {type: [integer, 'null']}
-        shop: {type: [string, 'null']}
-        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
-        orderNumber: {type: [string, 'null']}
-        html: {type: [string, 'null'], description: 'for display in a sandboxed frame, null for a mail without HTML'}
-        text: {type: [string, 'null']}
-        links:
-          type: array
-          items:
-            type: object
-            required: [text, url, secret]
-            properties:
-              text: {type: string}
-              url: {type: string, description: with dots instead of secrets}
-              secret: {type: boolean, description: 'works like a password, e.g. a link to reset one'}
-        secretLinks: {type: boolean, description: the mail can only be sent again to its original recipients}
-        attachments:
-          type: array
-          items:
-            type: object
-            required: [name, source, available]
-            properties:
-              name: {type: string}
-              source: {type: string, enum: [document, template], description: 'document of the order, or a file the template attaches today'}
-              available: {type: boolean, description: false if the file was deleted}
-    MailLogSettings:
-      type: object
-      required: [active, skipped, kinds, maximumAgeInDays, cleanup, entries, oldest, changed]
-      properties:
-        active: {type: boolean, description: mails are logged}
-        skipped: {type: array, items: {type: string}, description: kinds of mails that are not logged}
-        kinds: {type: array, items: {type: string}, description: 'all kinds, e.g. NewsletterMailFilter'}
-        maximumAgeInDays: {type: integer}
-        cleanup:
-          description: null if the shop has no such cron job
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [id, active, state, lastRun]
-              properties:
-                id: {type: integer}
-                active: {type: boolean}
-                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
-                lastRun: {type: [string, 'null'], format: date-time}
-        entries: {type: integer}
-        oldest: {type: [string, 'null'], format: date-time}
-        changed: {type: string, description: 'fingerprint; send it back when saving'}
-    MailLogSettingsInput:
-      type: object
-      required: [active, skipped, maximumAgeInDays, changed]
-      properties:
-        active: {type: boolean}
-        skipped: {type: array, items: {type: string}}
-        maximumAgeInDays: {type: integer, minimum: 1, maximum: 36500}
-        cleanupActive: {type: boolean, description: cron job that deletes old entries}
-        changed: {type: [string, 'null'], description: value of the last read}
-        force: {type: boolean, default: false, description: saves although somebody else changed it}
     MailTemplateListItem:
       type: object
       required: [id, name, group, label, subject, isHtml, edited, attachments, deletable]
@@ -24060,7 +21900,7 @@ components:
               medium: {type: [object, 'null'], description: 'File of the media manager as in GET /v1/media, null if it no longer exists'}
     MaintenanceKind:
       type: string
-      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories, image-files]
+      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories]
       description: >-
         seo: SEO URLs; sitemap; topseller; similar-shown: "customers also viewed"; also-bought: "customers also bought";
         http-warmup: calls the pages so that they are in the HTTP cache; theme-warmup: compiles CSS and JavaScript;
@@ -24445,66 +22285,6 @@ components:
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/ArticleMedia'}
-    VariantWithoutImage:
-      type: object
-      required: [id, articleId, article, variant, number, manufacturer, articleImage, othersHaveImage]
-      properties:
-        id: {type: integer, description: id of the variant}
-        articleId: {type: integer}
-        article: {type: string}
-        variant: {type: [string, 'null'], description: options of the variant}
-        number: {type: string}
-        manufacturer: {type: [string, 'null']}
-        articleImage: {type: boolean, description: the shop shows a picture of the article instead}
-        othersHaveImage: {type: boolean, description: other variants of the article have a picture of their own}
-    ImageWithoutFile:
-      type: object
-      required: [id, articleId, article, number, active, cover, path, reason]
-      properties:
-        id: {type: integer}
-        articleId: {type: integer}
-        article: {type: string}
-        number: {type: [string, 'null']}
-        active: {type: boolean, description: whether the article is active}
-        cover: {type: boolean, description: preview picture of the article}
-        path: {type: [string, 'null']}
-        reason: {type: string, enum: [no_record, no_file], description: 'no_record: the medium was deleted; no_file: only its file is gone'}
-    NotFoundOverview:
-      type: object
-      required: [active, retentionDays, entries, maxEntries, changed]
-      properties:
-        active: {type: boolean}
-        retentionDays: {type: integer, description: days after the last visit}
-        entries: {type: integer}
-        maxEntries: {type: integer, description: no new addresses beyond}
-        changed: {type: string}
-    NotFoundPage:
-      type: object
-      required: [id, path, hits, firstSeenAt, lastSeenAt, referer, shopId, shop, redirected, redirectable, redirect]
-      properties:
-        id: {type: integer}
-        path: {type: string, description: "Address in the shop; *** stands for a part that was removed"}
-        hits: {type: integer, description: at least so many visits}
-        firstSeenAt: {type: string, format: date-time}
-        lastSeenAt: {type: string, format: date-time}
-        referer: {type: [string, 'null'], description: Page with the link}
-        shopId: {type: integer}
-        shop: {type: [string, 'null']}
-        redirected: {type: boolean}
-        redirectable: {type: boolean}
-        redirect:
-          oneOf:
-            - {$ref: '#/components/schemas/NotFoundRedirect'}
-            - {type: 'null'}
-    NotFoundRedirect:
-      type: object
-      required: [type, id, label, path, active]
-      properties:
-        type: {type: string, enum: [article, category, manufacturer, shop-page]}
-        id: {type: integer}
-        label: {type: [string, 'null'], description: Null if the record was deleted}
-        path: {type: [string, 'null'], description: current address of the target}
-        active: {type: boolean, description: false if the shop has given up the redirect}
     OrderListItem:
       type: object
       required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]
@@ -25242,7 +23022,7 @@ components:
         label: {type: string}
     PluginActionResult:
       type: object
-      required: [plugin, installed, active, message, caches, themes, loadCheck]
+      required: [plugin, installed, active, message, caches, themes]
       properties:
         plugin: {type: string}
         installed: {type: boolean}
@@ -25250,7 +23030,6 @@ components:
         message: {type: [string, 'null'], description: message of the plugin as plain text}
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
         themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable or not accepted (the log has the reason; then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
-        loadCheck: {type: [string, 'null'], enum: [passed, skipped, null], description: 'Trial start of the shop with the plugin before it was switched on or updated: passed, or skipped because the server cannot start a suitable PHP process (check the shop yourself); null: an action or a plugin without such a check'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]
@@ -25373,100 +23152,6 @@ components:
             name: {type: string}
             directory: {type: string, description: 'relative to the shop, e.g. custom/plugins/<Name>'}
             activatedAt: {type: [string, 'null'], format: date-time}
-    ProductExportInput:
-      type: object
-      properties:
-        name: {type: string, maxLength: 255}
-        active: {type: boolean, description: 'only an active export has a file and an address that works'}
-        fileName: {type: string, maxLength: 200, description: 'last part of the address, without folders; the address also works with another file name'}
-        formatId: {type: integer, enum: [1, 2, 3, 4], description: '1 CSV with semicolons, 2 text with tabs, 3 XML, 4 text with vertical bars; decides the separators the templates can use'}
-        encodingId: {type: integer, enum: [1, 2], description: '1 ISO-8859-1, 2 UTF-8'}
-        interval: {type: integer, minimum: -1, maximum: 31536000, description: 'seconds until the file is generated again, at least 60; 0: with every request, -1: only by the cron job'}
-        shopId: {type: [integer, 'null'], description: 'shop for language, links and prices; null: default shop'}
-        categoryId: {type: [integer, 'null'], description: 'only articles of this category and those below; null: of the shop'}
-        customerGroupId: {type: [integer, 'null'], description: 'customer group of the prices; null: of the shop'}
-        currencyId: {type: [integer, 'null'], description: 'null: of the shop'}
-        partnerId: {type: string, maxLength: 255, description: 'code of a partner, added to the links of the articles'}
-        allVariants: {type: boolean, description: 'every variant as a row of its own; false: one row for each article'}
-        activeOnly: {type: boolean, description: 'only active articles'}
-        withImageOnly: {type: boolean, description: 'only articles with a picture'}
-        aboveMinStock: {type: boolean, description: 'only if the stock is at least the minimum stock of the article'}
-        minStock: {type: [integer, 'null'], minimum: 1, description: 'only with at least this stock; null: any'}
-        minPrice: {type: [number, 'null'], minimum: 0.01, description: 'only from this gross price on; null: any'}
-        limit: {type: [integer, 'null'], minimum: 1, description: 'most articles; null: all'}
-        ownFilter: {type: [string, 'null'], maxLength: 65535, description: 'further condition as an SQL expression; only with productfeed/sqli'}
-        header: {type: string, description: 'Smarty, once at the start; spaces, tabs and line breaks are kept'}
-        body: {type: string, description: 'Smarty, for each article; {$sArticle.name} and others'}
-        footer: {type: string, description: 'Smarty, once at the end'}
-        blockedCategoryIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'articles of these categories and those below are left out'}
-        blockedManufacturerIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'articles of these manufacturers are left out'}
-        blockedArticleIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'these articles are left out'}
-        attributes: {type: object, additionalProperties: true, description: 'free text fields by column'}
-        ignoreTemplateErrors: {type: boolean, writeOnly: true, description: 'saves templates Smarty cannot process; only for an inactive export'}
-    ProductExport:
-      allOf:
-        - {$ref: '#/components/schemas/ProductExportInput'}
-        - type: object
-          required: [id, name, active, fileName, formatId, encodingId, interval, shopId, categoryId, customerGroupId, currencyId, partnerId, allVariants, activeOnly, withImageOnly, aboveMinStock, minStock, minPrice, limit, ownFilter, header, body, footer, blockedCategoryIds, blockedManufacturerIds, blockedArticleIds, hasOwnFilter, ownFilterEditable, url, lastExport, articleCount, shopInactive, categoryMissing, customerGroupMissing, currencyMissing, runId, attributes, changed]
-          properties:
-            id: {type: integer}
-            hasOwnFilter: {type: boolean, description: 'there is an own filter, also if the user may not read it'}
-            ownFilterEditable: {type: boolean, description: 'the user has the privilege productfeed/sqli'}
-            url: {type: string, description: 'address for the portals with the key; keep it like a password'}
-            lastExport: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null: never'}
-            articleCount: {type: integer, description: 'articles in the last file'}
-            shopInactive: {type: boolean, description: 'the shop is inactive or was deleted; the export then fails'}
-            categoryMissing: {type: boolean}
-            customerGroupMissing: {type: boolean}
-            currencyMissing: {type: boolean}
-            runId: {type: [integer, 'null'], description: 'run that generates the file at the moment'}
-            changed: {type: string, description: 'send it back when saving'}
-    ProductExportSummary:
-      type: object
-      required: [id, name, active, fileName, formatId, interval, shopId, shopName, articleCount, lastExport, hasOwnFilter]
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        active: {type: boolean}
-        fileName: {type: string}
-        formatId: {type: integer}
-        interval: {type: integer}
-        shopId: {type: [integer, 'null'], description: 'null: default shop'}
-        shopName: {type: [string, 'null'], description: 'null with a shopId: the shop was deleted'}
-        articleCount: {type: integer}
-        lastExport: {type: [string, 'null']}
-        hasOwnFilter: {type: boolean}
-    ProductExportSqlProblem:
-      type: [object, 'null']
-      required: [code, term]
-      properties:
-        code: {type: string, enum: [not_allowed, quotes, parentheses, syntax, unknown_column, unknown_table, unknown_function, ambiguous, several_rows, several_columns, aggregate, parameters, timeout, settings, other], description: 'settings: shop, currency or customer group of the export are gone'}
-        term: {type: [string, 'null'], description: 'the word of the SQL the problem is about'}
-    ProductExportSqlTrial:
-      type: object
-      required: [problem, matches]
-      properties:
-        problem: {$ref: '#/components/schemas/ProductExportSqlProblem'}
-        matches: {type: boolean, description: 'the export has at least one article with this filter'}
-    ProductExportPreview:
-      type: object
-      required: [output, truncated, articles, limited, reason, templateError, sqlProblem, hiddenSettings]
-      properties:
-        output: {type: [string, 'null'], description: 'as UTF-8, also if the file has another encoding; null if the export failed'}
-        truncated: {type: boolean, description: 'the output is cut off after 200000 bytes'}
-        articles: {type: integer}
-        limited: {type: boolean, description: 'the file can have more articles'}
-        reason: {type: [string, 'null'], enum: [shop, settings, template, sql, directory, null], description: 'why the export failed'}
-        templateError:
-          type: [object, 'null']
-          required: [field, code, line, message]
-          properties:
-            field: {type: string, enum: [header, body, footer]}
-            code: {type: string, enum: [syntax, blocked, runtime]}
-            line: {type: [integer, 'null']}
-            message: {type: string}
-        sqlProblem: {$ref: '#/components/schemas/ProductExportSqlProblem'}
-        hiddenSettings: {type: array, items: {type: string}, description: 'shop settings the preview shows as [name]'}
     ProductStreamSummary:
       type: object
       required: [id, name, description, type, sorting, productCount, categoryCount]
@@ -25616,13 +23301,11 @@ components:
         changed: {type: string, description: to be sent back when saving}
     PropertySetGroup:
       type: object
-      required: [id, name, filterable, slider, sliderUnit, valueCount, articleCount, examples]
+      required: [id, name, filterable, valueCount, articleCount, examples]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
-        slider: {type: boolean, description: the filter shows a slider instead of the values}
-        sliderUnit: {type: string}
         valueCount: {type: integer}
         articleCount: {type: integer, description: articles of the set with a value of this property}
         examples: {type: array, description: first values for a preview, items: {type: object, required: [value, position], properties: {value: {type: string}, position: {type: integer}}}}
@@ -25650,28 +23333,20 @@ components:
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
     PropertyGroupRow:
       type: object
-      required: [id, name, filterable, slider, sliderUnit, sliderDigits, sliderStep, valueCount, setCount]
+      required: [id, name, filterable, valueCount, setCount]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
-        slider: {type: boolean, description: the filter shows a slider instead of the values}
-        sliderUnit: {type: string, description: shown after the numbers of the slider}
-        sliderDigits: {type: integer, description: decimals of the numbers at the slider}
-        sliderStep: {type: [number, 'null'], description: 'step size; null: chosen from the range'}
         valueCount: {type: integer}
         setCount: {type: integer}
     PropertyGroup:
       type: object
-      required: [id, name, filterable, slider, sliderUnit, sliderDigits, sliderStep, valueCount, sets, attributes, changed]
+      required: [id, name, filterable, valueCount, sets, attributes, changed]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
-        slider: {type: boolean, description: the filter shows a slider instead of the values}
-        sliderUnit: {type: string, description: shown after the numbers of the slider}
-        sliderDigits: {type: integer, description: decimals of the numbers at the slider}
-        sliderStep: {type: [number, 'null'], description: 'step size; null: chosen from the range'}
         valueCount: {type: integer}
         sets: {type: array, description: sets with this property, items: {type: object, required: [id, name, sortMode], properties: {id: {type: integer}, name: {type: string}, sortMode: {type: integer}}}}
         attributes: {type: object, additionalProperties: true, description: free text fields}
@@ -25682,10 +23357,6 @@ components:
       properties:
         name: {type: string, maxLength: 255}
         filterable: {type: boolean, default: true}
-        slider: {type: boolean, default: false, description: show a slider instead of the values}
-        sliderUnit: {type: string, maxLength: 30, description: 'without < and >'}
-        sliderDigits: {type: integer, minimum: 0, maximum: 4, default: 0}
-        sliderStep: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000, description: 'at most sliderDigits decimals; null: chosen from the range'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
     PropertyGroupUpdate:
       type: object
@@ -25693,16 +23364,12 @@ components:
       properties:
         name: {type: string, maxLength: 255}
         filterable: {type: boolean, default: true}
-        slider: {type: boolean, default: false, description: show a slider instead of the values}
-        sliderUnit: {type: string, maxLength: 30, description: 'without < and >'}
-        sliderDigits: {type: integer, minimum: 0, maximum: 4, default: 0}
-        sliderStep: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000, description: 'at most sliderDigits decimals; null: chosen from the range'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: [string, 'null'], description: changed of the last read}
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
     PropertyValueRow:
       type: object
-      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, manualNumber, number, numberReason, numberSuggestion]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
@@ -25715,13 +23382,9 @@ components:
         mediaName: {type: [string, 'null']}
         mediaPath: {type: [string, 'null'], description: path of the image below the installation}
         previewPath: {type: [string, 'null'], description: path of the small preview below the installation}
-        manualNumber: {type: [number, 'null'], description: 'number for the slider entered by hand; null: the text is read'}
-        number: {type: [number, 'null'], description: number the slider uses}
-        numberReason: {type: [string, 'null'], enum: [none, ambiguous, unit, null], description: 'why there is no number: none in the text, two readings, another unit'}
-        numberSuggestion: {type: [number, 'null'], description: number to confirm}
     PropertyValue:
       type: object
-      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, manualNumber, number, numberReason, numberSuggestion, attributes, changed]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, attributes, changed]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
@@ -25734,10 +23397,6 @@ components:
         mediaName: {type: [string, 'null']}
         mediaPath: {type: [string, 'null'], description: path of the image below the installation}
         previewPath: {type: [string, 'null'], description: path of the small preview below the installation}
-        manualNumber: {type: [number, 'null'], description: 'number for the slider entered by hand; null: the text is read'}
-        number: {type: [number, 'null'], description: number the slider uses}
-        numberReason: {type: [string, 'null'], enum: [none, ambiguous, unit, null], description: 'why there is no number: none in the text, two readings, another unit'}
-        numberSuggestion: {type: [number, 'null'], description: number to confirm}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: string, description: to be sent back when saving}
     PropertyValueInput:
@@ -25747,7 +23406,6 @@ components:
         groupId: {type: integer}
         value: {type: string, maxLength: 255}
         mediaId: {type: [integer, 'null']}
-        manualNumber: {type: [number, 'null'], description: 'at most 4 decimals; a new text without this field removes the number'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
     PropertyValueUpdate:
       type: object
@@ -25755,7 +23413,6 @@ components:
       properties:
         value: {type: string, maxLength: 255}
         mediaId: {type: [integer, 'null']}
-        manualNumber: {type: [number, 'null'], description: 'at most 4 decimals; a new text without this field removes the number'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: [string, 'null'], description: changed of the last read}
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
@@ -25780,110 +23437,111 @@ components:
           properties:
             valueId: {type: integer}
             to: {type: integer, minimum: 1, description: 'new place, counted from 1'}
-    PropertyValueNumbers:
+    ReportEntry:
       type: object
-      required: [changed, withNumber, withoutNumber, range, data]
+      required: [name, plugin, label, hint, note, group, shops, amounts, maxDays, listed]
       properties:
-        changed: {type: string, description: to be sent back when saving}
-        withNumber: {type: integer}
-        withoutNumber: {type: integer}
-        range:
-          type: [object, 'null']
-          description: range of the slider over all values; null without two different numbers
-          required: [min, max, step]
-          properties:
-            min: {type: number}
-            max: {type: number}
-            step: {type: number}
-        data:
+        name: {type: string}
+        plugin: {type: [string, 'null'], description: 'null for reports of nuevo5'}
+        label: {type: string}
+        hint: {type: string}
+        note: {type: [string, 'null'], description: How the figures are calculated}
+        group: {type: string}
+        shops: {type: boolean, description: can be limited to shops}
+        amounts: {type: boolean, description: gross or net can be chosen}
+        maxDays: {type: integer, description: longest period}
+        listed: {type: boolean, description: 'false: only opened from a row of another report'}
+    ReportColumn:
+      type: object
+      required: [name, type, label, help, shopId, sortable, article]
+      properties:
+        name: {type: string, description: key in the rows}
+        type: {type: string, enum: [day, month, week, weekday, hour, text, integer, decimal, money, percent, url]}
+        label: {type: string}
+        help: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: the values belong to this shop only}
+        sortable: {type: boolean}
+        article: {type: [string, 'null'], description: key in the rows with the id of the article}
+    ReportChart:
+      type: object
+      required: [type, categoryType, categoryLabel, categories, measures]
+      properties:
+        type: {type: string, enum: [lines, columns, shares]}
+        categoryType: {type: string}
+        categoryLabel: {type: string}
+        categories: {type: array, items: {type: [string, integer]}, description: 'empty for "shares"'}
+        measures:
           type: array
-          maxItems: 1000
-          description: values without a number
           items:
             type: object
-            required: [id, value, articleCount, reason, suggestion]
+            required: [label, valueType, series, shares]
             properties:
-              id: {type: integer}
-              value: {type: string}
-              articleCount: {type: integer}
-              reason: {type: [string, 'null'], enum: [none, ambiguous, unit, null]}
-              suggestion: {type: [number, 'null'], description: number to confirm}
-    PropertyValueNumbersInput:
+              label: {type: string}
+              valueType: {type: string}
+              series:
+                type: array
+                items:
+                  type: object
+                  required: [name, label, values]
+                  properties:
+                    name: {type: string}
+                    label: {type: string}
+                    values: {type: array, items: {type: [number, 'null']}, description: one value for each category}
+              shares:
+                type: array
+                description: the ten largest rows
+                items:
+                  type: object
+                  required: [label, value]
+                  properties:
+                    label: {type: [string, 'null'], description: 'null: the sum of all others'}
+                    value: {type: number}
+    ReportData:
       type: object
-      required: [changed, numbers]
+      required: [report, from, to, shops, amount, currency, columns, rows, totals, sort, chart, drills, path, page, limit, total]
       properties:
-        changed: {type: [string, 'null'], description: changed of the last read}
-        force: {type: boolean, default: false}
-        numbers:
+        report: {$ref: '#/components/schemas/ReportEntry'}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        shops: {type: array, items: {type: integer}}
+        amount: {type: [string, 'null'], enum: [gross, net, null]}
+        currency: {type: string, description: code of the default currency, example: EUR}
+        columns: {type: array, items: {$ref: '#/components/schemas/ReportColumn'}}
+        rows:
           type: array
-          minItems: 1
-          maxItems: 1000
+          items: {type: object, additionalProperties: {type: [string, number, boolean, 'null']}}
+        totals:
+          type: object
+          description: values of the whole period by the name of the column
+          additionalProperties: {type: [number, 'null']}
+        sort: {type: [string, 'null'], description: 'null: order of the report'}
+        chart:
+          oneOf:
+            - {$ref: '#/components/schemas/ReportChart'}
+            - {type: 'null'}
+        drills:
+          type: array
+          description: links of the rows to other reports
           items:
             type: object
-            required: [valueId, number]
+            required: [report, label, key, when]
             properties:
-              valueId: {type: integer}
-              number: {type: [number, 'null'], description: 'at most 4 decimals; null: read the text again'}
-    ReviewSummary:
-      type: object
-      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment]
-      properties:
-        id: {type: integer}
-        date: {type: [string, 'null'], format: date-time}
-        active: {type: boolean, description: visible in the shop}
-        points: {type: number, description: stars from 0.5 to 5}
-        headline: {type: string}
-        author: {type: string}
-        articleId: {type: integer}
-        article: {type: [string, 'null']}
-        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
-        shop: {type: [string, 'null']}
-        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
-        answered: {type: boolean}
-        comment: {type: string}
-    Review:
-      type: object
-      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment, articleActive, email, answer, answerDate, customer, order, changed]
-      properties:
-        id: {type: integer}
-        date: {type: [string, 'null'], format: date-time}
-        active: {type: boolean, description: visible in the shop}
-        points: {type: number, description: stars from 0.5 to 5}
-        headline: {type: string}
-        author: {type: string}
-        articleId: {type: integer}
-        article: {type: [string, 'null']}
-        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
-        shop: {type: [string, 'null']}
-        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
-        answered: {type: boolean}
-        comment: {type: string}
-        articleActive: {type: boolean}
-        email: {type: string, description: may be empty}
-        answer: {type: [string, 'null'], description: HTML}
-        answerDate: {type: [string, 'null'], format: date-time}
-        customer:
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [id, number, name]
-              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
-        order:
-          description: order that proves the purchase
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [id, number, date]
-              properties: {id: {type: integer}, number: {type: string}, date: {type: [string, 'null'], format: date-time}}
-        changed: {type: string, description: 'fingerprint; send it back when saving'}
-    ReviewInput:
-      type: object
-      required: [changed]
-      properties:
-        answer: {type: [string, 'null'], maxLength: 20000, description: 'simple HTML (paragraphs, bold, italic, lists, quotes, headings, links); null or without text removes the answer'}
-        shopId: {type: [integer, 'null']}
-        changed: {type: [string, 'null'], description: value of the last read}
-        force: {type: boolean, default: false, description: saves although somebody else changed it}
+              report: {type: string}
+              label: {type: string}
+              key: {type: string, description: key in the rows with the value for "parent"}
+              when: {type: [string, 'null'], description: 'key in the rows that is true if the row has the link'}
+        path:
+          type: array
+          description: rows above the current one, the outermost first
+          items:
+            type: object
+            required: [parent, label]
+            properties:
+              parent: {type: string}
+              label: {type: string}
+        page: {type: integer}
+        limit: {type: integer}
+        total: {type: integer}
     SearchField:
       type: object
       required: [id, name, relevance, tableId, table, field, doNotSplit]
@@ -26088,7 +23746,7 @@ components:
       type: object
       required: [type]
       properties:
-        type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, manufacturer, deliveryTime, searchRanking, manual, attribute, unknown]}
+        type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute, unknown]}
         direction: {type: string, enum: [ASC, DESC]}
         field: {type: string, description: 'attribute: free text field'}
         key: {type: string, description: 'unknown: stored class name, e.g. of a plugin'}
@@ -26136,7 +23794,7 @@ components:
       type: object
       required: [criteria, attributeFields, currencies, customerGroups]
       properties:
-        criteria: {type: array, items: {type: object, required: [type, directions], properties: {type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, manufacturer, deliveryTime, searchRanking, manual, attribute]}, directions: {type: array, items: {type: string, enum: [ASC, DESC]}}}}}
+        criteria: {type: array, items: {type: object, required: [type, directions], properties: {type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute]}, directions: {type: array, items: {type: string, enum: [ASC, DESC]}}}}}
         attributeFields: {type: array, items: {$ref: '#/components/schemas/SearchArticleField'}}
         currencies: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
         customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
@@ -26271,16 +23929,6 @@ components:
         type: {type: string, example: text}
         label: {type: [string, 'null'], description: 'null: the backend has its own text'}
         maxLength: {type: [integer, 'null']}
-        min: {type: [number, 'null']}
-        max: {type: [number, 'null']}
-        multiple: {type: boolean, description: 'true: the value is a list'}
-        maxItems: {type: integer}
-        options:
-          type: array
-          description: choices of a field of the type "select"
-          items: {type: object, required: [value, label], properties: {value: {type: [string, number, boolean]}, label: {type: string}}}
-        media: {$ref: '#/components/schemas/MediaSelection'}
-        entity: {$ref: '#/components/schemas/EntitySelection'}
     TranslationOverview:
       type: object
       required: [type, id, label, canSave, fields, attributes, shops]
@@ -27122,221 +24770,6 @@ components:
                 code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}
-    StockNotificationArticle:
-      type: object
-      required: [articleNumber, articleId, article, variant, waiting, sent, lastRegistered, stock, state]
-      properties:
-        articleNumber: {type: string}
-        articleId: {type: [integer, 'null'], description: null if the article number no longer exists}
-        article: {type: [string, 'null']}
-        variant: {type: [string, 'null']}
-        waiting: {type: integer, description: registrations without a mail so far}
-        sent: {type: integer}
-        lastRegistered: {type: [string, 'null'], format: date-time}
-        stock: {type: [integer, 'null']}
-        state:
-          type: string
-          enum: [done, missing, inactive, disabled, waiting, ready]
-          description: >-
-            what happens next - ready (mails go out with the next run), waiting (for stock), inactive (article or variant is inactive),
-            disabled (notifications of the article are switched off), missing (article number no longer exists), done (nobody waits)
-    StockNotification:
-      type: object
-      required: [id, date, email, articleNumber, articleId, article, sent, sentAt, shopId, shop, customer]
-      properties:
-        id: {type: integer}
-        date: {type: [string, 'null'], format: date-time}
-        email: {type: string}
-        articleNumber: {type: string}
-        articleId: {type: [integer, 'null']}
-        article: {type: [string, 'null']}
-        sent: {type: boolean}
-        sentAt: {type: [string, 'null'], format: date-time}
-        shopId: {type: [integer, 'null']}
-        shop: {type: [string, 'null']}
-        customer:
-          description: customer with this mail address, null without one or without the privilege customer/read
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [id, number, name]
-              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
-    StockNotificationOverview:
-      type: object
-      required: [waiting, sent, articles, cronjob, retentionDays, changed]
-      properties:
-        waiting: {type: integer}
-        sent: {type: integer}
-        articles: {type: integer, description: article numbers somebody waits for}
-        cronjob:
-          description: null if the shop has no such cron job
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [id, active, state, lastRun]
-              properties:
-                id: {type: integer}
-                active: {type: boolean}
-                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
-                lastRun: {type: [string, 'null'], format: date-time}
-        retentionDays: {type: integer, description: 'days between the mail and the deletion of the registration; 0 = kept'}
-        changed: {type: string, description: 'fingerprint; send it back when saving'}
-    StockNotificationSettingsInput:
-      type: object
-      required: [retentionDays, changed]
-      properties:
-        retentionDays: {type: integer, minimum: 0, maximum: 3650}
-        changed: {type: [string, 'null'], description: value of the last read}
-        force: {type: boolean, default: false, description: saves although somebody else changed it}
-    SystemCheckEntry:
-      type: object
-      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, listed, acknowledgeable]
-      properties:
-        key: {type: string, example: article-price}
-        group: {enum: [server, security, data, cron]}
-        status: {enum: [ok, hint, unknown, warning, error, null], description: 'null: never checked'}
-        restricted: {type: boolean, description: The user lacks a privilege for the details}
-        count: {type: integer, description: Findings without those marked as intended}
-        details: {type: array, items: {$ref: '#/components/schemas/SystemCheckDetail'}}
-        acknowledged: {type: integer, description: Findings marked as intended}
-        checkedAt: {type: [string, 'null'], format: date-time}
-        live: {type: boolean, description: Read with every request}
-        onDemand: {type: boolean, description: 'Takes longer: runs at night and only on request'}
-        listed: {type: boolean, description: Has a list of findings worth showing}
-        acknowledgeable: {type: boolean}
-    SystemCheckDetail:
-      type: object
-      required: [code, severity, count, params]
-      properties:
-        code: {type: string, description: Kind of finding}
-        severity: {enum: [ok, hint, unknown, warning, error]}
-        count: {type: integer}
-        params: {type: object, additionalProperties: {type: [string, integer]}}
-    SystemCheckOverview:
-      type: object
-      required: [status, counts, unchecked, stale, checkedAt, checks]
-      properties:
-        status: {enum: [ok, warning, error, unchecked], description: 'unchecked: nothing serious, but some checks have never run'}
-        counts: {type: object, description: Checks by state, additionalProperties: {type: integer}}
-        unchecked: {type: integer}
-        stale: {type: boolean, description: The nightly check has not run for two days}
-        checkedAt: {type: [string, 'null'], format: date-time}
-        checks: {type: array, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
-    SystemCheckSummary:
-      type: object
-      required: [status, counts, unchecked, stale, checkedAt, cron, closed, top]
-      properties:
-        status: {enum: [ok, warning, error, unchecked]}
-        counts: {type: object, additionalProperties: {type: integer}}
-        unchecked: {type: integer}
-        stale: {type: boolean}
-        checkedAt: {type: [string, 'null'], format: date-time}
-        cron: {enum: [ok, hint, unknown, warning, error]}
-        closed: {type: boolean, description: A shop is in maintenance mode}
-        top: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
-    SystemCheckRun:
-      type: object
-      required: [data, busy]
-      properties:
-        data: {type: array, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
-        busy: {type: array, items: {type: string}}
-    SystemCheckRecord:
-      description: Page of the backend, null if there is none or the record is gone
-      oneOf:
-        - type: 'null'
-        - type: object
-          required: [type, id]
-          properties:
-            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, user, integration_token, cronjob]}
-            id: {type: integer, description: 'Id of the page, for a variant that of the article'}
-    SystemCheckFinding:
-      type: object
-      required: [entityId, reason, code, severity, count, params, acknowledgeable, label, record]
-      properties:
-        entityId: {type: integer, description: 0 without a record}
-        reason: {type: string}
-        code: {type: string}
-        severity: {enum: [hint, unknown, warning, error]}
-        count: {type: integer}
-        params: {type: object, additionalProperties: {type: [string, integer]}}
-        acknowledgeable: {type: boolean}
-        label: {type: [string, 'null']}
-        record: {$ref: '#/components/schemas/SystemCheckRecord'}
-    SystemCheckAcknowledgement:
-      type: object
-      required: [entityId, reason, code, comment, user, createdAt, expiresAt, label, record]
-      properties:
-        entityId: {type: integer}
-        reason: {type: string}
-        code: {type: string}
-        comment: {type: string}
-        user: {type: [string, 'null'], description: Name of the user}
-        createdAt: {type: string, format: date-time}
-        expiresAt: {type: [string, 'null'], format: date-time}
-        label: {type: [string, 'null']}
-        record: {$ref: '#/components/schemas/SystemCheckRecord'}
-    CronAlert:
-      type: object
-      required: [active, recipients, thresholdMinutes, changed, suggestion, copied, lastMailAt, lastErrorAt, nextAttemptAt, seenByCronAt, seenByCommandAt, command, problems]
-      properties:
-        active: {type: boolean}
-        recipients: {type: array, items: {type: string}}
-        thresholdMinutes: {type: integer}
-        changed: {type: string}
-        suggestion: {type: [string, 'null'], description: 'Address of the operator, null if it is still that of the installation'}
-        copied: {type: boolean, description: 'The domain differs from that when the warning was switched on: it sends nothing until it is saved again'}
-        lastMailAt: {type: [string, 'null'], format: date-time}
-        lastErrorAt: {type: [string, 'null'], format: date-time}
-        nextAttemptAt: {type: [string, 'null'], format: date-time}
-        seenByCronAt: {type: [string, 'null'], format: date-time, description: Last look by the cron job}
-        seenByCommandAt: {type: [string, 'null'], format: date-time, description: Last look by the command nuevo5:cron:check}
-        command: {type: string, description: Line for the crontab}
-        problems:
-          type: array
-          items:
-            type: object
-            required: [type, jobId, jobName, firstSeenAt, notifiedAt]
-            properties:
-              type: {enum: [cron, long, starving, stuck, disabled, failed, background]}
-              jobId: {type: [integer, 'null']}
-              jobName: {type: [string, 'null']}
-              firstSeenAt: {type: [string, 'null'], format: date-time}
-              notifiedAt: {type: [string, 'null'], format: date-time}
-    SystemLibraries:
-      type: object
-      required: [support, data, missing]
-      properties:
-        support:
-          type: object
-          required: [asOf, products]
-          properties:
-            asOf: {type: string, format: date, description: day on which the dates were looked through}
-            products:
-              type: array
-              items:
-                type: object
-                required: [product, version, until, state]
-                properties:
-                  product: {type: string, enum: [php, mysql, mariadb]}
-                  version: {type: string}
-                  until: {type: [string, 'null'], format: date, description: last day with security updates of the maker}
-                  state: {type: string, enum: [supported, soon, ended, unknown]}
-        data:
-          type: array
-          items:
-            type: object
-            required: [group, name, version, license, installed, state]
-            properties:
-              group: {type: string, enum: [php, backend, embedded]}
-              name: {type: string}
-              version: {type: [string, 'null'], description: version of the release}
-              license: {type: [string, 'null']}
-              installed: {type: [string, 'null'], description: installed version; only for the group php}
-              state: {type: string, enum: [ok, different, missing, additional]}
-        missing:
-          type: array
-          description: groups whose list is not part of this installation
-          items: {type: string, enum: [php, backend, embedded]}
     SystemRequirements:
       type: object
       required: [summary, checks, time]
