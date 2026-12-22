@@ -199,41 +199,47 @@ function normalize(text: string): string {
   return text.trim().toLowerCase().replace(/[\s_\-.:()]+/g, '');
 }
 
+/** Field by text; the first field with a text keeps it. */
+function fieldsByText(fields: ImportExportField[], textsOf: (field: ImportExportField) => string[]): Map<string, string> {
+  const byText = new Map<string, string>();
+  for (const field of fields) {
+    for (const text of textsOf(field)) {
+      const key = normalize(text);
+      if (key !== '' && !byText.has(key)) {
+        byText.set(key, field.name);
+      }
+    }
+  }
+  return byText;
+}
+
 /**
  * Proposed assignment of the columns of a file: a column named like a field (its name, as in an export, or its
- * label in German or English) is assigned to it. Names and labels come before labels without their note in brackets
- * ("Breite" for "Breite (cm)") and common other names. Every field and every column at most once.
+ * label in German or English) is assigned to it. Fields left over are then assigned to columns named like a fixed
+ * label without its note in brackets ("Breite" for "Breite (cm)") or by a common other name. Labels of customer
+ * groups and free text fields are never shortened: "Händler (netto)" and "Händler (brutto)" are different groups.
+ * Every field and every column at most once.
  *
  * @returns column => field name; unassigned columns are missing
  */
 export function proposeMapping(headers: string[], fields: ImportExportField[], labels: (field: ImportExportField) => string[]): Record<string, string> {
-  const byText = new Map<string, string>();
-  const texts = [
-    (field: ImportExportField): string[] => [field.name, ...labels(field)],
-    (field: ImportExportField): string[] => [...labels(field).map((label) => label.replace(/\s*\([^()]*\)\s*$/, '')), ...(COLUMN_ALIASES[field.name] ?? [])],
-  ];
-  for (const textsOf of texts) {
-    for (const field of fields) {
-      for (const text of textsOf(field)) {
-        const key = normalize(text);
-        if (key !== '' && !byText.has(key)) {
-          byText.set(key, field.name);
-        }
-      }
-    }
-  }
+  const exact = fieldsByText(fields, (field) => [field.name, ...labels(field)]);
+  const similar = fieldsByText(
+    fields.filter((field) => (FIXED_FIELDS as readonly string[]).includes(field.name)),
+    (field) => [...labels(field).map((label) => label.replace(/\s*\([^()]*\)\s*$/, '')), ...(COLUMN_ALIASES[field.name] ?? [])],
+  );
   const used = new Set<string>();
   const result: Record<string, string> = {};
-  const seen = new Set<string>();
-  for (const header of headers) {
-    if (header.trim() === '' || seen.has(header)) {
-      continue;
-    }
-    seen.add(header);
-    const field = byText.get(normalize(header));
-    if (field !== undefined && !used.has(field)) {
-      used.add(field);
-      result[header] = field;
+  // All columns by exact text first, so that "Einheit" does not take the field of a later column "Maßeinheit"
+  for (const byText of [exact, similar]) {
+    for (const header of headers) {
+      const key = normalize(header);
+      // A text that belongs to a field is not a common name of another one
+      const field = byText === similar && exact.has(key) ? undefined : byText.get(key);
+      if (field !== undefined && !used.has(field) && !Object.hasOwn(result, header)) {
+        used.add(field);
+        result[header] = field;
+      }
     }
   }
   return result;

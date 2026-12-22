@@ -239,20 +239,22 @@ class ArticleImportExportApiTest extends TestCase
         static::assertSame([$liter, 0.75, 1.0, 1.0, 2.0, 3.0, 'neu'], $this->basePrice($m . '-Neu'));
 
         // Exported and imported again: nothing changes, also with a unit whose texts are not unique
-        foreach ([',', '.'] as $decimal) {
+        foreach ([['csv', ','], ['csv', '.'], ['xlsx', ',']] as [$format, $decimal]) {
             $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $m]]], 'mainVariantsOnly' => true];
             $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + [
                 'fields' => ['unit', 'purchaseUnit', 'referenceUnit', 'width', 'height', 'length', 'additionalText'],
-                'options' => ['format' => 'csv', 'decimal' => $decimal],
+                'options' => ['format' => $format, 'decimal' => $decimal],
             ]));
             $export = $this->decode($this->request('POST', '/v1/articles/export/runs/' . $export['id'] . '/step', $cookies, $writing, []));
             $download = $this->request('GET', '/v1/articles/export/runs/' . $export['id'] . '/download', $cookies);
             static::assertInstanceOf(BinaryFileResponse::class, $download);
             $content = (string) file_get_contents($download->getFile()->getPathname());
-            static::assertStringContainsString(str_replace(',', $decimal, "{$m}-Eins;l{$m};0,7525;1,00;20,50;1000,125;30,00;rot / XL\r\n"), $content);
-            static::assertStringContainsString("{$m}-Doppelt;x{$m};", $content);
-            $again = $this->checkedRun($content, $cookies, $writing, ['decimal' => $decimal, 'emptyCells' => 'clear']);
-            static::assertSame(['unchanged' => 7], array_filter($again['plans']), $decimal);
+            if ($format === 'csv') {
+                static::assertStringContainsString(str_replace(',', $decimal, "{$m}-Eins;l{$m};0,7525;1,00;20,50;1000,125;30,00;rot / XL\r\n"), $content);
+                static::assertStringContainsString("{$m}-Doppelt;x{$m};", $content);
+            }
+            $again = $this->checkedRun($content, $cookies, $writing, ['decimal' => $decimal, 'emptyCells' => 'clear'], 'artikel.' . $format);
+            static::assertSame(['unchanged' => 7], array_filter($again['plans']), $format . ' ' . $decimal);
         }
 
         // Restoring brings back the unit, the empty fields and the length
@@ -740,9 +742,9 @@ class ArticleImportExportApiTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function checkedRun(string $content, array $cookies, array $writing, array $options = []): array
+    private function checkedRun(string $content, array $cookies, array $writing, array $options = [], string $name = 'artikel.csv'): array
     {
-        $file = $this->decode($this->upload($content, 'artikel.csv', $cookies, $writing));
+        $file = $this->decode($this->upload($content, $name, $cookies, $writing));
         $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => $options]));
         $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
         static::assertSame('checked', $run['status']);

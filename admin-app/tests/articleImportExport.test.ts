@@ -102,6 +102,25 @@ describe('import and export of articles', () => {
     expect(proposeMapping(['Einheit'], fields.slice(0, -1), labels)).toEqual({ Einheit: 'unit' });
   });
 
+  it('prefers exact column names regardless of their order', () => {
+    const labels = (field: ImportExportField): string[] => [fieldLabel(field, translate('de')), fieldLabel(field, translate('en'))];
+    const field = (name: string): ImportExportField => ({ name, group: 'variant', type: 'number', clear: true, createOnly: false });
+
+    expect(proposeMapping(['Einheit', 'Maßeinheit', 'Breite', 'width'], [field('unit'), field('width')], labels)).toEqual({ Maßeinheit: 'unit', width: 'width' });
+  });
+
+  it('never shortens the names of customer groups and free text fields', () => {
+    const labels = (field: ImportExportField): string[] => [fieldLabel(field, translate('de')), fieldLabel(field, translate('en'))];
+    const price = (key: string, label: string): ImportExportField => ({ name: `price.${key}`, group: 'price', type: 'prices', clear: false, createOnly: false, customerGroup: key, label });
+    const fields = [
+      price('HN', 'Händler (netto)'), price('HB', 'Händler (brutto)'),
+      { name: 'attr.attr3', group: 'attribute' as const, type: 'text', clear: true, createOnly: false, label: 'Farbe (Filter)' },
+    ];
+
+    expect(proposeMapping(['Preis Händler', 'Farbe'], fields, labels)).toEqual({});
+    expect(proposeMapping(['Preis Händler (brutto)', 'Farbe (Filter)'], fields, labels)).toEqual({ 'Preis Händler (brutto)': 'price.HB', 'Farbe (Filter)': 'attr.attr3' });
+  });
+
   it('turns the assignment into the body of the server and back', () => {
     const columns = { Nummer: 'number', Bestand: 'inStock', Notiz: null, Lager: 'inStock' };
 
