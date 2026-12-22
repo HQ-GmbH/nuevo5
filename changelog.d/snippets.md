@@ -15,6 +15,7 @@
 - Ändern: Text anklicken, ändern, speichern. Der Shop zeigt ihn sofort. Platzhalter in geschweiften Klammern müssen bleiben, sie stehen für Namen oder Zahlen.
 - Übersetzen: Symbol „Text in allen Sprachen“. Ein leeres Feld bedeutet, dass der Shop den Text darunter zeigt. Was noch fehlt, zeigt „Nur nicht übersetzte“.
 - Updates: Eigene Texte bleiben erhalten. „Eigenen Text entfernen“ holt bei Übersetzungen den Standardtext zurück.
+- Löschen: Nur für eigene Textbausteine und Reste entfernter Plugins sinnvoll. Löschst du einen mitgelieferten Text, bleibt seine Stelle im Shop meist leer, bis das nächste Update ihn wieder einspielt.
 - Mit einer Datei arbeiten: „Zum Übersetzen exportieren“, in Excel bearbeiten, „Importieren“. Vor dem Speichern zeigt eine Vorschau, was neu, geändert, unverändert oder abgelehnt ist. Exportiere vorher, denn ein Import lässt sich nicht zurücknehmen. Große Dateien brauchen den Cronjob der Hintergrundverarbeitung.
 - Rechte: `snippet` mit `read`, `create`, `update` und `delete`; der Import braucht `create` und `update`.
 

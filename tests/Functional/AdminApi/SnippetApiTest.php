@@ -306,14 +306,14 @@ class SnippetApiTest extends TestCase
     {
         $this->signIn();
         $sets = new SnippetSets($this->connection);
-        $writer = $this->createMock(SnippetWriter::class);
+        $writer = static::createStub(SnippetWriter::class);
         $writer->method('stored')->willReturn(null);
         $writer->method('save')->willThrowException(new RuntimeException('N5 stop'));
         $caches = $this->createMock(SnippetCaches::class);
         $caches->expects(static::exactly(3))->method('refresh')->with([''])->willReturn(true);
         $runs = new SnippetImportRuns(new RunStore($this->connection), $sets, $writer, $caches);
 
-        $id = $this->upload($this->file(['namespace;name;value-de_DE-1', self::AREA . ';one;N5 Eins', self::AREA . ';two;N5 Zwei']), 'texte.csv')['id'];
+        $id = (int) $this->upload($this->file(['namespace;name;value-de_DE-1', self::AREA . ';one;N5 Eins', self::AREA . ';two;N5 Zwei']), 'texte.csv')['id'];
         $runs->pause($id);
         // The first text is saved, the second one is still open
         $this->connection->update('s_nuevo5_article_mass_edit_runs', ['status' => 'open'], ['id' => $id]);
