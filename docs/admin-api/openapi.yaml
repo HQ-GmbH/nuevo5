@@ -13693,6 +13693,51 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/property-groups/{id}/values/numbers:
+    get:
+      tags: [properties]
+      operationId: properties.values.numbers
+      summary: Numbers of the values for the slider
+      description: >-
+        Needs the privilege property/read. How many values have a number, the range of the slider over all of them, and the values without a number, at most the first 1000.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The numbers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PropertyValueNumbers'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [properties]
+      operationId: properties.values.number
+      summary: Enter numbers for values
+      description: >-
+        Needs the privilege property/update. Values left out keep their number. changed is required, 409 (changed) as for the record.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PropertyValueNumbersInput'}
+      responses:
+        '200':
+          description: The new numbers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PropertyValueNumbers'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/search-fields:
     get:
       tags: [search-settings]
@@ -22881,11 +22926,13 @@ components:
         changed: {type: string, description: to be sent back when saving}
     PropertySetGroup:
       type: object
-      required: [id, name, filterable, valueCount, articleCount, examples]
+      required: [id, name, filterable, slider, sliderUnit, valueCount, articleCount, examples]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
+        slider: {type: boolean, description: the filter shows a slider instead of the values}
+        sliderUnit: {type: string}
         valueCount: {type: integer}
         articleCount: {type: integer, description: articles of the set with a value of this property}
         examples: {type: array, description: first values for a preview, items: {type: object, required: [value, position], properties: {value: {type: string}, position: {type: integer}}}}
@@ -22913,20 +22960,28 @@ components:
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
     PropertyGroupRow:
       type: object
-      required: [id, name, filterable, valueCount, setCount]
+      required: [id, name, filterable, slider, sliderUnit, sliderDigits, sliderStep, valueCount, setCount]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
+        slider: {type: boolean, description: the filter shows a slider instead of the values}
+        sliderUnit: {type: string, description: shown after the numbers of the slider}
+        sliderDigits: {type: integer, description: decimals of the numbers at the slider}
+        sliderStep: {type: [number, 'null'], description: 'step size; null: chosen from the range'}
         valueCount: {type: integer}
         setCount: {type: integer}
     PropertyGroup:
       type: object
-      required: [id, name, filterable, valueCount, sets, attributes, changed]
+      required: [id, name, filterable, slider, sliderUnit, sliderDigits, sliderStep, valueCount, sets, attributes, changed]
       properties:
         id: {type: integer}
         name: {type: string}
         filterable: {type: boolean, description: offered as a filter in listings}
+        slider: {type: boolean, description: the filter shows a slider instead of the values}
+        sliderUnit: {type: string, description: shown after the numbers of the slider}
+        sliderDigits: {type: integer, description: decimals of the numbers at the slider}
+        sliderStep: {type: [number, 'null'], description: 'step size; null: chosen from the range'}
         valueCount: {type: integer}
         sets: {type: array, description: sets with this property, items: {type: object, required: [id, name, sortMode], properties: {id: {type: integer}, name: {type: string}, sortMode: {type: integer}}}}
         attributes: {type: object, additionalProperties: true, description: free text fields}
@@ -22937,6 +22992,10 @@ components:
       properties:
         name: {type: string, maxLength: 255}
         filterable: {type: boolean, default: true}
+        slider: {type: boolean, default: false, description: show a slider instead of the values}
+        sliderUnit: {type: string, maxLength: 30, description: 'without < and >'}
+        sliderDigits: {type: integer, minimum: 0, maximum: 4, default: 0}
+        sliderStep: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000, description: 'at most sliderDigits decimals; null: chosen from the range'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
     PropertyGroupUpdate:
       type: object
@@ -22944,12 +23003,16 @@ components:
       properties:
         name: {type: string, maxLength: 255}
         filterable: {type: boolean, default: true}
+        slider: {type: boolean, default: false, description: show a slider instead of the values}
+        sliderUnit: {type: string, maxLength: 30, description: 'without < and >'}
+        sliderDigits: {type: integer, minimum: 0, maximum: 4, default: 0}
+        sliderStep: {type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000000, description: 'at most sliderDigits decimals; null: chosen from the range'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: [string, 'null'], description: changed of the last read}
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
     PropertyValueRow:
       type: object
-      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, manualNumber, number, numberReason, numberSuggestion]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
@@ -22962,9 +23025,13 @@ components:
         mediaName: {type: [string, 'null']}
         mediaPath: {type: [string, 'null'], description: path of the image below the installation}
         previewPath: {type: [string, 'null'], description: path of the small preview below the installation}
+        manualNumber: {type: [number, 'null'], description: 'number for the slider entered by hand; null: the text is read'}
+        number: {type: [number, 'null'], description: number the slider uses}
+        numberReason: {type: [string, 'null'], enum: [none, ambiguous, unit, null], description: 'why there is no number: none in the text, two readings, another unit'}
+        numberSuggestion: {type: [number, 'null'], description: number to confirm}
     PropertyValue:
       type: object
-      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, attributes, changed]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, manualNumber, number, numberReason, numberSuggestion, attributes, changed]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
@@ -22977,6 +23044,10 @@ components:
         mediaName: {type: [string, 'null']}
         mediaPath: {type: [string, 'null'], description: path of the image below the installation}
         previewPath: {type: [string, 'null'], description: path of the small preview below the installation}
+        manualNumber: {type: [number, 'null'], description: 'number for the slider entered by hand; null: the text is read'}
+        number: {type: [number, 'null'], description: number the slider uses}
+        numberReason: {type: [string, 'null'], enum: [none, ambiguous, unit, null], description: 'why there is no number: none in the text, two readings, another unit'}
+        numberSuggestion: {type: [number, 'null'], description: number to confirm}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: string, description: to be sent back when saving}
     PropertyValueInput:
@@ -22986,6 +23057,7 @@ components:
         groupId: {type: integer}
         value: {type: string, maxLength: 255}
         mediaId: {type: [integer, 'null']}
+        manualNumber: {type: [number, 'null'], description: 'at most 4 decimals; a new text without this field removes the number'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
     PropertyValueUpdate:
       type: object
@@ -22993,6 +23065,7 @@ components:
       properties:
         value: {type: string, maxLength: 255}
         mediaId: {type: [integer, 'null']}
+        manualNumber: {type: [number, 'null'], description: 'at most 4 decimals; a new text without this field removes the number'}
         attributes: {type: object, additionalProperties: true, description: free text fields}
         changed: {type: [string, 'null'], description: changed of the last read}
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
@@ -23017,6 +23090,50 @@ components:
           properties:
             valueId: {type: integer}
             to: {type: integer, minimum: 1, description: 'new place, counted from 1'}
+    PropertyValueNumbers:
+      type: object
+      required: [changed, withNumber, withoutNumber, range, data]
+      properties:
+        changed: {type: string, description: to be sent back when saving}
+        withNumber: {type: integer}
+        withoutNumber: {type: integer}
+        range:
+          type: [object, 'null']
+          description: range of the slider over all values; null without two different numbers
+          required: [min, max, step]
+          properties:
+            min: {type: number}
+            max: {type: number}
+            step: {type: number}
+        data:
+          type: array
+          maxItems: 1000
+          description: values without a number
+          items:
+            type: object
+            required: [id, value, articleCount, reason, suggestion]
+            properties:
+              id: {type: integer}
+              value: {type: string}
+              articleCount: {type: integer}
+              reason: {type: [string, 'null'], enum: [none, ambiguous, unit, null]}
+              suggestion: {type: [number, 'null'], description: number to confirm}
+    PropertyValueNumbersInput:
+      type: object
+      required: [changed, numbers]
+      properties:
+        changed: {type: [string, 'null'], description: changed of the last read}
+        force: {type: boolean, default: false}
+        numbers:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            required: [valueId, number]
+            properties:
+              valueId: {type: integer}
+              number: {type: [number, 'null'], description: 'at most 4 decimals; null: read the text again'}
     SearchField:
       type: object
       required: [id, name, relevance, tableId, table, field, doNotSplit]
