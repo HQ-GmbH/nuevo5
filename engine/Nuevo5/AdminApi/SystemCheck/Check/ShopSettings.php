@@ -48,4 +48,14 @@ class ShopSettings
 
         return $settings;
     }
+
+    /**
+     * Value the shop is delivered with.
+     */
+    public function defaultOf(string $name): mixed
+    {
+        $value = $this->connection->fetchOne('SELECT value FROM s_core_config_elements WHERE name = ?', [$name]);
+
+        return \is_string($value) ? @unserialize($value, ['allowed_classes' => false]) : null;
+    }
 }

@@ -22,6 +22,7 @@ const de = {
       failed: 'Das konnte nicht geladen werden. Einzelheiten stehen im Log des Shops.',
     },
     tile: {
+      setup: 'Einrichtung',
       todo: 'Zu erledigen',
       sales: 'Umsatz heute und gestern',
       last: 'Letzte Bestellungen',
@@ -32,6 +33,7 @@ const de = {
       news: 'nuevo5 News',
     },
     tileHint: {
+      setup: 'Was dem Shop noch fehlt; verschwindet, wenn alles erledigt ist',
       todo: 'Offene Aufgaben mit Anzahl und Link',
       sales: 'Umsatz, Bestellungen, Neukunden, Besucher',
       last: 'Die drei neuesten Bestellungen',
@@ -42,11 +44,18 @@ const de = {
       news: 'Neuigkeiten zum Projekt',
     },
     link: {
+      setup: 'Zur Einrichtung',
       sales: 'Alle Auswertungen',
       last: 'Alle Bestellungen',
       online: 'Alle Kunden',
       reviews: 'Alle Bewertungen',
       oss: 'DATEV-Export',
+    },
+    setup: {
+      progress: '{finished} von {total} Punkten erledigt',
+      next: 'Als Nächstes: {items}',
+      more: 'und ein weiterer Punkt | und {n} weitere Punkte',
+      item: { 'shop-data': 'Shopdaten', 'legal-pages': 'Impressum und Rechtstexte', mail: 'E-Mail-Absender', theme: 'Logo', taxes: 'Steuern', shipping: 'Versand', payment: 'Zahlung', articles: 'Erster Artikel', https: 'Verschlüsselung (HTTPS)', cronjobs: 'Cronjobs' },
     },
     task: {
       none: 'Zurzeit ist nichts zu erledigen.',
@@ -121,6 +130,7 @@ const en: typeof de = {
       failed: 'This could not be loaded. The log of the shop has the details.',
     },
     tile: {
+      setup: 'Setup',
       todo: 'To do',
       sales: 'Sales today and yesterday',
       last: 'Latest orders',
@@ -131,6 +141,7 @@ const en: typeof de = {
       news: 'nuevo5 news',
     },
     tileHint: {
+      setup: 'What the shop still needs; disappears when everything is done',
       todo: 'Open tasks with number and link',
       sales: 'Turnover, orders, new customers, visitors',
       last: 'The three newest orders',
@@ -141,11 +152,18 @@ const en: typeof de = {
       news: 'News about the project',
     },
     link: {
+      setup: 'Go to setup',
       sales: 'All analyses',
       last: 'All orders',
       online: 'All customers',
       reviews: 'All reviews',
       oss: 'DATEV export',
+    },
+    setup: {
+      progress: '{finished} of {total} items done',
+      next: 'Next: {items}',
+      more: 'and one more item | and {n} more items',
+      item: { 'shop-data': 'Shop details', 'legal-pages': 'Legal notice and legal texts', mail: 'E-mail sender', theme: 'Logo', taxes: 'Taxes', shipping: 'Shipping', payment: 'Payment', articles: 'First article', https: 'Encryption (HTTPS)', cronjobs: 'Cron jobs' },
     },
     task: {
       none: 'There is nothing to do at the moment.',

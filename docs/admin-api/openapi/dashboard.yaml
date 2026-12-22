@@ -16,7 +16,7 @@ paths:
       description: >-
         Every signed-in user. Lists only tiles the role has the right for, in the default order; "visible" tells whether
         a tile belongs to the default selection. The own selection and order is the user setting "nuevo5.home". Plugins
-        add tiles (docs/backend/dashboard.md); only these have a label and a hint here, the user interface has the texts
+        add tiles (docs/backend/dashboard.md) and "setup" is only listed while something is open; only these have a label and a hint here, the user interface has the texts
         of the others.
       responses:
         '200':

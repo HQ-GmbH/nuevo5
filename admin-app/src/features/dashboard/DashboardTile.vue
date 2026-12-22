@@ -20,9 +20,11 @@ import OssTile from './tiles/OssTile.vue';
 import PluginTile from './tiles/PluginTile.vue';
 import ReviewsTile from './tiles/ReviewsTile.vue';
 import SalesTile from './tiles/SalesTile.vue';
+import SetupTile from './tiles/SetupTile.vue';
 import TodoTile from './tiles/TodoTile.vue';
 
 const TILES: Readonly<Record<string, Component>> = {
+  setup: SetupTile,
   todo: TodoTile,
   sales: SalesTile,
   last: LastOrdersTile,
