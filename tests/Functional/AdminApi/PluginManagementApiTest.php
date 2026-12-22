@@ -20,7 +20,6 @@ namespace Shopware\Tests\Functional\AdminApi;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Controller\PluginManagementController;
 use Nuevo5\AdminApi\Controller\PluginRescueController;
@@ -49,6 +48,7 @@ use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginInstaller;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginInstaller;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Plugin as PluginBootstrap;
 use Shopware\Components\Plugin\ConfigReader;
@@ -371,13 +371,19 @@ class PluginManagementApiTest extends TestCase
     {
         $this->markInstalled(self::PLUGIN, true);
         $this->signIn();
-        $other = DriverManager::getConnection($this->connection->getParams());
-        static::assertTrue(ShopLock::acquire($other, 'admin_api_plugins'));
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $lock = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
+        $lock->execute(['admin_api_plugins']);
+        static::assertSame(1, (int) $lock->fetchColumn());
+        $lock->closeCursor();
         try {
             static::assertSame('busy', $this->requestJson(409, 'PUT', '/v1/plugin-safe-mode', ['enabled' => true])['code']);
         } finally {
-            ShopLock::release($other, 'admin_api_plugins');
-            $other->close();
+            $release = $other->prepare('SELECT RELEASE_LOCK(' . \sprintf(ShopLock::NAME, '?') . ')');
+            $release->execute(['admin_api_plugins']);
+            $release->closeCursor();
         }
         static::assertSame(1, $this->activeInDatabase(self::PLUGIN));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT in_safe_mode FROM s_core_plugins WHERE name = ?', [self::PLUGIN]));
