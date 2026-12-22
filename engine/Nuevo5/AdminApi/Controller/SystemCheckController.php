@@ -142,9 +142,9 @@ final class SystemCheckController
      * @return array<string, mixed>
      */
     #[AdminRoute(path: '/system-checks/results/{key}/findings', methods: ['GET'], name: 'system_checks.findings', acl: 'systeminfo:read', requirements: ['key' => '[a-z0-9-]+'])]
-    public function findings(Request $request, AdminApiContext $context, string $key): array
+    public function findings(Request $request, AdminApiContext $context): array
     {
-        $check = $this->allowed($key, $context);
+        $check = $this->allowed($request, $context);
         $checkContext = new CheckContext($request);
         @set_time_limit(self::TIME_LIMIT);
         $findings = $check->findings($checkContext, self::MAX_FINDINGS);
@@ -169,9 +169,9 @@ final class SystemCheckController
      * @return array<string, mixed>
      */
     #[AdminRoute(path: '/system-checks/results/{key}/acknowledgements', methods: ['GET'], name: 'system_checks.acknowledgements', acl: 'systeminfo:read', requirements: ['key' => '[a-z0-9-]+'])]
-    public function acknowledgements(Request $request, AdminApiContext $context, string $key): array
+    public function acknowledgements(Request $request, AdminApiContext $context): array
     {
-        $check = $this->allowed($key, $context);
+        $check = $this->allowed($request, $context);
         $now = new DateTimeImmutable();
         $rows = $this->acknowledgements->list($check->key, $now, self::MAX_FINDINGS);
         $labels = $this->labelsOf($rows);
@@ -198,9 +198,9 @@ final class SystemCheckController
      * @return array<string, mixed>
      */
     #[AdminRoute(path: '/system-checks/results/{key}/acknowledgements', methods: ['POST'], name: 'system_checks.acknowledge', acl: 'systeminfo:update', requirements: ['key' => '[a-z0-9-]+'])]
-    public function acknowledge(Request $request, AdminApiContext $context, string $key): array
+    public function acknowledge(Request $request, AdminApiContext $context): array
     {
-        $check = $this->allowed($key, $context);
+        $check = $this->allowed($request, $context);
         $checkContext = new CheckContext($request);
         $fields = new BodyFields(JsonBody::decode($request), ['findings', 'comment', 'expiresOn']);
         $comment = trim($fields->text('comment', self::MAX_COMMENT));
@@ -246,9 +246,9 @@ final class SystemCheckController
      * @return array<string, mixed>
      */
     #[AdminRoute(path: '/system-checks/results/{key}/acknowledgements/delete', methods: ['POST'], name: 'system_checks.acknowledgements.delete', acl: 'systeminfo:update', requirements: ['key' => '[a-z0-9-]+'])]
-    public function revoke(Request $request, AdminApiContext $context, string $key): array
+    public function revoke(Request $request, AdminApiContext $context): array
     {
-        $check = $this->allowed($key, $context);
+        $check = $this->allowed($request, $context);
         $fields = new BodyFields(JsonBody::decode($request), ['entityId', 'reason']);
         $entityId = $fields->integer('entityId', 0, 4294967295);
         $reason = $fields->text('reason', Acknowledgements::MAX_REASON);
@@ -300,9 +300,9 @@ final class SystemCheckController
         return ['data' => [$this->overview->find($check, $context, $checkContext)], 'busy' => $busy];
     }
 
-    private function allowed(string $key, AdminApiContext $context): SystemCheck
+    private function allowed(Request $request, AdminApiContext $context): SystemCheck
     {
-        $check = $this->registry->get($key);
+        $check = $this->registry->get((string) $request->attributes->get('key'));
         $this->assertAllowed($check, $context);
 
         return $check;

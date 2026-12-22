@@ -80,15 +80,15 @@ class SystemCheckTest extends TestCase
     {
         $result = CheckResult::fromFindings([
             new CheckFinding('a', Severity::Hint, 'small', 1, RecordLabels::ARTICLE, params: ['name' => 'x']),
-            new CheckFinding('b', Severity::Warning, 'big', 2, RecordLabels::ARTICLE, count: 3),
+            new CheckFinding('b', Severity::Warning, 'big', 2, RecordLabels::ARTICLE, count: 3, params: ['name' => 'y']),
             new CheckFinding('c', Severity::Warning, 'big', 3, RecordLabels::ARTICLE),
             CheckFinding::of('general', Severity::Hint, ['minutes' => 3]),
         ]);
         static::assertSame([Severity::Warning, 6], [$result->status, $result->count]);
-        // Nothing of a single record is stored
+        // Values stay only if they stand for everything that was counted
         static::assertSame([
             ['code' => 'big', 'severity' => 'warning', 'count' => 4, 'params' => []],
-            ['code' => 'small', 'severity' => 'hint', 'count' => 1, 'params' => []],
+            ['code' => 'small', 'severity' => 'hint', 'count' => 1, 'params' => ['name' => 'x']],
             ['code' => 'general', 'severity' => 'hint', 'count' => 1, 'params' => ['minutes' => 3]],
         ], $result->details);
         static::assertSame(Severity::Ok, CheckResult::fromFindings([])->status);

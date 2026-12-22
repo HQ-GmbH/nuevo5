@@ -225,6 +225,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Theme-Manager | [`shop-themes.md`](./shop-themes.md) |
 | Formulare | [`forms.md`](./forms.md) |
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
+| Systemprüfung | [`system-check.md`](./system-check.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |

@@ -28,6 +28,13 @@ const link = computed(() => {
 });
 const hasFindings = computed(() => !props.entry.restricted && props.entry.count > 0 && (props.entry.listed || (props.entry.acknowledgeable && session.can('systeminfo', 'update'))));
 const isOpen = computed(() => hasFindings.value || props.entry.acknowledged > 0);
+const openLabel = computed(() => {
+  if (!hasFindings.value) {
+    return t('systemChecks.showIntended', { count: formatNumber(props.entry.acknowledged, 0) });
+  }
+
+  return props.entry.listed ? t('systemChecks.showFindings', { count: formatNumber(props.entry.count, 0) }) : t('systemChecks.markIntended');
+});
 </script>
 
 <template>
@@ -49,7 +56,7 @@ const isOpen = computed(() => hasFindings.value || props.entry.acknowledged > 0)
       <div class="d-flex flex-wrap align-center ga-2">
         <v-btn v-if="link" size="small" variant="tonal" color="primary" :to="link">{{ t('systemChecks.repair') }}</v-btn>
         <v-btn v-if="isOpen" size="small" variant="tonal" @click="emit('open')">
-          {{ hasFindings ? t('systemChecks.showFindings', { count: formatNumber(entry.count, 0) }) : t('systemChecks.showIntended', { count: formatNumber(entry.acknowledged, 0) }) }}
+          {{ openLabel }}
         </v-btn>
         <v-btn v-if="!entry.restricted && !entry.live" size="small" variant="text" :loading="busy" :disabled="disabled" :aria-label="t('systemChecks.checkOne', { name: title(entry.key) })" @click="emit('check')">
           {{ t(entry.checkedAt === null ? 'systemChecks.check1' : 'systemChecks.checkAgain') }}

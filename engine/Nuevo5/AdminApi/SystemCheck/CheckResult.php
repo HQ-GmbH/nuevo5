@@ -49,14 +49,17 @@ final class CheckResult
             $key = $finding->severity->value . ' ' . $finding->code;
             if (isset($details[$key])) {
                 $details[$key]['count'] += $finding->count;
+                if ($finding->record !== null || $finding->label !== null) {
+                    // Values of one of several records would say nothing about the others
+                    $details[$key]['params'] = [];
+                }
                 continue;
             }
             $details[$key] = [
                 'code' => $finding->code,
                 'severity' => $finding->severity->value,
                 'count' => $finding->count,
-                // Values of a single record are part of the findings, not of the result
-                'params' => $finding->record === null && $finding->label === null ? $finding->params : [],
+                'params' => $finding->params,
             ];
         }
         usort($details, static fn (array $a, array $b): int => Severity::from($b['severity'])->rank() <=> Severity::from($a['severity'])->rank());

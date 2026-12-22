@@ -11,7 +11,7 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
-        <service id="Nuevo5\AdminApi\SystemCheck\Acknowledgements" class="Nuevo5\AdminApi\SystemCheck\Acknowledgements">
+        <service id="Nuevo5\AdminApi\SystemCheck\Acknowledgements" class="Nuevo5\AdminApi\SystemCheck\Acknowledgements" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
 
@@ -77,11 +77,11 @@
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry">
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" public="true">
             <argument type="tagged_iterator" tag="nuevo5.system_check_provider"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner">
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="corelogger"/>
         </service>

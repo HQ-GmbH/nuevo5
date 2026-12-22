@@ -107,7 +107,7 @@ class CronAlertMailer
         }
         $mail = clone $template;
         $shop = preg_replace('/\s+/', ' ', trim((string) $this->config->get('shopName'))) ?: (string) $this->webserver->baseUrl();
-        $lines[] = $this->webserver->baseUrl() . $this->paths->getAdminPath() . '/system-checks?tab=cron';
+        $lines[] = $this->webserver->baseUrl() . '/' . $this->paths->getAdminPath() . '/system-checks?tab=cron';
         $lines[] = '';
         $lines[] = $shop . ', ' . $this->time($now->format('Y-m-d H:i:s'));
         $mail->setFrom((string) $this->config->get('mail'), $shop);
