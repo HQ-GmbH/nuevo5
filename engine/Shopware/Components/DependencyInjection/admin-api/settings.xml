@@ -10,5 +10,57 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!--
+            Settings pages, texts, option lists and special logic. Modules and plugins add their own with these tags
+            in their own service file (docs/backend/settings.md).
+        -->
+        <service id="Nuevo5\AdminApi\Settings\SettingsForms" class="Nuevo5\AdminApi\Settings\SettingsForms" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsFieldFactory"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.settings_page_provider"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.settings_form"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Settings\SettingsFieldFactory" class="Nuevo5\AdminApi\Settings\SettingsFieldFactory">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.settings_option_source"/>
+            <argument type="service" id="snippets"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Settings\SettingsStore" class="Nuevo5\AdminApi\Settings\SettingsStore" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="cache"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.settings_save_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Settings\CoreFormExtension" class="Nuevo5\AdminApi\Settings\CoreFormExtension">
+            <tag name="nuevo5.admin_api.settings_form"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Settings\CoreOptionSource" class="Nuevo5\AdminApi\Settings\CoreOptionSource">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="shopware.captcha.repository"/>
+            <argument type="service" id="service_container"/>
+            <tag name="nuevo5.admin_api.settings_option_source"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Settings\SalutationHandler" class="Nuevo5\AdminApi\Settings\SalutationHandler">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.settings_save_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SettingsController" class="Nuevo5\AdminApi\Controller\SettingsController">
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsForms"/>
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

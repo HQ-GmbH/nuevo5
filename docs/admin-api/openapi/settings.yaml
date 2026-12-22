@@ -1,0 +1,219 @@
+# nuevo5 Admin API – OpenAPI description, module "settings"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: settings
+    description: Settings of the shop (classic module "Config"), tree with search and generic forms
+paths:
+  /v1/settings/forms:
+    get:
+      tags: [settings]
+      operationId: settings.forms
+      summary: Tree of the settings, with search
+      description: >-
+        Needs the privilege config/read. Groups with their entries, labels in the language of the user. With "q" only
+        the entries whose texts or fields contain all words, with the fields found in "matches".
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text; all words must occur
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: Groups of the settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, items]
+                      properties:
+                        name: {type: string, example: Base}
+                        label: {type: string}
+                        items:
+                          type: array
+                          items: {$ref: '#/components/schemas/SettingsEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/settings/forms/{name}:
+    get:
+      tags: [settings]
+      operationId: settings.read
+      summary: Form of the settings with the values in effect for one shop
+      description: >-
+        Needs the privilege config/read. A shop without a value of its own inherits the one of its main shop, then that
+        of shop 1, then the default. Secrets are never returned, only "isSet". For the form of a plugin the answer is
+        409 with the code "plugin_form" (use /v1/plugins/{name}/config).
+      parameters:
+        - {$ref: '#/components/parameters/SettingsFormName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [settings]
+      operationId: settings.update
+      summary: Save values of one shop
+      description: >-
+        Needs the privilege config/update. Only the fields in "values" change; null removes the value of the shop, so
+        the inherited value or the default applies again. Values of other shops stay as they are. Nothing is saved if one
+        value is not valid (422 with one entry per field). 409 if the form was changed since "changed", unless "force"
+        is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/SettingsFormName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values, changed]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: true
+                  example: {shopName: Mein Shop, mail: shop@example.org}
+                changed: {type: string, description: 'from GET; not needed with "force"'}
+                force: {type: boolean, description: overwrite changes made in the meantime}
+                refreshPages: {type: boolean, default: true, description: 'clear the HTTP cache, so that visitors see the change at once'}
+      responses:
+        '200':
+          description: Saved; form and values as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    SettingsFormName:
+      name: name
+      in: path
+      required: true
+      description: Name of the form (s_core_config_forms.name) from GET /v1/settings/forms, or its id
+      schema: {type: string}
+  schemas:
+    SettingsEntry:
+      type: object
+      required: [name, label, description, kind, plugin, matches]
+      properties:
+        name: {type: string, example: MasterData}
+        label: {type: string}
+        description: {type: [string, 'null'], description: what the entry is for}
+        kind: {type: string, enum: [form, area, plugin], description: 'form: fields of GET /v1/settings/forms/{name}; area: a page of its own; plugin: configuration of a plugin'}
+        plugin: {type: [string, 'null'], description: technical name of the plugin the form belongs to}
+        matches:
+          type: array
+          description: fields that contain the search text; empty without a search
+          items:
+            type: object
+            required: [name, label]
+            properties:
+              name: {type: string}
+              label: {type: string}
+    SettingsForm:
+      type: object
+      required: [name, label, group, kind, plugin, intro, shopId, changed, groups, fields, locked, unsupported]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        group:
+          type: object
+          required: [name, label]
+          properties:
+            name: {type: string}
+            label: {type: string}
+        kind: {type: string, enum: [form, area]}
+        plugin: {type: 'null'}
+        intro: {type: [string, 'null'], description: what the form is for}
+        shopId: {type: integer}
+        changed: {type: string, description: 'state of the values of the shop, for PUT'}
+        groups:
+          type: array
+          items: {$ref: '#/components/schemas/FieldGroup'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/SettingsField'}
+        locked:
+          type: array
+          description: Values that are shown but cannot be changed here
+          items:
+            type: object
+            required: [name, type, label, help, value]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              label: {type: string}
+              help: {type: [string, 'null']}
+              value: {description: value in effect}
+        unsupported:
+          type: array
+          description: Elements that only the classic backend can show
+          items:
+            type: object
+            required: [name, label, reason]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              reason: {type: string, enum: [type, extjs]}
+    SettingsField:
+      type: object
+      description: Field description as ConfigField, plus the hints for saving
+      required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime, time, interval, media, entity]}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean, description: 'checked for shop 1 only'}
+        scope: {type: string, enum: [shop, global]}
+        default: {description: 'default of the element; null for secrets'}
+        value: {description: 'value in effect for the shop; always null for secrets'}
+        inherited: {type: boolean, description: the shop has no value of its own}
+        readOnly: {type: boolean, description: global field shown for another shop than 1}
+        isSet: {type: boolean, description: 'only for secrets: a value is stored'}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean}
+        maxItems: {type: integer}
+        group: {type: string, description: name of the group}
+        visibleWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+        requiredWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: [string, integer, number, boolean]}
+              label: {type: string}
+        confirm: {type: string, description: question a user interface should ask before this value is saved}
+        confirmValue: {type: [string, integer, number, boolean], description: the question is only for this value}
+        followUp: {type: string, enum: [seo], description: 'seo: the SEO URLs have to be generated again'}
+        preview: {type: string, enum: [html, rgb, product-box]}
