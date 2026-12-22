@@ -124,16 +124,6 @@ final class CategoryDetails
     }
 
     /**
-     * Unfinished run that creates this category as a copy, so that its page says that something is still missing.
-     */
-    private function copyRun(int $id): ?int
-    {
-        $run = $this->connection->fetchOne('SELECT id FROM ' . CategoryCopies::TABLE . " WHERE target_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1", [$id]);
-
-        return $run !== false ? (int) $run : null;
-    }
-
-    /**
      * Shops whose navigation starts with this category.
      *
      * @return list<array{id: int, name: string}>
@@ -144,6 +134,16 @@ final class CategoryDetails
             static fn (array $shop): array => ['id' => (int) $shop['id'], 'name' => (string) $shop['name']],
             $this->connection->fetchAllAssociative('SELECT id, name FROM s_core_shops WHERE category_id = ? ORDER BY position, id', [$id])
         );
+    }
+
+    /**
+     * Unfinished run that creates this category as a copy, so that its page says that something is still missing.
+     */
+    private function copyRun(int $id): ?int
+    {
+        $run = $this->connection->fetchOne('SELECT id FROM ' . CategoryCopies::TABLE . " WHERE target_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1", [$id]);
+
+        return $run !== false ? (int) $run : null;
     }
 
     /**
