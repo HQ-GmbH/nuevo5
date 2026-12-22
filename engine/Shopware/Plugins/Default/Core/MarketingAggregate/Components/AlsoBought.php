@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -42,7 +45,7 @@ class Shopware_Components_AlsoBought extends Enlight_Class
      */
     public function initAlsoBought($offset = null, $limit = null)
     {
-        $sql = 'SELECT id FROM s_articles ';
+        $sql = 'SELECT id FROM s_articles ORDER BY id ';
         if ($limit !== null) {
             $sql = Shopware()->Db()->limit($sql, $limit, (int) $offset);
         }
@@ -81,6 +84,36 @@ class Shopware_Components_AlsoBought extends Enlight_Class
                 $preparedInsert->execute($combination);
             }
         }
+    }
+
+    /**
+     * Calculates the also bought data of the passed articles again. In a transaction the old values are visible until
+     * the new ones are complete.
+     *
+     * @param array<int> $articleIds
+     *
+     * @return void
+     */
+    public function refreshArticles(array $articleIds)
+    {
+        $ids = implode(',', array_map('intval', $articleIds));
+        if ($ids === '') {
+            return;
+        }
+        Shopware()->Db()->query('DELETE FROM s_articles_also_bought_ro WHERE article_id IN (' . $ids . ')');
+        Shopware()->Db()->query('
+            INSERT IGNORE INTO s_articles_also_bought_ro (article_id, related_article_id, sales)
+            SELECT detail1.articleID, detail2.articleID, COUNT(detail2.articleID)
+            FROM s_order_details detail1
+               INNER JOIN s_order_details detail2
+                  ON detail1.orderID = detail2.orderID
+                  AND detail1.articleID != detail2.articleID
+                  AND detail1.modus = 0
+                  AND detail2.modus = 0
+                  AND detail2.articleID > 0
+            WHERE detail1.articleID IN (' . $ids . ')
+            GROUP BY detail1.articleID, detail2.articleID
+        ');
     }
 
     /**

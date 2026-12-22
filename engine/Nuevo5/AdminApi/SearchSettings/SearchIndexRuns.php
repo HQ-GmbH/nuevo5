@@ -36,7 +36,7 @@ class SearchIndexRuns implements OwnTableRunHandler, RunProgressProvider
     public const TYPE = 'search_index';
     public const TABLE = 's_nuevo5_search_index_runs';
 
-    private const LOCK = 'nuevo5_search_index';
+    public const LOCK = 'nuevo5_search_index';
     private const CREATE_LOCK = 'nuevo5_search_index_new';
     private const KEEP_DAYS = 30;
 

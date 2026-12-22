@@ -10,5 +10,112 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- Compiles the theme of a shop, also for the theme manager (docs/backend/maintenance-runs.md) -->
+        <service id="Nuevo5\AdminApi\Theme\ThemeWarmUp" class="Nuevo5\AdminApi\Theme\ThemeWarmUp" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_compiler"/>
+            <argument type="service" id="less_compiler"/>
+            <argument type="service" id="theme_timestamp_persistor"/>
+            <argument type="service" id="theme_path_resolver"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\MaintenanceRuns" class="Nuevo5\AdminApi\Maintenance\MaintenanceRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="tagged_iterator" tag="nuevo5.maintenance_task"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\MaintenanceShops" class="Nuevo5\AdminApi\Maintenance\MaintenanceShops">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\MaintenanceStatus" class="Nuevo5\AdminApi\Maintenance\MaintenanceStatus">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\SeoTask" class="Nuevo5\AdminApi\Maintenance\SeoTask">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
+            <argument type="service" id="events"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\ArticleRankingTask" class="Nuevo5\AdminApi\Maintenance\ArticleRankingTask">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\CategoryCheck" class="Nuevo5\AdminApi\Maintenance\CategoryCheck">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\CategoryRepairTask" class="Nuevo5\AdminApi\Maintenance\CategoryRepairTask">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\CategoryCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\SitemapTask" class="Nuevo5\AdminApi\Maintenance\SitemapTask">
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware_bundle_sitemap.service.sitemap_exporter"/>
+            <argument type="service" id="shopware_bundle_sitemap.service.sitemap_lock"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\ThemeWarmUpTask" class="Nuevo5\AdminApi\Maintenance\ThemeWarmUpTask">
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeWarmUp"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\PageWarmUpClient" class="GuzzleHttp\ClientInterface">
+            <factory service="guzzle_http_client_factory" method="createClient"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\PageRequests" class="Nuevo5\AdminApi\Maintenance\PageRequests">
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\PageWarmUpClient"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\PageWarmUpTask" class="Nuevo5\AdminApi\Maintenance\PageWarmUpTask">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
+            <argument type="service" id="shopware_cache_warmer.url_provider_factory"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\PageRequests"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\PageWarmUpSelection" class="Nuevo5\AdminApi\Maintenance\PageWarmUpSelection">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\MaintenanceRunController" class="Nuevo5\AdminApi\Controller\MaintenanceRunController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceStatus"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\CategoryCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\PageWarmUpTask"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\PageWarmUpSelection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeWarmUp"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\SearchIndexRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Performance\ProductionMode"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
