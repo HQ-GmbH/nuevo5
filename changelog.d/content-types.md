@@ -22,7 +22,7 @@
 <a id="inhaltstypen-neues-backend"></a>
 - Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs, vorerst im klassischen Backend.
 - Anlegen: Name, Menüpunkt mit Symbol, dann die Felder. Rechts zeigt die Seite, wie das Formular aussieht. Der technische Name steht nach dem Anlegen fest.
-- Im Shop zeigen: braucht je ein Feld für Titel, Text und Bild. Die Seite zeigt eine Beispieladresse und warnt, wenn alle Einträge dieselbe bekämen. Ändert sich die Vorlage, bekommen vorhandene Einträge ihre neue Adresse mit dem nächsten SEO-Index.
+- Im Shop zeigen: braucht je ein Feld für Titel, Text und Bild. Die Seite zeigt eine Beispieladresse und warnt, wenn alle Einträge dieselbe bekämen. Ändert sich die Vorlage, bekommen vorhandene Einträge ihre neue Adresse beim Neuaufbau der SEO-URLs unter „Wartungsläufe“; die Seite verlinkt ihn.
 - Rechte: Benutzer ohne Administratorrechte sehen den neuen Menüpunkt erst, wenn ihre Rolle das Recht dafür hat.
 - Felder ändern: Vor dem Speichern steht, welche Spalten sich ändern und wie viele Werte verloren gehen. Dann sind Name des Typs und Passwort nötig; vorher die Datenbank sichern.
 - Löschen entfernt auch alle Einträge, Übersetzungen, Rechte und Adressen. Gesperrt, solange ein anderer Inhaltstyp darauf verweist.

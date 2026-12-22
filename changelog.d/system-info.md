@@ -50,5 +50,5 @@
 ## HANDBUCH: Entwicklung und Betrieb
 ### Änderungen der Admin-API protokollieren
 - Jede erfolgreiche schreibende Anfrage steht automatisch im Backend-Protokoll. Plugins müssen nichts tun.
-- Eine Route, die nichts ändert, endet auf `.preview`, `.check`, `.analyze` oder `.step`; dann entsteht kein Eintrag.
+- Eine Route, die nichts ändert, endet auf `.preview`, `.check`, `.analyze` oder `.step`; dann entsteht kein Eintrag. Löschende Routen enden auf `.delete`, `.delete_…` oder `_delete`, `.remove`, `.trash`, `.clear` oder `.revoke`.
 - Einzelheiten: `docs/backend/system-info.md`.

@@ -25,3 +25,15 @@
 - Regeln von Plugins, die das Backend nicht kennt, bleiben wirksam und unverändert. Kennt sie auch der Shop nicht mehr, warnt die Seite: Der Bestellabschluss überspringt sie dann und schreibt einen Eintrag ins Systemprotokoll. Sie sperrt die Zahlungsart also nicht.
 - Löschen: nur selbst angelegte Zahlungsarten ohne Bestellungen und Kunden. Mitgelieferte und Zahlungsarten von Plugins deaktivieren.
 - Rechte: `payment` mit `read`, `create`, `update`, `delete`; `riskmanagement` mit `read`, `save`, `delete` (Regeln entfernen).
+
+### Shops und Sprachshops
+<!-- ersetzt -->
+<a id="shops-und-sprachshops"></a>
+- Wo: Neues Backend > Einstellungen > Grundeinstellungen > „Shops“ (Vorschau). Das Formular im klassischen Backend bleibt.
+- Eigenständiger Shop: eigene Domain oder eigener Pfad, eigenes Design, eigene Kategorien. Sprachshop: gehört zu einem Shop und übernimmt Domain, Design, Währungen und Kundenbereich.
+- Neuen Shop anlegen: Er beginnt inaktiv. Erst alles einrichten, dann einschalten.
+- Neue Domain: Vor dem Speichern den angebotenen Prüflink öffnen. Erscheint die Anmeldung des Backends ohne Warnung, zeigt die Domain auf diesen Server und das Zertifikat passt.
+- Vor Änderungen an Domain, Pfad, Verschlüsselung, weiteren Domains, Hauptshop oder Status zeigt das Backend, was danach gilt, und fragt das Passwort ab.
+- Doppelte Adressen lehnt das Backend ab und nennt den anderen Shop.
+- Löschen geht nur ohne Bestellungen, Kunden, Widerrufe, Sprachshops und Inhalte, die nur diesem Shop zugeordnet sind, auch im klassischen Backend. Sonst den Shop deaktivieren. Einstellungen, Übersetzungen, Textbausteine und offene Artikel-Benachrichtigungen des Shops werden mitgelöscht. Der Standardshop lässt sich weder löschen noch deaktivieren; zum vorübergehenden Schließen den Wartungsmodus nutzen.
+- Nach einer neuen Adresse die SEO-URLs unter „Wartungsläufe“ neu erzeugen.

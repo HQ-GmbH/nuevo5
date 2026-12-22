@@ -7,6 +7,8 @@
 ## CHANGELOG: Geändert
 - **Belegarten: technischer Name fest, Löschen nur ohne Belege** (2026-12-22; `engine/Shopware/Controllers/Backend/Config.php`, `engine/Nuevo5/Components/Document/DocumentTypes.php`, `snippets/backend/config/view/document.ini`): Auch im klassischen Backend lässt sich der technische Name nach dem Anlegen nicht mehr ändern. Mitgelieferte Belegarten und solche mit vorhandenen Belegen lassen sich nicht löschen. Die Fußzeile neuer Belegarten enthält keinen Testtext mehr.
   *Document types: the technical name is permanent; types in use cannot be deleted.*
+- **Mitgelieferte Belegarten ohne Testtext** (2026-12-22; `_sql/install/latest.sql`): Bei neuen Installationen steht in der Fußzeile kein Rest eines Testtexts mehr. Vorhandene Shops behalten ihre Fußzeile; dort lässt er sich unter „PDF-Belege“ entfernen.
+  *New installations no longer have a leftover test text in the footer of the document types.*
 
 ## FEATURELISTE: Backend
 | PDF-Belege im neuen Backend (Vorschau): Bereiche des Belegs mit Vorschau je Shop, eigene Belegarten, Logo aus der Medienverwaltung, Übertragen auf andere Belege, Übersetzung, Fehlerprüfung | in Arbeit | Betreiber | 2026-12-22 | [PDF-Belege](docs/handbuch/STICHPUNKTE.md#backend-pdf-belege) |

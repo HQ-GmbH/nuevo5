@@ -89,4 +89,4 @@ Ein Feld mit einem unbekannten Store oder Ext-JS-Baustein erscheint nicht im For
 | Reiter je Shop | Shop-Auswahl, geerbte Werte sind gekennzeichnet |
 | Vererbung zurücksetzen durch Leeren | Schaltfläche „Zurücksetzen“ je Feld; Leeren eines Pflichtfelds wirkt weiter so |
 | Rückfrage „Cache leeren“ | Häkchen am Formular |
-| übrige eigene Masken (Shops, Suche …) | noch klassisch, bis das jeweilige Modul seine Seite einhängt |
+| eigene Masken (Shops, Suche, Belege, Cronjobs …) | eigene Seiten der Module, siehe oben; das klassische Formular bleibt erreichbar |
