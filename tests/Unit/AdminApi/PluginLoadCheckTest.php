@@ -193,7 +193,7 @@ class PluginLoadCheckTest extends TestCase
      */
     public static function functionProvider(): iterable
     {
-        foreach (['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate'] as $function) {
+        foreach (['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate', 'getenv', 'stream_select', 'stream_set_blocking', 'usleep'] as $function) {
             yield $function => [$function];
         }
     }
@@ -246,6 +246,17 @@ class PluginLoadCheckTest extends TestCase
         yield 'other version' => [['state' => 'passed', 'php' => '7.4'], PluginLoadObstacle::OTHER_VERSION];
         yield 'missing extensions' => [['state' => 'failed', 'message' => 'x', 'extensions' => ['Core']], PluginLoadObstacle::MISSING_EXTENSIONS];
         yield 'shop does not start' => [['state' => 'failed', 'message' => 'x'], PluginLoadObstacle::SHOP_FAILS];
+    }
+
+    public function testWrongPathToPhpIsKnownBeforeTheFirstTrial(): void
+    {
+        $find = fn (string $php): ?string => (new PluginLoadCheck([], ['php_binary' => $php], $this->world->root . '/checks', 'testing', $this->world->root, new NullLogger()))->obstacle()?->code;
+        $this->world->write('no-program', '');
+        static::assertSame(PluginLoadObstacle::NO_PHP, $find($this->world->root . '/missing'));
+        static::assertSame(PluginLoadObstacle::NO_PHP, $find($this->world->root . '/no-program'));
+        static::assertSame(PluginLoadObstacle::NO_PHP, $find($this->world->root));
+        static::assertNull($find(PHP_BINARY));
+        static::assertNull($find('php'), 'the system looks for a name without a directory');
     }
 
     public function testSwitchedOffCheckIsNamed(): void

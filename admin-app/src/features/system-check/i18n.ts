@@ -296,7 +296,11 @@ export default {
           finding: {
             disabled: 'Der Probestart ist abgeschaltet: in „config.php“ unter „plugin_management“, „load_check“.',
             functions_blocked: 'PHP darf auf dem Webserver keine Programme starten. Gesperrt sind: {functions}.',
-            no_php: 'Der Shop findet kein PHP für die Kommandozeile. Trage den Pfad in „config.php“ ein: „plugin_management“, „load_check“, „php_binary“. Dein Hoster kennt ihn.',
+            no_php: 'Der Shop findet kein PHP für die Kommandozeile. Trage den Pfad in „config.php“ ein oder berichtige ihn: „plugin_management“, „load_check“, „php_binary“. Dein Hoster kennt ihn.',
+            not_started: 'Beim letzten Probestart ließ sich der PHP-Prozess nicht starten. „Probestart für Plugins“ versucht es noch einmal.',
+            other_version: 'Der letzte Probestart lief mit PHP {process}, der Shop mit PHP {shop}. Trage in „config.php“ unter „plugin_management“, „load_check“, „php_binary“ das passende PHP ein.',
+            missing_extensions: 'Dem PHP für den Probestart fehlen Erweiterungen des Shops: {extensions}. Fehler eines Plugins erkennt der Shop so nicht sicher.',
+            shop_fails: 'Beim letzten Probestart startete der Shop auch ohne neues Plugin nicht. „Probestart für Plugins“ versucht es noch einmal.',
           },
         },
         'plugin-trial-start': {
@@ -918,7 +922,11 @@ export default {
           finding: {
             disabled: 'The trial start is switched off: in "config.php" under "plugin_management", "load_check".',
             functions_blocked: 'PHP is not allowed to start programs on the web server. Blocked: {functions}.',
-            no_php: 'The shop finds no PHP for the command line. Enter its path in "config.php": "plugin_management", "load_check", "php_binary". Your hosting provider knows it.',
+            no_php: 'The shop finds no PHP for the command line. Enter or correct its path in "config.php": "plugin_management", "load_check", "php_binary". Your hosting provider knows it.',
+            not_started: 'At the last trial start the PHP process could not be started. "Trial start for plugins" tries it again.',
+            other_version: 'The last trial start ran with PHP {process}, the shop with PHP {shop}. Enter the matching PHP in "config.php" under "plugin_management", "load_check", "php_binary".',
+            missing_extensions: 'The PHP for the trial start lacks extensions of the shop: {extensions}. So the shop cannot reliably detect faults of a plugin.',
+            shop_fails: 'At the last trial start the shop did not start, even without a new plugin. "Trial start for plugins" tries it again.',
           },
         },
         'plugin-trial-start': {

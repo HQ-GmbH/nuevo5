@@ -182,7 +182,9 @@ const de = {
     notRead: 'Die Dateien liegen auf dem Server, aber die Plugin-Liste ließ sich gerade nicht neu einlesen. Öffne gleich die Liste der Plugins und installiere oder aktualisiere das Plugin dort.',
   },
   pluginTrial: {
-    warning: 'Dein Server kann Plugins nicht zuverlässig ausprobieren, bevor sie arbeiten. {reason} Ist ein Plugin fehlerhaft, können Shop und Backend ausfallen. Lege deshalb vorher eine Datensicherung an. Geht danach etwas nicht mehr, schaltet der abgesicherte Modus auf der Seite „Plugins“ alle zusätzlichen Plugins aus. Öffnet sich auch das Backend nicht mehr, hänge „/plugin-rescue“ an seine Adresse an. Was du tun kannst, steht in der Systemprüfung.',
+    warning: 'Dein Server kann Plugins nicht zuverlässig ausprobieren, bevor sie arbeiten. {reason} Ist ein Plugin fehlerhaft, können Shop und Backend ausfallen. Lege deshalb vorher eine Datensicherung an. Geht danach etwas nicht mehr, schaltet der abgesicherte Modus auf der Seite „Plugins“ alle zusätzlichen Plugins aus. Öffnet sich auch das Backend nicht mehr, hänge „/plugin-rescue“ an seine Adresse an.',
+    help: 'Was du tun kannst, steht in der Systemprüfung unter „Plugins vorher ausprobieren“.',
+    helpOther: 'Abhilfe schafft, wer deinen Server betreut.',
     reason: {
       disabled: 'Der Probestart ist in der Datei „config.php“ abgeschaltet.',
       functions_blocked: 'Der Webserver darf keine weiteren Programme starten.',
@@ -191,7 +193,7 @@ const de = {
       other_version: 'Beim letzten Versuch lief dort eine andere PHP-Version als im Shop.',
       missing_extensions: 'Dem PHP dafür fehlen Erweiterungen, die der Shop hat.',
       shop_fails: 'Beim letzten Versuch startete der Shop dabei auch ohne neues Plugin nicht.',
-      other: 'Den Grund nennt die Systemprüfung.',
+      other: 'Der Grund ist hier nicht bekannt.',
     },
   },
   pluginSafeMode: {
@@ -449,7 +451,9 @@ const en: typeof de = {
     notRead: 'The files are on the server, but the list of plugins could not be read again just now. Open the list of plugins in a moment and install or update the plugin there.',
   },
   pluginTrial: {
-    warning: 'Your server cannot reliably try plugins before they go to work. {reason} If a plugin is faulty, shop and backend may stop working. So make a backup first. If something no longer works afterwards, safe mode on the page “Plugins” switches off all additional plugins. If the backend does not open any more either, add “/plugin-rescue” to its address. The system check tells what you can do.',
+    warning: 'Your server cannot reliably try plugins before they go to work. {reason} If a plugin is faulty, shop and backend may stop working. So make a backup first. If something no longer works afterwards, safe mode on the page “Plugins” switches off all additional plugins. If the backend does not open any more either, add “/plugin-rescue” to its address.',
+    help: 'The system check tells what you can do under “Trying plugins beforehand”.',
+    helpOther: 'Whoever looks after your server can solve this.',
     reason: {
       disabled: 'The trial start is switched off in the file “config.php”.',
       functions_blocked: 'The web server is not allowed to start other programs.',
@@ -458,7 +462,7 @@ const en: typeof de = {
       other_version: 'At the last attempt another PHP version ran there than in the shop.',
       missing_extensions: 'The PHP for it lacks extensions that the shop has.',
       shop_fails: 'At the last attempt the shop did not start there, even without a new plugin.',
-      other: 'The system check names the reason.',
+      other: 'The reason is not known here.',
     },
   },
   pluginSafeMode: {

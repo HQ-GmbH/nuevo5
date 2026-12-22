@@ -33,7 +33,7 @@ final class PluginLoadObstacle
     public const FUNCTIONS_BLOCKED = 'functions_blocked';
 
     /**
-     * No PHP for the command line was found.
+     * No PHP for the command line was found, or there is none at the path in config.php.
      */
     public const NO_PHP = 'no_php';
 

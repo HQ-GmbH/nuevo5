@@ -105,6 +105,8 @@ async function apply(): Promise<void> {
     }
   });
   if (details !== null) {
+    // Putting the files in place was a trial start, too, and may have shown something new
+    void checkTrial();
     placed.value = details;
   }
 }

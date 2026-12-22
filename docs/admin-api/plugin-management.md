@@ -75,7 +75,7 @@ Angemeldet, Recht `pluginmanager` / `read`. `possible` sagt vor dem Einschalten 
 |---|---|
 | `disabled` | in `config.php` abgeschaltet (`plugin_management.load_check.enabled`) |
 | `functions_blocked` | PHP darf keine Prozesse starten (`disable_functions`) |
-| `no_php` | kein PHP für die Kommandozeile gefunden |
+| `no_php` | kein PHP für die Kommandozeile gefunden, oder der Pfad in `php_binary` ist falsch |
 | `not_started` | der Prozess ließ sich zuletzt nicht starten |
 | `other_version` | der Prozess hatte zuletzt eine andere PHP-Version als der Shop |
 | `missing_extensions` | dem Prozess fehlen Erweiterungen des Shops: Ein geglückter Probestart gilt, ein gescheiterter nicht |

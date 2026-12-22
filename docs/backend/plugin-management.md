@@ -57,7 +57,8 @@ Ablauf (`PluginLoadCheck`):
 | `knownObstacle()` | kein PHP-Prozess | dazu das Ergebnis des letzten Probestarts: `not_started`, `other_version`, `missing_extensions`, `shop_fails` |
 | `diagnose()` | startet den Shop einmal, wie er ist | alle; nur für die Systemprüfung (`plugin-trial-start`) |
 
-- Gebraucht werden `proc_open`, `proc_get_status`, `proc_close` und `proc_terminate`. Die letzte beendet einen hängenden Probestart; fehlt eine der vier, gibt es keinen.
+- Gebraucht werden `proc_open`, `proc_get_status`, `proc_close` und `proc_terminate` (beendet einen hängenden Probestart), dazu `getenv`, `stream_select`, `stream_set_blocking` und `usleep`, die Symfony beim Warten aufruft. Fehlt eine davon, gibt es keinen Probestart.
+- Zeigt `php_binary` auf keine ausführbare Datei, gilt das als `no_php`. Mit `open_basedir` sieht der Shop die Datei womöglich nicht; dann entscheidet der Probestart.
 - Das letzte Ergebnis liegt je Umgebung (`PHP_SAPI`) neben den Arbeitsordnern in `plugin-check/`. Es gilt nur für dieselbe PHP-Version, dieselben Erweiterungen und dieselbe Einstellung. Der Probestart selbst verlässt sich nie darauf und erneuert es jedes Mal. Nach dem Leeren des Cache-Ordners fehlt es bis zum nächsten Probestart.
 - Die Oberfläche fragt `GET /v1/plugin-load-check`, bevor sie einschaltet, aktualisiert, ein aktives Plugin neu installiert oder den abgesicherten Modus beendet. Ist kein Probestart möglich, steht eine Warnung im Dialog, beim Hochladen auf der Seite. Beim Einschalten erscheint der Dialog nur dann. Für Plugins mit `Bootstrap.php` entfällt die Warnung, weil es für sie nie einen Probestart gibt.
 - `proc_open` freigeben? Hoster sperren es, damit eingeschleuster Code keine Programme starten kann. Der Probestart allein ist selten Grund genug für eine Freigabe. Auf der Konsole gelten andere Einstellungen; dort ist er oft möglich: `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver.

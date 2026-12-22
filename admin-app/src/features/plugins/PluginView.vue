@@ -16,7 +16,7 @@ import { type AdminConfig, apiUrl } from '../../config';
 import { formatDate, formatDateTime } from '../../format';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
-import { actionPath, type PluginAction, reinstallSteps, usePluginActions, usePluginTrial } from './management';
+import { actionPath, oneAtATime, type PluginAction, reinstallSteps, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 const props = defineProps<{ name: string }>();
@@ -27,6 +27,7 @@ const config = inject<AdminConfig | null>('config', null);
 const ask = useConfirm();
 const { busy, message, run, finish, switchOff } = usePluginActions();
 const trial = usePluginTrial();
+const once = oneAtATime();
 
 const plugin = ref<PluginDetails | null>(null);
 const loadError = ref<string | null>(null);
@@ -123,12 +124,12 @@ async function trialWarning(): Promise<string | undefined> {
 }
 
 /** Only a question if the server cannot try the plugin beforehand. */
-async function activate(): Promise<void> {
+const activate = once(async () => {
   const warning = await trialWarning();
   if (warning === undefined || await ask({ title: t('pluginManage.activateTitle', { label: plugin.value?.label ?? '' }), text: t('pluginManage.activateText'), warning, confirmLabel: t('pluginManage.action.activate') })) {
     await act('activate', [{ action: 'activate' }], t('pluginManage.done.activate'));
   }
-}
+});
 
 async function deactivate(): Promise<void> {
   const force = await confirmDependents();
@@ -137,7 +138,7 @@ async function deactivate(): Promise<void> {
   }
 }
 
-async function update(): Promise<void> {
+const update = once(async () => {
   const value = plugin.value;
   if (value && await ask({
     title: t('pluginManage.updateTitle', { label: value.label, version: value.updateVersion ?? '' }),
@@ -147,7 +148,7 @@ async function update(): Promise<void> {
   })) {
     await act('update', [{ action: 'update' }], t('pluginManage.done.update'));
   }
-}
+});
 
 function openUninstall(): void {
   keepData.value = plugin.value?.can.keepData === true;
@@ -166,7 +167,7 @@ async function uninstall(): Promise<void> {
   await act('uninstall', [{ action: 'uninstall', body }], t(keepData.value ? 'pluginManage.done.uninstallKept' : 'pluginManage.done.uninstall'));
 }
 
-async function reinstall(): Promise<void> {
+const reinstall = once(async () => {
   const value = plugin.value;
   if (value && await ask({
     title: t('pluginManage.reinstallTitle', { label: value.label }),
@@ -178,7 +179,7 @@ async function reinstall(): Promise<void> {
   })) {
     await act('reinstall', reinstallSteps(value), t('pluginManage.done.reinstall'));
   }
-}
+});
 
 async function remove(): Promise<void> {
   const value = plugin.value;

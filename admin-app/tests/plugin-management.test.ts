@@ -205,10 +205,27 @@ describe('plugins the server cannot try beforehand', () => {
     close();
   });
 
-  it('points to the system check for a reason it does not know', async () => {
+  it('points to the system check for a reason it does not know, but only those who may open it', async () => {
     const { state, close } = await page(off, 'new_reason');
     await state.activate();
-    expect(ask.mock.lastCall?.[0].warning).toContain(texts.de.pluginTrial.reason.other);
+    expect(ask.mock.lastCall?.[0].warning).toContain(`${texts.de.pluginTrial.reason.other} `);
+    expect(ask.mock.lastCall?.[0].warning).toContain(texts.de.pluginTrial.help);
+    close();
+    const other = await page(off, 'new_reason');
+    vi.mocked(useSessionStore().can).mockImplementation((resource) => resource === 'pluginmanager');
+    await other.state.activate();
+    expect(ask.mock.lastCall?.[0].warning).toContain(texts.de.pluginTrial.helpOther);
+    expect(ask.mock.lastCall?.[0].warning).not.toContain('Systemprüfung');
+    other.close();
+  });
+
+  it('asks only once after a double click', async () => {
+    const { state, post, close } = await page(off, 'functions_blocked');
+    await Promise.all([state.activate(), state.activate(), state.update()]);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledTimes(1);
+    await state.activate();
+    expect(ask).toHaveBeenCalledTimes(2);
     close();
   });
 

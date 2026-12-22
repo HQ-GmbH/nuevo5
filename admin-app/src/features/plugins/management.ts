@@ -97,7 +97,7 @@ export function usePluginTrial(): { warning: ComputedRef<string | undefined>; ch
     }
     const reason = `pluginTrial.reason.${trial.value.reason}`;
 
-    return t('pluginTrial.warning', { reason: te(reason) ? t(reason) : t('pluginTrial.reason.other') });
+    return `${t('pluginTrial.warning', { reason: te(reason) ? t(reason) : t('pluginTrial.reason.other') })} ${t(session.can('systeminfo', 'read') ? 'pluginTrial.help' : 'pluginTrial.helpOther')}`;
   });
 
   async function check(): Promise<string | undefined> {
@@ -107,6 +107,23 @@ export function usePluginTrial(): { warning: ComputedRef<string | undefined>; ch
   }
 
   return { warning, check };
+}
+
+/** Ignores a second click while the first one still waits for the server, else the same question would open twice. */
+export function oneAtATime(): (action: () => Promise<void>) => () => Promise<void> {
+  let isRunning = false;
+
+  return (action) => async () => {
+    if (isRunning) {
+      return;
+    }
+    isRunning = true;
+    try {
+      await action();
+    } finally {
+      isRunning = false;
+    }
+  };
 }
 
 /** To be called in setup(). */

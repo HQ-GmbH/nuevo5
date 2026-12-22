@@ -32,7 +32,7 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 
 | Schlüssel | Fund |
 |---|---|
-| `plugin-trial` | ohne Prozess: abgeschaltet, Funktionen gesperrt (Hinweis), kein PHP gefunden (Warnung) |
+| `plugin-trial` | ohne Prozess: abgeschaltet, Funktionen gesperrt (Hinweis), kein PHP gefunden (Warnung); dazu, was der letzte Probestart des Webservers gezeigt hat |
 | `plugin-trial-start` | nur auf Wunsch, startet den Shop einmal: Prozess startet nicht, andere PHP-Version, Shop startet nicht (Warnung), Erweiterungen fehlen (Hinweis) |
 
 ## Anschluss für Plugins

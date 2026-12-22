@@ -88,6 +88,11 @@ describe('texts of the checks', () => {
     expect(keys.filter((key) => !(key in checks))).toEqual([]);
   });
 
+  it('names every reason why plugins cannot be tried', () => {
+    // Codes of PluginLoadObstacle
+    expect(Object.keys(checks['plugin-trial']?.finding ?? {})).toEqual(['disabled', 'functions_blocked', 'no_php', 'not_started', 'other_version', 'missing_extensions', 'shop_fails']);
+  });
+
   it('knows a page for every kind of record', () => {
     const types: RecordType[] = ['article', 'variant', 'category', 'product_stream', 'shipping_method', 'country', 'payment_method', 'shop', 'currency', 'customer', 'user', 'integration_token', 'cronjob'];
     expect(types.every((type) => recordPage({ type, id: 1 }).right.length === 2)).toBe(true);

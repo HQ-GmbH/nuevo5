@@ -26,8 +26,11 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckCronSubscriber;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRunner;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use RuntimeException;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
@@ -85,6 +88,24 @@ class SystemCheckApiTest extends TestCase
         $unchecked = array_filter($overview['checks'], static fn (array $check): bool => $check['status'] === null);
         static::assertArrayHasKey('plugin-trial-start', array_column($unchecked, null, 'key'));
         static::assertSame(\count($unchecked) - 1, $overview['unchecked'], 'does not keep the light from turning green');
+    }
+
+    /**
+     * The plugin management warns because of the last trial start and points to this check.
+     */
+    public function testCheckOfTheTrialKnowsWhatTheLastOneHasShown(): void
+    {
+        $this->signIn();
+        $loadCheck = $this->getContainer()->get(PluginLoadCheck::class);
+        $remember = new ReflectionMethod($loadCheck, 'remember');
+        $details = fn (): array => $this->requestJson(200, 'POST', '/v1/system-checks/check', ['keys' => ['plugin-trial']])['data'][0]['details'];
+        try {
+            $remember->invoke($loadCheck, new PluginLoadObstacle(PluginLoadObstacle::OTHER_VERSION, ['process' => '7.4', 'shop' => '8.3']));
+            static::assertSame([['params' => ['process' => '7.4', 'shop' => '8.3'], 'code' => 'other_version', 'severity' => 'warning', 'count' => 1]], $details());
+        } finally {
+            $remember->invoke($loadCheck, null);
+        }
+        static::assertSame([], $details());
     }
 
     /**

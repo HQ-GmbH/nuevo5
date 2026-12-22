@@ -116,7 +116,8 @@ final class ServerChecks implements SystemCheckProvider
         yield new ListCheck('disk-space', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->disks(...), listed: true);
         yield new ListCheck('maintenance-mode', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->maintenance(...), live: true, listed: true);
         yield $this->web('plugin-migration', fn (): iterable => self::flag(!empty($this->pluginMigration['enabled']), 'enabled'));
-        yield $this->web('plugin-trial', fn (): iterable => self::pluginTrial($this->pluginLoadCheck->obstacle()));
+        // With the result of the last trial start: the plugin management warns because of it and points here
+        yield $this->web('plugin-trial', fn (): iterable => self::pluginTrial($this->pluginLoadCheck->knownObstacle()));
         yield $this->web('plugin-trial-start', fn (): iterable => $this->pluginLoadCheck->obstacle() !== null
             ? [CheckFinding::of('impossible', Severity::Unknown)]
             : self::pluginTrial($this->pluginLoadCheck->diagnose()), onDemand: true);

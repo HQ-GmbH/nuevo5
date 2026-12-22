@@ -56,9 +56,10 @@ final class PluginLoadCheck
     private const LEFTOVER_SECONDS = 3600;
 
     /**
-     * What a process needs: Symfony starts it with the first three and ends it with the last one if it hangs.
+     * What a process needs: Symfony starts it with the first three and ends it with the fourth if it hangs. It calls the
+     * others while it waits, so without them the request would end with an error.
      */
-    private const FUNCTIONS = ['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate'];
+    private const FUNCTIONS = ['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate', 'getenv', 'stream_select', 'stream_set_blocking', 'usleep'];
 
     /**
      * Plugins a start in this request has shown to work.
@@ -412,7 +413,10 @@ final class PluginLoadCheck
     {
         $configured = $this->options['php_binary'] ?? null;
         if ($configured !== null && $configured !== '') {
-            return $configured;
+            // With open_basedir PHP cannot see files outside, but may start them
+            $isVisible = str_contains($configured, '/') && (string) \ini_get('open_basedir') === '';
+
+            return $isVisible && (!is_file($configured) || !is_executable($configured)) ? null : $configured;
         }
         if (!\in_array(\PHP_SAPI, ['cli', 'cli-server'], true)) {
             // Servers with several PHP versions: the finder may return another one than the web server uses
