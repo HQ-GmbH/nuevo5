@@ -10,5 +10,73 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Category\CategoryProductPages" class="Nuevo5\AdminApi\Category\CategoryProductPages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service_closure" id="shopware_elastic_search.backlog_processor"/>
+            <argument>%shopware.es.enabled%</argument>
+            <argument>%shopware.es.write_backlog%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryAssignments" class="Nuevo5\AdminApi\Category\CategoryAssignments">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryProductPages"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryManualSorting" class="Nuevo5\AdminApi\Category\CategoryManualSorting">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryProductPages"/>
+            <argument type="service" id="Shopware\Components\ManualSorting\ProductLoaderInterface"/>
+            <argument type="service" id="Shopware\Components\ManualSorting\PositionServiceInterface"/>
+            <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\CustomSortingServiceInterface"/>
+            <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface"/>
+            <argument type="service" id="shopware.components.shop_registration_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryListing" class="Nuevo5\AdminApi\Category\CategoryListing">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryCopies" class="Nuevo5\AdminApi\Category\CategoryCopies" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryProductPages"/>
+            <argument type="service" id="categoryduplicator"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CategoryArticleController" class="Nuevo5\AdminApi\Controller\CategoryArticleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryAssignments"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryManualSorting"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CategoryListingController" class="Nuevo5\AdminApi\Controller\CategoryListingController">
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryListing"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryCopies"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
