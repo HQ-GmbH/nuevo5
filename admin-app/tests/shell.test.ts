@@ -3,17 +3,20 @@
 // Frame of the backend: theme, shortcuts, search, open records, rights of a page, links of the header.
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
+import { effectScope, nextTick, reactive, ref } from 'vue';
 import type { Shop } from '../src/api/types/common';
 import type { SettingsTree } from '../src/api/types/settings';
 import { groupOfForm, overviewGroups } from '../src/features/settings/overview';
 import { creatableRecords, shopLinks } from '../src/components/shell/shellActions';
 import { favoriteLinks, savedViewLinks } from '../src/components/shell/shellNavigation';
 import { initials } from '../src/components/shell/initials';
-import type { NavArea, NavEntry } from '../src/navigation';
+import { useRecordTabs } from '../src/composables/useRecordTabs';
+import { buildNavigation, type NavArea, type NavEntry } from '../src/navigation';
 import { missingRight, pageRights } from '../src/pageAccess';
 import { navigationItems, searchItems } from '../src/shellSearch';
 import { entryByLetter, isSearchShortcut, shortcutLetter } from '../src/shortcuts';
 import { isRecordPage, MAX_TABS, parseTabs, useOpenTabsStore } from '../src/stores/openTabs';
+import css from '../src/styles/backend.css?raw';
 import { applyTheme, storedTheme, THEMES, themeName, toThemeChoice } from '../src/theme';
 
 const entry = (key: string, values: Partial<NavEntry> = {}): NavEntry => ({ key, label: key, hint: null, was: null, aliases: [], route: key, menuId: null, shortcut: null, listed: true, overview: null, ...values });
@@ -49,6 +52,19 @@ describe('theme', () => {
     for (const [text = '', ground = ''] of pairs) {
       expect(contrast(colors[text] ?? '', colors[ground] ?? ''), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it.each(['light', 'dark'] as const)('has enough contrast for text on its own tint, as in chips and messages (%s)', (name) => {
+    const colors = THEMES[name].colors as Record<string, string>;
+    const tint = (color: string, ground: string): string => `#${[1, 3, 5].map((start) => Math.round(parseInt(color.slice(start, start + 2), 16) * 0.12 + parseInt(ground.slice(start, start + 2), 16) * 0.88).toString(16).padStart(2, '0')).join('')}`;
+    for (const color of ['primary', 'info', 'error', 'success', 'warning']) {
+      expect(contrast(colors[color] ?? '', tint(colors[color] ?? '', colors.surface ?? '')), color).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('shows the focus of filled buttons on the dark page (WCAG 1.4.11)', () => {
+    const color = /\.v-theme--dark \.bg-primary:is\(\.v-btn, \.v-chip\):focus-visible \{\s*outline-color: (#[0-9a-f]{6});/.exec(css)?.[1] ?? '#0b6e69';
+    expect(contrast(color, String(THEMES.dark.colors?.background))).toBeGreaterThanOrEqual(3);
   });
 
   it('follows the system unless light or dark is chosen, and is known before the sign-in', () => {
@@ -129,6 +145,30 @@ describe('open records', () => {
     expect([parseTabs('{'), parseTabs(null)]).toEqual([[], []]);
   });
 
+  it('adds the page on screen, also after a record of the same name', async () => {
+    vi.stubGlobal('window', { history: { state: null } });
+    const store = useOpenTabsStore();
+    store.start(1);
+    const route = reactive({ name: 'customers', path: '/customers', params: {} as Record<string, string> });
+    const title = ref('Kunden');
+    const scope = effectScope();
+    scope.run(() => useRecordTabs(route, title, () => false, store));
+    const go = async (values: Partial<typeof route>, heading: string): Promise<void> => {
+      Object.assign(route, values);
+      title.value = heading;
+      await nextTick();
+      await nextTick();
+    };
+    await go({ name: 'customer', path: '/customers/5', params: { id: '5' } }, 'Max Muster');
+    await go({ path: '/customers/6', params: { id: '6' } }, 'Max Muster');
+    await go({ name: 'customer-new', path: '/customers/new', params: {} }, 'Neuer Kunde');
+    vi.stubGlobal('window', { history: { state: { replaced: true } } });
+    await go({ name: 'customer', path: '/customers/7', params: { id: '7' } }, 'Erika Muster');
+    await go({ name: 'customers', path: '/customers', params: {} }, 'Kunden');
+    scope.stop();
+    expect(store.tabs).toEqual([{ path: '/customers/5', title: 'Max Muster' }, { path: '/customers/6', title: 'Max Muster' }, { path: '/customers/7', title: 'Erika Muster' }]);
+  });
+
   it('counts pages of one record, not lists and classic modules', () => {
     expect(isRecordPage({ name: 'order', path: '/orders/5', params: { id: '5' } })).toBe(true);
     expect(isRecordPage({ name: 'customer-new', path: '/customers/new', params: {} })).toBe(true);
@@ -152,6 +192,13 @@ describe('rights of a page', () => {
     expect(missingRight('unknown', none, modules)).toBeNull();
     expect(missingRight('taxes', { admin: false, canAny: () => true }, modules)).toBeNull();
     expect(pageRights('taxes', modules)).toBe('config / read');
+    expect(pageRights('vouchers', [{ routes: [], classicPages: [{ controller: 'Voucher', action: 'Index', route: 'vouchers' }] }]), 'the rule of the classic menu').toBe('voucher / read');
+    expect(pageRights('unknown', modules)).toBeNull();
+  });
+
+  it('shows the orders also to roles without rights for customers, whose menu holds the classic entry', () => {
+    const { areas } = buildNavigation([], (key) => key, { admin: false, canAny: (rights) => rights.some((right) => right.join('.') === 'order.read') });
+    expect(areas.find((item) => item.id === 'orders')?.sections[0]?.entries.map((item) => item.key)).toContain('orders');
   });
 });
 
@@ -180,6 +227,12 @@ describe('favourites and views', () => {
   it('leaves out what the role no longer sees', () => {
     expect(favoriteLinks(['gone', 'orders'], [entry('orders')]).map((link) => link.key)).toEqual(['orders']);
     expect(savedViewLinks({ '/orders': [view] }, [], new Map([['orders', '/orders']]), (key) => key)).toEqual([]);
+  });
+
+  it('names a list below a page of the menu after that page', () => {
+    const all = { ...view, path: '/orders/archive' };
+    expect(savedViewLinks({ '/orders': [all] }, areas, new Map([['orders', '/orders']]), (key) => key)).toHaveLength(1);
+    expect(savedViewLinks({ '/orders': [{ ...view, path: '/orders-x' }] }, areas, new Map([['orders', '/orders']]), (key) => key)).toEqual([]);
   });
 
   it('keeps the filters of a view out of the address', () => {

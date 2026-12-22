@@ -37,7 +37,8 @@ Die Kürzel des klassischen Backends (`Strg+Alt+Buchstabe`) kommen aus `s_core_m
 
 | Fall | Anzeige |
 |---|---|
-| Rolle ohne Recht der Seite (`rights` in `navPages`) oder Antwort 403 | „Dafür fehlt Dir das Recht“ mit dem Namen des Rechts |
+| Rolle ohne Recht der Seite (`rights` in `navPages`) | „Dafür fehlt Dir das Recht“ mit dem Namen des Rechts |
+| Antwort 403 einer Liste | Meldung über der Liste mit dem Namen des Rechts (`rights`, sonst Controller des klassischen Eintrags und `read`) |
 | Adresse unbekannt | „Diese Seite gibt es nicht“ mit Suche |
 | Fehler beim Öffnen | „Die Seite konnte nicht geöffnet werden“, neu laden, Verweis auf die Logfiles |
 

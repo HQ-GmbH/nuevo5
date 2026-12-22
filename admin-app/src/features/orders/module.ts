@@ -14,7 +14,8 @@ export default {
     { controller: 'Order', action: 'Index', route: 'orders' },
   ],
   navPages: [
-    { route: 'orders', area: 'orders', order: 10 },
+    // own right: the classic entry hangs below "Kunden" and is missing for roles without rights for customers
+    { route: 'orders', area: 'orders', order: 10, rights: [['order', 'read']] },
     { route: 'order-batch-runs', area: 'orders', order: 20, rights: [['order', 'read']] },
   ],
   navTexts: {

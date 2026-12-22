@@ -782,12 +782,12 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $this->modelManager->refresh($entity);
         $this->denyUnlessHasRightsOfRole((int) $entity->getRoleId());
 
-        // nuevo5: personal settings (s_core_auth_config) end with the account, the ID may be assigned again
-        $this->get(Connection::class)->executeStatement('DELETE FROM s_core_auth_config WHERE user_id = ?', [$userID]);
         $this->modelManager->remove($entity);
 
         // Performs all of the collected actions.
         $this->modelManager->flush();
+        // nuevo5: personal settings (s_core_auth_config) end with the account, the ID may be assigned again
+        $this->get(Connection::class)->executeStatement('DELETE FROM s_core_auth_config WHERE user_id = ?', [$userID]);
 
         $this->View()->assign([
             'success' => true,

@@ -116,6 +116,10 @@ body {
   --v-theme-primary: 11, 110, 105;
   --v-theme-on-primary: 255, 255, 255;
 }
+/* their focus frame lies on the page: the petrol would have only 2.6:1 there */
+.v-theme--dark .bg-primary:is(.v-btn, .v-chip):focus-visible {
+  outline-color: #6fc7bf;
+}
 .v-tab.v-tab--selected {
   font-weight: 600;
 }

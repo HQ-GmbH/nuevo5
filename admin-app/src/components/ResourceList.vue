@@ -382,10 +382,13 @@ const state = computed<Record<string, string>>(() => ({
 /** Of several views with the same content the chosen one is the current one. */
 const chosenView = ref<string | null>(null);
 const activeView = computed<string | null>(() => {
+  if (props.viewBlocked === true) {
+    return null;
+  }
   const matching = views.value.filter((view) => showsView(view, state.value, hidden.value));
   return (matching.find((view) => view.id === chosenView.value) ?? matching[0])?.id ?? null;
 });
-const showsAll = computed(() => activeView.value === null && Object.keys(viewQuery(state.value, { columns: false, term: true })).length === 0);
+const showsAll = computed(() => props.viewBlocked !== true && activeView.value === null && Object.keys(viewQuery(state.value, { columns: false, term: true })).length === 0);
 const ownView = computed(() => views.value.find((view) => view.own && view.id === activeView.value) ?? null);
 
 /** View of the address that the page does not know yet: its presets may need an answer of the server. */
@@ -451,7 +454,10 @@ function deleteView(): void {
 /** Number of hits by view, "" for all; only for the first ones, every number is a request. */
 const COUNTED_VIEWS = 6;
 const counts = ref<Record<string, number>>({});
-async function countViews(): Promise<void> {
+/** Counting comes after the rows of the list; $missing: only views without number */
+let counting = false;
+async function countViews(missing = false): Promise<void> {
+  counting = true;
   if (views.value.length === 0) {
     return;
   }
@@ -468,7 +474,11 @@ async function countViews(): Promise<void> {
     counts.value = { ...counts.value, [view?.id ?? '']: answer.meta.total };
   };
   // a view without number is no error
-  await Promise.allSettled([null, ...views.value.slice(0, COUNTED_VIEWS)].map(count));
+  await Promise.allSettled([null, ...views.value.slice(0, COUNTED_VIEWS)].filter((view) => !missing || counts.value[view?.id ?? ''] === undefined).map(count));
+}
+/** Number behind the name of a view; null: not known. The total of the list still belongs to the view before while it loads. */
+function viewTotal(id: string, shown: boolean): number | null {
+  return shown && counted.value && !loading.value && failure.value === null ? total.value : counts.value[id] ?? null;
 }
 
 let request = 0;
@@ -533,8 +543,8 @@ watch(views, (list) => {
   const view = list.find((item) => item.id === awaited.value);
   if (view !== undefined) {
     void showView(view);
-  } else if (ready) {
-    void countViews();
+  } else if (counting) {
+    void countViews(true);
   }
 });
 onBeforeUnmount(() => {
@@ -642,10 +652,10 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
 <template>
   <div v-if="offersViews" class="list-views" role="group" :aria-label="t('views.title')">
     <button type="button" class="list-views__view" :aria-pressed="showsAll" @click="showView(null)">
-      {{ t('views.all') }}<span v-if="(showsAll && counted) || counts[''] !== undefined"> {{ formatNumber(showsAll ? total : counts['']!, 0, locale) }}</span>
+      {{ t('views.all') }}<span v-if="viewTotal('', showsAll) !== null"> {{ formatNumber(viewTotal('', showsAll)!, 0, locale) }}</span>
     </button>
     <button v-for="view in views" :key="view.id" type="button" class="list-views__view" :aria-pressed="view.id === activeView" @click="showView(view)">
-      {{ view.name }}<span v-if="view.id === activeView || counts[view.id] !== undefined"> {{ formatNumber(view.id === activeView ? total : counts[view.id]!, 0, locale) }}</span>
+      {{ view.name }}<span v-if="viewTotal(view.id, view.id === activeView) !== null"> {{ formatNumber(viewTotal(view.id, view.id === activeView)!, 0, locale) }}</span>
     </button>
     <v-btn v-if="ownView" variant="text" size="small" :prepend-icon="mdiDeleteOutline" @click="askToDelete(ownView)">{{ t('views.delete') }}</v-btn>
     <button

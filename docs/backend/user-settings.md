@@ -7,6 +7,7 @@ Was sich ein Benutzer im neuen Backend einrichtet (Darstellung, Spalten, Ansicht
 - **Tabelle:** `s_core_auth_config` (seit Shopware 5.4, je Benutzer und Name ein Text). Keine neue Tabelle. Namen beginnen mit `nuevo5.`, damit sie sich mit denen des Ext-JS-Backends und seiner Plugins nicht überschneiden.
 - **Feste Liste:** Nur angemeldete Namen, jeder mit Schema, Standard und Höchstgröße. So wird die Tabelle kein freier Speicher.
 - **Prüfung auch beim Lesen:** Der klassische Controller `Backend/UserConfig` schreibt jeden Wert unter jedem Namen ungeprüft. Ein ungültiger Wert zählt als nicht gespeichert; der Standard gilt.
+- **Nichts geht verloren:** Änderungen werden nacheinander gespeichert, jeweils auf den Stand des Servers angewendet. Vor dem Abmelden und beim Verlassen der Seite wird Wartendes gesendet, ohne Verbindung mit der nächsten Änderung erneut.
 - **Nur das eigene Konto:** Die Endpunkte nehmen keine Benutzer-ID an.
 - **Löschen:** Beide Backends entfernen die Zeilen zusammen mit dem Benutzer.
 - **Zeichensatz:** Die Tabelle speichert höchstens drei Bytes je Zeichen. Der Wert wird deshalb als ASCII-JSON (`\uXXXX`) abgelegt.

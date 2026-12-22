@@ -18,6 +18,7 @@ import OpenTabs from '../components/shell/OpenTabs.vue';
 import { creatableRecords, FEEDBACK_URL, HELP_URL, type HelpItem, shopLinks } from '../components/shell/shellActions';
 import ShellHeader from '../components/shell/ShellHeader.vue';
 import { useShellNavigation, withArea } from '../components/shell/shellNavigation';
+import { useRecordTabs } from '../composables/useRecordTabs';
 import { useShops } from '../composables/useShops';
 import { type AdminConfig, legacyBackendUrl } from '../config';
 import { pageIsDirty } from '../dirtyPages';
@@ -34,6 +35,7 @@ import { navigationItems, openSearch, type SearchItem, searchOpen } from '../she
 import { CLEAR_LETTERS, entryByLetter, isSearchShortcut, pressedLetter } from '../shortcuts';
 import { isRecordPage, useOpenTabsStore } from '../stores/openTabs';
 import { useSessionStore } from '../stores/session';
+import { flushUserSettings, leaveUserSettings } from '../stores/userSettings';
 import { applyTheme } from '../theme';
 
 // only when they are needed
@@ -65,6 +67,8 @@ const settings = useShellSettings();
 const views = useViewSettings();
 void settings.load();
 void views.load();
+onMounted(() => window.addEventListener('pagehide', leaveUserSettings));
+onBeforeUnmount(() => window.removeEventListener('pagehide', leaveUserSettings));
 const theme = useTheme();
 watch(() => [settings.loaded.value, settings.value.value.theme] as const, ([loaded, choice]) => {
   // until the answer is there, the copy in the browser applies (main.ts)
@@ -84,15 +88,7 @@ const active = computed(() => (route.name === 'home' ? null : activeEntry(naviga
   name: route.name, path: route.path, module: route.meta.module, menuId: route.name === 'legacy' ? Number(route.params.id) : null,
 })));
 const activeArea = computed(() => active.value?.area.id ?? 'today');
-const activeKey = computed(() => {
-  if (typeof route.query.view === 'string') {
-    const view = viewEntries.value.find((entry) => entry.key.endsWith(`:${String(route.query.view)}`));
-    if (view !== undefined && areas.value[0]?.sections[0]?.entries.includes(view) === true && activeArea.value === 'today') {
-      return view.key;
-    }
-  }
-  return route.name === 'home' ? 'home' : active.value?.entry.key ?? null;
-});
+const activeKey = computed(() => (route.name === 'home' ? 'home' : active.value?.entry.key ?? null));
 const entries = computed(() => allEntries(navigation.value.areas));
 
 // Actions of the header
@@ -189,17 +185,9 @@ watch(() => session.session?.user.id, (id) => {
     tabsStore.start(id);
   }
 }, { immediate: true });
-watch(() => route.path, (path, previous) => {
-  // "new" becomes the saved record: the page replaces the address
-  if (previous !== undefined && previous.endsWith('/new') && window.history.state?.replaced === true && path.startsWith(previous.slice(0, -'new'.length))) {
-    tabsStore.replace(previous, path);
-  }
-});
+useRecordTabs(route, title, () => failure.value !== null, tabsStore);
 watch(title, (value) => {
   document.title = value !== '' ? `${value} – nuevo5` : t('app.title');
-  if (value !== '' && failure.value === null && isRecordPage(route)) {
-    tabsStore.open(route.path, value);
-  }
 });
 const recordPage = computed(() => isRecordPage(route));
 /** The list a record belongs to */
@@ -241,6 +229,7 @@ async function logout(): Promise<void> {
   if (stayed !== undefined && route.name !== 'home') {
     return;
   }
+  await flushUserSettings();
   await session.logout().catch(() => undefined);
   tabsStore.end();
   await router.replace({ name: 'login' });

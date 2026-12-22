@@ -29,13 +29,23 @@ export function viewLink(list: string, view: SavedView, hint: string): PanelLink
   };
 }
 
+function closestEntry(entries: readonly NavEntry[], paths: ReadonlyMap<string, string>, path: string): NavEntry | undefined {
+  const length = (entry: NavEntry): number => {
+    const own = entry.route === null ? undefined : paths.get(entry.route);
+    return own !== undefined && (path === own || path.startsWith(`${own}/`)) ? own.length : 0;
+  };
+
+  return entries.filter((entry) => length(entry) > 0).sort((a, b) => length(b) - length(a))[0];
+}
+
 /** Saved views of all lists, named after the page they belong to. */
 export function savedViewLinks(lists: Readonly<Record<string, readonly SavedView[]>>, areas: readonly NavArea[], paths: ReadonlyMap<string, string>, translate: Translate): PanelLink[] {
   const entries = allEntries(areas);
 
   return Object.entries(lists).flatMap(([list, views]) => views.flatMap((view) => {
-    const entry = entries.find((item) => item.route !== null && paths.get(item.route) === view.path);
-    // without the page of the list in the menu the role may not see the list any more
+    // the page of the list, or the one above it, e.g. /shop-pages for /shop-pages/all; without it in the menu the role
+    // may not see the list any more
+    const entry = closestEntry(entries, paths, view.path);
     return entry === undefined ? [] : [viewLink(list, view, translate('nav.viewHint', { list: entry.label }))];
   }));
 }

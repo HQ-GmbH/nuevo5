@@ -4,7 +4,7 @@
 // name is loaded once per session and shared by all components. Values that older versions kept in the browser are taken
 // over once.
 import { type Ref, shallowReactive, toRef } from 'vue';
-import type { AdminApiClient } from '../api/client';
+import { type AdminApiClient, ApiError } from '../api/client';
 import { useSessionStore } from './session';
 
 interface Answer {
@@ -31,10 +31,13 @@ interface State {
 
 interface Entry {
   state: State;
+  defaults: object;
   loading: Promise<void> | null;
   /** Changes that are not on the server yet */
   pending: Array<Change<Record<string, unknown>>>;
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends with the last request sent */
+  saving: Promise<void>;
 }
 
 const SAVE_MS = 400;
@@ -60,13 +63,14 @@ export function useUserSettings<T extends object>(name: string, defaults: T): Us
   if (entriesFor !== user) {
     for (const entry of entries.values()) {
       clearTimeout(entry.timer);
+      entry.pending.length = 0;
     }
     entries.clear();
     entriesFor = user;
   }
   let entry = entries.get(name);
   if (entry === undefined) {
-    entry = { state: shallowReactive({ value: { ...defaults } as Record<string, unknown>, loaded: false }), loading: null, pending: [], timer: undefined };
+    entry = { state: shallowReactive({ value: { ...defaults } as Record<string, unknown>, loaded: false }), defaults, loading: null, pending: [], timer: undefined, saving: Promise.resolve() };
     entries.set(name, entry);
   }
   const own = entry;
@@ -94,18 +98,49 @@ export function useUserSettings<T extends object>(name: string, defaults: T): Us
   return { value: toRef(own.state, 'value') as unknown as Ref<T>, loaded: toRef(own.state, 'loaded'), load, update };
 }
 
+/** Stores the changes, one request after the other: a later one must not overwrite an earlier one with an old value. */
+function save(api: AdminApiClient, name: string, entry: Entry, defaults: object): Promise<void> {
+  clearTimeout(entry.timer);
+  entry.saving = entry.saving.then(() => send(api, name, entry, defaults));
+
+  return entry.saving;
+}
+
 /**
  * Applies the changes to what is stored now and not to what this page has loaded: another tab may have changed another
- * list in the meantime. If it fails, the choice holds until the page is closed.
+ * list in the meantime. Without connection they are sent with the next change; what the server refuses holds until the
+ * page is closed.
  */
-async function save(api: AdminApiClient, name: string, entry: Entry, defaults: object): Promise<void> {
-  const changes = entry.pending;
-  entry.pending = [];
+async function send(api: AdminApiClient, name: string, entry: Entry, defaults: object): Promise<void> {
+  const changes = [...entry.pending];
+  if (changes.length === 0) {
+    return;
+  }
   try {
     const { value } = await api.get<Answer>(path(name));
     await api.put<Answer>(path(name), { value: apply({ ...defaults, ...value }, changes) });
-  } catch {
-    // e.g. signed out in the meantime
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status < 400 || error.status >= 500 || error.status === 401) {
+      return;
+    }
+  }
+  entry.pending.splice(0, changes.length);
+}
+
+/** Stores what is still waiting, before signing out. */
+export async function flushUserSettings(): Promise<void> {
+  const api = useSessionStore().api();
+  await Promise.all([...entries].filter(([, entry]) => entry.pending.length > 0).map(([name, entry]) => save(api, name, entry, entry.defaults)));
+}
+
+/** The page is being left: there is no time to ask for the stored value first. */
+export function leaveUserSettings(): void {
+  const api = useSessionStore().api();
+  for (const [name, entry] of entries) {
+    // without the value of the server the rest of it would be lost
+    if (entry.pending.length > 0 && entry.state.loaded) {
+      api.putOnLeave(path(name), { value: entry.state.value });
+    }
   }
 }
 

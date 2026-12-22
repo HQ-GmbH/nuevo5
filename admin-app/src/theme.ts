@@ -11,7 +11,8 @@ const STORAGE_KEY = 'nuevo5.theme';
 
 /**
  * Colours of the design. "primary" is the petrol of the signet; on dark surfaces text in it would be too dark, there it
- * is lighter and only filled buttons keep the petrol (styles/backend.css). Texts have a contrast of at least 4.5:1.
+ * is lighter and only filled buttons keep the petrol (styles/backend.css). Texts have a contrast of at least 4.5:1, also
+ * on the tinted ground of chips and messages: therefore the green is a little darker than in the design (#1B7F3B: 4.3:1).
  */
 export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
   light: {
@@ -20,7 +21,7 @@ export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
       background: '#FFFFFF', surface: '#FFFFFF', 'surface-bright': '#FFFFFF', 'surface-light': '#F4F7F6', 'surface-variant': '#0F2524',
       'on-background': '#0F2524', 'on-surface': '#0F2524', 'on-surface-variant': '#FFFFFF',
       primary: '#0B6E69', 'on-primary': '#FFFFFF', secondary: '#4A5A58', 'on-secondary': '#FFFFFF', info: '#0B6E69',
-      error: '#B42318', 'on-error': '#FFFFFF', success: '#1B7F3B', 'on-success': '#FFFFFF', warning: '#8A4F00', 'on-warning': '#FFFFFF',
+      error: '#B42318', 'on-error': '#FFFFFF', success: '#197536', 'on-success': '#FFFFFF', warning: '#8A4F00', 'on-warning': '#FFFFFF',
       muted: '#4A5A58', selection: '#E3EFED', 'on-selection': '#0F2524', bar: '#0F2524', 'on-bar': '#FFFFFF',
     },
     variables: {

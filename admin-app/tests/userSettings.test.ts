@@ -3,14 +3,15 @@
 // Settings of the signed-in user: loading, saving, values of older versions in the browser; filters and views of lists.
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminApiClient } from '../src/api/client';
+import { type AdminApiClient, ApiError } from '../src/api/client';
 import { fillPanel, newViewId, panelFields, panelFromQuery, panelToQuery, showsView, viewQuery } from '../src/listViews';
 import { useSessionStore } from '../src/stores/session';
-import { listKey, useUserSettings } from '../src/stores/userSettings';
+import { flushUserSettings, leaveUserSettings, listKey, useUserSettings } from '../src/stores/userSettings';
 
 const values = new Map<string, string>();
 const get = vi.fn();
 const put = vi.fn();
+const putOnLeave = vi.fn();
 let user = 100;
 
 beforeEach(() => {
@@ -18,13 +19,14 @@ beforeEach(() => {
   values.clear();
   get.mockReset();
   put.mockReset().mockResolvedValue({});
+  putOnLeave.mockReset();
   vi.stubGlobal('localStorage', {
     get length() { return values.size; }, key: (index: number) => [...values.keys()][index] ?? null,
     getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key),
   });
   setActivePinia(createPinia());
   const session = useSessionStore();
-  session.use({ get, put } as unknown as AdminApiClient);
+  session.use({ get, put, putOnLeave } as unknown as AdminApiClient);
   // another user each time: nothing is left of the test before
   user += 1;
   session.session = { user: { id: user } } as unknown as typeof session.session;
@@ -65,6 +67,71 @@ describe('settings of the user', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(put).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'dark', favorites: ['orders', 'articles', 'customers'] } });
+  });
+
+  /** Server that needs $ms for every answer */
+  function slowServer(ms: number): { value: Record<string, unknown> } {
+    const server = { value: {} as Record<string, unknown> };
+    const wait = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+    get.mockImplementation(async () => {
+      const { value } = server;
+      await wait();
+      return { value, stored: true };
+    });
+    put.mockImplementation(async (_path: string, body: { value: Record<string, unknown> }) => {
+      await wait();
+      server.value = body.value;
+      return {};
+    });
+    return server;
+  }
+
+  it('loses no change while an earlier one is still on its way', async () => {
+    const server = slowServer(600);
+    const settings = useUserSettings('nuevo5.shell', { theme: 'system', menuHints: true });
+    settings.update({ theme: 'dark' });
+    await vi.advanceTimersByTimeAsync(700);
+    settings.update({ menuHints: false });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(server.value).toEqual({ theme: 'dark', menuHints: false });
+  });
+
+  it('keeps a change that is being stored when the first answer arrives late', async () => {
+    slowServer(600);
+    const settings = useUserSettings('nuevo5.shell', { theme: 'system' });
+    void settings.load();
+    settings.update({ theme: 'dark' });
+    await vi.advanceTimersByTimeAsync(700);
+    expect([settings.loaded.value, settings.value.value.theme]).toEqual([true, 'dark']);
+  });
+
+  it('sends changes again that did not reach the server, but not refused ones', async () => {
+    get.mockResolvedValue({ value: {}, stored: true });
+    const settings = useUserSettings<Record<string, unknown>>('nuevo5.shell', { theme: 'system' });
+    put.mockRejectedValueOnce(new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 }));
+    settings.update({ theme: 'dark' });
+    await vi.advanceTimersByTimeAsync(1000);
+    put.mockRejectedValueOnce(new ApiError({ type: 'about:blank', title: 'x', status: 422 }));
+    settings.update({ favorites: ['a b'] });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(put).toHaveBeenLastCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'dark', favorites: ['a b'] } });
+    settings.update({ menuHints: false });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(put).toHaveBeenLastCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'system', menuHints: false } });
+  });
+
+  it('stores waiting changes before signing out and when the page is left', async () => {
+    get.mockResolvedValue({ value: {}, stored: true });
+    const settings = useUserSettings('nuevo5.shell', { theme: 'system' });
+    await settings.load();
+    settings.update({ theme: 'dark' });
+    leaveUserSettings();
+    expect(putOnLeave).toHaveBeenCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'dark' } });
+    await flushUserSettings();
+    expect(put).toHaveBeenCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'dark' } });
+    putOnLeave.mockClear();
+    leaveUserSettings();
+    expect(putOnLeave).not.toHaveBeenCalled();
   });
 
   it('takes over the values of older versions once', async () => {
