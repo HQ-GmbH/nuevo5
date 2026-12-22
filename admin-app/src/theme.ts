@@ -20,7 +20,7 @@ export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
     colors: {
       background: '#FFFFFF', surface: '#FFFFFF', 'surface-bright': '#FFFFFF', 'surface-light': '#F4F7F6', 'surface-variant': '#0F2524',
       'on-background': '#0F2524', 'on-surface': '#0F2524', 'on-surface-variant': '#FFFFFF',
-      primary: '#0B6E69', 'on-primary': '#FFFFFF', secondary: '#4A5A58', 'on-secondary': '#FFFFFF', info: '#0B6E69',
+      primary: '#0B6E69', focus: '#0B6E69', 'on-primary': '#FFFFFF', secondary: '#4A5A58', 'on-secondary': '#FFFFFF', info: '#0B6E69',
       error: '#B42318', 'on-error': '#FFFFFF', success: '#197536', 'on-success': '#FFFFFF', warning: '#8A4F00', 'on-warning': '#FFFFFF',
       muted: '#4A5A58', selection: '#E3EFED', 'on-selection': '#0F2524', bar: '#0F2524', 'on-bar': '#FFFFFF',
     },
@@ -34,7 +34,7 @@ export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
     colors: {
       background: '#0F2524', surface: '#0F2524', 'surface-bright': '#16302F', 'surface-light': '#16302F', 'surface-variant': '#F2F6F5',
       'on-background': '#F2F6F5', 'on-surface': '#F2F6F5', 'on-surface-variant': '#0F2524',
-      primary: '#6FC7BF', 'on-primary': '#0A1918', secondary: '#A9BAB7', 'on-secondary': '#0A1918', info: '#6FC7BF',
+      primary: '#6FC7BF', focus: '#6FC7BF', 'on-primary': '#0A1918', secondary: '#A9BAB7', 'on-secondary': '#0A1918', info: '#6FC7BF',
       error: '#F97066', 'on-error': '#0A1918', success: '#5BC27A', 'on-success': '#0A1918', warning: '#E8B26A', 'on-warning': '#0A1918',
       muted: '#A9BAB7', selection: '#1D4441', 'on-selection': '#F2F6F5', bar: '#0A1918', 'on-bar': '#FFFFFF',
     },

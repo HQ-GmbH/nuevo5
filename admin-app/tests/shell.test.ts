@@ -16,7 +16,6 @@ import { missingRight, pageRights } from '../src/pageAccess';
 import { navigationItems, searchItems } from '../src/shellSearch';
 import { entryByLetter, isSearchShortcut, shortcutLetter } from '../src/shortcuts';
 import { isRecordPage, MAX_TABS, parseTabs, useOpenTabsStore } from '../src/stores/openTabs';
-import css from '../src/styles/backend.css?raw';
 import { applyTheme, storedTheme, THEMES, themeName, toThemeChoice } from '../src/theme';
 
 const entry = (key: string, values: Partial<NavEntry> = {}): NavEntry => ({ key, label: key, hint: null, was: null, aliases: [], route: key, menuId: null, shortcut: null, listed: true, overview: null, ...values });
@@ -62,9 +61,11 @@ describe('theme', () => {
     }
   });
 
-  it('shows the focus of filled buttons on the dark page (WCAG 1.4.11)', () => {
-    const color = /\.v-theme--dark \.bg-primary:is\(\.v-btn, \.v-chip\):focus-visible \{\s*outline-color: (#[0-9a-f]{6});/.exec(css)?.[1] ?? '#0b6e69';
-    expect(contrast(color, String(THEMES.dark.colors?.background))).toBeGreaterThanOrEqual(3);
+  it.each(['light', 'dark'] as const)('shows the focus frame on every ground of the page (%s, WCAG 1.4.11)', (name) => {
+    const colors = THEMES[name].colors as Record<string, string>;
+    for (const ground of ['surface', 'surface-light', 'selection']) {
+      expect(contrast(colors.focus ?? '', colors[ground] ?? ''), ground).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('follows the system unless light or dark is chosen, and is known before the sign-in', () => {

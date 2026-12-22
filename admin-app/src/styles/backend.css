@@ -82,7 +82,8 @@ body {
 
 /* Focus for the keyboard, visible on every surface */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid rgb(var(--v-theme-primary));
+  /* not "primary": filled buttons change it in the dark, and the frame lies on the page around them */
+  outline: 3px solid rgb(var(--v-theme-focus));
   outline-offset: 2px;
 }
 :where(#main):focus-visible {
@@ -115,10 +116,6 @@ body {
 .v-theme--dark .bg-primary:is(.v-btn, .v-chip) {
   --v-theme-primary: 11, 110, 105;
   --v-theme-on-primary: 255, 255, 255;
-}
-/* their focus frame lies on the page: the petrol would have only 2.6:1 there */
-.v-theme--dark .bg-primary:is(.v-btn, .v-chip):focus-visible {
-  outline-color: #6fc7bf;
 }
 .v-tab.v-tab--selected {
   font-weight: 600;
