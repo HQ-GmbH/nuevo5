@@ -55,6 +55,16 @@ use Symfony\Component\HttpFoundation\Cookie;
 class sBasket implements \Enlight_Hook
 {
     /**
+     * Minimum order value of a premium in the currency of the customer (parameter: its factor), as in
+     * sMarketing::sGetPremiums(). It is stored in the currency of its shop, for all shops in the one of the default shop.
+     */
+    private const PREMIUM_START_PRICE = 'COALESCE(premium.startprice * ? / NULLIF((
+        SELECT currency.factor FROM s_core_shops shop
+        INNER JOIN s_core_currencies currency ON currency.id = shop.currency_id
+        WHERE (premium.subshopID = 0 AND shop.`default` = 1) OR shop.id = premium.subshopID LIMIT 1
+    ), 0), 0)';
+
+    /**
      * Pointer to sSystem object
      * Used for legacy purposes
      *
@@ -535,6 +545,10 @@ class sBasket implements \Enlight_Hook
         $sBasketAmount = empty($sBasketAmount['totalAmount']) ? 0 : $sBasketAmount['totalAmount'];
         $sBasketAmount = (float) $sBasketAmount;
 
+        $context = $this->contextService->getShopContext();
+        $shopId = $context->getShop()->getId();
+        $currencyFactor = $context->getCurrency()->getFactor();
+
         $addPremium = $this->front->Request()->getQuery('sAddPremium');
         if (empty($addPremium)) {
             $deletePremium = $this->db->fetchCol(
@@ -549,11 +563,12 @@ class sBasket implements \Enlight_Hook
                    premium.ordernumber_export = basket.ordernumber,
                    premium.ordernumber = d.ordernumber
                 )
-                AND premium.startprice <= ?
+                AND premium.subshopID IN (0, ?)
+                AND ' . self::PREMIUM_START_PRICE . ' <= ?
                 WHERE basket.modus = 1
                 AND premium.id IS NULL
                 AND basket.sessionID = ?',
-                [$sBasketAmount, $this->session->get('sessionId')]
+                [$shopId, $currencyFactor, $sBasketAmount, $this->session->get('sessionId')]
             );
             if (empty($deletePremium)) {
                 return true;
@@ -592,12 +607,15 @@ class sBasket implements \Enlight_Hook
                 s_articles article,
                 s_articles_details detail2
             WHERE detail.ordernumber = ?
-            AND premium.startprice <= ?
+            AND premium.subshopID IN (0, ?)
+            AND ' . self::PREMIUM_START_PRICE . ' <= ?
             AND premium.ordernumber = detail2.ordernumber
             AND detail2.articleID = detail.articleID
             AND detail.articleID = article.id',
             [
                 $addPremium,
+                $shopId,
+                $currencyFactor,
                 $sBasketAmount,
             ]
         );

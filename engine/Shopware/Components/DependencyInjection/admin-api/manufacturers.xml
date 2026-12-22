@@ -10,5 +10,30 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Controller\ManufacturerController" class="Nuevo5\AdminApi\Controller\ManufacturerController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.manufacturer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ManufacturerDetailController" class="Nuevo5\AdminApi\Controller\ManufacturerDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.manufacturer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PremiumController" class="Nuevo5\AdminApi\Controller\PremiumController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

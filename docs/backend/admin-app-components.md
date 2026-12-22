@@ -102,7 +102,7 @@ Freitextfelder einer Tabelle als Teil eines Formulars, einschließlich Einzel- u
 <AttributeForm v-model="values.attributes" table="s_categories_attributes" :errors="attributeErrors" :readonly="!canSave" />
 ```
 
-Die Werte kommen mit dem Datensatz der Seite. Feldarten, die nur das klassische Backend bearbeiten kann, nennt ein Hinweis; ihre Werte bleiben unverändert.
+Die Werte kommen mit dem Datensatz der Seite. Feldarten, die nur das klassische Backend bearbeiten kann, nennt ein Hinweis; ihre Werte bleiben unverändert. `exclude` lässt Felder weg, die die Seite an anderer Stelle selbst zeigt, z. B. die Herstellerangaben (GPSR) auf ihrer eigenen Karte.
 
 ## EntityField
 

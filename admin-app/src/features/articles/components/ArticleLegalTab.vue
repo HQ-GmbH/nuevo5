@@ -37,8 +37,8 @@ const yearsWarning = computed(() => guaranteeYearsWarning(edit.value.guaranteeYe
 const hints = computed(() => legalHints(edit.value));
 const missing = computed(() => missingKeys(data.value?.missing ?? []).map((key) => t(key)));
 const manufacturerLink = computed(() =>
-  data.value?.manufacturerModuleId && data.value.manufacturer
-    ? { name: 'legacy', params: { id: String(data.value.manufacturerModuleId) }, query: { record: String(data.value.manufacturer.id) } }
+  data.value?.manufacturer && session.can('supplier', 'read')
+    ? { name: 'manufacturer', params: { id: String(data.value.manufacturer.id) } }
     : null,
 );
 

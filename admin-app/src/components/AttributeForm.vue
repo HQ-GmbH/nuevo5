@@ -21,6 +21,8 @@ const props = defineProps<{
   errors?: Record<string, string>;
   /** Offers the translation of translatable fields */
   translation?: { type: string; recordId: number };
+  /** Names of fields the page shows itself, e.g. in a card of their own */
+  exclude?: readonly string[];
   /** The user may not save */
   readonly?: boolean;
 }>();
@@ -52,7 +54,7 @@ async function load(): Promise<void> {
 }
 watch(() => props.table, () => void load(), { immediate: true });
 
-const fields = computed(() => attributeFields(answer.value?.fields ?? [], {}).map((field) => (props.readonly ? { ...field, readOnly: true } : field)));
+const fields = computed(() => attributeFields((answer.value?.fields ?? []).filter((field) => !props.exclude?.includes(field.name)), {}).map((field) => (props.readonly ? { ...field, readOnly: true } : field)));
 </script>
 
 <template>
@@ -62,7 +64,7 @@ const fields = computed(() => attributeFields(answer.value?.fields ?? [], {}).ma
     <v-btn size="small" variant="text" @click="load">{{ t('attributes.retry') }}</v-btn>
   </v-alert>
   <template v-if="answer">
-    <p v-if="answer.fields.length === 0 && answer.unsupported.length === 0" class="text-body-2">{{ t('attributes.none') }}</p>
+    <p v-if="fields.length === 0 && answer.unsupported.length === 0" class="text-body-2">{{ t('attributes.none') }}</p>
     <ConfigForm v-model="values" :fields="fields" :errors="errors ?? {}" :reset="NO_RESET" :resettable="false" :translation="translation" />
     <v-alert v-if="answer.unsupported.length > 0" type="info" variant="tonal" density="compact">
       {{ t('attributes.unsupported', { fields: answer.unsupported.map((field) => field.label).join(', ') }) }}

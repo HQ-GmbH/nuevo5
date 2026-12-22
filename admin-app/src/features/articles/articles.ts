@@ -42,6 +42,11 @@ export function emptyFilters(): ArticleFilterState {
   };
 }
 
+/** Manufacturer of the address "/articles?manufacturer=5", null without a valid one. */
+export function manufacturerFilter(value: unknown): number | null {
+  return typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null;
+}
+
 /** Number of filters set, for the filter button; "show variants" is a view option, not counted. */
 export function countFilters(state: ArticleFilterState): number {
   return Object.keys(operatorFilters(state)).filter((key) => key !== 'mainVariant').length;

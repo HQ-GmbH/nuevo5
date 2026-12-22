@@ -5,7 +5,7 @@
 const de = {
   gpsr: {
     title: 'Artikel mit fehlenden Herstellerangaben',
-    intro: 'Aktive Artikel, deren Hersteller die Pflichtangaben nach Art. 19 der Verordnung (EU) 2023/988 nicht vollständig hat: Postanschrift und elektronische Adresse, bei Herstellern außerhalb der EU auch die verantwortliche Person. Die Angaben pflegen Sie am Hersteller (Attribute). Dies ist nur ein Hinweis, nichts wird blockiert; keine Rechtsberatung.',
+    intro: 'Aktive Artikel, deren Hersteller die Pflichtangaben nach Art. 19 der Verordnung (EU) 2023/988 nicht vollständig hat: Postanschrift und elektronische Adresse, bei Herstellern außerhalb der EU auch die verantwortliche Person. Ein Klick auf den Hersteller öffnet seine Seite, dort lassen sich die Angaben ergänzen. Dies ist nur ein Hinweis, nichts wird blockiert; keine Rechtsberatung.',
     inactive: 'Die Anzeige der Herstellerangaben im Shop ist ausgeschaltet (Einstellungen > Storefront > Rechtliche Produktinformationen).',
     allComplete: 'Alle aktiven Artikel haben vollständige Herstellerangaben.',
     summary: '{articles} aktive Artikel von {manufacturers} Herstellern haben unvollständige Angaben.',
@@ -25,7 +25,7 @@ const de = {
 const en: typeof de = {
   gpsr: {
     title: 'Articles with missing manufacturer details',
-    intro: 'Active articles whose manufacturer lacks the details required by Art. 19 of Regulation (EU) 2023/988: postal and electronic address and, for manufacturers outside the EU, the responsible person. Maintain the details on the manufacturer (attributes). This is a notice only, nothing is blocked; not legal advice.',
+    intro: 'Active articles whose manufacturer lacks the details required by Art. 19 of Regulation (EU) 2023/988: postal and electronic address and, for manufacturers outside the EU, the responsible person. A click on the manufacturer opens its page, where the details can be added. This is a notice only, nothing is blocked; not legal advice.',
     inactive: 'Showing manufacturer details in the shop is off (Settings > Storefront > Legal product information).',
     allComplete: 'All active articles have complete manufacturer details.',
     summary: '{articles} active articles of {manufacturers} manufacturers have incomplete details.',

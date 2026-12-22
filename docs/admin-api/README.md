@@ -203,6 +203,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | DATEV-Export | [`datev.md`](./datev.md) |
 | Datensatzsuche, Übersetzungen, Verwendung | [`shared-records.md`](./shared-records.md) |
 | Medien | [`media.md`](./media.md) |
+| Hersteller und Prämienartikel | [`manufacturers.md`](./manufacturers.md) |
 | Kategorien | [`categories.md`](./categories.md) |
 | Shops | [`shops.md`](./shops.md) |
 

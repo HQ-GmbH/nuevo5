@@ -15,7 +15,7 @@ import {
 } from '@mdi/js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ApiError, type FieldError } from '../../api/client';
 import type { ArticleFilterOptions, ArticleListItem, ArticleRowSaved, CategoryOption } from '../../api/types/articles';
 import {
@@ -27,6 +27,7 @@ import {
   FLAG_FILTERS,
   formatPrice,
   infoHints,
+  manufacturerFilter,
   OPTIONAL_COLUMNS,
   operatorFilters,
   parseColumns,
@@ -91,7 +92,8 @@ function writeStorage(key: string, value: unknown): void {
   }
 }
 
-const filterState = ref(emptyFilters());
+// "?manufacturer=5": link from the page of a manufacturer
+const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(useRoute().query.manufacturer) });
 const applied = ref(operatorFilters(filterState.value));
 const filterCount = computed(() => countFilters(filterState.value));
 let filterTimer: ReturnType<typeof setTimeout> | undefined;
