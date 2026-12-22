@@ -261,7 +261,11 @@ class AppCache extends HttpCache
      */
     protected function forward(Request $request, bool $raw = false, ?Response $entry = null): Response
     {
-        $this->getKernel()->boot();
+        // nuevo5: the page of the new backend needs no container (Kernel::handle)
+        if ($this->getKernel()->isAdminPageRequest($request)) {
+            return parent::forward($request, $raw, $entry);
+        }
+        $this->getKernel()->bootFor($request);
 
         $container = $this->getKernel()->getContainer();
         $container->set('httpcache', $this);

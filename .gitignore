@@ -71,6 +71,10 @@ Thumbs.db
 /var/plugin-migration/*
 !/var/plugin-migration/.htaccess
 
+# nuevo5: checked uploads and previous files of the plugin management
+/var/plugin-management/*
+!/var/plugin-management/.htaccess
+
 # User provided content
 /media/archive/*
 /media/image/*

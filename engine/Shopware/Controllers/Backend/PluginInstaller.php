@@ -208,6 +208,13 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 
     public function uploadAction()
     {
+        // nuevo5: "plugin_management" in config.php switches the upload off in both backends
+        if (!$this->container->getParameter('shopware.plugin_management.upload')) {
+            $this->View()->assign(['success' => false, 'message' => 'The upload of plugins is switched off in config.php.']);
+
+            return;
+        }
+
         /** @var DownloadService $pluginDownloadService */
         $pluginDownloadService = Shopware()->Container()->get('shopware_plugininstaller.plugin_download_service');
 

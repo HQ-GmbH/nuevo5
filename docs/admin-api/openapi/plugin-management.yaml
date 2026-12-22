@@ -1,0 +1,694 @@
+# nuevo5 Admin API – OpenAPI description, module "plugin-management"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/plugins/refresh:
+    post:
+      tags: [plugins]
+      operationId: plugins.refresh
+      summary: Read the plugin directories again
+      description: >-
+        Needs the privilege pluginmanager/read. New plugins and new versions appear in the list after that.
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Read
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}:
+    delete:
+      tags: [plugins]
+      operationId: plugins.delete
+      summary: Delete the files and the entry of a plugin
+      description: >-
+        Needs the privilege pluginmanager/install and the confirmed password (403 with code password_required). Only for
+        plugins that are not installed and do not belong to the shop: 409 with code installed, core_plugin or not_writable.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/details:
+    get:
+      tags: [plugins]
+      operationId: plugins.details
+      summary: Everything about one plugin
+      description: >-
+        Needs the privilege pluginmanager/read. All texts are plain text in the language of the user.
+      parameters:
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: The plugin
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginDetails'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/icon:
+    get:
+      tags: [plugins]
+      operationId: plugins.icon
+      summary: Icon of a plugin (plugin.png)
+      description: >-
+        Needs the privilege pluginmanager/read.
+      parameters:
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: The icon
+          content:
+            image/png: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/install:
+    post:
+      tags: [plugins]
+      operationId: plugins.install
+      summary: Install a plugin
+      description: >-
+        Needs the privilege pluginmanager/install. The plugin stays switched off. 409 with code already_installed or files_missing.
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: Installed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginActionResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/uninstall:
+    post:
+      tags: [plugins]
+      operationId: plugins.uninstall
+      summary: Uninstall a plugin with or without its data
+      description: >-
+        Needs the privilege pluginmanager/install; without keepData also the confirmed password (403 with code
+        password_required). 409 with code not_installed, files_missing, cannot_keep_data or required_by (with "plugins").
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keepData]
+              properties:
+                keepData: {type: boolean, description: 'true: tables, settings and texts of the plugin stay for a later installation'}
+                force: {type: boolean, default: false, description: 'uninstall although other active plugins need this one'}
+      responses:
+        '200':
+          description: Uninstalled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginActionResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/activate:
+    post:
+      tags: [plugins]
+      operationId: plugins.activate
+      summary: Switch a plugin on
+      description: >-
+        Needs the privilege pluginmanager/install. 409 with code not_installed or files_missing.
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: Switched on
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginActionResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/deactivate:
+    post:
+      tags: [plugins]
+      operationId: plugins.deactivate
+      summary: Switch a plugin off
+      description: >-
+        Needs the privilege pluginmanager/install. 409 with code required_by (with "plugins") if other active plugins need it.
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force: {type: boolean, default: false, description: 'switch off although other active plugins need this one'}
+      responses:
+        '200':
+          description: Switched off
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginActionResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/update:
+    post:
+      tags: [plugins]
+      operationId: plugins.update
+      summary: Update a plugin to the version of its files
+      description: >-
+        Needs the privilege pluginmanager/update. The plugin is switched off during the update and stays off if it fails.
+        409 with code not_installed, no_update or files_missing.
+        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
+        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
+        plugins is running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginActionResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-safe-mode:
+    get:
+      tags: [plugins]
+      operationId: plugins.safe_mode
+      summary: State of the safe mode
+      description: >-
+        Needs the privilege pluginmanager/read.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginSafeMode'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [plugins]
+      operationId: plugins.safe_mode_set
+      summary: Switch the safe mode on or off
+      description: >-
+        Needs the privilege pluginmanager/install. On: switches off all third-party plugins, a failing one without its own
+        code. Off: switches on again what the safe mode switched off; plugins that fail stay off and are in "failed".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginSafeMode'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-uploads:
+    get:
+      tags: [plugins]
+      operationId: plugin_uploads.info
+      summary: Whether plugins can be uploaded
+      description: >-
+        Needs the privilege pluginmanager/read.
+      responses:
+        '200':
+          description: Setting and limit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginUploadInfo'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [plugins]
+      operationId: plugin_uploads.create
+      summary: Upload a plugin as ZIP file and check it
+      description: >-
+        Needs the privilege pluginmanager/upload and the confirmed password (403 with code password_required; code
+        upload_disabled if config.php switches uploads off). Nothing reaches the plugin directory yet. 422 with code not_zip,
+        archive_invalid, not_one_folder, invalid_name or no_plugin if the file is no plugin.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [plugin]
+              properties:
+                plugin: {type: string, format: binary, description: ZIP file of the plugin}
+      responses:
+        '201':
+          description: Checked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginUpload'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-uploads/source:
+    post:
+      tags: [plugins]
+      operationId: plugin_uploads.source
+      summary: Fetch a plugin from a package source and check it
+      description: >-
+        Like the upload, for "packages" of GET /v1/plugins/{name}/details. Package sources are an extension point; nuevo5
+        contains none. 502 with code source_failed, 422 with code other_plugin.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, plugin, version]
+              properties:
+                source: {type: string}
+                plugin: {type: string}
+                version: {type: string}
+      responses:
+        '201':
+          description: Checked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginUpload'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-uploads/{id}:
+    get:
+      tags: [plugins]
+      operationId: plugin_uploads.read
+      summary: Check an upload again
+      description: >-
+        Needs the privilege pluginmanager/upload. Uploads belong to their user and are removed after an hour.
+      parameters:
+        - {$ref: '#/components/parameters/PluginUploadId'}
+      responses:
+        '200':
+          description: Result of the checks
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginUpload'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [plugins]
+      operationId: plugin_uploads.delete
+      summary: Discard an upload
+      description: >-
+        Needs the privilege pluginmanager/upload.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginUploadId'}
+      responses:
+        '204':
+          description: Discarded
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-uploads/{id}/apply:
+    post:
+      tags: [plugins]
+      operationId: plugin_uploads.apply
+      summary: Put the files of an upload into the plugin directory
+      description: >-
+        Needs the privilege pluginmanager/upload and the confirmed password. The checks run again: 422 with code checks_failed
+        or 409 with code warnings (both with "checks"). Files that are replaced are kept for /v1/plugin-rescue. Then call
+        /v1/plugins/refresh.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginUploadId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force: {type: boolean, default: false, description: 'accept the warnings'}
+      responses:
+        '200':
+          description: Files in place
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginUploadApplied'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-rescue:
+    get:
+      tags: [plugins]
+      operationId: plugin_rescue.list
+      summary: Third-party plugins for the emergency page
+      description: >-
+        Needs the privilege pluginmanager/install. This path and those below it run without third-party plugins, so they
+        answer when a plugin stops the shop. With the CSRF token of the session, as GET /v1/me may not answer. The last
+        changed plugins come first.
+      responses:
+        '200':
+          description: Plugins
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginRescue'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-rescue/{name}/deactivate:
+    post:
+      tags: [plugins]
+      operationId: plugin_rescue.deactivate
+      summary: Switch a plugin off without running its code
+      description: >-
+        Needs the privilege pluginmanager/install.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: Switched off
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginRescueResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-rescue/{name}/withdraw:
+    post:
+      tags: [plugins]
+      operationId: plugin_rescue.withdraw
+      summary: Take the files of a plugin back
+      description: >-
+        Needs the privilege pluginmanager/install. Puts the files back that the last upload replaced (restored) or moves the
+        files out of the plugin directory (moved), and switches the plugin off. 409 with code not_writable.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+      responses:
+        '200':
+          description: Files taken back
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginRescueResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    PluginUploadId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
+  schemas:
+    PluginDetails:
+      type: object
+      required: [name, label, description, author, link, version, updateVersion, format, core, active, installed, inSafeMode, installedAt, updatedAt, filesPresent, filesWritable, hasIcon, hasConfig, can, changelog, requires, requiredBy, consequences, licence, packages]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        description: {type: [string, 'null'], description: plain text}
+        author: {type: [string, 'null']}
+        link: {type: [string, 'null'], description: only http and https}
+        version: {type: [string, 'null']}
+        updateVersion: {type: [string, 'null'], description: newer version of the files on the server}
+        format: {type: string, enum: [plugin, legacy], description: 'legacy: plugin with Bootstrap.php'}
+        core: {type: boolean, description: belongs to the shop}
+        active: {type: boolean}
+        installed: {type: boolean}
+        inSafeMode: {type: boolean, description: switched off by the safe mode}
+        installedAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+        filesPresent: {type: boolean}
+        filesWritable: {type: boolean, description: the web server may replace and delete the files}
+        hasIcon: {type: boolean}
+        hasConfig: {type: boolean}
+        can:
+          type: object
+          description: What is possible in the present state, whatever the privileges of the user
+          required: [install, activate, deactivate, update, uninstall, keepData, delete]
+          properties:
+            install: {type: boolean}
+            activate: {type: boolean}
+            deactivate: {type: boolean}
+            update: {type: boolean}
+            uninstall: {type: boolean}
+            keepData: {type: boolean, description: the plugin can keep its data when it is uninstalled}
+            delete: {type: boolean}
+        changelog:
+          type: array
+          description: newest version first, at most 50
+          items:
+            type: object
+            required: [version, changes]
+            properties:
+              version: {type: string}
+              changes: {type: string}
+        requires:
+          type: array
+          items:
+            type: object
+            required: [name, label, minVersion, maxVersion, installed, active, version]
+            properties:
+              name: {type: string}
+              label: {type: [string, 'null']}
+              minVersion: {type: [string, 'null']}
+              maxVersion: {type: [string, 'null']}
+              installed: {type: boolean}
+              active: {type: boolean}
+              version: {type: [string, 'null']}
+        requiredBy: {type: array, description: active plugins that need this one, items: {$ref: '#/components/schemas/PluginReference'}}
+        consequences:
+          type: object
+          description: Entries an uninstallation removes in any case; configValues only together with the data
+          required: [shoppingWorldElements, cronJobs, menuEntries, themes, paymentMethods, configValues]
+          properties:
+            shoppingWorldElements: {type: integer}
+            cronJobs: {type: integer}
+            menuEntries: {type: integer}
+            themes: {type: integer}
+            paymentMethods: {type: integer, description: stay in the shop}
+            configValues: {type: integer}
+        licence:
+          description: From an extension point, for display only
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [state, validUntil, note]
+              properties:
+                state: {type: string, enum: [valid, expiring, expired, missing]}
+                validUntil: {type: [string, 'null'], format: date}
+                note: {type: [string, 'null']}
+        packages:
+          type: array
+          description: Versions offered by package sources (extension point)
+          items:
+            type: object
+            required: [source, label, version, changes, newer]
+            properties:
+              source: {type: string}
+              label: {type: string}
+              version: {type: string}
+              changes: {type: [string, 'null']}
+              newer: {type: boolean}
+    PluginReference:
+      type: object
+      required: [name, label]
+      properties:
+        name: {type: string}
+        label: {type: string}
+    PluginActionResult:
+      type: object
+      required: [plugin, installed, active, message, caches]
+      properties:
+        plugin: {type: string}
+        installed: {type: boolean}
+        active: {type: boolean}
+        message: {type: [string, 'null'], description: message of the plugin as plain text}
+        caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
+    PluginSafeMode:
+      type: object
+      required: [enabled, switchedOff, active]
+      properties:
+        enabled: {type: boolean}
+        switchedOff: {type: array, description: switched off by the safe mode, items: {$ref: '#/components/schemas/PluginReference'}}
+        active: {type: array, description: active third-party plugins, items: {$ref: '#/components/schemas/PluginReference'}}
+        failed:
+          type: array
+          description: Only after a change
+          items:
+            type: object
+            required: [name, label, reason]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              reason: {type: [string, 'null']}
+        caches: {type: array, description: Only after a change, items: {type: string}}
+    PluginUploadInfo:
+      type: object
+      required: [enabled, maxBytes]
+      properties:
+        enabled: {type: boolean, description: 'config.php, plugin_management.upload'}
+        maxBytes: {type: integer}
+    PluginUpload:
+      type: object
+      required: [id, plugin, label, format, version, author, files, exists, installed, active, installedVersion, result, checks]
+      properties:
+        id: {type: string}
+        plugin: {type: string}
+        label:
+          type: object
+          required: [de, en]
+          properties:
+            de: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+        format: {type: string, enum: [plugin, legacy]}
+        version: {type: [string, 'null'], description: 'null: only known after the installation'}
+        author: {type: [string, 'null']}
+        files: {type: integer}
+        exists: {type: boolean, description: files of this plugin are replaced}
+        installed: {type: boolean}
+        active: {type: boolean}
+        installedVersion: {type: [string, 'null']}
+        result: {type: string, enum: [ok, warning, error]}
+        checks:
+          type: array
+          items:
+            type: object
+            required: [code, level, detail]
+            properties:
+              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version]}
+              level: {type: string, enum: [ok, warning, error]}
+              detail: {type: [string, 'null']}
+    PluginUploadApplied:
+      type: object
+      required: [plugin, installed, active, replaced]
+      properties:
+        plugin: {type: string}
+        installed: {type: boolean}
+        active: {type: boolean}
+        replaced: {type: boolean}
+    PluginRescue:
+      type: object
+      required: [csrfToken, plugins]
+      properties:
+        csrfToken: {type: [string, 'null']}
+        plugins:
+          type: array
+          items:
+            type: object
+            required: [name, label, version, active, installed, changedAt, filesPresent, previousVersion, writable]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              version: {type: [string, 'null']}
+              active: {type: boolean}
+              installed: {type: boolean}
+              changedAt: {type: [string, 'null'], format: date-time}
+              filesPresent: {type: boolean}
+              previousVersion: {type: [string, 'null'], description: version whose files the last upload replaced}
+              writable: {type: boolean}
+    PluginRescueResult:
+      type: object
+      required: [plugin, result]
+      properties:
+        plugin: {type: string}
+        result: {type: string, enum: [deactivated, restored, moved]}

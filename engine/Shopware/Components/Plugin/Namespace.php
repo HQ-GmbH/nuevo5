@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Components\Snippet\DatabaseHandler;
+use Shopware\Kernel;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Models\Shop\Shop;
 
@@ -580,9 +581,13 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         ], [
             'names' => ArrayParameterType::STRING,
         ]);
+        $withoutPlugins = $this->isWithoutThirdPartyPlugins();
 
         $plugins = [];
         foreach ($rows as $row) {
+            if ($withoutPlugins && $row['source'] !== 'Default') {
+                continue;
+            }
             $pluginName = $row['name'];
             $plugins[$pluginName] = $row;
             $plugins[$pluginName]['class'] = $this->buildClassName($this->name, $pluginName);
@@ -644,7 +649,8 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
               ce.subscribe as name,
               ce.listener,
               ce.position,
-              cp.name as plugin
+              cp.name as plugin,
+              cp.source
              FROM s_core_subscribes ce
              JOIN s_core_plugins cp
              ON cp.id=ce.pluginID
@@ -662,13 +668,19 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
             'names' => ArrayParameterType::STRING,
         ]);
 
+        $withoutPlugins = $this->isWithoutThirdPartyPlugins();
         foreach ($listeners as $listenerKey => $listener) {
+            if ($withoutPlugins && $listener['source'] !== 'Default') {
+                unset($listeners[$listenerKey]);
+                continue;
+            }
+            unset($listeners[$listenerKey]['source']);
             if (($position = strpos($listener['listener'], '::')) !== false) {
                 $listeners[$listenerKey]['listener'] = substr($listener['listener'], $position + 2);
             }
         }
 
-        return $listeners;
+        return array_values($listeners);
     }
 
     /**
@@ -688,6 +700,16 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         }
 
         return $this->storage->plugins->$plugin;
+    }
+
+    /**
+     * nuevo5: Shopware\Kernel::bootWithoutPlugins()
+     */
+    private function isWithoutThirdPartyPlugins(): bool
+    {
+        $kernel = $this->Application()->Container()->get('kernel');
+
+        return $kernel instanceof Kernel && $kernel->isWithoutPlugins();
     }
 
     /**

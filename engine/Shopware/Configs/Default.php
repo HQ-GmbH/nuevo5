@@ -389,6 +389,13 @@ return array_replace_recursive([
         'enabled' => false,
         'directory' => $this->DocPath() . 'var/plugin-migration/jobs',
     ],
+    // nuevo5: plugin management in the backend (docs/backend/plugin-management.md). "upload" => false switches off the upload
+    // of plugins in both backends. "directory" holds checked uploads and the previous files of updated plugins; it must
+    // not be reachable over HTTP.
+    'plugin_management' => [
+        'upload' => true,
+        'directory' => $this->DocPath() . 'var/plugin-management',
+    ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,
