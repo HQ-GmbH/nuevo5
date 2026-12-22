@@ -5,7 +5,7 @@ import { createI18n } from 'vue-i18n';
 import type { ShopTheme, ShopThemeShop, ThemeField, ThemeTab } from '../src/api/types/shop-themes';
 import texts from '../src/features/shop-themes/i18n';
 import {
-  changedValues, colorLabel, contrastsOf, defaultText, KEY, readPreviews, setChanges, shownValue, suggestKey, tabOf, themeProblem, visibleThemes, writePreviews,
+  changedValues, colorLabel, contrastsOf, defaultText, KEY, namedTabs, readPreviews, setChanges, shownValue, suggestKey, tabOf, themeProblem, visibleThemes, writePreviews,
 } from '../src/features/shop-themes/themes';
 
 function theme(id: number, values: Partial<ShopTheme> = {}): ShopTheme {
@@ -73,6 +73,16 @@ describe('themes', () => {
 
     expect(setChanges(set, fields, { a: null, b: null }).map((item) => item.name)).toEqual(['a']);
     expect(setChanges(set, fields, { a: '#222' })).toEqual([]);
+  });
+
+  it('gives settings a name instead of their LESS variable', () => {
+    const tabs: ThemeTab[] = [{ name: 'one', title: null, groups: [{ name: 'g', title: null, section: null, fields: [field('body-bg', { label: '@body-bg' }), field('own', { label: 'Own', support: 'Text' }), field('x', { label: '@x' })] }] }];
+
+    const [first, second, third] = namedTabs(tabs, (section, name) => (section === 'fieldName' && name === 'body-bg' ? 'Background' : null))[0]!.groups[0]!.fields;
+
+    expect([first?.label, first?.support]).toEqual(['Background', '@body-bg']);
+    expect([second?.label, second?.support]).toEqual(['Own', 'Text']);
+    expect([third?.label, third?.support]).toEqual(['@x', null]);
   });
 
   it('finds the tab of a wrong field', () => {

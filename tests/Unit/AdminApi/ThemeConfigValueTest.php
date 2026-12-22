@@ -61,6 +61,11 @@ class ThemeConfigValueTest extends TestCase
         yield 'medium with quotation mark' => ['theme-media-selection', '', 'media/a".png', null, 'format'];
         yield 'text with a rule' => ['theme-text-field', '', '"Open Sans", serif; @import "x"', null, 'theme_style'];
         yield 'text' => ['theme-text-field', '', '"Open Sans", serif', '"Open Sans", serif', null];
+        yield 'font with semicolon' => ['theme-text-field', 'Arial;', 'Georgia, serif;', 'Georgia, serif', null];
+        yield 'font like the default' => ['theme-text-field', 'Arial;', 'Arial', 'Arial;', null];
+        yield 'opacity' => ['theme-color-picker', '0.7', '0.5', 0.5, null];
+        yield 'opacity like the default' => ['theme-color-picker', '0.7', 0.7, '0.7', null];
+        yield 'colour as opacity' => ['theme-color-picker', '0.7', '#FFF', null, 'type'];
         yield 'type of a plugin' => ['some-plugin-field', '', 'abc', 'abc', null];
     }
 
@@ -85,8 +90,8 @@ class ThemeConfigValueTest extends TestCase
         $element = ['attributes' => ['xtype' => 'textarea'], 'lessCompatible' => false] + self::element('theme-text-area-field', '');
 
         static::assertSame([$code, null], ThemeConfigValue::normalize($element, $code));
-        static::assertSame(ThemeConfigValue::TEXTAREA, ThemeConfigValue::type('theme-text-area-field', ['xtype' => 'textarea']));
-        static::assertSame(ThemeConfigValue::HTML, ThemeConfigValue::type('theme-text-area-field', []));
+        static::assertSame(ThemeConfigValue::TEXTAREA, ThemeConfigValue::type('theme-text-area-field', ['xtype' => 'textarea'], ''));
+        static::assertSame(ThemeConfigValue::HTML, ThemeConfigValue::type('theme-text-area-field', [], ''));
     }
 
     public function testLimitsOfTheField(): void

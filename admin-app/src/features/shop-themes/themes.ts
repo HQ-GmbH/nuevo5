@@ -66,6 +66,30 @@ export function suggestKey(name: string): string {
 
 export const KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
 
+/**
+ * Tabs with names people understand: a setting labelled with its LESS variable gets a name, the variable moves to the
+ * explanation because values refer to it. $text returns null if there is no text for the setting.
+ */
+export function namedTabs(tabs: readonly ThemeTab[], text: (section: 'fieldName' | 'fieldHint', name: string) => string | null): ThemeTab[] {
+  return tabs.map((tab) => ({
+    ...tab,
+    groups: tab.groups.map((group) => ({
+      ...group,
+      fields: group.fields.map((field) => {
+        const name = field.label.startsWith('@') ? text('fieldName', field.name) : null;
+        const hint = text('fieldHint', field.name);
+
+        return {
+          ...field,
+          label: name ?? field.label,
+          support: [name === null ? null : field.label, field.support].filter(Boolean).join(' · ') || null,
+          help: [field.help, hint].filter(Boolean).join(' ') || null,
+        };
+      }),
+    })),
+  }));
+}
+
 export function allFields(tabs: readonly ThemeTab[]): ThemeField[] {
   return tabs.flatMap((tab) => tab.groups.flatMap((group) => group.fields));
 }

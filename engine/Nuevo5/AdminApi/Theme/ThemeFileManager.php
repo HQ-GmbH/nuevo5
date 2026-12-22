@@ -215,6 +215,8 @@ class ThemeFileManager
     public function delete(int $id): void
     {
         $this->locked(function () use ($id): void {
+            // Everything that belongs to the theme goes with it, so it must be read from the database
+            $this->models->clear();
             $template = $this->catalog->template($id);
             $key = (string) $template->getTemplate();
             if (ThemeCatalog::isBundled($key)) {

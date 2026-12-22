@@ -127,7 +127,7 @@ class ThemeConfigForm
         $types = [];
         $defaults = [];
         foreach ($template->getElements() as $element) {
-            $types[(string) $element->getName()] = ThemeConfigValue::type((string) $element->getType(), (array) $element->getAttributes());
+            $types[(string) $element->getName()] = ThemeConfigValue::type((string) $element->getType(), (array) $element->getAttributes(), $element->getDefaultValue());
             $defaults[(string) $element->getName()] = $element->getDefaultValue();
         }
         $sets = [];
@@ -268,7 +268,7 @@ class ThemeConfigForm
 
         return [
             'name' => (string) $element['name'],
-            'type' => ThemeConfigValue::type((string) $element['type'], $attributes),
+            'type' => ThemeConfigValue::type((string) $element['type'], $attributes, $element['defaultValue']),
             'unit' => ThemeConfigValue::unit((string) $element['type']),
             'label' => $label ?? $box ?? (string) $element['name'],
             'support' => $support,

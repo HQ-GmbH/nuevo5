@@ -53,6 +53,7 @@ const standard = computed(() => defaultText(props.field, t('themes.config.on'), 
 const hint = computed(() => [
   props.field.support,
   props.field.help,
+  props.field.type === 'text' && typeof props.field.default === 'number' ? t('themes.config.plainNumber', { value: String(props.field.default) }) : null,
   props.field.type === 'length' ? t('themes.config.lengthHint', { unit: props.field.unit ?? 'px' }) : null,
 ].filter(Boolean).join(' ') || undefined);
 </script>

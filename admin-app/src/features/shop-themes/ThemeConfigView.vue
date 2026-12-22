@@ -23,13 +23,13 @@ import { useSessionStore } from '../../stores/session';
 import ThemeColorPreview from './ThemeColorPreview.vue';
 import ThemeConfigSetDialog from './ThemeConfigSetDialog.vue';
 import ThemeFieldInput from './ThemeFieldInput.vue';
-import { allFields, changedValues, tabOf, themeProblem } from './themes';
+import { allFields, changedValues, namedTabs, tabOf, themeProblem } from './themes';
 
 const CHECK_MS = 400;
 const INFO = ' info';
 
 const props = defineProps<{ id: string }>();
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
@@ -45,7 +45,12 @@ const setsOpen = ref(false);
 const notice = ref<string | null>(null);
 
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Theme'));
-const fields = computed(() => allFields(data.value?.tabs ?? []));
+const tabs = computed(() => namedTabs(data.value?.tabs ?? [], (section, name) => {
+  const key = `themes.${section}.${name}`;
+
+  return te(key) ? t(key) : null;
+}));
+const fields = computed(() => allFields(tabs.value));
 const changes = computed(() => changedValues(data.value?.values ?? {}, edit.value));
 const dirty = computed(() => Object.keys(changes.value).length > 0);
 const customized = computed(() => fields.value.filter((field) => (edit.value[field.name] ?? null) !== null).length);
@@ -170,8 +175,7 @@ async function submit(force = false): Promise<void> {
   const sent = changes.value;
   if (!(await save({ values: sent }, force)) && errors.value.length > 0 && data.value !== null) {
     // the wrong field may be in another tab
-    const { tabs } = data.value;
-    const open = tabs.find((item) => item.name === tab.value);
+    const open = tabs.value.find((item) => item.name === tab.value);
     if (!open || !errors.value.some((error) => errorTab(error.field) === open.name)) {
       tab.value = errorTab(errors.value[0]?.field ?? '') ?? tab.value;
     }
@@ -231,7 +235,7 @@ function sectionOf(item: ThemeTab, index: number): string | null {
     <v-alert v-if="data.usage !== 'active'" type="info" variant="tonal" density="compact" class="mb-4">{{ t(`themes.config.usage.${data.usage}`) }}</v-alert>
 
     <v-tabs v-model="tab" show-arrows class="mb-4">
-      <v-tab v-for="item in data.tabs" :key="item.name" :value="item.name">
+      <v-tab v-for="item in tabs" :key="item.name" :value="item.name">
         {{ item.title ?? t('themes.config.general') }}
         <v-chip v-if="tabErrors(item) > 0" color="error" size="x-small" class="ml-2">{{ t('themes.config.errors', tabErrors(item)) }}</v-chip>
       </v-tab>
@@ -239,7 +243,7 @@ function sectionOf(item: ThemeTab, index: number): string | null {
     </v-tabs>
 
     <v-form :disabled="saving" @submit.prevent="submit()">
-      <div v-for="item in data.tabs" v-show="tab === item.name" :key="item.name">
+      <div v-for="item in tabs" v-show="tab === item.name" :key="item.name">
         <v-card v-if="item.groups.some((group) => group.fields.some((field) => field.type === 'color'))" tag="section" class="mb-4">
           <v-card-title tag="h2">{{ t('themes.sketch.title') }}</v-card-title>
           <v-card-text class="d-flex flex-wrap ga-6">

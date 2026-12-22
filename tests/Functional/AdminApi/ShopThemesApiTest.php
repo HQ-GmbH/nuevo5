@@ -126,6 +126,7 @@ class ShopThemesApiTest extends TestCase
         $timestamp = $this->getContainer()->get('theme_timestamp_persistor')->getCurrentTimestamp($shop['id']);
         $this->getContainer()->get('models')->clear();
         $model = $this->getContainer()->get('models')->find(Shop::class, $shop['id']);
+        static::assertInstanceOf(Shop::class, $model);
         static::assertFileExists($this->getContainer()->get('theme_path_resolver')->getCssFilePath($model, (string) $timestamp));
     }
 
@@ -153,8 +154,8 @@ class ShopThemesApiTest extends TestCase
         static::assertGreaterThan(1, \count($config['tabs']));
         $fields = $this->fields($config);
         static::assertSame('color', $fields['brand-primary']['type']);
-        static::assertSame('length', $fields['font-size-base']['type']);
-        static::assertSame('px', $fields['font-size-base']['unit']);
+        static::assertSame('number', $fields['overlay-opacity']['type']);
+        static::assertSame('text', $fields['font-size-base']['type']);
         static::assertSame('media', $fields['desktopLogo']['type']);
         static::assertSame('checkbox', $fields['offcanvasCart']['type']);
         static::assertSame('textarea', $fields['additionalCssData']['type']);
@@ -190,7 +191,7 @@ class ShopThemesApiTest extends TestCase
 
         static::assertSame([], $saved['compiledShopIds']);
         static::assertSame('#FFEE00', $saved['values']['brand-primary']);
-        static::assertSame('17px', $saved['values']['font-size-base']);
+        static::assertSame('17', $saved['values']['font-size-base']);
         static::assertSame('#FFEE00', $saved['colors']['brand-primary']);
         static::assertNotSame([], $saved['contrast']);
         static::assertSame('changed', $this->requestJson(409, 'PUT', $path, ['values' => [], 'changed' => $config['changed']])['code']);
@@ -208,14 +209,14 @@ class ShopThemesApiTest extends TestCase
 
         $problem = $this->requestJson(422, 'PUT', $path, ['changed' => $config['changed'], 'values' => [
             'brand-primary' => 'reddish blue',
-            'font-size-base' => 'big',
+            'font-size-base' => '14; }',
             'offcanvasCart' => 'yes',
             'unknown-field' => 1,
         ]]);
 
         static::assertSame([
             ['field' => 'brand-primary', 'code' => 'theme_color'],
-            ['field' => 'font-size-base', 'code' => 'theme_length'],
+            ['field' => 'font-size-base', 'code' => 'theme_style'],
             ['field' => 'offcanvasCart', 'code' => 'type'],
             ['field' => 'unknown-field', 'code' => 'unknown'],
         ], $problem['errors']);
@@ -234,7 +235,7 @@ class ShopThemesApiTest extends TestCase
         $config = $this->requestJson(200, 'GET', $path);
         static::assertSame('active', $config['usage']);
         $timestamps = $this->getContainer()->get('theme_timestamp_persistor');
-        $before = $timestamps->getCurrentTimestamp($shop['id']);
+        $before = (int) $timestamps->getCurrentTimestamp($shop['id']);
 
         $problem = $this->requestJson(422, 'PUT', $path, ['values' => ['brand-primary' => '@n5-does-not-exist'], 'changed' => $config['changed']]);
 
@@ -243,7 +244,7 @@ class ShopThemesApiTest extends TestCase
         static::assertStringContainsString('n5-does-not-exist', $problem['reason']);
         static::assertStringNotContainsString($this->getContainer()->getParameter('shopware.app.rootDir'), $problem['reason']);
         static::assertSame($config['changed'], $this->requestJson(200, 'GET', $path)['changed']);
-        static::assertSame($before, $timestamps->getCurrentTimestamp($shop['id']));
+        static::assertSame($before, (int) $timestamps->getCurrentTimestamp($shop['id']));
 
         $saved = $this->requestJson(200, 'PUT', $path, ['values' => ['brand-primary' => '#123456'], 'changed' => $config['changed']]);
         static::assertSame([$shop['id']], $saved['compiledShopIds']);

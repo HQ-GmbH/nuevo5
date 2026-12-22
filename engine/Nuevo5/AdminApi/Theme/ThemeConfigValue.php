@@ -72,9 +72,13 @@ final class ThemeConfigValue
     /**
      * @param array<array-key, mixed> $attributes
      */
-    public static function type(string $stored, array $attributes): string
+    public static function type(string $stored, array $attributes, mixed $default): string
     {
         $type = self::TYPES[$stored] ?? self::TEXT;
+        // The opacity of the theme "Responsive" is defined as a colour
+        if ($type === self::COLOR && is_numeric($default)) {
+            return self::NUMBER;
+        }
 
         // Code, e.g. additional CSS: the classic form shows it without the editor as well
         return $type === self::HTML && ($attributes['xtype'] ?? null) === 'textarea' ? self::TEXTAREA : $type;
@@ -94,7 +98,7 @@ final class ThemeConfigValue
      */
     public static function normalize(array $element, mixed $value): array
     {
-        $type = self::type($element['type'], $element['attributes']);
+        $type = self::type($element['type'], $element['attributes'], $element['default']);
         [$value, $error] = match ($type) {
             self::CHECKBOX => \is_bool($value) ? [$value, null] : [null, 'type'],
             self::NUMBER => self::number($value, $element['attributes']),
@@ -111,13 +115,22 @@ final class ThemeConfigValue
         if ($value === '' && $element['default'] !== '' && $element['default'] !== null && (!$element['allowBlank'] || $type === self::COLOR)) {
             return [null, 'required'];
         }
+        if ($type === self::TEXT && $element['lessCompatible'] && \is_string($value)) {
+            // Themes end their fonts with a semicolon, the style sheet does not need it
+            $value = rtrim($value, "; \t");
+        }
         if ($element['lessCompatible'] && \is_string($value) && !\in_array($type, [self::MEDIA, self::DATE], true)
             && (preg_match('/[;{}`\r\n]/', $value) === 1 || preg_match(self::FORBIDDEN_FUNCTION, $value) === 1)
         ) {
             return [null, 'theme_style'];
         }
 
-        return [self::asDefault($value, $element['default'], self::unit($element['type'])), null];
+        $default = $element['default'];
+        if ($type === self::TEXT && \is_string($default) && $value === rtrim($default, "; \t")) {
+            return [$default, null];
+        }
+
+        return [self::asDefault($value, $default, self::unit($element['type'])), null];
     }
 
     /**

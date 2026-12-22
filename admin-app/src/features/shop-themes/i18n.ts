@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Texts of the themes (docs/backend/shop-themes.md)
+import { fieldHintsDe, fieldHintsEn, fieldNamesDe, fieldNamesEn } from './fieldTexts';
 
 const de = {
   form: {
@@ -141,6 +142,7 @@ const de = {
       on: 'An',
       off: 'Aus',
       lengthHint: 'Zahl in {unit}.',
+      plainNumber: 'Zahl ohne Einheit, zum Beispiel {value}.',
       ownFile: 'Es wird die Datei des Themes verwendet: {file}',
       changed: 'Von dir geändert, der Standard ist leer.',
       changedDefault: 'Von dir geändert, der Standard ist: {value}',
@@ -152,6 +154,8 @@ const de = {
       resetAllConfirm: 'Zurücksetzen',
       resetAllDone: 'Alle Felder stehen auf dem Standard. Mit „Speichern“ übernimmst du das.',
     },
+    fieldName: fieldNamesDe,
+    fieldHint: fieldHintsDe,
     color: {
       pick: 'Farbe wählen: {field}',
       result: 'Ergibt {color}',
@@ -375,6 +379,7 @@ const en: typeof de = {
       on: 'On',
       off: 'Off',
       lengthHint: 'Number in {unit}.',
+      plainNumber: 'Number without a unit, for example {value}.',
       ownFile: 'The file of the theme is used: {file}',
       changed: 'Changed by you, the default is empty.',
       changedDefault: 'Changed by you, the default is: {value}',
@@ -386,6 +391,8 @@ const en: typeof de = {
       resetAllConfirm: 'Reset',
       resetAllDone: 'All fields have their default. Use “Save” to apply this.',
     },
+    fieldName: fieldNamesEn,
+    fieldHint: fieldHintsEn,
     color: {
       pick: 'Choose a colour: {field}',
       result: 'Results in {color}',
