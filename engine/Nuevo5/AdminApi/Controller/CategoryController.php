@@ -117,14 +117,16 @@ final class CategoryController
     {
         $id = (int) $request->attributes->get('id');
         $body = JsonBody::decode($request);
-        $row = $this->details->row($id) ?? throw ProblemException::notFound('Unknown category.');
-        $changed = (string) $row['changed'];
-        $body = ChangeGuard::check($changed !== '' && !str_starts_with($changed, '0000') ? $changed : null, $body, 'The category was changed in the meantime.');
-        $checked = $this->input->check($body, $this->details->values($row), $id, $context);
-        if ($checked['errors'] !== []) {
-            throw ProblemException::invalidFields($checked['errors']);
-        }
-        $this->writer->update($id, $checked['values'], $checked['attributes']);
+        $this->writer->update($id, function (array $row) use ($body, $id, $context): array {
+            $changed = (string) $row['changed'];
+            $input = ChangeGuard::check($changed !== '' && !str_starts_with($changed, '0000') ? $changed : null, $body, 'The category was changed in the meantime.');
+            $checked = $this->input->check($input, $this->details->values($row), $id, $context);
+            if ($checked['errors'] !== []) {
+                throw ProblemException::invalidFields($checked['errors']);
+            }
+
+            return $checked;
+        });
 
         return $this->load($id, $context, $request);
     }

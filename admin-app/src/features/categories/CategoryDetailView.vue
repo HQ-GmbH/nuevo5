@@ -87,13 +87,19 @@ function attributesLoaded(list: AttributeField[]): void {
   fillAttributes();
 }
 
+/** Counts the loads: a slow answer for the category left in the meantime must not fill the form of the current one */
+let turn = 0;
 async function load(): Promise<void> {
+  const current = ++turn;
   loading.value = true;
   loadError.value = null;
   clear();
   creation.clear();
   try {
     options.value ??= await session.api().get<CategoryFormOptions>('/categories/form-options');
+    if (current !== turn) {
+      return;
+    }
     if (creating.value) {
       const wanted = Number(route.query.parent);
       parentId.value = Number.isInteger(wanted) && wanted > ROOT ? wanted : null;
@@ -102,15 +108,23 @@ async function load(): Promise<void> {
       form.value = categoryForm(null);
       fillAttributes();
     } else {
-      show(await session.api().get<Category>(`/categories/${props.id}`));
+      const answer = await session.api().get<Category>(`/categories/${props.id}`);
+      if (current === turn) {
+        show(answer);
+      }
     }
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
     }
+    if (current !== turn) {
+      return;
+    }
     loadError.value = t(error.status === 404 ? 'categories.notFound' : error.status === 403 ? 'categories.forbidden' : problemKey(error.problem));
   } finally {
-    loading.value = false;
+    if (current === turn) {
+      loading.value = false;
+    }
   }
 }
 
@@ -181,7 +195,7 @@ async function submit(force = false): Promise<void> {
 const { remove, error: deleteError } = useDelete({
   type: 'category',
   path: (id) => `/categories/${id}`,
-  text: t('categories.deleteText'),
+  text: () => t('categories.deleteText'),
   done: () => {
     const parent = category.value?.parentId ?? ROOT;
     saved.value = categoryForm(form.value);
@@ -278,7 +292,7 @@ watch(() => [props.id, route.query.parent], ([id]) => {
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ deleteError }}</v-alert>
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" :aria-label="t('categories.loading')" />
-  <RunProgress v-if="category" run-type="category_tree" :run-id="category.runId" :title="t('categories.run')" class="mb-4" @finished="refreshFacts" />
+  <RunProgress v-if="category" run-type="category_tree" :run-id="category.runId" :title="t('categories.run')" :stopped-hint="readonly ? undefined : t('categories.rebuild.resumeOne')" class="mb-4" @finished="refreshFacts" />
 
   <template v-if="options && !loadError && (creating || category)">
     <v-tabs v-if="tabs.length > 0 && textsReady" v-model="tab" class="mb-4">

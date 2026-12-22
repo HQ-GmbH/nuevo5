@@ -135,22 +135,32 @@ class CategoryPaths
     }
 
     /**
+     * Sets the path of a category according to its parents.
+     *
+     * @return list<int> categories above, nearest first
+     */
+    public function repairPath(int $id): array
+    {
+        $ancestors = $this->ancestors($id);
+        $path = self::path($ancestors);
+        // A path that does not fit would be cut off: the length is checked before moving, so keep the old one
+        if (\strlen($path) <= self::MAX_PATH) {
+            $this->connection->executeStatement(
+                "UPDATE s_categories SET path = ? WHERE id = ? AND parent IS NOT NULL AND COALESCE(path, '') <> ?",
+                [$path !== '' ? $path : null, $id, $path]
+            );
+        }
+
+        return $ancestors;
+    }
+
+    /**
      * Sets the path of a category and the articles shown in it and above it according to its parents.
      */
     public function repair(int $id): void
     {
-        $ancestors = $this->ancestors($id);
-        $chain = [$id, ...$ancestors];
-        $path = self::path($ancestors);
-
-        $this->connection->transactional(function () use ($id, $chain, $path): void {
-            // A path that does not fit would be cut off: the length is checked before moving, so keep the old one
-            if (\strlen($path) <= self::MAX_PATH) {
-                $this->connection->executeStatement(
-                    "UPDATE s_categories SET path = ? WHERE id = ? AND parent IS NOT NULL AND COALESCE(path, '') <> ?",
-                    [$path !== '' ? $path : null, $id, $path]
-                );
-            }
+        $this->connection->transactional(function () use ($id): void {
+            $chain = [$id, ...$this->repairPath($id)];
             // Shown above categories that no longer are above this one
             $this->connection->executeStatement(
                 'DELETE shown FROM s_articles_categories assigned

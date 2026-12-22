@@ -67,7 +67,7 @@ Angemeldet, Recht `category` / `update`. `parentId` (`1`: oberste Ebene) und `pr
 
 ## `POST /v1/categories/{id}/rebuild` – Zuordnungen reparieren
 
-Angemeldet, Recht `category` / `update`. Berechnet für die Kategorie und alles darunter die Pfade, die angezeigten Artikel und die SEO-Adressen neu, z. B. nach einem Import direkt in die Datenbank; `id` 1 steht für den ganzen Baum. Antwort `202` mit `runId`.
+Angemeldet, Recht `category` / `update`. Berechnet für die Kategorie und alles darunter die Pfade, die angezeigten Artikel und die SEO-Adressen neu, z. B. nach einem Import direkt in die Datenbank; `id` 1 steht für den ganzen Baum. Läufe des Zweigs, die nach einem Fehler angehalten wurden, gehen damit weiter. Antwort `202` mit `runId`.
 
 ## `DELETE /v1/categories/{id}` – löschen
 

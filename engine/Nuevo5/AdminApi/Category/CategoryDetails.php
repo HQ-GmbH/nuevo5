@@ -47,11 +47,13 @@ final class CategoryDetails
     }
 
     /**
+     * @param bool $lock keeps others from changing the category until the end of the transaction
+     *
      * @return array<string, mixed>|null row of s_categories, null for the root and unknown categories
      */
-    public function row(int $id): ?array
+    public function row(int $id, bool $lock = false): ?array
     {
-        return $this->connection->fetchAssociative('SELECT * FROM s_categories WHERE id = ? AND parent IS NOT NULL', [$id]) ?: null;
+        return $this->connection->fetchAssociative('SELECT * FROM s_categories WHERE id = ? AND parent IS NOT NULL' . ($lock ? ' FOR UPDATE' : ''), [$id]) ?: null;
     }
 
     /**

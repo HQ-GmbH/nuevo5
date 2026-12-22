@@ -24,6 +24,11 @@ export function categoryForm(category: CategoryValues | null): CategoryForm {
   return form as CategoryForm;
 }
 
+/** Without a layout of its own a category takes the one above, just as with "extend". */
+export function shownLayout(form: Pick<CategoryForm, 'productBoxLayout'>): string {
+  return form.productBoxLayout || 'extend';
+}
+
 /** Fields that differ from the saved ones; the order of shops and customer groups does not matter. */
 export function categoryChanges(form: CategoryForm, saved: CategoryForm): Partial<CategoryForm> {
   const comparable = (value: unknown): string => JSON.stringify(Array.isArray(value) ? [...value].sort((a, b) => a - b) : value ?? '');

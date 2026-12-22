@@ -19,9 +19,12 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Category\CategoryLock;
 use Nuevo5\AdminApi\Category\CategoryPaths;
 use Nuevo5\AdminApi\Category\CategoryRuns;
+use Nuevo5\AdminApi\Http\ProblemException;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -245,6 +248,59 @@ class CategoryApiTest extends TestCase
         static::assertGreaterThan(5, \count($this->getContainer()->get(CategoryPaths::class)->subtree(1)));
     }
 
+    public function testRepairContinuesStoppedRuns(): void
+    {
+        $this->signIn();
+        $parent = $this->create('N5 Eltern', self::MAIN);
+        $child = $this->create('N5 Kind', $parent);
+        $articles = $this->assign($parent, 2);
+        $runs = $this->getContainer()->get(CategoryRuns::class);
+        $takeOver = $runs->create(CategoryRuns::KIND_ARTICLES, $child, 2, $parent);
+        $rename = $runs->create(CategoryRuns::KIND_RENAME, $child, 1);
+        $runs->stopRun($takeOver, 'error');
+        $runs->stopRun($rename, 'error');
+
+        $rebuild = $this->requestJson(202, 'POST', '/v1/categories/' . $parent . '/rebuild')['runId'];
+        static::assertSame('done', $runs->runStatus($rename), 'the repair does its work');
+        $pending = array_column($runs->pendingRuns(100), 'id');
+        static::assertContains($takeOver, $pending);
+        static::assertContains($rebuild, $pending);
+        $runs->workStep($takeOver, 'open');
+        $runs->workStep($rebuild, 'open');
+        static::assertSame([], $this->assigned($parent));
+        static::assertSame($articles, $this->assigned($child));
+        static::assertNull($this->requestJson(200, 'GET', '/v1/categories/' . $child)['runId']);
+    }
+
+    public function testRunWaitsForAChangeOfTheTree(): void
+    {
+        $this->signIn();
+        $id = $this->create('N5 Test', self::MAIN);
+        $runs = $this->getContainer()->get(CategoryRuns::class);
+        $runId = $runs->create(CategoryRuns::KIND_REBUILD, $id, 1);
+        $this->getContainer()->get(Connection::class)->update('s_categories', ['path' => '|999|'], ['id' => $id]);
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $lock = $other->prepare('SELECT GET_LOCK(?, 0)');
+        $lock->execute([CategoryLock::NAME]);
+        static::assertSame(1, (int) $lock->fetchColumn());
+        $lock->closeCursor();
+        try {
+            $runs->workStep($runId, 'open');
+            static::fail('The run must not write while the tree is changed.');
+        } catch (ProblemException $exception) {
+            static::assertSame('busy', $exception->toArray()['code'] ?? null, 'the worker tries again later');
+        }
+        static::assertSame(['|999|', 'open'], [$this->path($id), $runs->runStatus($runId)]);
+
+        $release = $other->prepare('SELECT RELEASE_LOCK(?)');
+        $release->execute([CategoryLock::NAME]);
+        $release->closeCursor();
+        $runs->workStep($runId, 'open');
+        static::assertSame(['|3|', 'done'], [$this->path($id), $runs->runStatus($runId)]);
+    }
+
     /**
      * The statements per category must give what the core writes.
      */
@@ -305,6 +361,21 @@ class CategoryApiTest extends TestCase
         $main = $this->requestJson(409, 'DELETE', '/v1/categories/' . self::MAIN . '?force=1');
         static::assertFalse($main['forceable']);
         static::assertContains('shop', array_column($main['usages'], 'type'));
+    }
+
+    public function testAWrongPathDoesNotHideTheMainCategoryOfAShop(): void
+    {
+        $this->signIn();
+        $parent = $this->create('N5 Eltern', self::MAIN);
+        $child = $this->create('N5 Kind', $parent);
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->update('s_categories', ['path' => '|999|'], ['id' => $child]);
+        $connection->executeStatement('UPDATE s_core_shops SET category_id = ? WHERE `default` = 0 ORDER BY id LIMIT 1', [$child]);
+
+        $problem = $this->requestJson(409, 'DELETE', '/v1/categories/' . $parent . '?force=1');
+        static::assertFalse($problem['forceable']);
+        static::assertContains('shop', array_column($problem['usages'], 'type'));
+        $this->requestJson(200, 'GET', '/v1/categories/' . $child);
     }
 
     private function create(string $name, int $parentId): int

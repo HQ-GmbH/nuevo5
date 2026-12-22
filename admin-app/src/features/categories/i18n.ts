@@ -58,6 +58,8 @@ export default {
         text: 'Sinnvoll, wenn Artikel in Kategorien fehlen oder in falschen erscheinen, zum Beispiel nach einem Import. Berechnet neu, welche Artikel wo erscheinen, und schreibt die Adressen neu. Deine Kategorien und Zuordnungen ändern sich nicht. Das läuft im Hintergrund.',
         confirm: 'Reparieren',
         started: 'Die Reparatur läuft im Hintergrund.',
+        resume: 'Zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Kategoriebaum reparieren“ wählen.',
+        resumeOne: 'Zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Zuordnungen reparieren“ wählen.',
       },
       takeOver: {
         title: 'Artikel aus „{name}“ übernehmen?',
@@ -207,6 +209,8 @@ export default {
         text: 'Useful if articles are missing in categories or appear in wrong ones, for example after an import. Determines again which articles appear where and writes the addresses again. Your categories and assignments do not change. This runs in the background.',
         confirm: 'Repair',
         started: 'The repair is running in the background.',
+        resume: 'To go on, choose "Repair category tree" under "More actions" at the top right.',
+        resumeOne: 'To go on, choose "Repair assignments" under "More actions" at the top right.',
       },
       takeOver: {
         title: 'Take over the articles of "{name}"?',

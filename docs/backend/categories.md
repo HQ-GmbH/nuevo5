@@ -35,7 +35,9 @@ Die Komponente bekommt `category` und meldet mit `changed`, dass die Kategorie n
 - `CategoryPaths` schreibt dasselbe Ergebnis wie `CategoryDenormalization`, aber je Kategorie mit wenigen Anweisungen in einer Transaktion. Eine Liste ist dadurch nie leer, während ein großer Zweig umzieht. `CategoryApiTest::testRepairMatchesTheCore` vergleicht beide.
 - Bis 20 Kategorien und 20.000 Zuordnungen erledigt die Anfrage alles; darüber stimmen Baum und Pfade sofort, der Rest folgt im Hintergrund. Jeder Schritt lässt sich wiederholen. Die Einstellung `moveBatchModeEnabled` gilt nur noch für das klassische Modul.
 - Ein Lauf führt nur zu Ende, was beim Start erlaubt war. Er prüft deshalb nicht erneut den Benutzer, sonst bliebe der Baum nach einer Sperre halb umgebaut.
-- `GET_LOCK` lässt immer nur eine Änderung am Baum zu, sonst könnten zwei gleichzeitige Umzüge einen Kreis bilden.
+- `CategoryLock` lässt immer nur eine Änderung am Baum zu, auch durch Läufe im Hintergrund: Sonst könnten zwei gleichzeitige Umzüge einen Kreis bilden, oder ein Lauf schriebe Pfade des alten Platzes.
+- Hält der Worker einen Lauf nach einem Fehler an, führt „Zuordnungen reparieren“ ihn fort: Die Übernahme von Artikeln läuft weiter, alles andere erledigt die Reparatur neu.
+- Vor dem Löschen werden die Pfade des Zweigs berichtigt, weil die Verwendungsprüfung nach Pfaden sucht. Ein falscher Pfad verdeckt so keine Hauptkategorie eines Shops.
 - `sorting_ids`, `facet_ids`, `hide_sortings` und `hidefilter` fasst das Modul nicht an.
 
 ## Unterschiede zum klassischen Modul

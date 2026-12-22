@@ -24,6 +24,10 @@
             <argument type="service" id="dbal_connection"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Category\CategoryLock" class="Nuevo5\AdminApi\Category\CategoryLock">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Category\CategoryArticles" class="Nuevo5\AdminApi\Category\CategoryArticles">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
@@ -34,6 +38,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryArticles"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
             <tag name="nuevo5.background_run_handler"/>
         </service>
 
@@ -59,6 +64,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryRuns"/>
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryArticles"/>
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryLock"/>
             <argument type="service" id="categorysubscriber"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="translation"/>

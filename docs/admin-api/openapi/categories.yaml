@@ -254,7 +254,7 @@ paths:
       summary: Repair the paths and articles shown of a branch
       description: >-
         Needs the privilege category/update. Works in the background on the category and everything below it; id 1
-        stands for the whole tree.
+        stands for the whole tree. Runs of the branch that stopped after an error go on as well.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}

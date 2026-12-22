@@ -129,7 +129,7 @@ async function move(change: TreeMove<CategoryNode>): Promise<void> {
 const { remove, error: deleteError } = useDelete({
   type: 'category',
   path: (id) => `/categories/${id}`,
-  text: t('categories.deleteText'),
+  text: () => t('categories.deleteText'),
   done: () => {
     message.value = { type: 'success', text: t('categories.deleted') };
     void tree.value?.reload();
@@ -166,7 +166,7 @@ async function rebuild(): Promise<void> {
 
   <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" :role="message.type === 'error' ? 'alert' : 'status'">{{ message.text }}</v-alert>
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ deleteError }}</v-alert>
-  <RunProgress run-type="category_tree" :run-id="runId" :title="t('categories.run')" class="mb-4" />
+  <RunProgress run-type="category_tree" :run-id="runId" :title="t('categories.run')" :stopped-hint="canUpdate ? t('categories.rebuild.resume') : undefined" class="mb-4" />
 
   <v-card variant="outlined">
     <v-card-text>

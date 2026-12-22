@@ -19,7 +19,9 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Category;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
@@ -71,6 +73,7 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
         private readonly CategoryPaths $paths,
         private readonly CategoryArticles $articles,
         private readonly ContentRefresh $refresh,
+        private readonly CategoryLock $lock,
     ) {
     }
 
@@ -120,6 +123,35 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
             $this->refresh->category($id);
             $this->refresh->seo('category', $id);
         }
+    }
+
+    /**
+     * Only the pages of a category, if its address stays the same.
+     */
+    public function refreshPage(int $id): void
+    {
+        $this->refresh->category($id);
+    }
+
+    /**
+     * Runs of these categories that stopped after an error: articles still to be taken over go on, the others are
+     * closed because the repair that is created now does their work.
+     *
+     * @param list<int> $categoryIds
+     */
+    public function recover(array $categoryIds): void
+    {
+        $types = [ParameterType::STRING, ArrayParameterType::INTEGER];
+        $this->connection->executeStatement(
+            'UPDATE ' . self::TABLE . " SET background = 1, background_error = NULL WHERE status = 'open' AND background = 0 AND kind = ? AND category_id IN (?)",
+            [self::KIND_ARTICLES, $categoryIds],
+            $types
+        );
+        $this->connection->executeStatement(
+            'UPDATE ' . self::TABLE . " SET status = 'done', finished_at = NOW() WHERE status = 'open' AND background = 0 AND kind <> ? AND category_id IN (?)",
+            [self::KIND_ARTICLES, $categoryIds],
+            $types
+        );
     }
 
     /**
@@ -220,7 +252,7 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
         $open = array_values(array_filter($this->paths->subtree((int) $run['category_id']), static fn (int $id): bool => $id > $after));
         $ids = \array_slice($open, 0, self::STEP_CATEGORIES);
         foreach ($ids as $id) {
-            $this->paths->repair($id);
+            $this->lock->run(fn () => $this->paths->repair($id), CategoryLock::WORKER_SECONDS);
         }
         $this->refresh($ids);
         $this->progress($run, $ids, \count($open) <= \count($ids));
@@ -233,7 +265,10 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
      */
     private function articleStep(array $run): int
     {
-        $ids = $this->articles->take((int) $run['source_id'], (int) $run['category_id'], (int) $run['last_id'], self::STEP_ARTICLES);
+        $ids = $this->lock->run(
+            fn (): array => $this->articles->take((int) $run['source_id'], (int) $run['category_id'], (int) $run['last_id'], self::STEP_ARTICLES),
+            CategoryLock::WORKER_SECONDS
+        );
         $finished = \count($ids) < self::STEP_ARTICLES;
         if ($finished) {
             $this->refresh->category((int) $run['source_id']);

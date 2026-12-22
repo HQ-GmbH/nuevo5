@@ -70,8 +70,8 @@ export interface DeleteOptions {
   /** Path of the DELETE route, e.g. (id) => `/manufacturers/${id}` */
   path: (id: number) => string;
   done: (id: number) => void;
-  /** Consequences in the words of the page instead of the general sentence, e.g. what is deleted along with the record */
-  text?: string;
+  /** Consequences in the words of the page instead of the general sentence, asked for with each question (language) */
+  text?: () => string;
 }
 
 /** To be called in setup(). remove() returns true if the record was deleted; $label names it in the question. */
@@ -95,7 +95,7 @@ export function useDelete(options: DeleteOptions): {
     try {
       const result = await deleteRecord(session.api(), { type: options.type, id, path: options.path(id) }, (findings) => ask({
         title: t(findings.forceable ? 'confirm.deleteTitle' : 'confirm.blockedTitle', { label }),
-        text: findings.forceable ? options.text ?? t('confirm.deleteText') : t('confirm.blockedText'),
+        text: findings.forceable ? options.text?.() ?? t('confirm.deleteText') : t('confirm.blockedText'),
         confirmLabel: t('confirm.delete'),
         danger: true,
         usages: findings.usages,

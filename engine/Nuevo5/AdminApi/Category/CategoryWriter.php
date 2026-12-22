@@ -43,10 +43,6 @@ final class CategoryWriter
 {
     public const ROOT = 1;
 
-    private const LOCK = 'nuevo5_category_tree';
-
-    private const LOCK_SECONDS = 10;
-
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
@@ -55,6 +51,7 @@ final class CategoryWriter
         private readonly CategoryRuns $runs,
         private readonly CategoryArticles $articles,
         private readonly CategoryDetails $details,
+        private readonly CategoryLock $lock,
         private readonly CategorySubscriber $subscriber,
         private readonly UsageCheck $usages,
         private readonly Shopware_Components_Translation $translation,
@@ -72,7 +69,7 @@ final class CategoryWriter
      */
     public function create(int $parentId, array $values, array $attributes, bool $takeOver): array
     {
-        return $this->locked(function () use ($parentId, $values, $attributes, $takeOver): array {
+        return $this->lock->run(function () use ($parentId, $values, $attributes, $takeOver): array {
             $parent = $this->category($parentId, 'parentId');
             $articles = $this->takenOver($parentId);
             if ($articles > 0 && !$takeOver) {
@@ -104,6 +101,10 @@ final class CategoryWriter
                 return [$id, $runId];
             });
             $this->runs->refresh([$id]);
+            // Its page lists the subcategories
+            if ($parentId !== self::ROOT) {
+                $this->runs->refreshPage($parentId);
+            }
 
             return ['id' => $id, 'runId' => $runId];
         });
@@ -120,17 +121,20 @@ final class CategoryWriter
     }
 
     /**
-     * @param array<string, mixed> $values     only what changes
-     * @param array<string, mixed> $attributes
+     * Reads the category, checks the change and saves it in one transaction, so that nobody else can save in between.
+     *
+     * @param callable(array<string, mixed>): array{values: array<string, mixed>, attributes: array<string, mixed>} $check gets the stored row and answers only what changes
      *
      * @return int|null run that writes the SEO URLs of a large branch again
      */
-    public function update(int $id, array $values, array $attributes): ?int
+    public function update(int $id, callable $check): ?int
     {
-        $renamed = \array_key_exists('name', $values);
-        $branch = $renamed ? $this->paths->subtree($id) : [$id];
-        $large = $renamed && $this->runs->isLarge($branch);
-        $runId = $this->transactional(function () use ($id, $values, $attributes, $branch, $large): ?int {
+        [$runId, $refresh] = $this->transactional(function () use ($id, $check): array {
+            $row = $this->details->row($id, true) ?? throw ProblemException::notFound('Unknown category.');
+            ['values' => $values, 'attributes' => $attributes] = $check($row);
+            $renamed = \array_key_exists('name', $values);
+            $branch = $renamed ? $this->paths->subtree($id) : [$id];
+            $large = $renamed && $this->runs->isLarge($branch);
             $category = $this->category($id, 'id');
             $this->apply($category, $values);
             $this->models->flush();
@@ -138,9 +142,9 @@ final class CategoryWriter
                 $this->attributes->persist(CategoryInput::ATTRIBUTE_TABLE, $id, $attributes);
             }
 
-            return $large ? $this->runs->create(CategoryRuns::KIND_RENAME, $id, \count($branch)) : null;
+            return $large ? [$this->runs->create(CategoryRuns::KIND_RENAME, $id, \count($branch)), [$id]] : [null, $branch];
         });
-        $this->runs->refresh($large ? [$id] : $branch);
+        $this->runs->refresh($refresh);
 
         return $runId;
     }
@@ -153,7 +157,7 @@ final class CategoryWriter
      */
     public function move(int $id, int $parentId, ?int $previousId): ?int
     {
-        return $this->locked(function () use ($id, $parentId, $previousId): ?int {
+        return $this->lock->run(function () use ($id, $parentId, $previousId): ?int {
             $row = $this->details->row($id) ?? throw ProblemException::notFound('Unknown category.');
             $oldParent = (int) $row['parent'];
             $moved = $oldParent !== $parentId;
@@ -214,6 +218,7 @@ final class CategoryWriter
 
     /**
      * Repairs paths, articles shown and SEO URLs of a branch ({@see self::ROOT}: the whole tree) in the background.
+     * Runs of the branch that stopped after an error go on as well.
      */
     public function rebuild(int $id): int
     {
@@ -221,6 +226,7 @@ final class CategoryWriter
         if ($branch === []) {
             throw ProblemException::notFound('Unknown category.');
         }
+        $this->runs->recover($branch);
         $open = $this->runs->openRun($id);
 
         return $open !== null && $this->runs->isWaiting($open) ? $open : $this->runs->create(CategoryRuns::KIND_REBUILD, $id, \count($branch));
@@ -231,11 +237,15 @@ final class CategoryWriter
      */
     public function delete(int $id, bool $force, AdminApiContext $context): void
     {
-        $this->locked(function () use ($id, $force, $context): void {
+        $this->lock->run(function () use ($id, $force, $context): void {
             $row = $this->details->row($id) ?? throw ProblemException::notFound('Unknown category.');
             $this->transactional(function () use ($id, $force, $context): void {
-                $this->usages->assertDeletable('category', $id, $force, $context);
                 $branch = $this->paths->subtree($id);
+                // The check goes by the paths, deleting by the parents: a wrong path must not hide a shop or blog article
+                foreach ($branch as $category) {
+                    $this->paths->repairPath($category);
+                }
+                $this->usages->assertDeletable('category', $id, $force, $context);
                 foreach ($this->models->getRepository(Banner::class)->findBy(['categoryId' => $branch]) as $banner) {
                     $this->models->remove($banner);
                 }
@@ -319,25 +329,6 @@ final class CategoryWriter
             return $category;
         }
         throw $field === 'id' ? ProblemException::notFound('Unknown category.') : ProblemException::invalidFields([['field' => $field, 'code' => 'not_found']]);
-    }
-
-    /**
-     * @template T
-     *
-     * @param callable(): T $work
-     *
-     * @return T
-     */
-    private function locked(callable $work): mixed
-    {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, ?)', [self::LOCK, self::LOCK_SECONDS]) !== 1) {
-            throw self::conflict('Somebody else changes the category tree at the moment.', 'busy');
-        }
-        try {
-            return $work();
-        } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::LOCK]);
-        }
     }
 
     /**

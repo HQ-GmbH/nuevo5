@@ -13,7 +13,7 @@ import EntityField from '../../components/EntityField.vue';
 import MediaField from '../../components/MediaField.vue';
 import ShopSelect from '../../components/ShopSelect.vue';
 import TranslationButton from '../../components/TranslationButton.vue';
-import { type CategoryForm, DESCRIPTION_LENGTH, ROOT, TITLE_LENGTH } from './categories';
+import { type CategoryForm, DESCRIPTION_LENGTH, ROOT, shownLayout, TITLE_LENGTH } from './categories';
 
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
 
@@ -117,7 +117,7 @@ function clean(field: 'template' | 'external', value: unknown): void {
     <v-card-text>
       <EntityField v-if="!form.blog || form.streamId !== null" v-model="form.streamId" type="product-stream" :label="t('categories.field.stream')" :hint="help('stream')" :readonly="readonly" :error-messages="errorsOf('streamId')" class="mb-4" />
       <v-alert v-if="form.streamId !== null && category && category.articleCount > 0" type="info" color="primary" variant="tonal" density="compact" class="mb-4">{{ t('categories.streamHides', { count: category.articleCount }) }}</v-alert>
-      <v-select v-model="form.productBoxLayout" :items="layouts" :label="t('categories.field.layout')" :hint="t(`categories.${main ? 'layoutMain' : 'layoutHelp'}`)" persistent-hint :readonly="readonly" :error-messages="errorsOf('productBoxLayout')" />
+      <v-select :model-value="shownLayout(form)" :items="layouts" :label="t('categories.field.layout')" :hint="t(`categories.${main ? 'layoutMain' : 'layoutHelp'}`)" persistent-hint :readonly="readonly" :error-messages="errorsOf('productBoxLayout')" @update:model-value="(value: string) => { form.productBoxLayout = value; }" />
       <template v-if="showTemplate">
         <v-combobox :model-value="form.template" :items="templates" :return-object="false" :label="t('categories.field.template')" :hint="t(unknownTemplate ? 'categories.templateUnknown' : 'categories.help.template')" persistent-hint clearable :readonly="readonly" :error-messages="errorsOf('template')" class="mt-4" @update:model-value="(value: unknown) => clean('template', value)" />
         <v-alert v-if="category?.emotions.some((item) => item.limited)" type="info" color="primary" variant="tonal" density="compact" class="mt-2">{{ t('categories.templateStream') }}</v-alert>

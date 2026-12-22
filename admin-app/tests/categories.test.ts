@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { CategoryValues } from '../src/api/types/categories';
-import { categoryChanges, categoryForm, EMPTY_FORM, pathText, searchPreview } from '../src/features/categories/categories';
+import { categoryChanges, categoryForm, EMPTY_FORM, pathText, searchPreview, shownLayout } from '../src/features/categories/categories';
 import { categoryTabs } from '../src/features/categories/categoryTabs';
 
 const STORED: CategoryValues = {
@@ -19,6 +19,11 @@ describe('form of a category', () => {
 
   it('keeps unset texts apart from the defaults of a new category', () => {
     expect(categoryForm(STORED)).toMatchObject({ external: '', productBoxLayout: '', streamId: null, mediaId: 7 });
+  });
+
+  it('shows the effective layout of a category without its own', () => {
+    expect(shownLayout(categoryForm(STORED))).toBe('extend');
+    expect(shownLayout({ productBoxLayout: 'image' })).toBe('image');
   });
 
   it('sends changed fields only, without the order of lists', () => {
