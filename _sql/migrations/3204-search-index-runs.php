@@ -22,7 +22,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * Rebuilds of the search index in the background (docs/backend/search-settings.md). "background" and
  * "background_error" as in migration 3181. Finished runs are deleted after 30 days. No personal data.
  */
-class Migrations_Migration3203 extends AbstractMigration
+class Migrations_Migration3204 extends AbstractMigration
 {
     public function up($modus)
     {

@@ -28,7 +28,7 @@ use Nuevo5\Components\Dbal\ShopLock;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexerInterface;
 
 /**
- * Rebuilds the search index in the background (table s_nuevo5_search_index_runs, migration 3203). The indexer works in
+ * Rebuilds the search index in the background (table s_nuevo5_search_index_runs, migration 3204). The indexer works in
  * one piece, so a run has one step.
  */
 class SearchIndexRuns implements OwnTableRunHandler, RunProgressProvider

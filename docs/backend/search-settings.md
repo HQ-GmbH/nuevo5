@@ -15,7 +15,7 @@ Seiten: Suche (`/search-settings`), Filter (`/search-settings/filters`) und Sort
 | `…\ListingPreview` | Filter und Sortierungen wie im Shop erzeugen und zeigen |
 | `…\ListingUsages` | Verwendung vor dem Löschen |
 | `…\ArticleFields`, `SearchTables` | erlaubte Freitextfelder und Spalten |
-| `…\SearchIndexRuns` | Neuaufbau des Suchindex im Hintergrund, Tabelle `s_nuevo5_search_index_runs` (Migration 3203) |
+| `…\SearchIndexRuns` | Neuaufbau des Suchindex im Hintergrund, Tabelle `s_nuevo5_search_index_runs` (Migration 3204) |
 | `…\SearchFormTexts`, `SearchSettingsPages` | Gruppen und Texte im Formular der Suche, Einträge in den Grundeinstellungen |
 | `admin-app/src/features/search-settings/` | Seiten |
 
