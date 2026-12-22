@@ -91,14 +91,19 @@ Der Shop behält den PHP-Client `elasticsearch/elasticsearch` 7.17. Er prüft ni
 
 Verglichen am 22.12.2026 mit den Demodaten (197 Artikel, 372 Varianten im Index), 18 Filtern und allen Sortierungen, dazu seitenweise. Bei gleichem Rang entscheidet auf beiden Seiten die ID der Variante, auch bei aufgefächerten Varianten. Bekannte Unterschiede:
 
+- **Artikelnummer in einem alten Index:** Bis zum Neuaufbau stehen Großbuchstaben vor Kleinbuchstaben; danach zählt die Schreibweise wie in der Datenbank nicht (Feld `numberSortName`).
+- **Varianten ohne Zeile in `s_articles_attributes`** (kommt nach manchen Importen und in den Demodaten vor) zeigt nur der Index.
 - **Erscheinungsdatum:** Artikel desselben Tages ordnet die Datenbank nach der Uhrzeit der letzten Änderung, der Index nach der ID.
 - **Artikelname:** Der Index unterscheidet Groß- und Kleinschreibung und stellt Umlaute ans Ende.
 - **Ohne Sortierung** ordnet der Index zuerst nach der ID des Artikels. Die Sitemap braucht das.
 - **Filter „Sofort lieferbar“:** Der Index wertet nur die Hauptvariante aus, die Datenbank alle Varianten.
 - **Variantenfilter ohne Auffächern:** Ausverkaufte Abverkaufsvarianten zählen im Index nicht.
+- **Preis bei aufgefächerten Varianten:** Der günstigste Preis eines Eintrags berücksichtigt im Index auch ausverkaufte Abverkaufsvarianten, in der Datenbank nicht.
+- **Auffächern nach einer Gruppe und zugleich Filter nach einer anderen:** Datenbank und Index können verschiedene Varianten als Vertreter eines Eintrags zeigen und nach verschiedenen Preisen sortieren.
+- **Filter „Nur verfügbare“** weicht nur ab, wenn „Abverkaufsartikel ohne Bestand nicht anzeigen“ ausgeschaltet ist. Der Shop setzt ihn dann nicht.
 - **Eigenschaften im Filter** stehen beim Index nach dem Namen, bei der Datenbank nach der Reihenfolge im Set.
 
-Hersteller, Lieferzeit, Schieberegler, Preis, Beliebtheit, Lagerbestand, Artikelnummer und Position ergeben dieselben Artikel in derselben Reihenfolge.
+Sonst ergeben Hersteller, Lieferzeit, Schieberegler, Preis, Beliebtheit, Lagerbestand, Artikelnummer und Position dieselben Artikel in derselben Reihenfolge.
 
 ## Tests
 

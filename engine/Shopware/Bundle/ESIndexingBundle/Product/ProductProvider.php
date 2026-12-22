@@ -266,6 +266,7 @@ class ProductProvider implements ProviderInterface
 
             $product->setDeliveryTime($deliveryTimes[(int) $product->getVariantId()] ?? null);
             $product->setManufacturerSortName($this->sortingLoader?->getManufacturerSortName($listProduct->getManufacturer()?->getName()));
+            $product->setNumberSortName($this->sortingLoader?->getNumberSortName($number));
 
             $product->setFormattedCreatedAt(
                 $this->formatDate($product->getCreatedAt())

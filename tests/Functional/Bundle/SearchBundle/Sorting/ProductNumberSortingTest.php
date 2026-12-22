@@ -56,6 +56,18 @@ class ProductNumberSortingTest extends TestCase
         );
     }
 
+    public function testCaseAndHyphens(): void
+    {
+        $this->search(
+            ['n5-B-1' => null, 'n5-a-2' => null, 'N5-A-10' => null, 'n5-c' => null],
+            ['N5-A-10', 'n5-a-2', 'n5-B-1', 'n5-c'],
+            null,
+            [],
+            [],
+            [new ProductNumberSorting()]
+        );
+    }
+
     protected function search(
         array $products,
         array $expectedNumbers,

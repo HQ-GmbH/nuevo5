@@ -110,6 +110,7 @@ class ProductMappingTest extends TestCase
         $properties = $productMapping->get(static::createStub(Shop::class))['properties'];
 
         static::assertSame(['type' => 'keyword', 'fields' => ['keyword' => ['type' => 'keyword']]], $properties['manufacturerSortName']);
+        static::assertSame(['type' => 'keyword', 'fields' => ['sort' => ['type' => 'keyword']]], $properties['numberSortName']);
         static::assertSame(['sortKey' => ['type' => 'long'], 'releaseDay' => ['type' => 'long']], $properties['deliveryTime']['properties']);
     }
 

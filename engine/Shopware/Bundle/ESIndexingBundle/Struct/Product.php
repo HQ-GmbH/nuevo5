@@ -115,6 +115,11 @@ class Product extends ListProduct
     protected ?string $manufacturerSortName = null;
 
     /**
+     * Number prepared for sorting
+     */
+    protected ?string $numberSortName = null;
+
+    /**
      * @var array{sortKey: int, releaseDay: int|null}|null
      */
     protected ?array $deliveryTime = null;
@@ -352,6 +357,16 @@ class Product extends ListProduct
     public function setManufacturerSortName(?string $manufacturerSortName): void
     {
         $this->manufacturerSortName = $manufacturerSortName;
+    }
+
+    public function getNumberSortName(): ?string
+    {
+        return $this->numberSortName;
+    }
+
+    public function setNumberSortName(?string $numberSortName): void
+    {
+        $this->numberSortName = $numberSortName;
     }
 
     /**

@@ -34,4 +34,12 @@ class ProductSortingLoaderTest extends TestCase
             static::assertNull($loader->getManufacturerSortName($empty));
         }
     }
+
+    public function testNumberSortName(): void
+    {
+        $loader = new ProductSortingLoader(static::createStub(Connection::class));
+        $numbers = ['SW-2', 'sw-1', 'ab-3', 'SW-10', 'AB-20'];
+        usort($numbers, static fn (string $a, string $b): int => $loader->getNumberSortName($a) <=> $loader->getNumberSortName($b));
+        static::assertSame(['AB-20', 'ab-3', 'sw-1', 'SW-10', 'SW-2'], $numbers);
+    }
 }

@@ -144,6 +144,7 @@ class DeliveryTimeSortingTest extends TestCase
         $document = json_decode(json_encode($indexed['n5-weeks'], JSON_THROW_ON_ERROR), true);
         static::assertSame(['sortKey' => 14, 'releaseDay' => null], $document['deliveryTime']);
         static::assertSame(mb_strtolower($document['manufacturer']['name']), $document['manufacturerSortName']);
+        static::assertSame('n5-weeks', $document['numberSortName']);
     }
 
     /**
