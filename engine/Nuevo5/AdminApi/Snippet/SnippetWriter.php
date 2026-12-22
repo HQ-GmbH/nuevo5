@@ -105,39 +105,6 @@ class SnippetWriter
     }
 
     /**
-     * The core replaces a snippet inside a text until none is left: a text that contains itself, also by way of other
-     * texts, would keep every page with it busy without end. One without a name ends in an error.
-     */
-    private function nestedProblem(string $namespace, string $name, string $text): bool
-    {
-        if (\in_array('', array_column(SnippetTextCheck::nested($text), 'name'), true)) {
-            return true;
-        }
-        $own = mb_strtolower($namespace . '|' . $name);
-        $texts = [[$namespace, $text]];
-        $seen = [];
-        while ($texts !== []) {
-            [$current, $value] = array_shift($texts);
-            foreach (SnippetTextCheck::nested($value) as $nested) {
-                $next = $nested['namespace'] ?? $current;
-                $key = mb_strtolower($next . '|' . $nested['name']);
-                if ($key === $own) {
-                    return true;
-                }
-                if (isset($seen[$key])) {
-                    continue;
-                }
-                $seen[$key] = true;
-                foreach ($this->connection->fetchFirstColumn('SELECT value FROM s_core_snippets WHERE namespace = ? AND name = ?', [$next, $nested['name']]) as $stored) {
-                    $texts[] = [$next, (string) $stored];
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Error code of a namespace or name, null if it can be saved.
      */
     public function keyProblem(string $value, bool $namespace): ?string
@@ -191,6 +158,39 @@ class SnippetWriter
         $this->models->detach($snippet);
 
         return $created ? self::CREATED : self::CHANGED;
+    }
+
+    /**
+     * The core replaces a snippet inside a text until none is left: a text that contains itself, also by way of other
+     * texts, would keep every page with it busy without end. One without a name ends in an error.
+     */
+    private function nestedProblem(string $namespace, string $name, string $text): bool
+    {
+        if (\in_array('', array_column(SnippetTextCheck::nested($text), 'name'), true)) {
+            return true;
+        }
+        $own = mb_strtolower($namespace . '|' . $name);
+        $texts = [[$namespace, $text]];
+        $seen = [];
+        while ($texts !== []) {
+            [$current, $value] = array_shift($texts);
+            foreach (SnippetTextCheck::nested($value) as $nested) {
+                $next = $nested['namespace'] ?? $current;
+                $key = mb_strtolower($next . '|' . $nested['name']);
+                if ($key === $own) {
+                    return true;
+                }
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                foreach ($this->connection->fetchFirstColumn('SELECT value FROM s_core_snippets WHERE namespace = ? AND name = ?', [$next, $nested['name']]) as $stored) {
+                    $texts[] = [$next, (string) $stored];
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
