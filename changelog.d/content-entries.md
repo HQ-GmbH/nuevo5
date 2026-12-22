@@ -9,6 +9,10 @@
   *Translations of article fields of content types were stored with the id instead of the order number, so the shop did not find the article.*
 - **Zahl 0 in Pflichtfeldern von Inhaltstypen** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/Services/Repository.php`): Ein Pflichtfeld für eine Zahl galt mit dem Wert 0 als leer, das Speichern brach ab.
   *A required number field of a content type can be 0.*
+- **SEO-Adresse einzelner Einträge von Inhaltstypen** (2026-12-22; `engine/Nuevo5/AdminApi/Cache/SeoUrls.php`): Vorlagen mit Angaben verknüpfter Datensätze, z. B. dem Namen eines Artikels, ergeben beim Speichern dieselbe Adresse wie beim Erneuern aller Adressen. Der übersetzte Name des Typs gilt nur für seinen Shop.
+  *The SEO address of a single entry is the one the shop writes when it renews all addresses, also with linked records and translated type names.*
+- **Felder von Inhaltstypen mit einem Namen nur aus Ziffern** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/Services/Repository.php`): Werte eines Feldes, das z. B. „2026“ heißt, wurden beim Speichern verworfen.
+  *Values of content type fields whose name consists of digits were dropped when saving.*
 
 ## FEATURELISTE: Backend
 | Einträge der Inhaltstypen im neuen Backend (Vorschau): suchen, pflegen, übersetzen, löschen mit Verwendungen, Export | in Arbeit | Betreiber | 2026-12-22 | [Einträge der Inhaltstypen](docs/handbuch/STICHPUNKTE.md#inhaltstypen-eintraege) |

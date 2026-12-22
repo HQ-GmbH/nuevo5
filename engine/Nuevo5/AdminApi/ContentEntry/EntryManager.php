@@ -60,7 +60,7 @@ final class EntryManager
             if ($field->input() !== null) {
                 $values[$name] = $field->toApi($row[$name] ?? null);
             } elseif (!EntryField::isEmpty($row[$name] ?? null)) {
-                $filled[] = $name;
+                $filled[] = $field->name;
             }
         }
 
@@ -229,6 +229,6 @@ final class EntryManager
     {
         $row = $this->connection->fetchAssociative('SELECT * FROM `' . $type->table() . '` WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
 
-        return $row !== false ? $row : null;
+        return $row !== false ? $type->row($row) : null;
     }
 }

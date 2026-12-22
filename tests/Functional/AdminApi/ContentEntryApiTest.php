@@ -341,6 +341,63 @@ class ContentEntryApiTest extends TestCase
     }
 
     /**
+     * Neither the filter nor saving may lose entries and values that older versions of the type left behind.
+     */
+    public function testOlderEntriesAndColumns(): void
+    {
+        $this->createTypes();
+        $id = $this->create(['question' => 'Wie?', 'amount' => 1, 'answer' => '<p>Alt</p>', 'topic' => 'pay']);
+        // The checkbox came after the entry
+        $this->connection()->executeStatement('UPDATE ' . $this->table() . ' SET top = NULL');
+        static::assertSame([$id], array_column($this->requestJson(200, 'GET', self::FAQ . '?filter[field.top]=false')['data'], 'id'));
+        static::assertSame([], $this->requestJson(200, 'GET', self::FAQ . '?filter[field.top]=true')['data']);
+
+        // An optional choice can be emptied
+        $path = self::FAQ . '/' . $id;
+        static::assertNull($this->requestJson(200, 'PUT', $path, ['values' => ['topic' => ''], 'changed' => null, 'force' => true])['values']['topic']);
+
+        // A plugin changed the spelling of a name, the column kept it
+        $this->changeField('n5testfaq', 'answer', ['name' => 'Answer']);
+        static::assertSame('<p>Alt</p>', $this->requestJson(200, 'GET', $path)['values']['Answer']);
+        static::assertSame('Alt', $this->requestJson(200, 'GET', self::FAQ)['data'][0]['field.Answer']);
+        $this->requestJson(200, 'PUT', $path, ['values' => ['question' => 'Wann?'], 'changed' => null, 'force' => true]);
+        static::assertSame(['Wann?', '<p>Alt</p>'], [$this->row($id)['question'], $this->row($id)['answer']]);
+
+        // A name of digits, made by the classic backend from the label "2026"
+        $this->connection()->rollBack();
+        $this->connection()->executeStatement('ALTER TABLE ' . $this->table() . ' ADD `2026` VARCHAR(255) NULL');
+        $this->connection()->beginTransaction();
+        $this->changeField('n5testfaq', 'special', ['name' => '2026', 'type' => 'text']);
+        $this->getContainer()->set('shopware.bundle.content_type.n5testfaq', $this->repository());
+        $created = $this->requestJson(201, 'POST', self::FAQ, ['values' => ['question' => 'Wo?', 'amount' => 1, '2026' => 'Ja']]);
+        static::assertSame('Ja', $created['values']['2026']);
+        static::assertSame('Ja', $this->requestJson(200, 'GET', self::FAQ . '?q=Ja')['data'][0]['field.2026']);
+    }
+
+    /**
+     * Saving must write the address the core writes when it renews all of them.
+     */
+    public function testAddressIsThatOfTheCore(): void
+    {
+        $this->createTypes();
+        $connection = $this->connection();
+        $config = json_decode((string) $connection->fetchOne("SELECT config FROM s_content_types WHERE internalName = 'n5testfaq'"), true, 512, \JSON_THROW_ON_ERROR);
+        $config['seoUrlTemplate'] = '{$type.name}/{$item.picture.id}-{$item.picture.extension}/{$item.question}';
+        $connection->update('s_content_types', ['config' => json_encode($config, \JSON_THROW_ON_ERROR)], ['internalName' => 'n5testfaq']);
+        $connection->insert('s_core_snippets', ['namespace' => 'frontend/customn5testfaq/main', 'shopID' => 1, 'localeID' => 2, 'name' => 'name', 'value' => 'N5test Help', 'created' => '2026-01-01', 'updated' => '2026-01-01']);
+        $this->getContainer()->reset('snippets');
+        $this->registerTypes();
+        $this->getContainer()->set('shopware.bundle.content_type.n5testfaq', $this->repository());
+        $picture = (int) $connection->fetchOne("SELECT id FROM s_media WHERE albumID <> -13 AND extension = 'jpg' ORDER BY id LIMIT 1");
+        $created = $this->requestJson(201, 'POST', self::FAQ, ['values' => ['question' => 'Wie', 'amount' => 1, 'picture' => $picture]]);
+        // The second time, the name must not come from the shop written last
+        $this->requestJson(200, 'PUT', self::FAQ . '/' . $created['id'], ['values' => ['question' => 'Wo'], 'changed' => $created['changed']]);
+        $target = 'sViewport=CustomN5testfaq&sAction=detail&id=' . $created['id'];
+        $path = (string) $connection->fetchOne('SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 AND subshopID = 1', [$target]);
+        static::assertSame('n5test-fragen/' . $picture . '-jpg/wo', strtolower($path));
+    }
+
+    /**
      * Plugins decorate the repository of a type. If it fails half way, the entries deleted before are gone from the shop.
      */
     public function testDecoratedRepositoryIsUsedAndPagesAreRenewedAfterAFailure(): void

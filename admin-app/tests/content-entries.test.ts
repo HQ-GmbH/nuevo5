@@ -7,7 +7,7 @@ import { entryColumns, entryErrors, entryFields, entryFilters, entryGroups, type
 import { entryRight } from '../src/features/content-entries/rights';
 import { changedValues, initialValues } from '../src/forms';
 
-const texts: EntryTexts = { id: 'Nummer', createdAt: 'Angelegt', updatedAt: 'Geändert', moreFields: 'Weitere', goneOption: (value) => `${value} (weg)` };
+const texts: EntryTexts = { id: 'Nummer', createdAt: 'Angelegt', updatedAt: 'Geändert', moreFields: 'Weitere', noChoice: 'Keine', goneOption: (value) => `${value} (weg)` };
 
 function field(name: string, type: ContentEntryField['type'], part: Partial<ContentEntryField> = {}): ContentEntryField {
   return { name, label: name.toUpperCase(), type, help: null, required: false, scope: 'record', default: null, value: null, inherited: false, readOnly: false, group: 'group0', listed: true, ...part };
@@ -55,10 +55,21 @@ describe('form of an entry', () => {
 
   it('changes nothing by opening it, also with a choice that is gone', () => {
     const fields = entryFields(form, entry, false, texts);
-    expect(fields.find((item) => item.name === 'topic')?.options).toEqual([{ value: 'pay', label: 'Zahlung' }, { value: 'ship', label: 'ship (weg)' }]);
+    expect(fields.find((item) => item.name === 'topic')?.options).toEqual([{ value: '', label: 'Keine' }, { value: 'pay', label: 'Zahlung' }, { value: 'ship', label: 'ship (weg)' }]);
     const values = initialValues(fields);
     expect(changedValues(fields, values)).toEqual({});
     expect(changedValues(fields, { ...values, amount: '', products: ['SW2', 'SW1'] })).toEqual({ amount: null, products: ['SW2', 'SW1'] });
+  });
+
+  it('can empty an optional choice, but not a required one', () => {
+    const fields = entryFields(form, entry, false, texts);
+    expect(changedValues(fields, { ...initialValues(fields), topic: '' })).toEqual({ topic: '' });
+    // nothing chosen yet: the empty choice is shown, and nothing is sent
+    const empty = entryFields(form, { ...entry, values: { ...entry.values, topic: null } }, false, texts);
+    expect(initialValues(empty).topic).toBe('');
+    expect(changedValues(empty, initialValues(empty))).toEqual({});
+    const required = { ...form, fields: [field('topic', 'select', { required: true, options: [{ value: 'pay', label: 'Zahlung' }] })] };
+    expect(entryFields(required, null, false, texts)[0]).toMatchObject({ value: null, options: [{ value: 'pay', label: 'Zahlung' }] });
   });
 
   it('sends only what was entered for a new entry', () => {

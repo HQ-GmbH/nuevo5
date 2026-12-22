@@ -21,8 +21,10 @@ namespace Nuevo5\AdminApi\Cache;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\Entity\ContentTypes;
+use Shopware\Bundle\ContentTypeBundle\Field\ResolveableFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\FrontendTypeTranslatorInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
+use Shopware\Bundle\ContentTypeBundle\Services\TypeFieldResolver;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
 use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -294,17 +296,46 @@ final class SeoUrls
             return null;
         }
         $context = $this->container->get(ContextServiceInterface::class)->createShopContext($shop->getId());
-        $type = $this->container->get(FrontendTypeTranslatorInterface::class)->translate($type);
+        // A copy: the core translates in place, and the next shop would start with the name of this one
+        $type = $this->container->get(FrontendTypeTranslatorInterface::class)->translate(clone $type);
 
         return [
             'target' => sprintf('sViewport=%s&sAction=detail&id=%d', $type->getControllerName(), $id),
             'template' => $type->getSeoUrlTemplate(),
             'data' => [
                 'type' => self::plain($type),
-                'item' => array_merge($items[0], $this->translated($shop, $type->getTableName(), $id)),
+                'item' => $this->withLinkedRecords($type, array_merge($items[0], $this->translated($shop, $type->getTableName(), $id))),
                 'context' => $context,
             ],
         ];
+    }
+
+    /**
+     * Templates get the linked records instead of their numbers, as in sRewriteTable::createContentTypeUrls().
+     *
+     * @param array<string, mixed> $item
+     *
+     * @return array<string, mixed>
+     */
+    private function withLinkedRecords(Type $type, array $item): array
+    {
+        $resolvers = [];
+        foreach ($type->getFields() as $field) {
+            $kind = $field->getType();
+            if ($kind instanceof ResolveableFieldInterface && !empty($item[$field->getName()])) {
+                $resolvers[] = $kind::getResolver();
+            }
+        }
+        if ($resolvers === []) {
+            return $item;
+        }
+        // Both keep what they loaded, with the texts of the shop before
+        $this->container->get(ContextServiceInterface::class)->initializeShopContext();
+        foreach (array_unique($resolvers) as $resolver) {
+            $this->container->set($resolver, null);
+        }
+
+        return (new TypeFieldResolver($this->container))->resolveFields($type, [$item])[0];
     }
 
     /**

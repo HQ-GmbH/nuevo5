@@ -182,6 +182,17 @@ class ContentEntryTest extends TestCase
         }
     }
 
+    /**
+     * The classic backend makes the name from the label, "2026" too; PHP turns such keys into numbers.
+     */
+    public function testNameOfDigitsAndColumnInAnotherSpelling(): void
+    {
+        $type = $this->type([$this->field('text', name: '2026'), $this->field('text', name: 'title')]);
+        static::assertContains('field.2026', array_column(EntryList::definition($type)->describe()['columns'], 'name'));
+        static::assertSame('Alt', $type->row(['id' => 1, '2026' => 'x', 'Title' => 'Alt'])['title']);
+        static::assertSame('Neu', $type->row(['title' => 'Neu'])['title']);
+    }
+
     public function testGroupsOfTheDefinition(): void
     {
         static::assertSame(

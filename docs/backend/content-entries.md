@@ -41,6 +41,7 @@ In der Oberfläche liegt alles in `admin-app/src/features/content-entries/`; die
 - **Nur gesendete Felder werden geschrieben.** Unbekannte Spalten und Felder von Plugins bleiben unberührt.
 - **Nichts wird abgeschnitten.** Listen liegen in Spalten mit 255 Zeichen. Eine zu lange Auswahl lehnt der Server ab, statt sie zu kürzen.
 - **Alte Werte bleiben gültig.** Ein gelöschter Artikel oder eine entfernte Auswahl verhindert das Speichern der anderen Felder nicht.
+- **Ja/Nein ohne Wert ist Nein.** Einträge, die älter als das Feld sind, haben dort keinen Wert; Liste, Sortierung und Filter behandeln sie wie Nein.
 - **Verwendungen sperren nicht.** Der Shop lässt fehlende Einträge weg; der Dialog nennt die Stellen und lässt das Löschen nach der Bestätigung zu.
 - **Suche und Filter stehen nicht in der Adresse.** Ein Typ kann Angaben zu Personen enthalten, z. B. ein Team; Adressen landen im Verlauf und in Logs. Aus demselben Grund protokolliert der Export seine Abrufe.
 - **Passt die Tabelle nicht zum Typ,** antwortet jeder Endpunkt mit `409`, und die Seite verweist auf die Reparatur in der Verwaltung.

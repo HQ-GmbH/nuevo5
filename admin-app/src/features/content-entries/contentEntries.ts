@@ -20,6 +20,8 @@ export interface EntryTexts {
   updatedAt: string;
   /** Group without a name after the first one */
   moreFields: string;
+  /** Choice that empties an optional field */
+  noChoice: string;
   /** Stored choice the type does not offer any more, with its value */
   goneOption: (value: string) => string;
 }
@@ -101,12 +103,12 @@ export function entryFields(form: ContentEntryForm, entry: ContentEntry | null, 
 }
 
 function emptyValue(field: ContentEntryField): FieldValue {
-  return field.type === 'boolean' ? false : field.multiple ? [] : null;
+  return field.type === 'boolean' ? false : field.multiple ? [] : field.type === 'select' && !field.required ? '' : null;
 }
 
 /** A stored value stays visible after its choice was removed from the type; an optional field can be emptied. */
 function withStored(field: ContentEntryField, value: FieldValue, texts: EntryTexts): NonNullable<ConfigField['options']> {
-  const options = field.options ?? [];
+  const options = [...(field.required ? [] : [{ value: '', label: texts.noChoice }]), ...(field.options ?? [])];
 
   return typeof value === 'string' && value !== '' && !options.some((option) => option.value === value)
     ? [...options, { value, label: texts.goneOption(value) }]

@@ -295,7 +295,8 @@ class Repository implements RepositoryInterface
         $names[] = 'created_at';
 
         foreach ($fields as $key => $field) {
-            if (!\in_array($key, $names, true)) {
+            // PHP turns the key "2026" into a number
+            if (!\in_array((string) $key, $names, true)) {
                 unset($fields[$key]);
             }
         }

@@ -13,6 +13,7 @@ export function useEntryTexts(): ComputedRef<EntryTexts> {
     createdAt: t('contentEntries.createdAt'),
     updatedAt: t('contentEntries.updatedAt'),
     moreFields: t('contentEntries.moreFields'),
+    noChoice: t('contentEntries.noChoice'),
     goneOption: (value: string) => t('contentEntries.goneOption', { value }),
   }));
 }

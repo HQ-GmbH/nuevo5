@@ -70,6 +70,26 @@ final class EntryType
     }
 
     /**
+     * Row of the table with every field under its name. After a plugin has changed only upper and lower case in the name
+     * of a field, the column keeps the old spelling.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    public function row(array $row): array
+    {
+        $columns = array_change_key_case($row);
+        foreach ($this->fields as $field) {
+            if (!\array_key_exists($field->name, $row)) {
+                $row[$field->name] = $columns[strtolower($field->name)] ?? null;
+            }
+        }
+
+        return $row;
+    }
+
+    /**
      * Field with the name of an entry: the title field, otherwise the first one.
      */
     public function title(): ?EntryField

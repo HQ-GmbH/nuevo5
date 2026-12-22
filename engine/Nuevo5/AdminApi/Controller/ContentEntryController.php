@@ -78,7 +78,7 @@ final class ContentEntryController
             if ($input !== null) {
                 $fields[] = $input + ['group' => $groupOf[$name] ?? null, 'listed' => $field->listed];
             } else {
-                $classic[] = ['name' => $name, 'label' => $field->label, 'type' => $field->type->name, 'known' => $field->type->known, 'required' => $field->required, 'listed' => $field->listed];
+                $classic[] = ['name' => $field->name, 'label' => $field->label, 'type' => $field->type->name, 'known' => $field->type->known, 'required' => $field->required, 'listed' => $field->listed];
             }
         }
 

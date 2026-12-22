@@ -54,7 +54,8 @@ final class EntryList
     public static function definition(EntryType $type): ListDefinition
     {
         $columns = [new ListColumn('id', 'e.id', ListColumn::TYPE_INTEGER)];
-        foreach ($type->fields as $name => $field) {
+        foreach ($type->fields as $field) {
+            $name = $field->name;
             // A name with other characters, e.g. of a plugin, cannot be the name of a column of the list
             if (preg_match('/^[A-Za-z0-9_]{1,64}$/D', $name) !== 1) {
                 continue;
@@ -64,7 +65,8 @@ final class EntryList
             $isChoice = $kind === FieldType::KIND_CHOICE && $field->settings['options'] !== [];
             $columns[] = new ListColumn(
                 self::PREFIX . $name,
-                self::column($name),
+                // Entries older than the field have no value; the list shows them as "no"
+                $kind === FieldType::KIND_BOOLEAN ? 'COALESCE(' . self::column($name) . ', 0)' : self::column($name),
                 self::TYPES[$kind] ?? ListColumn::TYPE_STRING,
                 sortable: \in_array($kind, self::SORTABLE, true),
                 filterable: !$isLink && $kind !== FieldType::KIND_OTHER,
@@ -90,7 +92,7 @@ final class EntryList
     {
         $builder = $this->connection->createQueryBuilder()->select('e.*')->from('`' . $type->table() . '`', 'e');
         $total = self::definition($type)->apply($builder, $query);
-        $rows = $builder->executeQuery()->fetchAllAssociative();
+        $rows = array_map($type->row(...), $builder->executeQuery()->fetchAllAssociative());
         $data = [];
         foreach ($this->cells->of($type, $rows, $full, $context) as $index => $cells) {
             $id = (int) $rows[$index]['id'];
