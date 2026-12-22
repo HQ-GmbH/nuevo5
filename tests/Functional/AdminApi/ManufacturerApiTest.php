@@ -260,12 +260,12 @@ class ManufacturerApiTest extends TestCase
         $field = $this->connection->fetchAssociative("SELECT id, componentID FROM s_library_component_field WHERE name = 'selected_manufacturers'");
         static::assertIsArray($field);
         $emotion = 900000 + $manufacturers[0] % 100000;
-        $this->connection->insert('s_emotion_element', ['emotionID' => $emotion, 'componentID' => $field['componentID'], 'start_row' => 1, 'start_col' => 1, 'end_row' => 1, 'end_col' => 1]);
+        $this->connection->insert('s_emotion_element', ['emotionID' => $emotion, 'componentID' => (int) $field['componentID'], 'start_row' => 1, 'start_col' => 1, 'end_row' => 1, 'end_col' => 1]);
         $this->connection->insert('s_emotion_element_value', [
             'emotionID' => $emotion,
             'elementID' => (int) $this->connection->lastInsertId(),
-            'componentID' => $field['componentID'],
-            'fieldID' => $field['id'],
+            'componentID' => (int) $field['componentID'],
+            'fieldID' => (int) $field['id'],
             'value' => (string) json_encode(array_map(static fn (int $id): array => ['position' => 0, 'name' => 'N5', 'supplierId' => $id], $manufacturers)),
         ]);
 
