@@ -165,6 +165,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `shop-themes` | Theme-Manager |
 | `forms` | Formulare |
 | `system-info` | Systeminfo, Protokolle, Cronjobs |
+| `system-check` | Systemprüfung: Ampel, Prüfungen, Warnung bei stehenden Cronjobs |
 | `mail-templates` | E-Mail-Vorlagen |
 | `mail-log-reviews` | E-Mail-Protokoll, Bewertungen, Benachrichtigungen |
 | `blog` | Blog |

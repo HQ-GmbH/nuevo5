@@ -62,7 +62,7 @@ final class SystemInfoController
      *
      * @return array{address: string|null, data: list<array{key: string, path: string, status: string, httpStatus: int|null, reason: string|null}>}
      */
-    #[AdminRoute(path: '/system/webserver/check', methods: ['POST'], name: 'system.webserver.check', acl: 'systeminfo:read')]
+    #[AdminRoute(path: '/system/webserver/check', methods: ['POST'], name: 'system.webserver.check', acl: 'systeminfo:security')]
     public function webserver(Request $request, AdminApiContext $context): array
     {
         return ['address' => $this->webserver->baseUrl(), 'data' => $this->webserver->run()];

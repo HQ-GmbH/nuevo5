@@ -1,0 +1,154 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "system-check" (docs/backend/README.md):
+    traffic light with checks of server, security, data and cron jobs; e-mail warning if the cron jobs stop
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\SystemCheck\Acknowledgements" class="Nuevo5\AdminApi\SystemCheck\Acknowledgements">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\RecordLabels" class="Nuevo5\AdminApi\SystemCheck\RecordLabels">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings" class="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\FileChecks" class="Nuevo5\AdminApi\SystemCheck\Check\FileChecks">
+            <argument>%kernel.root_dir%</argument>
+            <argument>%kernel.environment%</argument>
+        </service>
+
+        <!-- The order of the providers is the order of the page -->
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\ServerChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ServerChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\ServerRequirements"/>
+            <argument type="service" id="Nuevo5\AdminApi\Performance\SystemChecks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Performance\ProductionMode"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
+            <argument>%shopware.httpcache%</argument>
+            <argument>%shopware.template%</argument>
+            <argument>%shopware.plugin_migration%</argument>
+            <argument>%kernel.root_dir%</argument>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\SecurityChecks" class="Nuevo5\AdminApi\SystemCheck\Check\SecurityChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronStatus"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\FileChecks"/>
+            <argument>%shopware.front%</argument>
+            <argument>%shopware.csrfprotection%</argument>
+            <argument>%kernel.debug%</argument>
+            <argument>%kernel.environment%</argument>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\ArticleChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ArticleChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\ShopDataChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ShopDataChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\CategoryCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\CronChecks" class="Nuevo5\AdminApi\SystemCheck\Check\CronChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry">
+            <argument type="tagged_iterator" tag="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckOverview" class="Nuevo5\AdminApi\SystemCheck\SystemCheckOverview">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckCronSubscriber" class="Nuevo5\AdminApi\SystemCheck\SystemCheckCronSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch" class="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronjobRepository"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronStatus"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings" class="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertMailer" class="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertMailer" public="true">
+            <argument type="service_closure" id="mail"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlert" class="Nuevo5\AdminApi\SystemCheck\Cron\CronAlert" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertMailer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatchSubscriber" class="Nuevo5\AdminApi\SystemCheck\Cron\CronWatchSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlert"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SystemCheckController" class="Nuevo5\AdminApi\Controller\SystemCheckController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckOverview"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\RecordLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CronAlertController" class="Nuevo5\AdminApi\Controller\CronAlertController">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlert"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertMailer"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\MailTestSender"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%kernel.root_dir%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

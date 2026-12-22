@@ -20,7 +20,7 @@ declare(strict_types=1);
  */
 return [
     'system.requirements' => ['GET /v1/system/requirements', 'systeminfo:read'],
-    'system.webserver.check' => ['POST /v1/system/webserver/check', 'systeminfo:read'],
+    'system.webserver.check' => ['POST /v1/system/webserver/check', 'systeminfo:security'],
     'system.paths' => ['GET /v1/system/paths', 'systeminfo:read'],
     'system.integrity' => ['GET /v1/system/integrity', 'systeminfo:read'],
     'system.versions' => ['GET /v1/system/versions', 'systeminfo:read'],
