@@ -49,13 +49,14 @@ class SearchIndexRuns implements OwnTableRunHandler, RunProgressProvider
 
     /**
      * Id of the run that rebuilds the index: a waiting one if there is any, so that the same work is not queued twice.
+     * One at work has perhaps read the search fields already, so a new one follows it.
      */
     public function create(): int
     {
         $locked = ShopLock::acquire($this->connection, self::CREATE_LOCK, 5);
         try {
             $open = $this->openRun();
-            if ($open !== null) {
+            if ($open !== null && !($this->isWorking() && $this->openCount() === 1)) {
                 // Also continues one that stopped after an error
                 $this->connection->update(self::TABLE, ['background' => 1, 'background_error' => null], ['id' => $open]);
 
@@ -146,6 +147,24 @@ class SearchIndexRuns implements OwnTableRunHandler, RunProgressProvider
         $finished = $run !== false && $run['status'] !== 'open';
 
         return $run !== false ? RunProgress::ofRow($run, $finished ? 1 : 0, 1, $finished) : null;
+    }
+
+    private function openCount(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::TABLE . " WHERE status = 'open'");
+    }
+
+    /**
+     * Whether the index is being built at the moment.
+     */
+    private function isWorking(): bool
+    {
+        if (!ShopLock::acquire($this->connection, self::LOCK)) {
+            return true;
+        }
+        ShopLock::release($this->connection, self::LOCK);
+
+        return false;
     }
 
     private static function now(): string

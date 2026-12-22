@@ -44,11 +44,11 @@ Angemeldet, Recht `config` / `read`. `lastUpdate` (letzter Aufbau oder `null`), 
 
 ## `POST /v1/search-index/rebuild` – Suchindex neu aufbauen
 
-Angemeldet, Recht `performance` / `update`. Läuft im Hintergrund. `202` mit `runId`; ein noch offener Lauf wird weitergeführt statt doppelt angelegt. Fortschritt: `GET /v1/background-runs/search_index/{runId}`. Während des Aufbaus findet die Suche weniger.
+Angemeldet, Recht `performance` / `update`. Läuft im Hintergrund. `202` mit `runId`; ein noch wartender Lauf wird weitergeführt statt doppelt angelegt. Arbeitet gerade einer, folgt ein neuer, weil der laufende geänderte Suchfelder nicht mehr sicher erfasst. Fortschritt: `GET /v1/background-runs/search_index/{runId}`. Während des Aufbaus findet die Suche weniger.
 
 ## `GET /v1/search-facets` – Filter
 
-Angemeldet, Recht `config` / `read`. Alle Filter in ihrer Reihenfolge, ohne Seiten. Je Filter `id`, `name` (nur im Backend), `active`, `displayInCategories` (in jeder Kategorie ohne eigene Auswahl), `deletable`, `type`, `className` (nur bei `unknown`), `label`, `field`, `mode`, `categoryCount` (Kategorien mit eigener Auswahl, die ihn nennt) und `inSearch` (die Suche mindestens eines Shops zeigt ihn).
+Angemeldet, Recht `config` / `read`. Alle Filter in ihrer Reihenfolge, ohne Seiten. Je Filter `id`, `name` (nur im Backend), `active`, `displayInCategories` (in jeder Kategorie ohne eigene Auswahl; beim Typ `category` ohne Wirkung, der Shop zeigt ihn nie auf Kategorieseiten), `deletable`, `type`, `className` (nur bei `unknown`), `label`, `field`, `mode`, `categoryCount` (Kategorien mit eigener Auswahl, die ihn nennt) und `inSearch` (die Suche mindestens eines Shops zeigt ihn).
 
 ## `GET /v1/search-facets/form-options` – Auswahl für die Formulare
 
@@ -88,7 +88,7 @@ Angemeldet, Recht `config` / `read`. Speichert nichts. `shopId` ist Pflicht, `cu
 
 ## `DELETE /v1/search-facets/{id}` – Filter löschen
 
-Angemeldet, Recht `config` / `delete`. Mitgelieferte Filter lassen sich nur deaktivieren (`409`, `code: not_deletable`). Wird der Filter verwendet, kommt `409` mit `code: in_use`; `?force=1` löscht ihn und nimmt ihn aus Kategorien und Sucheinstellungen heraus. `204`.
+Angemeldet, Recht `config` / `delete`. Mitgelieferte Filter lassen sich nur deaktivieren (`409`, `code: not_deletable`). Wird der Filter verwendet, kommt `409` mit `code: in_use`; `?force=1` löscht ihn und nimmt ihn aus Kategorien und Sucheinstellungen heraus. Seine Übersetzungen werden mit gelöscht. `204`.
 
 ## `GET /v1/search-sortings` – Sortierungen
 
@@ -122,4 +122,4 @@ Angemeldet, Recht `config` / `read`. Speichert nichts. `shopId` und `criteria` s
 
 ## `DELETE /v1/search-sortings/{id}` – Sortierung löschen
 
-Angemeldet, Recht `config` / `delete`. Wird sie verwendet, kommt `409` mit `code: in_use`. Die Standardsortierung der Kategorien (Grundeinstellung) muss vorher gewechselt werden. Sonst löscht `?force=1` sie und nimmt sie aus Kategorien und Sucheinstellungen heraus; Product Streams behalten die Reihenfolge als eigene. `204`.
+Angemeldet, Recht `config` / `delete`. Wird sie verwendet, kommt `409` mit `code: in_use`. Die Standardsortierung der Kategorien (Grundeinstellung) muss vorher gewechselt werden. Sonst löscht `?force=1` sie und nimmt sie aus Kategorien und Sucheinstellungen heraus; Product Streams behalten die Reihenfolge als eigene. Übersetzungen werden mit gelöscht. `204`.

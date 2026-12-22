@@ -12,8 +12,11 @@ import { useConfirm } from '../../../composables/confirm';
 import { formatDateTime } from '../../../format';
 import { useSessionStore } from '../../../stores/session';
 
-defineProps<{ rebuildNeeded: boolean }>();
-const emit = defineEmits<{ built: [] }>();
+const props = defineProps<{
+  /** A search field was saved that the index does not know yet, also during a rebuild */
+  rebuildNeeded: boolean;
+}>();
+const emit = defineEmits<{ started: [] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
@@ -24,6 +27,7 @@ const failed = ref(false);
 const starting = ref(false);
 /** Another search finds the articles, so relevance and index of this page do not matter */
 const replaced = computed(() => status.value?.elasticsearch === true);
+const askForRebuild = computed(() => props.rebuildNeeded && !replaced.value);
 const canRebuild = computed(() => session.can('performance', 'update'));
 
 async function load(): Promise<void> {
@@ -40,6 +44,10 @@ async function rebuild(): Promise<void> {
   if (!(await ask({ title: t('searchSettings.rebuildTitle'), text: t('searchSettings.rebuildText'), confirmLabel: t('searchSettings.rebuild') }))) {
     return;
   }
+  await start();
+}
+
+async function start(): Promise<void> {
   starting.value = true;
   failed.value = false;
   try {
@@ -48,6 +56,7 @@ async function rebuild(): Promise<void> {
     runId.value = null;
     await Promise.resolve();
     runId.value = answer.runId;
+    emit('started');
   } catch {
     failed.value = true;
   } finally {
@@ -55,12 +64,6 @@ async function rebuild(): Promise<void> {
   }
 }
 
-async function finished(): Promise<void> {
-  await load();
-  if (status.value?.runId === null) {
-    emit('built');
-  }
-}
 onMounted(load);
 </script>
 
@@ -77,9 +80,9 @@ onMounted(load);
         {{ t('searchSettings.indexFailed') }}
         <v-btn size="small" variant="text" @click="load">{{ t('searchSettings.retry') }}</v-btn>
       </v-alert>
-      <v-alert v-if="rebuildNeeded && runId === null" type="warning" variant="tonal" density="compact" class="mb-3" role="status">{{ t('searchSettings.rebuildNeeded') }}</v-alert>
+      <v-alert v-if="askForRebuild" type="warning" variant="tonal" density="compact" class="mb-3" role="status">{{ t('searchSettings.rebuildNeeded') }}</v-alert>
       <p v-if="status" class="mb-3">{{ status.lastUpdate ? t('searchSettings.lastUpdate', { date: formatDateTime(status.lastUpdate, locale) }) : t('searchSettings.neverBuilt') }}</p>
-      <RunProgress v-if="runId !== null" run-type="search_index" :run-id="runId" :title="t('searchSettings.rebuildRunning')" :stopped-hint="t('searchSettings.rebuildStopped')" class="mb-3" @finished="finished" />
+      <RunProgress v-if="runId !== null" run-type="search_index" :run-id="runId" :title="t('searchSettings.rebuildRunning')" :stopped-hint="t('searchSettings.rebuildStopped')" class="mb-3" @finished="load" />
       <v-btn v-if="canRebuild" variant="tonal" color="primary" :loading="starting" @click="rebuild">{{ t('searchSettings.rebuild') }}</v-btn>
       <p v-else class="mb-0 text-medium-emphasis">{{ t('searchSettings.rebuildForbidden') }}</p>
     </v-card-text>

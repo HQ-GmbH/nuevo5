@@ -178,7 +178,8 @@ watch(() => props.id, (id) => {
           <v-card-text>
             <v-text-field v-model="edit.name" :label="t('searchSettings.internalName')" :hint="t('searchSettings.internalNameHint')" persistent-hint maxlength="255" :readonly="readonly" :error-messages="fieldErrors('name')" class="mb-3" />
             <v-switch v-model="edit.active" :label="t('searchSettings.active')" :hint="t('searchSettings.facetActiveHint')" persistent-hint color="primary" :readonly="readonly" :error-messages="fieldErrors('active')" class="mb-2" />
-            <v-switch v-model="edit.displayInCategories" :label="t('searchSettings.showInCategories')" :hint="t('searchSettings.showInCategoriesHint')" persistent-hint color="primary" :readonly="readonly" :error-messages="fieldErrors('displayInCategories')" />
+            <!-- The shop never shows the category filter on category pages -->
+            <v-switch v-if="type !== 'category'" v-model="edit.displayInCategories" :label="t('searchSettings.showInCategories')" :hint="t('searchSettings.showInCategoriesHint')" persistent-hint color="primary" :readonly="readonly" :error-messages="fieldErrors('displayInCategories')" />
           </v-card-text>
         </v-card>
         <v-card v-if="type !== 'unknown'">

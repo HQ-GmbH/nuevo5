@@ -2,7 +2,7 @@
   nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
-<script setup lang="ts" generic="T extends { id: number; active: boolean; displayInCategories: boolean; categoryCount: number; inSearch: boolean }">
+<script setup lang="ts" generic="T extends { id: number; type?: string; active: boolean; displayInCategories: boolean; categoryCount: number; inSearch: boolean }">
 // List of all filters or all sortings: order, state, deleting. Changes apply immediately.
 import { mdiDelete } from '@mdi/js';
 import { computed, onMounted, type Ref, ref } from 'vue';
@@ -13,6 +13,7 @@ import SortableList from '../../../components/SortableList.vue';
 import { useDelete } from '../../../composables/useDelete';
 import { problemKey } from '../../../composables/useSave';
 import { useSessionStore } from '../../../stores/session';
+import { shownInCategories } from '../searchSettings';
 
 const props = defineProps<{
   /** Type of the usage check */
@@ -94,10 +95,10 @@ onMounted(load);
       <div class="text-body-medium text-medium-emphasis">{{ details(item) }}</div>
       <div class="states mt-1">
         <v-chip size="small" :color="item.active ? 'success' : undefined" variant="tonal">{{ t(item.active ? 'searchSettings.active' : 'searchSettings.inactive') }}</v-chip>
-        <v-chip v-if="item.displayInCategories" size="small" variant="outlined">{{ t('searchSettings.inCategories') }}</v-chip>
+        <v-chip v-if="shownInCategories(item)" size="small" variant="outlined">{{ t('searchSettings.inCategories') }}</v-chip>
         <v-chip v-if="item.categoryCount > 0" size="small" variant="outlined">{{ t('searchSettings.chosenBy', { count: item.categoryCount }, item.categoryCount) }}</v-chip>
         <v-chip v-if="item.inSearch" size="small" variant="outlined">{{ t('searchSettings.inSearch') }}</v-chip>
-        <span v-if="item.active && !item.displayInCategories && item.categoryCount === 0 && !item.inSearch" class="text-body-small">{{ t('searchSettings.nowhere') }}</span>
+        <span v-if="item.active && !shownInCategories(item) && item.categoryCount === 0 && !item.inSearch" class="text-body-small">{{ t('searchSettings.nowhere') }}</span>
       </div>
     </template>
     <template #actions="{ item }">

@@ -19,10 +19,15 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\SearchSettings\SearchIndexRuns;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Facet as F;
 use Shopware\Bundle\SearchBundle\Sorting as S;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\CustomFacetServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\CustomSortingServiceInterface;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -112,6 +117,90 @@ class SearchSettingsApiTest extends TestCase
         static::assertNull($status['runId']);
         static::assertNotNull($status['lastUpdate']);
         static::assertGreaterThan(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_search_index'));
+    }
+
+    /**
+     * Free text fields are empty (NULL) for most articles; "find as a whole" passes the value on unchanged.
+     */
+    public function testRebuildWithEmptyValuesOfAWholeField(): void
+    {
+        $this->signIn();
+        $table = (int) $this->connection->fetchOne("SELECT id FROM s_search_tables WHERE `table` = 's_articles_attributes'");
+        $this->connection->executeStatement('UPDATE s_articles_attributes SET attr20 = NULL');
+        $article = $this->connection->fetchAssociative('SELECT d.id, d.articleID FROM s_articles_details d INNER JOIN s_articles_attributes a ON a.articledetailsID = d.id WHERE d.kind = 1 ORDER BY d.id');
+        static::assertIsArray($article);
+        $this->connection->update('s_articles_attributes', ['attr20' => 'N5-WHOLE 12'], ['articledetailsID' => (int) $article['id']]);
+        $field = $this->requestJson(201, 'POST', '/v1/search-fields', ['name' => 'N5 whole', 'relevance' => 10, 'tableId' => $table, 'field' => 'attr20', 'doNotSplit' => true]);
+
+        $handler = $this->getContainer()->get(SearchIndexRuns::class);
+        static::assertInstanceOf(SearchIndexRuns::class, $handler);
+        $handler->workStep($handler->create(), 'open');
+        static::assertSame(
+            [['keyword' => 'N5-WHOLE 12', 'elementID' => (int) $article['articleID']]],
+            array_map(
+                static fn (array $row): array => ['keyword' => $row['keyword'], 'elementID' => (int) $row['elementID']],
+                $this->connection->fetchAllAssociative('SELECT k.keyword, i.elementID FROM s_search_index i INNER JOIN s_search_keywords k ON k.id = i.keywordID WHERE i.fieldID = ?', [$field['id']])
+            )
+        );
+    }
+
+    /**
+     * A run at work has perhaps read the search fields already, so a request in the meantime needs a run of its own.
+     */
+    public function testRebuildWhileAnotherOneIsAtWork(): void
+    {
+        $handler = $this->getContainer()->get(SearchIndexRuns::class);
+        static::assertInstanceOf(SearchIndexRuns::class, $handler);
+        $first = $handler->create();
+        static::assertSame($first, $handler->create());
+
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $worker = Db::createPDO($config);
+        $lock = $worker->prepare('SELECT GET_LOCK(' . sprintf(ShopLock::NAME, '?') . ', 0)');
+        $lock->execute(['nuevo5_search_index']);
+        static::assertSame(1, (int) $lock->fetchColumn());
+        $lock->closeCursor();
+        $second = $handler->create();
+        static::assertNotSame($first, $second);
+        static::assertSame($second, $handler->create(), 'one waiting run is enough');
+        static::assertSame($second, $handler->openRun());
+
+        $release = $worker->prepare('SELECT RELEASE_LOCK(' . sprintf(ShopLock::NAME, '?') . ')');
+        $release->execute(['nuevo5_search_index']);
+        $release->closeCursor();
+    }
+
+    /**
+     * The gateways of the shop read what was saved, and nothing of a deleted record is left.
+     */
+    public function testShopReadsSavedElementsAndTranslationsGoWithThem(): void
+    {
+        $this->signIn();
+        $facet = $this->requestJson(201, 'POST', '/v1/search-facets', ['type' => 'attribute', 'name' => 'N5', 'settings' => ['label' => 'Material', 'field' => 'attr1', 'mode' => 'radio', 'parameter' => 'n5_shop']]);
+        $sorting = $this->requestJson(201, 'POST', '/v1/search-sortings', ['label' => 'N5', 'criteria' => [['type' => 'attribute', 'field' => 'attr1', 'direction' => 'DESC'], ['type' => 'price', 'direction' => 'ASC']]]);
+        $shop = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 0 ORDER BY id');
+        $this->requestJson(200, 'PUT', '/v1/translations/facet/' . $facet['id'] . '/' . $shop, ['changed' => null, 'values' => ['label' => 'Fabric']]);
+        $this->requestJson(200, 'PUT', '/v1/translations/sorting/' . $sorting['id'] . '/' . $shop, ['changed' => null, 'values' => ['label' => 'By fabric']]);
+
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->createShopContext($shop);
+        $custom = $this->getContainer()->get(CustomFacetServiceInterface::class)->getList([$facet['id']], $context)[$facet['id']];
+        $shopFacet = $custom->getFacet();
+        static::assertInstanceOf(F\ProductAttributeFacet::class, $shopFacet);
+        static::assertSame(['attr1', 'radio', 'n5_shop'], [$shopFacet->getField(), $shopFacet->getMode(), $shopFacet->getFormFieldName()]);
+        $shopSorting = $this->getContainer()->get(CustomSortingServiceInterface::class)->getList([$sorting['id']], $context)[$sorting['id']];
+        static::assertSame([S\ProductAttributeSorting::class, S\PriceSorting::class], array_map(static fn (object $item): string => $item::class, $shopSorting->getSortings()));
+        static::assertSame('By fabric', $shopSorting->getLabel());
+
+        $this->requestJson(204, 'DELETE', '/v1/search-facets/' . $facet['id']);
+        $this->requestJson(204, 'DELETE', '/v1/search-sortings/' . $sorting['id']);
+        foreach (['custom_facet' => $facet['id'], 'custom_sorting' => $sorting['id']] as $type => $id) {
+            foreach ($this->connection->fetchFirstColumn('SELECT objectdata FROM s_core_translations WHERE objecttype = ?', [$type]) as $data) {
+                $row = unserialize((string) $data, ['allowed_classes' => false]);
+                static::assertIsArray($row);
+                static::assertArrayNotHasKey($id, $row);
+            }
+        }
     }
 
     public function testCreateChangeAndDeleteFilter(): void

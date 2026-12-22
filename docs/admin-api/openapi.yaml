@@ -9671,7 +9671,7 @@ paths:
       operationId: search_index.rebuild
       summary: Rebuild the search index in the background
       description: >-
-        Needs the privilege performance/update. A run that has not finished yet is returned instead of a second one. Progress at GET /v1/background-runs/search_index/{runId}.
+        Needs the privilege performance/update. A waiting run is returned instead of a second one; if one is at work, a new one follows it. Progress at GET /v1/background-runs/search_index/{runId}.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       responses:

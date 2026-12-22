@@ -156,6 +156,11 @@ export function isEmptyView(view: FacetView): boolean {
   return ['list', 'radio', 'tree', 'rating'].includes(view.kind) && view.valueCount === 0;
 }
 
+/** Whether categories without an own choice show it; the shop removes the category filter from every category page. */
+export function shownInCategories(item: { type?: string; displayInCategories: boolean }): boolean {
+  return item.displayInCategories && item.type !== 'category';
+}
+
 /** Key of a text for error codes that only this module has. */
 export function ownErrorKey(code: string): string | null {
   return ['html', 'template', 'parameter', 'reserved'].includes(code) ? `searchSettings.error.${code}` : null;

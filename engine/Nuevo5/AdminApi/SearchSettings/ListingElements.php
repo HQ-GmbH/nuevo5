@@ -20,6 +20,8 @@ namespace Nuevo5\AdminApi\SearchSettings;
 use Doctrine\DBAL\Connection;
 use LogicException;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Translation\TranslationStore;
+use Nuevo5\AdminApi\Translation\TranslationTypeRegistry;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -45,6 +47,8 @@ final class ListingElements
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly CacheManager $cacheManager,
+        private readonly TranslationTypeRegistry $translationTypes,
+        private readonly TranslationStore $translations,
     ) {
     }
 
@@ -145,8 +149,9 @@ final class ListingElements
     }
 
     /**
-     * Takes a deleted row out of the lists of the categories and the search settings. A category without any choice
-     * left shows the general filters or sortings again. Call it in the transaction that deletes the row.
+     * Takes a deleted row out of the lists of the categories and the search settings and removes its translations. A
+     * category without any choice left shows the general filters or sortings again. Call it in the transaction that
+     * deletes the row.
      *
      * @param self::FACET|self::SORTING $kind
      *
@@ -155,6 +160,8 @@ final class ListingElements
     public function release(string $kind, int $id): bool
     {
         [, , $column, $setting] = self::KINDS[$kind];
+        $type = $this->translationTypes->get($kind) ?? throw new LogicException(sprintf('No translation type "%s".', $kind));
+        $this->translations->remove($type, $id);
         foreach ($this->connection->fetchAllAssociative(sprintf('SELECT id, %1$s AS list FROM s_categories WHERE %1$s LIKE ? FOR UPDATE', $column), ['%|' . $id . '|%']) as $category) {
             $this->connection->update('s_categories', [$column => self::without((string) $category['list'], $id)], ['id' => (int) $category['id']]);
         }

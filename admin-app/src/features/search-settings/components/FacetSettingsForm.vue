@@ -29,10 +29,10 @@ const { t } = useI18n();
 const range = computed(() => hasRange(props.type, settings.value));
 const labelHint = computed(() => (props.defaultLabel !== null && props.storedLabel === props.defaultLabel ? t('searchSettings.defaultLabelHint') : t('searchSettings.labelHint')));
 
-// Address: follows the label until somebody types an own one
+// Address: follows the label of a new filter until somebody types an own one. The form stays when the filter is saved.
 const ownParameter = ref(!props.creating || (settings.value.parameter ?? '') !== parameterFor(settings.value.label ?? ''));
 watch(() => settings.value.label, (label) => {
-  if (!ownParameter.value) {
+  if (props.creating && !ownParameter.value) {
     settings.value.parameter = parameterFor(label ?? '');
   }
 });
