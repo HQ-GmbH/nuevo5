@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Category tree and master data. The preview flag goes when articles, listing and manual sorting have moved as well.
+// Category tree and master data; articles, listing, order by hand and duplicating come from ../category-articles.
 
 export default {
   routes: [
@@ -11,7 +11,7 @@ export default {
     { path: '/categories/:id(\\d+)', name: 'category', component: () => import('./CategoryDetailView.vue'), props: true },
   ],
   classicPages: [
-    { controller: 'Category', action: 'Index', route: 'categories', preview: true },
+    { controller: 'Category', action: 'Index', route: 'categories' },
   ],
-  messages: [() => import('./i18n'), () => import('../../i18n/shared')],
+  messages: [() => import('./i18n'), () => import('../category-articles/i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

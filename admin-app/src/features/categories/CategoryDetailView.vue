@@ -23,6 +23,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { attributeFields, changedValues, initialValues } from '../../forms';
 import { loadModuleMessages } from '../../i18n';
 import { useSessionStore } from '../../stores/session';
+import DuplicateCategory from '../category-articles/DuplicateCategory.vue';
 import { categoryChanges, categoryForm, type CategoryForm, pathText, ROOT } from './categories';
 import CategoryFields from './CategoryFields.vue';
 import CategoryOverview from './CategoryOverview.vue';
@@ -47,6 +48,7 @@ const attributes = ref<Record<string, FieldValue>>({});
 const loading = ref(false);
 const loadError = ref<string | null>(null);
 const tab = ref('master');
+const duplicate = ref<{ open: (id: number) => Promise<void> } | null>(null);
 
 const creating = computed(() => props.id === undefined);
 const readonly = computed(() => !session.can('category', creating.value ? 'create' : 'update'));
@@ -54,7 +56,12 @@ const storedAttributes = computed(() => attributeFields(fields.value, category.v
 const attributeChanges = computed(() => changedValues(storedAttributes.value, attributes.value));
 const changes = computed(() => categoryChanges(form.value, saved.value));
 const dirty = computed(() => !readonly.value && (Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0));
-useUnsavedChanges(() => dirty.value);
+/** Tabs with unsaved input; vue-router ignores the guards of a tab that is not shown, so the page asks for all */
+const dirtyTabs = ref<Record<string, boolean>>({});
+useUnsavedChanges(() => dirty.value || Object.values(dirtyTabs.value).includes(true));
+watch(() => category.value?.id, () => {
+  dirtyTabs.value = {};
+});
 
 const title = computed(() => (creating.value ? t('categories.newTitle') : category.value?.name ?? t('categories.title')));
 const subtitle = computed(() => {
@@ -199,6 +206,7 @@ const { remove, error: deleteError } = useDelete({
   done: () => {
     const parent = category.value?.parentId ?? ROOT;
     saved.value = categoryForm(form.value);
+    dirtyTabs.value = {};
     fields.value = [];
     void router.push({ name: 'categories', query: parent > ROOT ? { open: parent } : {} });
   },
@@ -237,9 +245,25 @@ async function refreshFacts(): Promise<void> {
   }
 }
 
+/** A tab saved something; if it changed the category itself, the time of change of this form follows, as nobody else saved. */
+function tabSaved(saved?: { from: string | null; to: string | null }): void {
+  if (saved !== undefined && category.value?.changed === saved.from) {
+    category.value = { ...category.value, changed: saved.to };
+  }
+  void refreshFacts();
+}
+
+/** Bound to the tab: it may still be saving when another one is shown already. */
+function tabDirty(key: string): (value: boolean) => void {
+  return (value) => {
+    dirtyTabs.value = { ...dirtyTabs.value, [key]: value };
+  };
+}
+
 // Tabs of other modules
 
 const tabs = computed(() => (category.value === null ? [] : CATEGORY_TABS.filter((item) => item.visible?.(category.value!) ?? !category.value!.blog)));
+const tabItem = computed(() => tabs.value.find((item) => item.key === tab.value));
 const components = new Map<string, Component>();
 function tabComponent(item: RegisteredCategoryTab): Component {
   let component = components.get(item.key);
@@ -268,7 +292,7 @@ watch(() => [props.id, route.query.parent], ([id]) => {
 </script>
 
 <template>
-  <PageHeader :title="title" :subtitle="subtitle" preview :classic-to="classicTo">
+  <PageHeader :title="title" :subtitle="subtitle" :classic-to="classicTo">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'categories', query: category ? { open: category.id } : {} }">{{ t('categories.toTree') }}</v-btn>
       <TranslationButton v-if="category" type="category" :record-id="category.id" />
@@ -280,6 +304,7 @@ watch(() => [props.id, route.query.parent], ([id]) => {
         <v-list>
           <v-list-item v-for="link in category.links" :key="link.shopId" :title="t('categories.openIn', { shop: link.shopName })" :append-icon="mdiOpenInNew" :href="link.url" target="_blank" rel="noopener" />
           <v-list-item v-if="session.can('category', 'create')" :title="t('categories.createSub')" :to="{ name: 'category-new', query: { parent: category.id } }" />
+          <v-list-item v-if="session.can('category', 'create')" :title="t('categoryArticles.duplicate.menu')" @click="duplicate?.open(category.id)" />
           <v-list-item v-if="!readonly" :title="t('categories.rebuild.menuOne')" @click="rebuild" />
           <v-list-item v-if="session.can('category', 'delete')" :title="t('categories.delete')" base-color="error" @click="remove(category.id, category.name)" />
         </v-list>
@@ -293,6 +318,8 @@ watch(() => [props.id, route.query.parent], ([id]) => {
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" :aria-label="t('categories.loading')" />
   <RunProgress v-if="category" run-type="category_tree" :run-id="category.runId" :title="t('categories.run')" :stopped-hint="readonly ? undefined : t('categories.rebuild.resumeOne')" class="mb-4" @finished="refreshFacts" />
+
+  <DuplicateCategory ref="duplicate" @done="refreshFacts" />
 
   <template v-if="options && !loadError && (creating || category)">
     <v-tabs v-if="tabs.length > 0 && textsReady" v-model="tab" class="mb-4">
@@ -314,11 +341,12 @@ watch(() => [props.id, route.query.parent], ([id]) => {
         />
       </v-col>
       <v-col cols="12" lg="4">
-        <CategoryOverview :category="category" :form="form" :extended="CATEGORY_TABS.length > 0" />
+        <CategoryOverview :category="category" :form="form" />
       </v-col>
     </v-row>
-    <template v-for="item in tabs" :key="item.key">
-      <component :is="tabComponent(item)" v-if="category && textsReady && tab === item.key" :category="category" @changed="refreshFacts" />
-    </template>
+    <!-- Tabs stay in memory, so that changing the tab does not lose what is typed -->
+    <KeepAlive :key="category?.id">
+      <component :is="tabComponent(tabItem)" v-if="category && textsReady && tabItem" :key="tabItem.key" :category="category" @changed="tabSaved" v-on="{ dirty: tabDirty(tabItem.key) }" />
+    </KeepAlive>
   </template>
 </template>

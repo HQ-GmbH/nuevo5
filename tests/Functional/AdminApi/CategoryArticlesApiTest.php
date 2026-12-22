@@ -310,19 +310,20 @@ class CategoryArticlesApiTest extends TestCase
         }
         $this->create('N5 Tief', $children[19]);
         $copy = $this->requestJson(202, 'POST', '/v1/categories/' . $id . '/duplicate', ['parentId' => 1, 'name' => 'N5 Groß 2']);
+        $runId = (int) $copy['runId'];
         static::assertFalse($this->requestJson(200, 'GET', '/v1/categories/' . $copy['id'])['active'], 'not visible until it is complete');
 
         // One is deleted before its turn: it is left out with everything below it
         $this->requestJson(204, 'DELETE', '/v1/categories/' . $children[19] . '?force=1');
         $copies = $this->getContainer()->get(CategoryCopies::class);
-        static::assertContains(['id' => $copy['runId'], 'status' => 'open'], $copies->pendingRuns(100));
-        static::assertSame(10, $copies->workStep($copy['runId'], 'open'));
+        static::assertContains(['id' => $runId, 'status' => 'open'], $copies->pendingRuns(100));
+        static::assertSame(10, $copies->workStep($runId, 'open'));
         // A step that was aborted after copying does not copy again
-        $this->connection()->update(CategoryCopies::TABLE, ['last_position' => 0], ['id' => $copy['runId']]);
-        for ($i = 0; $i < 5 && $copies->runStatus($copy['runId']) === 'open'; ++$i) {
-            $copies->workStep($copy['runId'], 'open');
+        $this->connection()->update(CategoryCopies::TABLE, ['last_position' => 0], ['id' => $runId]);
+        for ($i = 0; $i < 5 && $copies->runStatus($runId) === 'open'; ++$i) {
+            $copies->workStep($runId, 'open');
         }
-        $progress = $this->requestJson(200, 'GET', '/v1/background-runs/category_copy/' . $copy['runId']);
+        $progress = $this->requestJson(200, 'GET', '/v1/background-runs/category_copy/' . $runId);
         static::assertSame([true, 22, 22, ['categoryId' => $copy['id']]], [$progress['finished'], $progress['done'], $progress['total'], $progress['result']]);
         $category = $this->requestJson(200, 'GET', '/v1/categories/' . $copy['id']);
         static::assertSame([true, 1, 19], [$category['active'], $category['parentId'], $category['descendantCount']]);
@@ -339,7 +340,7 @@ class CategoryArticlesApiTest extends TestCase
         $this->requestJson(404, 'POST', '/v1/categories/1/duplicate', ['parentId' => self::MAIN]);
 
         $parent = self::MAIN;
-        for ($i = 0; $i < 40; ++$i) {
+        for ($i = 0; $i < 70; ++$i) {
             $this->connection()->insert('s_categories', ['parent' => $parent, 'description' => 'N5 ' . $i, '`left`' => 0, '`right`' => 0, 'level' => 0, 'added' => '2020-01-01', 'changed' => '2020-01-01', 'active' => 1, 'blog' => 0, 'hidefilter' => 0, 'hidetop' => 0]);
             $parent = (int) $this->connection()->lastInsertId();
         }

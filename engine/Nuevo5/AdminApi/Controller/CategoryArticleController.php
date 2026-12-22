@@ -240,9 +240,9 @@ final class CategoryArticleController
     {
         $body = JsonBody::decode($request);
         $errors = self::unknown($body, ['articleIds']);
-        $ids = $body['articleIds'] ?? null;
+        $ids = $body['articleIds'] ?? [];
         $code = match (true) {
-            $ids === null || $ids === [] => 'required',
+            $ids === [] => 'required',
             !\is_array($ids) || !array_is_list($ids) || array_filter($ids, static fn (mixed $id): bool => !\is_int($id) || $id < 1) !== [] => 'type',
             \count($ids) > $max => 'too_many',
             default => null,

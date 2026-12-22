@@ -127,8 +127,10 @@ final class CategoryAssignments
         }
         $changed = [];
         foreach ($this->models->getRepository(Article::class)->findBy(['id' => $articleIds]) as $article) {
-            $add ? $article->addCategory($category) : $article->removeCategory($category);
-            $changed[] = (int) $article->getId();
+            if ($article instanceof Article) {
+                $add ? $article->addCategory($category) : $article->removeCategory($category);
+                $changed[] = (int) $article->getId();
+            }
         }
         $this->models->flush();
 

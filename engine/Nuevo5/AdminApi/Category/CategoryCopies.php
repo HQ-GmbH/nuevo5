@@ -216,15 +216,15 @@ class CategoryCopies implements OwnTableRunHandler, RunProgressProvider
         // The new ids are not known yet: counted with one digit more than the highest id so far
         $digits = 1 + \strlen((string) ((int) $this->connection->fetchOne('SELECT MAX(id) FROM s_categories') + \count($entries)));
         $above = $parentId === CategoryWriter::ROOT ? '' : CategoryPaths::path([$parentId, ...$this->paths->ancestors($parentId)]);
-        $depth = max(array_column($entries, 'depth'));
+        $depth = max([0, ...array_column($entries, 'depth')]);
         if (\strlen($above) + $depth * ($digits + 1) + 1 > CategoryPaths::MAX_PATH) {
             throw ProblemException::invalidFields([['field' => 'parentId', 'code' => 'too_deep']]);
         }
     }
 
     /**
-     * @param list<array{id: int, parent: int, depth: int}> $entries
-     * @param array<string, int|string>                     $values
+     * @param list<array{id: int, parent: int, depth: int}>                                                                                                                   $entries
+     * @param array{parent_id: int, name: string, active: int, copy_articles: int, copy_manual_sorting: int, status: string, background: int, total: int, created_at: string} $values
      */
     private function write(array $entries, array $values): int
     {
@@ -340,7 +340,13 @@ class CategoryCopies implements OwnTableRunHandler, RunProgressProvider
                 }
                 $row['objectdata'] = serialize($data);
             }
-            $this->connection->insert('s_core_translations', ['objectkey' => $copyId] + $row);
+            $this->connection->insert('s_core_translations', [
+                'objecttype' => (string) $row['objecttype'],
+                'objectdata' => (string) $row['objectdata'],
+                'objectkey' => $copyId,
+                'objectlanguage' => (string) $row['objectlanguage'],
+                'dirty' => $row['dirty'] !== null ? (int) $row['dirty'] : null,
+            ]);
         }
     }
 

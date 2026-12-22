@@ -84,7 +84,7 @@ final class CategoryListingController
             throw ProblemException::invalidFields($errors);
         }
 
-        return ['count' => $this->listing->copyDown(self::id($request), $part)];
+        return ['count' => $this->listing->copyDown(self::id($request), $part === CategoryListing::PART_SORTINGS ? CategoryListing::PART_SORTINGS : CategoryListing::PART_FILTERS)];
     }
 
     /**

@@ -9,7 +9,11 @@ export interface CategoryTab {
   /** i18n key of the title */
   title: string;
   order: number;
-  /** Gets the prop "category" (Category) and emits "changed" after saving something the page shows */
+  /**
+   * Gets the prop "category" (Category) and emits "changed" after saving something the page shows, with { from, to } if the
+   * time of change of the category itself has moved. Stays in memory while another tab is open (KeepAlive): load again in
+   * onActivated(), and use a single root element. Unsaved input is reported with "dirty" (boolean), the page asks before it is lost.
+   */
   component: () => Promise<{ default: Component }>;
   /** Not for new or blog categories by default; answers whether the tab is shown for the category */
   visible?: (category: { blog: boolean; parentId: number }) => boolean;

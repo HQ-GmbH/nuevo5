@@ -69,7 +69,7 @@ final class CategoryManualSorting
         $choices = self::baseSortings($sortings);
         $sorting = $sortingId === null ? reset($choices) : $choices[$sortingId] ?? throw ProblemException::badRequest('The category has no such sorting.');
         $answer = $sorting instanceof CustomSorting ? $this->loader->load($categoryId, ($page - 1) * $limit, $limit, $sorting) : ['data' => [], 'total' => 0];
-        $articles = $this->articles(array_map(static fn (array $row): int => (int) $row['id'], $answer['data']));
+        $articles = $this->articles(array_map('intval', array_values(array_column($answer['data'], 'id'))));
         $first = reset($sortings);
 
         $data = [];
