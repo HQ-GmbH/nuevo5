@@ -104,6 +104,13 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Systeminfo im neuen Backend: Serverprüfung, gesperrte Pfade, Schreibrechte, Dateiabgleich, Versionen, PHP-Angaben ohne Geheimnisse | umgesetzt | Betreiber | 2026-12-22 | [Systeminfo](docs/handbuch/STICHPUNKTE.md#systeminfo) |
 | Protokolle im neuen Backend: wer was geändert hat, technische Meldungen mit unkenntlichen Daten, Filter, Export, Download | umgesetzt | Betreiber | 2026-12-22 | [Protokolle](docs/handbuch/STICHPUNKTE.md#protokolle) |
 | Cronjobs im neuen Backend: Zustand, Einrichtungshilfe, hängende Läufe freigeben, beim nächsten Aufruf ausführen | umgesetzt | Betreiber | 2026-12-22 | [Cronjobs](docs/handbuch/STICHPUNKTE.md#cronjobs) |
+| Blog im neuen Backend: Artikel mit Vorschau, Bildern, Tags, Übersetzungen, Kopieren und Export, Kommentare aller Artikel freigeben | in Arbeit | Betreiber | 2026-12-22 | [Blog](docs/handbuch/STICHPUNKTE.md#backend-blog) |
+| Einträge der Inhaltstypen im neuen Backend (Vorschau): suchen, pflegen, übersetzen, löschen mit Verwendungen, Export | in Arbeit | Betreiber | 2026-12-22 | [Einträge der Inhaltstypen](docs/handbuch/STICHPUNKTE.md#inhaltstypen-eintraege) |
+| E-Mail-Protokoll im neuen Backend: Suche, Filter, Export, sichere Anzeige ohne klickbare Links, erneut senden, automatisch löschen | in Arbeit | Betreiber | 2026-12-22 | [E-Mail-Protokoll](docs/handbuch/STICHPUNKTE.md#backend-mail-protokoll) |
+| Bewertungen im neuen Backend: freigeben, ausblenden, beantworten, löschen, Merkmal „Verifizierter Kauf“ mit Bestellung | in Arbeit | Betreiber | 2026-12-22 | [Bewertungen](docs/handbuch/STICHPUNKTE.md#backend-bewertungen) |
+| Benachrichtigungen bei Verfügbarkeit im neuen Backend: gewünschte Artikel mit Grund für ausstehende E-Mails, Anmeldungen, Aufbewahrung | in Arbeit | Betreiber | 2026-12-22 | [Benachrichtigungen](docs/handbuch/STICHPUNKTE.md#backend-benachrichtigungen) |
+| Systemprüfung im neuen Backend: Ampel für Server, Sicherheit, Shopdaten und Cronjobs mit Erklärung je Fund, „gewollt“ mit Begründung und Ablauf, nächtlicher Lauf | umgesetzt | Betreiber | 2026-12-22 | [Systemprüfung](docs/handbuch/STICHPUNKTE.md#systemprüfung) |
+| E-Mail-Warnung bei stehenden Cronjobs (ab Werk aus), Befehl `nuevo5:cron:check`, Adresse für Überwachungsdienste | umgesetzt | Betreiber | 2026-12-22 | [Warnung bei stehenden Cronjobs](docs/handbuch/STICHPUNKTE.md#warnung-bei-stehenden-cronjobs) |
 
 ## PDF und Belege
 
@@ -207,6 +214,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 | Module des neuen Backends mit eigenen Dateien für Dienste, Routen, OpenAPI und Doku; Befehl zum Zusammenführen der OpenAPI-Beschreibung; Fragmente für Changelog, Featureliste und Handbuch | umgesetzt | Entwicklung | 2026-12-21 | [Module der Admin-API und Fragmente](docs/handbuch/STICHPUNKTE.md#module-der-admin-api-und-fragmente) |
 | Testgrundlage für Module des neuen Backends: Funktionstests mit einzelnen Rechten, Prüfung der Antworten gegen OpenAPI, Browsertest aller Modulseiten mit axe-core | umgesetzt | Entwicklung | 2026-12-22 | [Tests für Module des neuen Backends](docs/handbuch/STICHPUNKTE.md#tests-für-module-des-neuen-backends) |
+| Plugin-Migrationstool: Regeln und Umbauten nach einem Praxistest mit neun quelloffenen Plugins (Rückgabetypen, Konsolenbefehle, private Dienste, fehlende Klassen, weniger Fehlalarme) | in Arbeit | Plugin-Anbieter, Betreiber | 2026-12-22 | [Plugin-Migrationstool](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool) |
 
 ## Composer und SBOM
 

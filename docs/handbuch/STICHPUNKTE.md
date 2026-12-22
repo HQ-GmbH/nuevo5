@@ -708,6 +708,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
   - **Textbaustein für die Datenschutzerklärung (Vorschlag, an den eigenen Shop anpassen, zu verifizieren):** „Wenn Sie eine Produktbewertung abgeben, speichern wir Ihre Bewertung, den von Ihnen angegebenen Namen und Ihre E-Mail-Adresse. Sind Sie dabei in Ihrem Kundenkonto angemeldet oder nutzen Sie den Bewertungslink aus unserer E-Mail nach Ihrem Kauf, verknüpfen wir die Bewertung zusätzlich mit Ihrem Kundenkonto und, falls Sie den Artikel bei uns gekauft haben, mit der Bestellung. Das dient dazu, Bewertungen von Käufern als ‚Verifizierter Kauf‘ zu kennzeichnen und Sie über die Echtheit der Bewertungen zu informieren (Art. 6 Abs. 1 lit. f DSGVO; berechtigtes Interesse an glaubwürdigen Bewertungen, vgl. § 5b Abs. 3 UWG). Öffentlich angezeigt werden nur der von Ihnen gewählte Name, die Bewertung und das Merkmal. Löschen wir Ihr Kundenkonto oder die Bestellung, wird die Verknüpfung entfernt; die Bewertung bleibt mit dem Merkmal bestehen, bis Sie ihre Löschung verlangen.“
 - **Sicherheit:** Die Bestellung wird immer auf dem Server ermittelt (aus dem angemeldeten Kunden oder dem signierten Token), nie aus Anfrageparametern. Signaturen werden mit `hash_equals` verglichen. Das Bewertungsformular ist wie im Kern per CSRF-Token geschützt.
 - Technik: Migration 3080 (`s_articles_vote.customer_id`, `order_id`, `verified_purchase`, Tabellen `s_nuevo5_review_token_used`, `s_nuevo5_secret`, Einstellung `nuevo5VoteRestriction`), Dienst `Nuevo5\Components\Review\ReviewVerification`, Aktionen `detail/reviewToken`, `detail/reviewLogin`, `detail/reviewReturn`, Vorlagenblöcke `frontend_detail_comment_verified_purchase` und `frontend_detail_comment_post_restriction`, Textbausteine `snippets/frontend/detail/verified_review.ini`. Im Storefront-Datensatz der Bewertung steht `verified_purchase` (true/false).
+- **Neues Backend (seit 22.12.2026):** Die Bewertungsverwaltung gibt es auch dort und in der Admin-API, siehe [Bewertungen im neuen Backend](#backend-bewertungen). Der frühere Hinweis, sie fehle noch, ist überholt.
 ### HQ Enterprise Suche
 
 - Was: Mitgeliefertes, kostenloses Such-Plugin `HQGmbHEnterpriseSearch` (Version 1.7.0, aus HQ-Enterprise-Search-SW5 1.6.2) auf Basis von Elasticsearch: unscharfe, Präfix- und phonetische Suche, Ajax-Suche mit Artikeln, Kategorien, Herstellern, Inhalten, Blog und Einkaufswelten, Synonymgruppen, Relevanz je Feld, Suchstatistik. Lizenz wie nuevo5 (`LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception`); `Models/Repository.php` enthält Teile aus Shopware 5 (shopware AG, AGPLv3, ohne Plugin-Ausnahme).
@@ -1074,7 +1075,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 ### Inhaltstypen im neuen Backend (Vorschau)
 
 <a id="inhaltstypen-neues-backend"></a>
-- Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs, vorerst im klassischen Backend.
+- Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs.
 - Anlegen: Name, Menüpunkt mit Symbol, dann die Felder. Rechts zeigt die Seite, wie das Formular aussieht. Der technische Name steht nach dem Anlegen fest.
 - Im Shop zeigen: braucht je ein Feld für Titel, Text und Bild. Die Seite zeigt eine Beispieladresse und warnt, wenn alle Einträge dieselbe bekämen. Ändert sich die Vorlage, bekommen vorhandene Einträge ihre neue Adresse beim Neuaufbau der SEO-URLs unter „Wartungsläufe“; die Seite verlinkt ihn.
 - Rechte: Benutzer ohne Administratorrechte sehen den neuen Menüpunkt erst, wenn ihre Rolle das Recht dafür hat.
@@ -1192,6 +1193,87 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Fehlgeschlagen: Der Grund steht im Cronjob und oft genauer in den technischen Meldungen.
 - Löschen lassen sich nur eigene Cronjobs und Reste entfernter Plugins. Alles andere ausschalten.
 - Rechte: Ressource `config`: `read`, `create`, `update`, `delete`.
+
+### Blog im neuen Backend
+
+<a id="backend-blog"></a>
+- Was: Artikel für Magazin, Ratgeber oder Neuigkeiten und die Kommentare der Besucher.
+- Wo: Menüeintrag „Blog“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Voraussetzung: mindestens eine Blogkategorie. Lege sie unter „Kategorien“ an und schalte „Blog“ ein.
+- Neuer Artikel: Er ist zuerst inaktiv. Schalte „Aktiv“ ein, wenn er fertig ist.
+- Planen: Liegt das Anzeigedatum in der Zukunft, erscheint der Artikel ab dann von selbst. Seine lesbare Adresse entsteht mit dem nächsten Lauf der SEO-URLs danach.
+- Vorschaubild: das Bild für Listen, Einkaufswelten und geteilte Links. Es gibt immer genau eines.
+- Verschieben: In eine andere Kategorie wechselst du im Artikel. Die alte Adresse leitet auf die neue weiter.
+- Kopieren: nimmt Bilder, Tags, Artikel, Freitextfelder und Übersetzungen mit, aber keine Kommentare.
+- Kommentare: Neue Kommentare sind unsichtbar, bis du sie freigibst. „Kommentare“ zeigt sie für alle Artikel. Die Suche findet auch E-Mail-Adressen, zum Beispiel wenn jemand die Löschung seiner Daten verlangt.
+- Export der Kommentare: ohne E-Mail-Adressen, mit Rückfrage wegen der Namen.
+- Emojis: in der Beschreibung möglich, in Titel, Kurzbeschreibung und Tags nicht.
+- Rechte: Ressource `blog` mit `read`, `create`, `update`, `delete` und `comments`. Ohne `comments` sieht eine Rolle nur die Zahl der offenen Kommentare.
+
+### Einträge der Inhaltstypen im neuen Backend (Vorschau)
+
+<a id="inhaltstypen-eintraege"></a>
+- Wo: Menüpunkt des Inhaltstyps, z. B. Inhalte > FAQ, oder „Einträge öffnen“ unter Einstellungen > Inhaltstypen.
+- Liste: Die Verwaltung legt fest, welche Felder zuerst zu sehen sind. Weitere blendest du über „Spalten“ ein; der Browser merkt sich die Auswahl. Der Export enthält die eingeblendeten Spalten.
+- Speichern erneuert sofort die Seiten und die Adresse im Shop. Die Links unter „Im Shop ansehen“ zeigen den gespeicherten Stand.
+- Übersetzen: Weltkugel am Feld oder „Übersetzen“ oben, erst nach dem ersten Speichern.
+- Löschen: Die Rückfrage nennt andere Einträge, Einkaufswelten und Freitextfelder, in denen der Eintrag ausgewählt ist. Der Shop lässt ihn dort danach weg.
+- „Felder aus einem Plugin“: Manche Plugins bringen eine eigene Eingabe mit. Solche Felder füllst du im klassischen Backend aus, der Link steht auf der Seite. Ihre Werte bleiben beim Speichern erhalten.
+- Meldung „Zu lang“ bei einer Auswahl mehrerer Datensätze: Das Feld fasst 255 Zeichen. Weniger auswählen.
+- Meldung, dass die Tabelle fehlt oder nicht passt: Inhaltstyp in der Verwaltung öffnen und dort reparieren.
+- Rechte: Jeder Inhaltstyp hat eigene Rechte (Einstellungen > Rollen). Ohne „Lesen“ sind Menüpunkt und Seite nicht zu sehen.
+
+### E-Mail-Protokoll im neuen Backend
+
+<a id="backend-mail-protokoll"></a>
+- Was: Kopien der E-Mails, die der Shop verschickt hat, zum Nachsehen und erneuten Senden. Das Protokoll ist ab Werk aus; einschalten unter „Einstellungen“ auf der Seite.
+- Wo: Menüeintrag „E-Mail-Log“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Links in E-Mails sind nicht anklickbar, geheime Teile stehen als Punkte da. Wer das Protokoll lesen darf, könnte sonst fremde Passwörter zurücksetzen.
+- Bilder anderer Server lädt die Seite erst nach „Bilder laden“.
+- Erneut senden: Die Rückfrage nennt die Empfänger, andere Adressen sind möglich. E-Mails mit persönlichen Links gehen nur an ihre ursprünglichen Empfänger. Anhänge der Vorlage sind die von heute.
+- Datenschutz: Das Protokoll enthält personenbezogene Daten. Aufbewahrung in Tagen festlegen und das automatische Löschen einschalten; die Frist gehört ins Verzeichnis der Verarbeitungstätigkeiten.
+- Rechte: Ressource `maillog` mit `read`, `resend` und `manage` (löschen, Einstellungen).
+
+### Bewertungen im neuen Backend
+
+<a id="backend-bewertungen"></a>
+- Was: Bewertungen prüfen, freigeben, ausblenden, beantworten und löschen.
+- Wo: Menüeintrag „Bewertungen“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Text, Sterne und Name lassen sich nicht ändern. Nur gute Bewertungen freizugeben kann irreführend sein (§ 5 UWG).
+- „Verifizierter Kauf“ vergibt nur der Shop, anhand einer Bestellung. Ohne Merkmal ist eine Bewertung nicht geprüft, aber nicht unbedingt falsch.
+- Die Antwort steht öffentlich unter der Bewertung. Die Person bekommt dazu keine E-Mail.
+- Rechte: Ressource `vote` mit `read`, `accept` (freigeben), `comment` (antworten) und `delete`.
+
+### Benachrichtigungen bei Verfügbarkeit im neuen Backend
+
+<a id="backend-benachrichtigungen"></a>
+- Was: Wer auf welchen ausverkauften Artikel wartet. Die E-Mail schickt der Cronjob „Verfügbarkeits-Benachrichtigung“, sobald der Artikel wieder da ist.
+- Wo: Menüeintrag „E-Mail Benachrichtigung“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Die Liste nennt je Artikel, warum noch keine E-Mail hinausgeht: Bestand fehlt, Artikel inaktiv, Benachrichtigung beim Artikel aus.
+- Aufbewahrung: Nach der E-Mail wird die Adresse nicht mehr gebraucht; empfohlen sind 30 Tage. 0 = nie löschen (Vorgabe in bestehenden Shops).
+- Seit diesem Stand bekommen alle Wartenden eine E-Mail, nicht nur die erste Person je Artikel. Wer früher leer ausging, gilt im Shop als benachrichtigt und bekommt keine mehr.
+- Rechte: Ressource `notification` mit `read` und `delete` (löschen, Aufbewahrung).
+
+### Systemprüfung
+
+- Was: zeigt, was im Shop Aufmerksamkeit braucht, und was zu tun ist. Wo: „Einstellungen“ > „Systemprüfung“.
+- Vier Bereiche: Server, Sicherheit, Shopdaten, Cronjobs. Rot zuerst beheben, Gelb ansehen, Hinweise sind freiwillig.
+- Server und Sicherheit prüft die Seite beim Öffnen, Shopdaten jede Nacht und auf Knopfdruck.
+- „Ansehen“ listet die Funde mit Verweis zum Artikel, Kunden usw.
+- Etwas ist Absicht: auswählen, Grund angeben, „als gewollt kennzeichnen“. Es zählt nicht mehr mit und lässt sich aufheben. Sicherheitshinweise kommen nach höchstens 180 Tagen wieder.
+- Zuerst „Zuordnung zu Kategorien“ reparieren; davon hängen „Artikel ohne Kategorie“ und „Leere Kategorien“ ab.
+- Die Startseite weist nur auf Fehler, stehende Cronjobs und einen Shop im Wartungsmodus hin.
+- Rechte: Ressource `systeminfo`: `read`, `security` (Einzelheiten der Sicherheit), `update` (als gewollt kennzeichnen). Shopdaten zusätzlich mit dem Leserecht des Bereichs.
+
+### Warnung bei stehenden Cronjobs
+
+- Was: E-Mail, wenn Cronjobs stehen, hängen oder scheitern. Ab Werk aus. Wo: „Systemprüfung“ > „Cronjobs“.
+- Einschalten: Empfänger eintragen, Schalter an, speichern. Vorher geht eine Bestätigung hinaus; kommt sie nicht durch, wird nichts gespeichert.
+- Höchstens eine E-Mail pro Stunde, bis zu drei Erinnerungen, dann eine Entwarnung.
+- Der Shop selbst merkt nicht, wenn der Server die Cronjobs gar nicht mehr aufruft. Dafür die angezeigte Zeile zusätzlich in die Crontab eintragen.
+- Steht der ganze Server, hilft nur eine Überwachung von außen: Zugangsschlüssel mit einer Rolle anlegen, die nur `systeminfo` / `heartbeat` hat, und die angezeigte Adresse abfragen lassen.
+- Kopie des Shops mit anderer Domain: Die Warnung ruht, bis jemand neu speichert.
+- Rechte: Ressource `config`: `read`, `update`.
 
 ---
 
@@ -1387,6 +1469,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rector (7.4): wie oben über `withComposerBased(symfony: true)` gegen eine Installation mit Symfony 7.4. Eigene nuevo5-Regeln nötig für: Verkettung nach `Container::set()`/`reset()` und `RequestTestCase::setMethod()`, `getInt()` auf Browser-Eingaben, `type="tagged"` in XML.
 - Rector (für das Plugin-Migrationstool, nicht im Projekt installiert): wie bei Symfony 5.4 über `RectorConfig::configure()->withComposerBased(symfony: true)` gegen eine nuevo5-Installation mit Symfony 6.4; die Regeln richten sich nach den installierten Paketversionen. Eigene nuevo5-Regeln nötig für `Container::getValue()`, die Rückgabetypen an Shopware- und Enlight-Kernklassen und die E-Mail-Prüfung. Ob die Regeln auf echte Plugins fehlerfrei anwendbar sind, ist zu verifizieren.
 - Fundstellen: `composer.json`, `composer.lock`, `recovery/common/composer.json`, `engine/Shopware/Components/DependencyInjection/Container.php`, `engine/Shopware/Components/DependencyInjection/services.xml`, `engine/Shopware/Components/DependencyInjection/LegacyPhpDumper.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Validator.php`, `engine/Shopware/Bundle/ControllerBundle/ArgumentResolver/`, `engine/Shopware/Kernel.php`, Liste aller Änderungen in `CHANGELOG.md`.
+- Konfiguration des Plugins als Dienst (Stand 22.12.2026): Ein Dienst mit `<factory service="shopware.plugin.cached_config_reader" method="getByPluginName"/>` ist ein Array. Als Argument anderer Dienste funktioniert er unverändert, auch öffentlich; aus dem Container liest ihn `getValue()` statt `get()`.
 
 <a id="symfony-54-aenderungen-fuer-plugins"></a>
 
@@ -1951,6 +2034,9 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
   ```
 
 - Fundstellen DBAL 4: `engine/Nuevo5/Components/Dbal/` (`Connection`, `QueryBuilder`, `ExpressionBuilder`, `LegacyCompositeExpression`, `LegacyParameterTypes`, `Types/JsonArrayType.php`), `engine/Library/Doctrine/Nuevo5/Dbal/` (`Result`, `Statement`, `ObjectType`, `FetchMode`; Kopien aus `doctrine/dbal` 3.10.7, MIT), `engine/Shopware/Components/Model/Configuration.php` (Typen `array`, `object`, `json_array`), `engine/Shopware/Components/DependencyInjection/Bridge/Models.php` (Datumstypen), `tests/Functional/Components/Dbal/Dbal4BridgeTest.php`.
+- `SchemaTool::updateSchema($klassen, true)` (Stand 22.12.2026): ORM 3 hat das zweite Argument (`$saveMode`) entfernt; PHP übergeht es ohne Meldung, und ORM 3 löscht dann alle Tabellen, die nicht zu den übergebenen Klassen gehören. Die Verbindung von nuevo5 verhindert das mit `Nuevo5\Components\Dbal\SchemaToolTableFilter`: `updateSchema()` und `getUpdateSchemaSql()` vergleichen nur die Tabellen der übergebenen Klassen. An einer selbst aufgebauten Verbindung (`DriverManager::getConnection()`) fehlt dieser Schutz, ebenso wenn ein Plugin den Filter mit `setSchemaAssetsFilter()` durch einen eigenen ersetzt, der alles zulässt; ein eigener Filter ruft deshalb den vorhandenen mit auf. Alle Tabellen der Datenbank auf einmal abzugleichen, ist damit nicht mehr möglich.
+- `Statement::bindParam()` und `rowCount()` (Stand 22.12.2026): Anders als oben angegeben, sind beide jetzt überbrückt und melden eine Deprecation (`dbal-statement-bindparam`, `dbal-statement-rowcount`). `bindParam()` liest die Variable erst beim Ausführen; ein späteres `bindValue()` für denselben Parameter ersetzt sie. Ersatz: `bindValue()` bzw. der Rückgabewert von `executeStatement()`.
+- Sortierung neuer Tabellen (Stand 22.12.2026): DBAL 4 liest nur `defaultTableOptions.collation`. Der Kern übernimmt dafür `collate`, wenn `collation` fehlt; ohne das galt die Vorgabe `utf8_unicode_ci` nicht. Passt die Sortierung nicht zum Zeichensatz (`config.php` ändert nur `charset`), gilt die Standardsortierung des Zeichensatzes. Tabellen, die ein Plugin vorher angelegt hat, behalten ihre Sortierung; bei „Illegal mix of collations“ umstellen mit `ALTER TABLE … CONVERT TO CHARACTER SET utf8 COLLATE utf8_unicode_ci`.
 
 <a id="plugin-migrationstool"></a>
 
@@ -2075,6 +2161,31 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 | `flysystem-createdir` | D5 | geht | Flysystem-1-Methode createDir() |
 | `flysystem-deletedir` | D5 | geht | Flysystem-1-Methode deleteDir() |
 | `flysystem-readanddelete` | D5 | geht | Flysystem-1-Methode readAndDelete() |
+| `dbal-exception-name` | D1 | geht nach Anpassung (Umbau) | Doctrine\DBAL\DBALException in use, catch, instanceof oder Typangabe |
+| `dbal-statement-legacy-methods` | D1 | geht | bindParam() und rowCount() an vorbereiteten Anweisungen |
+| `dbal-sql-logger` | D1 | blockiert | SQLLogger von Doctrine DBAL |
+| `orm-schema-tool-save-mode` | D1 | geht | SchemaTool::updateSchema() mit zweitem Argument |
+| `symfony-container-get-value-manual` | D2 | blockiert | get() für Werte, die keine Objekte sind, an einem unbekannten Objekt |
+| `symfony-private-service` | D2 | geht nach Anpassung (Umbau) | Eigener Dienst ist nicht öffentlich, wird aber aus dem Container gelesen |
+| `symfony-command-execute-return-manual` | D2 | blockiert | Konsolenbefehl ohne Rückgabetyp int an execute(), Rückgabewert unklar |
+| `library-return-type` | D2 | geht nach Anpassung (Umbau) | Überschriebene Methode ohne den Rückgabetyp der Bibliothek oder des Kerns |
+| `library-return-type-manual` | D2 | blockiert | Überschriebene Methode ohne den Rückgabetyp der Bibliothek oder des Kerns, Umbau unklar |
+| `library-class-missing` | D5 | blockiert | Klasse, die nuevo5 nicht enthält |
+| `symfony-process-argument` | D2 | geht | new Process() mit unbekanntem Argument |
+| `smarty-bundled-copy` | D3 | blockiert | Eigene Kopie von Smarty im Plugin |
+| `php-implode-order` | PHP | geht nach Anpassung (Umbau) | implode() mit dem Trennzeichen als zweitem Argument |
+
+Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle oben abweicht, gilt:
+
+- `symfony-container-get-value`, `symfony-command-execute-return-type` und `symfony-process-string` baut das Tool jetzt um („geht nach Anpassung“). Stellen, bei denen der Umbau nicht sicher ist, melden die Regeln mit der Endung `-manual` bzw. `symfony-process-argument`.
+- `plugin-composer-php` und `nuevo5-core-service-override` ergeben „geht“. Die PHP-Bedingung wertet der Plugin-Manager nicht aus; ein ersetzter Kerndienst läuft, solange die Klasse zur Schnittstelle passt. Die zweite Regel meldet nur noch Dienste, die es im Kern gibt (`Resources/core-services.php`).
+- `dbal-removed-classes` meldet `DBALException` nur noch dort, wo der Code sie erzeugt oder erweitert (`new`, `extends`), und `new Doctrine\DBAL\Exception` (ein Interface). `dbal-parameter-colon` gilt nicht für den QueryBuilder des ORM.
+- `nuevo5-rounding` meldet nur Stellen, an denen nach den Namen oder zwei Nachkommastellen Geldbeträge gerundet werden können.
+- Testsuite: Funde unter `tests/` in der Plugin-Wurzel zählen als „geht“, weil dieser Code nicht im Shop läuft; die Meldung nennt das.
+- Rückgabetypen: `Resources/signatures.php` enthält die nativen Rückgabetypen der Methoden von Kern, Symfony, Doctrine, Monolog, PSR, Flysystem und Laminas, die ein Plugin überschreiben kann. Fehlt der Typ im Plugin, bricht PHP beim Laden der Klasse ab, im ungünstigen Fall in jeder Anfrage. Das Tool ergänzt ihn nur, wenn jeder Weg durch die Methode einen passenden Wert liefert (Literale, Vergleiche, Funktionen und Methoden mit bekanntem Typ, Weitergabe an dieselbe Methode eines umhüllten Objekts). Bei `void` bleibt ein zurückgegebener Aufruf als Anweisung stehen; bei `execute()` werden fehlende Werte, `null` und Wahrheitswerte zu 0.
+- Fehlende Klassen: Geprüft wird über den Autoloader von Composer, ohne eine Klasse zu laden. Bringt das Plugin `vendor/autoload.php` mit oder prüft es mit `class_exists()`, entfällt der Fund. In einer Entwicklungsinstallation (mit den Paketen aus `require-dev`) kann eine Klasse vorhanden sein, die im Release-Paket fehlt.
+- Name: Der Plugin-Name kommt aus der Hauptklasse (`<Name>.php` mit Namensraum und Klasse `<Name>`), sonst aus dem Ordner.
+- Nach einem Update von Composer-Paketen: `php build/plugin-migration/generate-core-data.php`.
 
 ---
 
@@ -2745,3 +2856,9 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Jede erfolgreiche schreibende Anfrage steht automatisch im Backend-Protokoll. Plugins müssen nichts tun.
 - Eine Route, die nichts ändert, endet auf `.preview`, `.check`, `.analyze` oder `.step`; dann entsteht kein Eintrag. Löschende Routen enden auf `.delete`, `.delete_…` oder `_delete`, `.remove`, `.trash`, `.clear` oder `.revoke`.
 - Einzelheiten: `docs/backend/system-info.md`.
+
+### Systemprüfung erweitern
+
+- Prüfungen liegen in `engine/Nuevo5/AdminApi/SystemCheck/Check/`. Aufbau, Regeln und Messwerte: `docs/backend/system-check.md`.
+- Prüfungen von Plugins sind vorbereitet, der Vertrag ist aber noch nicht freigegeben.
+- `bin/console nuevo5:cron:check` eignet sich für eigene Überwachung: Rückgabe 0, 1 oder 2.

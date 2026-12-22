@@ -88,6 +88,8 @@ tags:
     description: Forms of the shop such as the contact form, their fields and the mail they send
   - name: list-exports
     description: Export of the lists as CSV and XLSX
+  - name: mail-log
+    description: Log of the mails the shop has sent
   - name: mail-templates
     description: Mail templates with preview, test mail and attachments
   - name: maintenance
@@ -106,6 +108,8 @@ tags:
     description: Article selections by conditions or by hand; resource productstream
   - name: properties
     description: Property sets, properties and their values
+  - name: reviews
+    description: Reviews of articles
   - name: search-settings
     description: Search fields and index, filters and sortings of categories and search; resource config
   - name: settings
@@ -124,6 +128,8 @@ tags:
     description: Shops and language shops
   - name: snippets
     description: Text snippets of storefront, documents and backend
+  - name: stock-notifications
+    description: Registrations for a mail when an article is available again
   - name: system-checks
     description: Traffic light of the shop with checks of server, security, data and cron jobs
   - name: system
@@ -9274,6 +9280,173 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.list
+      summary: Logged mails as a list (list schema, see /v1/mail-log/schema)
+      description: >-
+        Needs the privilege maillog/read. Search (q) in subject, sender and recipients, with the privilege order/read also in the order number. The content cannot be searched.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of mails
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/MailLogEntry'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/schema:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege maillog/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/settings:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.settings
+      summary: Settings of the mail log
+      description: >-
+        Needs the privilege maillog/manage.
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [mail-log]
+      operationId: mail_log.update_settings
+      summary: Change the settings of the mail log
+      description: >-
+        Needs the privilege maillog/manage. All fields are required, cleanupActive only if the cron job exists.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MailLogSettingsInput'}
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/delete:
+    post:
+      tags: [mail-log]
+      operationId: mail_log.delete_many
+      summary: Delete mails from the log
+      description: >-
+        Needs the privilege maillog/manage. Addresses no other logged mail was sent to are deleted as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.detail
+      summary: Logged mail
+      description: >-
+        Needs the privilege maillog/read. HTML and text are prepared for display - links are text only, secrets in addresses are replaced by dots.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The mail
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogMail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}/content:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.content
+      summary: HTML of a logged mail as a document for a sandboxed frame
+      description: >-
+        Needs the privilege maillog/read. The same HTML as in the detail, with a Content-Security-Policy that allows pictures of other hosts and nothing else. Only open it after the user has agreed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The document
+          content:
+            text/html: {schema: {type: string}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}/resend:
+    post:
+      tags: [mail-log]
+      operationId: mail_log.resend
+      summary: Send a logged mail again
+      description: >-
+        Needs the privilege maillog/resend. Codes of 409 - secret_links (personal links, only the original recipients are possible), sender_missing. 502 with the code send_failed if the mail server refuses it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [recipients], properties: {recipients: {type: array, minItems: 1, maxItems: 10, items: {type: string}}}}
+      responses:
+        '200':
+          description: The recipients
+          content:
+            application/json:
+              schema: {type: object, required: [recipients], properties: {recipients: {type: array, items: {type: string}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
   /v1/mail-templates:
     get:
       tags: [mail-templates]
@@ -14237,6 +14410,151 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/reviews:
+    get:
+      tags: [reviews]
+      operationId: reviews.list
+      summary: Reviews as a list (list schema, see /v1/reviews/schema)
+      description: >-
+        Needs the privilege vote/read. Search (q) in headline, text, name, mail address and article.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of reviews
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ReviewSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/schema:
+    get:
+      tags: [reviews]
+      operationId: reviews.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege vote/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/approve:
+    post:
+      tags: [reviews]
+      operationId: reviews.approve
+      summary: Show reviews in the shop or hide them
+      description: >-
+        Needs the privilege vote/accept.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids, approved], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, approved: {type: boolean, description: 'true: visible in the shop'}}}
+      responses:
+        '200':
+          description: Changed reviews; those that had the state already are in neither list
+          content:
+            application/json:
+              schema: {type: object, required: [changed, notFound], properties: {changed: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/delete:
+    post:
+      tags: [reviews]
+      operationId: reviews.delete_many
+      summary: Delete several reviews
+      description: >-
+        Needs the privilege vote/delete.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, notFound], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/{id}:
+    get:
+      tags: [reviews]
+      operationId: reviews.detail
+      summary: Review
+      description: >-
+        Needs the privilege vote/read. The customer needs customer/read, the order order/read in addition, otherwise they are null.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Review'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [reviews]
+      operationId: reviews.update
+      summary: Answer a review or assign it to a shop
+      description: >-
+        Needs the privilege vote/comment. Text, stars, name and the mark "verified purchase" cannot be changed. The date of the answer follows its text.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReviewInput'}
+      responses:
+        '200':
+          description: The saved review
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Review'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [reviews]
+      operationId: reviews.delete
+      summary: Delete a review
+      description: >-
+        Needs the privilege vote/delete.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/search-fields:
     get:
       tags: [search-settings]
@@ -16832,6 +17150,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SnippetImport'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.list
+      summary: Registrations as a list (list schema, see /v1/stock-notifications/schema)
+      description: >-
+        Needs the privilege notification/read. Search (q) in mail address, article number and article.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of registrations
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotification'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/schema:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.schema
+      summary: Columns of the registrations for sorting, filtering and search
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/articles:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.articles.list
+      summary: Articles people wait for (list schema, see /v1/stock-notifications/articles/schema)
+      description: >-
+        Needs the privilege notification/read. One row per article number.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotificationArticle'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/articles/schema:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.articles.schema
+      summary: Columns of the articles for sorting, filtering and search
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/overview:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.overview
+      summary: Numbers, cron job and how long registrations are kept
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/settings:
+    put:
+      tags: [stock-notifications]
+      operationId: stock_notifications.update_settings
+      summary: Change how long registrations are kept
+      description: >-
+        Needs the privilege notification/delete.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockNotificationSettingsInput'}
+      responses:
+        '200':
+          description: The overview with the saved setting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/delete:
+    post:
+      tags: [stock-notifications]
+      operationId: stock_notifications.delete_many
+      summary: Delete several registrations
+      description: >-
+        Needs the privilege notification/delete. Nobody is informed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/{id}:
+    delete:
+      tags: [stock-notifications]
+      operationId: stock_notifications.delete
+      summary: Delete a registration
+      description: >-
+        Needs the privilege notification/delete.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -22373,6 +22849,89 @@ components:
         createdAt: {type: string, format: date-time}
         finishedAt: {type: [string, 'null'], format: date-time}
         expiresAt: {type: string, format: date-time, description: then file and record are deleted}
+    MailLogEntry:
+      type: object
+      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber]
+      properties:
+        id: {type: integer}
+        sentAt: {type: [string, 'null'], format: date-time}
+        subject: {type: string}
+        sender: {type: string}
+        recipients: {type: array, items: {type: string}}
+        templateId: {type: [integer, 'null']}
+        template: {type: [string, 'null'], description: technical name of the mail template}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
+        orderNumber: {type: [string, 'null']}
+    MailLogMail:
+      type: object
+      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber, html, text, links, secretLinks, attachments]
+      properties:
+        id: {type: integer}
+        sentAt: {type: [string, 'null'], format: date-time}
+        subject: {type: string}
+        sender: {type: string}
+        recipients: {type: array, items: {type: string}}
+        templateId: {type: [integer, 'null']}
+        template: {type: [string, 'null'], description: technical name of the mail template}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
+        orderNumber: {type: [string, 'null']}
+        html: {type: [string, 'null'], description: 'for display in a sandboxed frame, null for a mail without HTML'}
+        text: {type: [string, 'null']}
+        links:
+          type: array
+          items:
+            type: object
+            required: [text, url, secret]
+            properties:
+              text: {type: string}
+              url: {type: string, description: with dots instead of secrets}
+              secret: {type: boolean, description: 'works like a password, e.g. a link to reset one'}
+        secretLinks: {type: boolean, description: the mail can only be sent again to its original recipients}
+        attachments:
+          type: array
+          items:
+            type: object
+            required: [name, source, available]
+            properties:
+              name: {type: string}
+              source: {type: string, enum: [document, template], description: 'document of the order, or a file the template attaches today'}
+              available: {type: boolean, description: false if the file was deleted}
+    MailLogSettings:
+      type: object
+      required: [active, skipped, kinds, maximumAgeInDays, cleanup, entries, oldest, changed]
+      properties:
+        active: {type: boolean, description: mails are logged}
+        skipped: {type: array, items: {type: string}, description: kinds of mails that are not logged}
+        kinds: {type: array, items: {type: string}, description: 'all kinds, e.g. NewsletterMailFilter'}
+        maximumAgeInDays: {type: integer}
+        cleanup:
+          description: null if the shop has no such cron job
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, active, state, lastRun]
+              properties:
+                id: {type: integer}
+                active: {type: boolean}
+                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
+                lastRun: {type: [string, 'null'], format: date-time}
+        entries: {type: integer}
+        oldest: {type: [string, 'null'], format: date-time}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    MailLogSettingsInput:
+      type: object
+      required: [active, skipped, maximumAgeInDays, changed]
+      properties:
+        active: {type: boolean}
+        skipped: {type: array, items: {type: string}}
+        maximumAgeInDays: {type: integer, minimum: 1, maximum: 36500}
+        cleanupActive: {type: boolean, description: cron job that deletes old entries}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}
     MailTemplateListItem:
       type: object
       required: [id, name, group, label, subject, isHtml, edited, attachments, deletable]
@@ -24006,6 +24565,66 @@ components:
           properties:
             valueId: {type: integer}
             to: {type: integer, minimum: 1, description: 'new place, counted from 1'}
+    ReviewSummary:
+      type: object
+      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: stars from 0.5 to 5}
+        headline: {type: string}
+        author: {type: string}
+        articleId: {type: integer}
+        article: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
+        shop: {type: [string, 'null']}
+        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
+        answered: {type: boolean}
+        comment: {type: string}
+    Review:
+      type: object
+      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment, articleActive, email, answer, answerDate, customer, order, changed]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: stars from 0.5 to 5}
+        headline: {type: string}
+        author: {type: string}
+        articleId: {type: integer}
+        article: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
+        shop: {type: [string, 'null']}
+        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
+        answered: {type: boolean}
+        comment: {type: string}
+        articleActive: {type: boolean}
+        email: {type: string, description: may be empty}
+        answer: {type: [string, 'null'], description: HTML}
+        answerDate: {type: [string, 'null'], format: date-time}
+        customer:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, name]
+              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
+        order:
+          description: order that proves the purchase
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, date]
+              properties: {id: {type: integer}, number: {type: string}, date: {type: [string, 'null'], format: date-time}}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    ReviewInput:
+      type: object
+      required: [changed]
+      properties:
+        answer: {type: [string, 'null'], maxLength: 20000, description: 'simple HTML (paragraphs, bold, italic, lists, quotes, headings, links); null or without text removes the answer'}
+        shopId: {type: [integer, 'null']}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}
     SearchField:
       type: object
       required: [id, name, relevance, tableId, table, field, doNotSplit]
@@ -25244,6 +25863,72 @@ components:
                 code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}
+    StockNotificationArticle:
+      type: object
+      required: [articleNumber, articleId, article, variant, waiting, sent, lastRegistered, stock, state]
+      properties:
+        articleNumber: {type: string}
+        articleId: {type: [integer, 'null'], description: null if the article number no longer exists}
+        article: {type: [string, 'null']}
+        variant: {type: [string, 'null']}
+        waiting: {type: integer, description: registrations without a mail so far}
+        sent: {type: integer}
+        lastRegistered: {type: [string, 'null'], format: date-time}
+        stock: {type: [integer, 'null']}
+        state:
+          type: string
+          enum: [done, missing, inactive, disabled, waiting, ready]
+          description: >-
+            what happens next - ready (mails go out with the next run), waiting (for stock), inactive (article or variant is inactive),
+            disabled (notifications of the article are switched off), missing (article number no longer exists), done (nobody waits)
+    StockNotification:
+      type: object
+      required: [id, date, email, articleNumber, articleId, article, sent, sentAt, shopId, shop, customer]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        email: {type: string}
+        articleNumber: {type: string}
+        articleId: {type: [integer, 'null']}
+        article: {type: [string, 'null']}
+        sent: {type: boolean}
+        sentAt: {type: [string, 'null'], format: date-time}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        customer:
+          description: customer with this mail address, null without one or without the privilege customer/read
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, name]
+              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
+    StockNotificationOverview:
+      type: object
+      required: [waiting, sent, articles, cronjob, retentionDays, changed]
+      properties:
+        waiting: {type: integer}
+        sent: {type: integer}
+        articles: {type: integer, description: article numbers somebody waits for}
+        cronjob:
+          description: null if the shop has no such cron job
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, active, state, lastRun]
+              properties:
+                id: {type: integer}
+                active: {type: boolean}
+                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
+                lastRun: {type: [string, 'null'], format: date-time}
+        retentionDays: {type: integer, description: 'days between the mail and the deletion of the registration; 0 = kept'}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    StockNotificationSettingsInput:
+      type: object
+      required: [retentionDays, changed]
+      properties:
+        retentionDays: {type: integer, minimum: 0, maximum: 3650}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}
     SystemCheckEntry:
       type: object
       required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, listed, acknowledgeable]
