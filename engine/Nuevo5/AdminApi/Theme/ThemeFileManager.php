@@ -333,6 +333,8 @@ class ThemeFileManager
 
     private function synchronize(): void
     {
+        // The configurator compares with the loaded settings, so they must be those of the database
+        $this->models->clear();
         try {
             $this->installer->synchronize();
         } catch (Throwable $exception) {

@@ -297,7 +297,7 @@ class ThemeCatalog
     {
         $builder = $this->models->createQueryBuilder();
         $fields = ['id', 'template', 'name', 'description', 'author', 'license', 'esi', 'style', 'emotion', 'version', 'pluginId', 'parentId'];
-        $builder->select(array_map(static fn (string $field): string => \sprintf('template.%1$s as %1$s', $field), $fields))
+        $builder->select(array_map(static fn (string $field): string => \sprintf('template.%s', $field), $fields))
             ->from(Template::class, 'template')
             ->addSelect('COUNT(elements.id) as hasConfig')
             ->leftJoin('template.elements', 'elements')

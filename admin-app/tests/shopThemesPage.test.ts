@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRenderer, h, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError } from '../src/api/client';
-import type { ShopTheme, ShopThemeConfig, ShopThemeList } from '../src/api/types/shop-themes';
+import type { ShopTheme, ShopThemeConfig, ShopThemeList, ThemeField } from '../src/api/types/shop-themes';
 import module from '../src/features/shop-themes/module';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
@@ -39,7 +39,7 @@ const LIST: ShopThemeList = {
   unregistered: [],
   filesBlocked: null,
 };
-const FIELD = { type: 'color', unit: null, support: null, help: null, required: false, options: [], maxLength: null, min: null, max: null } as const;
+const FIELD: Omit<ThemeField, 'name' | 'label' | 'default'> = { type: 'color', unit: null, support: null, help: null, required: false, options: [], maxLength: null, min: null, max: null };
 const CONFIG: ShopThemeConfig = {
   id: 24, key: 'Nuevo5', name: 'nuevo5', shopId: 1, usage: 'active', info: null, hasConfigSets: false, changed: 'c1', colors: { text: '#111111', body: '#FFFFFF' }, contrast: [],
   tabs: [
