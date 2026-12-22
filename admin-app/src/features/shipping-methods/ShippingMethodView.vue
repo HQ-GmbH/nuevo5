@@ -347,6 +347,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
         </template>
         <CostTable v-model="edit.costs" :calculation="edit.calculation" :type="edit.type" :currency="currency" :readonly="readonly" :errors="fieldErrors" />
         <v-text-field v-model="edit.shippingFreeFrom" inputmode="decimal" maxlength="15" class="short mb-4" :suffix="currency" :label="t('shippingMethod.field.shippingFreeFrom')" :hint="t(isSurcharge ? 'shippingMethod.field.surchargeFreeFromHint' : 'shippingMethod.field.shippingFreeFromHint')" persistent-hint :error-messages="fieldErrors('shippingFreeFrom')" />
+        <v-alert v-if="isSurcharge && parseAmount(edit.shippingFreeFrom) === 0" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('shippingMethod.field.surchargeNever') }}</v-alert>
         <template v-if="uses.tax">
           <EntityField v-model="edit.taxId" type="tax" class="short mb-4" :label="t('shippingMethod.field.tax')" :hint="t('shippingMethod.field.taxHint')" :readonly="readonly" :error-messages="fieldErrors('taxId')" />
           <v-select v-model="edit.surchargeCalculation" :items="surchargeItems" class="short" :label="t('shippingMethod.field.surchargeCalculation')" :error-messages="fieldErrors('surchargeCalculation')" />

@@ -379,6 +379,8 @@ class ShippingMethodWriter
         $dispatch->setCalculation(CostScale::WEIGHT);
         $dispatch->setSurchargeCalculation(Dispatch::SURCHARGE_CALCULATION_ALWAYS);
         $dispatch->setTaxCalculation(0);
+        // The model starts with 0, which the shop reads as "never" for a surcharge
+        $dispatch->setShippingFree(null);
         $dispatch->setBindShippingFree(0);
         $dispatch->setBindInStock(0);
         $dispatch->setBindLastStock(0);

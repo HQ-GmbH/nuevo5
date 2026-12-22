@@ -341,7 +341,7 @@ class SqlProbe
             if ($cause instanceof PDOException) {
                 $number = (int) ($cause->errorInfo[1] ?? 0);
                 $term = null;
-                if (\in_array($number, self::NAMED, true) && preg_match('/[\'"`]([^\'"`]{1,100})[\'"`]/', (string) ($cause->errorInfo[2] ?? ''), $match) === 1) {
+                if (\in_array($number, self::NAMED, true) && preg_match('/(?:[\'"`]|^FUNCTION )([^\'"`\s]{1,100})(?:[\'"`]| does not exist)/', (string) ($cause->errorInfo[2] ?? ''), $match) === 1) {
                     // "database.table" and "database.function"
                     $term = \in_array($number, [1146, 1305, 1630], true) ? substr((string) strrchr('.' . $match[1], '.'), 1) : $match[1];
                 }

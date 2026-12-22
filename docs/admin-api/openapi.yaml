@@ -20475,7 +20475,7 @@ components:
         calculation: {type: integer, enum: [0, 1, 2, 3], description: 'what the cost table is about: 0 weight, 1 price, 2 quantity, 3 own calculation (calculationSql). A change needs new costs'}
         surchargeCalculation: {type: integer, enum: [0, 1, 2, 3], description: 'surcharge of the payment method: 0 always, 1 not if free of shipping costs, 2 never, 3 as an item of its own'}
         taxId: {type: [integer, 'null'], description: 'tax rate of the costs; null: the highest one in the basket'}
-        shippingFreeFrom: {type: [number, 'null'], exclusiveMinimum: 0, description: 'free of charge from this value of the basket; null never'}
+        shippingFreeFrom: {type: [number, 'null'], minimum: 0, description: 'free of charge from this value of the basket, at least 0.01; null never. Old records can have 0: a surcharge or discount then never applies'}
         shopId: {type: [integer, 'null'], description: 'main shop; null: all shops'}
         customerGroupId: {type: [integer, 'null'], description: 'null: all customer groups'}
         countryIds: {type: array, items: {type: integer}, description: 'delivery countries; without one the method is never offered (except type 1)'}
