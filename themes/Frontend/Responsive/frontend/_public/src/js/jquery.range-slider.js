@@ -167,6 +167,12 @@
             stepCount: 100,
 
             /**
+             * nuevo5: exact size of one step. All positions are whole steps from the min value and are not rounded.
+             * 0 means that stepCount divides the range.
+             */
+            stepSize: 0,
+
+            /**
              * Number of digits for the display value and slide size
              */
             digits: 2,
@@ -266,6 +272,8 @@
                 steps = 0,
                 isMax = (type === 'max'),
                 current = isMax ? me.maxValue : me.minValue,
+                // nuevo5: a tenth of the range if there are more than 100 exact steps
+                page = me.hasExactSteps ? Math.max(10, Math.round(me.range / me.stepSize / 10)) : 10,
                 position,
                 value,
                 limit;
@@ -275,9 +283,9 @@
             } else if (key === 'ArrowRight' || key === 'Right' || key === 'ArrowUp' || key === 'Up' || code === 39 || code === 38) {
                 steps = 1;
             } else if (key === 'PageDown' || code === 34) {
-                steps = -10;
+                steps = -page;
             } else if (key === 'PageUp' || code === 33) {
-                steps = 10;
+                steps = page;
             } else if (key === 'Home' || code === 36) {
                 steps = -Infinity;
             } else if (key === 'End' || code === 35) {
@@ -408,13 +416,14 @@
             }
 
             me.range = me.maxRange - me.minRange;
-            me.stepSize = me.range / int(me.opts.stepCount);
-            me.stepWidth = 100 / int(me.opts.stepCount);
+            me.hasExactSteps = int(me.opts.stepSize) > 0 && me.range > 0;
+            me.stepSize = me.hasExactSteps ? int(me.opts.stepSize) : me.range / int(me.opts.stepCount);
+            me.stepWidth = me.hasExactSteps ? 100 / me.range * me.stepSize : 100 / int(me.opts.stepCount);
 
             me.minValue = (me.opts.startMin === me.opts.rangeMin || me.opts.startMin <= me.minRange) ? me.minRange : int(me.opts.startMin);
             me.maxValue = (me.opts.startMax === me.opts.rangeMax || me.opts.startMax >= me.maxRange) ? me.maxRange : int(me.opts.startMax);
 
-            if (me.maxValue == me.minValue || me.maxValue == 0) {
+            if (!me.hasExactSteps && (me.maxValue == me.minValue || me.maxValue == 0)) {
                 me.maxValue = me.maxRange;
             }
 
@@ -630,6 +639,11 @@
         roundValue: function(value) {
             var me = this;
 
+            // nuevo5: exact steps are already the numbers to show
+            if (me.hasExactSteps) {
+                return value;
+            }
+
             if (value < 0.1) {
                 value = me.roundTo(value, 0.001);
             } else if (value < 1) {
@@ -739,6 +753,14 @@
 
         _getValueLinear: function(position) {
             var me = this;
+
+            if (me.hasExactSteps) {
+                return clamp(
+                    parseFloat((me.minRange + Math.round(me.range / 100 * position / me.stepSize) * me.stepSize).toFixed(6)),
+                    me.minRange,
+                    me.maxRange
+                );
+            }
 
             return (me.range / 100 * position) + me.minRange;
         },

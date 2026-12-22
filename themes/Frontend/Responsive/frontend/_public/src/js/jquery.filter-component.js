@@ -267,6 +267,9 @@
                 me.rangeSlider.opts.rangeMin = data.min;
                 me.rangeSlider.opts.startMax = data.activeMax;
                 me.rangeSlider.opts.startMin = data.activeMin;
+                if (data.step) {
+                    me.rangeSlider.opts.stepSize = data.step;
+                }
                 me.rangeSlider.computeBaseValues();
             },
 
@@ -928,6 +931,18 @@
                     return false;
                 }
             });
+
+            // nuevo5: sliders of properties are entries of the group of all properties
+            if (!found) {
+                facets.forEach(function(facet) {
+                    $.each(facet.facetResults || [], function(index, entry) {
+                        if (entry.facetName == name) {
+                            found = entry;
+                            return false;
+                        }
+                    });
+                });
+            }
 
             return found;
         },

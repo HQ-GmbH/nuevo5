@@ -74,6 +74,27 @@ class Option extends ModelEntity
     private $filterable;
 
     /**
+     * nuevo5: the filter shows a slider instead of the values
+     */
+    #[ORM\Column(name: 'slider', type: 'boolean', nullable: false)]
+    private bool $slider = false;
+
+    #[ORM\Column(name: 'slider_unit', type: 'string', length: 30, nullable: false)]
+    private string $sliderUnit = '';
+
+    /**
+     * Decimals of the numbers at the slider
+     */
+    #[ORM\Column(name: 'slider_digits', type: 'integer', nullable: false)]
+    private int $sliderDigits = 0;
+
+    /**
+     * Null: chosen from the range of the values
+     */
+    #[ORM\Column(name: 'slider_step', type: 'decimal', precision: 12, scale: 4, nullable: true)]
+    private ?string $sliderStep = null;
+
+    /**
      * ManyToMany to Group (Inverse Side)
      *
      * @var ArrayCollection<Group>
@@ -146,6 +167,54 @@ class Option extends ModelEntity
     public function isFilterable()
     {
         return $this->filterable;
+    }
+
+    public function isSlider(): bool
+    {
+        return $this->slider;
+    }
+
+    public function setSlider(bool $slider): self
+    {
+        $this->slider = $slider;
+
+        return $this;
+    }
+
+    public function getSliderUnit(): string
+    {
+        return $this->sliderUnit;
+    }
+
+    public function setSliderUnit(string $sliderUnit): self
+    {
+        $this->sliderUnit = $sliderUnit;
+
+        return $this;
+    }
+
+    public function getSliderDigits(): int
+    {
+        return $this->sliderDigits;
+    }
+
+    public function setSliderDigits(int $sliderDigits): self
+    {
+        $this->sliderDigits = $sliderDigits;
+
+        return $this;
+    }
+
+    public function getSliderStep(): ?float
+    {
+        return $this->sliderStep !== null ? (float) $this->sliderStep : null;
+    }
+
+    public function setSliderStep(?float $sliderStep): self
+    {
+        $this->sliderStep = $sliderStep !== null ? sprintf('%.4F', $sliderStep) : null;
+
+        return $this;
     }
 
     /**

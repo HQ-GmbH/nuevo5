@@ -6,7 +6,7 @@ import { renderToString } from 'vue/server-renderer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PropertySetGroup } from '../src/api/types/properties';
 import texts from '../src/features/properties/i18n';
-import { SORT_ALPHANUMERIC, SORT_NUMERIC, SORT_POSITION, sortAlphabetically, sortModeKey, sortValues, valuesFromText, wholeNumber } from '../src/features/properties/properties';
+import { decimalNumber, numberInput, reasonKey, SORT_ALPHANUMERIC, SORT_NUMERIC, SORT_POSITION, sortAlphabetically, sortModeKey, sortValues, stepProblem, valuesFromText, wholeNumber } from '../src/features/properties/properties';
 import ShopPreview from '../src/features/properties/ShopPreview.vue';
 import { i18n } from '../src/i18n';
 
@@ -54,8 +54,41 @@ describe('input', () => {
   });
 });
 
+describe('slider', () => {
+  it('reads numbers with comma or point', () => {
+    expect(decimalNumber(' ')).toBeNull();
+    expect(decimalNumber(' 2,5 ')).toBe(2.5);
+    expect(decimalNumber('-0.125')).toBe(-0.125);
+    expect(decimalNumber('0')).toBe(0);
+    for (const input of ['x', '1.500,5', '1,23456', '1e3', ',5']) {
+      expect(decimalNumber(input), input).toBeUndefined();
+    }
+  });
+
+  it('writes numbers in the language', () => {
+    expect(numberInput(2.5, 'de')).toBe('2,5');
+    expect(numberInput(2.5, 'en')).toBe('2.5');
+    expect(numberInput(null, 'de')).toBe('');
+  });
+
+  it('checks the step size against the decimals', () => {
+    expect(stepProblem('', 0)).toBeNull();
+    expect(stepProblem('0,1', 1)).toBeNull();
+    expect(stepProblem('0,25', 1)).toBe('decimals');
+    expect(stepProblem('0', 1)).toBe('invalid');
+    expect(stepProblem('-1', 1)).toBe('invalid');
+    expect(stepProblem('abc', 1)).toBe('invalid');
+  });
+
+  it('has a text for every reason', () => {
+    for (const reason of ['none', 'ambiguous', 'unit', null] as const) {
+      expect(texts.de.properties.slider.reason).toHaveProperty(reasonKey(reason));
+    }
+  });
+});
+
 describe('ShopPreview', () => {
-  const group = (id: number, name: string, filterable: boolean, ...examples: string[]): PropertySetGroup => ({ id, name, filterable, valueCount: examples.length, articleCount: 0, examples: values(...examples) });
+  const group = (id: number, name: string, filterable: boolean, ...examples: string[]): PropertySetGroup => ({ id, name, filterable, slider: false, sliderUnit: '', valueCount: examples.length, articleCount: 0, examples: values(...examples) });
   beforeAll(() => {
     i18n.global.locale.value = 'de';
     i18n.global.mergeLocaleMessage('de', texts.de);
@@ -76,6 +109,12 @@ describe('ShopPreview', () => {
     expect(html).not.toContain('<li>Waschbar</li>');
     expect(html).toContain('Waschbar</dd>');
     expect(html).toContain('nicht zu sehen: Leer');
+  });
+
+  it('shows a slider instead of the values', async () => {
+    const html = await render([{ ...group(1, 'Länge', true, '10 cm', '20 cm'), slider: true, sliderUnit: 'cm' }], 0);
+    expect(html).toContain(texts.de.properties.slider.preview);
+    expect(html).not.toContain('<li>10 cm</li>');
   });
 
   it('explains an empty set and escapes values', async () => {

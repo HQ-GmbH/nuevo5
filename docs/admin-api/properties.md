@@ -47,7 +47,7 @@ Angemeldet, Recht `property` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 ## `GET /v1/property-groups` – Eigenschaften
 
-Angemeldet, Recht `property` / `read`. Suche (`q`) im Namen, Standard-Sortierung `name`. Je Eigenschaft `id`, `name`, `filterable` (Filter in Listen des Shops), `valueCount` und `setCount`.
+Angemeldet, Recht `property` / `read`. Suche (`q`) im Namen, Standard-Sortierung `name`. Je Eigenschaft `id`, `name`, `filterable` (Filter in Listen des Shops), `slider`, `sliderUnit`, `sliderDigits`, `sliderStep` (Schieberegler, siehe unten), `valueCount` und `setCount`.
 
 ## `GET /v1/property-groups/schema` – Spalten der Eigenschaften-Liste
 
@@ -59,7 +59,7 @@ Angemeldet, Recht `property` / `read`. Wie in der Liste, statt `setCount` die `s
 
 ## `POST /v1/property-groups` – Eigenschaft anlegen
 
-Angemeldet, Recht `property` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. `name` (Pflicht), `filterable` (Standard `true`), `attributes`. Antwort `201` wie `GET`.
+Angemeldet, Recht `property` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. `name` (Pflicht), `filterable` (Standard `true`), `slider` (Standard `false`), `sliderUnit` (bis 30 Zeichen, ohne `<` und `>`), `sliderDigits` (0 bis 4), `sliderStep` (größer 0, höchstens so viele Nachkommastellen wie `sliderDigits`, sonst `422` `decimals`; `null` = automatisch), `attributes`. Antwort `201` wie `GET`.
 
 ## `PUT /v1/property-groups/{id}` – Eigenschaft ändern
 
@@ -71,7 +71,7 @@ Angemeldet, Recht `property` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 ## `GET /v1/property-values` – Werte
 
-Angemeldet, Recht `property` / `read`. Alle Werte, die einer Eigenschaft mit `filter[groupId]=4`. Suche (`q`) im Wert, Standard-Sortierung `group,position`. Je Wert `id`, `groupId`, `group` (Name der Eigenschaft), `value`, `position` (gespeicherte Zahl), `place` (Platz in der Reihenfolge der Eigenschaft ab 1, auch bei gleichen oder lückenhaften Positionen), `articleCount`, `mediaId`, `mediaName`, `mediaPath` und `previewPath` (`null` ohne Bild).
+Angemeldet, Recht `property` / `read`. Alle Werte, die einer Eigenschaft mit `filter[groupId]=4`. Suche (`q`) im Wert, Standard-Sortierung `group,position`. Je Wert `id`, `groupId`, `group` (Name der Eigenschaft), `value`, `position` (gespeicherte Zahl), `place` (Platz in der Reihenfolge der Eigenschaft ab 1, auch bei gleichen oder lückenhaften Positionen), `articleCount`, `mediaId`, `mediaName`, `mediaPath` und `previewPath` (`null` ohne Bild), `manualNumber` (von Hand eingetragene Zahl), `number` (Zahl, die der Schieberegler nutzt), `numberReason` und `numberSuggestion`.
 
 ## `GET /v1/property-values/schema` – Spalten der Werte-Liste
 
@@ -83,11 +83,11 @@ Angemeldet, Recht `property` / `read`. Wie in der Liste, dazu `attributes` und `
 
 ## `POST /v1/property-values` – Wert anlegen
 
-Angemeldet, Recht `property` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. `groupId` und `value` (beide Pflicht), `mediaId` (Bild aus der Medienverwaltung oder `null`), `attributes`. Der Wert kommt ans Ende der Reihenfolge. Je Eigenschaft gibt es jeden Text nur einmal, ohne Unterschied zwischen Groß- und Kleinschreibung (`422`, `value` / `taken`). Antwort `201` wie `GET`.
+Angemeldet, Recht `property` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. `groupId` und `value` (beide Pflicht), `mediaId` (Bild aus der Medienverwaltung oder `null`), `manualNumber` (Zahl für den Schieberegler, höchstens 4 Nachkommastellen, oder `null`), `attributes`. Der Wert kommt ans Ende der Reihenfolge. Je Eigenschaft gibt es jeden Text nur einmal, ohne Unterschied zwischen Groß- und Kleinschreibung (`422`, `value` / `taken`). Antwort `201` wie `GET`.
 
 ## `PUT /v1/property-values/{id}` – Wert ändern
 
-Angemeldet, Recht `property` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `value`, `mediaId`, `attributes`. Die Eigenschaft eines Werts lässt sich nicht ändern.
+Angemeldet, Recht `property` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `value`, `mediaId`, `manualNumber`, `attributes`. Ein neuer Text ohne `manualNumber` entfernt die bisher eingetragene Zahl, weil sie zum alten Text gehörte. Die Eigenschaft eines Werts lässt sich nicht ändern.
 
 ## `DELETE /v1/property-values/{id}` – Wert löschen
 
@@ -108,3 +108,20 @@ Angemeldet, Recht `property` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`.
 | `{"move": {"valueId": 12, "to": 3}}` | einen Wert auf den dritten Platz schieben |
 
 Antwort wie `GET`.
+
+## `GET /v1/property-groups/{id}/values/numbers` – Zahlen für den Schieberegler
+
+Angemeldet, Recht `property` / `read`. Auch bei ausgeschaltetem Schieberegler, um vorher zu prüfen, ob er passt.
+
+| Feld | Bedeutung |
+|---|---|
+| `withNumber`, `withoutNumber` | Zahl der Werte mit und ohne Zahl |
+| `range` | `min`, `max`, `step` über alle Werte; `null`, solange es keine zwei verschiedenen Zahlen gibt |
+| `data` | Werte ohne Zahl, höchstens 1000: `id`, `value`, `articleCount`, `reason`, `suggestion` |
+| `changed` | für `PUT` |
+
+`reason`: `none` (der Text ist keine einzelne Zahl), `ambiguous` („1.500“ kann 1500 oder 1,5 sein), `unit` (andere Einheit als eingestellt oder, ohne eingestellte Einheit, als bei anderen Werten). `suggestion` ist ein Vorschlag, den jemand bestätigen muss; der Shop nutzt ihn nicht. Regeln: [`../backend/properties.md`](../backend/properties.md#schieberegler-im-filter).
+
+## `PUT /v1/property-groups/{id}/values/numbers` – Zahlen eintragen
+
+Angemeldet, Recht `property` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `changed` und `numbers` mit 1 bis 1000 Einträgen, z. B. `{"valueId": 12, "number": 1500}`; `null` liest wieder den Text. Nicht genannte Werte bleiben. Antwort wie `GET`. Fehler je Zeile, z. B. `numbers.0.number` / `decimals` oder `numbers.0.valueId` / `option` (Wert einer anderen Eigenschaft).

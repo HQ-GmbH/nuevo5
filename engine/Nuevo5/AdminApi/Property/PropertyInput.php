@@ -19,6 +19,10 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Property;
 
 use Nuevo5\AdminApi\Form\ArticlePropertyInput;
+use Nuevo5\AdminApi\Translation\TranslationStore;
+use Nuevo5\Components\PropertySlider\PropertyNumbers;
+use Nuevo5\Components\PropertySlider\PropertySliderSettings;
+use Nuevo5\Math\Rounding;
 
 /**
  * Checks the bodies of the property module (docs/admin-api/properties.md): sets (s_filter), properties
@@ -37,6 +41,15 @@ final class PropertyInput
     public const MAX_GROUPS = 500;
 
     public const SORT_MODES = [ArticlePropertyInput::SORT_ALPHANUMERIC, ArticlePropertyInput::SORT_NUMERIC, ArticlePropertyInput::SORT_POSITION];
+
+    /**
+     * Numbers of values saved at once
+     */
+    public const MAX_NUMBERS = 1000;
+
+    public const UNIT_LENGTH = 30;
+
+    public const MAX_STEP = 1000000;
 
     /**
      * Largest number of the column
@@ -82,31 +95,115 @@ final class PropertyInput
     }
 
     /**
-     * @param array<string, mixed>                            $body
-     * @param array{name: string, filterable: bool, ...}|null $stored null for a new property
+     * "slider": the filter shows a slider instead of the values, with a unit, decimals and a step size (null: chosen
+     * from the range).
      *
-     * @return array{name: string, filterable: bool, errors: list<Error>}
+     * @param array<string, mixed>                                                                                                          $body
+     * @param array{name: string, filterable: bool, slider: bool, sliderUnit: string, sliderDigits: int, sliderStep: float|null, ...}|null $stored null for a new property
+     *
+     * @return array{name: string, filterable: bool, slider: bool, sliderUnit: string, sliderDigits: int, sliderStep: float|null, errors: list<Error>}
      */
     public static function group(array $body, ?array $stored): array
     {
-        $errors = self::unknown($body, ['name', 'filterable', 'attributes']);
+        $errors = self::unknown($body, ['name', 'filterable', 'slider', 'sliderUnit', 'sliderDigits', 'sliderStep', 'attributes']);
         $name = self::text($body, 'name', $stored['name'] ?? null, $errors);
         $filterable = self::flag($body, 'filterable', $stored['filterable'] ?? true, $errors);
 
-        return ['name' => $name, 'filterable' => $filterable, 'errors' => $errors];
+        $slider = self::flag($body, 'slider', $stored['slider'] ?? false, $errors);
+
+        $unit = \array_key_exists('sliderUnit', $body) ? $body['sliderUnit'] : $stored['sliderUnit'] ?? '';
+        if (!\is_string($unit)) {
+            $errors[] = ['field' => 'sliderUnit', 'code' => 'type'];
+            $unit = '';
+        }
+        $unit = trim($unit);
+        if (mb_strlen($unit) > self::UNIT_LENGTH) {
+            $errors[] = ['field' => 'sliderUnit', 'code' => 'too_long'];
+        } elseif (strpbrk($unit, '<>') !== false) {
+            // The script of the slider writes the unit as HTML
+            $errors[] = ['field' => 'sliderUnit', 'code' => 'invalid'];
+        } elseif (!TranslationStore::isStorable($unit)) {
+            $errors[] = ['field' => 'sliderUnit', 'code' => 'characters'];
+        }
+
+        $digits = \array_key_exists('sliderDigits', $body) ? $body['sliderDigits'] : $stored['sliderDigits'] ?? 0;
+        if (!\is_int($digits) || $digits < 0 || $digits > PropertySliderSettings::MAX_DIGITS) {
+            $errors[] = ['field' => 'sliderDigits', 'code' => \is_int($digits) ? ($digits < 0 ? 'min' : 'max') : 'type'];
+            $digits = PropertySliderSettings::MAX_DIGITS;
+        }
+
+        $step = \array_key_exists('sliderStep', $body) ? $body['sliderStep'] : $stored['sliderStep'] ?? null;
+        if ($step !== null) {
+            $error = match (true) {
+                !\is_int($step) && !\is_float($step) => 'type',
+                $step <= 0 => 'min',
+                $step > self::MAX_STEP => 'max',
+                // A position between two numbers the slider can show would look like the one next to it
+                !self::hasDecimals((float) $step, $digits) => 'decimals',
+                default => null,
+            };
+            if ($error !== null) {
+                $errors[] = ['field' => 'sliderStep', 'code' => $error];
+            }
+            $step = $error === null ? (float) $step : null;
+        }
+
+        return ['name' => $name, 'filterable' => $filterable, 'slider' => $slider, 'sliderUnit' => $unit, 'sliderDigits' => $digits, 'sliderStep' => $step, 'errors' => $errors];
     }
 
     /**
-     * The property of a value cannot be changed, so "groupId" is only allowed (and required) for a new value.
+     * Numbers entered by hand for several values of a property; null: read the text again.
      *
-     * @param array<string, mixed>                                            $body
-     * @param array{groupId: int, value: string, mediaId: int|null, ...}|null $stored null for a new value
+     * @param array<string, mixed> $body
+     * @param list<int>            $valueIds values of the property
      *
-     * @return array{groupId: int|null, value: string, mediaId: int|null, errors: list<Error>}
+     * @return array{numbers: array<int, float|null>, errors: list<Error>}
+     */
+    public static function numbers(array $body, array $valueIds): array
+    {
+        $errors = self::unknown($body, ['numbers']);
+        $entries = $body['numbers'] ?? null;
+        if (!\is_array($entries) || !array_is_list($entries) || $entries === []) {
+            $errors[] = ['field' => 'numbers', 'code' => $entries === null || $entries === [] ? 'required' : 'type'];
+
+            return ['numbers' => [], 'errors' => $errors];
+        }
+        if (\count($entries) > self::MAX_NUMBERS) {
+            $errors[] = ['field' => 'numbers', 'code' => 'too_many'];
+
+            return ['numbers' => [], 'errors' => $errors];
+        }
+        $known = array_fill_keys($valueIds, true);
+        $numbers = [];
+        foreach ($entries as $index => $entry) {
+            $entry = \is_array($entry) ? $entry : [];
+            $id = self::positive($entry['valueId'] ?? null);
+            if ($id === null || !isset($known[$id]) || \array_key_exists($id, $numbers)) {
+                $errors[] = ['field' => 'numbers.' . $index . '.valueId', 'code' => $id === null ? 'type' : (isset($known[$id]) ? 'duplicate' : 'option')];
+                continue;
+            }
+            $error = \array_key_exists('number', $entry) ? self::numberError($entry['number']) : 'required';
+            if ($error !== null) {
+                $errors[] = ['field' => 'numbers.' . $index . '.number', 'code' => $error];
+            }
+            $numbers[$id] = $error === null && $entry['number'] !== null ? (float) $entry['number'] : null;
+        }
+
+        return ['numbers' => $numbers, 'errors' => $errors];
+    }
+
+    /**
+     * The property of a value cannot be changed, so "groupId" is only allowed (and required) for a new value. A new
+     * text without "manualNumber" loses the number that was entered for the old one.
+     *
+     * @param array<string, mixed>                                                                       $body
+     * @param array{groupId: int, value: string, mediaId: int|null, manualNumber: float|null, ...}|null $stored null for a new value
+     *
+     * @return array{groupId: int|null, value: string, mediaId: int|null, manualNumber: float|null, errors: list<Error>}
      */
     public static function value(array $body, ?array $stored): array
     {
-        $errors = self::unknown($body, [...($stored === null ? ['groupId'] : []), 'value', 'mediaId', 'attributes']);
+        $errors = self::unknown($body, [...($stored === null ? ['groupId'] : []), 'value', 'mediaId', 'manualNumber', 'attributes']);
         $groupId = $stored['groupId'] ?? null;
         if ($stored === null) {
             $groupId = self::positive($body['groupId'] ?? null);
@@ -124,7 +221,16 @@ final class PropertyInput
             }
         }
 
-        return ['groupId' => $groupId, 'value' => $value, 'mediaId' => $mediaId, 'errors' => $errors];
+        $number = $value === ($stored['value'] ?? null) ? $stored['manualNumber'] : null;
+        if (\array_key_exists('manualNumber', $body)) {
+            $error = self::numberError($body['manualNumber']);
+            if ($error !== null) {
+                $errors[] = ['field' => 'manualNumber', 'code' => $error];
+            }
+            $number = $error === null && $body['manualNumber'] !== null ? (float) $body['manualNumber'] : null;
+        }
+
+        return ['groupId' => $groupId, 'value' => $value, 'mediaId' => $mediaId, 'manualNumber' => $number, 'errors' => $errors];
     }
 
     /**
@@ -182,6 +288,25 @@ final class PropertyInput
         array_splice($ids, $to - 1, 0, $moved);
 
         return ['ids' => $ids, 'errors' => []];
+    }
+
+    private static function numberError(mixed $number): ?string
+    {
+        return match (true) {
+            $number === null => null,
+            !\is_int($number) && !\is_float($number) => 'type',
+            abs($number) > PropertyNumbers::MAX => $number < 0 ? 'min' : 'max',
+            !self::hasDecimals((float) $number, PropertyNumbers::DECIMALS) => 'decimals',
+            default => null,
+        };
+    }
+
+    /**
+     * True if the number has at most this many decimals.
+     */
+    private static function hasDecimals(float $number, int $digits): bool
+    {
+        return abs(Rounding::round($number, $digits) - $number) < 1e-9 * max(1.0, abs($number));
     }
 
     /**

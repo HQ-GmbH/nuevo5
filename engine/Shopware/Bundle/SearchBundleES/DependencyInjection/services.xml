@@ -140,6 +140,7 @@
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="shopware_search_es.struct_hydrator" />
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\IndexFactory" />
+            <argument type="service" id="Nuevo5\Components\PropertySlider\PropertySliderFacets"/>
 
             <tag name="shopware_search_es.search_handler" />
         </service>

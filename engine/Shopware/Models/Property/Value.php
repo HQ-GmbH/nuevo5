@@ -105,6 +105,12 @@ class Value extends ModelEntity
     private $media;
 
     /**
+     * nuevo5: number for the slider, entered by hand; null: the text is read
+     */
+    #[ORM\Column(name: 'numeric_value', type: 'decimal', precision: 16, scale: 4, nullable: true)]
+    private ?string $numericValue = null;
+
+    /**
      * @param string $value
      */
     public function __construct(Option $option, $value)
@@ -123,12 +129,17 @@ class Value extends ModelEntity
     }
 
     /**
+     * A new text loses the number that was entered for the old one.
+     *
      * @param string $value
      *
      * @return Value
      */
     public function setValue($value)
     {
+        if ($value !== $this->value) {
+            $this->numericValue = null;
+        }
         $this->value = $value;
 
         return $this;
@@ -140,6 +151,18 @@ class Value extends ModelEntity
     public function getValue()
     {
         return $this->value;
+    }
+
+    public function getNumericValue(): ?float
+    {
+        return $this->numericValue !== null ? (float) $this->numericValue : null;
+    }
+
+    public function setNumericValue(?float $numericValue): self
+    {
+        $this->numericValue = $numericValue !== null ? sprintf('%.4F', $numericValue) : null;
+
+        return $this;
     }
 
     /**

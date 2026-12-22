@@ -32,6 +32,7 @@ use Nuevo5\AdminApi\Media\MediaLibrary;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\PropertySlider\PropertySliders;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
@@ -271,8 +272,8 @@ class PropertyApiTest extends TestCase
             $container->get(EntityTypeRegistry::class),
             $checker
         );
-        $values = new PropertyValueController($this->connection, $writer, $form, $container->get(UsageCheck::class), $media, $checker);
-        $groups = new PropertyGroupController($this->connection, $writer, $form, $container->get(UsageCheck::class));
+        $values = new PropertyValueController($this->connection, $writer, $form, $container->get(UsageCheck::class), $media, $checker, new PropertySliders($this->connection));
+        $groups = new PropertyGroupController($this->connection, $writer, $form, $container->get(UsageCheck::class), new PropertySliders($this->connection));
         $context = new AdminApiContext(null, null, $container->get('acl'));
 
         $group = (int) $this->decode($groups->create($this->jsonRequest(['name' => $this->marker]), $context)->getContent())['id'];
@@ -291,6 +292,9 @@ class PropertyApiTest extends TestCase
         $values->update($this->jsonRequest(['changed' => $value['changed'], 'value' => 'grün'], $id), $context);
         static::assertSame([['property_option_updated', ['id' => $id, 'groupId' => $group]], ['cache', []]], self::take($journal));
 
+        $groups->saveNumbers($this->jsonRequest(['changed' => $this->decode((string) json_encode($groups->numbers($this->jsonRequest([], $group), $context)))['changed'], 'numbers' => [['valueId' => $id, 'number' => 3]]], $group), $context);
+        static::assertContains(['cache', []], self::take($journal), 'the number changes the filters');
+
         $request = new Request(['force' => '1']);
         $request->attributes->set('id', $id);
         $values->delete($request, $context);
@@ -299,6 +303,65 @@ class PropertyApiTest extends TestCase
             ['property_option_deleted', ['id' => $id, 'groupId' => $group]],
             ['cache', []],
         ], self::take($journal));
+    }
+
+    public function testSliderOfAProperty(): void
+    {
+        $this->signIn();
+        $group = $this->requestJson(201, 'POST', '/v1/property-groups', ['name' => $this->marker]);
+        $id = (int) $group['id'];
+        static::assertSame([false, '', 0, null], [$group['slider'], $group['sliderUnit'], $group['sliderDigits'], $group['sliderStep']]);
+
+        $group = $this->requestJson(200, 'PUT', '/v1/property-groups/' . $id, ['changed' => $group['changed'], 'slider' => true, 'sliderUnit' => 'cm', 'sliderDigits' => 1, 'sliderStep' => 0.5]);
+        static::assertSame([true, 'cm', 1, 0.5], [$group['slider'], $group['sliderUnit'], $group['sliderDigits'], $group['sliderStep']]);
+        $kept = $this->requestJson(200, 'PUT', '/v1/property-groups/' . $id, ['changed' => $group['changed'], 'filterable' => true]);
+        static::assertSame(0.5, $kept['sliderStep'], 'fields left out keep their value');
+        $invalid = $this->requestJson(422, 'PUT', '/v1/property-groups/' . $id, ['changed' => $kept['changed'], 'sliderStep' => 0.25]);
+        static::assertSame([['sliderStep', 'decimals']], array_map(static fn (array $error): array => [$error['field'], $error['code']], $invalid['errors']));
+        $list = $this->requestJson(200, 'GET', '/v1/property-groups?q=' . $this->marker . '&filter[slider]=true');
+        static::assertSame([$id], array_column($list['data'], 'id'));
+
+        // The unit has a translation of its own
+        $translation = $this->requestJson(200, 'GET', '/v1/translations/property-group/' . $id);
+        static::assertContains('sliderUnit', array_column($translation['fields'], 'name'));
+    }
+
+    public function testNumbersOfTheValues(): void
+    {
+        $this->signIn();
+        $group = $this->insertGroup('Länge');
+        $this->connection->update('s_filter_options', ['slider' => 1, 'slider_unit' => 'cm'], ['id' => $group]);
+        $ten = $this->insertValue($group, '10 cm', 0);
+        $metres = $this->insertValue($group, '2 m', 1);
+        $unclear = $this->insertValue($group, '1.500 cm', 2);
+        $text = $this->insertValue($group, 'nach Wunsch', 3);
+        $path = '/v1/property-groups/' . $group . '/values/numbers';
+
+        $numbers = $this->requestJson(200, 'GET', $path);
+        static::assertSame([1, 3, null], [$numbers['withNumber'], $numbers['withoutNumber'], $numbers['range']]);
+        static::assertEquals(
+            [[$metres, 'unit', 200], [$unclear, 'ambiguous', 1500], [$text, 'none', null]],
+            array_map(static fn (array $value): array => [$value['id'], $value['reason'], $value['suggestion']], self::sorted($numbers['data']))
+        );
+
+        $this->requestJson(400, 'PUT', $path, ['numbers' => [['valueId' => $metres, 'number' => 200]]]);
+        $invalid = $this->requestJson(422, 'PUT', $path, ['changed' => $numbers['changed'], 'numbers' => [['valueId' => 99999999, 'number' => 1]]]);
+        static::assertSame('numbers.0.valueId', $invalid['errors'][0]['field']);
+        $saved = $this->requestJson(200, 'PUT', $path, ['changed' => $numbers['changed'], 'numbers' => [['valueId' => $metres, 'number' => 200], ['valueId' => $unclear, 'number' => 1500.5]]]);
+        static::assertSame([3, 1], [$saved['withNumber'], $saved['withoutNumber']]);
+        static::assertEquals(['min' => 0, 'max' => 1520, 'step' => 20], $saved['range']);
+        static::assertSame('changed', $this->requestJson(409, 'PUT', $path, ['changed' => $numbers['changed'], 'numbers' => [['valueId' => $text, 'number' => 1]]])['code']);
+
+        // The list names what the slider uses; a new text loses the number of the old one
+        $rows = array_column($this->requestJson(200, 'GET', '/v1/property-values?filter[groupId]=' . $group)['data'], null, 'id');
+        static::assertEquals([10, null], [$rows[$ten]['number'], $rows[$ten]['manualNumber']]);
+        static::assertEquals([200, 200], [$rows[$metres]['number'], $rows[$metres]['manualNumber']]);
+        static::assertSame([null, 'none'], [$rows[$text]['number'], $rows[$text]['numberReason']]);
+        $value = $this->requestJson(200, 'GET', '/v1/property-values/' . $metres);
+        $value = $this->requestJson(200, 'PUT', '/v1/property-values/' . $metres, ['changed' => $value['changed'], 'value' => '300 cm']);
+        static::assertEquals([300, null], [$value['number'], $value['manualNumber']]);
+        $value = $this->requestJson(200, 'PUT', '/v1/property-values/' . $metres, ['changed' => $value['changed'], 'manualNumber' => 0]);
+        static::assertEquals([0, 0], [$value['number'], $value['manualNumber']]);
     }
 
     public function testDeletingAPropertyDeletesItsValues(): void
@@ -373,6 +436,18 @@ class PropertyApiTest extends TestCase
         static::assertIsArray($data);
 
         return $data;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function sorted(array $rows): array
+    {
+        usort($rows, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
+
+        return $rows;
     }
 
     private function insertGroup(string $name): int

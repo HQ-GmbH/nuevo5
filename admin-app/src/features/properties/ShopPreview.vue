@@ -32,7 +32,8 @@ const empty = computed(() => props.groups.filter((group) => group.valueCount ===
           <p v-if="filters.length === 0" class="text-body-2 mb-0">{{ t('properties.preview.noFilter') }}</p>
           <div v-for="group in filters" :key="group.id" class="mb-3">
             <strong class="text-body-2">{{ group.name }}</strong>
-            <ul class="preview__filter">
+            <p v-if="group.slider" class="text-body-2 mb-0">{{ t('properties.slider.preview') }} {{ group.sliderUnit }}</p>
+            <ul v-else class="preview__filter">
               <li v-for="value in group.values" :key="value">{{ value }}</li>
               <li v-if="group.valueCount > group.values.length" class="text-medium-emphasis">{{ t('properties.preview.more', group.valueCount - group.values.length) }}</li>
             </ul>

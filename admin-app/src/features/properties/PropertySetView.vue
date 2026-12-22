@@ -120,6 +120,8 @@ async function add(id: number): Promise<void> {
       id: group.id,
       name: group.name,
       filterable: group.filterable,
+      slider: group.slider,
+      sliderUnit: group.sliderUnit,
       valueCount: group.valueCount,
       articleCount: known?.articleCount ?? 0,
       examples: values.data.map((value) => ({ value: value.value, position: value.position })),

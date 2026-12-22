@@ -49,6 +49,7 @@
                                  data-suffix="{$suffix}"
                                  data-stepCount="{$stepCount}"
                                  data-stepCurve="{$stepCurve}"
+                                 {if isset($stepSize)}data-stepSize="{$stepSize}"{/if}
                                  data-startMin="{$startMin}"
                                  data-digits="{$digits}"
                                  data-startMax="{$startMax}"
