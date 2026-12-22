@@ -114,6 +114,9 @@ export default {
         'risk-rule': 'Risikoregeln',
         snippet: 'Textbausteine',
         translation: 'Übersetzungen',
+        'search-field': 'Felder der Suche',
+        'article-filter-template': 'Gespeicherte Filter der Artikelübersicht',
+        'article-import-template': 'Vorlagen des Artikelimports',
       },
     },
     entity: {
@@ -490,6 +493,9 @@ export default {
         'risk-rule': 'Risk rules',
         snippet: 'Snippets',
         translation: 'Translations',
+        'search-field': 'Search fields',
+        'article-filter-template': 'Saved filters of the article overview',
+        'article-import-template': 'Templates of the article import',
       },
     },
     entity: {

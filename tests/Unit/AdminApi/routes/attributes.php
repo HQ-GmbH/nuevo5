@@ -21,4 +21,14 @@ declare(strict_types=1);
  */
 return [
     'attributes.fields' => ['GET /v1/attributes/{table}', 'authenticated'],
+    'attributes.tables' => ['GET /v1/attribute-tables', 'attributes:read'],
+    'attributes.options' => ['GET /v1/attribute-options', 'attributes:read'],
+    'attributes.manage.list' => ['GET /v1/attribute-tables/{table}/fields', 'attributes:read'],
+    'attributes.manage.detail' => ['GET /v1/attribute-tables/{table}/fields/{name}', 'attributes:read'],
+    'attributes.manage.impact' => ['GET /v1/attribute-tables/{table}/fields/{name}/impact', 'attributes:read'],
+    'attributes.manage.create' => ['POST /v1/attribute-tables/{table}/fields', 'attributes:update'],
+    'attributes.manage.update' => ['PUT /v1/attribute-tables/{table}/fields/{name}', 'attributes:update'],
+    'attributes.manage.delete' => ['DELETE /v1/attribute-tables/{table}/fields/{name}', 'attributes:update'],
+    'attributes.manage.reset' => ['POST /v1/attribute-tables/{table}/fields/{name}/reset', 'attributes:update'],
+    'attributes.models.generate' => ['POST /v1/attribute-models/generate', 'attributes:update'],
 ];
