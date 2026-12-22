@@ -197,7 +197,7 @@ components:
         type: {type: string, example: article}
         label: {type: string, description: only for types of plugins}
         count: {type: integer}
-        effect: {type: string, enum: [blocks, removes, resets], description: 'blocks: prevents deleting; removes: the link is removed; resets: set to the default or empty'}
+        effect: {type: string, enum: [blocks, removes, resets, breaks], description: 'blocks: prevents deleting; removes: the link is removed; resets: set to the default or empty; breaks: links to the record lead nowhere'}
         examples:
           type: array
           description: at most 5, empty if the user must not read the type

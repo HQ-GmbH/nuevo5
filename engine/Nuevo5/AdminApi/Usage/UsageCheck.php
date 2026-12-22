@@ -86,7 +86,7 @@ final class UsageCheck
 
         return array_map(static function (array $found) use ($names): array {
             // Blocking usages first
-            $order = [Usage::EFFECT_BLOCKS => 0, Usage::EFFECT_RESETS => 1, Usage::EFFECT_REMOVES => 2];
+            $order = [Usage::EFFECT_BLOCKS => 0, Usage::EFFECT_BREAKS => 1, Usage::EFFECT_RESETS => 2, Usage::EFFECT_REMOVES => 3];
             usort($found, static fn (Usage $a, Usage $b): int => $order[$a->effect] <=> $order[$b->effect]);
             $suggestions = array_map(static fn (Usage $usage): ?string => $usage->effect === Usage::EFFECT_BLOCKS ? $usage->suggestion : null, $found);
 

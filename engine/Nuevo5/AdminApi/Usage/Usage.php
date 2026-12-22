@@ -28,6 +28,10 @@ final class Usage
     public const EFFECT_BLOCKS = 'blocks';
     public const EFFECT_REMOVES = 'removes';
     public const EFFECT_RESETS = 'resets';
+    /**
+     * Links to the record lead nowhere
+     */
+    public const EFFECT_BREAKS = 'breaks';
 
     public const SUGGEST_DEACTIVATE = 'deactivate';
     public const SUGGEST_REASSIGN = 'reassign';
@@ -35,13 +39,13 @@ final class Usage
     public const MAX_EXAMPLES = 5;
 
     /**
-     * @param string                       $type       type of the using records: letters, digits, "-" and "_"
-     * @param int                          $count      exact number
-     * @param 'blocks'|'removes'|'resets'  $effect     what happens to them when the record is deleted
-     * @param list<int>                    $exampleIds ids of some of them; UsageCheck adds the names from the entity
-     *                                                 type of the same name if the user may read it
-     * @param string|null                  $label      text for the user, for types of plugins
-     * @param 'deactivate'|'reassign'|null $suggestion what to do instead of deleting
+     * @param string                               $type       type of the using records: letters, digits, "-" and "_"
+     * @param int                                  $count      exact number
+     * @param 'blocks'|'removes'|'resets'|'breaks' $effect     what happens to them when the record is deleted
+     * @param list<int>                            $exampleIds ids of some of them; UsageCheck adds the names from the entity
+     *                                                         type of the same name if the user may read it
+     * @param string|null                          $label      text for the user, for types of plugins
+     * @param 'deactivate'|'reassign'|null         $suggestion what to do instead of deleting
      */
     public function __construct(
         public readonly string $type,
@@ -54,7 +58,7 @@ final class Usage
         if (preg_match('/^[a-z][a-z0-9_-]*$/D', $type) !== 1) {
             throw new InvalidArgumentException(sprintf('Invalid type of usage "%s".', $type));
         }
-        if (!\in_array($effect, [self::EFFECT_BLOCKS, self::EFFECT_REMOVES, self::EFFECT_RESETS], true)) {
+        if (!\in_array($effect, [self::EFFECT_BLOCKS, self::EFFECT_REMOVES, self::EFFECT_RESETS, self::EFFECT_BREAKS], true)) {
             throw new InvalidArgumentException(sprintf('Invalid effect "%s" of the usage "%s".', $effect, $type));
         }
     }
