@@ -197,8 +197,8 @@ class ArticleImportExportApiTest extends TestCase
         $bottle = $unit('Fl' . $m, 'Flasche ' . $m);
         $twice = $unit('x' . $m, 'Kiste ' . $m);
         $unit('x' . $m, 'Kiste ' . $m);
-        $this->connection->update('s_articles_details', ['unitID' => $bottle, 'purchaseunit' => 3, 'width' => 7], ['ordernumber' => $m . '-Eins']);
-        $this->connection->update('s_articles_details', ['unitID' => $twice, 'purchaseunit' => 1, 'referenceunit' => 1], ['ordernumber' => $m . '-Doppelt']);
+        $this->connection->update('s_articles_details', ['unitID' => $bottle, 'purchaseunit' => '3', 'width' => '7'], ['ordernumber' => $m . '-Eins']);
+        $this->connection->update('s_articles_details', ['unitID' => $twice, 'purchaseunit' => '1', 'referenceunit' => '1'], ['ordernumber' => $m . '-Doppelt']);
 
         $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
         $cookies = $this->sessionCookie();
