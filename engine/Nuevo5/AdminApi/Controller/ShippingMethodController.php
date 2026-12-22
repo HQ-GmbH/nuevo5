@@ -256,7 +256,7 @@ final class ShippingMethodController
     /**
      * Deletes up to 100 shipping methods, all or none.
      */
-    #[AdminRoute(path: '/shipping-methods/batch-delete', methods: ['POST'], name: 'shipping_methods.batch_delete', acl: 'shipping:delete')]
+    #[AdminRoute(path: '/shipping-methods/batch-delete', methods: ['POST'], name: 'shipping_methods.delete_many', acl: 'shipping:delete')]
     public function batchDelete(Request $request, AdminApiContext $context): Response
     {
         $body = JsonBody::decode($request);

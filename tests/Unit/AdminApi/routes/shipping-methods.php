@@ -30,7 +30,7 @@ return [
     'shipping_methods.duplicate' => ['POST /v1/shipping-methods/{id}/duplicate', 'shipping:create'],
     'shipping_methods.order' => ['PUT /v1/shipping-methods/order', 'shipping:update'],
     'shipping_methods.delete' => ['DELETE /v1/shipping-methods/{id}', 'shipping:delete'],
-    'shipping_methods.batch_delete' => ['POST /v1/shipping-methods/batch-delete', 'shipping:delete'],
+    'shipping_methods.delete_many' => ['POST /v1/shipping-methods/batch-delete', 'shipping:delete'],
     'holidays.list' => ['GET /v1/holidays', 'shipping:read'],
     'holidays.detail' => ['GET /v1/holidays/{id}', 'shipping:read'],
     'holidays.create' => ['POST /v1/holidays', 'shipping:create'],

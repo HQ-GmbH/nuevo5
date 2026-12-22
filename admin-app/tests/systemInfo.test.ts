@@ -45,7 +45,7 @@ describe('logs', () => {
     expect(routeParts('manufacturers.create')).toEqual({ area: 'manufacturers', action: 'create' });
     expect(routeParts('articles.images.delete')).toEqual({ area: 'articles', action: 'part_delete' });
     expect(routeParts('users.api_key_delete').action).toBe('part_delete');
-    expect(['articles.delete_many', 'media.trash', 'integration_tokens.revoke'].map((route) => routeParts(route).action)).toEqual(['delete', 'delete', 'delete']);
+    expect(['articles.delete_many', 'shipping_methods.delete_many', 'media.trash', 'integration_tokens.revoke'].map((route) => routeParts(route).action)).toEqual(['delete', 'delete', 'delete', 'delete']);
     for (const language of [texts.de, texts.en]) {
       expect(Object.keys(language.sysLogs.action)).toEqual(expect.arrayContaining(['create', 'update', 'delete', 'part_create', 'part_delete', 'start', 'release']));
       expect(language.sysLogs.areas).toHaveProperty('system_log_viewed');

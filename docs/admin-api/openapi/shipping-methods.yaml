@@ -157,7 +157,7 @@ paths:
   /v1/shipping-methods/batch-delete:
     post:
       tags: [shipping-methods]
-      operationId: shipping_methods.batch_delete
+      operationId: shipping_methods.delete_many
       summary: Delete several shipping methods, all or none
       description: >-
         Needs the privilege shipping/delete. 409 with code in_use as for a single one, 409 with code confirm_changes and

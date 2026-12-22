@@ -55,6 +55,56 @@ class ChangeLogTest extends TestCase
         yield 'check' => [false, 'system.webserver.check'];
         yield 'own entry' => [false, 'number_ranges.number'];
         yield 'part of a name' => [true, 'steps.update'];
+        yield 'preview of a draft' => [false, 'document_types.preview_pdf_draft'];
+        yield 'end of a preview' => [false, 'shop_themes.preview.stop'];
+        yield 'test of a condition' => [false, 'shipping_methods.test_sql'];
+    }
+
+    public function testEveryLoggedAreaHasANameInBothLanguages(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../../../admin-app/src/features/system-info/i18n.ts');
+        static::assertSame(2, preg_match_all('/^ {6}areas: \{\n(.*?)^ {6}\},$/ms', $source, $blocks), 'Texts "sysLogs.areas" in German and English');
+
+        $areas = array_values(array_unique(array_map(static fn (string $route): string => explode('.', $route)[0], array_keys(self::loggedRoutes()))));
+        foreach (['de', 'en'] as $index => $language) {
+            preg_match_all('/^ {8}(\w+): /m', $blocks[1][$index], $known);
+            static::assertSame([], array_values(array_diff($areas, $known[1])), 'Areas without a name in "sysLogs.areas" (' . $language . ')');
+        }
+    }
+
+    /**
+     * The log recognises deletions by the end of the route name, see routeParts() in admin-app/src/features/system-info/logs.ts.
+     */
+    public function testDeletionsAreRecognisableByTheRouteName(): void
+    {
+        $wrong = array_filter(
+            self::loggedRoutes(),
+            static fn (string $path, string $route): bool => (str_starts_with($path, 'DELETE ') || preg_match('~/(?:batch-)?delete$~', $path) === 1)
+                && preg_match('/(?:^|\.)(?:(?:\w+_)?delete|delete_\w+|remove|trash|clear|revoke)$/', $route) !== 1
+                // Back to the general order: the articles stay
+                && $route !== 'categories.manual_sorting.reset',
+            ARRAY_FILTER_USE_BOTH
+        );
+
+        static::assertSame([], $wrong);
+    }
+
+    /**
+     * @return array<string, string> method and path by the name of the route
+     */
+    private static function loggedRoutes(): array
+    {
+        $routes = [];
+        foreach (glob(__DIR__ . '/routes/*.php') ?: [] as $file) {
+            foreach (require $file as $name => $route) {
+                if (!str_starts_with($route[0], 'GET ') && ChangeLog::isLogged($name, 200)) {
+                    $routes[$name] = $route[0];
+                }
+            }
+        }
+        static::assertNotSame([], $routes);
+
+        return $routes;
     }
 
     public function testDescriptionNamesFieldsButNoValues(): void
