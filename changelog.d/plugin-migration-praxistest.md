@@ -7,6 +7,8 @@
   *Services that are no objects (plugin configuration) work as arguments and with `getValue()`.*
 - **Neue Tabellen übernehmen die eingestellte Sortierung** (2026-12-22; `engine/Shopware/Components/DependencyInjection/Bridge/Db.php`): Doctrine DBAL 4 liest `defaultTableOptions.collation` statt `collate`; der Kern übersetzt die Angabe. Vorher bekamen Tabellen von Plugins die Standardsortierung der Datenbank, Vergleiche mit Kerntabellen brachen mit „Illegal mix of collations“ ab.
   *New tables get the configured collation again (`collate` is passed on as `collation`).*
+- **Enterprise Suche lässt sich wieder installieren** (2026-12-22; `custom/project/HQGmbHEnterpriseSearch/Models/Statistics.php`, `SynonymGroups.php`): Die Spalten für Shop und Product Stream haben jetzt denselben Typ wie im Kern (ohne Vorzeichen); vorher brach die Installation beim Anlegen der Fremdschlüssel ab.
+  *The bundled Enterprise Search can be installed again (column types of the foreign keys).*
 - **Plugin-Migrationstool: Fehlalarme und Plugin-Name** (2026-12-22; `engine/Nuevo5/PluginMigration/`): Funde in der Testsuite eines Plugins entscheiden nicht mehr über das Ergebnis, die PHP-Bedingung in `composer.json` ist nur noch ein Hinweis, eine mitgelieferte Kopie von Smarty ergibt einen Fund statt vieler, Rundungen werden nur bei möglichen Geldbeträgen gemeldet. Heißt der Ordner im ZIP `<Name>-master` o. ä., bekommt die Kopie den Namen des Plugins.
   *Plugin migration tool: fewer false positives; the copy gets the technical name of the plugin.*
 

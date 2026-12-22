@@ -38,7 +38,7 @@ class Statistics extends ModelEntity{
     /**
      * @var int
      */
-    #[ORM\Column(type: 'integer')]
+    #[ORM\Column(type: 'integer', options: ['unsigned' => true])]
     private $shopId;
 
     /**

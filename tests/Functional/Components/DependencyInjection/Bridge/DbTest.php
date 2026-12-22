@@ -83,7 +83,7 @@ class DbTest extends TestCase
         $options = ['adapter' => 'pdo_mysql', 'username' => 'fixture', 'defaultTableOptions' => $configured];
         $connection = Db::createDbalConnection($options, new Configuration(), new EventManager(), $this->getContainer()->get('db_connection'));
 
-        static::assertSame($expected, $connection->getParams()['defaultTableOptions'] ?? null);
+        static::assertSame($expected, $connection->createSchemaManager()->createSchemaConfig()->getDefaultTableOptions());
     }
 
     /**
