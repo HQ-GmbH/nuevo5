@@ -78,13 +78,13 @@ function short(item: PanelArea): string {
 
   <v-dialog v-model="open" fullscreen :scrim="false" transition="dialog-bottom-transition" :aria-label="t('nav.menu')">
     <div class="mobile-menu">
-      <header class="mobile-menu__head bg-bar">
+      <div class="mobile-menu__head bg-bar">
         <button v-if="area" type="button" class="mobile-menu__back" :aria-label="t('shell.back')" @click="pick(null)"><v-icon :icon="mdiArrowLeft" /></button>
         <h2 ref="heading" tabindex="-1" class="mobile-menu__title">{{ area ? area.title : t('shell.menu') }}</h2>
         <v-spacer />
         <AccountMenu v-if="!area" @logout="emit('logout')" />
         <button type="button" class="mobile-menu__close" @click="open = false">{{ t('about.close') }}</button>
-      </header>
+      </div>
       <div class="mobile-menu__body">
         <v-alert v-if="failed" type="warning" variant="tonal" density="compact" class="mb-2">{{ t('menu.loadFailed') }}</v-alert>
         <template v-if="area">
