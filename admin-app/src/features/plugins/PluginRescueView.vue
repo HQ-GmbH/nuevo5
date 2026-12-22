@@ -85,7 +85,7 @@ function leave(): void {
 <template>
   <v-main id="main">
     <v-container class="page">
-      <h1 class="text-h5 mb-2">{{ t('pluginRescue.title') }}</h1>
+      <h1 class="mb-2">{{ t('pluginRescue.title') }}</h1>
       <p class="mb-4">{{ t('pluginRescue.intro') }}</p>
       <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">
         <p>{{ error }}</p>
@@ -104,7 +104,7 @@ function leave(): void {
           <p v-if="running.length === 0" class="mt-3">{{ t('pluginRescue.none') }}</p>
           <ul class="plugins">
             <li v-for="plugin in running" :key="plugin.name" class="py-3">
-              <h3 class="text-subtitle-1">{{ plugin.label }}</h3>
+              <h3>{{ plugin.label }}</h3>
               <p class="text-body-2">
                 {{ t(plugin.active ? 'plugins.active' : plugin.installed ? 'plugins.inactive' : 'plugins.notInstalled') }}
                 · {{ plugin.name }}<template v-if="plugin.version">{{ ' ' }}{{ plugin.version }}</template>

@@ -84,29 +84,6 @@ export function mediaListQuery(state: MediaListState): string {
 
 export type MediaViewKind = 'grid' | 'table';
 export const LIMITS = [24, 48, 96];
-const DISPLAY_KEY = 'nuevo5.media.display';
-
-/** View and files per page, as the user left them in this browser. */
-export function storedDisplay(): { view: MediaViewKind; limit: number } {
-  let stored: unknown = null;
-  try {
-    stored = JSON.parse(localStorage.getItem(DISPLAY_KEY) ?? 'null');
-  } catch {
-    // storage is forbidden or broken: the defaults
-  }
-  const { view, limit } = (typeof stored === 'object' && stored !== null ? stored : {}) as { view?: unknown; limit?: unknown };
-
-  return { view: view === 'table' ? 'table' : 'grid', limit: typeof limit === 'number' && LIMITS.includes(limit) ? limit : 48 };
-}
-
-export function storeDisplay(view: MediaViewKind, limit: number): void {
-  try {
-    localStorage.setItem(DISPLAY_KEY, JSON.stringify({ view, limit }));
-  } catch {
-    // storage is full or forbidden: the choice holds until the page is left
-  }
-}
-
 export function parts<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
   for (let start = 0; start < items.length; start += size) {

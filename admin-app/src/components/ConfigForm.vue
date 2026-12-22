@@ -102,7 +102,7 @@ function update(name: string, value: FieldValue): void {
 <template>
   <component :is="section.group ? 'section' : 'div'" v-for="section in sections" :key="section.group?.name ?? ''" :class="section.group ? 'config-group mb-4' : 'config-fields'">
     <template v-if="section.group">
-      <h3 class="text-subtitle-1">
+      <h3>
         <button type="button" class="config-group__toggle" :aria-expanded="isOpen(section.group)" :aria-controls="`${id}-${section.group.name}`" @click="toggled = { ...toggled, [section.group.name]: !isOpen(section.group) }">
           <v-icon :icon="isOpen(section.group) ? mdiChevronDown : mdiChevronRight" size="20" aria-hidden="true" />{{ section.group.label }}
         </button>

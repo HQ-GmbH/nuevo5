@@ -222,7 +222,7 @@ function itemText(item: MediaRunItem): string {
 
   <v-card variant="outlined" class="mb-4">
     <v-card-text>
-      <h2 class="text-subtitle-1 mb-1 mt-0">{{ t('mediaManager.cleanup.howTitle') }}</h2>
+      <h2 class="mb-1 mt-0">{{ t('mediaManager.cleanup.howTitle') }}</h2>
       <ol class="ps-5 my-2 text-body-2">
         <li>{{ t('mediaManager.cleanup.step1') }}</li>
         <li>{{ t('mediaManager.cleanup.step2') }}</li>
@@ -236,7 +236,7 @@ function itemText(item: MediaRunItem): string {
   </v-card>
 
   <section v-if="run" class="mb-6" :aria-label="t('mediaManager.cleanup.finding')">
-    <h2 class="text-h6 mb-1 mt-0">{{ t('mediaManager.cleanup.finding') }}</h2>
+    <h2 class="mb-1 mt-0">{{ t('mediaManager.cleanup.finding') }}</h2>
     <p class="text-body-2 text-medium-emphasis mb-3">{{ t('mediaManager.cleanup.startedBy', { time: formatDateTime(run.createdAt, locale), name: run.userName }) }}</p>
 
     <template v-if="phase === 'working'">
@@ -305,7 +305,7 @@ function itemText(item: MediaRunItem): string {
   </section>
 
   <section v-if="runs.length > 0" :aria-label="t('mediaManager.cleanup.earlier')">
-    <h2 class="text-subtitle-1 mb-1 mt-0">{{ t('mediaManager.cleanup.earlier') }}</h2>
+    <h2 class="mb-1 mt-0">{{ t('mediaManager.cleanup.earlier') }}</h2>
     <v-table density="compact">
       <thead>
         <tr>

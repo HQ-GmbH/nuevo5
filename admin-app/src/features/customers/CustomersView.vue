@@ -5,16 +5,16 @@
 <script setup lang="ts">
 // Customers (C3a1, preview): customer overview of the Ext JS backend with filter panel, search, sorting and
 // deleting several customers. The classic module stays the default until the dev shops release this one.
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { mdiDeleteOutline, mdiFilterVariant, mdiPlus } from '@mdi/js';
+import { mdiDeleteOutline, mdiPlus } from '@mdi/js';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { CustomerFilterOptions, CustomerListItem } from '../../api/types/customers';
 import FlagIcon from '../../components/FlagIcon.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
-import { countCustomerFilters, emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from './customers';
+import { emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from './customers';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -51,15 +51,17 @@ const booleanFilters = computed(() => [
 ]);
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Customer'));
 
-const showFilters = ref(false);
 const filterState = ref(emptyFilters());
-const filterCount = computed(() => countCustomerFilters(filterState.value));
-const applied = ref<Record<string, Record<string, string | number | null>>>({});
-let filterTimer: ReturnType<typeof setTimeout> | undefined;
-watch(filterState, () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(() => (applied.value = operatorFilters(filterState.value)), 300);
-}, { deep: true });
+/** Text of a filled filter field for its chip */
+function filterLabel(path: string, value: unknown): string {
+  const key = path.replace('text.', '');
+  const choice = { customerGroupId: options.value.customerGroups, shopId: options.value.shops, countryId: options.value.countries }[key]?.find((item) => item.id === value);
+  const text = choice?.name ?? (key in DATE_FILTERS ? formatDate(String(value), locale.value) : String(value));
+
+  return `${t(`customers.${LABELS[key] ?? key}`)}: ${text}`;
+}
+const DATE_FILTERS: Readonly<Record<string, true>> = { firstLoginFrom: true, lastLoginFrom: true, lockedUntilTo: true, birthdayFrom: true, birthdayTo: true };
+const LABELS: Readonly<Record<string, string>> = { customerGroupId: 'customerGroup', shopId: 'shop', countryId: 'country' };
 
 const options = ref<CustomerFilterOptions>({ customerGroups: [], shops: [], countries: [] });
 onMounted(async () => {
@@ -132,27 +134,16 @@ function salutation(value: string | null): string {
     :columns="columns"
     exportable
     :boolean-filters="booleanFilters"
-    :operator-filters="applied"
+    v-model:panel="filterState"
+    :panel-empty="emptyFilters()"
+    :panel-conditions="operatorFilters"
+    :panel-label="filterLabel"
     :search-label="t('customers.search')"
     selectable
     clickable
     @select="openCustomer"
   >
-    <template #toolbar>
-      <v-btn
-        :prepend-icon="mdiFilterVariant"
-        :variant="filterCount > 0 ? 'tonal' : 'text'"
-        :color="filterCount > 0 ? 'primary' : undefined"
-        :aria-expanded="showFilters"
-        aria-controls="customer-filters"
-        @click="showFilters = !showFilters"
-      >
-        {{ filterCount > 0 ? t('customers.filtersActive', { count: filterCount }) : t('customers.filters') }}
-      </v-btn>
-      <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
-    </template>
-    <template #below-toolbar>
-      <v-card v-show="showFilters" id="customer-filters" variant="outlined" class="pa-4 mb-4">
+    <template #filters>
         <div class="filter-grid">
           <v-text-field v-for="key in TEXT_FILTERS" :key="key" v-model="filterState.text[key]" :label="t(`customers.${key}`)" maxlength="255" hide-details clearable />
           <v-select v-model="filterState.customerGroupId" :items="options.customerGroups" item-title="name" item-value="id" :label="t('customers.customerGroup')" hide-details clearable />
@@ -164,7 +155,6 @@ function salutation(value: string | null): string {
           <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
           <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
         </div>
-      </v-card>
     </template>
     <template #bulk>
       <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('customers.delete') }}</v-btn>
@@ -182,7 +172,8 @@ function salutation(value: string | null): string {
   </ResourceList>
 
   <v-dialog v-model="confirmDelete" max-width="480">
-    <v-card :title="t('customers.confirmTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('customers.confirmTitle') }}</v-card-title>
       <v-card-text>{{ t('customers.confirmText', confirmCount) }}</v-card-text>
       <v-card-actions>
         <v-spacer />

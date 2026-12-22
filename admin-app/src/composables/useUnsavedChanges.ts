@@ -5,6 +5,7 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { reportDirty } from '../dirtyPages';
 import { type Ask, useConfirm } from './confirm';
 
 /**
@@ -28,11 +29,14 @@ export function leaveGuard(dirty: () => boolean, ask: () => Promise<boolean>): (
 /** To be called in setup() of a page or of a component inside it. */
 export function useUnsavedChanges(dirty: () => boolean, ask: Ask = useConfirm()): { confirmLeave: () => Promise<boolean> } {
   const { t } = useI18n();
+  reportDirty(dirty);
   const confirmLeave = leaveGuard(dirty, () => ask({
     title: t('unsaved.title'),
     text: t('unsaved.text'),
     confirmLabel: t('unsaved.discard'),
+    cancelLabel: t('unsaved.stay'),
     danger: true,
+    suggestCancel: true,
   }));
 
   // browsers show their own text here and only after the user has typed something

@@ -41,7 +41,7 @@ Bedingungen kombinierter Filter prüft und zeigt der Bedingungseditor der [Produ
 - Mitgelieferte Filter lassen sich weiter nicht löschen, jetzt auch auf dem Server geprüft.
 - Löschen nennt die Verwendungen und räumt Kategorien und Sucheinstellungen auf. Auch die Übersetzungen werden gelöscht. Bisher blieben dort IDs und Texte ohne Filter stehen.
 - URL-Parameter eines Filters werden auf reservierte und doppelte Namen geprüft.
-- Der Suchindex wird im Hintergrund aufgebaut statt in der Anfrage. Leere Werte in Feldern, die nur als Ganzes gefunden werden, kommen nicht mehr als leeres Stichwort in den Index.
+- Der Suchindex wird im Hintergrund aufgebaut statt in der Anfrage. Gestartet wird er nur unter „Wartungsläufe“; die Seite „Suche“ zeigt den Stand und führt dorthin. Leere Werte in Feldern, die nur als Ganzes gefunden werden, kommen nicht mehr als leeres Stichwort in den Index.
 - Den Variantenfilter wertet auch der Index von Elasticsearch oder OpenSearch aus. Nach einer Änderung muss er neu aufgebaut werden; die Seite weist darauf hin.
 - Filter und Sortierungen einer einzelnen Kategorie stehen in der Kategorie, ebenso das Übertragen auf Unterkategorien.
 - Die Zufallssortierung für Entwickler (`RandomSorting`) erscheint wie eine aus einem Plugin: Sie bleibt erhalten, lässt sich aber nicht neu wählen.

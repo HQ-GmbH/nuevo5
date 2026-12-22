@@ -98,7 +98,7 @@ watch(() => props.table, load);
 
     <template v-for="section in sections" :key="section.name">
       <v-card v-if="section.fields.length > 0 || search === ''" class="mb-4">
-        <v-card-title tag="h2" class="text-h6 text-wrap">{{ t(`freeTextFields.list.${section.name}`) }}</v-card-title>
+        <v-card-title tag="h2" class="text-wrap">{{ t(`freeTextFields.list.${section.name}`) }}</v-card-title>
         <v-card-text>
           <p class="text-body-2 text-medium-emphasis">{{ t(`freeTextFields.list.${section.name}Text`) }}</p>
           <p v-if="section.name === 'own' && section.all.length === 0" class="mb-0">

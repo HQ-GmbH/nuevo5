@@ -68,7 +68,7 @@ const example = computed(() => (result.value ? {
 
 <template>
   <v-card variant="outlined">
-    <v-card-title tag="h2" class="text-subtitle-1">{{ t('taxes.checkTitle') }}</v-card-title>
+    <v-card-title tag="h2">{{ t('taxes.checkTitle') }}</v-card-title>
     <v-card-text>
       <p>{{ t('taxes.checkText') }}</p>
       <div class="d-flex flex-wrap ga-4">
@@ -78,7 +78,7 @@ const example = computed(() => (result.value ? {
       </div>
       <div role="status" class="mt-3">
         <template v-if="result && example">
-          <p class="text-h6 mb-1">{{ t('taxes.checkRate', { rate: example.rate }) }}</p>
+          <p class="mb-1">{{ t('taxes.checkRate', { rate: example.rate }) }}</p>
           <p class="mb-1">{{ result.ruleId === null ? t('taxes.checkDefault') : t('taxes.checkRule', { name: ruleName(result.ruleId) }) }}</p>
           <p v-if="others.length > 0" class="mb-1">{{ t('taxes.checkOthers', { names: others.join(', ') }) }}</p>
           <p class="mb-1">{{ t('taxes.checkExample', example) }}</p>

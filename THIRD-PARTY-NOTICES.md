@@ -65,6 +65,8 @@ Entfernt: die Icon-Schrift `scc.woff` (Backend und `recovery/common/assets/fonts
 
 Seit 2026-12-17 (Roadmap C1b). Der Quelltext in `admin-app/` ist eigener Code des Projekts. Der Build (`make admin-build`) bündelt die folgenden npm-Pakete in `web/admin/assets/`; `web/admin/` wird nicht eingecheckt. Die Liste entsteht beim Build aus den tatsächlich gebündelten Modulen (`admin-app/build/third-party-licenses.ts`): Der Build bricht ab, wenn eine Lizenz nicht in `.github/license-policy.json` steht oder ein Paket keine Lizenzdatei hat, und schreibt die Lizenztexte mit den Copyright-Hinweisen der Pakete nach `web/admin/THIRD-PARTY-LICENSES.txt`. Build-Werkzeuge (Vite, TypeScript, Vitest) sind nicht im Build enthalten und hier nicht aufgeführt. Die Tabelle ist bei Änderungen an `admin-app/package-lock.json` mit der Ausgabe des Builds abzugleichen (die CI zeigt sie im Job „Neues Backend (Vue)“).
 
+Schrift: `admin-app/src/assets/fonts/SpaceGrotesk-wght.woff2` (Space Grotesk, © The Space Grotesk Project Authors, SIL OFL 1.1, Lizenztext `admin-app/src/assets/fonts/OFL.txt`) ist dieselbe Datei wie im Theme `Nuevo5` (Abschnitt 1d; Quelle und Prüfsumme dort). Der Build legt sie in `web/admin/assets/` ab, geladen wird sie nur vom eigenen Server.
+
 | Paket | Version | Lizenz (`package.json` des Pakets) | Bemerkung |
 |---|---|---|---|
 | `@intlify/core-base` | 11.5.2 | MIT |  |

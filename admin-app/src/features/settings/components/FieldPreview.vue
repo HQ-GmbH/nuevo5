@@ -59,6 +59,7 @@ const boxText = computed(() => {
   padding: 4px 12px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: #fff;
+  color: #0f2524;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.2em;

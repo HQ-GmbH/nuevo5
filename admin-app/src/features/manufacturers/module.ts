@@ -17,5 +17,27 @@ export default {
     { controller: 'Supplier', action: 'Index', route: 'manufacturers' },
     { controller: 'Premium', action: 'Index', route: 'premiums' },
   ],
+  navPages: [
+    { route: 'manufacturers', area: 'articles', order: 40 },
+    { route: 'premiums', area: 'marketing', order: 40 },
+  ],
+  navTexts: {
+    de: {
+      nav: {
+        pages: {
+          manufacturers: { label: 'Hersteller', hint: 'Marken und Herstellerseiten' },
+          premiums: { label: 'Prämienartikel', hint: 'Zugaben ab Bestellwert' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          manufacturers: { label: 'Manufacturers', hint: 'Brands and brand pages' },
+          premiums: { label: 'Premium items', hint: 'Free gifts from an order value' },
+        },
+      },
+    },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

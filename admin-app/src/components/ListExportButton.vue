@@ -164,7 +164,8 @@ async function remove(item: ListExport): Promise<void> {
 <template>
   <v-btn variant="text" :prepend-icon="mdiDownload" aria-haspopup="dialog" @click="show">{{ t('listExport.open') }}</v-btn>
   <v-dialog :model-value="open" max-width="560" @update:model-value="close">
-    <v-card :title="t('listExport.title')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('listExport.title') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ t('listExport.intro') }}</p>
         <v-radio-group v-model="format" :label="t('listExport.format')" inline density="compact" hide-details>
@@ -194,7 +195,7 @@ async function remove(item: ListExport): Promise<void> {
         <div class="list-export__status" role="status">{{ current?.fileReady ? t('listExport.ready', { count: number(current.total) }) : '' }}</div>
 
         <template v-if="earlier.length > 0">
-          <h3 class="text-subtitle-2 mt-4">{{ t('listExport.earlier') }}</h3>
+          <h3 class="mt-4">{{ t('listExport.earlier') }}</h3>
           <ul class="list-export__runs">
             <li v-for="item in earlier" :key="item.id">
               <span>{{ t('listExport.entry', { format: item.format.toUpperCase(), time: time(item), count: number(item.total) }) }}</span>

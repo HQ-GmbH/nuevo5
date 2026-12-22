@@ -42,6 +42,7 @@ Im Browser bleiben: hell oder dunkel als Kopie (`nuevo5.theme`), damit die Anmel
    const settings = useUserSettings<{ tiles: string[] }>('nuevo5.example', { tiles: ['todo'] });
    await settings.load();
    settings.update({ tiles: ['todo', 'sales'] });
+   settings.update((current) => ({ tiles: [...current.tiles, 'stock'] })); // auf dem Stand des Servers, auch bei mehreren Fenstern
    ```
 
 Das Schema kennt einen kleinen Teil von JSON Schema: `type`, `enum`, `properties`, `additionalProperties` mit `keyPattern`, `maxProperties`, `required`, `items`, `maxItems`, `uniqueItems`, `maxLength` (Standard 255), `pattern` (mit Trennzeichen, für `preg_match`), `minimum`, `maximum`. Nicht beschriebene Eigenschaften sind ein Fehler. Auf der obersten Ebene ist nichts Pflicht; fehlende Eigenschaften ergänzt der Standard. So bleiben gespeicherte Werte gültig, wenn eine Eigenschaft dazukommt.

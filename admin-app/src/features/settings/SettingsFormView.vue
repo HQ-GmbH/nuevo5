@@ -227,7 +227,7 @@ onMounted(open);
     </template>
 
     <section v-if="form.locked.length > 0" class="form mt-6" aria-labelledby="settings-locked">
-      <h2 id="settings-locked" class="text-h6 mb-2">{{ t('settings.lockedTitle') }}</h2>
+      <h2 id="settings-locked" class="mb-2">{{ t('settings.lockedTitle') }}</h2>
       <dl>
         <template v-for="field in form.locked" :key="field.name">
           <dt class="font-weight-medium">{{ field.label }}</dt>

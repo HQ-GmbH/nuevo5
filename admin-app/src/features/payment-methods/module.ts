@@ -16,5 +16,27 @@ export default {
     { controller: 'Payment', action: 'Index', route: 'payment-methods' },
     { controller: 'RiskManagement', action: 'Index', route: 'risk-rules' },
   ],
+  navPages: [
+    { route: 'payment-methods', area: 'settings', group: 'sales', order: 10 },
+    { route: 'risk-rules', area: 'settings', group: 'sales', order: 30 },
+  ],
+  navTexts: {
+    de: {
+      nav: {
+        pages: {
+          'payment-methods': { label: 'Zahlungsarten', hint: 'Welche Zahlung für wen gilt' },
+          'risk-rules': { label: 'Riskmanagement', hint: 'Zahlungsarten einschränken' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          'payment-methods': { label: 'Payment methods', hint: 'Which payment applies to whom' },
+          'risk-rules': { label: 'Risk management', hint: 'Restrict payment methods' },
+        },
+      },
+    },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

@@ -13,5 +13,12 @@ export default {
   classicPages: [
     { controller: 'HQGmbHEnterpriseSearch', route: 'hq-enterprise-search' },
   ],
+  navPages: [
+    { route: 'hq-enterprise-search', area: 'settings', group: 'plugins', order: 40 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'hq-enterprise-search': { label: 'HQ Enterprise Suche', hint: 'Synonyme, Relevanz, Statistik' } } } },
+    en: { nav: { pages: { 'hq-enterprise-search': { label: 'HQ Enterprise Search', hint: 'Synonyms, relevance, statistics' } } } },
+  },
   messages: [() => import('./i18n')],
 } satisfies AdminModule;

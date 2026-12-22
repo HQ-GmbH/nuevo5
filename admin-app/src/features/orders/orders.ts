@@ -88,14 +88,6 @@ export function orderOperatorFilters(state: OrderFilterState): Record<string, Re
   return filters;
 }
 
-/** Number of filters in use, shown on the filter button. */
-export function activeFilterCount(state: OrderFilterState): number {
-  const filters = orderOperatorFilters(state);
-  const dates = filters.orderTime ? Object.keys(filters.orderTime).length - 1 : 0;
-
-  return Object.keys(filters).length + dates;
-}
-
 /** Kind of a position (s_order_details.modus) as translation key; unknown kinds fall back to "other". */
 export function positionMode(mode: number): string {
   return ['product', 'premium', 'voucher', 'discount', 'surcharge'][mode] ?? 'other';

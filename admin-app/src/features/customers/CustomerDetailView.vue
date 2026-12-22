@@ -14,6 +14,8 @@ import type { FieldValue } from '../../api/types/common';
 import type { CustomerAddress, CustomerDetail, CustomerFormOptions, CustomerLoginLink } from '../../api/types/customers';
 import AddressFields from './AddressFields.vue';
 import ConfigForm from '../../components/ConfigForm.vue';
+import PageHeader from '../../components/PageHeader.vue';
+import { useRecordChanges } from '../../composables/useRecordChanges';
 import CustomerAddresses from './CustomerAddresses.vue';
 import CustomerOrders from './CustomerOrders.vue';
 import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, openShopAsCustomer, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from './customers';
@@ -53,6 +55,7 @@ const payment = computed(() => paymentChanges(creating.value ? null : customer.v
 const dirty = computed(
   () => creating.value || Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(payment.value).length > 0 || password.value !== '',
 );
+useRecordChanges({ dirty, saving, creating });
 const settings = computed(() => options.value?.settings);
 const groupItems = computed(() => (options.value?.customerGroups ?? []).map((group) => ({ title: group.name, value: group.key })));
 const shopItems = computed(() => (options.value?.shops ?? []).map((shop) => ({ title: shop.active ? shop.name : `${shop.name} (${t('customer.inactive')})`, value: shop.id, props: { disabled: !shop.active } })));
@@ -278,13 +281,12 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="d-flex align-center flex-wrap ga-2 mb-2">
-    <h1 class="text-h4">{{ heading }}</h1>
-    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-    <v-spacer />
+  <PageHeader :title="heading" preview>
+    <template #actions>
     <v-btn variant="text" :to="{ name: 'customers' }">{{ t('customer.back') }}</v-btn>
     <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('customer.create') : t('customer.save') }}</v-btn>
-  </div>
+    </template>
+  </PageHeader>
 
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
@@ -298,7 +300,8 @@ onMounted(load);
 
   <v-row v-if="options && (customer || creating)">
     <v-col cols="12" lg="8">
-      <v-card :title="t('customer.masterData')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.masterData') }}</v-card-title>
         <v-card-text>
           <v-row density="compact">
             <v-col cols="12" md="6">
@@ -352,7 +355,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('customer.personalData')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.personalData') }}</v-card-title>
         <v-card-text>
           <v-row density="compact">
             <v-col cols="12" md="4">
@@ -374,13 +378,15 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card v-if="creating" :title="t('customer.address')" class="mb-4">
+      <v-card v-if="creating" class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.address') }}</v-card-title>
         <v-card-text>
           <AddressFields v-model="address" :options="options" :errors="errors.address" />
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('customer.payment')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.payment') }}</v-card-title>
         <v-card-text>
           <v-row density="compact">
             <v-col cols="12" md="6">
@@ -432,13 +438,15 @@ onMounted(load);
       <CustomerAddresses v-if="customer" :customer-id="customer.id" :options="options" class="mb-4" @changed="reloadAddresses" />
       <CustomerOrders v-if="customer" :customer-id="customer.id" class="mb-4" />
 
-      <v-card :title="t('customer.comment')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.comment') }}</v-card-title>
         <v-card-text>
           <v-textarea v-model="edit.internalComment" :aria-label="t('customer.comment')" :hint="t('customer.commentHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.customer.internalComment)" />
         </v-card-text>
       </v-card>
 
-      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
+      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.attributes') }}</v-card-title>
         <v-card-text>
           <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
           <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
@@ -449,7 +457,8 @@ onMounted(load);
     </v-col>
 
     <v-col v-if="customer" cols="12" lg="4">
-      <v-card :title="t('customer.info')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.info') }}</v-card-title>
         <v-card-text>
           <v-alert v-if="customer.guest" type="info" variant="tonal" density="compact" class="mb-2">
             {{ t('customer.guestHint') }}
@@ -459,7 +468,8 @@ onMounted(load);
             </div>
           </v-alert>
           <v-dialog v-model="confirmConvert" max-width="480">
-            <v-card :title="t('customer.convert')">
+            <v-card>
+              <v-card-title tag="h2">{{ t('customer.convert') }}</v-card-title>
               <v-card-text>{{ t('customer.convertConfirm') }}</v-card-text>
               <v-card-actions>
                 <v-spacer />
@@ -486,7 +496,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('customer.streams')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.streams') }}</v-card-title>
         <v-card-text>
           <div v-if="customer.streams.length > 0" class="d-flex flex-wrap ga-2">
             <v-chip v-for="stream in customer.streams" :key="stream.id" size="small" :to="{ name: 'customer-stream', params: { id: String(stream.id) } }">{{ stream.name }}</v-chip>
@@ -495,7 +506,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card v-for="kind in (['defaultBillingAddress', 'defaultShippingAddress'] as const)" :key="kind" :title="t(`customer.${kind}`)" class="mb-4">
+      <v-card v-for="kind in (['defaultBillingAddress', 'defaultShippingAddress'] as const)" :key="kind" class="mb-4">
+        <v-card-title tag="h2">{{ t(`customer.${kind}`) }}</v-card-title>
         <v-card-text>
           <template v-if="customer[kind]">
             <div v-for="(line, index) in addressLines(customer[kind]!)" :key="index">{{ line }}</div>

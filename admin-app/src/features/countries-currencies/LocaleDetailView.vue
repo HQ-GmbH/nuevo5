@@ -56,7 +56,7 @@ function useNames(): void {
     :delete-label="record && !record.base ? label : null"
   >
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('locales.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('locales.baseTitle') }}</v-card-title>
       <v-card-text>
         <div class="d-flex flex-wrap ga-4">
           <v-text-field v-model="edit.code" class="locale-field" :label="`${t('locales.code')} *`" :hint="t(record?.codeLocked ? 'locales.codeLocked' : 'locales.codeHint')" persistent-hint maxlength="6" autocapitalize="none" :readonly="!canSave || record?.codeLocked" :error-messages="errors('code')" />
@@ -70,7 +70,7 @@ function useNames(): void {
 
     <template v-if="record" #after>
       <v-card variant="outlined" class="mt-6">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('locales.usageTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('locales.usageTitle') }}</v-card-title>
         <v-card-text>
           <p>{{ record.shops.length === 0 ? t('locales.noShops') : t('locales.shopList', { names: record.shops.map((shop) => shop.name).join(', ') }) }}</p>
           <p>{{ t('locales.userCount', record.userCount) }}</p>

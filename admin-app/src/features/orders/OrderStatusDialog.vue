@@ -85,7 +85,8 @@ async function save(force = false): Promise<void> {
 
 <template>
   <v-dialog v-model="open" max-width="560">
-    <v-card :title="t('orderStatus.title', { number: order.number })">
+    <v-card>
+      <v-card-title tag="h2">{{ t('orderStatus.title', { number: order.number }) }}</v-card-title>
       <v-card-text>
         <v-alert v-if="message" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ message }}</v-alert>
         <v-alert v-if="conflict" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ t('orderStatus.conflict') }}</v-alert>

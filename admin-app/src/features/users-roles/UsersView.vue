@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Users of the backend: search, filters by role and state, deleting several.
 import { mdiDeleteOutline, mdiPlus, mdiShieldAccountOutline } from '@mdi/js';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
@@ -43,10 +43,9 @@ const booleanFilters = computed(() => [
 
 // "?role=3": link from the list of roles
 const fromLink = Number(route.query.role);
-const roleId = ref<number | null>(Number.isInteger(fromLink) && fromLink > 0 ? fromLink : null);
+const panel = ref<{ roleId: number | null }>({ roleId: Number.isInteger(fromLink) && fromLink > 0 ? fromLink : null });
 const roles = ref<Array<{ id: number; name: string }>>([]);
-const filters = computed(() => roleFilter(roleId.value));
-watch(roleId, (value) => void router.replace({ query: value === null ? {} : { role: String(value) } }));
+const roleLabel = (_path: string, value: unknown): string => `${t('access.users.role')}: ${roles.value.find((role) => role.id === value)?.name ?? String(value)}`;
 
 onMounted(async () => {
   try {
@@ -123,15 +122,18 @@ async function deleteSelected(): Promise<void> {
     :columns="columns"
     exportable
     :boolean-filters="booleanFilters"
-    :operator-filters="filters"
+    v-model:panel="panel"
+    :panel-empty="{ roleId: null }"
+    :panel-conditions="(state) => roleFilter(state.roleId)"
+    :panel-label="roleLabel"
     :search-label="t('access.users.search')"
     :empty-text="t('access.users.empty')"
     :selectable="session.can('usermanager', 'delete')"
     clickable
     @select="open"
   >
-    <template #toolbar>
-      <v-select v-model="roleId" :items="roles" item-title="name" item-value="id" :label="t('access.users.role')" :placeholder="t('access.users.allRoles')" persistent-placeholder variant="outlined" density="compact" hide-details clearable class="role-filter" />
+    <template #filters>
+      <v-select v-model="panel.roleId" :items="roles" item-title="name" item-value="id" :label="t('access.users.role')" :placeholder="t('access.users.allRoles')" persistent-placeholder variant="outlined" density="compact" hide-details clearable class="role-filter" />
     </template>
     <template #bulk>
       <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" :loading="deleting" @click="deleteSelected">{{ t('access.users.delete') }}</v-btn>

@@ -7,10 +7,12 @@ import type { AdminModule } from '../../modules';
 
 export default {
   routes: [{ path: '/maintenance', name: 'maintenance-runs', component: () => import('./MaintenanceView.vue') }],
-  extraPages: [{ route: 'maintenance-runs', label: 'maintenanceNav.title', after: [{ controller: 'Performance', action: 'Index' }], order: 30 }],
+  navPages: [
+    { route: 'maintenance-runs', area: 'settings', group: 'system', order: 40, rights: [['performance', 'read']] },
+  ],
   navTexts: {
-    de: { maintenanceNav: { title: 'Wartungsläufe' } },
-    en: { maintenanceNav: { title: 'Maintenance runs' } },
+    de: { nav: { pages: { 'maintenance-runs': { label: 'Wartungsläufe', hint: 'Suchindex, SEO-Adressen, Sitemap', was: 'Performance' } } } },
+    en: { nav: { pages: { 'maintenance-runs': { label: 'Maintenance runs', hint: 'Search index, SEO URLs, sitemap', was: 'Performance' } } } },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

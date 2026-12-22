@@ -60,7 +60,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleStatistic.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleStatistic.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('articleStatistic.intro') }}</p>
       <div class="d-flex flex-wrap ga-3 align-center mb-2">
@@ -74,7 +75,7 @@ onMounted(load);
       </div>
       <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2" role="status">{{ error }}</v-alert>
       <template v-if="statistic">
-        <h3 class="text-subtitle-1">{{ amountTitle }}</h3>
+        <h3>{{ amountTitle }}</h3>
         <DataChart
           :title="t(measure === 'gross' ? 'articleStatistic.chartGross' : 'articleStatistic.chartNet')"
           :categories="monthCategories(statistic.months, locale)"

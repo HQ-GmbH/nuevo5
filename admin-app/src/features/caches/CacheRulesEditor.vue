@@ -71,7 +71,7 @@ function removeException(index: number): void {
       <v-alert v-if="mainShopOnly" type="info" color="primary" variant="tonal" density="compact" class="mb-3">{{ t('caches.rules.mainShop') }}</v-alert>
 
       <div ref="timeList">
-        <h3 class="text-subtitle-1 font-weight-medium">{{ t('caches.rules.timesTitle') }}</h3>
+        <h3>{{ t('caches.rules.timesTitle') }}</h3>
         <p class="text-body-2 mb-3">{{ t('caches.rules.timesText') }}</p>
         <p v-if="timeErrors['']" class="text-error mb-2" role="alert">{{ errorText(timeErrors[''], 'caches.rules.pageInvalid')[0] }}</p>
         <p v-if="times.length === 0" class="text-body-2 mb-3">{{ t('caches.rules.timesEmpty') }}</p>
@@ -97,7 +97,7 @@ function removeException(index: number): void {
       </div>
 
       <div ref="exceptionList" class="mt-6">
-        <h3 class="text-subtitle-1 font-weight-medium">{{ t('caches.rules.exceptionsTitle') }}</h3>
+        <h3>{{ t('caches.rules.exceptionsTitle') }}</h3>
         <p class="text-body-2 mb-3">{{ t('caches.rules.exceptionsText') }}</p>
         <p v-if="exceptionErrors['']" class="text-error mb-2" role="alert">{{ errorText(exceptionErrors[''], 'caches.rules.pageInvalid')[0] }}</p>
         <p v-if="exceptions.length === 0" class="text-body-2 mb-3">{{ t('caches.rules.exceptionsEmpty') }}</p>

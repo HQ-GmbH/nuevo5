@@ -174,6 +174,13 @@ onMounted(async () => {
   }
 });
 
+/** Saved with individual codes: they have a tab of their own, "?tab=codes" opens it. */
+const hasCodes = computed(() => data.value?.mode === 'individual');
+const tab = ref(route.query.tab === 'codes' ? 'codes' : 'voucher');
+watch(() => props.id, () => {
+  tab.value = 'voucher';
+});
+
 /** Numbers of codes and orders, without touching the input. */
 async function refreshFacts(): Promise<void> {
   const { id } = props;
@@ -249,7 +256,13 @@ const { remove, busy, error: deleteError } = useDelete({
   <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(body, true)" />
   <v-progress-linear v-if="loading" indeterminate :aria-label="t('vouchers.title')" />
 
-  <v-form v-if="(isNew && !loading) || data" :readonly="readonly" @submit.prevent>
+  <v-tabs v-if="data && hasCodes" v-model="tab" color="primary" class="mb-4" :aria-label="t('vouchers.title')">
+    <v-tab id="voucher-tab-voucher" value="voucher" aria-controls="voucher-form">{{ t('vouchers.tab.voucher') }}</v-tab>
+    <v-tab id="voucher-tab-codes" value="codes" aria-controls="voucher-codes">{{ t('vouchers.tab.codes', { n: formatNumber(data.codes?.total ?? 0, 0, locale) }) }}</v-tab>
+  </v-tabs>
+
+  <!-- stays in the page beside the codes: its input is not saved yet -->
+  <v-form v-if="(isNew && !loading) || data" v-show="!hasCodes || tab === 'voucher'" id="voucher-form" :readonly="readonly" @submit.prevent>
     <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('vouchers.readOnly') }}</v-alert>
     <v-alert v-if="source !== null && loadError === null" type="info" variant="tonal" density="compact" class="mb-4">{{ t('vouchers.copied') }}</v-alert>
     <p v-if="data" class="d-flex flex-wrap align-center ga-2 mb-4">
@@ -326,12 +339,9 @@ const { remove, busy, error: deleteError } = useDelete({
       </v-card-text>
     </v-card>
 
-    <v-card v-if="!general" tag="section" class="mb-4">
+    <v-card v-if="!general && !hasCodes" tag="section" class="mb-4">
       <v-card-title tag="h2">{{ t('vouchers.group.codes') }}</v-card-title>
-      <v-card-text>
-        <VoucherCodes v-if="data && data.mode === 'individual'" :voucher="data" @changed="refreshFacts" />
-        <p v-else>{{ t('vouchers.codes.saveFirst') }}</p>
-      </v-card-text>
+      <v-card-text>{{ t('vouchers.codes.saveFirst') }}</v-card-text>
     </v-card>
 
     <v-card tag="section" class="mb-4">
@@ -341,6 +351,9 @@ const { remove, busy, error: deleteError } = useDelete({
       </v-card-text>
     </v-card>
   </v-form>
+  <section v-if="data && hasCodes && tab === 'codes'" id="voucher-codes" role="tabpanel" aria-labelledby="voucher-tab-codes">
+    <VoucherCodes :voucher="data" @changed="refreshFacts" />
+  </section>
 </template>
 
 <style scoped>

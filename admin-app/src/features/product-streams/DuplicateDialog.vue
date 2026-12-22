@@ -62,7 +62,7 @@ async function duplicate(): Promise<void> {
 <template>
   <v-dialog :model-value="open" max-width="520" :persistent="busy" aria-labelledby="duplicate-title" @update:model-value="$event || emit('close')">
     <v-card>
-      <v-card-title id="duplicate-title">{{ t('productStreams.duplicateTitle') }}</v-card-title>
+      <v-card-title tag="h2" id="duplicate-title">{{ t('productStreams.duplicateTitle') }}</v-card-title>
       <v-form @submit.prevent="duplicate">
         <v-card-text>
           <p class="mt-0 mb-2">{{ t('productStreams.duplicateText') }}</p>

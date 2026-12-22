@@ -102,7 +102,8 @@ onMounted(load);
     <v-alert v-if="settings && !settings.stored" type="info" variant="tonal" density="compact" class="mb-2">{{ t('hqSearch.settings.notStored') }}</v-alert>
     <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
     <v-progress-linear v-if="loading" indeterminate class="mb-2" />
-    <v-card v-for="group in groups" :key="group.group" :title="t(`hqSearch.settings.groups.${group.group}`)" class="mb-4">
+    <v-card v-for="group in groups" :key="group.group" class="mb-4">
+      <v-card-title tag="h2">{{ t(`hqSearch.settings.groups.${group.group}`) }}</v-card-title>
       <v-card-text>
         <ConfigForm v-model="values" :fields="group.fields" :errors="errors" :reset="noReset" :resettable="false" />
       </v-card-text>

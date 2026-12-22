@@ -12,16 +12,16 @@ export default {
     { path: '/search-settings/sortings/new', name: 'search-sorting-new', component: () => import('./SortingDetailView.vue') },
     { path: '/search-settings/sortings/:id(\\d+)', name: 'search-sorting', component: () => import('./SortingDetailView.vue'), props: true },
   ],
-  extraPages: [
-    { route: 'search-settings', label: 'searchSettings.nav', after: [{ controller: 'Config', action: 'Index' }], order: 20 },
-  ],
   settingsPages: [
     { form: 'Search', route: 'search-settings' },
     { form: 'CustomSearch', route: 'search-facets' },
   ],
+  navPages: [
+    { route: 'search-settings', area: 'settings', group: 'shop', order: 50, rights: [['config', 'read']], listed: false },
+  ],
   navTexts: {
-    de: { searchSettings: { nav: 'Suche und Filter' } },
-    en: { searchSettings: { nav: 'Search and filters' } },
+    de: { nav: { pages: { 'search-settings': { label: 'Suche und Filter', hint: 'Relevanz, Filter und Sortierungen', was: 'Grundeinstellungen' } } } },
+    en: { nav: { pages: { 'search-settings': { label: 'Search and filters', hint: 'Relevance, filters and sortings', was: 'Basic settings' } } } },
   },
   // Texts of the settings: the page of the search contains their form
   messages: [() => import('./i18n'), () => import('../settings/i18n'), () => import('../../i18n/productConditions'), () => import('../../i18n/backgroundRuns'), () => import('../../i18n/shared')],

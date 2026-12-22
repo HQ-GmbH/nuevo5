@@ -165,7 +165,7 @@ const ruleRemover = useDelete({
     <SaveMessages :message="saver.message.value" :conflict="saver.conflict.value" @reload="() => { saver.clear(); void load(); }" @force="save(true)" />
     <form class="mb-6" @submit.prevent="save()">
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('taxes.baseTitle') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('taxes.baseTitle') }}</v-card-title>
         <v-card-text>
           <div class="d-flex flex-wrap ga-4">
             <v-text-field v-model="name" class="group-field" :label="`${t('taxes.name')} *`" :hint="t('taxes.nameHint')" persistent-hint maxlength="30" :readonly="!canUpdate" :error-messages="errors('name')" />
@@ -185,7 +185,7 @@ const ruleRemover = useDelete({
   <template v-if="tax">
     <section aria-labelledby="tax-rules-title" class="mb-6">
       <div class="d-flex flex-wrap align-center ga-2">
-        <h2 id="tax-rules-title" class="text-h6">{{ t('taxes.rulesTitle') }}</h2>
+        <h2 id="tax-rules-title">{{ t('taxes.rulesTitle') }}</h2>
         <v-spacer />
         <v-btn v-if="session.can('config', 'update')" variant="tonal" color="primary" @click="edit(null)">{{ t('taxes.addRule') }}</v-btn>
       </div>

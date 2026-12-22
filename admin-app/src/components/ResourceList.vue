@@ -2,29 +2,39 @@
   nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
-<script setup lang="ts" generic="T extends Record<string, unknown>">
+<script setup lang="ts" generic="T extends Record<string, unknown>, P extends object = object">
 // Generic list (C2b): paging, sorting, search and yes/no filters on the server, following the list schema
 // of the Admin API (GET <resource>/schema). Cells are text unless the parent fills a slot "item.<column>" or the column
-// has a format. Optional: filter bar, state in the address, choice of columns (docs/backend/admin-app-components.md).
-import { mdiClose, mdiFilterOffOutline, mdiMagnify, mdiViewColumnOutline } from '@mdi/js';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+// has a format. Filters are behind one button, the active ones follow as chips; views keep filters, sorting and columns
+// for the user. Docs: docs/backend/admin-app-components.md
+import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiDeleteOutline, mdiFilterVariant, mdiMagnify, mdiPlus, mdiViewColumnOutline } from '@mdi/js';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useSlots, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import type { ListPage, ListSchema } from '../api/types/common';
+import { useEntityLabels } from '../composables/useEntityLabels';
+import { formatDate, formatNumber } from '../format';
 import {
   canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
   listQuery, type ListUrlState, readListUrl, tableLength, writeListUrl,
 } from '../lists';
+import { copyPanel, fillPanel, newViewId, type OperatorFilters, panelFields, panelFromQuery, panelToQuery, type PresetView, showsView, viewQuery } from '../listViews';
+import { pageRights } from '../pageAccess';
 import { exportComponent, sharedComponent } from '../sharedComponent';
+import { MAX_FAVORITES, MAX_VIEWS, type SavedView, useListSettings, useShellSettings, useViewSettings, viewKey } from '../shellSettings';
 import { useSessionStore } from '../stores/session';
+import { listKey } from '../stores/userSettings';
+import type { NewView } from './SaveViewDialog.vue';
 
 // with their texts, only for lists with such filters
 const DateRange = sharedComponent(() => import('./DateRange.vue'));
 const EntityField = sharedComponent(() => import('./EntityField.vue'));
+const SaveViewDialog = sharedComponent(() => import('./SaveViewDialog.vue'));
+const ConfirmDialog = sharedComponent(() => import('./ConfirmDialog.vue'));
 const ListExportButton = exportComponent(() => import('./ListExportButton.vue'));
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** Path of the list endpoint, e.g. "/plugins" */
   resource: string;
   /** Columns to show with their titles; sortable only if the list schema says so */
@@ -63,18 +73,37 @@ const props = defineProps<{
    * lists that are searched for names or mail addresses: addresses end up in the history and in logs.
    */
   urlState?: string;
-  /** The user can hide columns; remembered in the browser */
+  /** The user can hide columns, stored for the user. Without the prop: lists with at least five columns */
   columnChooser?: boolean;
   /** Button to export all hits as CSV or XLSX; the endpoint of the list needs the attribute ListExport */
   exportable?: boolean;
   /** Text of the empty list, instead of "no entries" */
   emptyText?: string;
-}>();
+  /**
+   * Filter panel of the page (slot "filters") with its state as v-model:panel: the empty state, the conditions that
+   * follow from a state and the text of a filled field for its chip.
+   */
+  panelEmpty?: P;
+  panelConditions?: (state: P) => OperatorFilters;
+  panelLabel?: (path: string, value: unknown) => string;
+  /** Conditions beside the panel apply that a view would not contain: nothing can be saved */
+  viewBlocked?: boolean;
+  /** Views every user has */
+  presets?: readonly PresetView[];
+  /**
+   * Offers saved views. Without the prop: on pages without parameter (a view leads back to the page), if the list has
+   * filters and the page sets none the view would not contain
+   */
+  views?: boolean;
+}>(), { columnChooser: undefined, views: undefined, searchLabel: undefined, urlState: undefined, editingKey: undefined, emptyText: undefined, booleanFilters: undefined, operatorFilters: undefined, extraQuery: undefined, filters: undefined, panelEmpty: undefined, panelConditions: undefined, panelLabel: undefined, presets: undefined });
 const emit = defineEmits<{ select: [item: T]; loaded: [result: { total: number }] }>();
 /** Keys (itemKey) of the selected rows */
 const selected = defineModel<unknown[]>('selected', { default: () => [] });
+const panel = defineModel<P>('panel');
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const slots = useSlots();
+const id = useId();
 
 const schema = ref<ListSchema | null>(null);
 const items = shallowRef<T[]>([]);
@@ -82,7 +111,7 @@ const total = ref(0);
 /** total belongs to the current state of the address */
 const counted = ref(false);
 const loading = ref(false);
-const error = ref<string | null>(null);
+const failure = ref<'forbidden' | 'failed' | null>(null);
 const search = ref('');
 const booleans = ref<Record<string, boolean | null>>({});
 const filterValues = ref<Record<string, ListFilterValue>>({});
@@ -115,7 +144,6 @@ const filterBar = computed(() => (props.filters ?? []).filter((filter) => canFil
   kind: filterType(filter, columnOf(filter)),
   choices: [{ value: null, title: t('list.all') }, ...(filter.options ?? columnOf(filter)?.options ?? []).map((option) => ({ value: option.value, title: option.label }))],
 })));
-const isFiltered = computed(() => Object.values(filterValues.value).some((value) => !isEmptyFilter(value)));
 const NO_RANGE: DateRangeValue = { from: null, to: null };
 
 function setFilter(key: string, value: ListFilterValue | undefined): void {
@@ -133,6 +161,25 @@ function typeFilter(key: string, text: string | null, number: boolean): void {
   });
 }
 
+/** State of the panel the list is filtered with: follows when the user stops typing. */
+const panelApplied = shallowRef<P | null>(panel.value === undefined ? null : copyPanel(panel.value));
+let panelTimer: ReturnType<typeof setTimeout> | undefined;
+watch(panel, (value) => {
+  clearTimeout(panelTimer);
+  panelTimer = setTimeout(() => {
+    if (value !== undefined && JSON.stringify(value) !== JSON.stringify(panelApplied.value)) {
+      panelApplied.value = copyPanel(value);
+    }
+  }, 300);
+}, { deep: true });
+const filledFields = computed(() => (panelApplied.value === null || props.panelEmpty === undefined ? [] : panelFields(panelApplied.value, props.panelEmpty)));
+
+function setPanel(state: P): void {
+  clearTimeout(panelTimer);
+  panel.value = copyPanel(state);
+  panelApplied.value = copyPanel(state);
+}
+
 function setFilters(values: Record<string, ListFilterValue>): void {
   typing.clear();
   typed.value = {};
@@ -141,7 +188,8 @@ function setFilters(values: Record<string, ListFilterValue>): void {
 
 const filterQuery = computed(() => {
   const result: Record<string, Record<string, string | number | null>> = {};
-  for (const [name, conditions] of Object.entries(props.operatorFilters ?? {})) {
+  const ofPanel = panelApplied.value === null ? {} : props.panelConditions?.(panelApplied.value) ?? {};
+  for (const [name, conditions] of Object.entries({ ...props.operatorFilters, ...ofPanel })) {
     result[name] = { ...conditions };
   }
   for (const filter of props.filters ?? []) {
@@ -153,25 +201,106 @@ const filterQuery = computed(() => {
   return result;
 });
 
+// Active filters, each with its own button to remove it
+
+const labels = useEntityLabels();
+/** Names of chosen records by "type:id" */
+const entityNames = ref<Record<string, string>>({});
+watch(filterValues, async (values) => {
+  for (const filter of props.filters ?? []) {
+    const value = values[filter.key];
+    if (filter.entity !== undefined && typeof value === 'number' && entityNames.value[`${filter.entity}:${value}`] === undefined) {
+      try {
+        const label = (await labels.resolve(filter.entity, 'id', [value])).items.get(value)?.label;
+        if (label !== undefined) {
+          entityNames.value = { ...entityNames.value, [`${filter.entity}:${value}`]: label };
+        }
+      } catch {
+        // the chip shows the id
+      }
+    }
+  }
+}, { deep: true });
+
+function filterText(filter: (typeof filterBar.value)[number], value: ListFilterValue): string {
+  if (typeof value === 'object' && value !== null) {
+    const day = (date: string | null): string => (date === null ? '…' : formatDate(date, locale.value));
+    return `${day(value.from)} – ${day(value.to)}`;
+  }
+  if (typeof value === 'boolean') {
+    return value ? t('list.yes') : t('list.no');
+  }
+  if (filter.kind === 'entity') {
+    return entityNames.value[`${filter.entity}:${String(value)}`] ?? `#${String(value)}`;
+  }
+
+  return filter.choices.find((choice) => choice.value !== null && choice.value === value)?.title ?? String(value);
+}
+
+const activeFilters = computed(() => [
+  ...(props.booleanFilters ?? []).filter((filter) => typeof booleans.value[filter.key] === 'boolean').map((filter) => ({
+    key: filter.key, text: `${filter.title}: ${booleans.value[filter.key] === true ? t('list.yes') : t('list.no')}`,
+    remove: () => { booleans.value = { ...booleans.value, [filter.key]: null }; },
+  })),
+  ...filterBar.value.filter((filter) => !isEmptyFilter(filterValues.value[filter.key])).map((filter) => ({
+    key: filter.key, text: `${filter.title}: ${filterText(filter, filterValues.value[filter.key] ?? null)}`,
+    remove: () => {
+      typing.clear();
+      typed.value = { ...typed.value, [filter.key]: '' };
+      setFilter(filter.key, null);
+    },
+  })),
+  ...filledFields.value.map((field) => ({
+    key: `panel.${field.path}`, text: props.panelLabel?.(field.path, field.value) ?? String(field.value),
+    remove: () => {
+      if (props.panelEmpty !== undefined) {
+        setPanel(fillPanel(props.panelEmpty, filledFields.value.filter((item) => item.path !== field.path)));
+      }
+    },
+  })),
+]);
+const hasFilters = computed(() => (props.booleanFilters ?? []).length > 0 || filterBar.value.length > 0 || slots.filters !== undefined);
+const showFilters = ref(false);
+
+function resetFilters(): void {
+  booleans.value = {};
+  setFilters({});
+  if (props.panelEmpty !== undefined) {
+    setPanel(props.panelEmpty);
+  }
+}
+
 // State in the address
 
-const route = props.urlState === undefined ? null : useRoute();
-const router = props.urlState === undefined ? null : useRouter();
-const path = route?.path;
+
+const page = useRoute() as ReturnType<typeof useRoute> | undefined;
+const router = useRouter() as ReturnType<typeof useRouter> | undefined;
+/** Only for lists that keep their state in the address */
+const route = props.urlState === undefined ? undefined : page;
+const path = page?.path;
 const defaults = ref<Pick<ListUrlState, 'itemsPerPage' | 'sortBy'>>({ itemsPerPage: 25, sortBy: [] });
 /** The boolean filters are part of the address like the others. */
 const urlFilters = computed<ListFilter[]>(() => [...(props.booleanFilters ?? []).map((filter) => ({ ...filter, type: 'boolean' as const })), ...(props.filters ?? [])]);
 
 function urlQuery(): ReturnType<typeof writeListUrl> {
-  return writeListUrl(route?.query ?? {}, props.urlState ?? '', { ...options.value, search: search.value ?? '', filters: { ...booleans.value, ...filterValues.value } }, defaults.value);
+  const base = page?.query ?? {};
+  const query = route === undefined ? { ...base } : writeListUrl(base, props.urlState ?? '', { ...options.value, search: search.value ?? '', filters: { ...booleans.value, ...filterValues.value } }, defaults.value);
+  if (offersViews.value) {
+    delete query.view;
+    if (activeView.value !== null) {
+      query.view = activeView.value;
+    }
+  }
+
+  return query;
 }
 
 function writeUrl(): void {
   // while leaving the page the route is already the next one
-  if (route && router && ready && route.path === path) {
+  if (page && router && ready && page.path === path) {
     const query = urlQuery();
-    if (JSON.stringify(query) !== JSON.stringify(route.query)) {
-      void router.replace({ query, hash: route.hash });
+    if (JSON.stringify(query) !== JSON.stringify(page.query)) {
+      void router.replace({ query, hash: page.hash });
     }
   }
 }
@@ -180,47 +309,162 @@ function readUrl(): void {
   if (!route) {
     return;
   }
-  const state = readListUrl(route.query, props.urlState ?? '', defaults.value, urlFilters.value, schema.value?.columns);
+  takeState(readListUrl(route.query, props.urlState ?? '', defaults.value, urlFilters.value, schema.value?.columns));
+}
+
+function takeState(next: ListUrlState): void {
   const isBoolean = (key: string): boolean => (props.booleanFilters ?? []).some((filter) => filter.key === key);
-  const pick = (wanted: boolean): Array<[string, ListFilterValue]> => Object.entries(state.filters).filter(([key]) => isBoolean(key) === wanted).map(([key, value]) => [key, value ?? null]);
-  options.value = { page: state.page, itemsPerPage: state.itemsPerPage, sortBy: [...state.sortBy] };
-  search.value = state.search;
+  const pick = (wanted: boolean): Array<[string, ListFilterValue]> => Object.entries(next.filters).filter(([key]) => isBoolean(key) === wanted).map(([key, value]) => [key, value ?? null]);
+  options.value = { page: next.page, itemsPerPage: next.itemsPerPage, sortBy: [...next.sortBy] };
+  search.value = next.search;
   booleans.value = Object.fromEntries(pick(true)) as Record<string, boolean | null>;
   setFilters(Object.fromEntries(pick(false)));
 }
 
-// Choice of columns
+// Choice of columns, stored for the user
 
-const columnsKey = `nuevo5.list.${props.resource}.hidden`;
-const hidden = ref<string[]>(props.columnChooser ? storedColumns() : []);
-
-function storedColumns(): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(columnsKey) ?? '[]');
-    return Array.isArray(value) ? value.filter((key) => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1) : [];
-  } catch {
+const list = listKey(props.resource);
+const listSettings = useListSettings();
+const choosesColumns = computed(() => props.columnChooser ?? props.columns.length >= 5);
+/** Columns hidden by the view shown; they replace the own choice while it is shown */
+const hiddenByView = ref<string[] | null>(null);
+const hidden = computed<string[]>(() => {
+  if (!choosesColumns.value) {
     return [];
   }
-}
+  const stored = hiddenByView.value ?? listSettings.value.value.hidden[list] ?? [];
+  // at least one column stays
+  return stored.filter((key) => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1);
+});
 
 function toggleColumn(key: string): void {
   const next = hidden.value.includes(key) ? hidden.value.filter((item) => item !== key) : [...hidden.value, key];
   if (next.length >= props.columns.length) {
     return;
   }
-  hidden.value = next;
-  try {
-    localStorage.setItem(columnsKey, JSON.stringify(next));
-  } catch {
-    // storage is full or forbidden: the choice holds until the page is left
+  if (hiddenByView.value !== null) {
+    hiddenByView.value = next;
+    writeUrl();
+  } else {
+    listSettings.update(({ hidden: lists }) => {
+      const { [list]: _previous, ...others } = lists;
+      return { hidden: next.length > 0 ? { ...others, [list]: next } : others };
+    });
   }
+}
+
+// Views
+
+const viewSettings = useViewSettings();
+const shellSettings = useShellSettings();
+const offersViews = computed(() => props.views ?? (
+  page !== undefined && Object.keys(page.params).length === 0 && hasFilters.value
+  // conditions the page sets itself would be missing in the view
+  && props.operatorFilters === undefined && (props.panelEmpty !== undefined || props.extraQuery === undefined)
+));
+interface ListView {
+  id: string;
+  name: string;
+  query: Record<string, string>;
+  hidden?: string[];
+  own: boolean;
+}
+const views = computed<ListView[]>(() => (!offersViews.value ? [] : [
+  ...(props.presets ?? []).map((preset) => ({ id: preset.id, name: preset.name, own: false, query: panelToQuery(Object.entries(preset.panel).map(([field, value]) => ({ path: field, value }))) })),
+  ...(viewSettings.value.value.lists[list] ?? []).map((view) => ({ ...view, own: true })),
+]));
+
+/** Filters, search and sorting as texts, in the form a view keeps them. */
+const state = computed<Record<string, string>>(() => ({
+  ...writeListUrl({}, '', { page: 1, itemsPerPage: defaults.value.itemsPerPage, sortBy: options.value.sortBy, search: search.value ?? '', filters: { ...booleans.value, ...filterValues.value } }, defaults.value) as Record<string, string>,
+  ...panelToQuery(filledFields.value),
+}));
+const activeView = computed<string | null>(() => views.value.find((view) => showsView(view, state.value, hidden.value))?.id ?? null);
+const showsAll = computed(() => activeView.value === null && Object.keys(viewQuery(state.value, { columns: false, term: true })).length === 0);
+const ownView = computed(() => views.value.find((view) => view.own && view.id === activeView.value) ?? null);
+
+/** Shows a view, or all rows with null. */
+async function showView(view: ListView | null): Promise<void> {
+  reading = true;
+  const next = readListUrl(view?.query ?? {}, '', defaults.value, urlFilters.value, schema.value?.columns);
+  takeState({ ...next, sortBy: view === null || view.hidden !== undefined || view.query.sort !== undefined ? next.sortBy : options.value.sortBy, itemsPerPage: options.value.itemsPerPage });
+  hiddenByView.value = view?.hidden ?? null;
+  if (props.panelEmpty !== undefined) {
+    setPanel(fillPanel(props.panelEmpty, panelFromQuery(view?.query ?? {})));
+  }
+  await nextTick();
+  reading = false;
+  writeUrl();
+  await load();
+}
+
+const saving = ref(false);
+const ownViews = computed(() => views.value.filter((view) => view.own).length);
+
+function saveView(input: NewView): void {
+  if (path === undefined) {
+    return;
+  }
+  const taken = views.value.map((view) => view.id);
+  const view: SavedView = { id: newViewId(taken), name: input.name, path, query: viewQuery(state.value, input), ...(input.columns ? { hidden: [...hidden.value] } : {}) };
+  viewSettings.update(({ lists }) => ({ lists: { ...lists, [list]: [...lists[list] ?? [], view].slice(0, MAX_VIEWS) } }));
+  if (input.favorite) {
+    shellSettings.update(({ favorites }) => ({ favorites: [...favorites, viewKey(list, view.id)].slice(0, MAX_FAVORITES) }));
+  }
+  writeUrl();
+  void countViews();
+}
+
+/** View the user is asked about */
+const toDelete = shallowRef<ListView | null>(null);
+const deleteOpen = ref(false);
+function askToDelete(view: ListView): void {
+  toDelete.value = view;
+  deleteOpen.value = true;
+}
+
+function deleteView(): void {
+  const id = toDelete.value?.id;
+  deleteOpen.value = false;
+  if (id === undefined) {
+    return;
+  }
+  viewSettings.update(({ lists }) => {
+    const { [list]: current = [], ...others } = lists;
+    const rest = current.filter((item) => item.id !== id);
+    return { lists: rest.length > 0 ? { ...others, [list]: rest } : others };
+  });
+  shellSettings.update(({ favorites }) => ({ favorites: favorites.filter((key) => key !== viewKey(list, id)) }));
+  writeUrl();
+}
+
+/** Number of hits by view, "" for all; only for the first ones, every number is a request. */
+const COUNTED_VIEWS = 6;
+const counts = ref<Record<string, number>>({});
+async function countViews(): Promise<void> {
+  if (views.value.length === 0) {
+    return;
+  }
+  const count = async (view: ListView | null): Promise<void> => {
+    const next = readListUrl(view?.query ?? {}, '', defaults.value, urlFilters.value, schema.value?.columns);
+    const conditions: OperatorFilters = {};
+    if (props.panelEmpty !== undefined) {
+      Object.assign(conditions, props.panelConditions?.(fillPanel(props.panelEmpty, panelFromQuery(view?.query ?? {}))));
+    }
+    for (const filter of urlFilters.value) {
+      Object.assign(conditions, { [filter.key]: { ...conditions[filter.key], ...filterConditions(filter, columnOf(filter), next.filters[filter.key] ?? null) } });
+    }
+    const answer = await session.api().get<ListPage<T>>(`${props.resource}?${listQuery({ page: 1, itemsPerPage: 1, sortBy: [], search: next.search, operatorFilters: conditions })}`);
+    counts.value = { ...counts.value, [view?.id ?? '']: answer.meta.total };
+  };
+  // a view without number is no error
+  await Promise.allSettled([null, ...views.value.slice(0, COUNTED_VIEWS)].map(count));
 }
 
 let request = 0;
 async function load(): Promise<void> {
   const current = ++request;
   loading.value = true;
-  error.value = null;
   try {
     const query = listQuery({ ...options.value, search: search.value, filters: booleans.value, operatorFilters: filterQuery.value }, schema.value?.maxLimit);
     const extra = new URLSearchParams(props.extraQuery ?? {}).toString();
@@ -229,11 +473,12 @@ async function load(): Promise<void> {
       items.value = page.data;
       total.value = page.meta.total;
       counted.value = true;
+      failure.value = null;
       emit('loaded', { total: page.meta.total });
     }
   } catch (e) {
     if (current === request) {
-      error.value = e instanceof ApiError && e.problem.status === 403 ? t('list.forbidden') : t('list.loadFailed');
+      failure.value = e instanceof ApiError && e.problem.status === 403 ? 'forbidden' : 'failed';
     }
   } finally {
     if (current === request) {
@@ -244,7 +489,7 @@ async function load(): Promise<void> {
 
 function update(next: typeof options.value): void {
   // the table reports its options when it is mounted, before the state of the address is known
-  if (route && (!ready || reading)) {
+  if (!ready || reading) {
     return;
   }
   options.value = next;
@@ -267,13 +512,14 @@ watch(search, () => {
     searchTimer = setTimeout(loadFirst, 300);
   }
 }, { flush: 'sync' });
-watch([booleans, filterValues, () => props.operatorFilters, () => props.extraQuery], () => {
+watch([booleans, filterValues, panelApplied, () => props.operatorFilters, () => props.extraQuery], () => {
   if (!reading) {
     loadFirst();
   }
 }, { deep: true });
 onBeforeUnmount(() => {
   clearTimeout(searchTimer);
+  clearTimeout(panelTimer);
   typing.clear();
 });
 
@@ -288,21 +534,26 @@ async function takeUrl(): Promise<void> {
   reading = false;
 }
 
-// "back" of the browser, or a link to the same page with other filters
-if (route) {
-  watch(() => route.query, async () => {
-    if (route.path === path && ready && JSON.stringify(urlQuery()) !== JSON.stringify(route.query)) {
-      await takeUrl();
-      await load();
-    }
-  });
-}
+// "back" of the browser, or a link to the same page with other filters or another view
+watch(() => page?.query, async () => {
+  if (page === undefined || page.path !== path || !ready || JSON.stringify(urlQuery()) === JSON.stringify(page.query)) {
+    return;
+  }
+  const view = views.value.find((item) => item.id === page.query.view);
+  if (view !== undefined && view.id !== activeView.value) {
+    await showView(view);
+  } else if (route) {
+    await takeUrl();
+    await load();
+  }
+});
 let ready = false;
 
 /** Loads the current page again, e.g. after deleting rows; the selection is cleared. */
 async function reload(): Promise<void> {
   selected.value = [];
   await load();
+  void countViews();
 }
 /** Changes rows of the current page without loading it again, e.g. after saving one row (C3c13). */
 function patchItems(update: (item: T) => T): void {
@@ -332,7 +583,8 @@ defineExpose({ reload, patchItems, search, total, currentQuery });
 
 onMounted(async () => {
   try {
-    schema.value = await session.api().get<ListSchema>(`${props.resource}/schema`);
+    // without the choice of columns the table would jump
+    [schema.value] = await Promise.all([session.api().get<ListSchema>(`${props.resource}/schema`), listSettings.load(), viewSettings.load()]);
     const sort = schema.value.defaultSort.split(',').map((part) => (part.startsWith('-') ? { key: part.slice(1), order: 'desc' as const } : { key: part, order: 'asc' as const }));
     options.value = { ...options.value, sortBy: sort };
     defaults.value = { ...defaults.value, sortBy: sort };
@@ -341,12 +593,54 @@ onMounted(async () => {
   }
   await takeUrl();
   ready = true;
-  await load();
+  const view = views.value.find((item) => item.id === page?.query.view);
+  if (view !== undefined && view.id !== activeView.value) {
+    await showView(view);
+  } else {
+    writeUrl();
+    await load();
+  }
+  void countViews();
 });
+
+// Pages
+
+const PAGE_SIZES = [10, 25, 50, 100];
+const lastPage = computed(() => Math.max(1, Math.ceil(total.value / options.value.itemsPerPage)));
+const range = computed(() => ({
+  from: formatNumber(total.value === 0 ? 0 : (options.value.page - 1) * options.value.itemsPerPage + 1, 0, locale.value),
+  to: formatNumber(Math.min(total.value, options.value.page * options.value.itemsPerPage), 0, locale.value),
+  total: formatNumber(total.value, 0, locale.value),
+}));
+function goTo(next: number): void {
+  update({ ...options.value, page: next });
+}
+const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(String(page?.name ?? '')) : null));
 </script>
 
 <template>
-  <!-- Search, filters of the parent (slot "toolbar") and its view settings on the right (slot "toolbar-end") in one bar -->
+  <div v-if="offersViews" class="list-views" role="group" :aria-label="t('views.title')">
+    <button type="button" class="list-views__view" :aria-pressed="showsAll" @click="showView(null)">
+      {{ t('views.all') }}<span v-if="(showsAll && counted) || counts[''] !== undefined"> {{ formatNumber(showsAll ? total : counts['']!, 0, locale) }}</span>
+    </button>
+    <button v-for="view in views" :key="view.id" type="button" class="list-views__view" :aria-pressed="view.id === activeView" @click="showView(view)">
+      {{ view.name }}<span v-if="view.id === activeView || counts[view.id] !== undefined"> {{ formatNumber(view.id === activeView ? total : counts[view.id]!, 0, locale) }}</span>
+    </button>
+    <v-btn v-if="ownView" variant="text" size="small" :prepend-icon="mdiDeleteOutline" @click="askToDelete(ownView)">{{ t('views.delete') }}</v-btn>
+    <button
+      v-else-if="!viewBlocked && !showsAll && activeView === null"
+      type="button"
+      class="list-views__view list-views__view--add"
+      :disabled="ownViews >= MAX_VIEWS"
+      :title="ownViews >= MAX_VIEWS ? t('views.limit', { n: MAX_VIEWS }) : undefined"
+      aria-haspopup="dialog"
+      @click="saving = true"
+    >
+      <v-icon :icon="mdiPlus" size="16" />{{ t('views.save') }}
+    </button>
+  </div>
+
+  <!-- Search, filters and other choices of the page (slot "toolbar"), on the right export, columns and the view settings of the page (slot "toolbar-end") -->
   <div class="list-toolbar" :role="searchable ? 'search' : undefined" :aria-label="searchable ? (searchLabel ?? t('list.search')) : undefined">
     <v-text-field
       v-if="searchable"
@@ -356,79 +650,26 @@ onMounted(async () => {
       type="search"
       maxlength="100"
       density="compact"
-      variant="outlined"
       clearable
       hide-details
-      single-line
       class="list-toolbar__search"
     />
-    <v-select
-      v-for="filter in booleanFilters ?? []"
-      :key="filter.key"
-      :model-value="booleans[filter.key] ?? null"
-      :items="filterChoices"
-      :label="filter.title"
-      density="compact"
+    <v-btn
+      v-if="hasFilters"
       variant="outlined"
-      hide-details
-      class="list-toolbar__filter"
-      @update:model-value="booleans = { ...booleans, [filter.key]: $event }"
-    />
-    <template v-for="filter in filterBar" :key="filter.key">
-      <v-select
-        v-if="filter.kind === 'boolean' || filter.kind === 'select'"
-        :model-value="filterValues[filter.key] ?? null"
-        :items="filter.kind === 'boolean' ? filterChoices : filter.choices"
-        :label="filter.title"
-        density="compact"
-        variant="outlined"
-        hide-details
-        class="list-toolbar__filter"
-        @update:model-value="setFilter(filter.key, $event)"
-      />
-      <DateRange
-        v-else-if="filter.kind === 'date-range'"
-        :model-value="(filterValues[filter.key] ?? NO_RANGE) as DateRangeValue"
-        :label="filter.title"
-        compact
-        class="list-toolbar__range"
-        @update:model-value="setFilter(filter.key, $event)"
-      />
-      <EntityField
-        v-else-if="filter.kind === 'entity' && filter.entity"
-        :model-value="(filterValues[filter.key] ?? null) as number | null"
-        :type="filter.entity"
-        :label="filter.title"
-        density="compact"
-        hide-details
-        class="list-toolbar__entity"
-        @update:model-value="setFilter(filter.key, $event as number | null)"
-      />
-      <v-text-field
-        v-else
-        :model-value="typed[filter.key] ?? filterValues[filter.key] ?? ''"
-        :type="filter.kind === 'number' ? 'number' : 'text'"
-        :label="filter.title"
-        maxlength="100"
-        density="compact"
-        variant="outlined"
-        clearable
-        hide-details
-        class="list-toolbar__filter"
-        @update:model-value="typeFilter(filter.key, $event === null ? null : String($event), filter.kind === 'number')"
-      />
-    </template>
-    <v-btn v-if="isFiltered" variant="text" size="small" :prepend-icon="mdiFilterOffOutline" @click="setFilters({})">{{ t('list.resetFilters') }}</v-btn>
+      :prepend-icon="mdiFilterVariant"
+      :aria-expanded="showFilters"
+      :aria-controls="`${id}-filters`"
+      @click="showFilters = !showFilters"
+    >
+      {{ activeFilters.length > 0 ? t('list.filterActive', { n: activeFilters.length }) : t('list.filter') }}
+    </v-btn>
     <slot name="toolbar" />
-    <v-spacer class="list-toolbar__spacer" />
-    <slot name="export">
-      <ListExportButton v-if="exportable" :resource="resource" :columns="shownColumns" :query="currentQuery" />
-    </slot>
-    <v-menu v-if="columnChooser" :close-on-content-click="false">
+    <v-menu v-if="choosesColumns" :close-on-content-click="false">
       <template #activator="{ props: activator }">
-        <v-btn v-bind="activator" variant="text" size="small" :prepend-icon="mdiViewColumnOutline">{{ t('list.columns') }}</v-btn>
+        <v-btn v-bind="activator" variant="outlined" :prepend-icon="mdiViewColumnOutline">{{ t('list.columns') }}</v-btn>
       </template>
-      <v-card>
+      <v-card max-height="60vh">
         <v-card-text class="py-2" role="group" :aria-label="t('list.columns')">
           <v-checkbox
             v-for="column in columns"
@@ -444,19 +685,90 @@ onMounted(async () => {
       </v-card>
     </v-menu>
     <slot name="toolbar-end" />
+    <v-spacer class="list-toolbar__spacer" />
+    <slot name="export">
+      <ListExportButton v-if="exportable" :resource="resource" :columns="shownColumns" :query="currentQuery" />
+    </slot>
+  </div>
+  <div v-if="hasFilters" v-show="showFilters" :id="`${id}-filters`" class="list-filters" role="group" :aria-label="t('list.filter')">
+    <div v-if="(booleanFilters ?? []).length > 0 || filterBar.length > 0" class="list-filters__grid">
+      <v-select
+        v-for="filter in booleanFilters ?? []"
+        :key="filter.key"
+        :model-value="booleans[filter.key] ?? null"
+        :items="filterChoices"
+        :label="filter.title"
+        density="compact"
+        hide-details
+        @update:model-value="booleans = { ...booleans, [filter.key]: $event }"
+      />
+      <template v-for="filter in filterBar" :key="filter.key">
+        <v-select
+          v-if="filter.kind === 'boolean' || filter.kind === 'select'"
+          :model-value="filterValues[filter.key] ?? null"
+          :items="filter.kind === 'boolean' ? filterChoices : filter.choices"
+          :label="filter.title"
+          density="compact"
+          hide-details
+          @update:model-value="setFilter(filter.key, $event)"
+        />
+        <DateRange
+          v-else-if="filter.kind === 'date-range'"
+          :model-value="(filterValues[filter.key] ?? NO_RANGE) as DateRangeValue"
+          :label="filter.title"
+          compact
+          class="list-filters__range"
+          @update:model-value="setFilter(filter.key, $event)"
+        />
+        <EntityField
+          v-else-if="filter.kind === 'entity' && filter.entity"
+          :model-value="(filterValues[filter.key] ?? null) as number | null"
+          :type="filter.entity"
+          :label="filter.title"
+          density="compact"
+          hide-details
+          @update:model-value="setFilter(filter.key, $event as number | null)"
+        />
+        <v-text-field
+          v-else
+          :model-value="typed[filter.key] ?? filterValues[filter.key] ?? ''"
+          :type="filter.kind === 'number' ? 'number' : 'text'"
+          :label="filter.title"
+          maxlength="100"
+          density="compact"
+          clearable
+          hide-details
+          @update:model-value="typeFilter(filter.key, $event === null ? null : String($event), filter.kind === 'number')"
+        />
+      </template>
+    </div>
+    <slot name="filters" />
+  </div>
+  <div v-if="activeFilters.length > 0" class="list-active" role="group" :aria-label="t('list.activeFilters')">
+    <button v-for="filter in activeFilters" :key="filter.key" type="button" class="list-active__filter" :aria-label="t('list.removeFilter', { filter: filter.text })" @click="filter.remove()">
+      {{ filter.text }}<v-icon :icon="mdiClose" size="16" />
+    </button>
+    <v-btn variant="text" size="small" color="primary" @click="resetFilters">{{ t('list.resetFilters') }}</v-btn>
   </div>
   <slot name="below-toolbar" />
-  <!-- Actions for the chosen rows (slot "bulk"), shown only while rows are chosen -->
-  <div v-if="selectable && selected.length > 0 && $slots.bulk" class="list-bulk" role="region" :aria-label="t('list.bulkActions')">
-    <span class="list-bulk__count" aria-live="polite">{{ t('list.selected', selected.length) }}</span>
-    <div class="list-bulk__actions">
-      <slot name="bulk" :selected="selected" />
+  <!-- Actions for the chosen rows (slot "bulk"), shown only while rows are chosen; always on dark ground -->
+  <v-theme-provider v-if="selectable && selected.length > 0 && $slots.bulk" theme="dark">
+    <div class="list-bulk" role="region" :aria-label="t('list.bulkActions')">
+      <span class="list-bulk__count" aria-live="polite">{{ t('list.selected', selected.length) }}</span>
+      <div class="list-bulk__actions">
+        <slot name="bulk" :selected="selected" />
+      </div>
+      <v-spacer />
+      <v-btn variant="text" size="small" :prepend-icon="mdiClose" @click="selected = []">{{ t('list.clearSelection') }}</v-btn>
     </div>
-    <v-spacer />
-    <v-btn variant="text" size="small" :prepend-icon="mdiClose" @click="selected = []">{{ t('list.clearSelection') }}</v-btn>
-  </div>
-  <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2" role="alert">{{ error }}</v-alert>
+  </v-theme-provider>
+  <v-alert v-if="failure" type="warning" variant="tonal" class="mb-2" role="alert" :title="failure === 'forbidden' ? t('list.forbidden') : t('list.loadFailed')">
+    <template v-if="missingRight">{{ t('list.forbiddenRight', { right: missingRight }) }}</template>
+    <v-btn v-if="failure === 'failed'" variant="outlined" size="small" class="mt-2" :loading="loading" @click="load">{{ t('list.retry') }}</v-btn>
+  </v-alert>
+  <!-- after an error without rows the message says enough -->
   <v-data-table-server
+    v-if="failure === null || items.length > 0"
     class="resource-list"
     :class="{ 'resource-list--clickable': clickable }"
     :headers="headers"
@@ -466,11 +778,12 @@ onMounted(async () => {
     :page="options.page"
     :items-per-page="options.itemsPerPage"
     :sort-by="options.sortBy"
-    :items-per-page-options="[10, 25, 50, 100]"
+    :select-row-label="t('list.select')"
+    :select-all-label="t('list.selectAll')"
+    :mobile-breakpoint="760"
     :item-value="itemKey"
     :show-select="selectable"
     :model-value="selected"
-    :no-data-text="emptyText ?? t('list.empty')"
     :loading-text="t('list.loading')"
     density="compact"
     multi-sort
@@ -479,6 +792,18 @@ onMounted(async () => {
     @update:model-value="selected = $event"
     @click:row="(_event: Event, row: { item: T }) => emit('select', row.item)"
   >
+    <template #no-data>
+      <div class="list-empty">
+        <template v-if="showsAll">
+          <span>{{ emptyText ?? t('list.empty') }}</span>
+          <slot name="empty" />
+        </template>
+        <template v-else>
+          <span>{{ t('list.noMatches') }}</span>
+          <v-btn v-if="activeFilters.length > 0" variant="outlined" size="small" @click="resetFilters">{{ t('list.resetFilters') }}</v-btn>
+        </template>
+      </div>
+    </template>
     <template v-for="column in columns" :key="column.key" #[`item.${column.key}`]="slotProps">
       <slot v-if="isEditing(slotProps.item) && $slots[`edit.${column.key}`]" :name="`edit.${column.key}`" v-bind="slotProps" />
       <slot v-else :name="`item.${column.key}`" v-bind="slotProps">
@@ -486,60 +811,170 @@ onMounted(async () => {
         <template v-else>{{ text(column, slotProps.item, slotProps.value) }}</template>
       </slot>
     </template>
+    <template #bottom>
+      <div class="list-foot">
+        <span role="status">{{ t('list.range', range) }}</span>
+        <v-spacer />
+        <v-select
+          v-if="total > PAGE_SIZES[0]!"
+          :model-value="options.itemsPerPage"
+          :items="PAGE_SIZES"
+          :label="t('list.perPage')"
+          density="compact"
+          hide-details
+          class="list-foot__size"
+          @update:model-value="update({ ...options, page: 1, itemsPerPage: $event })"
+        />
+        <template v-if="lastPage > 1">
+          <v-btn variant="outlined" size="small" :prepend-icon="mdiChevronLeft" :disabled="options.page <= 1" @click="goTo(options.page - 1)">{{ t('list.previous') }}</v-btn>
+          <v-btn variant="outlined" size="small" :append-icon="mdiChevronRight" :disabled="options.page >= lastPage" @click="goTo(options.page + 1)">{{ t('list.next') }}</v-btn>
+        </template>
+      </div>
+    </template>
   </v-data-table-server>
+  <ConfirmDialog
+    v-if="toDelete"
+    v-model:open="deleteOpen"
+    :title="t('views.deleteTitle', { name: toDelete.name })"
+    :text="t('views.deleteText')"
+    :confirm-label="t('views.delete')"
+    danger
+    @confirm="deleteView"
+    @cancel="deleteOpen = false"
+  />
+  <SaveViewDialog
+    v-if="saving"
+    v-model:open="saving"
+    :filters="activeFilters.map((filter) => filter.text)"
+    :search="(search ?? '').trim()"
+    :can-favorite="shellSettings.value.value.favorites.length < MAX_FAVORITES"
+    @save="saveView"
+  />
 </template>
 
 <style scoped>
-.list-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.list-toolbar__search {
-  flex: 1 1 240px;
-  min-width: 200px;
-  max-width: 420px;
-}
-.list-toolbar__filter {
-  flex: 0 1 160px;
-  min-width: 140px;
-}
-.list-toolbar__entity {
-  flex: 1 1 220px;
-  max-width: 320px;
-}
-.list-toolbar__range {
-  flex: 1 1 520px;
-  max-width: 640px;
-}
-@media (max-width: 599.98px) {
-  .list-toolbar__search {
-    max-width: none;
-    flex-basis: 100%;
-  }
-  .list-toolbar__spacer {
-    display: none;
-  }
-}
+.list-views,
+.list-toolbar,
+.list-active,
 .list-bulk {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
-  padding: 4px 8px 4px 16px;
-  border-radius: 4px;
-  background: rgba(var(--v-theme-primary), 0.1);
+  margin-bottom: 12px;
+}
+.list-views__view,
+.list-active__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(var(--v-theme-muted));
+  border-radius: 20px;
+  background: transparent;
+  color: rgb(var(--v-theme-on-surface));
+  font: 400 0.875rem/1.25rem var(--v-font-body);
+  cursor: pointer;
+}
+.list-views__view:hover,
+.list-active__filter:hover {
+  background: rgb(var(--v-theme-selection));
+}
+.list-views__view[aria-pressed='true'] {
+  border-color: #0b6e69;
+  background: #0b6e69;
+  color: #fff;
+  font-weight: 600;
+}
+.list-views__view--add {
+  border-style: dashed;
+}
+.list-views__view:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.list-active__filter {
+  min-height: 36px;
+  padding: 0 8px 0 12px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-selection));
+}
+.list-toolbar__search {
+  flex: 1 1 280px;
+  min-width: 200px;
+  max-width: 420px;
+}
+.list-filters {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid rgb(var(--v-border-color));
+  border-radius: 12px;
+}
+.list-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.list-filters__range {
+  grid-column: span 2;
+}
+@media (max-width: 759.98px) {
+  .list-toolbar__search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .list-toolbar__spacer {
+    display: none;
+  }
+  .list-filters__range {
+    grid-column: auto;
+  }
+  .list-views {
+    flex-wrap: nowrap;
+    padding: 4px;
+    margin-inline: -4px;
+    overflow-x: auto;
+  }
+  .list-views > * {
+    flex: none;
+  }
+}
+.list-bulk {
+  padding: 6px 8px 6px 16px;
+  border-radius: 8px;
+  background: #0f2524;
+  color: #fff;
+}
+.v-theme--dark .list-bulk {
+  border: 1px solid #2a4644;
 }
 .list-bulk__count {
-  font-weight: 500;
+  font-weight: 600;
 }
 .list-bulk__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 8px;
+}
+.list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid rgb(var(--v-border-color));
+}
+.list-foot__size {
+  flex: 0 0 140px;
 }
 /* Column titles on one line, numbers aligned */
 .resource-list :deep(th) {
@@ -550,5 +985,25 @@ onMounted(async () => {
 }
 .resource-list--clickable :deep(tbody tr) {
   cursor: pointer;
+}
+.resource-list :deep(tr[data-selected]) {
+  background: rgb(var(--v-theme-selection));
+}
+/* Phones: every row is a card */
+.resource-list :deep(tbody > .v-data-table__tr--mobile) {
+  display: block;
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(var(--v-border-color));
+}
+.resource-list :deep(tbody > .v-data-table__tr--mobile > td) {
+  grid-template-columns: minmax(96px, 2fr) 3fr;
+  min-height: 32px;
+}
+.resource-list :deep(tbody > .v-data-table__tr--mobile > .v-data-table__td--select-row) {
+  grid-template-columns: auto;
+}
+.resource-list :deep(.v-data-table__td-title) {
+  color: rgb(var(--v-theme-muted));
+  font-weight: 400;
 }
 </style>

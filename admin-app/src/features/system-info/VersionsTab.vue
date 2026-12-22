@@ -25,7 +25,7 @@ const plugins = computed(() => {
   <LoadState :busy="busy" :error="error" @retry="load" />
   <template v-if="data">
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('systemInfo.versions.shop') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('systemInfo.versions.shop') }}</v-card-title>
       <v-card-text>
         <dl class="values">
           <dt>{{ t('systemInfo.versions.base') }}</dt>
@@ -42,7 +42,7 @@ const plugins = computed(() => {
       </v-card-text>
     </v-card>
     <v-card variant="outlined">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('systemInfo.versions.plugins') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('systemInfo.versions.plugins') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="search" :label="t('systemInfo.versions.search')" density="compact" clearable hide-details class="mb-3 search" @click:clear="search = ''" />
         <v-table density="compact">

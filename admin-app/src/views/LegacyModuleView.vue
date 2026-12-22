@@ -11,6 +11,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import { type AdminConfig } from '../config';
+import { reportDirty } from '../dirtyPages';
 import { embeddedModuleUrl, findMenuItem, recordFromQuery } from '../legacy';
 import { isFromFrame, parseLegacyMessage } from '../legacyBridge';
 import { useSessionStore } from '../stores/session';
@@ -31,6 +32,7 @@ const src = computed(() => embeddedModuleUrl(config, menuId.value, recordFromQue
 const router = useRouter();
 const frame = ref<HTMLIFrameElement | null>(null);
 const dirty = ref(false);
+reportDirty(() => dirty.value);
 const toast = ref({ show: false, title: '', text: '' });
 
 function onMessage(event: MessageEvent): void {
@@ -89,7 +91,7 @@ watch(src, () => {
 <template>
   <div class="legacy-module">
     <div class="legacy-module__bar">
-      <h1 class="text-h6">{{ title }}</h1>
+      <h1>{{ title }}</h1>
       <v-chip size="small" variant="tonal">{{ t('legacy.badge') }}</v-chip>
       <v-chip v-if="dirty" size="small" color="warning" variant="tonal">{{ t('legacy.unsaved') }}</v-chip>
       <v-spacer />
@@ -110,17 +112,18 @@ watch(src, () => {
 .legacy-module {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--v-layout-top, 64px) - 16px);
+  height: calc(100dvh - var(--v-layout-top, 56px) - var(--shell-tabs, 0px) - var(--shell-bottom, 0px));
   min-height: 420px;
 }
 .legacy-module__bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 4px 8px;
+  padding: 4px 16px;
 }
 .legacy-module__bar h1 {
-  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
 }
 .legacy-module__frame {
   flex: 1;

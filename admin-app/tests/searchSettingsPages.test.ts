@@ -70,23 +70,24 @@ describe('name of a filter in the address', () => {
   });
 });
 
-describe('rebuild of the search index', () => {
-  it('asks again for a field that is saved during or after a rebuild', async () => {
-    const get = vi.fn().mockResolvedValue({ lastUpdate: null, runId: null, elasticsearch: false, enterpriseSearch: false });
-    const post = vi.fn().mockResolvedValue({ runId: 7 });
-    useSessionStore().use({ get, post } as unknown as AdminApiClient);
-    const started = vi.fn();
-    const props = reactive({ rebuildNeeded: true, onStarted: () => { started(); props.rebuildNeeded = false; } });
-    const card = mount<{ start: () => Promise<void>; askForRebuild: boolean; runId: number | null }>(SearchIndexCard, props);
-    await vi.waitFor(() => expect(get).toHaveBeenCalled());
-    expect(card.askForRebuild).toBe(true);
-    await card.start();
-    await nextTick();
-    expect(started).toHaveBeenCalledTimes(1);
-    expect([card.runId, card.askForRebuild]).toEqual([7, false]);
+describe('state of the search index', () => {
+  it('asks for a rebuild after a change, but only shows the state', async () => {
+    const get = vi.fn().mockResolvedValue({ lastUpdate: null, runId: 7, elasticsearch: false, enterpriseSearch: false });
+    useSessionStore().use({ get } as unknown as AdminApiClient);
+    const props = reactive({ rebuildNeeded: false });
+    const card = mount<{ askForRebuild: boolean; runId: number | null }>(SearchIndexCard, props);
+    await vi.waitFor(() => expect(card.runId).toBe(7));
+    expect(card.askForRebuild).toBe(false);
     props.rebuildNeeded = true;
     await nextTick();
     expect(card.askForRebuild).toBe(true);
+  });
+
+  it('needs no rebuild while another search finds the articles', async () => {
+    useSessionStore().use({ get: vi.fn().mockResolvedValue({ lastUpdate: null, runId: null, elasticsearch: true, enterpriseSearch: true }) } as unknown as AdminApiClient);
+    const card = mount<{ askForRebuild: boolean; replaced: boolean }>(SearchIndexCard, { rebuildNeeded: true });
+    await vi.waitFor(() => expect(card.replaced).toBe(true));
+    expect(card.askForRebuild).toBe(false);
   });
 });
 

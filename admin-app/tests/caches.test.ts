@@ -7,7 +7,7 @@ import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { SitemapCustomUrl, SitemapShop } from '../src/api/types/caches';
 import type { FieldGroup } from '../src/api/types/common';
 import type { SettingsField } from '../src/api/types/settings';
-import { ALL_CACHES, askToClearCaches, clearErrorMessage, clearQuestion, clearRequested, clearResultMessage, isClearShortcut, SHOP_CACHES } from '../src/clearCaches';
+import { ALL_CACHES, askToClearCaches, clearErrorMessage, clearQuestion, clearRequested, clearResultMessage, SHOP_CACHES } from '../src/clearCaches';
 import {
   changedRules, customUrlItems, exceptionInput, exceptionRule, EXCLUSION_TYPES, exclusionItems, foreignHost, FREQUENCIES, incompleteExclusions, KNOWN_PAGES, liveFields, newCustomUrl, newExclusion,
   pageFields, pageGroups, pageKey, PRIORITIES, rowErrors, timeInput, timeRule,
@@ -16,6 +16,7 @@ import texts from '../src/features/caches/i18n';
 import { useSitemapList } from '../src/features/caches/useSitemapList';
 import { i18n } from '../src/i18n';
 import shared from '../src/i18n/shared';
+import { pressedLetter } from '../src/shortcuts';
 import { useSessionStore } from '../src/stores/session';
 
 /** Shows nothing: only the state of setup() is used */
@@ -32,7 +33,7 @@ const { createApp } = createRenderer<object, object>({
   patchProp: () => undefined,
 });
 
-function press(changes: Partial<KeyboardEvent> & { altGraph?: boolean } = {}): Parameters<typeof isClearShortcut>[0] {
+function press(changes: Partial<KeyboardEvent> & { altGraph?: boolean } = {}): Parameters<typeof pressedLetter>[0] {
   const { altGraph = false, ...rest } = changes;
   return { altKey: true, ctrlKey: true, metaKey: false, shiftKey: false, repeat: false, key: 'x', code: 'KeyX', getModifierState: () => altGraph, ...rest };
 }
@@ -42,14 +43,14 @@ function keys(value: unknown, prefix = ''): string[] {
 }
 
 describe('clearing caches from any page', () => {
-  it('reacts to Ctrl+Alt+X only', () => {
-    expect(isClearShortcut(press())).toBe(true);
-    expect(isClearShortcut(press({ key: '≈' }))).toBe(true);
-    expect(isClearShortcut(press({ altGraph: true }))).toBe(false);
-    expect(isClearShortcut(press({ altKey: false }))).toBe(false);
-    expect(isClearShortcut(press({ repeat: true }))).toBe(false);
+  it('reacts to Ctrl+Alt+letter only', () => {
+    expect(pressedLetter(press())).toBe('x');
+    expect(pressedLetter(press({ key: '≈' }))).toBe('x');
+    expect(pressedLetter(press({ altGraph: true }))).toBeNull();
+    expect(pressedLetter(press({ altKey: false }))).toBeNull();
+    expect(pressedLetter(press({ repeat: true }))).toBeNull();
     // Dvorak: the key at the place of X types a Q
-    expect(isClearShortcut(press({ key: 'q' }))).toBe(false);
+    expect(pressedLetter(press({ key: 'q' }))).toBe('q');
   });
 
   it('asks once and passes the answer on', async () => {

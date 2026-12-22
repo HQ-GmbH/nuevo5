@@ -9,6 +9,8 @@ export interface ConfirmQuestion {
   title: string;
   text?: string;
   confirmLabel: string;
+  cancelLabel?: string;
+  suggestCancel?: boolean;
   danger?: boolean;
   usages?: Usage[];
   suggestion?: UsageSuggestion;

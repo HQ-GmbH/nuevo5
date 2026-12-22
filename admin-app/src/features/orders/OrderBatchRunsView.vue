@@ -88,7 +88,7 @@ function formatTime(value: string): string {
   <v-progress-linear v-if="runs === null && failure === null" indeterminate :aria-label="t('orderBatchRuns.loading')" />
 
   <v-card v-if="chosenId !== null" variant="outlined" class="mb-4">
-    <v-card-title><h2 class="text-h6">{{ t('orderBatchRuns.resultHeading') }}</h2></v-card-title>
+    <v-card-title tag="h2">{{ t('orderBatchRuns.resultHeading') }}</v-card-title>
     <v-card-text><OrderBatchRunPanel :run-id="chosenId" @changed="update" /></v-card-text>
   </v-card>
 
@@ -99,7 +99,7 @@ function formatTime(value: string): string {
     </v-card-text>
   </v-card>
   <v-card v-else-if="runs !== null" variant="outlined">
-    <v-card-title><h2 class="text-h6">{{ t('orderBatchRuns.latest') }}</h2></v-card-title>
+    <v-card-title tag="h2">{{ t('orderBatchRuns.latest') }}</v-card-title>
     <v-table density="comfortable">
       <thead>
         <tr>
@@ -129,7 +129,8 @@ function formatTime(value: string): string {
   </v-card>
 
   <v-dialog :model-value="removing !== null" max-width="520" @update:model-value="(open: boolean) => { if (!open) removing = null; }">
-    <v-card :title="t('orderBatchRuns.deleteTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('orderBatchRuns.deleteTitle') }}</v-card-title>
       <v-card-text>{{ t('orderBatchRuns.deleteText') }}</v-card-text>
       <v-card-actions>
         <v-spacer />

@@ -79,7 +79,7 @@ function setRange(name: string, bound: 'min' | 'max', value: unknown, numeric: b
 <template>
   <v-card variant="outlined" class="mb-3">
     <div class="d-flex align-center px-4 pt-3">
-      <h3 class="text-subtitle-1 font-weight-medium">{{ title }}</h3>
+      <h3>{{ title }}</h3>
       <v-spacer />
       <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="t('streams.removeCondition', { name: title })" @click="emit('remove')" />
     </div>

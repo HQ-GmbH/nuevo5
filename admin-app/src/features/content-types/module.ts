@@ -13,6 +13,13 @@ export default {
   classicPages: [
     { controller: 'ContentTypeManager', action: 'index', route: 'content-types', preview: true },
   ],
+  navPages: [
+    { route: 'content-types', area: 'settings', group: 'plugins', order: 60, listed: false },
+  ],
+  navTexts: {
+    de: { nav: { pages: { 'content-types': { label: 'Inhaltstypen', hint: 'Eigene Inhalte wie Rezepte oder Filialen' } } } },
+    en: { nav: { pages: { 'content-types': { label: 'Content types', hint: 'Own content such as recipes or branches' } } } },
+  },
   // FieldDialog uses the choices of the free text fields
   messages: [() => import('./i18n'), () => import('../attributes/i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

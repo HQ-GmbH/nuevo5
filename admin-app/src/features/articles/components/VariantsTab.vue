@@ -706,7 +706,8 @@ onMounted(loadAll);
 </script>
 
 <template>
-  <v-card :title="t('variants.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('variants.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('variants.intro') }}</p>
       <v-alert v-if="articleDirty && canSave" type="info" variant="tonal" density="compact" class="mb-3">{{ t('variants.unsavedArticle') }}</v-alert>
@@ -724,7 +725,7 @@ onMounted(loadAll);
       <template v-if="configurator">
         <!-- Configurator -->
         <section class="mb-6" aria-labelledby="variants-configurator">
-          <h2 id="variants-configurator" class="text-h6 mb-2">{{ t('variants.configurator.title') }}</h2>
+          <h2 id="variants-configurator" class="mb-2">{{ t('variants.configurator.title') }}</h2>
           <v-form :readonly="!editable" @submit.prevent>
             <v-row density="compact">
               <v-col cols="12" md="4">
@@ -746,7 +747,7 @@ onMounted(loadAll);
               </v-col>
             </v-row>
 
-            <h3 class="text-subtitle-1 mt-2">{{ t('variants.configurator.groups') }}</h3>
+            <h3 class="mt-2">{{ t('variants.configurator.groups') }}</h3>
             <p class="text-caption mb-2">{{ t('variants.configurator.order') }}</p>
             <p v-if="edit.groups.length === 0" class="text-body-2">{{ t('variants.configurator.noGroups') }}</p>
             <v-sheet v-for="(group, index) in edit.groups" :key="group.id" border rounded class="pa-3 mb-2">
@@ -805,7 +806,7 @@ onMounted(loadAll);
             </v-row>
 
             <!-- Dependencies -->
-            <h3 class="text-subtitle-1 mt-4">{{ t('variants.rules.dependencies') }}</h3>
+            <h3 class="mt-4">{{ t('variants.rules.dependencies') }}</h3>
             <p class="text-caption mb-2">{{ t('variants.rules.dependenciesHint') }}</p>
             <v-table v-if="edit.dependencies.length > 0" density="compact" class="mb-2">
               <caption class="d-sr-only">{{ t('variants.rules.dependencies') }}</caption>
@@ -847,7 +848,7 @@ onMounted(loadAll);
             </v-row>
 
             <!-- Surcharges -->
-            <h3 class="text-subtitle-1 mt-4">{{ t('variants.rules.priceVariations') }}</h3>
+            <h3 class="mt-4">{{ t('variants.rules.priceVariations') }}</h3>
             <p class="text-caption mb-2">{{ t('variants.rules.priceVariationsHint') }}</p>
             <v-table v-if="edit.priceVariations.length > 0" density="compact" class="mb-2">
               <caption class="d-sr-only">{{ t('variants.rules.priceVariations') }}</caption>
@@ -913,7 +914,7 @@ onMounted(loadAll);
 
         <!-- Generating -->
         <section v-if="canSave" class="mb-6" aria-labelledby="variants-generate">
-          <h2 id="variants-generate" class="text-h6 mb-2">{{ t('variants.generate.title') }}</h2>
+          <h2 id="variants-generate" class="mb-2">{{ t('variants.generate.title') }}</h2>
           <p v-if="plan" class="text-body-2 mb-2">
             {{ plan.excluded === null ? t('variants.generate.planUnknown', { combinations: plan.combinations }) : t('variants.generate.plan', { combinations: plan.combinations, excluded: plan.excluded, existing: plan.existing ?? 0 }) }}
           </p>
@@ -955,7 +956,7 @@ onMounted(loadAll);
 
       <!-- Variant list -->
       <section aria-labelledby="variants-list">
-        <h2 id="variants-list" class="text-h6 mb-2">{{ t('variants.list.title') }}</h2>
+        <h2 id="variants-list" class="mb-2">{{ t('variants.list.title') }}</h2>
         <div class="d-flex align-center flex-wrap ga-2 mb-2">
           <v-text-field v-model="search" :label="t('variants.list.search')" density="compact" hide-details clearable class="search" />
           <v-spacer />
@@ -1107,7 +1108,8 @@ onMounted(loadAll);
 
   <!-- Confirmation -->
   <v-dialog :model-value="confirmDialog !== null" max-width="520" @update:model-value="confirmDialog = null">
-    <v-card v-if="confirmDialog" :title="t('variants.confirm')">
+    <v-card v-if="confirmDialog">
+      <v-card-title tag="h2">{{ t('variants.confirm') }}</v-card-title>
       <v-card-text>
         <p v-for="(line, index) in confirmDialog.text" :key="index" class="mb-2">{{ line }}</p>
       </v-card-text>
@@ -1121,7 +1123,8 @@ onMounted(loadAll);
 
   <!-- Save as stored configurator -->
   <v-dialog :model-value="setDialog !== null" max-width="480" @update:model-value="setDialog = null">
-    <v-card v-if="setDialog" :title="t('variants.sets.store')">
+    <v-card v-if="setDialog">
+      <v-card-title tag="h2">{{ t('variants.sets.store') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="setDialog.name" :label="t('variants.sets.name')" counter="255" />
         <v-switch v-model="setDialog.public" :label="t('variants.sets.public')" color="primary" hide-details />
@@ -1136,7 +1139,8 @@ onMounted(loadAll);
 
   <!-- Bulk editing -->
   <v-dialog :model-value="bulkDialog !== null" max-width="520" @update:model-value="bulkDialog = null">
-    <v-card v-if="bulkDialog" :title="t('variants.bulk.title')">
+    <v-card v-if="bulkDialog">
+      <v-card-title tag="h2">{{ t('variants.bulk.title') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ t('variants.bulk.intro', { count: selected.length }) }}</p>
         <div class="d-flex align-center ga-2">
@@ -1158,7 +1162,8 @@ onMounted(loadAll);
 
   <!-- New numbers -->
   <v-dialog :model-value="numbersDialog !== null" max-width="520" @update:model-value="numbersDialog = null">
-    <v-card v-if="numbersDialog" :title="t('variants.numbers.title')">
+    <v-card v-if="numbersDialog">
+      <v-card-title tag="h2">{{ t('variants.numbers.title') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ t('variants.numbers.intro') }}</p>
         <v-text-field
@@ -1179,7 +1184,8 @@ onMounted(loadAll);
 
   <!-- Take over master data -->
   <v-dialog :model-value="mappingDialog !== null" max-width="560" @update:model-value="mappingDialog = null">
-    <v-card v-if="mappingDialog" :title="t('variants.mapping.title')">
+    <v-card v-if="mappingDialog">
+      <v-card-title tag="h2">{{ t('variants.mapping.title') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-2">{{ t('variants.mapping.intro') }}</p>
         <v-checkbox v-for="field in MAPPING_FIELDS" :key="field" v-model="mappingDialog.fields" :value="field" :label="t(`variants.mapping.fields.${field}`)" density="compact" hide-details />
@@ -1199,7 +1205,8 @@ onMounted(loadAll);
 
   <!-- One variant -->
   <v-dialog :model-value="variantDialog !== null" max-width="1100" scrollable @update:model-value="variantDialog = null">
-    <v-card v-if="variantDialog" :title="t('variants.detail.title', { number: variantDialog.detail.number })">
+    <v-card v-if="variantDialog">
+      <v-card-title tag="h2">{{ t('variants.detail.title', { number: variantDialog.detail.number }) }}</v-card-title>
       <v-card-text>
         <v-alert v-if="variantDialog.detail.mainVariant" type="info" variant="tonal" density="compact" class="mb-3">{{ t('variants.detail.main') }}</v-alert>
         <v-alert v-if="Object.keys(variantDialog.errors.article).length > 0 || Object.keys(variantDialog.errors.prices).length > 0" type="error" variant="tonal" density="compact" class="mb-3">{{ t('variants.detail.invalid') }}</v-alert>
@@ -1207,7 +1214,7 @@ onMounted(loadAll);
           {{ t('variants.detail.options') }}: {{ variantDialog.detail.options.map((option) => `${option.group}: ${option.option}`).join(', ') }}
         </p>
         <v-form :readonly="!variantDialog.detail.canSave" @submit.prevent>
-          <h3 class="text-subtitle-1">{{ t('variants.detail.fields') }}</h3>
+          <h3>{{ t('variants.detail.fields') }}</h3>
           <v-row density="compact">
             <v-col cols="12" md="4">
               <v-text-field v-model="variantDialog.edit.number" :label="t('article.number')" :error-messages="dialogFieldError('number')" />
@@ -1256,11 +1263,11 @@ onMounted(loadAll);
             </v-col>
           </v-row>
 
-          <h3 class="text-subtitle-1 mt-2">{{ t('variants.detail.prices') }}</h3>
+          <h3 class="mt-2">{{ t('variants.detail.prices') }}</h3>
           <ArticlePriceEditor v-model="variantDialog.prices" :groups="options.customerGroups" :tax-rate="variantDialog.detail.taxRate" :errors="dialogPriceErrors" :can-save="variantDialog.detail.canSave" />
 
           <template v-if="dialogAttributeFields.length > 0">
-            <h3 class="text-subtitle-1 mt-4">{{ t('variants.detail.attributes') }}</h3>
+            <h3 class="mt-4">{{ t('variants.detail.attributes') }}</h3>
             <ConfigForm v-model="variantDialog.attributes" :fields="dialogAttributeFields" :errors="variantDialog.errors.attributes" :reset="new Set()" :resettable="false" />
           </template>
         </v-form>

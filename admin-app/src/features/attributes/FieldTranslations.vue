@@ -38,7 +38,7 @@ function filled(entry: FreeTextTranslation): boolean {
 
 <template>
   <v-card class="mb-4">
-    <v-card-title tag="h2" class="text-h6 text-wrap">{{ t('freeTextFields.translations.title') }}</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">{{ t('freeTextFields.translations.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 text-medium-emphasis">{{ t('freeTextFields.translations.text') }}</p>
       <details v-for="(locale, index) in locales" :key="locale.id" class="language">

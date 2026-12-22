@@ -249,7 +249,8 @@ function outcome(item: OrderBatchRunItem): string {
   </template>
 
   <v-dialog v-model="confirmCancel" max-width="520">
-    <v-card :title="t('orderBatchRuns.cancelTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('orderBatchRuns.cancelTitle') }}</v-card-title>
       <v-card-text>{{ t('orderBatchRuns.cancelText') }}</v-card-text>
       <v-card-actions>
         <v-spacer />

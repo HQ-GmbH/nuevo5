@@ -99,7 +99,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleTabs.properties.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTabs.properties.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">
         {{ t('articleTabs.properties.intro') }}

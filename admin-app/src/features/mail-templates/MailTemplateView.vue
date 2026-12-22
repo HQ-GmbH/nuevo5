@@ -244,7 +244,7 @@ const { remove, busy, error: deleteError } = useDelete({
     <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('mailTemplates.readOnly') }}</v-alert>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('mailTemplates.section.head') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('mailTemplates.section.head') }}</v-card-title>
       <v-card-text>
         <v-text-field v-if="data.nameEditable" v-model="edit.name" required aria-required="true" :label="t('mailTemplates.field.name')" :hint="t('mailTemplates.field.nameHint')" persistent-hint :maxlength="LIMITS.short" class="mb-3" :error-messages="errorsOf('name')" />
         <v-text-field ref="subjectField" v-model="edit.subject" required aria-required="true" :label="t('mailTemplates.field.subject')" :hint="hintOf('subject')" persistent-hint :maxlength="LIMITS.short" class="mb-3" :error-messages="errorsOf('subject')" />
@@ -262,7 +262,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('mailTemplates.section.text') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('mailTemplates.section.text') }}</v-card-title>
       <v-card-text>
         <v-tabs v-model="tab" class="mb-4" :aria-label="t('mailTemplates.section.text')">
           <v-tab v-for="name in TABS" :id="`mail-tab-${name}`" :key="name" :value="name" :aria-controls="`mail-panel-${name}`">{{ t(`mailTemplates.tab.${name}`) }}</v-tab>
@@ -286,14 +286,14 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('mailTemplates.section.attachments') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('mailTemplates.section.attachments') }}</v-card-title>
       <v-card-text>
         <MailTemplateAttachments :template-id="data.id" :readonly="readonly" />
       </v-card-text>
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('mailTemplates.section.attributes') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('mailTemplates.section.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="edit.attributes" table="s_core_config_mails_attributes" :errors="attributeErrors" :translation="translation" :readonly="readonly" />
       </v-card-text>

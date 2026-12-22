@@ -218,9 +218,7 @@ onMounted(load);
 <template>
   <v-card class="mb-4">
     <v-card-item>
-      <v-card-title>
-        <h2 class="text-h6">{{ t('articleCategories.title') }}</h2>
-      </v-card-title>
+      <v-card-title tag="h2">{{ t('articleCategories.title') }}</v-card-title>
       <v-card-subtitle class="text-wrap">{{ t('articleCategories.intro') }}</v-card-subtitle>
     </v-card-item>
     <v-card-text>
@@ -236,7 +234,7 @@ onMounted(load);
       <v-alert v-if="data && !canSave" type="info" variant="tonal" density="compact" class="mb-3">{{ t('articleCategories.readOnly') }}</v-alert>
 
       <template v-if="data">
-        <h3 class="text-subtitle-1 mb-1">{{ t('articleCategories.assigned') }}</h3>
+        <h3 class="mb-1">{{ t('articleCategories.assigned') }}</h3>
         <p v-if="categories.length === 0" class="text-body-2 mb-3">{{ t('articleCategories.none') }}</p>
         <ul v-else class="category-list mb-3">
           <li v-for="(category, index) in categories" :key="category.id" class="d-flex align-center ga-2 py-1">
@@ -252,7 +250,7 @@ onMounted(load);
         </ul>
 
         <template v-if="canSave">
-          <h3 class="text-subtitle-1 mb-1">{{ t('articleCategories.add') }}</h3>
+          <h3 class="mb-1">{{ t('articleCategories.add') }}</h3>
           <v-text-field
             v-model="search"
             :label="t('articleCategories.search')"
@@ -263,7 +261,7 @@ onMounted(load);
             autocomplete="off"
           />
           <section v-if="results !== null" class="mb-3" aria-live="polite">
-            <h4 class="text-subtitle-2">{{ t('articleCategories.searchResults') }}</h4>
+            <h4>{{ t('articleCategories.searchResults') }}</h4>
             <p v-if="results.length === 0" class="text-body-2">{{ t('articleCategories.noResults') }}</p>
             <ul v-else class="category-list">
               <li v-for="result in results" :key="result.id" class="d-flex align-center ga-2 py-1">
@@ -277,7 +275,7 @@ onMounted(load);
           </section>
 
           <details class="mb-3" open>
-            <summary class="text-subtitle-2 mb-1">{{ t('articleCategories.tree') }}</summary>
+            <summary class="mb-1">{{ t('articleCategories.tree') }}</summary>
             <ArticleCategoryTree
               :entries="roots"
               :total="rootTotal"
@@ -291,7 +289,7 @@ onMounted(load);
           </details>
         </template>
 
-        <h3 class="text-subtitle-1 mb-1">{{ t('articleCategories.seo') }}</h3>
+        <h3 class="mb-1">{{ t('articleCategories.seo') }}</h3>
         <p class="text-body-2 mb-2">{{ t('articleCategories.seoIntro') }}</p>
         <v-row density="compact">
           <v-col v-for="shop in data.shops" :key="shop.id" cols="12" md="6">

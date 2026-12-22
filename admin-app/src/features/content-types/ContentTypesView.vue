@@ -75,7 +75,7 @@ onMounted(load);
   <v-progress-linear v-else-if="state === 'loading'" indeterminate :aria-label="t('contentTypes.loading')" />
   <template v-else>
     <section class="how mb-4" aria-labelledby="content-types-how">
-      <h2 id="content-types-how" class="text-subtitle-1">{{ t('contentTypes.how.title') }}</h2>
+      <h2 id="content-types-how">{{ t('contentTypes.how.title') }}</h2>
       <ol class="ps-5 text-body-2">
         <li>{{ t('contentTypes.how.step1') }}</li>
         <li>{{ t('contentTypes.how.step2') }}</li>
@@ -84,7 +84,7 @@ onMounted(load);
     </section>
 
     <v-card v-for="group in [{ name: 'own', types: own }, { name: 'plugin', types: plugin }].filter((entry) => entry.name === 'own' || entry.types.length > 0)" :key="group.name" class="mb-4">
-      <v-card-title tag="h2" class="text-h6 text-wrap">{{ t(`contentTypes.list.${group.name}`) }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t(`contentTypes.list.${group.name}`) }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 text-medium-emphasis">{{ t(`contentTypes.list.${group.name}Text`) }}</p>
         <p v-if="group.types.length === 0">{{ t('contentTypes.list.none') }}</p>

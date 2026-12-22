@@ -242,7 +242,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
     <v-alert v-if="job && !job.handled" type="warning" variant="tonal" class="mb-4">{{ t('cronjobs.notHandled') }}</v-alert>
 
     <v-card v-if="job" variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.stateTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('cronjobs.stateTitle') }}</v-card-title>
       <v-card-text>
         <p class="mb-2"><v-chip size="small" variant="tonal" :color="stateColor(job.state)" class="mr-2">{{ t(`cronjobs.state.${job.state}`) }}</v-chip>{{ t(`cronjobs.stateText.${job.state}`) }}</p>
         <p class="mb-2">{{ t('cronjobs.times', { start: formatDateTime(job.lastStartAt), end: formatDateTime(job.lastEndAt), next: job.active ? formatDateTime(job.nextRunAt) : '–' }) }}</p>
@@ -268,7 +268,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
 
     <form @submit.prevent="save()">
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.task') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('cronjobs.task') }}</v-card-title>
         <v-card-text>
           <v-combobox
             v-if="own"
@@ -290,7 +290,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.when') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('cronjobs.when') }}</v-card-title>
         <v-card-text>
           <v-switch v-model="edit.active" :label="t('cronjobs.active')" color="primary" density="compact" :readonly="!canSave" hide-details />
           <p class="text-body-2 text-medium-emphasis mb-3">{{ t('cronjobs.activeHint') }}</p>
@@ -305,7 +305,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       </v-card>
 
       <v-card variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.onError') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('cronjobs.onError') }}</v-card-title>
         <v-card-text>
           <v-switch v-model="edit.disableOnError" :label="t('cronjobs.disableOnError')" color="primary" density="compact" :readonly="!canSave" hide-details />
           <p class="text-body-2 text-medium-emphasis mb-0">{{ t('cronjobs.disableOnErrorHint') }}</p>
@@ -313,7 +313,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       </v-card>
 
       <v-card v-if="hasMail" variant="outlined" class="mb-4">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('cronjobs.mail') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('cronjobs.mail') }}</v-card-title>
         <v-card-text>
           <v-text-field v-model="edit.informMail" class="mb-3" :label="t('cronjobs.informMail')" :hint="t('cronjobs.informMailHint', { placeholder: SHOP_MAIL })" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="fieldErrors('informMail')" />
           <v-text-field v-model="edit.informTemplate" :label="t('cronjobs.informTemplate')" :hint="t('cronjobs.informTemplateHint')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="fieldErrors('informTemplate')" />

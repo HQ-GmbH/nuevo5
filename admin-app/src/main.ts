@@ -8,8 +8,11 @@ import { readConfig } from './config';
 import { i18n, toLocale } from './i18n';
 import { askForPassword } from './passwordPrompt';
 import { vuetify } from './plugins/vuetify';
+import { reportPageFailure } from './pageFailure';
 import { createAdminRouter } from './router';
 import { useSessionStore } from './stores/session';
+import { applyTheme, followSystem, storedTheme } from './theme';
+import './styles/backend.css';
 
 const config = readConfig();
 const app = createApp(App);
@@ -36,6 +39,11 @@ session.$subscribe((_mutation, state) => {
     document.documentElement.lang = i18n.global.locale.value;
   }
 });
+
+// Before the first paint; the layout applies the setting of the user
+applyTheme(storedTheme(), vuetify.theme.change);
+followSystem(vuetify.theme.change);
+router.onError((_error, to) => reportPageFailure(to.fullPath));
 
 app.provide('config', config);
 app.use(i18n);

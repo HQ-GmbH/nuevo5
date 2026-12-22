@@ -125,10 +125,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <v-card :title="t('hqSearch.index.status')" class="mb-4">
-      <template #append>
+    <v-card class="mb-4">
+      <v-card-title class="d-flex align-center flex-wrap ga-2">
+        <h2>{{ t('hqSearch.index.status') }}</h2>
+        <v-spacer />
         <v-btn variant="text" :disabled="running" @click="loadStatus">{{ t('hqSearch.refresh') }}</v-btn>
-      </template>
+      </v-card-title>
       <v-card-text>
         <v-alert v-if="statusError" type="warning" variant="tonal" density="compact">{{ statusError }}</v-alert>
         <v-progress-linear v-else-if="!status" indeterminate />
@@ -158,7 +160,8 @@ onBeforeUnmount(() => {
       </v-card-text>
     </v-card>
 
-    <v-card :title="t('hqSearch.index.actions')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('hqSearch.index.actions') }}</v-card-title>
       <v-card-text>
         <v-alert v-if="!canIndex" type="info" variant="tonal" density="compact">{{ t('hqSearch.index.noPrivilege') }}</v-alert>
         <template v-else>
@@ -177,7 +180,8 @@ onBeforeUnmount(() => {
     </v-card>
 
     <v-dialog :model-value="confirmSteps !== null" max-width="520" @update:model-value="confirmSteps = null">
-      <v-card :title="t('hqSearch.index.rebuildTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('hqSearch.index.rebuildTitle') }}</v-card-title>
         <v-card-text>{{ t('hqSearch.index.rebuildText', { count: confirmSteps?.length ?? 0 }) }}</v-card-text>
         <v-card-actions>
           <v-spacer />

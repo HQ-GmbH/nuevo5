@@ -13,12 +13,12 @@ export default {
   classicPages: [
     { controller: 'Customer', action: 'customer_stream', route: 'customer-streams' },
   ],
-  extraPages: [
-    { route: 'customer-streams', label: 'streams.nav', after: [{ controller: 'Customer', action: 'Index' }], order: 30 },
+  navPages: [
+    { route: 'customer-streams', area: 'customers', order: 30, rights: [['customerstream', 'read']] },
   ],
   navTexts: {
-    de: { streams: { nav: 'Customer Streams (Vorschau)' } },
-    en: { streams: { nav: 'Customer streams (preview)' } },
+    de: { nav: { pages: { 'customer-streams': { label: 'Customer Streams', hint: 'Kunden nach Kriterien gruppieren' } } } },
+    en: { nav: { pages: { 'customer-streams': { label: 'Customer Streams', hint: 'Group customers by criteria' } } } },
   },
-  messages: [() => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/charts')],
+  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/charts')],
 } satisfies AdminModule;

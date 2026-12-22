@@ -136,10 +136,12 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('address.title')">
-    <template #append>
+  <v-card>
+    <v-card-title class="d-flex align-center flex-wrap ga-2">
+      <h2>{{ t('address.title') }}</h2>
+      <v-spacer />
       <v-btn variant="tonal" color="primary" :disabled="!list" @click="open(null)">{{ t('address.add') }}</v-btn>
-    </template>
+    </v-card-title>
     <v-card-text>
       <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" closable @click:close="message = null">{{ message.text }}</v-alert>
       <v-data-table
@@ -185,7 +187,8 @@ onMounted(load);
     </v-card-text>
 
     <v-dialog v-model="dialog" max-width="900" scrollable>
-      <v-card :title="editing ? t('address.edit') : t('address.add')">
+      <v-card>
+        <v-card-title tag="h2">{{ editing ? t('address.edit') : t('address.add') }}</v-card-title>
         <v-card-text>
           <AddressFields v-model="address" :options="options" :errors="errors.address" />
           <div class="d-flex flex-wrap ga-4">
@@ -193,7 +196,7 @@ onMounted(load);
             <v-checkbox v-model="defaultShipping" :label="t('address.asDefaultShipping')" :disabled="editing?.defaultShipping" hide-details />
           </div>
           <template v-if="attributeFields.length > 0">
-            <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('customer.attributes') }}</h3>
+            <h3 class="mt-4 mb-2">{{ t('customer.attributes') }}</h3>
             <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
           </template>
         </v-card-text>
@@ -206,7 +209,8 @@ onMounted(load);
     </v-dialog>
 
     <v-dialog :model-value="deleting !== null" max-width="480" @update:model-value="deleting = null">
-      <v-card :title="t('address.confirmDelete')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('address.confirmDelete') }}</v-card-title>
         <v-card-text>{{ deleting ? `${name(deleting)}, ${deleting.street}, ${deleting.zipcode} ${deleting.city}` : '' }}</v-card-text>
         <v-card-actions>
           <v-spacer />

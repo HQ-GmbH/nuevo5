@@ -1,13 +1,12 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { categoryLabel, countFilters, displayName, emptyFilters, formatPrice, infoHints, operatorFilters, parseColumns } from '../src/features/articles/articles';
+import { categoryLabel, displayName, emptyFilters, formatPrice, infoHints, operatorFilters } from '../src/features/articles/articles';
 
 describe('article filters (C3c1)', () => {
   it('lists only main variants unless variants are shown', () => {
     expect(operatorFilters(emptyFilters())).toEqual({ mainVariant: { eq: 'true' } });
     expect(operatorFilters({ ...emptyFilters(), showVariants: true })).toEqual({});
-    expect(countFilters(emptyFilters())).toBe(0);
   });
 
   it('maps the filter panel to the list schema', () => {
@@ -35,7 +34,6 @@ describe('article filters (C3c1)', () => {
       ean: { contains: '4006' },
       added: { gte: '2026-01-01' },
     });
-    expect(countFilters(state)).toBe(8);
   });
 
   it('ignores stock that is not a whole number and cleared fields', () => {
@@ -62,14 +60,5 @@ describe('article list cells', () => {
 
   it('names categories with their parents', () => {
     expect(categoryLabel({ name: 'Tees', path: ['Deutsch', 'Genuss'] })).toBe('Deutsch › Genuss › Tees');
-  });
-});
-
-describe('chosen columns', () => {
-  it('keeps only known columns in their order', () => {
-    expect(parseColumns('["ean","nope","id"]')).toEqual(['id', 'ean']);
-    expect(parseColumns('{"ean":true}')).toEqual([]);
-    expect(parseColumns('not json')).toEqual([]);
-    expect(parseColumns(null)).toEqual([]);
   });
 });

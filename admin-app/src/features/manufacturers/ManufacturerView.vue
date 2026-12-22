@@ -154,7 +154,7 @@ const { remove, busy, error: deleteError } = useDelete({
     <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('manufacturers.readOnly') }}</v-alert>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('manufacturers.group.base') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('manufacturers.group.base') }}</v-card-title>
       <v-card-text>
         <p v-if="data" class="mb-4">
           <router-link v-if="data.articles > 0 && session.can('article', 'read')" :to="{ name: 'articles', query: { manufacturer: String(data.id) } }">{{ t('manufacturers.articles', data.articles) }}</router-link>
@@ -167,14 +167,14 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('manufacturers.group.logo') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('manufacturers.group.logo') }}</v-card-title>
       <v-card-text>
         <MediaField v-model="edit.logo" store="path" :album-id="LOGO_ALBUM" :initial="logoFiles" :label="t('manufacturers.field.logo')" :hint="t('manufacturers.field.logoHint')" :readonly="readonly" :error-messages="fieldErrors('logo')" />
       </v-card-text>
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6 text-wrap">{{ t('manufacturers.group.gpsr') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('manufacturers.group.gpsr') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('manufacturers.gpsr.intro') }}</p>
         <v-alert v-if="data && !data.gpsrActive" type="info" variant="tonal" density="compact" class="mb-3">{{ t('manufacturers.gpsr.off') }}</v-alert>
@@ -195,7 +195,7 @@ const { remove, busy, error: deleteError } = useDelete({
             </template>
           </v-col>
           <v-col cols="12" md="5">
-            <h3 class="text-subtitle-1 mb-2">{{ t('manufacturers.gpsr.preview') }}</h3>
+            <h3 class="mb-2">{{ t('manufacturers.gpsr.preview') }}</h3>
             <v-sheet border rounded class="pa-4">
               <p v-if="legalPreview.manufacturer.length === 0 && legalPreview.responsible.length === 0">{{ t('manufacturers.gpsr.previewEmpty') }}</p>
               <template v-if="legalPreview.manufacturer.length > 0">
@@ -217,7 +217,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('manufacturers.group.seo') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('manufacturers.group.seo') }}</v-card-title>
       <v-card-text>
         <v-row>
           <v-col cols="12" md="7">
@@ -226,14 +226,14 @@ const { remove, busy, error: deleteError } = useDelete({
             <v-textarea v-model="edit.metaKeywords" :label="t('manufacturers.field.metaKeywords')" :hint="t('manufacturers.field.metaKeywordsHint')" persistent-hint rows="2" auto-grow :maxlength="LIMITS.metaKeywords" :error-messages="fieldErrors('metaKeywords')" />
           </v-col>
           <v-col cols="12" md="5">
-            <h3 class="text-subtitle-1 mb-2">{{ t('manufacturers.seo.preview') }}</h3>
+            <h3 class="mb-2">{{ t('manufacturers.seo.preview') }}</h3>
             <v-sheet border rounded class="pa-4">
               <p v-if="data?.shopPages[0]" class="text-body-2 text-medium-emphasis preview-line">{{ data.shopPages[0].url }}</p>
-              <p class="text-subtitle-1 text-primary preview-line">{{ seoTitle || t('manufacturers.new') }}</p>
+              <p class="text-primary preview-line">{{ seoTitle || t('manufacturers.new') }}</p>
               <p class="text-body-2 preview-line">{{ seoDescription || t('manufacturers.seo.noDescription') }}</p>
             </v-sheet>
             <template v-if="data && data.shopPages.length > 0">
-              <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('manufacturers.seo.pages') }}</h3>
+              <h3 class="mt-4 mb-1">{{ t('manufacturers.seo.pages') }}</h3>
               <ul class="shop-pages">
                 <li v-for="page in data.shopPages" :key="page.shopId">
                   {{ t('manufacturers.seo.pageLine', { shop: page.shop }) }}
@@ -247,7 +247,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('manufacturers.group.attributes') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('manufacturers.group.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="edit.attributes" table="s_articles_supplier_attributes" :exclude="GPSR_ATTRIBUTES" :errors="attributeErrors" :translation="translation" :readonly="readonly" @loaded="fieldsLoaded" />
       </v-card-text>

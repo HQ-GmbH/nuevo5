@@ -163,7 +163,8 @@ async function save(force = false): Promise<void> {
 
 <template>
   <v-dialog v-model="open" max-width="720" scrollable>
-    <v-card :title="position ? t('orderPosition.editTitle') : t('orderPosition.addTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ position ? t('orderPosition.editTitle') : t('orderPosition.addTitle') }}</v-card-title>
       <v-card-text>
         <v-alert v-if="message" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ message }}</v-alert>
         <v-alert v-if="conflict" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ t('orderPosition.conflict') }}</v-alert>

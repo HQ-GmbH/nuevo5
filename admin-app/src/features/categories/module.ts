@@ -13,5 +13,12 @@ export default {
   classicPages: [
     { controller: 'Category', action: 'Index', route: 'categories' },
   ],
+  navPages: [
+    { route: 'categories', area: 'articles', order: 30 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { categories: { label: 'Kategorien', hint: 'Shop-Navigation aufbauen' } } } },
+    en: { nav: { pages: { categories: { label: 'Categories', hint: 'Build the shop navigation' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../category-articles/i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

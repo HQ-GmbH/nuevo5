@@ -163,7 +163,8 @@ function outcome(row: Row): string {
 
 <template>
   <v-dialog v-model="open" max-width="760" :persistent="running">
-    <v-card :title="t('orderBatch.title', { count: orderIds.length })">
+    <v-card>
+      <v-card-title tag="h2">{{ t('orderBatch.title', { count: orderIds.length }) }}</v-card-title>
       <v-card-text>
         <OrderBatchRunPanel v-if="runId !== null" :run-id="runId" />
         <template v-else-if="!running && rows.length === 0">

@@ -33,7 +33,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-4">{{ t('home.title') }}</h1>
+  <h1 class="mb-4">{{ t('home.title') }}</h1>
   <p class="mb-4">{{ t('home.intro') }}</p>
   <v-alert v-if="oss && ossHint" :type="ossColor(oss.status)" variant="tonal" class="mb-4" role="status">
     {{ t('datev.oss.homeHint', { text: ossHint }) }} {{ t('datev.oss.action') }}

@@ -93,7 +93,7 @@ function confirm(): void {
     <p v-else>{{ t('contentTypes.change.entries', { count: count(impact.entries) }, impact.entries) }}</p>
 
     <section v-for="section in sections" :key="section.name" class="mt-3">
-      <h3 class="text-subtitle-1">{{ t(`contentTypes.change.section_${section.name}`) }}</h3>
+      <h3>{{ t(`contentTypes.change.section_${section.name}`) }}</h3>
       <ul class="ps-5">
         <li v-for="item in section.items" :key="item.key" :class="{ 'text-error font-weight-medium': item.loss }">{{ item.text }}</li>
       </ul>

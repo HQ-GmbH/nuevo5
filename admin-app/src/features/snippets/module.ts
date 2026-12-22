@@ -12,5 +12,12 @@ export default {
   classicPages: [
     { controller: 'Snippet', action: 'Index', route: 'snippets' },
   ],
+  navPages: [
+    { route: 'snippets', area: 'settings', group: 'shop', order: 40 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { snippets: { label: 'Textbausteine', hint: 'Texte im Shop ändern' } } } },
+    en: { nav: { pages: { snippets: { label: 'Snippets', hint: 'Change texts in the shop' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

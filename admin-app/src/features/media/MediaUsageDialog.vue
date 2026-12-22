@@ -42,7 +42,7 @@ function choose(value: string): void {
       <v-card-text>
         <p class="mb-3">{{ text }}</p>
         <section v-for="item in items.slice(0, SHOWN)" :key="item.mediaId" class="mb-3">
-          <h3 class="text-subtitle-2 mb-1 mt-0">{{ item.name }}</h3>
+          <h3 class="mb-1 mt-0">{{ item.name }}</h3>
           <MediaUsageList :usages="item.usages" />
         </section>
         <p v-if="items.length > SHOWN">{{ t('usage.more', { n: items.length - SHOWN }) }}</p>

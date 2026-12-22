@@ -17,6 +17,7 @@ const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => rout
 const EXISTING: ReadonlyArray<[name: string, path: string, address: string, module: string | undefined]> = [
   ['home', '/', '/', undefined],
   ['legacy', '/legacy/:id(\\d+)', '/legacy/22', undefined],
+  ['not-found', '/:pathMatch(.*)*', '/unknown/page', undefined],
   ['integration-tokens', '/integration-tokens', '/integration-tokens', 'integration-tokens'],
   ['plugins', '/plugins', '/plugins', 'plugins'],
   ['plugin', '/plugins/:name([A-Za-z][A-Za-z0-9_]*)', '/plugins/HQTest_1', 'plugins'],
@@ -101,11 +102,11 @@ describe('routes of the modules', () => {
 });
 
 describe('menu entries of the modules', () => {
-  const { classicPages, extraPages } = menuPages();
+  const { classicPages, navPages } = menuPages();
   const known = CLASSIC_MODULES.map((entry) => entry.toLowerCase());
 
   it('leads only to existing pages that need no parameter', () => {
-    for (const { route } of [...classicPages, ...extraPages]) {
+    for (const { route } of [...classicPages, ...navPages]) {
       const page = pages.find((entry) => entry.name === route);
       expect(page, route).toBeDefined();
       expect(() => router.resolve({ name: route }), route).not.toThrow();
@@ -113,12 +114,8 @@ describe('menu entries of the modules', () => {
   });
 
   it('uses entries of the classic menu as anchors', () => {
-    const anchors = [
-      ...classicPages.flatMap((page) => (page.action === undefined ? [] : [`${page.controller}/${page.action}`])),
-      ...extraPages.flatMap((page) => page.after.map((anchor) => `${anchor.controller}/${anchor.action}`)),
-    ];
+    const anchors = classicPages.flatMap((page) => (page.action === undefined ? [] : [`${page.controller}/${page.action}`]));
     expect(anchors.filter((anchor) => !known.includes(anchor.toLowerCase()))).toEqual([]);
-    expect(extraPages.filter((page) => page.after.length === 0)).toEqual([]);
   });
 
   it('omits the action only for entries of plugins', () => {
@@ -126,8 +123,22 @@ describe('menu entries of the modules', () => {
     expect(classicPages.filter((page) => page.action === undefined && controllers.includes(page.controller.toLowerCase()))).toEqual([]);
   });
 
-  it('assigns each classic entry and each extra page once', () => {
+  it('assigns each classic entry and each page of the menu once', () => {
     expect(duplicates(classicPages.map((page) => `${page.controller}/${page.action ?? '*'}`.toLowerCase()))).toEqual([]);
-    expect(duplicates(extraPages.map((page) => page.route))).toEqual([]);
+    expect(duplicates(navPages.map((page) => page.route))).toEqual([]);
+  });
+
+  it('gives every page that replaces a classic entry a place in the menu', () => {
+    const placed = navPages.map((page) => page.route);
+    expect(classicPages.map((page) => page.route).filter((route) => !placed.includes(route))).toEqual([]);
+  });
+
+  it('shows a page without classic entry only with a right', () => {
+    const replacing = classicPages.map((page) => page.route);
+    expect(navPages.filter((page) => page.rights === undefined && page.adminOnly !== true && !replacing.includes(page.route))).toEqual([]);
+  });
+
+  it('puts pages of the settings into a group and no others', () => {
+    expect(navPages.filter((page) => (page.group !== undefined) !== (page.area === 'settings') && page.route !== 'settings')).toEqual([]);
   });
 });

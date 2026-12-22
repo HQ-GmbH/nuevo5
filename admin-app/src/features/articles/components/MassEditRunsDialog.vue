@@ -60,7 +60,8 @@ async function remove(run: MassEditRun): Promise<void> {
 
 <template>
   <v-dialog v-model="open" max-width="900" scrollable>
-    <v-card :title="t('massEdit.runs.title')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('massEdit.runs.title') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('massEdit.runs.intro') }}</p>
         <v-alert v-if="error" type="warning" variant="tonal" class="mb-2" role="alert">{{ error }}</v-alert>
@@ -101,7 +102,8 @@ async function remove(run: MassEditRun): Promise<void> {
   </v-dialog>
 
   <v-dialog :model-value="confirm !== null" max-width="480" @update:model-value="confirm = $event ? confirm : null">
-    <v-card :title="t('massEdit.runs.deleteTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('massEdit.runs.deleteTitle') }}</v-card-title>
       <v-card-text>{{ t('massEdit.runs.deleteText') }}</v-card-text>
       <v-card-actions>
         <v-spacer />

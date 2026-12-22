@@ -10,7 +10,7 @@
 // Import and export of articles (CSV, XLSX): link to the import page, export of the chosen rows or all hits.
 import {
   mdiCheck, mdiChevronDown, mdiClose, mdiDeleteOutline, mdiFileExportOutline, mdiFileImportOutline, mdiFilterCogOutline,
-  mdiFilterVariant, mdiFolderRemoveOutline, mdiHistory, mdiImageOffOutline, mdiLayersOutline, mdiPencil,
+  mdiFolderRemoveOutline, mdiHistory, mdiImageOffOutline, mdiLayersOutline, mdiPencil,
   mdiPencilBoxOutline, mdiPlus, mdiTableColumn, mdiTableEdit,
 } from '@mdi/js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -20,8 +20,6 @@ import { ApiError, type FieldError } from '../../api/client';
 import type { ArticleFilterOptions, ArticleListItem, ArticleRowSaved, CategoryOption } from '../../api/types/articles';
 import {
   categoryLabel,
-  COLUMNS_STORAGE_KEY,
-  countFilters,
   displayName,
   emptyFilters,
   FLAG_FILTERS,
@@ -30,17 +28,14 @@ import {
   manufacturerFilter,
   OPTIONAL_COLUMNS,
   operatorFilters,
-  parseColumns,
   type OptionalColumn,
 } from './articles';
 import { listConditions, massEditMenu, type MassEditRun, type MassEditSource } from './articleMassEdit';
 import {
   attributeField,
   attributeText,
-  ATTRIBUTE_COLUMNS_STORAGE_KEY,
   cellError,
   draftFrom,
-  parseAttributeColumns,
   rowChanges,
   rowField,
   rowValue,
@@ -59,7 +54,9 @@ import ResourceList from '../../components/ResourceList.vue';
 import { allOf, countConditions, type ApiGroup } from '../../filterBuilder';
 import { formatDate } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
+import { useEntityLabels } from '../../composables/useEntityLabels';
 import { useSessionStore } from '../../stores/session';
+import { useUserSettings } from '../../stores/userSettings';
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -72,35 +69,45 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Art
 /** Symbols of the hints next to the article name (infoHints) */
 const HINT_ICONS: Record<string, string> = { noImage: mdiImageOffOutline, hasConfigurator: mdiLayersOutline, noCategory: mdiFolderRemoveOutline };
 
-const chosenColumns = ref<OptionalColumn[]>(parseColumns(readStorage(COLUMNS_STORAGE_KEY)));
-watch(chosenColumns, (value) => writeStorage(COLUMNS_STORAGE_KEY, value));
-// Free text fields as columns (C3c13), also kept in the browser
-const chosenAttributes = ref<string[]>(parseAttributeColumns(readStorage(ATTRIBUTE_COLUMNS_STORAGE_KEY)));
-watch(chosenAttributes, (value) => writeStorage(ATTRIBUTE_COLUMNS_STORAGE_KEY, value));
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function writeStorage(key: string, value: unknown): void {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // storage not available: the choice lasts until the page is left
-  }
-}
+// chosen columns and free text fields, stored for the user (C3c13)
+const settings = useUserSettings<{ columns: string[]; attributeColumns: string[] }>('nuevo5.articles', { columns: [], attributeColumns: [] });
+const chosenColumns = computed<OptionalColumn[]>({
+  get: () => OPTIONAL_COLUMNS.filter((key) => settings.value.value.columns.includes(key)),
+  set: (columns) => settings.update({ columns }),
+});
+// free text fields that are no longer shown in the backend are left out (shownAttributes)
+const chosenAttributes = computed<string[]>({
+  get: () => settings.value.value.attributeColumns,
+  set: (attributeColumns) => settings.update({ attributeColumns }),
+});
 
 // "?manufacturer=5": link from the page of a manufacturer
 const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(useRoute().query.manufacturer) });
-const applied = ref(operatorFilters(filterState.value));
-const filterCount = computed(() => countFilters(filterState.value));
-let filterTimer: ReturnType<typeof setTimeout> | undefined;
-watch(filterState, () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(() => (applied.value = operatorFilters(filterState.value)), 300);
-}, { deep: true });
+/** Text of a filled filter field for its chip */
+function filterLabel(path: string, value: unknown): string {
+  if (path === 'showVariants') {
+    return t('articles.showVariants');
+  }
+  const key = path.replace('flags.', '');
+  const label = { supplierId: 'supplier', taxId: 'tax', categoryId: 'category' }[key] ?? key;
+  const name = (list: ReadonlyArray<{ id?: number; key?: string; name: string }>, item: unknown): string => list.find((entry) => entry.id === item || entry.key === item)?.name ?? String(item);
+  let text = String(value);
+  if (typeof value === 'boolean') {
+    text = value ? t('articles.yes') : t('articles.no');
+  } else if (key === 'supplierId') {
+    text = name(options.value.suppliers, value);
+  } else if (key === 'taxId') {
+    text = name(options.value.taxes, value);
+  } else if (key === 'categoryId' && chosenCategory.value !== null && chosenCategory.value.id === value) {
+    text = categoryLabel(chosenCategory.value);
+  } else if (Array.isArray(value)) {
+    text = value.map((item) => name(options.value.customerGroups, item)).join(', ');
+  } else if (key === 'addedFrom' || key === 'addedTo') {
+    text = formatDate(text, locale.value);
+  }
+
+  return `${t(`articles.${label}`)}: ${text}`;
+}
 
 // Default columns of the Ext JS list (DqlHelper::getDefaultColumns), then the chosen ones, info and edit
 const columns = computed(() => [
@@ -136,9 +143,7 @@ const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGr
 const attributesLoaded = ref(false);
 onMounted(async () => {
   try {
-    options.value = await session.api().get<ArticleFilterOptions>('/articles/filter-options');
-    // Free text fields that are no longer shown in the backend are dropped from the choice
-    chosenAttributes.value = chosenAttributes.value.filter((name) => (options.value.attributeColumns ?? []).some((column) => column.name === name));
+    [options.value] = await Promise.all([session.api().get<ArticleFilterOptions>('/articles/filter-options'), settings.load()]);
   } catch {
     // the list shows its own error if the user may not read the article overview
   } finally {
@@ -186,13 +191,23 @@ function chooseCategory(category: CategoryOption | null): void {
   chosenCategory.value = category;
   filterState.value = { ...filterState.value, categoryId: category?.id ?? null };
 }
-function resetFilters(): void {
+// a removed filter or a saved view changes only the id
+const entityLabels = useEntityLabels();
+watch(() => filterState.value.categoryId, async (id) => {
+  if (id === (chosenCategory.value?.id ?? null)) {
+    return;
+  }
   chosenCategory.value = null;
   categories.value = [];
-  filterState.value = { ...emptyFilters(), showVariants: filterState.value.showVariants };
-}
+  if (id !== null) {
+    const found = await entityLabels.resolve('category', 'id', [id]).then(({ items }) => items.get(id), () => undefined);
+    if (filterState.value.categoryId === id) {
+      chosenCategory.value = { id, name: found?.label ?? `#${id}`, path: [], active: found?.active !== false };
+      categories.value = [chosenCategory.value];
+    }
+  }
+});
 
-const showFilters = ref(false);
 const list = ref<{ reload: () => Promise<void>; patchItems: (update: (item: Record<string, unknown>) => Record<string, unknown>) => void; search: string; total: number } | null>(null);
 const selected = ref<unknown[]>([]);
 const confirmDelete = ref(false);
@@ -470,7 +485,12 @@ function article(row: Record<string, unknown>): ArticleListItem {
       item-key="id"
       :columns="columns"
       exportable
-      :operator-filters="applied"
+      :column-chooser="false"
+      v-model:panel="filterState"
+      :panel-empty="emptyFilters()"
+      :panel-conditions="operatorFilters"
+      :panel-label="filterLabel"
+      :view-blocked="advancedCount > 0"
       :extra-query="extraQuery"
       :editing-key="editing?.row.id"
       :search-label="t('articles.search')"
@@ -480,18 +500,8 @@ function article(row: Record<string, unknown>): ArticleListItem {
     >
       <template #toolbar>
         <v-btn
-          :prepend-icon="mdiFilterVariant"
-          :variant="filterCount > 0 ? 'tonal' : 'text'"
-          :color="filterCount > 0 ? 'primary' : undefined"
-          :aria-expanded="showFilters"
-          aria-controls="article-filters"
-          @click="showFilters = !showFilters"
-        >
-          {{ filterCount > 0 ? t('articles.filtersActive', { count: filterCount }) : t('articles.filters') }}
-        </v-btn>
-        <v-btn
           :prepend-icon="mdiFilterCogOutline"
-          :variant="advancedCount > 0 ? 'tonal' : 'text'"
+          :variant="advancedCount > 0 ? 'tonal' : 'outlined'"
           :color="advancedCount > 0 ? 'primary' : undefined"
           :aria-expanded="showAdvanced"
           aria-controls="article-advanced-filter"
@@ -499,13 +509,12 @@ function article(row: Record<string, unknown>): ArticleListItem {
         >
           {{ advancedCount > 0 ? t('massEdit.advancedActive', { count: advancedCount }) : t('massEdit.advanced') }}
         </v-btn>
-        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="resetFilters">{{ t('articles.resetFilters') }}</v-btn>
       </template>
       <template #toolbar-end>
         <v-switch v-model="filterState.showVariants" :label="t('articles.showVariants')" color="primary" density="compact" hide-details class="flex-grow-0 mr-2" />
         <v-menu :close-on-content-click="false" location="bottom end">
           <template #activator="{ props }">
-            <v-btn v-bind="props" :prepend-icon="mdiTableColumn" variant="text">{{ t('articles.columns') }}</v-btn>
+            <v-btn v-bind="props" :prepend-icon="mdiTableColumn" variant="outlined">{{ t('articles.columns') }}</v-btn>
           </template>
           <v-list density="compact" :aria-label="t('articles.columns')" max-height="60vh">
             <v-list-item v-for="key in OPTIONAL_COLUMNS" :key="key">
@@ -526,8 +535,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
           </v-list>
         </v-menu>
       </template>
-      <template #below-toolbar>
-        <v-card v-show="showFilters" id="article-filters" variant="outlined" class="pa-4 mb-4">
+      <template #filters>
           <div class="filter-grid">
             <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('articles.supplier')" hide-details clearable />
             <v-autocomplete
@@ -566,8 +574,8 @@ function article(row: Record<string, unknown>): ArticleListItem {
               @update:model-value="filterState.flags = { ...filterState.flags, [key]: $event }"
             />
           </div>
-        </v-card>
-
+      </template>
+      <template #below-toolbar>
         <div v-show="showAdvanced" id="article-advanced-filter">
           <ArticleAdvancedFilter :options="options" @apply="advancedConditions = $event" />
         </div>
@@ -654,7 +662,8 @@ function article(row: Record<string, unknown>): ArticleListItem {
   <ArticleExportDialog v-model="exportOpen" :source="exportSource" :source-label="exportLabel" />
 
   <v-dialog v-model="confirmDelete" max-width="520">
-    <v-card :title="t('articles.confirmTitle')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('articles.confirmTitle') }}</v-card-title>
       <v-card-text>
         <p class="mb-2">{{ t('articles.confirmText', confirmCount) }}</p>
         <p>{{ t('articles.confirmMain') }}</p>

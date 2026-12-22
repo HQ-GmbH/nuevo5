@@ -29,6 +29,8 @@ export function pageRoutes(): RouteRecordRaw {
     // Compatibility mode (C1c): Ext JS module of a menu entry
     { path: '/legacy/:id(\\d+)', name: 'legacy', component: () => import('./views/LegacyModuleView.vue'), props: true, meta: { fluid: true } },
     ...MODULES.flatMap((module) => module.routes.map(({ fluid, ...route }): RouteRecordRaw => ({ ...route, meta: { module: module.name, fluid } }))),
+    // Every other address, inside the layout so that menu and search help on
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
   ];
 
   return { path: '/', component: () => import('./layouts/ShellLayout.vue'), children };
@@ -43,7 +45,6 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
       // Emergency page for plugins that stop the shop: without the layout, whose menu does not load then
       { path: '/plugin-rescue', name: 'plugin-rescue', component: () => import('./features/plugins/PluginRescueView.vue'), meta: { public: true, module: 'plugins' } },
       pageRoutes(),
-      { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });
 

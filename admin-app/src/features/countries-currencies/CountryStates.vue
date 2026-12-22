@@ -46,7 +46,7 @@ const remover = useDelete({
 
 <template>
   <v-card variant="outlined" class="mt-6">
-    <v-card-title tag="h2" class="text-subtitle-1">{{ t('countries.statesTitle') }}</v-card-title>
+    <v-card-title tag="h2">{{ t('countries.statesTitle') }}</v-card-title>
     <v-card-text>
       <p>{{ t('countries.statesText') }}</p>
       <v-alert v-if="remover.error.value" type="error" variant="tonal" density="compact" role="alert" class="mb-3">{{ remover.error.value }}</v-alert>

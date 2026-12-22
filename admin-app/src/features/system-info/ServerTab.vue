@@ -56,7 +56,7 @@ function shownValue(check: ServerCheck, value: string): string {
     </v-alert>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemInfo.serverTitle') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('systemInfo.serverTitle') }}</v-card-title>
       <v-card-text>
         <v-table v-if="shown.length > 0" density="comfortable">
           <caption class="d-sr-only">{{ t('systemInfo.serverTitle') }}</caption>

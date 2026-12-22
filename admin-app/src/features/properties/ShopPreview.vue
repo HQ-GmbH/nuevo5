@@ -22,13 +22,14 @@ const empty = computed(() => props.groups.filter((group) => group.valueCount ===
 </script>
 
 <template>
-  <v-card :title="t('properties.preview.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('properties.preview.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('properties.preview.text') }}</p>
       <p v-if="shown.length === 0" class="text-body-2">{{ t('properties.preview.empty') }}</p>
       <div v-else class="preview">
         <section class="preview__box">
-          <h3 class="text-subtitle-2 mb-2">{{ t('properties.preview.listing') }}</h3>
+          <h3 class="mb-2">{{ t('properties.preview.listing') }}</h3>
           <p v-if="filters.length === 0" class="text-body-2 mb-0">{{ t('properties.preview.noFilter') }}</p>
           <div v-for="group in filters" :key="group.id" class="mb-3">
             <strong class="text-body-2">{{ group.name }}</strong>
@@ -39,7 +40,7 @@ const empty = computed(() => props.groups.filter((group) => group.valueCount ===
           </div>
         </section>
         <section class="preview__box">
-          <h3 class="text-subtitle-2 mb-2">{{ t('properties.preview.article') }}</h3>
+          <h3 class="mb-2">{{ t('properties.preview.article') }}</h3>
           <dl class="preview__table">
             <template v-for="group in shown" :key="group.id">
               <dt>{{ group.name }}</dt>

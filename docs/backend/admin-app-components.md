@@ -4,6 +4,7 @@ Bausteine unter `admin-app/src/`, die Seiten mehrerer Module nutzen. Eine Seite 
 
 | Aufgabe | Baustein |
 |---|---|
+| Kopf einer Seite | [`PageHeader.vue`](#pageheader) |
 | Liste mit Filtern | [`ResourceList.vue`](#resourcelist) |
 | Formular aus einer Feldbeschreibung | [`ConfigForm.vue`](#configform), [`AttributeForm.vue`](#attributeform) |
 | Datensatz wählen | [`EntityField.vue`](#entityfield), [`ShopSelect.vue`](#shopselect) |
@@ -12,7 +13,7 @@ Bausteine unter `admin-app/src/`, die Seiten mehrerer Module nutzen. Eine Seite 
 | Baum, Reihenfolge | [`TreeView.vue`](#treeview), [`SortableList.vue`](#sortablelist) |
 | Zeitraum | [`DateRange.vue`](#daterange) |
 | Artikel nach Bedingungen wählen | [`ProductConditionEditor.vue`](./product-streams.md#bedingungseditor-in-anderen-modulen) |
-| Speichern, Löschen, Verlassen | [`useSave`](#usesave-und-savemessages), [`useDelete`, `ConfirmDialog.vue`](#usedelete-und-confirmdialog), [`useUnsavedChanges`](#useunsavedchanges) |
+| Speichern, Löschen, Verlassen | [`useSave`](#usesave-und-savemessages), [`useDelete`, `ConfirmDialog.vue`](#usedelete-und-confirmdialog), [`useUnsavedChanges`, `useRecordChanges`](#useunsavedchanges) |
 | Lauf im Hintergrund | [`RunProgress.vue`](#runprogress) |
 | HTML, Vorlagen, Vorschau | [`HtmlEditor.vue`](#htmleditor), [`CodeField.vue`](#codefield), [`SandboxPreview.vue`](#sandboxpreview) |
 | Datum, Beträge, Zahlen | [`format.ts`](#formatts) |
@@ -38,6 +39,17 @@ const canOpen = computed(() => session.canAny([['article', 'read'], ['order', 'r
 
 Sendet der Server keine Rechte, ist das Ergebnis `true`. Es blendet nur Bedienelemente aus; geprüft wird immer auf dem Server.
 
+## PageHeader
+
+```vue
+<PageHeader :title="customer.name" :subtitle="t('customers.number', { number })">
+  <template #status><v-chip>{{ t('customers.active') }}</v-chip></template>
+  <template #actions><v-btn color="primary" @click="save">{{ t('customers.save') }}</v-btn></template>
+</PageHeader>
+```
+
+Einzige `h1` der Seite. Auf Seiten eines Datensatzes bleibt der Kopf beim Scrollen stehen und zeigt „Ungespeicherte Änderungen“, sobald `useUnsavedChanges` sie meldet; auf dem Handy stehen die Aktionen unten. Die Seite muss dafür nichts angeben.
+
 ## ResourceList
 
 Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen Angaben verhält sie sich wie bisher.
@@ -47,7 +59,6 @@ Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen An
   resource="/manufacturers"
   item-key="id"
   url-state=""
-  column-chooser
   :columns="[
     { key: 'name', title: t('manufacturers.name'), link: (item) => ({ name: 'manufacturer', params: { id: item.id } }) },
     { key: 'articleCount', title: t('manufacturers.articles'), format: 'number' },
@@ -61,6 +72,11 @@ Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen An
 - `filters`: Die Art der Eingabe folgt aus der Spalte des Schemas (Text, Ja/Nein, Auswahl aus `options`, Zeitraum, Zahl); mit `entity: 'shop'` wird ein Datensatz gewählt. Was das Schema nicht filtern kann, erscheint nicht. Ein Zeitraum schließt den letzten Tag ein. Zahlen lassen sich nur auf Gleichheit filtern.
 - `urlState`: Seite, Sortierung, Suche und Filter stehen in der Adresse, damit Neuladen und Lesezeichen funktionieren. Der Wert ist ein Vorsatz: `""` für die einzige Liste einer Seite, sonst z. B. `"orders"`. Der Eintrag im Verlauf wird ersetzt, nicht ergänzt; „Zurück“ verlässt also die Seite. Unpassende Werte in der Adresse werden übergangen. **Nicht verwenden**, wenn nach Namen, Mail-Adressen oder anderen personenbezogenen Daten gesucht wird: Adressen landen im Verlauf und in Logs.
 - `exportable`: Schaltfläche für den Export als CSV oder XLSX ([`list-exports.md`](list-exports.md)). Der Slot `export` ersetzt sie durch eine eigene. Filter, Suche und Sortierung ohne Seite liefert `currentQuery()` des Bausteins (`ref`).
+- `columnChooser`: ohne Angabe bei Listen ab fünf Spalten. Die Auswahl gehört zum Benutzer ([`user-settings.md`](user-settings.md)).
+- Ansichten: Listen mit Filtern auf Seiten ohne Parameter bieten „Ansicht speichern“ an, sobald Filter oder Spalten vom Standard abweichen. Eine Ansicht enthält Filter, auf Wunsch Spalten, Sortierung und Suchbegriff, und hat die Adresse `?view=<id>`; Filterwerte stehen nicht in der Adresse. `presets` sind Ansichten für alle, z. B. „Offen“. Setzt die Seite eigene Bedingungen (`operatorFilters`, `extraQuery`), gibt es keine Ansichten, weil sie unvollständig wären; `viewBlocked` sperrt das Speichern zeitweise.
+- Eigenes Filterfeld: Slot `filters` mit dem Zustand als `v-model:panel`. `panelEmpty` ist der leere Zustand, `panelConditions` macht daraus Bedingungen der Admin-API, `panelLabel` den Text des Filterchips. Vorbild: `features/orders/OrdersView.vue`.
+- Leere Liste, keine Treffer, fehlendes Recht (403) und Ladefehler zeigt der Baustein selbst. Slot `empty` ergänzt die leere Liste, z. B. um „Ersten Gutschein anlegen“.
+- Unter 760 px werden Zeilen zu Karten.
 - `format` je Spalte: `money` (mit `currencyKey`), `number`, `percent`, `date`, `datetime`, `boolean`.
 
 ## ConfigForm
@@ -217,7 +233,7 @@ await remove(item.id, item.name);
 
 Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal. `text` (Funktion, damit die Sprache stimmt) ersetzt den allgemeinen Satz im Dialog, wenn das Löschen mehr mitnimmt, z. B. alle Unterkategorien.
 
-Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche.
+Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `cancelLabel` ändert den Text von „Abbrechen“, `suggestCancel` hebt diese Schaltfläche hervor. `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche.
 
 ## useUnsavedChanges
 
@@ -226,6 +242,8 @@ const { confirmLeave } = useUnsavedChanges(() => JSON.stringify(form.value) !== 
 ```
 
 Warnt beim Wechsel der Seite im Backend und beim Schließen oder Neuladen des Fensters. `confirmLeave()` für eigene Wechsel, z. B. des Shops.
+
+Legt die Seite auch neue Datensätze an und gilt ihr Formular dabei von Anfang an als geändert, nimmt sie `useRecordChanges({ dirty, saving, creating })`: Gefragt wird erst nach der ersten Eingabe.
 
 ## RunProgress
 

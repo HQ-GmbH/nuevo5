@@ -100,7 +100,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleTabs.legal.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleTabs.legal.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('articleTabs.legal.intro') }}</p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
@@ -115,13 +116,13 @@ onMounted(load);
         </v-alert>
 
         <section class="mb-5">
-          <h3 class="text-subtitle-1">{{ t('articleTabs.legal.gpsrTitle') }}</h3>
+          <h3>{{ t('articleTabs.legal.gpsrTitle') }}</h3>
           <p class="text-body-2 mb-2">{{ t('articleTabs.legal.gpsrIntro') }}</p>
           <v-alert v-if="!data.settings.gpsrActive" type="info" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.gpsrInactive') }}</v-alert>
           <v-alert v-if="missing.length > 0" type="warning" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.missing', { fields: missing.join(', ') }) }}</v-alert>
           <v-alert v-else type="success" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.complete') }}</v-alert>
 
-          <h4 class="text-subtitle-2 mt-3">{{ t('articleTabs.legal.manufacturer') }}</h4>
+          <h4 class="mt-3">{{ t('articleTabs.legal.manufacturer') }}</h4>
           <p v-if="!data.manufacturer" class="text-body-2">{{ t('articleTabs.legal.noManufacturer') }}</p>
           <template v-else>
             <dl class="facts text-body-2">
@@ -168,7 +169,7 @@ onMounted(load);
           />
 
           <section>
-            <h3 class="text-subtitle-1">{{ t('articleTabs.legal.guaranteeTitle') }}</h3>
+            <h3>{{ t('articleTabs.legal.guaranteeTitle') }}</h3>
             <p class="text-body-2 mb-2">{{ t('articleTabs.legal.guaranteeIntro') }}</p>
             <v-alert v-if="!data.settings.guaranteeLabelActive" type="info" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.guaranteeInactive') }}</v-alert>
             <v-text-field
@@ -198,7 +199,7 @@ onMounted(load);
           </section>
 
           <section class="mt-5">
-            <h3 class="text-subtitle-1">{{ t('articleTabs.legal.perishableTitle') }}</h3>
+            <h3>{{ t('articleTabs.legal.perishableTitle') }}</h3>
             <p class="text-body-2 mb-2">{{ t('articleTabs.legal.perishableIntro') }}</p>
             <v-alert v-if="!data.settings.lowestPriceActive" type="info" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.perishableInactive') }}</v-alert>
             <v-text-field

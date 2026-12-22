@@ -14,5 +14,27 @@ export default {
     { controller: 'Customer', action: 'Index', route: 'customers' },
     { controller: 'Customer', action: 'Detail', route: 'customer-new' },
   ],
-  messages: [() => import('./i18n'), () => import('../../i18n/charts')],
+  navPages: [
+    { route: 'customers', area: 'customers', order: 10 },
+    { route: 'customer-new', area: 'customers', order: 20 },
+  ],
+  navTexts: {
+    de: {
+      nav: {
+        pages: {
+          customers: { label: 'Kundenliste', hint: 'Kunden suchen und bearbeiten' },
+          'customer-new': { label: 'Anlegen', hint: 'Neues Kundenkonto erfassen' },
+        },
+      },
+    },
+    en: {
+      nav: {
+        pages: {
+          customers: { label: 'Customer list', hint: 'Search and edit customers' },
+          'customer-new': { label: 'Create', hint: 'Add a new customer account' },
+        },
+      },
+    },
+  },
+  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../../i18n/charts')],
 } satisfies AdminModule;

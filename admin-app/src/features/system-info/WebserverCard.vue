@@ -24,7 +24,7 @@ function text(item: WebserverResult): string {
 
 <template>
   <v-card variant="outlined">
-    <v-card-title tag="h2" class="text-subtitle-1 text-wrap">{{ t('systemInfo.web.title') }}</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">{{ t('systemInfo.web.title') }}</v-card-title>
     <v-card-text>
       <p class="mb-3">{{ t('systemInfo.web.text') }}</p>
       <v-btn variant="tonal" color="primary" :loading="busy" @click="load">{{ t('systemInfo.web.start') }}</v-btn>

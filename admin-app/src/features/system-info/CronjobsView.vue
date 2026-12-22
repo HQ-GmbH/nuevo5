@@ -42,7 +42,7 @@ const filters = computed(() => [{ key: 'active', title: t('cronjobs.active') }])
     </template>
   </PageHeader>
   <CronSetup @refresh="list?.reload()" />
-  <h2 class="text-title-large mt-6 mb-2">{{ t('cronjobs.listTitle') }}</h2>
+  <h2 class="mt-6 mb-2">{{ t('cronjobs.listTitle') }}</h2>
   <ResourceList
     ref="list"
     resource="/cronjobs"

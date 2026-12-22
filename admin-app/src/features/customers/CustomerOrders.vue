@@ -121,12 +121,12 @@ onMounted(() => void loadChart());
 
 <template>
   <v-card>
-    <v-card-title>{{ t('orders.title') }}</v-card-title>
+    <v-card-title tag="h2">{{ t('orders.title') }}</v-card-title>
     <v-card-text>
       <v-alert v-if="forbidden" type="info" variant="tonal" density="compact">{{ t('orders.forbidden') }}</v-alert>
       <template v-else>
         <div class="d-flex flex-wrap ga-3 align-center mb-2">
-          <h3 class="text-subtitle-1 mr-auto">{{ t('orders.sales') }}</h3>
+          <h3 class="mr-auto">{{ t('orders.sales') }}</h3>
           <v-text-field v-model="from" type="date" :label="t('orders.from')" density="compact" hide-details class="date" />
           <v-text-field v-model="to" type="date" :label="t('orders.to')" density="compact" hide-details class="date" />
           <v-btn variant="tonal" @click="loadChart">{{ t('orders.apply') }}</v-btn>

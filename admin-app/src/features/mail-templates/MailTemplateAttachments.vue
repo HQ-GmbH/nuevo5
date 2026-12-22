@@ -131,7 +131,7 @@ async function remove(list: MailTemplateAttachment[]): Promise<void> {
   </v-table>
 
   <template v-if="canChoose">
-    <h3 class="text-subtitle-1 mt-4 mb-2">{{ t('mailTemplates.attachments.add') }}</h3>
+    <h3 class="mt-4 mb-2">{{ t('mailTemplates.attachments.add') }}</h3>
     <div class="d-flex flex-wrap align-center ga-3">
       <ShopSelect v-model="shopForNew" allow-all :label="t('mailTemplates.attachments.addFor')" class="new-shop" />
       <v-btn variant="tonal" :prepend-icon="mdiPaperclip" :disabled="busy" @click="pick">{{ t('mailTemplates.attachments.choose') }}</v-btn>

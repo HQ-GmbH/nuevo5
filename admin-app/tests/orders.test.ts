@@ -3,12 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types/orders';
-import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/features/orders/orders';
+import { addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/features/orders/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
     expect(orderOperatorFilters(emptyOrderFilters())).toEqual({});
-    expect(activeFilterCount(emptyOrderFilters())).toBe(0);
   });
 
   it('includes the whole last day of the range', () => {
@@ -32,7 +31,6 @@ describe('orders', () => {
       partnerId: { eq: 'abc' },
       articleNumber: { contains: 'SW10001' },
     });
-    expect(activeFilterCount(state)).toBe(7);
     expect(new URLSearchParams(listQuery({ page: 1, itemsPerPage: 25, sortBy: [], operatorFilters: filters })).get('filter[orderTime][lt]')).toBe('2026-02-01');
   });
 

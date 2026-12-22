@@ -170,7 +170,7 @@ const { remove, busy, error: deleteError } = useDelete({
     <v-alert v-if="data?.duplicate" type="warning" variant="tonal" density="compact" class="mb-4">{{ t('premiums.duplicateInfo') }}</v-alert>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('premiums.group.article') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('premiums.group.article') }}</v-card-title>
       <v-card-text>
         <EntityField
           v-model="edit.number"
@@ -193,7 +193,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2" class="text-h6 text-wrap">{{ t('premiums.group.condition') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('premiums.group.condition') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.startPrice" inputmode="decimal" required aria-required="true" :label="t('premiums.field.startPrice')" :suffix="currency ?? undefined" :hint="t('premiums.field.startPriceHint')" persistent-hint maxlength="15" class="price mb-3" :error-messages="priceErrors" />
         <v-select v-model="edit.shopId" :items="shopItems" :label="t('premiums.field.shop')" :hint="t('premiums.field.shopHint')" persistent-hint :error-messages="fieldErrors('shopId')" />
@@ -201,7 +201,7 @@ const { remove, busy, error: deleteError } = useDelete({
     </v-card>
 
     <v-card tag="section" variant="tonal" class="mb-4">
-      <v-card-title tag="h2" class="text-h6">{{ t('premiums.summaryTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('premiums.summaryTitle') }}</v-card-title>
       <v-card-text aria-live="polite">
         <p>{{ summary }}</p>
         <p class="text-body-2 mt-2">{{ t('premiums.currencyInfo') }}</p>

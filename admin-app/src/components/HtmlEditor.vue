@@ -381,7 +381,8 @@ const messages = computed(() => {
   </v-input>
 
   <v-dialog v-model="linkDialog" max-width="480" :aria-label="t('html.link')">
-    <v-card :title="t('html.link')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('html.link') }}</v-card-title>
       <v-card-text>
         <v-text-field
           v-model="linkHref"
@@ -403,7 +404,8 @@ const messages = computed(() => {
 
   <MediaPicker v-if="pickerUsed" v-model:open="picker" accept="image" @chosen="chooseImage" />
   <v-dialog v-model="imageDialog" max-width="480" :aria-label="imagePath === null ? t('html.imageEdit') : t('html.image')">
-    <v-card :title="imagePath === null ? t('html.imageEdit') : t('html.image')">
+    <v-card>
+      <v-card-title tag="h2">{{ imagePath === null ? t('html.imageEdit') : t('html.image') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="imageAlt" :label="t('html.imageAlt')" :hint="t('html.imageAltHint')" maxlength="250" persistent-hint autofocus class="mb-4" @keydown.enter.prevent="saveImage" />
         <div class="d-flex ga-2">
@@ -422,7 +424,8 @@ const messages = computed(() => {
   </v-dialog>
 
   <v-dialog v-model="tableDialog" max-width="420" :aria-label="t('html.tableInsert')">
-    <v-card :title="t('html.tableInsert')">
+    <v-card>
+      <v-card-title tag="h2">{{ t('html.tableInsert') }}</v-card-title>
       <v-card-text>
         <div class="d-flex ga-2">
           <v-text-field v-model="tableRows" type="number" min="1" max="50" :label="t('html.tableRows')" hide-details autofocus @keydown.enter.prevent="insertTable" />

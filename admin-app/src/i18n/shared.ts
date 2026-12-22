@@ -35,9 +35,10 @@ export default {
       confirm: 'Bestätigen',
     },
     unsaved: {
-      title: 'Ungespeicherte Änderungen',
+      title: 'Änderungen verwerfen?',
       text: 'Wenn du fortfährst, gehen deine Änderungen verloren.',
-      discard: 'Änderungen verwerfen',
+      discard: 'Verwerfen',
+      stay: 'Weiter bearbeiten',
     },
     clearCaches: {
       title: 'Cache leeren?',
@@ -68,8 +69,8 @@ export default {
       delete: 'Löschen',
       deleteTitle: '„{label}“ löschen?',
       deleteText: 'Das lässt sich nicht rückgängig machen.',
-      blockedTitle: '„{label}“ kann nicht gelöscht werden',
-      blockedText: 'Der Eintrag wird noch verwendet.',
+      blockedTitle: '„{label}“ wird noch verwendet',
+      blockedText: 'Erst dort ändern, dann löschen.',
       typeText: 'Zur Bestätigung „{text}“ eingeben',
     },
     usage: {
@@ -456,9 +457,10 @@ export default {
       confirm: 'Confirm',
     },
     unsaved: {
-      title: 'Unsaved changes',
+      title: 'Discard changes?',
       text: 'If you continue, your changes are lost.',
-      discard: 'Discard changes',
+      discard: 'Discard',
+      stay: 'Continue editing',
     },
     clearCaches: {
       title: 'Clear the cache?',
@@ -489,8 +491,8 @@ export default {
       delete: 'Delete',
       deleteTitle: 'Delete "{label}"?',
       deleteText: 'This cannot be undone.',
-      blockedTitle: '"{label}" cannot be deleted',
-      blockedText: 'The entry is still in use.',
+      blockedTitle: '"{label}" is still in use',
+      blockedText: 'Change it there first, then delete it.',
       typeText: 'Type "{text}" to confirm',
     },
     usage: {

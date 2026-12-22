@@ -113,7 +113,7 @@ function stop(): void {
 <template>
   <section v-if="runId !== null" class="run-progress" :aria-label="title ?? t('run.title')">
     <div class="d-flex align-center ga-2 mb-1">
-      <h3 class="text-subtitle-1 flex-grow-1">{{ title ?? t('run.title') }}</h3>
+      <h3 class="flex-grow-1">{{ title ?? t('run.title') }}</h3>
       <v-btn v-if="stoppable && state === 'running'" size="small" variant="text" :disabled="stopping" @click="stop">{{ t(stopping ? 'run.stopping' : 'run.stop') }}</v-btn>
     </div>
     <template v-if="run">

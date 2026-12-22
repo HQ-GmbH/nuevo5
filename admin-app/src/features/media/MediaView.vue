@@ -18,12 +18,13 @@ import TreeView from '../../components/TreeView.vue';
 import { formatDate, formatFileSize, formatNumber } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useUserSettings } from '../../stores/userSettings';
 import { type AlbumNode, loadAlbums, type TreeMove } from '../../trees';
 import MediaAlbumDialog from './MediaAlbumDialog.vue';
 import MediaDetailDialog from './MediaDetailDialog.vue';
 import MediaUpload from './MediaUpload.vue';
 import MediaUsageDialog from './MediaUsageDialog.vue';
-import { albumOptions, albumPath, errorCode, findAlbum, LIMITS, mediaListQuery, moveMedia, openRunId, searchAlbums, storedDisplay, storeDisplay, TRASH_ALBUM } from './media';
+import { albumOptions, albumPath, errorCode, findAlbum, LIMITS, mediaListQuery, moveMedia, openRunId, searchAlbums, type MediaViewKind, TRASH_ALBUM } from './media';
 
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
@@ -41,10 +42,10 @@ const search = ref(query('q'));
 const type = ref<string | null>(TYPES.includes(query('type')) ? query('type') : null);
 const sort = ref(SORTS.includes(query('sort')) ? query('sort') : '-created');
 const page = ref(Math.max(1, Number.parseInt(query('page'), 10) || 1));
-const display = storedDisplay();
-const limit = ref(display.limit);
-const view = ref(display.view);
-watch([view, limit], () => storeDisplay(view.value, limit.value));
+// view and files per page, stored for the user
+const display = useUserSettings<{ view: MediaViewKind; limit: number }>('nuevo5.media', { view: 'grid', limit: 48 });
+const limit = computed<number>({ get: () => display.value.value.limit, set: (value) => display.update({ limit: value }) });
+const view = computed<MediaViewKind>({ get: () => display.value.value.view, set: (value) => display.update({ view: value }) });
 
 const albums = ref<MediaAlbum[]>([]);
 const albumsLoaded = ref(false);
@@ -145,7 +146,7 @@ watch([type, sort, limit], first);
 onBeforeUnmount(() => clearTimeout(timer));
 
 onMounted(async () => {
-  void load();
+  void display.load().then(load);
   void session.api().get<MediaOptions>('/media/options').then((answer) => {
     options.value = answer;
   }).catch(() => undefined);
@@ -395,7 +396,7 @@ const uploadOpen = ref(false);
         <MediaUpload v-if="uploadOpen && !inTrash" :album-id="albumId" :album-name="album?.name ?? null" :max-bytes="options?.maxUploadBytes ?? null" @uploaded="refresh" />
 
         <div class="d-flex flex-wrap align-center ga-2 mb-2">
-          <h2 class="text-h6 flex-grow-1 my-0">{{ album?.name ?? t('media.allAlbums') }}</h2>
+          <h2 class="flex-grow-1 my-0">{{ album?.name ?? t('media.allAlbums') }}</h2>
           <v-btn v-if="album" size="small" variant="text" :prepend-icon="mdiCogOutline" @click="editAlbum">{{ t('mediaManager.album.settings') }}</v-btn>
         </div>
         <v-alert v-if="inTrash" type="info" variant="tonal" density="compact" class="mb-3">
@@ -540,7 +541,7 @@ const uploadOpen = ref(false);
 }
 .media-page__bulk--on {
   position: sticky;
-  top: 64px;
+  top: calc(var(--v-layout-top, 56px) + var(--shell-tabs, 0px) + 8px);
   z-index: 2;
   border: 1px solid rgb(var(--v-theme-primary));
   border-radius: 6px;

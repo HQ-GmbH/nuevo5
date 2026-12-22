@@ -12,13 +12,12 @@ export default {
     // Import/export of the classic backend is only an advert for a plugin
     { controller: 'PluginManager', action: 'ImportExport', route: 'article-import' },
   ],
-  extraPages: [
-    // Reached through "Inhalte > Import/Export" when the role sees that entry, otherwise placed in the article menu
-    { route: 'article-import', label: 'importExport.nav', after: [{ controller: 'ArticleList', action: 'Index' }, { controller: 'Article', action: 'Detail' }], order: 10 },
+  navPages: [
+    { route: 'article-import', area: 'articles', order: 80, rights: [['articlelist', 'import']] },
   ],
   navTexts: {
-    de: { importExport: { nav: 'Artikel importieren' } },
-    en: { importExport: { nav: 'Import articles' } },
+    de: { nav: { pages: { 'article-import': { label: 'Import/Export', hint: 'Artikel als CSV oder XLSX', was: 'Inhalte' } } } },
+    en: { nav: { pages: { 'article-import': { label: 'Import/Export', hint: 'Items as CSV or XLSX', was: 'Content' } } } },
   },
   messages: [
     () => import('./i18n'),

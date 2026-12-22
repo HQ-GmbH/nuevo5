@@ -150,7 +150,7 @@ async function create(): Promise<void> {
   <p v-else-if="groups.length === 0" role="status">{{ t('mailTemplates.none') }}</p>
 
   <v-card v-for="{ group, items: rows } in groups" :key="group" tag="section" class="mb-4">
-    <v-card-title tag="h2" class="text-h6 text-wrap">
+    <v-card-title tag="h2" class="text-wrap">
       {{ t(`mailTemplates.group.${group}.title`) }}
       <span class="text-body-2 text-medium-emphasis">({{ t('mailTemplates.count', rows.length) }})</span>
     </v-card-title>

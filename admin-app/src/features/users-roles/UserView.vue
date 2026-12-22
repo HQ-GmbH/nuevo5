@@ -311,7 +311,7 @@ watch(() => props.id, (id) => {
 
     <v-form class="user" :readonly="readonly" @submit.prevent="submit()">
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-h6">{{ t('access.user.person') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('access.user.person') }}</v-card-title>
         <v-card-text>
           <div class="user__field">
             <v-text-field v-model="form.name" :label="`${t('access.user.name')} *`" :error-messages="fieldErrors('name')" aria-describedby="user-hint-name" maxlength="255" autocomplete="off" />
@@ -326,7 +326,7 @@ watch(() => props.id, (id) => {
       </v-card>
 
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-h6">{{ t('access.user.access') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('access.user.access') }}</v-card-title>
         <v-card-text>
           <div class="user__field">
             <v-text-field v-model="form.username" :label="`${t('access.user.username')} *`" :error-messages="fieldErrors('username')" aria-describedby="user-hint-username" maxlength="255" autocomplete="off" />
@@ -346,7 +346,7 @@ watch(() => props.id, (id) => {
       </v-card>
 
       <v-card v-if="!readonly" variant="outlined">
-        <v-card-title tag="h2" class="text-h6">{{ t('access.user.password') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('access.user.password') }}</v-card-title>
         <v-card-text>
           <p class="mb-3">{{ t(creating ? 'access.user.passwordShare' : 'access.user.passwordKeep') }}</p>
           <PasswordFields v-model:password="password" v-model:repeat="repeat" :label="t(creating ? 'access.user.password' : 'access.user.passwordNew')" :min-length="options.minPasswordLength" :username="form.username" :errors="fieldErrors('password')" :required="creating" suggest />
@@ -355,7 +355,7 @@ watch(() => props.id, (id) => {
       </v-card>
 
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-h6">{{ t('access.user.comfort') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('access.user.comfort') }}</v-card-title>
         <v-card-text>
           <v-select v-model="form.localeId" :items="localeItems" :label="`${t('access.user.language')} *`" :error-messages="fieldErrors('localeId')" :hint="t('access.user.languageHint')" persistent-hint class="mb-3" />
           <v-checkbox v-model="form.extendedEditor" :label="t('access.user.extendedEditor')" :hint="t('access.user.extendedEditorHint')" :disabled="readonly" persistent-hint />
@@ -364,7 +364,7 @@ watch(() => props.id, (id) => {
       </v-card>
 
       <v-card v-if="options.attributes.fields.length > 0 || options.attributes.unsupported.length > 0" variant="outlined">
-        <v-card-title tag="h2" class="text-h6">{{ t('access.user.attributes') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('access.user.attributes') }}</v-card-title>
         <v-card-text>
           <AttributeForm v-model="form.attributes" table="s_core_auth_attributes" :errors="attributeErrors" :readonly="readonly" />
         </v-card-text>
@@ -376,7 +376,7 @@ watch(() => props.id, (id) => {
 
     <div v-if="user" class="user mt-4">
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-h6 text-wrap">{{ t('access.user.api') }}</v-card-title>
+        <v-card-title tag="h2" class="text-wrap">{{ t('access.user.api') }}</v-card-title>
         <v-card-text>
           <p>{{ t('access.user.apiText') }}</p>
           <p class="mt-2 font-weight-medium">{{ t(user.apiAccess ? 'access.user.apiOn' : 'access.user.apiOff') }}</p>
@@ -398,7 +398,7 @@ watch(() => props.id, (id) => {
 
   <v-dialog :model-value="apiKey !== null" max-width="640" persistent aria-labelledby="user-api-key-title">
     <v-card v-if="apiKey">
-      <v-card-title id="user-api-key-title" tag="h2" class="text-h6">{{ t('access.user.apiCreatedTitle') }}</v-card-title>
+      <v-card-title id="user-api-key-title" tag="h2">{{ t('access.user.apiCreatedTitle') }}</v-card-title>
       <v-card-text>
         <v-alert type="warning" variant="tonal" class="mb-4">{{ t('access.user.apiCreatedText') }}</v-alert>
         <v-text-field :model-value="apiKey" :label="t('access.user.apiKey')" readonly autocomplete="off" class="user__key" @focus="($event.target as HTMLInputElement).select()" />

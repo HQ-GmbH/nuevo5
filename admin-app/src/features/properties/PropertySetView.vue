@@ -172,7 +172,8 @@ async function removeGroup(group: PropertySetGroup): Promise<void> {
     <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="submit(true)" />
     <v-alert v-if="!canSave" type="info" variant="tonal" density="compact" class="mb-3">{{ t('properties.readOnly') }}</v-alert>
 
-    <v-card :title="t('properties.general')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('properties.general') }}</v-card-title>
       <v-card-text>
         <div class="field">
           <v-text-field v-model="name" :label="`${t('properties.name')} *`" maxlength="255" :hint="t('properties.sets.nameHint')" persistent-hint :readonly="!canSave" :error-messages="fieldErrors('name')" />
@@ -198,7 +199,8 @@ async function removeGroup(group: PropertySetGroup): Promise<void> {
       </v-card-text>
     </v-card>
 
-    <v-card :title="t('properties.sets.groups')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('properties.sets.groups') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ t('properties.sets.groupsText') }}</p>
         <div ref="list">
@@ -224,7 +226,8 @@ async function removeGroup(group: PropertySetGroup): Promise<void> {
 
     <ShopPreview :groups="groups" :sort-mode="sortMode" />
 
-    <v-card :title="t('properties.attributes')" class="mb-4">
+    <v-card class="mb-4">
+      <v-card-title tag="h2">{{ t('properties.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="attributes" table="s_filter_attributes" :errors="attributeErrors" :readonly="!canSave" :translation="record ? { type: 'property-set', recordId: record.id } : undefined" @loaded="attributesLoaded" />
       </v-card-text>

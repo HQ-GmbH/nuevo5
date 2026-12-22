@@ -5,7 +5,7 @@
 const de = {
   shopPages: {
     title: 'Shopseiten',
-    subtitle: 'Seiten wie Impressum, AGB, Datenschutz oder „Über uns“ und die Menüs, in denen sie im Shop stehen.',
+    subtitle: 'Texte wie Impressum, AGB und Versandinformationen',
     tab: { tree: 'Nach Gruppen', list: 'Alle Seiten', groups: 'Gruppen verwalten' },
     create: 'Seite anlegen',
     createInGroup: 'Seite in „{name}“ anlegen',
@@ -211,7 +211,7 @@ const de = {
 const en: typeof de = {
   shopPages: {
     title: 'Shop pages',
-    subtitle: 'Pages such as imprint, terms, privacy or "About us", and the menus of the shop they stand in.',
+    subtitle: 'Texts such as imprint, terms and shipping information',
     tab: { tree: 'By group', list: 'All pages', groups: 'Manage groups' },
     create: 'Create page',
     createInGroup: 'Create page in "{name}"',

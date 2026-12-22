@@ -4,10 +4,14 @@
 -->
 <script setup lang="ts">
 // Head of a page of the new backend: title, a short hint, the link to the classic module and the actions of the
-// page on the right (slot "actions": one primary action, the rest in a menu).
+// page on the right (slot "actions", beside the title slot "status": one primary action, the rest in a menu). On pages of a single record the head stays
+// visible while scrolling and tells about unsaved input; on phones the actions are at the bottom.
 import { mdiOpenInApp } from '@mdi/js';
-import type { RouteLocationRaw } from 'vue-router';
+import { computed } from 'vue';
+import { type RouteLocationRaw, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { pageIsDirty } from '../dirtyPages';
+import { isRecordPage } from '../stores/openTabs';
 
 defineProps<{
   title: string;
@@ -21,16 +25,20 @@ defineProps<{
 }>();
 
 const { t } = useI18n();
+const route = useRoute() as ReturnType<typeof useRoute> | undefined;
+const record = computed(() => route !== undefined && isRecordPage(route));
 </script>
 
 <template>
-  <header class="page-header">
+  <header class="page-header" :class="{ 'page-header--record': record }">
     <div class="page-header__text">
       <div class="page-header__title">
-        <h1 class="text-h5">{{ title }}</h1>
+        <h1>{{ title }}</h1>
         <v-chip v-if="preview" size="x-small" color="primary" variant="tonal" label>{{ t('page.preview') }}</v-chip>
+        <slot name="status" />
+        <span v-if="record && pageIsDirty" class="page-header__dirty" role="status">{{ t('page.unsaved') }}</span>
       </div>
-      <p v-if="subtitle || classicTo" class="page-header__subtitle text-body-2 text-medium-emphasis">
+      <p v-if="subtitle || classicTo" class="page-header__subtitle">
         <span v-if="subtitle">{{ subtitle }}</span>
         <router-link v-if="classicTo" :to="classicTo" class="page-header__classic">
           <v-icon :icon="mdiOpenInApp" size="16" aria-hidden="true" />{{ classicLabel ?? t('page.classic') }}
@@ -58,19 +66,25 @@ const { t } = useI18n();
 }
 .page-header__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 12px;
 }
 .page-header__title h1 {
-  margin: 0;
-  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-header__dirty {
+  color: rgb(var(--v-theme-warning));
+  font-weight: 600;
 }
 .page-header__subtitle {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 2px 0 0;
-  max-width: 72ch;
+  margin: 4px 0 0;
+  max-width: 80ch;
+  color: rgb(var(--v-theme-muted));
 }
 .page-header__classic {
   display: inline-flex;
@@ -89,5 +103,33 @@ const { t } = useI18n();
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.page-header--record {
+  position: sticky;
+  top: calc(var(--v-layout-top, 56px) + var(--shell-tabs, 0px));
+  z-index: 3;
+  padding: 8px 0;
+  background: rgb(var(--v-theme-background));
+}
+@media (max-width: 759.98px) {
+  .page-header--record {
+    position: static;
+  }
+  .page-header--record .page-header__actions {
+    position: fixed;
+    right: 0;
+    bottom: var(--shell-bottom, 0px);
+    left: 0;
+    z-index: 4;
+    flex-wrap: nowrap;
+    padding: 8px 16px;
+    overflow-x: auto;
+    border-top: 1px solid rgb(var(--v-border-color));
+    background: rgb(var(--v-theme-background));
+  }
+  .page-header--record .page-header__actions > :deep(.v-btn) {
+    --v-btn-height: 48px;
+    flex: 1 0 auto;
+  }
 }
 </style>

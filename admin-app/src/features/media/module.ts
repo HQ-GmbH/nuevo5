@@ -12,5 +12,12 @@ export default {
   classicPages: [
     { controller: 'MediaManager', action: 'Index', route: 'media' },
   ],
+  navPages: [
+    { route: 'media', area: 'content', order: 40 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { media: { label: 'Medienverwaltung', hint: 'Bilder und Dateien ablegen' } } } },
+    en: { nav: { pages: { media: { label: 'Media manager', hint: 'Store images and files' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../../i18n/listExport'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

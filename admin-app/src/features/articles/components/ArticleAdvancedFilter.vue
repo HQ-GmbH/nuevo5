@@ -177,7 +177,7 @@ defineExpose({ reset });
 
 <template>
   <v-card variant="outlined" class="pa-4 mb-4">
-    <h2 class="text-h6 mb-2">{{ t('massEdit.filter.title') }}</h2>
+    <h2 class="mb-2">{{ t('massEdit.filter.title') }}</h2>
     <p class="text-body-2 mb-4">{{ t('massEdit.filter.intro') }}</p>
     <v-alert v-if="error" type="warning" variant="tonal" class="mb-2" role="alert" closable @click:close="error = null">{{ error }}</v-alert>
     <v-alert v-if="message" type="success" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message }}</v-alert>
@@ -225,7 +225,8 @@ defineExpose({ reset });
     </div>
 
     <v-dialog :model-value="dialog !== null" max-width="520" @update:model-value="dialog = $event ? dialog : null">
-      <v-card :title="dialog === 'delete' ? t('massEdit.filter.deleteTitle') : dialog === 'rename' ? t('massEdit.filter.update') : t('massEdit.filter.saveAs')">
+      <v-card>
+        <v-card-title tag="h2">{{ dialog === 'delete' ? t('massEdit.filter.deleteTitle') : dialog === 'rename' ? t('massEdit.filter.update') : t('massEdit.filter.saveAs') }}</v-card-title>
         <v-card-text>
           <p v-if="dialog === 'delete'">{{ t('massEdit.filter.deleteText', { name: template?.name ?? '' }) }}</p>
           <template v-else>

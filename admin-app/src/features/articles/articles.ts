@@ -47,11 +47,6 @@ export function manufacturerFilter(value: unknown): number | null {
   return typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null;
 }
 
-/** Number of filters set, for the filter button; "show variants" is a view option, not counted. */
-export function countFilters(state: ArticleFilterState): number {
-  return Object.keys(operatorFilters(state)).filter((key) => key !== 'mainVariant').length;
-}
-
 /** Filter panel to operator filters of the list schema (GET /v1/articles). */
 export function operatorFilters(state: ArticleFilterState): Record<string, Record<string, string | number | null>> {
   const filters: Record<string, Record<string, string | number | null>> = {};
@@ -129,22 +124,3 @@ export function categoryLabel(category: Pick<CategoryOption, 'name' | 'path'>): 
 export const OPTIONAL_COLUMNS = ['id', 'pseudoPrice', 'stockMin', 'ean', 'supplierNumber', 'lastStock', 'highlight', 'added', 'releaseDate'] as const;
 
 export type OptionalColumn = (typeof OPTIONAL_COLUMNS)[number];
-
-/** Key in the browser storage for the chosen columns (like the stateful grid of the Ext JS list). */
-export const COLUMNS_STORAGE_KEY = 'nuevo5.articles.columns';
-
-/** Chosen optional columns from the browser storage; anything unknown is dropped. */
-export function parseColumns(value: string | null): OptionalColumn[] {
-  if (value === null) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return OPTIONAL_COLUMNS.filter((column) => parsed.includes(column));
-  } catch {
-    return [];
-  }
-}

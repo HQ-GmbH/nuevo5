@@ -326,7 +326,8 @@ onMounted(load);
 </script>
 
 <template>
-  <v-card :title="t('articleEsd.title')" class="mb-4">
+  <v-card class="mb-4">
+    <v-card-title tag="h2">{{ t('articleEsd.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-2 mb-3">{{ t('articleEsd.intro') }}</p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleEsd.loadFailed') }} {{ loadError }}</v-alert>
@@ -378,7 +379,7 @@ onMounted(load);
         </v-table>
 
         <section v-if="canSave" class="mb-4">
-          <h3 class="text-subtitle-1">{{ t('articleEsd.create') }}</h3>
+          <h3>{{ t('articleEsd.create') }}</h3>
           <p v-if="data.candidatesTotal === 0 && candidateSearch === ''" class="text-body-2">{{ t('articleEsd.noCandidates') }}</p>
           <template v-else>
             <div class="d-flex flex-wrap ga-2 align-center">
@@ -401,7 +402,7 @@ onMounted(load);
         <p v-else class="text-caption mb-3">{{ t('articleEsd.readOnly') }}</p>
 
         <section v-if="selected" class="esd-edit pa-3" :aria-label="t('articleEsd.editTitle', { variant: variantLabel(selected.variant) })">
-          <h3 class="text-subtitle-1 mb-2">{{ t('articleEsd.editTitle', { variant: variantLabel(selected.variant) }) }}</h3>
+          <h3 class="mb-2">{{ t('articleEsd.editTitle', { variant: variantLabel(selected.variant) }) }}</h3>
           <div class="d-flex flex-wrap ga-2 align-center mb-2">
             <v-select
               v-model="edit.file"
@@ -447,7 +448,7 @@ onMounted(load);
           </div>
 
           <div v-if="selected.hasSerials" class="mt-5">
-            <h4 class="text-subtitle-1">{{ t('articleEsd.serialsTitle') }}</h4>
+            <h4>{{ t('articleEsd.serialsTitle') }}</h4>
             <p v-if="counts" class="text-body-2" aria-live="polite">{{ t('articleEsd.counts', { total: counts.total, used: counts.used, free: counts.free }) }}</p>
             <v-alert v-if="selected.lowSerials" type="warning" variant="tonal" density="compact" class="my-2">
               {{ t('articleEsd.lowSerials', { free: selected.serials.free, min: data.settings.minSerials }) }}

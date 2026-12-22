@@ -184,7 +184,7 @@ const preview = computed(() => {
 
   <p v-if="groups.length === 0">{{ t('access.editor.nothing') }}</p>
   <section v-for="{ group, resources } in groups" :key="group" class="mb-5">
-    <h3 class="text-subtitle-1 font-weight-medium mb-2">{{ t(`rights.group.${group}`) }}</h3>
+    <h3 class="mb-2">{{ t(`rights.group.${group}`) }}</h3>
     <ul class="editor__areas">
       <li v-for="resource in resources" :key="resource.id">
         <div class="editor__area">
@@ -236,7 +236,7 @@ const preview = computed(() => {
   </section>
 
   <v-card variant="tonal" class="mb-3">
-    <v-card-title tag="h3" class="text-subtitle-1">{{ t('access.editor.preview') }}</v-card-title>
+    <v-card-title tag="h3">{{ t('access.editor.preview') }}</v-card-title>
     <v-card-text>
       <p v-if="preview.length === 0">{{ t('access.editor.previewNone') }}</p>
       <dl v-else>
@@ -253,7 +253,7 @@ const preview = computed(() => {
 /* always in view: a choice far down can bring along rights of other areas */
 .editor__notice {
   position: sticky;
-  top: calc(var(--v-layout-top, 48px) + 8px);
+  top: calc(var(--v-layout-top, 56px) + var(--shell-tabs, 0px) + 8px);
   z-index: 3;
 }
 .editor__tools {

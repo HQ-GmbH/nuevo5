@@ -21,10 +21,11 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useUserSettings } from '../../stores/userSettings';
 import type { TreeLoader } from '../../trees';
 import SnippetExportDialog from './SnippetExportDialog.vue';
 import SnippetKeyDialog from './SnippetKeyDialog.vue';
-import { type AreaNode, areaKey, areaTree, entryOfRow, MAX_SELECTION, namedArea, sameSet, setKey, setTitle, store, stored, type TextEntry, textHints } from './snippets';
+import { type AreaNode, areaKey, areaTree, entryOfRow, MAX_SELECTION, namedArea, sameSet, setKey, setTitle, type TextEntry, textHints } from './snippets';
 import SnippetTextsDialog from './SnippetTextsDialog.vue';
 import { useSnippetSave } from './useSnippetSave';
 
@@ -46,16 +47,22 @@ const messages = ref<Array<{ type: 'success' | 'warning' | 'error'; text: string
 
 // Shop and language
 
+// last shop and language, and whether the technical columns are shown
+const settings = useUserSettings('nuevo5.snippets', { set: '', technical: false });
 const chosenSet = ref('');
 const set = computed(() => options.value?.sets.find((item) => setKey(item) === chosenSet.value) ?? options.value?.sets[0] ?? null);
 const setChoices = computed(() => (options.value?.sets ?? []).map((item) => ({ value: setKey(item), title: item.shopLanguage ? setTitle(item) : t('snippets.otherLanguage', { title: item.language }) })));
-watch(chosenSet, (value) => store('set', value));
+watch(chosenSet, (value) => {
+  if (value !== settings.value.value.set) {
+    settings.update({ set: value });
+  }
+});
 
 onMounted(async () => {
   try {
-    options.value = await session.api().get<SnippetOptions>('/snippets/options');
-    const last = stored('set');
-    chosenSet.value = options.value.sets.some((item) => setKey(item) === last) ? last ?? '' : setKey(options.value.sets[0] ?? options.value.base);
+    [options.value] = await Promise.all([session.api().get<SnippetOptions>('/snippets/options'), settings.load()]);
+    const last = settings.value.value.set;
+    chosenSet.value = options.value.sets.some((item) => setKey(item) === last) ? last : setKey(options.value.sets[0] ?? options.value.base);
   } catch {
     failed.value = true;
   }
@@ -108,8 +115,7 @@ const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
 const only = ref<Only>('all');
 const onlyChoices = computed(() => (['all', 'empty', 'untranslated', 'customized'] as const).map((value) => ({ value, title: t(`snippets.only.${value}`) })));
-const technical = ref(stored('technical') === '1');
-watch(technical, (value) => store('technical', value ? '1' : '0'));
+const technical = computed<boolean>({ get: () => settings.value.value.technical, set: (value) => settings.update({ technical: value }) });
 
 const query = computed<Record<string, string>>(() => ({
   ...(set.value ? { shop: String(set.value.shopId), locale: String(set.value.localeId) } : {}),
@@ -371,7 +377,7 @@ async function removeArea(node: AreaNode): Promise<void> {
   <v-row v-else-if="options && set">
     <v-col cols="12" md="3">
       <v-card variant="outlined">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('snippets.areas') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('snippets.areas') }}</v-card-title>
         <v-card-text class="areas">
           <v-btn variant="text" size="small" :active="area === null" :aria-pressed="area === null ? 'true' : 'false'" class="mb-1" @click="choose(() => { area = null; })">{{ t('snippets.allAreas') }}</v-btn>
           <TreeView :key="treeKey" :selected="areaIds" :load="loadAreas" :label="t('snippets.areas')" selection="single" @open="(node) => choose(() => { area = node; })">

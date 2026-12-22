@@ -11,5 +11,12 @@ export default {
     { path: '/settings/:name', name: 'settings-form', component: () => import('./SettingsFormView.vue'), props: true },
   ],
   classicPages: [{ controller: 'Config', action: 'Index', route: 'settings', preview: true }],
+  navPages: [
+    { route: 'settings', area: 'settings', order: 0 },
+  ],
+  navTexts: {
+    de: { nav: { pages: { settings: { label: 'Alle Einstellungen', hint: 'Suchen und Überblick' } } } },
+    en: { nav: { pages: { settings: { label: 'All settings', hint: 'Search and overview' } } } },
+  },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

@@ -462,7 +462,7 @@ useUnsavedChanges(() => dirty.value);
     <div class="layout">
       <form id="content-type" class="layout__main" novalidate @submit.prevent="save()">
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.general.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.general.title') }}</v-card-title>
           <v-card-text class="fields">
             <v-text-field :model-value="form.label" :label="`${t('contentTypes.general.label')} *`" maxlength="100" :hint="t('contentTypes.general.labelHint')" persistent-hint :readonly="!canEdit" :error-messages="errors('label')" @update:model-value="setLabel" />
             <v-text-field
@@ -478,7 +478,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.fields.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.fields.title') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2 text-medium-emphasis">{{ t('contentTypes.fields.text') }}</p>
             <v-alert v-if="errors('fields').length > 0" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ errors('fields').join(' ') }}</v-alert>
@@ -499,7 +499,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.shop.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.shop.title') }}</v-card-title>
           <v-card-text class="fields">
             <v-switch :model-value="form.showInFrontend" color="primary" :label="t('contentTypes.shop.show')" :hint="t('contentTypes.shop.showHint')" persistent-hint :readonly="!canEdit" @update:model-value="setShown" />
             <template v-if="form.showInFrontend">
@@ -512,7 +512,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card v-if="form.showInFrontend" class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.seo.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.seo.title') }}</v-card-title>
           <v-card-text class="fields">
             <v-select v-model="form.metaTitleField" :items="viewItems('metaTitleField')" :label="t('contentTypes.seo.metaTitle')" :hint="t('contentTypes.seo.metaTitleHint')" persistent-hint :clearable="canEdit" :readonly="!canEdit" :error-messages="errors('metaTitleField')" />
             <v-select v-model="form.metaDescriptionField" :items="viewItems('metaDescriptionField')" :label="t('contentTypes.seo.metaDescription')" :hint="t('contentTypes.seo.metaDescriptionHint')" persistent-hint :clearable="canEdit" :readonly="!canEdit" :error-messages="errors('metaDescriptionField')" />
@@ -528,7 +528,7 @@ useUnsavedChanges(() => dirty.value);
 
       <div class="layout__side">
         <v-card class="mb-4">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.preview.title') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.preview.title') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2 text-medium-emphasis">{{ t('contentTypes.preview.text') }}</p>
             <p v-if="fields.length === 0">{{ t('contentTypes.preview.empty') }}</p>
@@ -538,7 +538,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card v-if="record && record.addresses.length > 0" class="mb-4">
-          <v-card-title tag="h2" class="text-h6 text-wrap">{{ t('contentTypes.addresses.title') }}</v-card-title>
+          <v-card-title tag="h2" class="text-wrap">{{ t('contentTypes.addresses.title') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2 text-medium-emphasis">{{ t('contentTypes.addresses.text') }}</p>
             <ul class="addresses">
@@ -553,7 +553,7 @@ useUnsavedChanges(() => dirty.value);
         </v-card>
 
         <v-card v-if="record && canDelete">
-          <v-card-title tag="h2" class="text-h6">{{ t('contentTypes.delete.section') }}</v-card-title>
+          <v-card-title tag="h2">{{ t('contentTypes.delete.section') }}</v-card-title>
           <v-card-text>
             <p class="text-body-2">{{ t('contentTypes.delete.text') }} {{ record.entries !== null ? t('contentTypes.delete.entries', { count: number(record.entries) }, record.entries) : '' }}</p>
             <v-btn variant="tonal" color="error" size="small" class="mt-2" :loading="deleting" :disabled="checking || saver.saving.value" @click="removeType">{{ t('contentTypes.delete.confirm') }}</v-btn>

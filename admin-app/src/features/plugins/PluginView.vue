@@ -246,7 +246,7 @@ async function rescue(name: string): Promise<void> {
       <v-card-title tag="h2" class="text-wrap">{{ t('pluginManage.section.dependencies') }}</v-card-title>
       <v-card-text>
         <template v-if="plugin.requires.length > 0">
-          <h3 class="text-subtitle-1">{{ t('pluginManage.requires') }}</h3>
+          <h3>{{ t('pluginManage.requires') }}</h3>
           <ul class="ms-5 mb-3">
             <li v-for="entry in plugin.requires" :key="entry.name">
               {{ entry.label ?? entry.name }}<template v-if="entry.minVersion">{{ ' ' }}{{ t('pluginManage.fromVersion', { version: entry.minVersion }) }}</template><template v-if="entry.maxVersion">{{ ' ' }}{{ t('pluginManage.toVersion', { version: entry.maxVersion }) }}</template>:
@@ -255,7 +255,7 @@ async function rescue(name: string): Promise<void> {
           </ul>
         </template>
         <template v-if="plugin.requiredBy.length > 0">
-          <h3 class="text-subtitle-1">{{ t('pluginManage.requiredBy') }}</h3>
+          <h3>{{ t('pluginManage.requiredBy') }}</h3>
           <ul class="ms-5">
             <li v-for="entry in plugin.requiredBy" :key="entry.name"><router-link :to="{ name: 'plugin', params: { name: entry.name } }">{{ entry.label }}</router-link></li>
           </ul>

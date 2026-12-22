@@ -97,7 +97,7 @@ async function reloadStates(): Promise<void> {
     <template #actions><TranslationButton v-if="record" type="country" :record-id="record.id" /></template>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('countries.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('countries.baseTitle') }}</v-card-title>
       <v-card-text class="d-flex flex-wrap ga-4">
         <div class="country-field">
           <v-text-field v-model="edit.name" :label="`${t('countries.name')} *`" :hint="t('countries.nameHint')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="errors('name')" />
@@ -113,7 +113,7 @@ async function reloadStates(): Promise<void> {
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('countries.salesTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('countries.salesTitle') }}</v-card-title>
       <v-card-text>
         <v-switch v-model="edit.active" color="primary" :label="t('countries.activeLabel')" :hint="t('countries.activeHint')" persistent-hint :readonly="!canSave" :error-messages="errors('active')" />
         <v-switch v-model="edit.allowShipping" color="primary" :label="t('countries.allowShipping')" :hint="t('countries.allowShippingHint')" persistent-hint :readonly="!canSave" :error-messages="errors('allowShipping')" />
@@ -127,7 +127,7 @@ async function reloadStates(): Promise<void> {
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('countries.taxTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('countries.taxTitle') }}</v-card-title>
       <v-card-text>
         <v-switch v-model="edit.taxFree" color="primary" :label="t('countries.taxFree')" :hint="t('countries.taxFreeHint')" persistent-hint :readonly="!canSave" :error-messages="errors('taxFree')" />
         <v-switch v-model="edit.taxFreeUstId" color="primary" :label="t('countries.taxFreeUstId')" :hint="t('countries.taxFreeUstIdHint')" persistent-hint :readonly="!canSave" :error-messages="errors('taxFreeUstId')" />
@@ -141,7 +141,7 @@ async function reloadStates(): Promise<void> {
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('countries.stateMode') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('countries.stateMode') }}</v-card-title>
       <v-card-text>
         <v-radio-group v-model="edit.stateMode" :aria-label="t('countries.stateMode')" :readonly="!canSave" :error-messages="[...errors('displayStateInRegistration'), ...errors('forceStateInRegistration')]" hide-details="auto">
           <v-radio v-for="mode in STATE_MODES" :key="mode" :value="mode" :label="t(`countries.stateModes.${mode}`)" :disabled="mode === 'required' && activeStates === 0 && edit.stateMode !== 'required'" />
@@ -151,7 +151,7 @@ async function reloadStates(): Promise<void> {
     </v-card>
 
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('baseData.attributes') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('baseData.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm v-model="attributes" table="s_core_countries_attributes" :errors="page.attributeErrors.value" :readonly="!canSave" />
       </v-card-text>

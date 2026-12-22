@@ -193,21 +193,3 @@ export function exportPath(options: { format: 'csv' | 'xlsx'; sets: readonly str
 
   return `/snippets/export?${query}`;
 }
-
-// Choices remembered in the browser
-
-export function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(`nuevo5.snippets.${key}`);
-  } catch {
-    return null;
-  }
-}
-
-export function store(key: string, value: string): void {
-  try {
-    localStorage.setItem(`nuevo5.snippets.${key}`, value);
-  } catch {
-    // storage is full or forbidden: the choice holds until the page is left
-  }
-}

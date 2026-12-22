@@ -258,7 +258,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="text-h4 mb-2">{{ t('datev.settingsTitle') }}</h1>
+  <h1 class="mb-2">{{ t('datev.settingsTitle') }}</h1>
   <p class="mb-2">{{ t('datev.settingsIntro') }}</p>
   <v-alert type="info" variant="tonal" class="mb-3" :title="t('datev.suggestionsTitle')">{{ t('datev.suggestions') }}</v-alert>
   <p class="text-body-2 mb-4">{{ t('datev.taxAdvice') }} <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link></p>
@@ -273,7 +273,7 @@ onMounted(async () => {
 
     <!-- General -->
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.section.general') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.section.general') }}</v-card-title>
       <v-card-text>
         <div class="d-flex align-start ga-1">
           <v-switch v-model="form.active" color="primary" :label="t('datev.field.active')" :aria-describedby="hintId('active')" hide-details class="flex-grow-1" />
@@ -314,7 +314,7 @@ onMounted(async () => {
 
     <!-- Debtors -->
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.section.debtors') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.section.debtors') }}</v-card-title>
       <v-card-text>
         <div class="d-flex align-start ga-1">
           <v-radio-group v-model="form.debtorMode" inline :label="t('datev.field.debtorMode')" :aria-describedby="hintId('debtorMode')" hide-details>
@@ -344,7 +344,7 @@ onMounted(async () => {
         <template v-if="form.debtorMode === 'collective'">
           <template v-for="map in [{ name: 'debtorsByCountry', rows: countryRows, keyLabel: 'country' }, { name: 'debtorsByCustomerGroup', rows: groupRows, keyLabel: 'group' }]" :key="map.name">
             <div class="d-flex align-center ga-1 mt-2">
-              <h3 class="text-subtitle-1">{{ t(`datev.field.${map.name}`) }}</h3>
+              <h3>{{ t(`datev.field.${map.name}`) }}</h3>
               <InfoHint :id="hintId(map.name)" :label="t(`datev.field.${map.name}`)" :text="t(`datev.help.${map.name}`)" />
             </div>
             <v-row v-for="(row, index) in map.rows" :key="index" dense>
@@ -366,7 +366,7 @@ onMounted(async () => {
 
     <!-- Accounts per purpose -->
     <v-card v-for="purpose in PURPOSES" :key="purpose" class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t(`datev.section.${purpose}`) }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t(`datev.section.${purpose}`) }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-2">{{ t(`datev.sectionHelp.${purpose}`) }}</p>
         <div v-if="purpose === 'credit'" class="d-flex align-start ga-1 mb-2">
@@ -417,7 +417,7 @@ onMounted(async () => {
 
     <!-- Vouchers and rounding -->
     <v-card v-for="group in [{ name: 'vouchers', slots: SINGLE_SLOTS.slice(0, 2) }, { name: 'rounding', slots: SINGLE_SLOTS.slice(2) }]" :key="group.name" class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t(`datev.section.${group.name}`) }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t(`datev.section.${group.name}`) }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-2">{{ t(`datev.sectionHelp.${group.name}`) }}</p>
         <v-row v-for="slot in group.slots" :key="slot" dense class="align-start">
@@ -456,7 +456,7 @@ onMounted(async () => {
 
     <!-- Options -->
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.section.options') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.section.options') }}</v-card-title>
       <v-card-text>
         <div v-for="field in ['includePdfs', 'documentLinks', 'includeDebtors', 'debtorsOnlyChanged', 'debtorBankAccount', 'serviceDate'] as const" :key="field" class="d-flex align-start ga-1">
           <v-checkbox v-model="form[field]" :label="t(`datev.field.${field}`)" :aria-describedby="hintId(field)" hide-details />
@@ -471,7 +471,7 @@ onMounted(async () => {
 
     <!-- OSS -->
     <v-card class="mb-4" variant="outlined">
-      <v-card-title><h2 class="text-h6">{{ t('datev.section.oss') }}</h2></v-card-title>
+      <v-card-title tag="h2">{{ t('datev.section.oss') }}</v-card-title>
       <v-card-text>
         <v-row dense>
           <v-col cols="12" md="4" class="d-flex align-start ga-1">
@@ -501,7 +501,7 @@ onMounted(async () => {
 
   <v-dialog :model-value="chartDialog !== null" max-width="520" @update:model-value="(open: boolean) => { if (!open) confirmChart(null); }">
     <v-card v-if="chartDialog">
-      <v-card-title>{{ t('datev.chartSwitch.title') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('datev.chartSwitch.title') }}</v-card-title>
       <v-card-text>{{ t('datev.chartSwitch.text', { chart: chartDialog.chart, count: chartDialog.own }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />

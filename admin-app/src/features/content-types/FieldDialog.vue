@@ -148,11 +148,11 @@ function apply(): void {
           </div>
           <FieldOptions v-if="kind?.kind === 'choice'" v-model:rows="form.options" :errors="messages" :counts="null" />
 
-          <h3 class="text-subtitle-1">{{ t('contentTypes.field.help') }}</h3>
+          <h3>{{ t('contentTypes.field.help') }}</h3>
           <v-text-field v-model="form.supportText" :label="t('contentTypes.field.supportText')" maxlength="500" :hint="t('contentTypes.field.supportTextHint')" persistent-hint :error-messages="messages('supportText')" />
           <v-textarea v-model="form.helpText" rows="2" auto-grow :label="t('contentTypes.field.helpText')" maxlength="5000" :hint="t('contentTypes.field.helpTextHint')" persistent-hint :error-messages="messages('helpText')" />
 
-          <h3 class="text-subtitle-1">{{ t('contentTypes.field.behaviour') }}</h3>
+          <h3>{{ t('contentTypes.field.behaviour') }}</h3>
           <v-switch v-model="form.required" color="primary" :label="t('contentTypes.field.required')" :hint="t('contentTypes.field.requiredHint')" persistent-hint :error-messages="messages('required')" />
           <v-switch v-model="form.translatable" color="primary" :label="t('contentTypes.field.translatable')" :hint="t('contentTypes.field.translatableHint')" persistent-hint />
           <template v-if="!isLink(kind)">

@@ -40,7 +40,7 @@ const stillActive = (item: ShopConsequence): boolean => item.type === 'deactivat
       <v-card-title :id="`${id}-title`" tag="h2">{{ t('shopForm.consequences.title') }}</v-card-title>
       <v-card-text :id="`${id}-text`">
         <v-alert v-if="shown.critical.length > 0" type="warning" variant="tonal" class="mb-4">
-          <h3 class="text-subtitle-1">{{ t('shopForm.consequences.critical') }}</h3>
+          <h3>{{ t('shopForm.consequences.critical') }}</h3>
           <ul class="ms-4 my-2">
             <li v-for="item in shown.critical" :key="item.type" class="mt-1">
               {{ t(...consequenceText(item)) }}
@@ -50,7 +50,7 @@ const stillActive = (item: ShopConsequence): boolean => item.type === 'deactivat
           <p class="mb-0">{{ t('shopForm.consequences.criticalText') }}</p>
         </v-alert>
         <template v-if="shown.other.length > 0">
-          <h3 v-if="shown.critical.length > 0" class="text-subtitle-1">{{ t('shopForm.consequences.other') }}</h3>
+          <h3 v-if="shown.critical.length > 0">{{ t('shopForm.consequences.other') }}</h3>
           <ul class="ms-6">
             <li v-for="item in shown.other" :key="item.type" class="mt-1">{{ t(...consequenceText(item)) }}</li>
           </ul>

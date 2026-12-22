@@ -13,6 +13,8 @@ import { ApiError } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { CustomerStreamChart, CustomerStreamCustomer, CustomerStreamCustomerPage, CustomerStreamDetail, CustomerStreamFormOptions } from '../../api/types/customer-streams';
 import ConfigForm from '../../components/ConfigForm.vue';
+import PageHeader from '../../components/PageHeader.vue';
+import { useRecordChanges } from '../../composables/useRecordChanges';
 import DataChart from '../../components/DataChart.vue';
 import StreamConditionField from './StreamConditionField.vue';
 import { attributeFormFields, formatAmount, formatDate, monthCategories } from '../customers/customers';
@@ -61,6 +63,7 @@ const attributeFields = computed(() => (options.value ? attributeFormFields(opti
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const body = computed(() => streamBody(creating.value ? null : original.value, edit.value));
 const dirty = computed(() => creating.value || Object.keys(body.value).length > 0 || Object.keys(attributeChanges.value).length > 0);
+useRecordChanges({ dirty, saving, creating });
 const heading = computed(() => (stream.value ? t('streams.detailHeading', { name: stream.value.name }) : t('streams.newHeading')));
 const usedTypes = computed(() => new Set(edit.value.conditions.map((condition) => condition.type)));
 const menuGroups = computed(() =>
@@ -316,20 +319,20 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="d-flex align-center flex-wrap ga-2 mb-2">
-    <h1 class="text-h4">{{ heading }}</h1>
-    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-    <v-spacer />
+  <PageHeader :title="heading" preview>
+    <template #actions>
     <v-btn variant="text" :to="{ name: 'customer-streams' }">{{ t('streams.back') }}</v-btn>
     <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('streams.create') : t('streams.save') }}</v-btn>
-  </div>
+    </template>
+  </PageHeader>
 
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
   <v-row v-if="options && (stream || creating)">
     <v-col cols="12" lg="8">
-      <v-card :title="t('streams.masterData')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.masterData') }}</v-card-title>
         <v-card-text>
           <v-row density="compact">
             <v-col cols="12">
@@ -353,7 +356,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('streams.conditions')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.conditions') }}</v-card-title>
         <v-card-text>
           <p class="text-body-2 mb-4">{{ edit.static ? t('streams.conditionsStatic') : t('streams.conditionsDynamic') }}</p>
           <v-alert v-if="stream && stream.unsupportedConditions.length > 0" type="info" variant="tonal" density="compact" class="mb-4">
@@ -388,7 +392,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card :title="t('streams.preview')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.preview') }}</v-card-title>
         <v-card-text>
           <p class="text-body-2 mb-4">{{ t('streams.previewHint') }}</p>
           <div class="d-flex flex-wrap align-center ga-4 mb-2">
@@ -428,7 +433,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card v-if="stream" :title="t('streams.assigned')" class="mb-4">
+      <v-card v-if="stream" class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.assigned') }}</v-card-title>
         <v-card-text>
           <div class="d-flex flex-wrap align-center ga-4 mb-2">
             <v-text-field
@@ -494,7 +500,8 @@ onMounted(load);
         </v-card-text>
       </v-card>
 
-      <v-card v-if="stream" :title="t('streams.ordersPerMonth')" class="mb-4">
+      <v-card v-if="stream" class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.ordersPerMonth') }}</v-card-title>
         <v-card-text>
           <v-alert v-if="chartError" type="info" variant="tonal" density="compact">{{ chartError }}</v-alert>
           <template v-else-if="chart">
@@ -514,7 +521,8 @@ onMounted(load);
           </template>
         </v-card-text>
       </v-card>
-      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
+      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" class="mb-4">
+        <v-card-title tag="h2">{{ t('customer.attributes') }}</v-card-title>
         <v-card-text>
           <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
           <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
@@ -525,7 +533,8 @@ onMounted(load);
     </v-col>
 
     <v-col v-if="stream" cols="12" lg="4">
-      <v-card :title="t('streams.info')" class="mb-4">
+      <v-card class="mb-4">
+        <v-card-title tag="h2">{{ t('streams.info') }}</v-card-title>
         <v-card-text>
           <dl class="info-list">
             <dt>{{ t('streams.kind') }}</dt>

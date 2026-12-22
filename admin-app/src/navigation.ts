@@ -1,55 +1,123 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Main menu of the new backend: the menu of the classic backend (GET /v1/menu, filtered by the role), where entries
-// with a page of the new backend lead to that page and only the others open the embedded Ext JS module (C1c).
-// Pages of the new backend without an entry in the classic menu are placed next to the entry they belong to.
-// Which pages there are is declared by the modules (modules.ts, features/<module>/module.ts).
-import { mdiAccountMultipleOutline, mdiChartBoxOutline, mdiCogOutline, mdiDotsHorizontalCircleOutline, mdiFileDocumentMultipleOutline, mdiHelpCircleOutline, mdiPackageVariantClosed } from '@mdi/js';
+// Main menu of the new backend: areas with their entries. Which entries a role sees comes from the classic menu
+// (GET /v1/menu, filtered by the role) and from the rights of pages without a classic entry. Where an entry stands comes
+// from the modules (navPages in features/<module>/module.ts) and, for the modules of the core without a page of the new
+// backend, from CORE_PLACES. Entries of plugins follow the entry they hang below into its area
+// (docs/BACKEND-ARCHITEKTUR.md, "Hauptmenü").
 import type { MenuItem } from './api/types/common';
 import { opensLegacyModule } from './legacy';
-import { type AdminModule, type ClassicPage, type ExtraPage, MODULES } from './modules';
+import { type AdminModule, type AreaId, type ClassicPage, MODULES, type NavPage, type SettingsGroup } from './modules';
 
-/** Pages of the modules for the menu, as declared in their module.ts. */
-export interface MenuPages {
-  classicPages: readonly ClassicPage[];
-  extraPages: readonly ExtraPage[];
+export const AREAS: readonly AreaId[] = ['orders', 'articles', 'customers', 'content', 'marketing', 'reports', 'settings'];
+export const MENU_GROUPS: readonly SettingsGroup[] = ['shop', 'sales', 'plugins', 'system'];
+export const OVERVIEW_GROUPS: readonly SettingsGroup[] = ['shop', 'sales', 'documents', 'access', 'plugins', 'system'];
+
+/** From this number on, the main entries of plugins share one area. */
+const MANY_PLUGIN_AREAS = 3;
+
+/** Entry of the main menu. */
+export interface NavEntry {
+  /** Unique and stable, also for the favourites: name of the page, "classic-<name>" or "menu-<id>" */
+  key: string;
+  label: string;
+  /** One line about what it is for, null for entries of plugins */
+  hint: string | null;
+  /** Place or name in the classic backend, if it has changed */
+  was: string | null;
+  /** Names of the classic menu, so that the search finds the entry by them */
+  aliases: string[];
+  /** Page of the new backend */
+  route: string | null;
+  /** Id of the entry of the classic menu */
+  menuId: number | null;
+  /** Shortcut of the classic backend, e.g. "STRG + ALT + N" */
+  shortcut: string | null;
+  /** In the menu; false: only on the page "all settings" and in the search */
+  listed: boolean;
+  /** Group on the page "all settings" */
+  overview: SettingsGroup | null;
 }
 
-/** Collects the menu pages of the modules; extra pages by "order", independent of the order of the modules. */
+/** Entries with an optional heading. */
+export interface NavSection {
+  key: string;
+  label: string | null;
+  entries: NavEntry[];
+}
+
+/** Main area: button of the bar at the side with the list beside it. */
+export interface NavArea {
+  id: AreaId | 'more' | `plugin-${number}`;
+  label: string;
+  /** Heading of the list */
+  title: string;
+  sections: NavSection[];
+}
+
+export interface Navigation {
+  areas: NavArea[];
+  /** Entries that plugins have put into the help menu */
+  help: NavEntry[];
+}
+
+export type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+/** What the menu needs of the modules. */
+export interface MenuPages {
+  classicPages: readonly ClassicPage[];
+  navPages: readonly NavPage[];
+}
+
 export function menuPages(modules: readonly AdminModule[] = MODULES): MenuPages {
   return {
     classicPages: modules.flatMap((module) => module.classicPages ?? []),
-    extraPages: modules.flatMap((module) => module.extraPages ?? []).sort((a, b) => a.order - b.order || (a.route < b.route ? -1 : 1)),
+    navPages: modules.flatMap((module) => module.navPages ?? []),
   };
 }
 
-/** Entry of the main menu of the new backend. */
-export interface NavEntry {
-  /** Unique key, e.g. "menu-2" or "page-gpsr" */
-  key: string;
-  label: string;
-  /** Route of a page of the new backend */
-  route: string | null;
-  /** Id of the menu entry whose Ext JS module opens embedded (route "legacy") */
-  legacyId: number | null;
-  /** Shortcut of the classic backend, shown as a hint */
-  shortcut: string | null;
-  /** Icon (SVG path of @mdi/js) of a main entry, null for entries below */
-  icon: string | null;
-  children: NavEntry[];
-}
-
-/** Icons of the main entries of the classic menu by their controller (the sprites of Ext JS are not available here). */
-const MAIN_ICONS: Readonly<Record<string, string>> = {
-  Article: mdiPackageVariantClosed,
-  Content: mdiFileDocumentMultipleOutline,
-  Customer: mdiAccountMultipleOutline,
-  ConfigurationMenu: mdiCogOutline,
-  Marketing: mdiChartBoxOutline,
+/** Area of the main entries of the classic menu, by their controller. */
+const MAIN_AREAS: Readonly<Record<string, AreaId>> = {
+  Article: 'articles', Content: 'content', Customer: 'customers', ConfigurationMenu: 'settings', Marketing: 'marketing', AnalysisMenu: 'reports',
 };
 
-function sameModule(item: MenuItem, controller: string, action: string): boolean {
-  return item.controller === controller && (item.action ?? '').toLowerCase() === action.toLowerCase();
+/** Place of a module of the core that has no page of the new backend (yet). Texts: "nav.core.<name>". */
+export interface CorePlace {
+  controller: string;
+  /** Omitted for an entry that only holds others: its entries get the heading "nav.core.<name>.label" */
+  action?: string;
+  name: string;
+  area: AreaId;
+  group?: SettingsGroup;
+  overview?: SettingsGroup;
+  order: number;
+}
+
+export const CORE_PLACES: readonly CorePlace[] = [
+  { controller: 'Payments', name: 'payments', area: 'orders', order: 50 },
+  { controller: 'Vote', action: 'Index', name: 'reviews', area: 'articles', order: 70 },
+  { controller: 'Blog', action: 'Index', name: 'blog', area: 'content', order: 20 },
+  { controller: 'Emotion', action: 'Index', name: 'emotions', area: 'marketing', order: 10 },
+  { controller: 'Banner', action: 'Index', name: 'banners', area: 'marketing', order: 20 },
+  { controller: 'NewsletterManager', action: 'Index', name: 'newsletter', area: 'marketing', order: 50 },
+  { controller: 'ProductFeed', action: 'Index', name: 'exports', area: 'marketing', order: 60 },
+  { controller: 'Partner', action: 'Index', name: 'partners', area: 'marketing', order: 70 },
+  { controller: 'Overview', action: 'Index', name: 'overview', area: 'reports', order: 10 },
+  { controller: 'Analytics', action: 'Index', name: 'analytics', area: 'reports', order: 20 },
+  { controller: 'CanceledOrder', action: 'Index', name: 'cancellations', area: 'reports', order: 30 },
+  { controller: 'Notification', action: 'Index', name: 'notifications', area: 'reports', order: 40 },
+  { controller: 'Config', action: 'Index', name: 'settings', area: 'settings', group: 'shop', order: 10 },
+  { controller: 'MailLog', action: 'Index', name: 'mail-log', area: 'settings', group: 'system', overview: 'documents', order: 15 },
+  { controller: 'SwagUpdate', action: 'Index', name: 'updates', area: 'settings', group: 'system', order: 30 },
+];
+
+/** Entries of the classic menu that are actions or help and have their place in the header (layouts/ShellLayout.vue). */
+const IN_HEADER: ReadonlyArray<readonly [controller: string, action: string | null]> = [
+  ['Performance', 'Config'], ['AboutShopware', 'Index'], ['ShortCutMenu', 'Index'], ['Feedback', 'Index'], ['Onlinehelp', null], ['Forum', null],
+];
+
+function sameModule(item: MenuItem, controller: string, action: string | null | undefined): boolean {
+  return item.controller === controller && (item.action ?? '').toLowerCase() === (action ?? '').toLowerCase();
 }
 
 /** Declared page for a classic menu entry; a page for exactly this action comes before one for the whole controller. */
@@ -65,120 +133,278 @@ export function classicPageRoute(item: MenuItem, pages: readonly ClassicPage[] =
   return page !== null && page.preview !== true ? page.route : null;
 }
 
-/**
- * Builds the main menu: classic entries lead to the new page where there is one, otherwise to the embedded module;
- * categories without entries are left out. A preview page follows its classic entry, which stays. Extra pages follow the
- * first entry of "after" the role can see; those without such an entry are returned in "others" (as before, they were
- * shown to every role).
- */
+interface Placed {
+  area: AreaId;
+  group: SettingsGroup | null;
+  order: number;
+  /** Heading of a group that comes from a plugin or a container */
+  heading: { key: string; label: string } | null;
+  entry: NavEntry;
+}
+
+/** Where the entries below the current one belong. */
+interface Context {
+  area: AreaId | 'help' | null;
+  heading: Placed['heading'];
+  path: string[];
+}
+
+/** After the entries of the core, in the order of the menu */
+const PLUGIN_ORDER = 1000;
+
+/** Builds the areas. Without an entry the role can see, an area, group or page is left out. */
 export function buildNavigation(
   menu: readonly MenuItem[],
-  translate: (key: string, values?: Record<string, unknown>) => string,
-  options: { admin: boolean },
+  translate: Translate,
+  role: { admin: boolean; canAny: (rights: ReadonlyArray<readonly [string, string]>) => boolean },
   pages: MenuPages = menuPages(),
-): { entries: NavEntry[]; others: NavEntry[] } {
+): Navigation {
+  const placed: Placed[] = [];
+  const help: NavEntry[] = [];
+  const own: NavArea[] = [];
   const reached = new Set<string>();
 
-  function convert(items: readonly MenuItem[], depth: number): NavEntry[] {
-    const result: NavEntry[] = [];
-    for (const item of items) {
-      const children = convert(item.children, depth + 1);
-      const icon = depth === 0 ? mainIcon(item) : null;
-      // The help menu of the classic backend has no label, only an icon
-      const label = item.label.trim() !== '' ? item.label : translate('shell.help');
-      if (item.children.length > 0) {
-        if (children.length > 0) {
-          result.push({ key: `menu-${item.id}`, label, route: null, legacyId: null, shortcut: null, icon, children });
-        }
-        continue;
-      }
-      const page = classicPage(item, pages.classicPages);
-      if (page !== null && page.preview !== true) {
-        reached.add(page.route);
-        result.push({ key: `menu-${item.id}`, label, route: page.route, legacyId: null, shortcut: item.shortcut, icon, children: [] });
-      } else if (opensLegacyModule(item)) {
-        result.push({ key: `menu-${item.id}`, label, route: null, legacyId: item.id, shortcut: item.shortcut, icon, children: [] });
-      }
-      if (page?.preview === true && !reached.has(page.route)) {
-        reached.add(page.route);
-        result.push(pageEntry(page.route, translate('shell.previewPage', { label })));
-      }
-    }
-    return result;
-  }
+  const text = (key: string): string | null => {
+    const value = translate(key);
+    return value === key ? null : value;
+  };
+  const entry = (key: string, texts: string | null, values: Partial<NavEntry>): NavEntry => ({
+    key,
+    label: (texts !== null ? text(`${texts}.label`) : null) ?? values.label ?? key,
+    hint: texts !== null ? text(`${texts}.hint`) : null,
+    was: texts !== null ? text(`${texts}.was`) : null,
+    aliases: values.aliases ?? [],
+    route: values.route ?? null,
+    menuId: values.menuId ?? null,
+    shortcut: values.shortcut ?? null,
+    listed: values.listed ?? true,
+    overview: values.overview ?? null,
+  });
 
-  const entries = convert(menu, 0);
-  const others: NavEntry[] = [];
-  for (const page of pages.extraPages) {
-    if (reached.has(page.route) || (page.adminOnly === true && !options.admin)) {
-      continue;
-    }
-    const entry = pageEntry(page.route, translate(page.label));
-    if (!insertAfter(entries, menu, page.after, entry)) {
-      others.push(entry);
+  function addPage(page: NavPage, item: MenuItem | null, path: readonly string[]): void {
+    if (reached.has(page.route)) {
+      return;
     }
     reached.add(page.route);
+    placed.push({
+      area: page.area,
+      group: page.group ?? null,
+      order: page.order,
+      heading: null,
+      entry: entry(page.route, `nav.pages.${page.route}`, {
+        route: page.route, menuId: item?.id ?? null, label: item?.label, shortcut: item?.shortcut, listed: page.listed !== false,
+        overview: page.overview ?? page.group ?? null, aliases: item !== null ? [[...path, item.label].join(' › ')] : [],
+      }),
+    });
   }
 
-  return { entries, others };
-}
-
-/** Entry of a page of the new backend without its own entry in the classic menu. */
-function pageEntry(route: string, label: string): NavEntry {
-  return { key: `page-${route}`, label, route, legacyId: null, shortcut: null, icon: null, children: [] };
-}
-
-function mainIcon(item: MenuItem): string {
-  if (item.controller !== null && Object.hasOwn(MAIN_ICONS, item.controller)) {
-    return MAIN_ICONS[item.controller] ?? mdiDotsHorizontalCircleOutline;
-  }
-  // The help menu of the classic backend has no controller and no label
-  return item.controller === null && item.label.trim() === '' ? mdiHelpCircleOutline : mdiDotsHorizontalCircleOutline;
-}
-
-/** Inserts the entry after the first of the anchors found; extra pages after the same anchor keep their order. */
-function insertAfter(entries: NavEntry[], menu: readonly MenuItem[], anchors: ExtraPage['after'], entry: NavEntry): boolean {
-  for (const anchor of anchors) {
-    const item = findModule(menu, anchor.controller, anchor.action);
-    if (item === null) {
-      continue;
+  function addClassic(item: MenuItem, context: Context): void {
+    const aliases = [[...context.path, item.label].join(' › ')];
+    const base = { menuId: item.id, label: item.label, shortcut: item.shortcut, aliases };
+    const place = CORE_PLACES.find((candidate) => candidate.action !== undefined && sameModule(item, candidate.controller, candidate.action));
+    if (place !== undefined) {
+      const group = place.group ?? null;
+      placed.push({ area: place.area, group, order: place.order, heading: null, entry: entry(`classic-${place.name}`, `nav.core.${place.name}`, { ...base, overview: place.overview ?? group }) });
+      return;
     }
-    const place = findPlace(entries, `menu-${item.id}`);
-    if (place === null) {
-      continue;
-    }
-    let index = place.index + 1;
-    while (index < place.list.length && place.list[index]?.key.startsWith('page-') === true) {
-      index++;
-    }
-    place.list.splice(index, 0, entry);
-    return true;
-  }
-  return false;
-}
-
-function findModule(items: readonly MenuItem[], controller: string, action: string): MenuItem | null {
-  for (const item of items) {
-    if (sameModule(item, controller, action)) {
-      return item;
-    }
-    const child = findModule(item.children, controller, action);
-    if (child !== null) {
-      return child;
+    const known = entry(`menu-${item.id}`, null, base);
+    if (context.area === 'help') {
+      help.push(known);
+    } else if (context.area !== null) {
+      const group = context.area === 'settings' ? 'plugins' : null;
+      placed.push({ area: context.area, group, order: PLUGIN_ORDER, heading: context.heading, entry: { ...known, overview: group } });
     }
   }
-  return null;
-}
 
-function findPlace(list: NavEntry[], key: string): { list: NavEntry[]; index: number } | null {
-  for (const [index, entry] of list.entries()) {
-    if (entry.key === key) {
-      return { list, index };
+  /** The classic entry itself, without those below it. */
+  function addItem(item: MenuItem, context: Context): void {
+    if (IN_HEADER.some(([controller, action]) => sameModule(item, controller, action))) {
+      return;
     }
-    const inner = findPlace(entry.children, key);
-    if (inner !== null) {
-      return inner;
+    const page = classicPage(item, pages.classicPages);
+    const place = page !== null ? pages.navPages.find((candidate) => candidate.route === page.route) : undefined;
+    if (page !== null && place !== undefined && (place.adminOnly !== true || role.admin)) {
+      addPage(place, item, context.path);
+      if (page.preview !== true) {
+        return;
+      }
+      if (opensLegacyModule(item) && !CORE_PLACES.some((candidate) => sameModule(item, candidate.controller, candidate.action))) {
+        // the classic module stays reachable while its page is a preview
+        placed.push({
+          area: place.area, group: place.group ?? null, order: place.order + 1, heading: null,
+          entry: { ...entry(`menu-${item.id}`, null, { menuId: item.id, listed: place.listed !== false, overview: place.overview ?? place.group ?? null }), label: translate('nav.classic', { label: item.label }) },
+        });
+        return;
+      }
+    }
+    if (opensLegacyModule(item)) {
+      addClassic(item, context);
     }
   }
-  return null;
+
+  /** Area and heading for the entries below the given one. */
+  function below(item: MenuItem, context: Context, depth: number): Context {
+    const path = item.label.trim() !== '' ? [...context.path, item.label] : context.path;
+    if (depth === 0 && item.controller === null && item.label.trim() === '') {
+      return { area: 'help', heading: null, path };
+    }
+    const main = item.controller !== null && item.action === null && Object.hasOwn(MAIN_AREAS, item.controller) ? MAIN_AREAS[item.controller] : undefined;
+    if (main !== undefined) {
+      return { area: main, heading: null, path };
+    }
+    const container = CORE_PLACES.find((candidate) => candidate.action === undefined && candidate.controller === item.controller && item.action === null);
+    if (container !== undefined) {
+      return { area: container.area, heading: { key: container.name, label: translate(`nav.core.${container.name}.label`) }, path };
+    }
+    // plugins hang entries below entries of the core: they follow these into their area
+    const page = classicPage(item, pages.classicPages);
+    const area = pages.navPages.find((candidate) => candidate.route === page?.route)?.area
+      ?? CORE_PLACES.find((candidate) => candidate.action !== undefined && sameModule(item, candidate.controller, candidate.action))?.area;
+    if (area !== undefined) {
+      return { area, heading: null, path };
+    }
+    // containers of the core in the settings and the help have no heading of their own, those of plugins have
+    const grouped = depth > 0 && context.area !== 'help' && !['Performance', 'MailManagement', 'Mail'].includes(item.controller ?? '');
+    return { area: context.area, heading: grouped ? { key: `menu-${item.id}`, label: item.label } : context.heading, path };
+  }
+
+  function walk(items: readonly MenuItem[], context: Context, depth: number): void {
+    for (const item of items) {
+      addItem(item, context);
+      walk(item.children, below(item, context, depth), depth + 1);
+    }
+  }
+
+  /** Main entry of a plugin with everything below it, in the order of the menu. */
+  function pluginArea(item: MenuItem): NavArea {
+    const entries: NavEntry[] = [];
+    const collect = (items: readonly MenuItem[], path: string[]): void => {
+      for (const child of items) {
+        const page = classicPage(child, pages.classicPages);
+        const place = pages.navPages.find((candidate) => candidate.route === page?.route);
+        if (page !== null && place !== undefined) {
+          addPage(place, child, path);
+        } else if (opensLegacyModule(child)) {
+          entries.push(entry(`menu-${child.id}`, null, { menuId: child.id, label: child.label, shortcut: child.shortcut, aliases: [[...path, child.label].join(' › ')] }));
+        }
+        collect(child.children, [...path, child.label]);
+      }
+    };
+    collect([item], []);
+
+    return { id: `plugin-${item.id}`, label: item.label, title: item.label, sections: entries.length > 0 ? [{ key: `menu-${item.id}`, label: null, entries }] : [] };
+  }
+
+  for (const item of menu) {
+    const context = below(item, { area: null, heading: null, path: [] }, 0);
+    if (context.area === null) {
+      own.push(pluginArea(item));
+    } else {
+      addItem(item, { ...context, path: [] });
+      walk(item.children, context, 1);
+    }
+  }
+  for (const page of pages.navPages) {
+    if ((page.adminOnly !== true || role.admin) && (page.adminOnly === true ? page.rights === undefined || role.canAny(page.rights) : page.rights !== undefined && role.canAny(page.rights))) {
+      addPage(page, null, []);
+    }
+  }
+  // the page of all settings serves everybody who has at least one of them
+  const overview = pages.navPages.find((page) => page.route === 'settings');
+  if (overview !== undefined && placed.some((item) => item.area === 'settings')) {
+    addPage(overview, null, []);
+  }
+
+  const areas = AREAS.map((id): NavArea => ({
+    id, label: translate(`nav.areas.${id}`), title: translate(`nav.areas.${id}`), sections: sections(placed.filter((item) => item.area === id), translate),
+  }));
+  const plugins = own.filter((area) => area.sections.length > 0);
+
+  return { areas: [...areas.filter((area) => area.sections.length > 0), ...pluginAreas(plugins, translate)], help };
+}
+
+/** Sorted entries: those without heading, then the groups of the settings, then the groups of containers and plugins. */
+function sections(items: readonly Placed[], translate: Translate): NavSection[] {
+  const sorted = items.map((item, index) => ({ ...item, index })).sort((a, b) => a.order - b.order || a.index - b.index);
+  const result = new Map<string, NavSection>();
+  const section = (key: string, label: string | null): NavSection => {
+    const found = result.get(key) ?? { key, label, entries: [] };
+    result.set(key, found);
+    return found;
+  };
+  for (const item of sorted.filter((candidate) => candidate.group === null && candidate.heading === null)) {
+    section('main', null).entries.push(item.entry);
+  }
+  for (const group of OVERVIEW_GROUPS) {
+    for (const item of sorted.filter((candidate) => candidate.group === group && candidate.heading === null)) {
+      section(group, translate(`nav.groups.${group}`)).entries.push(item.entry);
+    }
+  }
+  for (const item of sorted) {
+    if (item.heading !== null) {
+      section(item.heading.key, item.heading.label).entries.push(item.entry);
+    }
+  }
+
+  return [...result.values()];
+}
+
+/** One or two main entries of plugins stand alone, more share the area "more". */
+function pluginAreas(areas: NavArea[], translate: Translate): NavArea[] {
+  if (areas.length < MANY_PLUGIN_AREAS) {
+    return areas;
+  }
+
+  return [{
+    id: 'more',
+    label: translate('nav.areas.more'),
+    title: translate('nav.moreTitle'),
+    sections: areas.flatMap((area) => area.sections.map((section) => ({ ...section, label: translate('nav.pluginGroup', { label: area.label }) }))),
+  }];
+}
+
+export function allEntries(areas: readonly NavArea[]): NavEntry[] {
+  return areas.flatMap((area) => area.sections.flatMap((section) => section.entries));
+}
+
+/** Entries of an area that the menu shows, without empty sections. */
+export function listedSections(area: NavArea): NavSection[] {
+  return area.sections.map((section) => ({ ...section, entries: section.entries.filter((entry) => entry.listed) })).filter((section) => section.entries.length > 0);
+}
+
+/** Link of an entry. */
+export function entryRoute(entry: Pick<NavEntry, 'route' | 'menuId'>): { name: string; params?: Record<string, string> } {
+  return entry.route !== null ? { name: entry.route } : { name: 'legacy', params: { id: String(entry.menuId) } };
+}
+
+/**
+ * Entry the current page belongs to: the page itself, the module of the classic menu, otherwise the entry with the
+ * longest path the address starts with (/orders/5: /orders), at last the first page of the same module.
+ */
+export function activeEntry(
+  areas: readonly NavArea[],
+  route: { name: unknown; path: string; menuId: number | null; module?: string },
+  modules: ReadonlyArray<AdminModule & { name: string }> = MODULES,
+): { area: NavArea; entry: NavEntry } | null {
+  const paths = new Map(modules.flatMap((module) => module.routes.map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const)));
+  const siblings = new Set(modules.find((module) => module.name === route.module)?.routes.map((page) => page.name) ?? []);
+  let best: { area: NavArea; entry: NavEntry; score: number } | null = null;
+  for (const area of areas) {
+    for (const entry of area.sections.flatMap((section) => section.entries)) {
+      let score = 0;
+      if (route.menuId !== null) {
+        score = entry.menuId === route.menuId ? (entry.route === null ? 1002 : 1001) : 0;
+      } else if (entry.route !== null) {
+        const path = paths.get(entry.route);
+        score = entry.route === route.name ? 1000
+          : path !== undefined && (route.path === path || route.path.startsWith(`${path}/`)) ? 1 + path.length
+            : siblings.has(entry.route) ? 1 : 0;
+      }
+      if (score > (best?.score ?? 0)) {
+        best = { area, entry, score };
+      }
+    }
+  }
+
+  return best;
 }

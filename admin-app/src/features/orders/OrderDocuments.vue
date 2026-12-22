@@ -227,7 +227,7 @@ defineExpose({ reload: load });
     </v-data-table>
     <p class="text-caption text-medium-emphasis mt-n3 mb-4">{{ t('orderDocument.keptNote') }}</p>
 
-    <h3 class="text-subtitle-1 mb-2">{{ t('orderDocument.createTitle') }}</h3>
+    <h3 class="mb-2">{{ t('orderDocument.createTitle') }}</h3>
     <v-alert v-if="!options" type="info" variant="tonal" density="compact" class="mb-2">{{ t('orderDocument.noOptions') }}</v-alert>
     <template v-else>
       <div class="form-grid">
@@ -299,7 +299,8 @@ defineExpose({ reload: load });
     </template>
 
     <v-dialog :model-value="overwriteText !== null" max-width="520" @update:model-value="overwriteText = null">
-      <v-card :title="t('orderDocument.overwriteTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('orderDocument.overwriteTitle') }}</v-card-title>
         <v-card-text>{{ overwriteText }}</v-card-text>
         <v-card-actions>
           <v-spacer />
@@ -310,7 +311,8 @@ defineExpose({ reload: load });
     </v-dialog>
 
     <v-dialog :model-value="deleting !== null" max-width="520" @update:model-value="deleting = null">
-      <v-card :title="t('orderDocument.deleteTitle')">
+      <v-card>
+        <v-card-title tag="h2">{{ t('orderDocument.deleteTitle') }}</v-card-title>
         <v-card-text>{{ t('orderDocument.deleteText', { number: deleting?.number ?? '' }) }}</v-card-text>
         <v-card-actions>
           <v-spacer />

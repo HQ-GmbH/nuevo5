@@ -40,7 +40,7 @@ const { record, errors, canSave } = page;
     :delete-label="record ? zoneName(record.name) : null"
   >
     <v-card variant="outlined" class="mb-4">
-      <v-card-title tag="h2" class="text-subtitle-1">{{ t('countryAreas.baseTitle') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('countryAreas.baseTitle') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.name" class="zone-field" :label="`${t('countryAreas.name')} *`" :hint="t('countryAreas.nameHint')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="errors('name')" />
         <v-switch v-model="edit.active" color="primary" class="mt-2" :label="t('countryAreas.activeLabel')" :hint="t('countryAreas.activeHint')" persistent-hint :readonly="!canSave" :error-messages="errors('active')" />
@@ -49,7 +49,7 @@ const { record, errors, canSave } = page;
 
     <template v-if="record" #after>
       <v-card variant="outlined" class="mt-6">
-        <v-card-title tag="h2" class="text-subtitle-1">{{ t('countryAreas.countries') }}</v-card-title>
+        <v-card-title tag="h2">{{ t('countryAreas.countries') }}</v-card-title>
         <v-card-text>
           <p v-if="record.countries.length === 0">{{ t('countryAreas.noCountries') }}</p>
           <ul v-else class="zone-countries ms-6">

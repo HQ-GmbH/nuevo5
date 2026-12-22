@@ -121,7 +121,7 @@ onMounted(load);
   <v-progress-linear v-else-if="!profile" indeterminate :aria-label="t('access.profile.title')" />
   <div v-else class="profile">
     <v-card variant="outlined">
-      <v-card-title tag="h2" class="text-h6">{{ t('access.profile.about') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('access.profile.about') }}</v-card-title>
       <v-card-text>
         <dl class="profile__details">
           <template v-for="item in details" :key="item.label">
@@ -133,7 +133,7 @@ onMounted(load);
       </v-card-text>
     </v-card>
     <v-card variant="outlined">
-      <v-card-title tag="h2" class="text-h6">{{ t('access.profile.language') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('access.profile.language') }}</v-card-title>
       <v-form @submit.prevent="saveLanguage">
         <v-card-text>
           <v-alert v-if="languageMessage" :type="languageMessage.type" variant="tonal" density="compact" class="mb-3" :role="languageMessage.type === 'success' ? 'status' : 'alert'">{{ languageMessage.text }}</v-alert>
@@ -146,7 +146,7 @@ onMounted(load);
       </v-form>
     </v-card>
     <v-card variant="outlined">
-      <v-card-title tag="h2" class="text-h6">{{ t('access.profile.password') }}</v-card-title>
+      <v-card-title tag="h2">{{ t('access.profile.password') }}</v-card-title>
       <v-form @submit.prevent="savePassword">
         <v-card-text>
           <v-alert v-if="passwordMessage" :type="passwordMessage.type" variant="tonal" density="compact" class="mb-3" :role="passwordMessage.type === 'success' ? 'status' : 'alert'">{{ passwordMessage.text }}</v-alert>
