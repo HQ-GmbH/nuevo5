@@ -149,6 +149,7 @@ function formatTime(value: string | null): string {
     :classic-label="t('orderList.classic')"
   >
     <template #actions>
+      <v-btn variant="outlined" :to="{ name: 'order-batch-runs' }">{{ t('orderBatchRuns.heading') }}</v-btn>
       <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
     </template>
   </PageHeader>

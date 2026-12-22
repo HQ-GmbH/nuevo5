@@ -914,6 +914,265 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs:
+    get:
+      tags: [orders]
+      operationId: orders.batch.runs
+      summary: Batch runs in the background
+      description: >-
+        Needs the privilege order/read. The latest runs, newest first, with their progress and counters.
+      parameters:
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/OrderBatchRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.batch.runs.create
+      summary: Batch processing of orders in the background
+      description: >-
+        Needs the privilege order/update. The fields of POST /v1/orders/batch for up to 5000 orders, worked on by the
+        background worker (cron job Nuevo5BackgroundRuns or console nuevo5:runs:work) independent of the client; GET
+        /v1/orders/batch/runs/{id} shows the progress. sendMail: true sends the mails from their templates, false
+        (default) only notes for which orders a mail is to be written. The privileges of the user are checked again
+        before each order; without them the run stops. 409 with code "orders_in_run" (and runId, orders) if an open run
+        already has one of the orders. 400 if nothing is to be done.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [orderIds]
+              properties:
+                orderIds: {type: array, minItems: 1, maxItems: 5000, items: {type: integer, minimum: 1}}
+                orderStatusId: {type: [integer, 'null']}
+                paymentStatusId: {type: [integer, 'null']}
+                document:
+                  type: [object, 'null']
+                  additionalProperties: false
+                  required: [typeId]
+                  properties:
+                    typeId: {type: integer}
+                    overwrite: {type: boolean, description: 'Create delivery notes again; never accounting documents.'}
+                mail: {type: boolean}
+                attachDocument: {type: boolean}
+                sendMail: {type: boolean, description: 'Send the mails at once; needs mail.'}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}:
+    get:
+      tags: [orders]
+      operationId: orders.batch.runs.detail
+      summary: One batch run
+      description: >-
+        Needs the privilege order/read. Progress, counters and why the worker stopped the run (backgroundError).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [orders]
+      operationId: orders.batch.runs.delete
+      summary: Delete the results of a batch run
+      description: >-
+        Needs the privilege order/update. Only finished or cancelled runs, else 409 with code "open"; "busy" while the
+        last order is being worked on. Orders, documents and mails stay.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Deleted
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/items:
+    get:
+      tags: [orders]
+      operationId: orders.batch.runs.items
+      summary: Results of a batch run per order
+      description: >-
+        Needs the privilege order/read. In the order of the run; state filters by one or more states, separated by
+        commas (open, done, warning, failed, unclear).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: state, in: query, required: false, schema: {type: string}}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/OrderBatchRunItem'}}
+                  meta:
+                    type: object
+                    required: [total, page, limit]
+                    properties:
+                      total: {type: integer}
+                      page: {type: integer}
+                      limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/pause:
+    post:
+      tags: [orders]
+      operationId: orders.batch.runs.pause
+      summary: Pause a batch run
+      description: >-
+        Needs the privilege order/update. Stops after the order being worked on. 409 with code "closed" if the run is finished or cancelled.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/resume:
+    post:
+      tags: [orders]
+      operationId: orders.batch.runs.resume
+      summary: Continue a batch run
+      description: >-
+        Needs the privilege order/update. Continues a paused or stopped run, from now on with the privileges of the calling user. An interrupted order is not repeated blindly: a mail that may have been sent and a document that may be incomplete are reported as "unclear". 409 with code "closed" if the run is finished or cancelled.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/cancel:
+    post:
+      tags: [orders]
+      operationId: orders.batch.runs.cancel
+      summary: Cancel a batch run
+      description: >-
+        Needs the privilege order/update. Ends the run after the order being worked on; the remaining orders stay unchanged. An order at which the worker was interrupted before gets the state "unclear" or "failed" (error "interrupted"). 409 with code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/orders/{orderId}/mail-state:
+    put:
+      tags: [orders]
+      operationId: orders.batch.runs.mail_state
+      summary: Note that the mail of an order was sent
+      description: >-
+        Needs the privilege order/update. After sending the mail with POST /v1/orders/{id}/mail or after finding out
+        that an unclear mail had arrived. Sends nothing. 409 with code "mail_state" unless the mail is a draft, failed
+        or unclear.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: orderId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mailState]
+              properties:
+                mailState: {type: string, enum: [sent]}
+      responses:
+        '200':
+          description: The order of the run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderBatchRunItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch/runs/{id}/merged:
+    get:
+      tags: [orders]
+      operationId: orders.batch.runs.merged
+      summary: One PDF of the documents of a batch run
+      description: >-
+        Needs the privilege order/read. As GET /v1/orders/documents/merged for the orders of the run whose document is
+        complete, also if the mail is unclear, 200 orders per part ("mergeParts" of the run). 404 without documents.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: part, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: download, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders/documents/merged:
     get:
       tags: [orders]
@@ -1354,6 +1613,69 @@ components:
                 code: {type: [string, 'null']}
                 detail: {type: [string, 'null']}
             - {type: 'null'}
+    OrderBatchRun:
+      type: object
+      required: [id, status, userName, createdAt, finishedAt, total, processed, states, mails, operations, mergeParts, background, backgroundError]
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [open, done, cancelled]}
+        userName: {type: string, description: 'Who created the run'}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: ['string', 'null'], format: date-time}
+        total: {type: integer}
+        processed: {type: integer}
+        states:
+          type: object
+          description: 'Orders per state; warning: done, but the mail was not sent; unclear: interrupted, please check'
+          required: [open, done, warning, failed, unclear]
+          properties:
+            open: {type: integer}
+            done: {type: integer}
+            warning: {type: integer}
+            failed: {type: integer}
+            unclear: {type: integer}
+        mails:
+          type: object
+          required: [draft, sent, failed, unclear, no_template]
+          properties:
+            draft: {type: integer}
+            sent: {type: integer}
+            failed: {type: integer}
+            unclear: {type: integer}
+            no_template: {type: integer}
+        operations:
+          type: object
+          required: [orderStatus, paymentStatus, document, overwrite, mail, attachDocument, sendMail]
+          properties:
+            orderStatus: {type: ['object', 'null'], required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+            paymentStatus: {type: ['object', 'null'], required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+            document: {type: ['object', 'null'], required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+            overwrite: {type: boolean}
+            mail: {type: boolean}
+            attachDocument: {type: boolean}
+            sendMail: {type: boolean}
+        mergeParts: {type: integer, description: 'Parts of the merged PDF, 0 without documents'}
+        background: {type: boolean, description: 'The worker works on the run; false and status open: paused or stopped; true and status cancelled: the worker completes its last order'}
+        backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, error'}
+    OrderBatchRunItem:
+      type: object
+      required: [orderId, number, state, document, documentSkipped, mailState, mailTemplate, attachments, error, errorDetail]
+      properties:
+        orderId: {type: integer}
+        number: {type: ['string', 'null']}
+        state: {type: string, enum: [open, done, warning, failed, unclear]}
+        document:
+          type: ['object', 'null']
+          required: [id, number]
+          properties:
+            id: {type: integer}
+            number: {type: string}
+        documentSkipped: {type: ['string', 'null'], enum: [accounting_document_exists, document_exists, null]}
+        mailState: {type: string, enum: [none, no_template, draft, sent, failed, unclear]}
+        mailTemplate: {type: ['string', 'null'], description: 'Template for GET /v1/orders/{id}/mail'}
+        attachments: {type: array, items: {type: integer}}
+        error: {type: ['string', 'null'], description: 'not_found, invoice_missing, order_busy, status_changed, document_unclear, mail_failed, mail_error, mail_unclear, interrupted, failed'}
+        errorDetail: {type: ['string', 'null']}
     CancelledOrder:
       type: object
       required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions]

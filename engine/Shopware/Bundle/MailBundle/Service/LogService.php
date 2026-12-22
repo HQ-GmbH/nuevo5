@@ -120,6 +120,8 @@ class LogService implements LogServiceInterface
             }
 
             $this->connection->commit();
+            // nuevo5: written entries are not written again by the next flush (long running processes flush repeatedly)
+            $this->entries = [];
         } catch (Exception $exception) {
             $this->connection->rollback();
             throw $exception;

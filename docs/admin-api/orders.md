@@ -131,6 +131,50 @@ Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit S
 - Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
 - Abgebrochene Bestellungen (Status −1) und Bestellungen ohne Nummer: `error.code: not_found`.
 
+## `POST /v1/orders/batch/runs` – Stapel im Hintergrund anlegen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie `POST /v1/orders/batch`, aber bis 5000 Bestellungen, und zusätzlich `sendMail: true` (Mails aus den Vorlagen sofort senden; ohne `sendMail` merkt sich der Lauf nur, für welche Bestellungen eine Mail zu schreiben ist). Antwort `201` mit dem Lauf; abgearbeitet wird er von der [Hintergrundverarbeitung](background-runs.md), unabhängig vom Browser. `409` mit `code: orders_in_run` (dazu `runId`, `orders`), wenn ein offener Lauf eine der Bestellungen schon enthält, z. B. nach einem Doppelklick.
+
+- Ergebnis je Bestellung wie beim sofortigen Stapel: gleiche Reihenfolge, gleiche Ereignisse, Nummernkreise, E-Rechnung und Mailtexte.
+- Das Recht wird vor jeder Bestellung neu gelesen. Ist der Benutzer (oder der Zugangsschlüssel) gesperrt oder fehlt das Recht, hält der Lauf an (`backgroundError`: `user_locked`, `privilege_missing`). Weitere Gründe: `order_batch_invalid` (Status oder Dokumentart gelöscht), `mail_server` (drei Mails hintereinander mit Fehler), `error`, `stalled`.
+- Nach einem Abbruch wird nichts wiederholt, was schon geschehen sein kann: Eine Mail, deren Versand begonnen hatte, und ein Dokument, das angelegt, aber nicht sicher fertig ist, stehen als `unclear` im Ergebnis.
+
+## `GET /v1/orders/batch/runs` – Läufe
+
+Angemeldet, Recht `order` / `read`. Die neuesten Läufe (`limit`, Standard 20, höchstens 100): `status` (`open`, `done`, `cancelled`), `total`, `processed`, Zähler je Zustand (`states`) und Mail (`mails`), `operations` mit Namen, `mergeParts`, `background`, `backgroundError`.
+
+## `GET /v1/orders/batch/runs/{id}` – Ein Lauf
+
+Angemeldet, Recht `order` / `read`. Aufbau wie in der Liste. `status: open` mit `background: false`: angehalten, der Grund steht in `backgroundError` (leer: von Hand).
+
+## `GET /v1/orders/batch/runs/{id}/items` – Ergebnis je Bestellung
+
+Angemeldet, Recht `order` / `read`. Seitenweise (`page`, `limit` bis 200), mit `state` gefiltert (z. B. `state=warning,failed,unclear`). Zustände: `open`, `done`, `warning` (erledigt, nur die Mail wurde nicht gesendet), `failed`, `unclear` (bitte prüfen). `mailState`: `none`, `no_template`, `draft`, `sent`, `failed` (sicher nicht gesendet), `unclear` (vielleicht gesendet).
+
+## `POST /v1/orders/batch/runs/{id}/pause` – Lauf anhalten
+
+Angemeldet, Recht `order` / `update`. Wirkt nach der gerade bearbeiteten Bestellung. `409` mit `code: closed`, wenn der Lauf beendet ist.
+
+## `POST /v1/orders/batch/runs/{id}/resume` – Lauf fortsetzen
+
+Angemeldet, Recht `order` / `update`. Setzt einen angehaltenen Lauf fort; ab jetzt gelten die Rechte des Benutzers, der ihn fortsetzt.
+
+## `POST /v1/orders/batch/runs/{id}/cancel` – Lauf abbrechen
+
+Angemeldet, Recht `order` / `update`. Endgültig, nach der gerade bearbeiteten Bestellung; die übrigen bleiben unverändert. War der Ausführer vorher mitten in einer Bestellung unterbrochen worden, steht sie danach als `unclear` oder `failed` (`interrupted`) im Ergebnis.
+
+## `PUT /v1/orders/batch/runs/{id}/orders/{orderId}/mail-state` – Mail als gesendet vermerken
+
+Angemeldet, Recht `order` / `update`. `{"mailState": "sent"}`, nachdem die Mail von Hand gesendet wurde (`POST /v1/orders/{id}/mail`) oder feststeht, dass eine unklare Mail angekommen ist. Sendet nichts. `409` mit `code: mail_state`, wenn es nichts zu vermerken gibt.
+
+## `GET /v1/orders/batch/runs/{id}/merged` – Dokumente des Laufs als ein PDF
+
+Angemeldet, Recht `order` / `read`. Wie `GET /v1/orders/documents/merged`, mit allen Bestellungen, deren Dokument fertig ist (auch bei unklarer E-Mail), je Teil 200 Bestellungen (`part`, Anzahl in `mergeParts`), mit `download=1` als Anhang.
+
+## `DELETE /v1/orders/batch/runs/{id}` – Ergebnisse löschen
+
+Angemeldet, Recht `order` / `update`. Nur beendete Läufe (sonst `409` mit `code: open`). Bestellungen, Dokumente und Mails bleiben.
+
 ## `GET /v1/orders/documents/merged` – Dokumente mehrerer Bestellungen als ein PDF
 
 Angemeldet, Recht `order` / `read`. `orderIds` (durch Komma getrennt, höchstens 200) und `typeId`; mit `download=1` als Anhang. Die Dokumente der Art in der Reihenfolge der IDs, wie „Ein Dokument für alle“ im Stapelfenster des Ext-JS-Moduls (`mergeDocuments`). `404`, wenn keine der Bestellungen ein solches Dokument hat.

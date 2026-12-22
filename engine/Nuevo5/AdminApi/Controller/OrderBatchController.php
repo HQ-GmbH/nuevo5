@@ -24,6 +24,9 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
+use Nuevo5\AdminApi\Order\OrderBatchActions;
+use Nuevo5\AdminApi\Order\OrderBatchInput;
+use Nuevo5\AdminApi\Order\OrderBatchOperations;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -49,7 +52,8 @@ use Throwable;
  *
  * The batch works on a few orders per request, so the client shows the progress and can stop between requests.
  * Each order is processed on its own: an error of one order does not stop the others. Mails are drafted here and
- * sent with POST /orders/{id}/mail, so the same checks and events apply as for a single order.
+ * sent with POST /orders/{id}/mail, so the same checks and events apply as for a single order. Larger numbers of orders
+ * run in the background instead ({@see OrderBatchRunController}).
  *
  * Unlike the Ext JS backend: accounting documents (everything but delivery notes) are never created again over an
  * existing one (GoBD, see OrderDocuments); a cancellation takes the number of the newest invoice of the order. A
@@ -73,8 +77,6 @@ final class OrderBatchController
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    private const FIELDS = ['orderIds', 'orderStatusId', 'paymentStatusId', 'document', 'mail', 'attachDocument'];
-
     /**
      * Status of a converted order, as in the Ext JS backend ("in progress").
      */
@@ -86,7 +88,8 @@ final class OrderBatchController
         private readonly NumberRangeIncrementerInterface $numbers,
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
-        private readonly OrderStatusController $mails,
+        private readonly OrderBatchInput $input,
+        private readonly OrderBatchActions $actions,
     ) {
     }
 
@@ -103,80 +106,10 @@ final class OrderBatchController
     #[AdminRoute(path: '/orders/batch', methods: ['POST'], name: 'orders.batch', acl: 'order:update')]
     public function batch(Request $request, AdminApiContext $context): array
     {
-        $body = JsonBody::decode($request);
-        $errors = [];
-        foreach (array_keys($body) as $name) {
-            if (!\in_array($name, self::FIELDS, true)) {
-                $errors[] = ['field' => (string) $name, 'code' => 'unknown'];
-            }
-        }
-        $orderIds = $body['orderIds'] ?? null;
-        if (!\is_array($orderIds) || !array_is_list($orderIds) || $orderIds === []) {
-            $errors[] = ['field' => 'orderIds', 'code' => 'required'];
-            $orderIds = [];
-        } elseif (\count($orderIds) > self::MAX_ORDERS || array_filter($orderIds, static fn (mixed $id): bool => !\is_int($id) || $id < 1) !== []) {
-            $errors[] = ['field' => 'orderIds', 'code' => 'type'];
-            $orderIds = [];
-        }
-        $statuses = [];
-        foreach (['orderStatusId' => Status::GROUP_STATE, 'paymentStatusId' => Status::GROUP_PAYMENT] as $name => $group) {
-            $value = $body[$name] ?? null;
-            if ($value === null) {
-                continue;
-            }
-            // -1 ("cancelled") belongs to the module for cancelled orders, as in PUT /orders/{id}/status
-            $status = \is_int($value) && !($group === Status::GROUP_STATE && $value === -1) ? $this->models->find(Status::class, $value) : null;
-            if (!$status instanceof Status || $status->getGroup() !== $group) {
-                $errors[] = ['field' => $name, 'code' => 'option'];
-                continue;
-            }
-            $statuses[$name] = $status->getId();
-        }
-        $type = null;
-        $overwrite = false;
-        $document = $body['document'] ?? null;
-        if ($document !== null) {
-            if (!\is_array($document) || array_is_list($document)) {
-                $errors[] = ['field' => 'document', 'code' => 'type'];
-            } else {
-                foreach (array_keys($document) as $name) {
-                    if (!\in_array($name, ['typeId', 'overwrite'], true)) {
-                        $errors[] = ['field' => 'document.' . $name, 'code' => 'unknown'];
-                    }
-                }
-                $typeId = $document['typeId'] ?? null;
-                $type = \is_int($typeId) ? $this->documents->type($typeId) : null;
-                if ($type === null) {
-                    $errors[] = ['field' => 'document.typeId', 'code' => \array_key_exists('typeId', $document) ? 'option' : 'required'];
-                }
-                $overwrite = $document['overwrite'] ?? false;
-                if (!\is_bool($overwrite)) {
-                    $errors[] = ['field' => 'document.overwrite', 'code' => 'type'];
-                    $overwrite = false;
-                }
-            }
-        }
-        $flags = [];
-        foreach (['mail', 'attachDocument'] as $name) {
-            $flags[$name] = $body[$name] ?? false;
-            if (!\is_bool($flags[$name])) {
-                $errors[] = ['field' => $name, 'code' => 'type'];
-            }
-        }
-        if ($flags['attachDocument'] === true && $type === null) {
-            $errors[] = ['field' => 'attachDocument', 'code' => 'document'];
-        }
-        if ($errors === [] && $statuses === [] && $type === null && $flags['mail'] !== true) {
-            throw ProblemException::badRequest('Nothing to do: send a status, a document or "mail": true.');
-        }
-        if ($errors !== []) {
-            throw ProblemException::invalidFields($errors);
-        }
-
+        ['orderIds' => $orderIds, 'operations' => $operations] = $this->input->parse(JsonBody::decode($request), self::MAX_ORDERS);
         $items = [];
-        foreach (array_values(array_unique($orderIds)) as $orderId) {
-            \assert(\is_int($orderId));
-            $items[] = $this->process($orderId, $statuses, $type, $overwrite === true, $flags['mail'] === true, $flags['attachDocument'] === true, $context);
+        foreach ($orderIds as $orderId) {
+            $items[] = $this->process($orderId, $operations, $context);
         }
 
         return ['items' => $items];
@@ -421,12 +354,12 @@ final class OrderBatchController
     }
 
     /**
-     * @param array<string, int>                             $statuses
-     * @param array{id: int, key: string, name: string}|null $type
+     * One order of the immediate batch. The runs in the background work with the same actions but remember every step
+     * ({@see \Nuevo5\AdminApi\Order\OrderBatchProcessor}).
      *
      * @return array<string, mixed>
      */
-    private function process(int $orderId, array $statuses, ?array $type, bool $overwrite, bool $mail, bool $attach, AdminApiContext $context): array
+    private function process(int $orderId, OrderBatchOperations $operations, AdminApiContext $context): array
     {
         $item = [
             'id' => $orderId,
@@ -441,40 +374,47 @@ final class OrderBatchController
             'attachments' => [],
             'error' => null,
         ];
-        $number = $this->connection->fetchOne('SELECT ordernumber FROM s_order WHERE id = ? AND ordernumber IS NOT NULL AND status <> -1', [$orderId]);
-        if ($number === false) {
+        $number = $this->actions->orderNumber($orderId);
+        if ($number === null) {
             $item['error'] = ['status' => 404, 'code' => 'not_found', 'detail' => 'Unknown order.'];
 
             return $item;
         }
-        $item['number'] = (string) $number;
+        $item['number'] = $number;
 
         try {
             $template = null;
-            if ($statuses !== []) {
-                $template = $this->changeStatus($orderId, $statuses);
+            if ($operations->changesStatus()) {
+                $before = $this->actions->statuses($orderId);
+                $this->actions->changeStatus($orderId, $operations->orderStatusId, $operations->paymentStatusId);
+                $template = OrderBatchOperations::statusTemplate($before, [$operations->orderStatusId ?? $before[0], $operations->paymentStatusId ?? $before[1]]);
             }
+            $type = $operations->type;
             if ($type !== null) {
-                $existing = $this->documents->existing($orderId, $type['id']);
-                if ($existing !== [] && OrderDocuments::isAccounting($type['key'])) {
-                    $item['documentSkipped'] = 'accounting_document_exists';
-                } elseif ($existing !== [] && !$overwrite) {
-                    $item['documentSkipped'] = 'document_exists';
-                } else {
-                    $item['document'] = $this->createDocument($orderId, $type, $context);
-                }
-                if ($template === null && $this->connection->fetchOne('SELECT id FROM s_core_config_mails WHERE name = ?', ['document_' . $type['key']]) !== false) {
+                $result = $this->actions->locked($orderId, function () use ($orderId, $type, $operations, $context): array {
+                    $existing = $this->actions->documents($orderId, $type['id']);
+                    if ($existing !== [] && OrderDocuments::isAccounting($type['key'])) {
+                        return ['documentSkipped' => 'accounting_document_exists'];
+                    }
+                    if ($existing !== [] && !$operations->overwrite) {
+                        return ['documentSkipped' => 'document_exists'];
+                    }
+
+                    return ['document' => $this->actions->createDocument($orderId, $type, $context)];
+                });
+                $item = array_merge($item, $result);
+                if ($template === null && $this->actions->hasTemplate('document_' . $type['key'])) {
                     $template = 'document_' . $type['key'];
                 }
-                if ($attach) {
-                    $newest = $this->documents->existing($orderId, $type['id'])[0] ?? null;
+                if ($operations->attachDocument) {
+                    $newest = $this->actions->documents($orderId, $type['id'])[0] ?? null;
                     $item['attachments'] = $newest === null ? [] : [$newest['id']];
                 }
             }
-            if ($mail) {
+            if ($operations->mail) {
                 // null without template for the new status, as PUT /orders/{id}/status
                 try {
-                    $item['mail'] = $this->mails->draft($orderId, $template ?? OrderStatusController::DEFAULT_TEMPLATE);
+                    $item['mail'] = $this->actions->draft($orderId, $template ?? OrderStatusController::DEFAULT_TEMPLATE);
                 } catch (Throwable) {
                     // as for a single order: the rest is saved, only the mail could not be prepared
                     $item['mailError'] = true;
@@ -488,80 +428,12 @@ final class OrderBatchController
             $item['error'] = ['status' => 500, 'code' => 'failed', 'detail' => 'The order could not be processed.'];
         }
 
-        $row = $this->connection->fetchAssociative('SELECT status, cleared FROM s_order WHERE id = ?', [$orderId]);
-        if ($row !== false) {
-            $states = $this->labels->forUser($context)->states();
-            $item['orderStatus'] = OrderLabels::state($states['state'], (int) $row['status']);
-            $item['paymentStatus'] = OrderLabels::state($states['payment'], (int) $row['cleared']);
-        }
+        [$orderStatusId, $paymentStatusId] = $this->actions->statuses($orderId);
+        $states = $this->labels->forUser($context)->states();
+        $item['orderStatus'] = OrderLabels::state($states['state'], $orderStatusId);
+        $item['paymentStatus'] = OrderLabels::state($states['payment'], $paymentStatusId);
 
         return $item;
-    }
-
-    /**
-     * Sets the statuses through Doctrine (status history with the backend user) and returns the template of the
-     * status mail as PUT /orders/{id}/status does, null if nothing changed.
-     *
-     * @param array<string, int> $statuses
-     */
-    private function changeStatus(int $orderId, array $statuses): ?string
-    {
-        $order = $this->models->find(Order::class, $orderId);
-        if (!$order instanceof Order) {
-            throw ProblemException::notFound('Unknown order.');
-        }
-        $before = [$order->getOrderStatus()->getId(), $order->getPaymentStatus()->getId()];
-        $status = isset($statuses['orderStatusId']) ? $this->models->find(Status::class, $statuses['orderStatusId']) : null;
-        if ($status instanceof Status) {
-            $order->setOrderStatus($status);
-        }
-        $status = isset($statuses['paymentStatusId']) ? $this->models->find(Status::class, $statuses['paymentStatusId']) : null;
-        if ($status instanceof Status) {
-            $order->setPaymentStatus($status);
-        }
-        $after = [$order->getOrderStatus()->getId(), $order->getPaymentStatus()->getId()];
-        $this->models->flush();
-        $this->models->clear();
-
-        if ($after[0] !== $before[0]) {
-            return 'sORDERSTATEMAIL' . $after[0];
-        }
-        if ($after[1] !== $before[1]) {
-            return 'sORDERSTATEMAIL' . $after[1];
-        }
-
-        return null;
-    }
-
-    /**
-     * Creates a document with the default options of the batch window: date of today, no comment, no voucher. A
-     * cancellation takes the number of the newest invoice of the order.
-     *
-     * @param array{id: int, key: string, name: string} $type
-     *
-     * @return array{id: int, number: string}
-     */
-    private function createDocument(int $orderId, array $type, AdminApiContext $context): array
-    {
-        $invoiceNumber = null;
-        if ($type['key'] === OrderDocuments::CANCELLATION) {
-            $invoiceNumber = $this->documents->invoiceNumber($orderId);
-            if ($invoiceNumber === null) {
-                throw new ProblemException(422, 'Unprocessable Content', 'The order has no invoice to cancel.', extensions: ['code' => 'invoice_missing']);
-            }
-        }
-        $documentId = $this->documents->create($orderId, $type['id'], [
-            'taxFree' => false,
-            'invoiceNumber' => $invoiceNumber,
-            'displayDate' => null,
-            'deliveryDate' => null,
-            'comment' => null,
-            'voucherId' => null,
-            'forceTaxCheck' => false,
-        ], $context);
-        $number = $this->connection->fetchOne('SELECT docID FROM s_order_documents WHERE id = ?', [$documentId]);
-
-        return ['id' => $documentId, 'number' => \is_scalar($number) ? (string) $number : ''];
     }
 
     private function copyAddress(Address $address, Billing|Shipping $target): void
