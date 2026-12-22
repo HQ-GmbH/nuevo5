@@ -86,7 +86,7 @@ const de = {
     pageGroupGeneral: '{name} (gilt in allen Shops)',
     pageGroupsNone: 'Es gibt keine Gruppe, die ein allgemeines Menü ersetzt. Du legst sie unter „Shopseiten“ an.',
     template: 'Theme',
-    templateHint: 'Aussehen des Shops. Farben und Logo stellst du im Theme Manager je Shop ein.',
+    templateHint: 'Aussehen des Shops. Farben und Logo stellst du im Theme-Manager je Shop ein.',
     documentTemplate: 'Theme für Belege',
     documentTemplateHint: 'Vorlagen für Rechnung und Lieferschein kommen aus diesem Theme.',
     customerGroup: 'Kundengruppe',
