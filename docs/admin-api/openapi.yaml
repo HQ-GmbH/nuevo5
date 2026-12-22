@@ -63,8 +63,6 @@ tags:
     description: Categories
   - name: category-articles
     description: Articles, listing, manual sorting and duplicating of categories
-  - name: content-types
-    description: Management of the content types, their fields and tables. Resource "contenttypemanager".
   - name: countries
     description: Countries, states and zones
   - name: currencies
@@ -75,8 +73,8 @@ tags:
     description: Units of base prices
   - name: number-ranges
     description: Number ranges of customers, orders, documents and articles
-  - name: document-settings
-    description: Document types (invoice, delivery note and others) with their elements and preview
+  - name: forms
+    description: Forms of the shop such as the contact form, their fields and the mail they send
   - name: list-exports
     description: Export of the lists as CSV and XLSX
   - name: mail-templates
@@ -103,14 +101,8 @@ tags:
     description: Settings of the shop (classic module "Config"), tree with search and generic forms
   - name: shared-records
     description: Record search, translations and usages for all modules; the privilege depends on the type in the path
-  - name: shipping-methods
-    description: Shipping methods, surcharges and discounts of the checkout
-  - name: holidays
-    description: Days on which shipping methods can be switched off
   - name: shop-pages
     description: Shop pages such as terms, imprint and privacy, and the groups (menus) they belong to
-  - name: shop-themes
-    description: Themes of the shops – assignment, preview, settings, files
   - name: shops
     description: Shops and language shops
   - name: snippets
@@ -5042,229 +5034,6 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-types:
-    get:
-      tags: [content-types]
-      operationId: content_types.list
-      summary: Content types
-      description: >-
-        Needs the privilege contenttypemanager/read. Own ones and those of plugins, sorted by name.
-      responses:
-        '200':
-          description: Content types
-          content:
-            application/json:
-              schema: {type: object, required: [types], properties: {types: {type: array, items: {$ref: '#/components/schemas/ContentTypeSummary'}}}}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [content-types]
-      operationId: content_types.create
-      summary: Create a content type
-      description: >-
-        Needs the privilege contenttypemanager/edit. Creates the table of the entries, the menu entry, the privileges and the address of the overview.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ContentTypeInput'}
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeSaved'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-type-options:
-    get:
-      tags: [content-types]
-      operationId: content_types.options
-      summary: Choices of the form
-      description: >-
-        Needs the privilege contenttypemanager/read. Kinds of input, menu entries a type can stand under, reserved names, usual settings.
-      responses:
-        '200':
-          description: Choices
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeOptions'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/content-type-preview:
-    post:
-      tags: [content-types]
-      operationId: content_types.create.preview
-      summary: Preview of a new content type
-      description: >-
-        Needs the privilege contenttypemanager/edit. Checks the settings like creating it and changes nothing.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ContentTypeInput'}
-      responses:
-        '200':
-          description: Preview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypePreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-types/{name}:
-    get:
-      tags: [content-types]
-      operationId: content_types.detail
-      summary: One content type
-      description: >-
-        Needs the privilege contenttypemanager/read. With the state of its table and its addresses in the shops.
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-      responses:
-        '200':
-          description: Content type
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeDetail'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [content-types]
-      operationId: content_types.update
-      summary: Change a content type
-      description: >-
-        Needs the privilege contenttypemanager/edit. Settings that are not sent stay; "fields" replaces the whole list. If stored values get lost, the
-        password must be confirmed and "confirm" of the preview sent. 409 with code changed, confirmation_required (with
-        impact), plugin_type, table_missing, table_busy, schema_failed (everything is as before) or undo_failed (use repair).
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ContentTypeUpdate'}
-      responses:
-        '200':
-          description: Changed
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeSaved'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [content-types]
-      operationId: content_types.delete
-      summary: Delete a content type with all entries
-      description: >-
-        Needs the privilege contenttypemanager/delete. The password must be confirmed. 409 with code confirmation_required, plugin_type or in_use (other content
-        types link to it).
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - name: confirm
-          in: query
-          description: Value of the preview
-          schema: {type: string, maxLength: 100}
-      responses:
-        '200':
-          description: Deleted
-          content:
-            application/json:
-              schema: {type: object, required: [notices], properties: {notices: {$ref: '#/components/schemas/ContentTypeNotices'}}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/content-types/{name}/change-preview:
-    post:
-      tags: [content-types]
-      operationId: content_types.update.preview
-      summary: What a change would do
-      description: >-
-        Needs the privilege contenttypemanager/edit. New, changed and dropped columns with the number of values that would get lost. Changes nothing.
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ContentTypeInput'}
-      responses:
-        '200':
-          description: Preview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypePreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-types/{name}/repair:
-    post:
-      tags: [content-types]
-      operationId: content_types.repair
-      summary: Bring the table in line with the definition
-      description: >-
-        Needs the privilege contenttypemanager/edit. For a table that is missing or differs, e.g. after an interrupted change. Also restores the menu entry and
-        the privileges. Values that would get lost need the password and "confirm", as with a change.
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, properties: {confirm: {type: [string, 'null'], description: Value of impact}}}
-      responses:
-        '200':
-          description: Repaired
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeSaved'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/content-types/{name}/delete-preview:
-    get:
-      tags: [content-types]
-      operationId: content_types.delete.preview
-      summary: What deleting would remove
-      description: >-
-        Needs the privilege contenttypemanager/delete. Number of entries and where the type is used.
-      parameters:
-        - {$ref: '#/components/parameters/ContentTypeName'}
-      responses:
-        '200':
-          description: Preview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ContentTypeDeletePreview'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
   /v1/auth/login:
     post:
       tags: [auth]
@@ -7806,93 +7575,148 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/document-types:
+  /v1/forms:
     get:
-      tags: [document-settings]
-      operationId: document_types.list
-      summary: All document types
+      tags: [forms]
+      operationId: forms.list
+      summary: Forms as a list (list schema, see /v1/forms/schema)
       description: >-
-        Needs the privilege config/read. Sorted by id, without pages. label is the name in the language of the user.
+        Needs the privilege form/read. Search (q) in name and recipient. filter[shopId]: forms of a shop; forms without a selection
+        of shops belong to every shop.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
       responses:
         '200':
-          description: The types
+          description: One page of forms
           content:
             application/json:
-              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/DocumentTypeListItem'}}}}
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ShopFormListItem'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
-      tags: [document-settings]
-      operationId: document_types.create
-      summary: Create an own document type
+      tags: [forms]
+      operationId: forms.create
+      summary: Create a form
       description: >-
-        Needs the privilege config/create. Required: name, key, numbers, template. The new type gets the elements of copyFrom
-        with their translations, otherwise the elements every type starts with. Margins and pageBreak that are not sent come
-        from there as well.
+        Needs the privilege form/createupdate. Required: name, email, emailSubject and emailTemplate. "fields" may contain the fields
+        to begin with; errors in them are named like fields.0.name. Writes the SEO URL.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DocumentTypeCreate'}
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormInput'}
+                - type: object
+                  properties:
+                    fields: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/ShopFormFieldInput'}}
       responses:
         '201':
-          description: The new type
+          description: The new form
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DocumentType'}
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/document-types/options:
+  /v1/forms/schema:
     get:
-      tags: [document-settings]
-      operationId: document_types.options
-      summary: Choices for the form
+      tags: [forms]
+      operationId: forms.schema
+      summary: Columns of the list for sorting, filtering and search
       description: >-
-        Needs the privilege config/read. Number ranges with the types that already use them, page templates of the themes the
-        shops use for documents, and placeholders with their value in the default shop.
+        Needs the privilege form/read.
       responses:
         '200':
-          description: The choices
+          description: List schema
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DocumentTypeOptions'}
+              schema: {$ref: '#/components/schemas/ListSchema'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
-  /v1/document-types/{id}:
-    get:
-      tags: [document-settings]
-      operationId: document_types.detail
-      summary: One document type
+  /v1/forms/delete:
+    post:
+      tags: [forms]
+      operationId: forms.delete_many
+      summary: Delete several forms
       description: >-
-        Needs the privilege config/read. elements has all elements of the core, also those that are not stored, and after them
-        those of plugins.
+        Needs the privilege form/delete. Every form is deleted on its own. Forms that texts or settings lead to stay and are named
+        in inUse, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: What was deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, inUse]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  inUse:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, forceable]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        forceable: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}:
+    get:
+      tags: [forms]
+      operationId: forms.detail
+      summary: One form with its fields
+      description: >-
+        Needs the privilege form/read. The fields are in the order of the shop.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '200':
-          description: The type
+          description: The form
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DocumentType'}
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
     put:
-      tags: [document-settings]
-      operationId: document_types.update
-      summary: Change a document type
+      tags: [forms]
+      operationId: forms.update
+      summary: Change a form without its fields
       description: >-
-        Needs the privilege config/update. Only the fields sent are changed, also within elements. changed is required (value of
-        the last read); 409 with code changed if someone else saved in the meantime, unless force is true. 409 with code
-        template_error if Smarty cannot process a text, unless ignoreTemplateErrors is true. key cannot be changed (422
-        readOnly); a type without a key can get one once. Documents that exist already stay as they are.
+        Needs the privilege form/createupdate. Only the values sent are changed. Renews the page and the SEO URLs.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -7900,13 +7724,20 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DocumentTypeUpdate'}
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
       responses:
         '200':
-          description: The changed type
+          description: The changed form
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DocumentType'}
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -7914,15 +7745,15 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
     delete:
-      tags: [document-settings]
-      operationId: document_types.delete
-      summary: Delete an own document type
+      tags: [forms]
+      operationId: forms.delete
+      summary: Delete a form
       description: >-
-        Needs the privilege config/delete. 409 with code not_deletable for the types the shop comes with, with code in_use if
-        orders have documents of the type. Elements and translations are deleted with it.
+        Needs the privilege form/delete. Deletes fields and translations too. 409 with code in_use and the usages if texts link to
+        the form or it is the inquiry form of a shop; force=1 deletes it anyway.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, description: also with usages that do not block deleting (of plugins), schema: {type: string, enum: ['0', '1']}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
         - {$ref: '#/components/parameters/CsrfToken'}
       responses:
         '204': {description: Deleted}
@@ -7931,15 +7762,13 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
-  /v1/document-types/{id}/copy-elements:
+  /v1/forms/{id}/duplicate:
     post:
-      tags: [document-settings]
-      operationId: document_types.copy_elements
-      summary: Copy elements to other document types
+      tags: [forms]
+      operationId: forms.duplicate
+      summary: Copy a form
       description: >-
-        Needs the privilege config/update. Text and style of the given elements replace those of the target types, in one
-        transaction. Elements only a target has stay. With translations the targets also get exactly the translations of the
-        source for these elements; otherwise their own translations stay.
+        Needs the privilege form/createupdate. Copies fields, free text fields and translations; only the translated name is left out.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -7947,49 +7776,31 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DocumentTypeCopy'}
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
       responses:
-        '200':
-          description: The changed types
+        '201':
+          description: The copy
           content:
             application/json:
-              schema: {type: object, required: [updatedIds], properties: {updatedIds: {type: array, items: {type: integer}}}}
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/document-types/{id}/preview:
-    get:
-      tags: [document-settings]
-      operationId: document_types.preview
-      summary: Preview of the stored type
-      description: >-
-        Needs the privilege config/read. A document with invented data, with settings, theme and translation of the shop
-        (default: the default shop). Nothing is saved, no number is taken. A mistake in an element or template is reported in
-        error, with status 200.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: shopId, in: query, schema: {type: integer, minimum: 1}}
-        - {name: multiplePages, in: query, description: repeats the sample articles until there is a second page, schema: {type: string, enum: ['0', '1']}}
-      responses:
-        '200':
-          description: The preview
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/DocumentPreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/preview:
     post:
-      tags: [document-settings]
-      operationId: document_types.preview_draft
-      summary: Preview with settings that are not saved
+      tags: [forms]
+      operationId: forms.preview
+      summary: Preview of the form and its mail
       description: >-
-        Needs the privilege config/update. values replaces fields of the stored type, translation the texts of the shop. Nothing
-        is saved.
+        Needs the privilege form/read. Shows the stored fields and the values sent, saved or not, as the shop shows them, with its
+        translations. Sends no mail. Show the HTML in a sandboxed frame only.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -7997,48 +7808,65 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DocumentPreviewInput'}
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                shopId: {type: [integer, 'null'], minimum: 1, description: 'null: the default shop'}
+                name: {type: string}
+                email: {type: string}
+                emailSubject: {type: string}
+                emailTemplate: {type: string}
+                text: {type: string}
+                text2: {type: string}
       responses:
         '200':
           description: The preview
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/DocumentPreview'}
+              schema: {$ref: '#/components/schemas/ShopFormPreview'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/document-types/{id}/preview-pdf:
-    get:
-      tags: [document-settings]
-      operationId: document_types.preview_pdf
-      summary: PDF of the stored type with invented data
+  /v1/forms/{id}/fields:
+    post:
+      tags: [forms]
+      operationId: forms.fields.create
+      summary: Add a field
       description: >-
-        Needs the privilege config/read. As the preview, as PDF. 409 with code template_error if the document cannot be created.
+        Needs the privilege form/createupdate. Required: name and label. The field becomes the last one. 409 with code too_many_fields
+        above 100 fields.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: shopId, in: query, schema: {type: integer, minimum: 1}}
-        - {name: multiplePages, in: query, description: repeats the sample articles until there is a second page, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopFormFieldInput'
       responses:
-        '200':
-          description: The PDF
+        '201':
+          description: The form with the new field
           content:
-            application/pdf:
-              schema: {type: string, format: binary}
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [document-settings]
-      operationId: document_types.preview_pdf_draft
-      summary: PDF with settings that are not saved
+  /v1/forms/{id}/fields/order:
+    put:
+      tags: [forms]
+      operationId: forms.fields.order
+      summary: Sort the fields
       description: >-
-        Needs the privilege config/update. Body as for the preview. 409 with code template_error if the document cannot be
-        created.
+        Needs the privilege form/createupdate. All fields of the form in the new order; 409 with code fields_changed if one is missing
+        or unknown.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -8046,19 +7874,75 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/DocumentPreviewInput'}
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, items: {type: integer, minimum: 1}}
       responses:
         '200':
-          description: The PDF
+          description: The form
           content:
-            application/pdf:
-              schema: {type: string, format: binary}
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/fields/{fieldId}:
+    put:
+      tags: [forms]
+      operationId: forms.fields.update
+      summary: Change a field
+      description: >-
+        Needs the privilege form/createupdate. Only the values sent are changed. With updatePlaceholders a new name replaces the old
+        one in subject and text of the mail, also in their translations.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: fieldId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormFieldInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+                    updatePlaceholders: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [forms]
+      operationId: forms.fields.delete
+      summary: Delete a field
+      description: >-
+        Needs the privilege form/createupdate. Its translations are deleted too; the mail is not changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: fieldId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/legal/gpsr/status:
     get:
       tags: [legal]
@@ -11715,20 +11599,15 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, label, version, author, source, core, managed, active, installed, updateVersion, updateAvailable, inSafeMode, installedAt, updatedAt, hasConfig]
+                      required: [name, label, version, author, source, active, installed, installedAt, updatedAt, hasConfig]
                       properties:
                         name: {type: string}
                         label: {type: string, description: 'in the language of the user'}
                         version: {type: string}
                         author: {type: [string, 'null']}
                         source: {type: string, example: Community}
-                        core: {type: boolean, description: belongs to the shop}
-                        managed: {type: boolean, description: can be managed; the shop itself needs the others}
                         active: {type: boolean}
                         installed: {type: boolean}
-                        updateVersion: {type: [string, 'null'], description: newer version of the files on the server}
-                        updateAvailable: {type: boolean}
-                        inSafeMode: {type: boolean, description: switched off by the safe mode}
                         installedAt: {type: [string, 'null'], format: date-time}
                         updatedAt: {type: [string, 'null'], format: date-time}
                         hasConfig: {type: boolean, description: 'has a configuration form (GET /v1/plugins/{name}/config)'}
@@ -11835,499 +11714,6 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/refresh:
-    post:
-      tags: [plugins]
-      operationId: plugins.refresh
-      summary: Read the plugin directories again
-      description: >-
-        Needs the privilege pluginmanager/read. New plugins and new versions appear in the list after that.
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204':
-          description: Read
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}:
-    delete:
-      tags: [plugins]
-      operationId: plugins.delete
-      summary: Delete the files and the entry of a plugin
-      description: >-
-        Needs the privilege pluginmanager/install and the confirmed password (403 with code password_required). Only for
-        plugins that are not installed and do not belong to the shop: 409 with code installed, core_plugin or not_writable.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '204':
-          description: Deleted
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/details:
-    get:
-      tags: [plugins]
-      operationId: plugins.details
-      summary: Everything about one plugin
-      description: >-
-        Needs the privilege pluginmanager/read. All texts are plain text in the language of the user.
-      parameters:
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: The plugin
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginDetails'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/icon:
-    get:
-      tags: [plugins]
-      operationId: plugins.icon
-      summary: Icon of a plugin (plugin.png)
-      description: >-
-        Needs the privilege pluginmanager/read.
-      parameters:
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: The icon
-          content:
-            image/png: {schema: {type: string, format: binary}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/install:
-    post:
-      tags: [plugins]
-      operationId: plugins.install
-      summary: Install a plugin
-      description: >-
-        Needs the privilege pluginmanager/install. The plugin stays switched off. 409 with code already_installed, not_supported or files_missing.
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: Installed
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginActionResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/uninstall:
-    post:
-      tags: [plugins]
-      operationId: plugins.uninstall
-      summary: Uninstall a plugin with or without its data
-      description: >-
-        Needs the privilege pluginmanager/install; without keepData also the confirmed password (403 with code
-        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data or required_by (with "plugins").
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [keepData]
-              properties:
-                keepData: {type: boolean, description: 'true: tables, settings and texts of the plugin stay for a later installation'}
-                force: {type: boolean, default: false, description: 'uninstall although other active plugins need this one'}
-      responses:
-        '200':
-          description: Uninstalled
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginActionResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/activate:
-    post:
-      tags: [plugins]
-      operationId: plugins.activate
-      summary: Switch a plugin on
-      description: >-
-        Needs the privilege pluginmanager/install. 409 with code not_installed or files_missing.
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: Switched on
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginActionResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/deactivate:
-    post:
-      tags: [plugins]
-      operationId: plugins.deactivate
-      summary: Switch a plugin off
-      description: >-
-        Needs the privilege pluginmanager/install. 409 with code required_by (with "plugins") if other active plugins need it.
-        If the files of the plugin are missing, it is switched off without its code.
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                force: {type: boolean, default: false, description: 'switch off although other active plugins need this one'}
-      responses:
-        '200':
-          description: Switched off
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginActionResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugins/{name}/update:
-    post:
-      tags: [plugins]
-      operationId: plugins.update
-      summary: Update a plugin to the version of its files
-      description: >-
-        Needs the privilege pluginmanager/update. The plugin is switched off during the update. If the update
-        fails, it is as active as before; only if the plugin ended the request, it stays off.
-        409 with code not_installed, no_update, not_supported or files_missing.
-        Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
-        purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
-        plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginActionResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-safe-mode:
-    get:
-      tags: [plugins]
-      operationId: plugins.safe_mode
-      summary: State of the safe mode
-      description: >-
-        Needs the privilege pluginmanager/read.
-      responses:
-        '200':
-          description: State
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginSafeMode'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [plugins]
-      operationId: plugins.safe_mode_set
-      summary: Switch the safe mode on or off
-      description: >-
-        Needs the privilege pluginmanager/install. On: switches off all third-party plugins, a failing one without its own
-        code. Off: switches on again what the safe mode switched off; plugins that fail stay off and are in "failed". If
-        "enabled" is still true then, the failure interrupted the request; repeat it for the remaining plugins.
-        409 with code busy if another action on plugins is running.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [enabled]
-              properties:
-                enabled: {type: boolean}
-      responses:
-        '200':
-          description: New state
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginSafeMode'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-uploads:
-    get:
-      tags: [plugins]
-      operationId: plugin_uploads.info
-      summary: Whether plugins can be uploaded
-      description: >-
-        Needs the privilege pluginmanager/read.
-      responses:
-        '200':
-          description: Setting and limit
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginUploadInfo'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [plugins]
-      operationId: plugin_uploads.create
-      summary: Upload a plugin as ZIP file and check it
-      description: >-
-        Needs the privilege pluginmanager/upload and the confirmed password (403 with code password_required; code
-        upload_disabled if config.php switches uploads off). Nothing reaches the plugin directory yet. 422 with code not_zip,
-        archive_invalid, not_one_folder, invalid_name or no_plugin if the file is no plugin.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [plugin]
-              properties:
-                plugin: {type: string, format: binary, description: ZIP file of the plugin}
-      responses:
-        '201':
-          description: Checked
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginUpload'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '413': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-uploads/source:
-    post:
-      tags: [plugins]
-      operationId: plugin_uploads.source
-      summary: Fetch a plugin from a package source and check it
-      description: >-
-        Like the upload, for "packages" of GET /v1/plugins/{name}/details. Package sources are an extension point; nuevo5
-        contains none. 502 with code source_failed, 422 with code other_plugin.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [source, plugin, version]
-              properties:
-                source: {type: string}
-                plugin: {type: string}
-                version: {type: string}
-      responses:
-        '201':
-          description: Checked
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginUpload'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '413': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '502': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-uploads/{id}:
-    get:
-      tags: [plugins]
-      operationId: plugin_uploads.read
-      summary: Check an upload again
-      description: >-
-        Needs the privilege pluginmanager/upload. Uploads belong to their user and are removed after an hour.
-      parameters:
-        - {$ref: '#/components/parameters/PluginUploadId'}
-      responses:
-        '200':
-          description: Result of the checks
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginUpload'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [plugins]
-      operationId: plugin_uploads.delete
-      summary: Discard an upload
-      description: >-
-        Needs the privilege pluginmanager/upload.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginUploadId'}
-      responses:
-        '204':
-          description: Discarded
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-uploads/{id}/apply:
-    post:
-      tags: [plugins]
-      operationId: plugin_uploads.apply
-      summary: Put the files of an upload into the plugin directory
-      description: >-
-        Needs the privilege pluginmanager/upload and the confirmed password. The checks run again: 422 with code checks_failed
-        or 409 with code warnings (both with "checks"). Files that are replaced are kept for /v1/plugin-rescue. Then call
-        /v1/plugins/refresh.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginUploadId'}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                force: {type: boolean, default: false, description: 'accept the warnings'}
-      responses:
-        '200':
-          description: Files in place
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginUploadApplied'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '413': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-        '500': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-rescue:
-    get:
-      tags: [plugins]
-      operationId: plugin_rescue.list
-      summary: Third-party plugins for the emergency page
-      description: >-
-        Needs the privilege pluginmanager/install. This path and those below it run without third-party plugins, so they
-        answer when a plugin stops the shop. With the CSRF token of the session, as GET /v1/me may not answer. The last
-        changed plugins come first.
-      responses:
-        '200':
-          description: Plugins
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginRescue'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-rescue/{name}/deactivate:
-    post:
-      tags: [plugins]
-      operationId: plugin_rescue.deactivate
-      summary: Switch a plugin off without running its code
-      description: >-
-        Needs the privilege pluginmanager/install.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: Switched off
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginRescueResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/plugin-rescue/{name}/withdraw:
-    post:
-      tags: [plugins]
-      operationId: plugin_rescue.withdraw
-      summary: Take the files of a plugin back
-      description: >-
-        Needs the privilege pluginmanager/install. Puts the files back that the last upload replaced (restored) or moves the
-        files out of the plugin directory (moved), and switches the plugin off. 409 with code not_writable.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-        - {$ref: '#/components/parameters/PluginName'}
-      responses:
-        '200':
-          description: Files taken back
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/PluginRescueResult'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs:
     get:
       tags: [plugin-migration]
@@ -14118,414 +13504,6 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods:
-    get:
-      tags: [shipping-methods]
-      operationId: shipping_methods.list
-      summary: Shipping methods as a list (list schema, see /v1/shipping-methods/schema)
-      description: >-
-        Needs the privilege shipping/read. Search (q) in name and comment. The filters shopId and customerGroupId also find
-        shipping methods for all shops and groups; countryId and paymentId only those with this assignment, because a shipping
-        method without one is never offered.
-      parameters:
-        - {$ref: '#/components/parameters/ListLimit'}
-        - {$ref: '#/components/parameters/ListPage'}
-        - {$ref: '#/components/parameters/ListAfter'}
-        - {$ref: '#/components/parameters/ListSort'}
-        - {$ref: '#/components/parameters/ListFilter'}
-        - {$ref: '#/components/parameters/ListSearch'}
-      responses:
-        '200':
-          description: One page of the list
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, meta]
-                properties:
-                  data: {type: array, items: {$ref: '#/components/schemas/ShippingMethodSummary'}}
-                  meta: {$ref: '#/components/schemas/ListMeta'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [shipping-methods]
-      operationId: shipping_methods.create
-      summary: Create a shipping method
-      description: >-
-        Needs the privilege shipping/create, with own SQL also shipping/sql_rule. Required: name. Without other fields it is
-        inactive, free of charge, assigned to no country and no payment method (so never offered) and comes last.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShippingMethodInput'}
-      responses:
-        '201':
-          description: The new shipping method
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingMethod'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/schema:
-    get:
-      tags: [shipping-methods]
-      operationId: shipping_methods.schema
-      summary: Columns of the list for sorting, filtering and search
-      description: >-
-        Needs the privilege shipping/read.
-      responses:
-        '200':
-          description: List schema
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ListSchema'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/coverage:
-    get:
-      tags: [shipping-methods]
-      operationId: shipping_methods.coverage
-      summary: Delivery countries and payment methods without a shipping method
-      description: >-
-        Needs the privilege shipping/read. A country counts as supplied if an active standard method is chosen for it and for
-        an active payment method, for each active shop and customer group. Conditions like weight, stock or own SQL depend on
-        the basket and are not considered.
-      responses:
-        '200':
-          description: The gaps
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingCoverage'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/test-sql:
-    post:
-      tags: [shipping-methods]
-      operationId: shipping_methods.test_sql
-      summary: Try own SQL without saving it
-      description: >-
-        Needs the privilege shipping/sql_rule. Runs the SQL on a connection of its own in a read-only transaction with a time
-        limit of 2 seconds, with a made-up basket, once for a guest and once for a customer. The answer is 200 also if the SQL
-        is faulty; "problem" then has a code.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [kind, sql]
-              properties:
-                kind: {type: string, enum: [condition, calculation]}
-                sql: {type: string}
-                id: {type: [integer, 'null'], description: 'stored shipping method the condition can use as "d"'}
-      responses:
-        '200':
-          description: Result of the trial
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingSqlTrial'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/order:
-    put:
-      tags: [shipping-methods]
-      operationId: shipping_methods.order
-      summary: Order of all shipping methods in the checkout
-      description: >-
-        Needs the privilege shipping/update. "ids" names every shipping method once; 409 with code changed if one was added or
-        deleted meanwhile.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ids]
-              properties:
-                ids: {type: array, items: {type: integer, minimum: 1}}
-      responses:
-        '204': {description: 'Saved'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/batch-delete:
-    post:
-      tags: [shipping-methods]
-      operationId: shipping_methods.batch_delete
-      summary: Delete several shipping methods, all or none
-      description: >-
-        Needs the privilege shipping/delete. 409 with code in_use as for a single one, 409 with code confirm_changes and
-        "consequences" until "confirmed" is true.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [ids]
-              properties:
-                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
-                confirmed: {type: boolean, default: false}
-      responses:
-        '204': {description: 'Deleted'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409':
-          description: 'Conflict; codes changed, in_use and confirm_changes'
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shipping-methods/{id}:
-    get:
-      tags: [shipping-methods]
-      operationId: shipping_methods.detail
-      summary: One shipping method
-      description: >-
-        Needs the privilege shipping/read. Without shipping/sql_rule bindSql and calculationSql are null; hasBindSql and
-        hasCalculationSql tell that there is own SQL.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The shipping method
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingMethod'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [shipping-methods]
-      operationId: shipping_methods.update
-      summary: Change a shipping method
-      description: >-
-        Needs the privilege shipping/update, for own SQL also shipping/sql_rule. Only the fields sent are changed. 409 with
-        code confirm_changes and "consequences" until "confirmed" is true, if active delivery countries or payment methods are
-        left without a shipping method or product exports use the old name. Own SQL is tried before it is saved or gets into
-        use: 422 with a code beginning with sql_, and sql_faulty without the privilege.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - {$ref: '#/components/schemas/ShippingMethodInput'}
-                - type: object
-                  required: [changed]
-                  properties:
-                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
-                    force: {type: boolean, default: false}
-                    confirmed: {type: boolean, default: false, description: 'true: the user has seen the consequences'}
-      responses:
-        '200':
-          description: The changed shipping method
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingMethod'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409':
-          description: 'Conflict; codes changed, in_use and confirm_changes'
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [shipping-methods]
-      operationId: shipping_methods.delete
-      summary: Delete a shipping method
-      description: >-
-        Needs the privilege shipping/delete. 409 with code in_use while orders, customer streams or active product exports
-        need it, 409 with code confirm_changes until confirmed=1 if delivery countries or payment methods are left without a
-        shipping method. Costs, assignments, free text fields and translations are deleted with it.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
-        - {name: confirmed, in: query, description: 'the user has seen the consequences', schema: {type: string, enum: ['0', '1']}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: 'Deleted'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409':
-          description: 'Conflict; codes changed, in_use and confirm_changes'
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
-  /v1/shipping-methods/{id}/duplicate:
-    post:
-      tags: [shipping-methods]
-      operationId: shipping_methods.duplicate
-      summary: Copy a shipping method
-      description: >-
-        Needs the privilege shipping/create. The copy is inactive and has costs, assignments, conditions, free text fields and
-        translations of the original, also own SQL the user may not read.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name: {type: string, maxLength: 255}
-      responses:
-        '201':
-          description: The copy
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShippingMethod'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/holidays:
-    get:
-      tags: [holidays]
-      operationId: holidays.list
-      summary: All holidays, the next one first
-      description: >-
-        Needs the privilege shipping/read.
-      responses:
-        '200':
-          description: The holidays
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data: {type: array, items: {$ref: '#/components/schemas/Holiday'}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [holidays]
-      operationId: holidays.create
-      summary: Create a holiday
-      description: >-
-        Needs the privilege shipping/create. Required: name and rule.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/HolidayInput'}
-      responses:
-        '201':
-          description: The new holiday
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Holiday'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/holidays/{id}:
-    get:
-      tags: [holidays]
-      operationId: holidays.detail
-      summary: One holiday
-      description: >-
-        Needs the privilege shipping/read.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: The holiday
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Holiday'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [holidays]
-      operationId: holidays.update
-      summary: Change a holiday
-      description: >-
-        Needs the privilege shipping/update. Only the fields sent are changed. A rule of type other can be left as it is or
-        replaced by one of the two other types.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - {$ref: '#/components/schemas/HolidayInput'}
-                - type: object
-                  required: [changed]
-                  properties:
-                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
-                    force: {type: boolean, default: false}
-      responses:
-        '200':
-          description: The changed holiday
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Holiday'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-    delete:
-      tags: [holidays]
-      operationId: holidays.delete
-      summary: Delete a holiday
-      description: >-
-        Needs the privilege shipping/delete. 409 with code in_use if shipping methods are switched off on this day, until
-        force=1; they are offered on it again.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204': {description: 'Deleted'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
   /v1/shop-pages:
     get:
       tags: [shop-pages]
@@ -14824,350 +13802,6 @@ paths:
         - {$ref: '#/components/parameters/CsrfToken'}
       responses:
         '204': {description: Deleted}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes:
-    get:
-      tags: [shop-themes]
-      operationId: shop_themes.list
-      summary: Themes and the shops that use them
-      description: >-
-        Needs the privilege theme/read. Changes nothing; new theme directories are only named in "unregistered".
-      responses:
-        '200':
-          description: Themes and main shops
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeList'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    post:
-      tags: [shop-themes]
-      operationId: shop_themes.create
-      summary: Create an empty theme
-      description: >-
-        Needs the privilege theme/createTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). Creates the directory with Theme.php in themes/Frontend. 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory).
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemeCreate'}
-      responses:
-        '201':
-          description: The new theme
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopTheme'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/refresh:
-    post:
-      tags: [shop-themes]
-      operationId: shop_themes.refresh
-      summary: Read the theme directories in
-      description: >-
-        Needs the privilege theme/read. Registers new themes and changed settings, removes themes whose directory is gone. 409 with the code "theme_missing" and "themes" if the files of a theme in use are missing: nothing is changed then, so that its settings are not lost. 422 with the code "theme_error" and "reason" if a theme contains a mistake.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '200':
-          description: Themes and main shops
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeList'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/uploads:
-    post:
-      tags: [shop-themes]
-      operationId: shop_themes.upload
-      summary: Upload a theme as ZIP file
-      description: >-
-        Needs the privilege theme/uploadTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). The file is checked completely before anything is written: paths, symbolic links, number and size of the files, one folder with a Theme.php whose class and parent fit. A theme contains PHP code that runs in the shop. 422 with the reason as code: no_zip, zip_invalid, theme_no_folder, theme_empty, theme_several, theme_name, theme_no_class, theme_syntax, theme_class, theme_parent, theme_no_parent, theme_parent_missing, theme_error, compile_failed; "reason" has details. 409 with the code "theme_exists" and "replaceable"; 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory). If anything fails, the files used before stay.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [file]
-              properties:
-                file: {type: string, format: binary}
-                replace: {type: string, enum: ['0', '1'], description: '1: replace the files of an own theme with the same name; its settings are kept'}
-      responses:
-        '200':
-          description: The replaced theme
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeUpload'}
-        '201':
-          description: The new theme
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeUpload'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '413': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/assignments/{shopId}:
-    put:
-      tags: [shop-themes]
-      operationId: shop_themes.assign
-      summary: Give a shop another theme
-      description: >-
-        Needs the privilege theme/changeTheme. CSS and JavaScript are generated before the shop changes over, which takes a few seconds. 422 with the code "compile_failed" and "reason": the shop keeps its theme. 409 with the code "changed" (send the current value or "force": true), "language_shop" (it has the theme of "mainShopId"), "theme_missing", "theme_unsupported" or "busy".
-      parameters:
-        - {name: shopId, in: path, required: true, description: main shop, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemeAssignment'}
-      responses:
-        '200':
-          description: The shop
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeAssigned'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/previews:
-    post:
-      tags: [shop-themes]
-      operationId: shop_themes.preview
-      summary: Show a theme only to the signed-in user
-      description: >-
-        Needs the privilege theme/preview and a session. The link works once; it opens the shop with the theme in this browser, visitors keep the assigned theme. 409 with the code "shop_inactive", "theme_missing" or "theme_unsupported".
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemePreviewRequest'}
-      responses:
-        '200':
-          description: Link
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemePreview'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/previews/{shopId}:
-    delete:
-      tags: [shop-themes]
-      operationId: shop_themes.preview.stop
-      summary: End the preview
-      description: >-
-        Needs the privilege theme/preview and a session. The shop shows this browser the assigned theme again.
-      parameters:
-        - {name: shopId, in: path, required: true, description: main shop, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204':
-          description: Ended
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/settings:
-    get:
-      tags: [shop-themes]
-      operationId: shop_themes.settings
-      summary: How CSS and JavaScript of the themes are generated
-      description: >-
-        Needs the privilege theme/configureSystem.
-      responses:
-        '200':
-          description: Settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeSettings'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [shop-themes]
-      operationId: shop_themes.settings.update
-      summary: Save the settings
-      description: >-
-        Needs the privilege theme/configureSystem. Takes effect the next time the design is generated, e.g. by POST /v1/maintenance-runs with the kind theme-warmup.
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemeSettingsRequest'}
-      responses:
-        '200':
-          description: Settings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeSettings'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/{id}:
-    delete:
-      tags: [shop-themes]
-      operationId: shop_themes.delete
-      summary: Delete an own theme
-      description: >-
-        Needs the privilege theme/createTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). Deletes the files and the settings of all shops, this cannot be undone. 409 with the code "bundled_theme", "plugin_theme", "in_use" (with "usedBy" and "childNames"), "not_writable" or "busy".
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      responses:
-        '204':
-          description: Deleted
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/{id}/image:
-    get:
-      tags: [shop-themes]
-      operationId: shop_themes.image
-      summary: Picture of the theme
-      description: >-
-        Needs the privilege theme/read. 404 without a picture.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: Picture (preview.png of the theme)
-          content:
-            image/png: {schema: {type: string, format: binary}}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/{id}/config:
-    get:
-      tags: [shop-themes]
-      operationId: shop_themes.config
-      summary: Settings of a theme for a shop
-      description: >-
-        Needs the privilege theme/configureTheme. Tabs with groups of fields, the saved values, the colours they stand for and pairs of text and background below the contrast of WCAG 2.2 AA.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: Form and values
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeConfig'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-    put:
-      tags: [shop-themes]
-      operationId: shop_themes.config.update
-      summary: Save settings of a theme for a shop
-      description: >-
-        Needs the privilege theme/configureTheme. Only the settings sent are changed; null: back to the default. If the shop shows the theme, CSS and JavaScript are generated first; 422 with the code "compile_failed" and "reason": nothing was saved. 422 with "errors": name of the setting and code, besides the common ones theme_color, theme_length and theme_style (characters or functions not allowed in a style sheet). A low contrast never prevents saving.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemeConfigRequest'}
-      responses:
-        '200':
-          description: Form and values
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeConfigSaved'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/{id}/config/check:
-    post:
-      tags: [shop-themes]
-      operationId: shop_themes.config.check
-      summary: Colours and contrast of values not saved yet
-      description: >-
-        Needs the privilege theme/configureTheme. Saves nothing.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/ShopThemeCheckRequest'}
-      responses:
-        '200':
-          description: Colours and warnings
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ShopThemeColors'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '404': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '415': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
-  /v1/shop-themes/{id}/config-sets:
-    get:
-      tags: [shop-themes]
-      operationId: shop_themes.config_sets
-      summary: Ready-made sets of settings
-      description: >-
-        Needs the privilege theme/configureTheme. Sets of the theme and of the themes it extends. The client sends the values with PUT /v1/shop-themes/{id}/config.
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-      responses:
-        '200':
-          description: Sets
-          content:
-            application/json:
-              schema: {type: object, required: [data], additionalProperties: false, properties: {data: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigSet'}}}}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -17409,12 +16043,6 @@ components:
       description: '1: only blog categories and the categories above them, 0: without blog categories'
       schema: {type: integer, enum: [0, 1]}
     CategoryArticlesId: {name: id, in: path, required: true, description: 'the root of the tree (1) is no category', schema: {type: integer, minimum: 1}}
-    ContentTypeName:
-      name: name
-      in: path
-      required: true
-      description: Technical name
-      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$', example: faq}
     PluginName:
       name: name
       in: path
@@ -17427,11 +16055,6 @@ components:
       required: false
       description: Shop whose values are read or written; default 1
       schema: {type: integer}
-    PluginUploadId:
-      name: id
-      in: path
-      required: true
-      schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
     MigrationJobId:
       name: id
       in: path
@@ -17524,16 +16147,6 @@ components:
           items: {$ref: '#/components/schemas/Usage'}
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
-        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
-        reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
-        plugins:
-          type: array
-          description: Only with code required_by, the active plugins that need this one
-          items: {type: object, required: [name, label], properties: {name: {type: string}, label: {type: string}}}
-        checks:
-          type: array
-          description: Only with code warnings and checks_failed, see PluginUpload
-          items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
         templateErrors:
           type: array
           description: Only with code template_error, the texts of a mail template Smarty cannot process
@@ -19056,248 +17669,6 @@ components:
       properties:
         id: {type: integer, description: the copy}
         runId: {type: [integer, 'null']}
-    ContentTypeSummary:
-      type: object
-      required: [name, label, origin, plugin, menuIcon, showInFrontend, fields, entries, tableState, menuId]
-      properties:
-        name: {type: string, example: faq}
-        label: {type: string}
-        origin: {type: string, enum: [own, plugin]}
-        plugin: {type: [string, 'null'], description: 'Technical name of the plugin'}
-        menuIcon: {type: string, description: 'CSS class of the Ext JS backend'}
-        showInFrontend: {type: boolean}
-        fields: {type: integer}
-        entries: {type: [integer, 'null'], description: 'null: the table is missing'}
-        tableState: {type: string, enum: [ok, missing, differs]}
-        menuId: {type: [integer, 'null'], description: 'Menu entry of the entries'}
-    ContentTypeOption:
-      type: object
-      required: [value, label]
-      properties:
-        value: {type: string, maxLength: 255, description: 'Stored with the entry'}
-        label: {type: string, maxLength: 1000}
-    ContentTypeField:
-      type: object
-      required: [name, label]
-      properties:
-        name: {type: string, maxLength: 64, description: 'Column of the table, fixed after creating', example: question}
-        label: {type: string, maxLength: 255}
-        type: {type: string, description: 'Kind of input of GET /v1/content-type-options; "faq-field" and "faq-grid" link to entries of the type faq', example: text}
-        required: {type: boolean}
-        helpText: {type: string}
-        supportText: {type: string}
-        showListing: {type: boolean, description: 'Column in the list of the entries; always false for links. Default for a new field: true'}
-        searchable: {type: boolean, description: 'Search in the list of the entries; always false for links. Default for a new field: true'}
-        translatable: {type: boolean, description: 'Default for a new field: true'}
-        min: {type: [integer, 'null'], description: 'only for integer'}
-        max: {type: [integer, 'null'], description: 'only for integer'}
-        options:
-          type: array
-          maxItems: 500
-          description: only for combobox
-          items: {$ref: '#/components/schemas/ContentTypeOption'}
-    ContentTypeInput:
-      type: object
-      properties:
-        name: {type: string, maxLength: 50, description: 'Technical name, lower case letters, digits and "_"; required for a new type, fixed after creating', example: faq}
-        label: {type: string, maxLength: 100, description: 'Name in the menu and in the addresses'}
-        showInFrontend: {type: boolean}
-        menuIcon: {type: string, maxLength: 255}
-        menuPosition: {type: integer, minimum: -10000, maximum: 10000}
-        menuParent: {type: string, description: 'Controller of the menu entry above', example: Content}
-        titleField: {type: [string, 'null'], description: 'Name of a field; like descriptionField and imageField required if the shop shows the type'}
-        descriptionField: {type: [string, 'null']}
-        imageField: {type: [string, 'null'], description: 'Name of a field for media'}
-        metaTitleField: {type: [string, 'null'], description: 'null: the title'}
-        metaDescriptionField: {type: [string, 'null'], description: 'null: the text'}
-        urlTemplate: {type: string, maxLength: 1000, description: 'Smarty, with $type and $item'}
-        robots: {type: string, enum: ['index,follow', 'index,nofollow', 'noindex,follow', 'noindex,nofollow']}
-        fields:
-          type: array
-          minItems: 1
-          description: In the order of the form. Replaces the list; a missing field is dropped with its values
-          items: {$ref: '#/components/schemas/ContentTypeField'}
-    ContentTypeUpdate:
-      allOf:
-        - {$ref: '#/components/schemas/ContentTypeInput'}
-        - type: object
-          required: [changed]
-          properties:
-            changed: {type: [string, 'null'], description: 'From reading the type'}
-            force: {type: boolean, description: 'Overwrite a change of somebody else'}
-            confirm: {type: [string, 'null'], description: 'Value of the preview, needed if values get lost'}
-    ContentTypeDetail:
-      allOf:
-        - {$ref: '#/components/schemas/ContentTypeInput'}
-        - type: object
-          required: [origin, plugin, controller, entries, table, addresses, menuId, changed]
-          properties:
-            origin: {type: string, enum: [own, plugin]}
-            plugin: {type: [string, 'null']}
-            controller: {type: string, example: CustomFaq}
-            entries: {type: [integer, 'null']}
-            table:
-              type: object
-              required: [name, state, differences, restorable]
-              properties:
-                name: {type: string, example: s_custom_faq}
-                state: {type: string, enum: [ok, missing, differs]}
-                differences:
-                  type: array
-                  items:
-                    type: object
-                    required: [column, problem]
-                    properties:
-                      column: {type: string}
-                      problem: {type: string, enum: [missing, different, unknown]}
-                restorable: {type: boolean, description: 'true: repairing brings back the entries of an interrupted deletion'}
-            addresses:
-              type: array
-              description: Overview in the active shops; empty if the shop does not show the type
-              items:
-                type: object
-                required: [shopId, shop, url, seo]
-                properties:
-                  shopId: {type: integer}
-                  shop: {type: string}
-                  url: {type: string}
-                  seo: {type: boolean, description: 'false: the readable address does not exist yet'}
-            menuId: {type: [integer, 'null']}
-            changed: {type: string}
-    ContentTypeNotices:
-      type: object
-      description: The change is stored. What still has to be done
-      required: [cachesCleared, addressesWritten, addressRunNeeded, cleanedUp]
-      properties:
-        cachesCleared: {type: boolean, description: 'false: clear the caches, otherwise the shop does not know the change'}
-        addressesWritten: {type: boolean, description: 'false: the address of the overview is missing'}
-        addressRunNeeded: {type: boolean, description: 'true: the addresses of the entries change with the next new index of the addresses'}
-        cleanedUp: {type: boolean, description: 'false: texts, translations or the old table are left over'}
-    ContentTypeSaved:
-      allOf:
-        - {$ref: '#/components/schemas/ContentTypeDetail'}
-        - type: object
-          required: [notices]
-          properties:
-            notices: {$ref: '#/components/schemas/ContentTypeNotices'}
-    ContentTypeOptions:
-      type: object
-      required: [fieldTypes, menuParents, robots, reservedFieldNames, reservedNames, defaults]
-      properties:
-        fieldTypes:
-          type: array
-          items:
-            type: object
-            required: [name, kind, target, contentType, contentTypeLabel, multiple]
-            properties:
-              name: {type: string, example: product-grid}
-              kind: {type: string, enum: [text, long, html, code, integer, boolean, date, choice, media, record, other], description: 'other: from a plugin'}
-              target: {type: [string, 'null'], description: 'What the field links to: media, product, shop, content-type or plugin'}
-              contentType: {type: [string, 'null'], description: 'Technical name of the linked type'}
-              contentTypeLabel: {type: [string, 'null']}
-              multiple: {type: boolean}
-        menuParents:
-          type: array
-          items:
-            type: object
-            required: [controller, label]
-            properties:
-              controller: {type: string}
-              label: {type: string}
-        robots: {type: array, items: {type: string}}
-        reservedFieldNames: {type: array, items: {type: string}}
-        reservedNames: {type: array, items: {type: string}}
-        defaults:
-          type: object
-          required: [menuIcon, menuPosition, menuParent, urlTemplate, robots]
-          properties:
-            menuIcon: {type: string}
-            menuPosition: {type: integer}
-            menuParent: {type: string}
-            urlTemplate: {type: string}
-            robots: {type: string}
-    ContentTypeImpact:
-      type: object
-      required: [entries, added, changed, removed, choices, translations, losesData, confirm]
-      properties:
-        entries: {type: integer}
-        added:
-          type: array
-          items:
-            type: object
-            required: [name, label, type, column, toFill]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              type: {type: string}
-              column: {type: string, example: VARCHAR(255)}
-              toFill: {type: integer, description: 'Entries that get an empty value although the field is required'}
-        changed:
-          type: array
-          items:
-            type: object
-            required: [name, label, fromType, type, fromColumn, column, values, lost, shortened, toFill]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              fromType: {type: string}
-              type: {type: string}
-              fromColumn: {type: string}
-              column: {type: string}
-              values: {type: integer, description: 'Entries with a value'}
-              lost: {type: integer, description: 'Values that do not fit and are emptied'}
-              shortened: {type: integer, description: 'Values that lose a part'}
-              toFill: {type: integer}
-        removed:
-          type: array
-          items:
-            type: object
-            required: [name, label, type, column, values]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              type: {type: string}
-              column: {type: string}
-              values: {type: integer, description: 'Values that get lost'}
-        choices:
-          type: array
-          description: Stored values that are not in the list of choices any more; they stay
-          items:
-            type: object
-            required: [name, label, values]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              values:
-                type: array
-                items:
-                  type: object
-                  required: [value, count]
-                  properties:
-                    value: {type: string}
-                    count: {type: integer}
-        translations: {type: integer, description: 'Translated values that get lost, counted per entry and shop'}
-        losesData: {type: boolean}
-        confirm: {type: [string, 'null'], description: 'Send it with the change; it only counts for these numbers. null: nothing gets lost'}
-    ContentTypePreview:
-      allOf:
-        - {$ref: '#/components/schemas/ContentTypeImpact'}
-        - type: object
-          required: [urlExample, warnings]
-          properties:
-            urlExample: {type: [string, 'null'], description: 'Path of an entry in the shop'}
-            warnings: {type: array, items: {type: string, enum: [same_address, address_taken]}, description: 'same_address: all entries would get the same address; address_taken: another page has the address of the overview'}
-    ContentTypeDeletePreview:
-      type: object
-      required: [name, label, entries, translations, usages, forceable, confirm]
-      properties:
-        name: {type: string}
-        label: {type: string}
-        entries: {type: integer}
-        translations: {type: integer}
-        usages: {type: array, items: {$ref: '#/components/schemas/Usage'}}
-        forceable: {type: boolean, description: 'false: other content types link to it'}
-        confirm: {type: string}
     Session:
       type: object
       required: [user, privileges, csrfToken, paths]
@@ -20117,188 +18488,119 @@ components:
         exportId: {type: [integer, 'null']}
         background: {type: boolean, description: the common background worker continues the run}
         backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, error, fiscal_year)'}
-    DocumentTypeListItem:
+    ShopFormListItem:
       type: object
-      required: [id, name, label, key, numbers, template, delivered, documentCount, deletable]
+      required: [id, name, email, active, fieldCount, shopIds, shops]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        email: {type: string, description: recipients}
+        active: {type: boolean}
+        fieldCount: {type: integer}
+        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
+        shops: {type: array, items: {type: string}, description: names of the shops}
+    ShopFormInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        active: {type: boolean, description: 'false for a new form without a value'}
+        email: {type: string, maxLength: 255, description: 'recipients, separated by commas'}
+        emailSubject: {type: string, maxLength: 255}
+        emailTemplate: {type: string, maxLength: 100000, description: 'plain text with placeholders such as {sVars.name}'}
+        text: {type: string, maxLength: 1000000, description: HTML above the form}
+        text2: {type: string, maxLength: 1000000, description: HTML after the form was sent}
+        metaTitle: {type: string, maxLength: 255}
+        metaKeywords: {type: string, maxLength: 5000}
+        metaDescription: {type: string, maxLength: 5000}
+        shopIds: {type: array, items: {type: integer, minimum: 1}, description: 'empty: every shop'}
+        attributes: {type: object, additionalProperties: true, description: free text fields by column}
+    ShopForm:
+      type: object
+      required: [id, name, active, email, emailSubject, emailTemplate, text, text2, metaTitle, metaKeywords, metaDescription, shopIds, attributes, fields, mailProblems, addresses, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        email: {type: string}
+        emailSubject: {type: string}
+        emailTemplate: {type: string}
+        text: {type: string}
+        text2: {type: string}
+        metaTitle: {type: string}
+        metaKeywords: {type: string}
+        metaDescription: {type: string}
+        shopIds: {type: array, items: {type: integer}}
+        attributes: {type: object, additionalProperties: true}
+        fields: {type: array, items: {$ref: '#/components/schemas/ShopFormField'}}
+        mailProblems: {type: array, items: {$ref: '#/components/schemas/ShopFormMailProblem'}}
+        addresses:
+          type: array
+          description: address in every active shop that shows the form; empty for inactive forms
+          items:
+            type: object
+            required: [shopId, shop, url, seo]
+            properties:
+              shopId: {type: integer}
+              shop: {type: string}
+              url: {type: string}
+              seo: {type: boolean}
+        changed: {type: string}
+    ShopFormFieldInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'letters, digits, "-" and "_"; two names with a semicolon for text2'}
+        label: {type: string, maxLength: 255}
+        type: {type: string, description: 'text, textarea, email, nourl, date, select, radio, checkbox, text2 or hidden'}
+        class: {type: string, maxLength: 255, description: 'CSS classes; two with a semicolon for text2'}
+        value: {type: string, maxLength: 255, description: 'preset; for select and radio the answers, separated by semicolons'}
+        note: {type: string, maxLength: 255}
+        errorMessage: {type: string, maxLength: 255, description: shown as text without HTML}
+        required: {type: boolean}
+    ShopFormField:
+      type: object
+      required: [id, name, label, type, class, value, note, errorMessage, required, position, changed]
       properties:
         id: {type: integer}
         name: {type: string}
         label: {type: string}
-        key: {type: [string, 'null'], example: invoice}
-        numbers: {type: string}
-        template: {type: string}
-        delivered: {type: boolean, description: Type of the shop}
-        documentCount: {type: integer, description: Documents of orders of this type}
-        deletable: {type: boolean}
-    DocumentTypeOptions:
+        type: {type: string}
+        class: {type: string}
+        value: {type: string}
+        note: {type: string}
+        errorMessage: {type: string}
+        required: {type: boolean}
+        position: {type: integer}
+        changed: {type: string}
+    ShopFormMailProblem:
       type: object
-      required: [numberRanges, templates, placeholders]
+      required: [field, code, line, text, suggestion]
+      description: text in braces or HTML the shop does not replace; saving is possible
       properties:
-        numberRanges:
-          type: array
-          items:
-            type: object
-            required: [name, description, next, kind, usedBy]
-            properties:
-              name: {type: string, example: doc_0}
-              description: {type: string}
-              next: {type: integer, description: Next number}
-              kind: {type: string, enum: [customers, orders, articles, documents, unused, unknown]}
-              usedBy: {type: array, items: {$ref: '#/components/schemas/IdName'}, description: Document types with this range}
-        templates:
-          type: array
-          items:
-            type: object
-            required: [file, missingIn]
-            properties:
-              file: {type: string}
-              missingIn: {type: array, items: {type: string}, description: Shops whose theme does not have the file}
-        placeholders:
-          type: array
-          items:
-            type: object
-            required: [code, name, example]
-            properties:
-              code: {type: string, example: '{config name=shopName}'}
-              name: {type: string}
-              example: {type: string}
-    DocumentTypeCreate:
+        field: {type: string, enum: [emailSubject, emailTemplate]}
+        code: {type: string, enum: [unknown, smarty, html]}
+        line: {type: integer}
+        text: {type: string}
+        suggestion: {type: [string, 'null'], description: what was probably meant}
+    ShopFormPreview:
       type: object
-      additionalProperties: false
-      required: [name, key, numbers, template]
-      properties:
-        name: {type: string, minLength: 1, maxLength: 255}
-        key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
-        numbers: {type: string, maxLength: 25, description: Name of a number range}
-        template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
-        left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
-        right: {type: integer, minimum: 0, maximum: 100}
-        top: {type: integer, minimum: 0, maximum: 100}
-        bottom: {type: integer, minimum: 0, maximum: 100}
-        pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
-        copyFrom: {type: [integer, 'null'], minimum: 1, description: Type whose elements and translations are copied}
-    DocumentTypeUpdate:
-      type: object
-      additionalProperties: false
-      required: [changed]
-      properties:
-        name: {type: string, minLength: 1, maxLength: 255}
-        key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
-        numbers: {type: string, maxLength: 25, description: Name of a number range}
-        template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
-        left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
-        right: {type: integer, minimum: 0, maximum: 100}
-        top: {type: integer, minimum: 0, maximum: 100}
-        bottom: {type: integer, minimum: 0, maximum: 100}
-        pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
-        elements:
-          type: object
-          description: By name of the element
-          additionalProperties:
-            type: object
-            additionalProperties: false
-            properties:
-              value: {type: string, maxLength: 200000, description: HTML with Smarty}
-              style: {type: string, maxLength: 200000, description: CSS declarations}
-        changed: {type: [string, 'null']}
-        force: {type: boolean, default: false}
-        ignoreTemplateErrors: {type: boolean, default: false}
-    DocumentTypeCopy:
-      type: object
-      additionalProperties: false
-      required: [targetIds, elements]
-      properties:
-        targetIds: {type: array, minItems: 1, items: {type: integer, minimum: 1}}
-        elements: {type: array, minItems: 1, items: {type: string}, example: [Logo, Footer]}
-        translations: {type: boolean, default: false}
-    DocumentType:
-      type: object
-      required: [id, name, key, numbers, template, left, right, top, bottom, pageBreak, elements, delivered, documentCount, deletable, keyEditable, sharesInvoiceNumber, changed]
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        key: {type: [string, 'null']}
-        numbers: {type: string}
-        template: {type: string}
-        left: {type: integer}
-        right: {type: integer}
-        top: {type: integer}
-        bottom: {type: integer}
-        pageBreak: {type: integer}
-        elements:
-          type: array
-          items:
-            type: object
-            required: [name, value, style, standard]
-            properties:
-              name: {type: string, example: Logo}
-              value: {type: string}
-              style: {type: string}
-              standard: {type: boolean, description: 'Element of the core, false: of a plugin'}
-        delivered: {type: boolean}
-        documentCount: {type: integer}
-        deletable: {type: boolean}
-        keyEditable: {type: boolean}
-        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: has the number of the invoice, unless the e-invoice is enabled'}
-        changed: {type: string, description: Opaque; send it back when saving}
-    DocumentPreviewInput:
-      type: object
-      additionalProperties: false
-      properties:
-        shopId: {type: [integer, 'null'], minimum: 1}
-        multiplePages: {type: boolean, default: false}
-        values:
-          type: object
-          additionalProperties: false
-          properties:
-            name: {type: string, minLength: 1, maxLength: 255}
-            key: {type: string, pattern: '^[a-z][a-z0-9_-]*$', maxLength: 64, description: Technical name; unique and permanent}
-            numbers: {type: string, maxLength: 25, description: Name of a number range}
-            template: {type: string, maxLength: 255, description: File in the directory "documents" of the theme, example: index.tpl}
-            left: {type: integer, minimum: 0, maximum: 100, description: Margin in mm}
-            right: {type: integer, minimum: 0, maximum: 100}
-            top: {type: integer, minimum: 0, maximum: 100}
-            bottom: {type: integer, minimum: 0, maximum: 100}
-            pageBreak: {type: integer, minimum: 1, maximum: 999, description: Articles per page}
-            elements:
-              type: object
-              description: By name of the element
-              additionalProperties:
-                type: object
-                additionalProperties: false
-                properties:
-                  value: {type: string, maxLength: 200000, description: HTML with Smarty}
-                  style: {type: string, maxLength: 200000, description: CSS declarations}
-        translation:
-          type: object
-          description: 'Texts of the shop by "<element>_Value" and "<element>_Style"; null: without translation'
-          additionalProperties: {type: [string, 'null']}
-    DocumentPreview:
-      type: object
-      required: [shopId, html, error, margins, hiddenSettings, unavailableImages, translatedFields]
+      required: [shopId, title, html, confirmationHtml, themeStyles, translated, mail]
       properties:
         shopId: {type: integer}
-        html: {type: [string, 'null'], description: Whole page without the margins; null with an error}
-        error:
-          oneOf:
-            - type: 'null'
-            - {$ref: '#/components/schemas/TemplateError'}
-        margins:
+        title: {type: string}
+        html: {type: string, description: HTML document of the form}
+        confirmationHtml: {type: string, description: 'HTML document after the form was sent; empty without a text'}
+        themeStyles: {type: boolean, description: whether the style sheet of the theme is used}
+        translated: {type: array, items: {type: string}, description: 'texts that come from a translation; "fields" for the fields'}
+        mail:
           type: object
-          required: [left, right, top, bottom]
-          description: In mm
-          properties: {left: {type: integer}, right: {type: integer}, top: {type: integer}, bottom: {type: integer}}
-        hiddenSettings: {type: array, items: {type: string}, description: Settings the preview replaces by their name in square brackets}
-        unavailableImages:
-          type: array
-          description: Images the PDF will not show
-          items:
-            type: object
-            required: [url, reason]
-            properties:
-              url: {type: string}
-              reason: {type: string, enum: [host, missing], description: 'host: server is not in pdf.allowedRemoteHosts; missing: no such file in the shop'}
-        translatedFields: {type: array, items: {type: string}, description: Texts that come from the translation of the shop}
+          required: [from, to, replyTo, subject, text, problems]
+          properties:
+            from: {type: string}
+            to: {type: array, items: {type: string}}
+            replyTo: {type: [string, 'null'], description: 'null: no field of the type email, so nobody can reply'}
+            subject: {type: string}
+            text: {type: string}
+            problems: {type: array, items: {$ref: '#/components/schemas/ShopFormMailProblem'}}
     IntegrationToken:
       type: object
       required: [id, name, prefix, role, createdBy, createdAt, expiresAt, revokedAt, lastUsedAt]
@@ -21365,7 +19667,7 @@ components:
         value: {type: string}
         label: {type: [string, 'null'], description: name of the record in the value}
         known: {type: boolean, description: 'false: a rule of a plugin the backend has no description of'}
-        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout skips it'}
+        issue: {type: [string, 'null'], enum: [matches_all, invalid, missing, several_countries, not_runnable, null], description: 'not_runnable: neither the shop nor a plugin has the rule, the checkout stops with an error'}
     RiskConditionInput:
       type: object
       required: [rule]
@@ -21477,199 +19779,6 @@ components:
             properties:
               value: {type: [string, integer, number, boolean]}
               label: {type: string}
-    PluginDetails:
-      type: object
-      required: [name, label, description, author, link, version, updateVersion, format, core, active, installed, inSafeMode, installedAt, updatedAt, filesPresent, filesWritable, hasIcon, hasConfig, can, changelog, requires, requiredBy, consequences, licence, packages]
-      properties:
-        name: {type: string}
-        label: {type: string}
-        description: {type: [string, 'null'], description: plain text}
-        author: {type: [string, 'null']}
-        link: {type: [string, 'null'], description: only http and https}
-        version: {type: [string, 'null']}
-        updateVersion: {type: [string, 'null'], description: newer version of the files on the server}
-        format: {type: string, enum: [plugin, legacy], description: 'legacy: plugin with Bootstrap.php'}
-        core: {type: boolean, description: belongs to the shop}
-        active: {type: boolean}
-        installed: {type: boolean}
-        inSafeMode: {type: boolean, description: switched off by the safe mode}
-        installedAt: {type: [string, 'null'], format: date-time}
-        updatedAt: {type: [string, 'null'], format: date-time}
-        filesPresent: {type: boolean}
-        filesWritable: {type: boolean, description: the web server may replace and delete the files}
-        hasIcon: {type: boolean}
-        hasConfig: {type: boolean}
-        can:
-          type: object
-          description: What is possible in the present state, whatever the privileges of the user
-          required: [install, activate, deactivate, update, uninstall, keepData, delete]
-          properties:
-            install: {type: boolean}
-            activate: {type: boolean}
-            deactivate: {type: boolean}
-            update: {type: boolean}
-            uninstall: {type: boolean}
-            keepData: {type: boolean, description: the plugin can keep its data when it is uninstalled}
-            delete: {type: boolean}
-        changelog:
-          type: array
-          description: newest version first, at most 50
-          items:
-            type: object
-            required: [version, changes]
-            properties:
-              version: {type: string}
-              changes: {type: string}
-        requires:
-          type: array
-          items:
-            type: object
-            required: [name, label, minVersion, maxVersion, installed, active, version]
-            properties:
-              name: {type: string}
-              label: {type: [string, 'null']}
-              minVersion: {type: [string, 'null']}
-              maxVersion: {type: [string, 'null']}
-              installed: {type: boolean}
-              active: {type: boolean}
-              version: {type: [string, 'null']}
-        requiredBy: {type: array, description: active plugins that need this one, items: {$ref: '#/components/schemas/PluginReference'}}
-        consequences:
-          type: object
-          description: Entries an uninstallation removes in any case; configValues only together with the data
-          required: [shoppingWorldElements, cronJobs, menuEntries, themes, paymentMethods, configValues]
-          properties:
-            shoppingWorldElements: {type: integer}
-            cronJobs: {type: integer}
-            menuEntries: {type: integer}
-            themes: {type: integer}
-            paymentMethods: {type: integer, description: stay in the shop}
-            configValues: {type: integer}
-        licence:
-          description: From an extension point, for display only
-          oneOf:
-            - type: 'null'
-            - type: object
-              required: [state, validUntil, note]
-              properties:
-                state: {type: string, enum: [valid, expiring, expired, missing]}
-                validUntil: {type: [string, 'null'], format: date}
-                note: {type: [string, 'null']}
-        packages:
-          type: array
-          description: Versions offered by package sources (extension point)
-          items:
-            type: object
-            required: [source, label, version, changes, newer]
-            properties:
-              source: {type: string}
-              label: {type: string}
-              version: {type: string}
-              changes: {type: [string, 'null']}
-              newer: {type: boolean}
-    PluginReference:
-      type: object
-      required: [name, label]
-      properties:
-        name: {type: string}
-        label: {type: string}
-    PluginActionResult:
-      type: object
-      required: [plugin, installed, active, message, caches]
-      properties:
-        plugin: {type: string}
-        installed: {type: boolean}
-        active: {type: boolean}
-        message: {type: [string, 'null'], description: message of the plugin as plain text}
-        caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
-    PluginSafeMode:
-      type: object
-      required: [enabled, switchedOff, active]
-      properties:
-        enabled: {type: boolean}
-        switchedOff: {type: array, description: switched off by the safe mode, items: {$ref: '#/components/schemas/PluginReference'}}
-        active: {type: array, description: active third-party plugins, items: {$ref: '#/components/schemas/PluginReference'}}
-        failed:
-          type: array
-          description: Only after a change
-          items:
-            type: object
-            required: [name, label, reason]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              reason: {type: [string, 'null']}
-        caches: {type: array, description: Only after a change, items: {type: string}}
-    PluginUploadInfo:
-      type: object
-      required: [enabled, maxBytes]
-      properties:
-        enabled: {type: boolean, description: 'config.php, plugin_management.upload'}
-        maxBytes: {type: integer}
-    PluginUpload:
-      type: object
-      required: [id, plugin, label, format, version, author, files, exists, installed, active, installedVersion, result, checks]
-      properties:
-        id: {type: string}
-        plugin: {type: string}
-        label:
-          type: object
-          required: [de, en]
-          properties:
-            de: {type: [string, 'null']}
-            en: {type: [string, 'null']}
-        format: {type: string, enum: [plugin, legacy]}
-        version: {type: [string, 'null'], description: 'null: only known after the installation'}
-        author: {type: [string, 'null']}
-        files: {type: integer}
-        exists: {type: boolean, description: files of this plugin are replaced}
-        installed: {type: boolean}
-        active: {type: boolean}
-        installedVersion: {type: [string, 'null']}
-        result: {type: string, enum: [ok, warning, error]}
-        checks:
-          type: array
-          items:
-            type: object
-            required: [code, level, detail]
-            properties:
-              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version]}
-              level: {type: string, enum: [ok, warning, error]}
-              detail: {type: [string, 'null']}
-    PluginUploadApplied:
-      type: object
-      required: [plugin, installed, active, replaced]
-      properties:
-        plugin: {type: string}
-        installed: {type: boolean}
-        active: {type: boolean}
-        replaced: {type: boolean}
-    PluginRescue:
-      type: object
-      required: [csrfToken, plugins]
-      properties:
-        csrfToken: {type: [string, 'null']}
-        plugins:
-          type: array
-          items:
-            type: object
-            required: [name, label, version, active, installed, changedAt, filesPresent, previousVersion, writable]
-            properties:
-              name: {type: string}
-              label: {type: string}
-              version: {type: [string, 'null']}
-              active: {type: boolean}
-              installed: {type: boolean}
-              changedAt: {type: [string, 'null'], format: date-time}
-              filesPresent: {type: boolean}
-              previousVersion: {type: [string, 'null'], description: version whose files the last upload replaced}
-              writable: {type: boolean}
-    PluginRescueResult:
-      type: object
-      required: [plugin, result]
-      properties:
-        plugin: {type: string}
-        result: {type: string, enum: [deactivated, restored, moved]}
     MigrationJob:
       type: object
       required: [id, createdAt, expiresAt, plugin, consentRequired, consentGivenAt, consentRequest, report, applied, installed]
@@ -22424,175 +20533,6 @@ components:
         values: {$ref: '#/components/schemas/TranslationValues'}
         attributes: {$ref: '#/components/schemas/TranslationValues'}
         canSave: {type: boolean}
-    ShippingMethodInput:
-      type: object
-      properties:
-        name: {type: string, maxLength: 255, description: 'shown in the checkout; of several methods with the same name the checkout only shows the first'}
-        description: {type: string, description: 'HTML, shown below the name in the checkout'}
-        comment: {type: string, maxLength: 255, description: 'internal note'}
-        statusLink: {type: string, description: 'address or HTML for tracking; placeholder {$offerPosition.trackingcode}'}
-        active: {type: boolean}
-        position: {type: integer, description: 'place in the checkout'}
-        type: {type: integer, enum: [0, 1, 2, 3, 4], description: '0 standard, 1 fallback (if no standard method fits; ignores all conditions), 2 surcharge, 3 discount, 4 surcharge as an item of its own'}
-        calculation: {type: integer, enum: [0, 1, 2, 3], description: 'what the cost table is about: 0 weight, 1 price, 2 quantity, 3 own calculation (calculationSql). A change needs new costs'}
-        surchargeCalculation: {type: integer, enum: [0, 1, 2, 3], description: 'surcharge of the payment method: 0 always, 1 not if free of shipping costs, 2 never, 3 as an item of its own'}
-        taxId: {type: [integer, 'null'], description: 'tax rate of the costs; null: the highest one in the basket'}
-        shippingFreeFrom: {type: [number, 'null'], minimum: 0, description: 'free of charge from this value of the basket, at least 0.01; null never. Old records can have 0: a surcharge or discount then never applies'}
-        shopId: {type: [integer, 'null'], description: 'main shop; null: all shops'}
-        customerGroupId: {type: [integer, 'null'], description: 'null: all customer groups'}
-        countryIds: {type: array, items: {type: integer}, description: 'delivery countries; without one the method is never offered (except type 1)'}
-        paymentIds: {type: array, items: {type: integer}, description: 'payment methods; without one the method is never offered (except type 1)'}
-        categoryIds: {type: array, items: {type: integer}, description: 'one article of these categories (or of those below) blocks the method; empty: none'}
-        holidayIds: {type: array, items: {type: integer}, description: 'holidays the method is not offered on; empty: none'}
-        bindShippingFree: {type: integer, enum: [0, 1, 2], description: 'baskets with articles free of shipping costs: 0 offered free of charge, 1 not offered, 2 offered and charged. Types 2 to 4 only apply to such baskets with 2'}
-        bindInStock: {type: integer, enum: [0, 1, 2], description: '0 any stock, 1 all articles in stock, 2 in stock above the minimum stock'}
-        bindLastStock: {type: boolean, description: 'only with clearance articles'}
-        timeFrom: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'time of the day; after timeTo it runs over midnight'}
-        timeTo: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
-        weekdayFrom: {type: [integer, 'null'], minimum: 1, maximum: 7, description: '1 Monday to 7 Sunday. If it is after weekdayTo the shop leaves out both days: 5 to 1 is Saturday and Sunday'}
-        weekdayTo: {type: [integer, 'null'], minimum: 1, maximum: 7}
-        weightFrom: {type: [number, 'null'], minimum: 0, description: 'kilograms'}
-        weightTo: {type: [number, 'null'], minimum: 0}
-        priceFrom: {type: [number, 'null'], minimum: 0, description: 'value of the basket'}
-        priceTo: {type: [number, 'null'], minimum: 0}
-        costs: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/ShippingCostRow'}, description: 'replaces the whole table; ascending and without gaps, the first row starts at 0 (quantity: at most 1)'}
-        bindSql: {type: [string, 'null'], description: 'further condition as an SQL expression; only with shipping/sql_rule'}
-        calculationSql: {type: [string, 'null'], description: 'SQL expression for calculation 3; only with shipping/sql_rule'}
-        attributes: {type: object, additionalProperties: true, description: 'free text fields by column'}
-    ShippingMethod:
-      allOf:
-        - {$ref: '#/components/schemas/ShippingMethodInput'}
-        - type: object
-          required: [id, name, description, comment, statusLink, active, position, type, calculation, surchargeCalculation, taxId, shippingFreeFrom, shopId, customerGroupId, countryIds, paymentIds, categoryIds, holidayIds, bindShippingFree, bindInStock, bindLastStock, timeFrom, timeTo, weekdayFrom, weekdayTo, weightFrom, weightTo, priceFrom, priceTo, costs, bindSql, calculationSql, attributes, hasBindSql, hasCalculationSql, sqlEditable, shopMissing, customerGroupMissing, currency, changed]
-          properties:
-            id: {type: integer}
-            hasBindSql: {type: boolean, description: 'there is a further condition, also if the user may not read it'}
-            hasCalculationSql: {type: boolean}
-            sqlEditable: {type: boolean, description: 'the user has the privilege shipping/sql_rule'}
-            shopMissing: {type: boolean, description: 'the shop was deleted or is a language shop; the method is never offered'}
-            customerGroupMissing: {type: boolean}
-            currency: {type: string, description: 'currency of the costs'}
-            changed: {type: string, description: 'send it back when saving'}
-    ShippingCostRow:
-      type: object
-      required: [from, value, factor]
-      properties:
-        from: {type: number, minimum: 0, description: 'the row applies from this value on (weight 3 decimals, price and own calculation 2, quantity none)'}
-        to: {type: [number, 'null'], description: 'last value of the row; may be left out when saving, otherwise it must fit the next row; null in the last row'}
-        value: {type: number, description: 'fixed costs; for type 3 the discount as a positive number'}
-        factor: {type: number, description: 'percent of the weight, the price, the quantity or the own value, added to the fixed costs'}
-    ShippingMethodSummary:
-      type: object
-      required: [id, name, comment, type, active, position, calculation, shippingFreeFrom, shopId, shopName, customerGroupId, customerGroupName, countryCount, paymentCount, costCount, minCost, maxCost, hasFactor, ownSql, currency]
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        comment: {type: string}
-        type: {type: integer}
-        active: {type: boolean}
-        position: {type: integer}
-        calculation: {type: integer}
-        shippingFreeFrom: {type: [number, 'null']}
-        shopId: {type: [integer, 'null']}
-        shopName: {type: [string, 'null'], description: 'null with a shopId: the shop was deleted'}
-        customerGroupId: {type: [integer, 'null']}
-        customerGroupName: {type: [string, 'null']}
-        countryCount: {type: integer, description: '0: never offered (except type 1)'}
-        paymentCount: {type: integer, description: '0: never offered (except type 1)'}
-        costCount: {type: integer, description: 'rows of the cost table'}
-        minCost: {type: [number, 'null'], description: 'lowest fixed costs'}
-        maxCost: {type: [number, 'null']}
-        hasFactor: {type: boolean, description: 'a row adds a percentage'}
-        ownSql: {type: boolean}
-        currency: {type: string}
-    ShippingCoverage:
-      type: object
-      required: [countries, payments, fallback]
-      properties:
-        countries:
-          type: array
-          items:
-            type: object
-            required: [id, name, everywhere, shops, customerGroups]
-            properties:
-              id: {type: integer}
-              name: {type: string}
-              everywhere: {type: boolean, description: 'in all shops and for all customer groups'}
-              shops: {type: array, items: {type: string}, description: 'affected shops; empty: all'}
-              customerGroups: {type: array, items: {type: string}, description: 'affected customer groups; empty: all'}
-        payments:
-          type: array
-          items:
-            type: object
-            required: [id, name]
-            properties:
-              id: {type: integer}
-              name: {type: string}
-        fallback:
-          type: [object, 'null']
-          description: the shipping method customers get instead
-          required: [id, name]
-          properties:
-            id: {type: integer}
-            name: {type: string}
-    ShippingSqlProblem:
-      type: [object, 'null']
-      required: [code, term]
-      properties:
-        code: {type: string, enum: [not_allowed, quotes, parentheses, syntax, unknown_column, unknown_table, unknown_function, ambiguous, several_rows, several_columns, aggregate, parameters, timeout, not_numeric, other]}
-        term: {type: [string, 'null'], description: 'the word of the SQL the problem is about'}
-    ShippingSqlTrial:
-      type: object
-      required: [problem, samples, exportProblem]
-      properties:
-        problem: {$ref: '#/components/schemas/ShippingSqlProblem'}
-        samples:
-          type: array
-          items:
-            type: object
-            required: [customer]
-            properties:
-              customer: {type: boolean, description: 'false: guest'}
-              applies: {type: boolean, description: 'kind condition'}
-              value: {type: [number, 'null'], description: 'kind calculation'}
-        exportProblem: {$ref: '#/components/schemas/ShippingSqlProblem', description: 'works in the checkout but not in product exports that calculate shipping costs'}
-    ShippingConsequence:
-      type: object
-      required: [type, effect, count, examples]
-      properties:
-        type: {type: string, enum: [countries_without_shipping, countries_partly_without_shipping, countries_only_fallback, payments_without_shipping, product_exports]}
-        effect: {type: string, enum: [check]}
-        count: {type: integer}
-        examples: {type: array, items: {type: string}, description: 'names'}
-    ShippingMethodProblem:
-      allOf:
-        - {$ref: '#/components/schemas/Problem'}
-        - type: object
-          properties:
-            consequences: {type: array, description: 'Only with code confirm_changes', items: {$ref: '#/components/schemas/ShippingConsequence'}}
-    HolidayInput:
-      type: object
-      properties:
-        name: {type: string, maxLength: 255}
-        rule: {$ref: '#/components/schemas/HolidayRule'}
-    HolidayRule:
-      type: object
-      required: [type]
-      properties:
-        type: {type: string, enum: [fixed, easter, other], description: 'fixed: month and day; easter: offset; other: calculation of its own, read-only'}
-        month: {type: integer, minimum: 1, maximum: 12}
-        day: {type: integer, minimum: 1, maximum: 31, description: '29 February is not possible'}
-        offset: {type: integer, minimum: -200, maximum: 200, description: 'days after Easter Sunday, negative: before'}
-    Holiday:
-      type: object
-      required: [id, name, rule, date, shippingMethodCount, changed]
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        rule: {$ref: '#/components/schemas/HolidayRule'}
-        date: {type: string, format: date, description: 'next day it is on'}
-        shippingMethodCount: {type: integer, description: 'shipping methods that are switched off on this day'}
-        changed: {type: string}
     ShopPageSummary:
       type: object
       required: [id, name, active, position, parentId, link, groupIds]
@@ -22701,261 +20641,6 @@ components:
         active: {type: boolean}
         mappingId: {type: [integer, 'null']}
         shopIds: {type: array, items: {type: integer}}
-    ShopTheme:
-      type: object
-      required: [id, key, name, description, author, license, parentId, parentName, bundled, plugin, directory, available, supported, configurable, hasImage, usedBy, childNames, deletable]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        key: {type: string, description: name of the directory and in the code}
-        name: {type: string}
-        description: {type: string}
-        author: {type: string}
-        license: {type: string}
-        parentId: {type: [integer, 'null'], description: theme it extends}
-        parentName: {type: [string, 'null']}
-        bundled: {type: boolean, description: part of nuevo5}
-        plugin: {type: [string, 'null'], description: plugin the theme belongs to}
-        directory: {type: [string, 'null'], description: path below the installation}
-        available: {type: boolean, description: 'false: the files are missing'}
-        supported: {type: boolean, description: 'false: template of an older version that cannot be displayed'}
-        configurable: {type: boolean}
-        hasImage: {type: boolean}
-        usedBy:
-          type: array
-          items: {$ref: '#/components/schemas/ShopThemeUse'}
-        childNames: {type: array, items: {type: string}, description: themes that extend this one}
-        deletable: {type: boolean}
-    ShopThemeUse:
-      type: object
-      required: [shopId, shopName, kind]
-      additionalProperties: false
-      properties:
-        shopId: {type: integer}
-        shopName: {type: string}
-        kind: {type: string, enum: [storefront, documents], description: 'documents: templates of the PDF documents'}
-    ShopThemeShop:
-      type: object
-      required: [id, name, active, default, themeId, documentThemeId, changed]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        active: {type: boolean}
-        default: {type: boolean}
-        themeId: {type: [integer, 'null']}
-        documentThemeId: {type: [integer, 'null'], description: 'theme of the PDF documents, set in the module "Shops"'}
-        changed: {type: string, description: 'for PUT /v1/shop-themes/assignments/{shopId}'}
-    ShopThemeAssigned:
-      type: object
-      required: [id, name, active, default, themeId, documentThemeId, changed, compiledShopIds, cachesCleared]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        active: {type: boolean}
-        default: {type: boolean}
-        themeId: {type: [integer, 'null']}
-        documentThemeId: {type: [integer, 'null']}
-        changed: {type: string}
-        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
-        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
-    ShopThemeList:
-      type: object
-      required: [data, shops, unregistered, filesBlocked]
-      additionalProperties: false
-      properties:
-        data: {type: array, items: {$ref: '#/components/schemas/ShopTheme'}}
-        shops: {type: array, items: {$ref: '#/components/schemas/ShopThemeShop'}, description: 'main shops; language shops have the theme of their main shop'}
-        unregistered: {type: array, items: {type: string}, description: 'theme directories that are not read in yet, also of active plugins'}
-        filesBlocked: {type: [string, 'null'], enum: [disabled, not_writable, null], description: why no theme can be created or uploaded}
-    ShopThemeCreate:
-      type: object
-      required: [key, name, parentId]
-      additionalProperties: false
-      properties:
-        key: {type: string, maxLength: 100, description: 'name of the directory and in the code: a letter, then letters, digits and underscores; the first letter becomes a capital'}
-        name: {type: string, maxLength: 255}
-        description: {type: string, maxLength: 255}
-        author: {type: string, maxLength: 255}
-        license: {type: string, maxLength: 255}
-        parentId: {type: integer, minimum: 1, description: theme it extends}
-    ShopThemeUpload:
-      type: object
-      required: [theme, replaced, compiledShopIds, cachesCleared]
-      additionalProperties: false
-      properties:
-        theme: {$ref: '#/components/schemas/ShopTheme'}
-        replaced: {type: boolean}
-        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
-        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
-    ShopThemeAssignment:
-      type: object
-      required: [themeId, changed]
-      additionalProperties: false
-      properties:
-        themeId: {type: integer, minimum: 1}
-        changed: {type: [string, 'null'], description: value of the last read}
-        force: {type: boolean, description: also if the theme was changed in the meantime}
-    ShopThemePreviewRequest:
-      type: object
-      required: [themeId, shopId]
-      additionalProperties: false
-      properties:
-        themeId: {type: integer, minimum: 1}
-        shopId: {type: integer, minimum: 1}
-    ShopThemePreview:
-      type: object
-      required: [url, expiresIn]
-      additionalProperties: false
-      properties:
-        url: {type: string}
-        expiresIn: {type: integer, description: seconds}
-    ShopThemeSettings:
-      type: object
-      required: [forceCompile, createSourceMap, compressCss, compressJs, reloadSnippets, changed]
-      additionalProperties: false
-      properties:
-        forceCompile: {type: boolean, description: 'generate CSS and JavaScript with every page view, only for development'}
-        createSourceMap: {type: boolean}
-        compressCss: {type: boolean}
-        compressJs: {type: boolean}
-        reloadSnippets: {type: boolean, description: read the text snippets of the themes in again with every refresh}
-        changed: {type: string}
-    ShopThemeSettingsRequest:
-      type: object
-      required: [forceCompile, createSourceMap, compressCss, compressJs, reloadSnippets, changed]
-      additionalProperties: false
-      properties:
-        forceCompile: {type: boolean, description: 'generate CSS and JavaScript with every page view, only for development'}
-        createSourceMap: {type: boolean}
-        compressCss: {type: boolean}
-        compressJs: {type: boolean}
-        reloadSnippets: {type: boolean, description: read the text snippets of the themes in again with every refresh}
-        changed: {type: [string, 'null']}
-        force: {type: boolean}
-    ShopThemeConfigField:
-      type: object
-      required: [name, type, unit, label, support, help, required, default, options, maxLength, min, max]
-      additionalProperties: false
-      properties:
-        name: {type: string}
-        type: {type: string, enum: [text, textarea, html, checkbox, number, length, date, color, media, select], description: 'length: size with "unit", also calculated; color: colour or LESS expression; media: path of a file'}
-        unit: {type: [string, 'null'], enum: [px, em, '%', null]}
-        label: {type: string}
-        support: {type: [string, 'null']}
-        help: {type: [string, 'null']}
-        required: {type: boolean}
-        default: {description: any JSON value}
-        options:
-          type: array
-          items: {type: object, required: [value, text], additionalProperties: false, properties: {value: {description: any JSON value}, text: {type: string}}}
-        maxLength: {type: [integer, 'null']}
-        min: {type: [number, 'null']}
-        max: {type: [number, 'null']}
-    ShopThemeConfigGroup:
-      type: object
-      required: [name, title, section, fields]
-      additionalProperties: false
-      properties:
-        name: {type: string}
-        title: {type: [string, 'null']}
-        section: {type: [string, 'null'], description: heading above several groups}
-        fields: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigField'}}
-    ShopThemeConfigTab:
-      type: object
-      required: [name, title, groups]
-      additionalProperties: false
-      properties:
-        name: {type: string}
-        title: {type: [string, 'null']}
-        groups: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigGroup'}}
-    ShopThemeConfig:
-      type: object
-      required: [id, key, name, shopId, usage, tabs, values, info, hasConfigSets, changed, colors, contrast]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        key: {type: string}
-        name: {type: string}
-        shopId: {type: integer}
-        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
-        tabs:
-          type: array
-          items: {$ref: '#/components/schemas/ShopThemeConfigTab'}
-        values: {type: object, additionalProperties: true, description: 'saved value by name of the setting; null: the default applies'}
-        info: {type: [string, 'null'], description: HTML of the author of the theme; show it only isolated}
-        hasConfigSets: {type: boolean}
-        changed: {type: string}
-        colors: {type: object, additionalProperties: {type: string}, description: 'colour (#RRGGBB) by name of the setting, also for calculated values; missing if it cannot be calculated'}
-        contrast:
-          type: array
-          items: {$ref: '#/components/schemas/ShopThemeContrast'}
-    ShopThemeConfigSaved:
-      type: object
-      required: [id, key, name, shopId, usage, tabs, values, info, hasConfigSets, changed, colors, contrast, compiledShopIds, cachesCleared]
-      additionalProperties: false
-      properties:
-        id: {type: integer}
-        key: {type: string}
-        name: {type: string}
-        shopId: {type: integer}
-        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
-        tabs:
-          type: array
-          items: {$ref: '#/components/schemas/ShopThemeConfigTab'}
-        values: {type: object, additionalProperties: true, description: 'saved value by name of the setting; null: the default applies'}
-        info: {type: [string, 'null'], description: HTML of the author of the theme; show it only isolated}
-        hasConfigSets: {type: boolean}
-        changed: {type: string}
-        colors: {type: object, additionalProperties: {type: string}, description: 'colour (#RRGGBB) by name of the setting, also for calculated values; missing if it cannot be calculated'}
-        contrast:
-          type: array
-          items: {$ref: '#/components/schemas/ShopThemeContrast'}
-        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
-        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
-    ShopThemeColors:
-      type: object
-      required: [colors, contrast]
-      additionalProperties: false
-      properties:
-        colors: {type: object, additionalProperties: {type: string}}
-        contrast: {type: array, items: {$ref: '#/components/schemas/ShopThemeContrast'}}
-    ShopThemeContrast:
-      type: object
-      required: [foreground, background, foregroundColor, backgroundColor, ratio, minimum]
-      additionalProperties: false
-      properties:
-        foreground: {type: string, description: '@name of the setting or a fixed colour'}
-        background: {type: string}
-        foregroundColor: {type: string}
-        backgroundColor: {type: string}
-        ratio: {type: number}
-        minimum: {type: number, description: '4.5 for text, 3 for borders of fields'}
-    ShopThemeConfigRequest:
-      type: object
-      required: [values, changed]
-      additionalProperties: false
-      properties:
-        values: {type: object, additionalProperties: true, description: 'value by name of the setting; null: the default'}
-        changed: {type: [string, 'null']}
-        force: {type: boolean}
-    ShopThemeCheckRequest:
-      type: object
-      required: [values]
-      additionalProperties: false
-      properties:
-        values: {type: object, additionalProperties: true}
-    ShopThemeConfigSet:
-      type: object
-      required: [theme, name, description, values, colors]
-      additionalProperties: false
-      properties:
-        theme: {type: string, description: theme the set belongs to}
-        name: {type: string}
-        description: {type: string}
-        values: {type: object, additionalProperties: true}
-        colors: {type: array, items: {type: string}, description: 'different colours of the set, #RRGGBB'}
     Shop:
       type: object
       required: [id, name, default, active, mainId, fallbackId, locale, localeName, currency, categoryId, position]

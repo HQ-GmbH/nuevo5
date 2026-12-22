@@ -10,5 +10,47 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\ShopForm\FormReader" class="Nuevo5\AdminApi\ShopForm\FormReader">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopForm\FormWriter" class="Nuevo5\AdminApi\ShopForm\FormWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopForm\FormReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopForm\FormPreview" class="Nuevo5\AdminApi\ShopForm\FormPreview">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopForm\FormReader"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="shopware.form.string_renderer_service"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service" id="theme_timestamp_persistor"/>
+            <argument type="service" id="theme_path_resolver"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopForm\FormUsages" class="Nuevo5\AdminApi\ShopForm\FormUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopFormController" class="Nuevo5\AdminApi\Controller\ShopFormController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopForm\FormReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopForm\FormWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopForm\FormPreview"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

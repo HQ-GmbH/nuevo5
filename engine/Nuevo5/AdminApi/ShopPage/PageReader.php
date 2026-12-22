@@ -24,8 +24,8 @@ use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Listing\ListQuery;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Shop\PageAddresses;
 use Shopware\Components\Model\ModelManager;
-use Shopware\Models\Shop\Shop;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -197,30 +197,8 @@ final class PageReader
             return [];
         }
         $id = (int) $row['id'];
-        $only = PageInput::shopIds($row['shop_ids']);
-        $paths = $this->connection->fetchAllKeyValue(
-            'SELECT subshopID, path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 ORDER BY id',
-            ['sViewport=custom&sCustom=' . $id]
-        );
-        $repository = $this->models->getRepository(Shop::class);
-        $addresses = [];
-        foreach ($this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 ORDER BY `default` DESC, position, id') as $shopId) {
-            $shop = $only === [] || \in_array((int) $shopId, $only, true) ? $repository->getActiveById((int) $shopId) : null;
-            if ($shop === null) {
-                continue;
-            }
-            $host = (string) $shop->getHost();
-            $base = ($host !== '' ? ($shop->getSecure() ? 'https://' : 'http://') . $host : $request->getSchemeAndHttpHost())
-                . rtrim((string) $shop->getBaseUrl(), '/');
-            $path = $paths[$shopId] ?? null;
-            $addresses[] = [
-                'shopId' => (int) $shopId,
-                'shop' => (string) $shop->getName(),
-                'url' => $base . '/' . ($path !== null ? ltrim((string) $path, '/') : 'custom/index/sCustom/' . $id),
-                'seo' => $path !== null,
-            ];
-        }
 
-        return $addresses;
+        return (new PageAddresses($this->connection, $this->models))
+            ->find('sViewport=custom&sCustom=' . $id, 'custom/index/sCustom/' . $id, PageInput::shopIds($row['shop_ids']), $request->getSchemeAndHttpHost());
     }
 }

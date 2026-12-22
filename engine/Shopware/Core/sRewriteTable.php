@@ -999,6 +999,8 @@ class sRewriteTable implements Enlight_Hook
         $formListData = $this->modelManager->getRepository(Form::class)
             ->getListQueryBuilder([], [])
             ->andWhere('(form.shopIds LIKE :shopId OR form.shopIds IS NULL)')
+            // nuevo5: an inactive form of the same name would take the address of the one in use
+            ->andWhere('form.active = 1')
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit))
             ->setParameter('shopId', '%|' . $shopId . '|%')
