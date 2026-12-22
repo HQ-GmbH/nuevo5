@@ -116,6 +116,10 @@ export function unsupportedMarkup(html: string): string[] {
   if (/<[A-Za-z/]/.test(text)) {
     found.add('<…>');
   }
+  // the editor would write &gt; and &amp; into a template tag such as {if $a > 1 && $b}
+  if (/\{[^{}\s](?:[^{}]*[<>]|[^{}]*&(?!(?:#?\w+);))[^{}]*\}/.test(text)) {
+    found.add('{…}');
+  }
 
   return [...found];
 }

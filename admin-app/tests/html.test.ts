@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { allowedLink, unsupportedMarkup } from '../src/html';
 
 describe('unsupportedMarkup', () => {
+  it('keeps template tags the editor would escape', () => {
+    expect(unsupportedMarkup('<p>{if $a > 1}x{/if}</p>')).toEqual(['{…}']);
+    expect(unsupportedMarkup('<p>{if $a && $b}x{/if}</p>')).toEqual(['{…}']);
+    expect(unsupportedMarkup('<p><a href="{url controller=custom sCustom=4}">x</a></p>')).toEqual(['href (a)']);
+    expect(unsupportedMarkup('<p>{if $a}x{/if} {config name=shopName} { a > b } {$x &amp; y}</p>')).toEqual([]);
+  });
+
   it('accepts what the visual editor keeps', () => {
     expect(unsupportedMarkup('')).toEqual([]);
     expect(unsupportedMarkup('Nur Text, 3 < 4 & 5 > 2')).toEqual([]);

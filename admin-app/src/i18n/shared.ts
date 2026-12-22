@@ -44,6 +44,7 @@ export default {
         blocks: 'verhindert das Löschen',
         removes: 'die Zuordnung wird mit gelöscht',
         resets: 'wird auf den Standard zurückgesetzt',
+        breaks: 'Links darauf führen danach ins Leere',
       },
       suggestion: {
         deactivate: 'Tipp: Statt zu löschen kannst du den Eintrag deaktivieren.',
@@ -402,6 +403,7 @@ export default {
         blocks: 'prevents deleting',
         removes: 'the assignment is deleted too',
         resets: 'is reset to the default',
+        breaks: 'links to it will lead nowhere',
       },
       suggestion: {
         deactivate: 'Tip: you can deactivate the entry instead of deleting it.',

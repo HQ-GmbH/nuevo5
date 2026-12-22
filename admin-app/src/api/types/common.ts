@@ -228,8 +228,8 @@ export interface Usage {
   /** Only for types of plugins */
   label?: string;
   count: number;
-  /** blocks: cannot be deleted; removes: the link is deleted too; resets: set to the default or to nothing */
-  effect: 'blocks' | 'removes' | 'resets';
+  /** blocks: cannot be deleted; removes: the link is deleted too; resets: set to the default or to nothing; breaks: links lead nowhere */
+  effect: 'blocks' | 'removes' | 'resets' | 'breaks';
   /** At most 5; empty if the user may not read the type */
   examples: Array<{ id: number; label: string; description: string | null }>;
 }

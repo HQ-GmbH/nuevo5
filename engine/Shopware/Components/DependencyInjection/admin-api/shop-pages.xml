@@ -10,5 +10,46 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\ShopPage\PageGroups" class="Nuevo5\AdminApi\ShopPage\PageGroups">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopPage\PageReader" class="Nuevo5\AdminApi\ShopPage\PageReader">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageGroups"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopPage\PageWriter" class="Nuevo5\AdminApi\ShopPage\PageWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageGroups"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ShopPage\PageLinkUsages" class="Nuevo5\AdminApi\ShopPage\PageLinkUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopPageController" class="Nuevo5\AdminApi\Controller\ShopPageController">
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageGroups"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PageGroupController" class="Nuevo5\AdminApi\Controller\PageGroupController">
+            <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageGroups"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

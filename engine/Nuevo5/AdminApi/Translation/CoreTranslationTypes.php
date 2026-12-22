@@ -123,6 +123,8 @@ final class CoreTranslationTypes implements TranslationTypeProvider
             [new TranslationField('metaDescription', 'meta_description', self::TEXTAREA), 'meta_description'],
         ], 's_cms_static_attributes', saved: static function (int $id, int $shopId) use ($refresh): void {
             $refresh->shopPage($id);
+            // The menus on every page show the name
+            $refresh->everything();
             $refresh->seo('shop-page', $id, $shopId);
         });
 
