@@ -34,9 +34,7 @@ export default {
     core: {
       payments: { label: 'Payments', hint: 'Payment provider transactions', was: 'Customers' },
       emotions: { label: 'Shopping worlds', hint: 'Design home and campaign pages' },
-      banners: { label: 'Banners', hint: 'Ad spaces in categories' },
       newsletter: { label: 'Newsletter', hint: 'Recipients, content, sending' },
-      partners: { label: 'Partner program', hint: 'Partner links and commissions' },
       cancellations: { label: 'Cancellation analysis', hint: 'Where orders are abandoned', was: 'Marketing' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },
       updates: { label: 'Updates', hint: 'Check and update nuevo5' },

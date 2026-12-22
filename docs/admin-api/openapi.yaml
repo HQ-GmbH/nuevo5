@@ -53,6 +53,8 @@ tags:
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
       ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
       an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
+  - name: banners-partners
+    description: Banners of categories and the partner program
   - name: caches
     description: Overview of the caches and the common endpoint to clear them
   - name: performance
@@ -4213,6 +4215,430 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/banners:
+    get:
+      tags: [banners-partners]
+      operationId: banners.list
+      summary: Banners as a list (list schema, see /v1/banners/schema)
+      description: >-
+        Needs the privilege banner/read. Search (q) in description, category and link.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of banners
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/BannerSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [banners-partners]
+      operationId: banners.create
+      summary: Create a banner
+      description: >-
+        Needs the privilege banner/create. Required are description, categoryId and image.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BannerInput'}
+      responses:
+        '201':
+          description: The new banner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Banner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/banners/schema:
+    get:
+      tags: [banners-partners]
+      operationId: banners.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege banner/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/banners/delete:
+    post:
+      tags: [banners-partners]
+      operationId: banners.delete_many
+      summary: Delete several banners
+      description: >-
+        Needs the privilege banner/delete. Views and clicks are deleted as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/banners/{id}:
+    get:
+      tags: [banners-partners]
+      operationId: banners.detail
+      summary: One banner
+      description: >-
+        Needs the privilege banner/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The banner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Banner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [banners-partners]
+      operationId: banners.update
+      summary: Change a banner
+      description: >-
+        Needs the privilege banner/update. Only the fields sent are changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/BannerInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed banner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Banner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [banners-partners]
+      operationId: banners.delete
+      summary: Delete a banner
+      description: >-
+        Needs the privilege banner/delete. Views, clicks and free text fields are deleted as well, the picture stays.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/banners/{id}/statistic:
+    get:
+      tags: [banners-partners]
+      operationId: banners.statistic
+      summary: Views and clicks of a banner per day
+      description: >-
+        Needs the privilege banner/read. The last 30 days without from and to, at most 366 days. A view is counted only when the shop creates the page again, not when it comes from the HTTP cache.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: from, in: query, description: 'first day', schema: {type: string, format: date}}
+        - {name: to, in: query, description: 'last day, default today', schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Views and clicks, days without any included
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, views, clicks, days]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  views: {type: integer}
+                  clicks: {type: integer}
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [day, views, clicks]
+                      properties: {day: {type: string, format: date}, views: {type: integer}, clicks: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/partners:
+    get:
+      tags: [banners-partners]
+      operationId: partners.list
+      summary: Partners as a list (list schema, see /v1/partners/schema)
+      description: >-
+        Needs the privilege partner/read. Search (q) in company, tracking code and contact person.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of partners
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/PartnerSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [banners-partners]
+      operationId: partners.create
+      summary: Create a partner
+      description: >-
+        Needs the privilege partner/create. Required are company and trackingCode.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PartnerInput'}
+      responses:
+        '201':
+          description: The new partner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Partner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/partners/schema:
+    get:
+      tags: [banners-partners]
+      operationId: partners.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege partner/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/partners/{id}:
+    get:
+      tags: [banners-partners]
+      operationId: partners.detail
+      summary: One partner
+      description: >-
+        Needs the privilege partner/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The partner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Partner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [banners-partners]
+      operationId: partners.update
+      summary: Change a partner
+      description: >-
+        Needs the privilege partner/update. Only the fields sent are changed. With another tracking code, orders with the old one no longer count for the partner. 409 with code busy if another partner is being saved.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PartnerInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed partner
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Partner'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [banners-partners]
+      operationId: partners.delete
+      summary: Delete a partner
+      description: >-
+        Needs the privilege partner/delete. 409 with code in_use if there are orders or customers of the partner; with force it is deleted all the same, the orders keep the tracking code.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with orders and customers', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/partners/{id}/statistic:
+    get:
+      tags: [banners-partners]
+      operationId: partners.statistic
+      summary: Orders, turnover and commission of a partner
+      description: >-
+        Needs the privilege partner/statistic. Net turnover without shipping costs in the currency of the default shop, without cancelled and unfinished orders. The commission is calculated with the current rate. The last twelve months without from and to; at most ten years by month, two by week.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: from, in: query, description: 'first day', schema: {type: string, format: date}}
+        - {name: to, in: query, description: 'last day, default today', schema: {type: string, format: date}}
+        - {name: interval, in: query, schema: {type: string, enum: [month, week], default: month}}
+      responses:
+        '200':
+          description: Totals and values per month or week, those without orders included
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, interval, currency, percent, orders, turnover, commission, steps]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  interval: {type: string, enum: [month, week]}
+                  currency: {type: [string, 'null'], description: ISO code}
+                  percent: {type: number}
+                  orders: {type: integer}
+                  turnover: {type: number}
+                  commission: {type: number}
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      required: [start, orders, turnover, commission]
+                      properties: {start: {type: string, format: date, description: first of the month or Monday}, orders: {type: integer}, turnover: {type: number}, commission: {type: number}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/partners/{id}/orders:
+    get:
+      tags: [banners-partners]
+      operationId: partners.orders.list
+      summary: Orders that count for a partner
+      description: >-
+        Needs the privilege partner/statistic. Search (q) in the order number. Customers are named only with a right to see customers or orders, otherwise null.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/PartnerOrder'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/partners/{id}/orders/schema:
+    get:
+      tags: [banners-partners]
+      operationId: partners.orders.schema
+      summary: Columns of the list of orders
+      description: >-
+        Needs the privilege partner/statistic. The same for every partner.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/caches:
     get:
       tags: [caches]
@@ -19937,6 +20363,133 @@ components:
         pending: {type: integer, description: runs with work in the background}
         stale: {type: boolean, description: runs wait and no worker has worked for staleSeconds}
         staleSeconds: {type: integer}
+    BannerInput:
+      type: object
+      properties:
+        description: {type: [string, 'null'], maxLength: 60, description: alternative text of the picture}
+        categoryId: {type: [integer, 'null'], description: the banner is on the page of this category}
+        image: {type: [string, 'null'], maxLength: 255, description: 'stored path of a picture of the media manager'}
+        link: {type: [string, 'null'], maxLength: 255, description: 'address with http or https, or a path in the shop'}
+        linkTarget: {type: string, description: '_parent (same window) or _blank (new window)'}
+        validFrom: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss, null: at once'}
+        validTo: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss, null: without end'}
+        attributes: {type: object, additionalProperties: true, description: free text fields (s_emarketing_banners_attributes)}
+    Banner:
+      type: object
+      required: [id, description, categoryId, image, link, linkTarget, validFrom, validTo, status, imageMedium, imageProblem, otherBanners, attributes, changed]
+      properties:
+        id: {type: integer}
+        description: {type: [string, 'null'], maxLength: 60, description: alternative text of the picture}
+        categoryId: {type: [integer, 'null'], description: the banner is on the page of this category}
+        image: {type: [string, 'null'], maxLength: 255, description: 'stored path of a picture of the media manager'}
+        link: {type: [string, 'null'], maxLength: 255, description: 'address with http or https, or a path in the shop'}
+        linkTarget: {type: string, description: '_parent (same window) or _blank (new window)'}
+        validFrom: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss, null: at once'}
+        validTo: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss, null: without end'}
+        status: {type: string, enum: [active, planned, expired]}
+        imageMedium: {type: [object, 'null'], additionalProperties: true, description: 'file of the media manager, fields as GET /v1/media; null if it is missing there'}
+        imageProblem: {type: [string, 'null'], enum: [missing, no_thumbnails, null], description: why the shop does not show the picture}
+        otherBanners: {type: integer, description: further banners of the category; the shop shows one of the active ones at random}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+    BannerSummary:
+      type: object
+      required: [id, description, image, categoryId, category, categoryPath, status, link, validFrom, validTo, views, clicks]
+      properties:
+        id: {type: integer}
+        description: {type: string}
+        image: {type: [object, 'null'], additionalProperties: true, description: 'type, path and previewPath; null if the picture is missing in the media manager'}
+        categoryId: {type: [integer, 'null']}
+        category: {type: [string, 'null'], description: null if the category was deleted}
+        categoryPath: {type: [string, 'null'], description: names of the categories above}
+        status: {type: string, enum: [active, planned, expired]}
+        link: {type: [string, 'null']}
+        validFrom: {type: [string, 'null']}
+        validTo: {type: [string, 'null']}
+        views: {type: integer}
+        clicks: {type: integer}
+    PartnerInput:
+      type: object
+      properties:
+        company: {type: [string, 'null'], maxLength: 255}
+        trackingCode: {type: [string, 'null'], maxLength: 255, description: 'identifier in the link and in the orders, unique; must not begin with sCampaign (newsletters)'}
+        contact: {type: [string, 'null'], maxLength: 255}
+        street: {type: [string, 'null'], maxLength: 255}
+        zipCode: {type: [string, 'null'], maxLength: 15}
+        city: {type: [string, 'null'], maxLength: 255}
+        country: {type: [string, 'null'], maxLength: 255}
+        phone: {type: [string, 'null'], maxLength: 50}
+        fax: {type: [string, 'null'], maxLength: 50}
+        email: {type: [string, 'null'], maxLength: 100}
+        web: {type: [string, 'null'], maxLength: 255}
+        profile: {type: [string, 'null'], maxLength: 60000, description: 'notes'}
+        active: {type: boolean, default: true}
+        percent: {type: number, minimum: 0, maximum: 100, default: 0, description: commission of the net turnover}
+        cookieLifeTime: {type: integer, minimum: 0, default: 0, description: 'seconds; 0: until the browser is closed'}
+        customerId: {type: [integer, 'null'], description: 'account in which the partner sees the statistic, not a guest, only for one partner'}
+        attributes: {type: object, additionalProperties: true, description: free text fields (s_emarketing_partner_attributes)}
+    Partner:
+      type: object
+      required: [id, company, trackingCode, contact, street, zipCode, city, country, phone, fax, email, web, profile, active, percent, cookieLifeTime, customerId, date, orderCount, links, attributes, changed]
+      properties:
+        id: {type: integer}
+        company: {type: [string, 'null'], maxLength: 255}
+        trackingCode: {type: [string, 'null'], maxLength: 255, description: 'identifier in the link and in the orders, unique; must not begin with sCampaign (newsletters)'}
+        contact: {type: [string, 'null'], maxLength: 255}
+        street: {type: [string, 'null'], maxLength: 255}
+        zipCode: {type: [string, 'null'], maxLength: 15}
+        city: {type: [string, 'null'], maxLength: 255}
+        country: {type: [string, 'null'], maxLength: 255}
+        phone: {type: [string, 'null'], maxLength: 50}
+        fax: {type: [string, 'null'], maxLength: 50}
+        email: {type: [string, 'null'], maxLength: 100}
+        web: {type: [string, 'null'], maxLength: 255}
+        profile: {type: [string, 'null'], maxLength: 60000, description: 'notes'}
+        active: {type: boolean, default: true}
+        percent: {type: number, minimum: 0, maximum: 100, default: 0, description: commission of the net turnover}
+        cookieLifeTime: {type: integer, minimum: 0, default: 0, description: 'seconds; 0: until the browser is closed'}
+        customerId: {type: [integer, 'null'], description: 'account in which the partner sees the statistic, not a guest, only for one partner'}
+        date: {type: [string, 'null'], format: date, description: day the partner was created}
+        orderCount: {type: integer, description: orders with the tracking code}
+        links:
+          type: array
+          description: address for the partner in every active shop
+          items:
+            type: object
+            required: [shopId, shop, url]
+            properties: {shopId: {type: integer}, shop: {type: string}, url: {type: string}}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+    PartnerSummary:
+      type: object
+      required: [id, company, trackingCode, active, date, percent, contact, email, monthTurnover, yearTurnover, currency]
+      properties:
+        id: {type: integer}
+        company: {type: [string, 'null']}
+        trackingCode: {type: [string, 'null']}
+        active: {type: boolean}
+        date: {type: [string, 'null'], format: date}
+        percent: {type: number}
+        contact: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        monthTurnover: {type: number, description: net turnover since the first of the month}
+        yearTurnover: {type: number, description: net turnover since the first of January}
+        currency: {type: [string, 'null'], description: ISO code of the turnover}
+    PartnerOrder:
+      type: object
+      required: [id, orderTime, number, orderStatusId, orderStatus, netAmount, commission, currency, customerId, customerNumber, customer]
+      properties:
+        id: {type: integer}
+        orderTime: {type: [string, 'null']}
+        number: {type: string}
+        orderStatusId: {type: integer}
+        orderStatus: {type: string}
+        netAmount: {type: number, description: without shipping costs}
+        commission: {type: number}
+        currency: {type: [string, 'null'], description: ISO code}
+        customerId: {type: [integer, 'null']}
+        customerNumber: {type: [string, 'null']}
+        customer: {type: [string, 'null'], description: name}
     CacheName:
       type: string
       enum: [config, search, router, template, theme, http, proxy]

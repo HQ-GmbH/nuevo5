@@ -236,6 +236,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Blog | [`blog.md`](./blog.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Inhaltstypen (Einträge) | [`content-entries.md`](./content-entries.md) |
+| Banner und Partnerprogramm | [`banners-partners.md`](./banners-partners.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 | Produktexporte | [`product-exports.md`](./product-exports.md) |
 | Auswertungen und Übersicht | [`reports.md`](./reports.md) |

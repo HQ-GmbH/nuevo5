@@ -34,9 +34,7 @@ export default {
     core: {
       payments: { label: 'Zahlungen', hint: 'Vorgänge der Zahlungsanbieter', was: 'Kunden' },
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
-      banners: { label: 'Banner', hint: 'Werbeflächen in Kategorien' },
       newsletter: { label: 'Newsletter', hint: 'Empfänger, Inhalte, Versand' },
-      partners: { label: 'Partnerprogramm', hint: 'Partnerlinks und Provisionen' },
       cancellations: { label: 'Abbruch-Analyse', hint: 'Wo Bestellungen abbrechen', was: 'Marketing' },
       settings: { label: 'Grundeinstellungen', hint: 'Steuern, Länder, Storefront' },
       updates: { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' },
