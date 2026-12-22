@@ -182,7 +182,7 @@ components:
     SettingsField:
       type: object
       description: Field description as ConfigField, plus the hints for saving
-      required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
+      required: [name, type, label, help, required, scope, default, value, fallback, inherited, readOnly]
       properties:
         name: {type: string}
         type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime, time, interval, media, entity]}
@@ -192,9 +192,10 @@ components:
         scope: {type: string, enum: [shop, global]}
         default: {description: 'default of the element; null for secrets'}
         value: {description: 'value in effect for the shop; always null for secrets'}
+        fallback: {description: 'value that applies without an own value of the shop: the inherited one or the default; null for secrets'}
         inherited: {type: boolean, description: the shop has no value of its own}
         readOnly: {type: boolean, description: global field shown for another shop than 1}
-        isSet: {type: boolean, description: 'only for secrets: a value is stored'}
+        isSet: {type: boolean, description: 'only for secrets: a value or a default is in use'}
         maxLength: {type: integer}
         min: {type: number}
         max: {type: number}

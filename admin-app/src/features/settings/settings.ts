@@ -3,6 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { FieldValue } from '../../api/types/common';
 import type { SettingsEntry, SettingsField, SettingsForm } from '../../api/types/settings';
+import { visibleFields } from '../../forms';
 import { type AdminModule, MODULES } from '../../modules';
 
 /** Name of the route that a module declares for an area of the settings (settingsPages). */
@@ -36,11 +37,41 @@ export function confirmations(fields: readonly SettingsField[], changes: Readonl
     if (field.confirm === undefined || !(field.name in changes)) {
       return [];
     }
-    // null: back to the default or the inherited value, of which only the default is known here
-    const next = changes[field.name] ?? field.default;
+    // null: back to the inherited value or the default
+    const next = changes[field.name] ?? field.fallback;
 
     return field.confirmValue === undefined || field.confirmValue === next ? [`${field.label}: ${field.confirm}`] : [];
   });
+}
+
+/**
+ * What applies without an own value, as text; null for fields whose value says nothing without its record or markup.
+ */
+export function fallbackText(field: SettingsField, words: { yes: string; no: string; empty: string }): string | null {
+  const value = field.fallback;
+  if (['password', 'entity', 'media', 'html'].includes(field.type)) {
+    return null;
+  }
+  if (field.type === 'boolean') {
+    return value === true ? words.yes : words.no;
+  }
+  const texts = (Array.isArray(value) ? value : [value])
+    .filter((item) => item !== null && item !== '')
+    .map((item) => field.options?.find((option) => option.value === item)?.label ?? String(item));
+  const text = texts.join(', ');
+
+  return text === '' ? words.empty : text.length > 120 ? `${text.slice(0, 120)}…` : text;
+}
+
+/** Labels of the settings a hidden field depends on; null if the field is shown or not part of the form. */
+export function hiddenField(fields: readonly SettingsField[], values: Readonly<Record<string, FieldValue>>, name: string | null): { label: string; sources: string } | null {
+  const field = fields.find((entry) => entry.name === name);
+  if (field === undefined || visibleFields(fields, values).some((entry) => entry.name === name)) {
+    return null;
+  }
+  const sources = (field.visibleWhen ?? []).map((condition) => fields.find((entry) => entry.name === condition.field)?.label ?? condition.field);
+
+  return { label: field.label, sources: sources.join(', ') };
 }
 
 /** True if the SEO URLs have to be generated again after these changes. */

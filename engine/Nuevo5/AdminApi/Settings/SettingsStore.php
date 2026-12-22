@@ -57,9 +57,10 @@ class SettingsStore
 
     /**
      * Stored values that apply to a shop: its own, else those of its main shop, else those of the default shop.
-     * Elements without any value are missing, their default applies.
+     * Elements without any value are missing, their default applies. "fallback" is the value that applies without an own
+     * one; it is missing if that is the default of the element.
      *
-     * @return array<string, array{value: mixed, inherited: bool}> by name of the element
+     * @return array<string, array{value: mixed, inherited: bool, fallback?: mixed}> by name of the element
      */
     public function values(int $formId, int $shopId, ?int $mainShopId): array
     {
@@ -78,11 +79,16 @@ class SettingsStore
         }
         $values = [];
         foreach ($found as $name => $byShop) {
+            $applying = [];
             foreach ($order as $candidate) {
                 if (isset($byShop[$candidate])) {
-                    $values[$name] = ['value' => @unserialize($byShop[$candidate], ['allowed_classes' => false]), 'inherited' => $candidate !== $shopId];
-                    break;
+                    $applying[$candidate] = @unserialize($byShop[$candidate], ['allowed_classes' => false]);
                 }
+            }
+            $values[$name] = ['value' => reset($applying), 'inherited' => !\array_key_exists($shopId, $applying)];
+            unset($applying[$shopId]);
+            if ($applying !== []) {
+                $values[$name]['fallback'] = reset($applying);
             }
         }
 

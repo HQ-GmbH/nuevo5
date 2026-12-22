@@ -21,9 +21,18 @@ namespace Shopware\Tests\Functional\AdminApi;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
+use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
+use Nuevo5\AdminApi\Settings\SettingsForms;
+use Nuevo5\AdminApi\Settings\SettingsPage;
+use Nuevo5\AdminApi\Settings\SettingsPageProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\Plugin\Configuration\ReaderInterface;
+use Shopware\Components\Plugin\Configuration\WriterInterface;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
+use Shopware\Models\User\Role;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -64,6 +73,10 @@ class SettingsApiTest extends TestCase
         static::assertArrayNotHasKey('MasterData', $found);
         static::assertArrayHasKey('Frontend100', $this->entries('routerarticletemplate'), 'technical names are found');
         static::assertSame([], $this->entries('zzz-does-not-exist'));
+        // One word from the name of the form, one from the field
+        $combined = $this->entries('MasterData bankAccount');
+        static::assertSame(['MasterData'], array_keys($combined));
+        static::assertSame(['bankAccount'], array_column($combined['MasterData']['matches'], 'name'));
         $this->requestJson(400, 'GET', self::FORMS . '?q=' . str_repeat('a', 101));
         $this->requestJson(400, 'GET', self::FORMS . '?unknown=1');
     }
@@ -129,6 +142,8 @@ class SettingsApiTest extends TestCase
         $this->save('MasterData', $languageShop, ['company' => 'Example Ltd']);
         static::assertSame('Example Ltd', $this->field('MasterData', 'company', $languageShop)['value']);
         static::assertFalse($this->field('MasterData', 'company', $languageShop)['inherited']);
+        static::assertSame('Hauptfirma', $this->field('MasterData', 'company', $languageShop)['fallback']);
+        static::assertSame($this->field('MasterData', 'company', 1)['default'], $this->field('MasterData', 'company', 1)['fallback']);
         static::assertSame('Hauptfirma', $this->field('MasterData', 'company', 1)['value']);
 
         $this->save('MasterData', 1, ['company' => 'Neue Firma']);
@@ -195,7 +210,92 @@ class SettingsApiTest extends TestCase
         static::assertTrue($field['isSet']);
         static::assertStringNotContainsString('n5-test-secret', (string) $this->request('GET', self::FORMS . '/Mail')->getContent());
         static::assertSame('n5-test-secret', $this->stored('mailer_password', 1));
+        static::assertNull($this->field('Mail', 'mailer_password', $this->languageShop())['fallback']);
         static::assertNull($this->field('Esd', 'esdKey', 1)['value']);
+        $this->connection()->executeStatement("DELETE v FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = 'esdKey'");
+        static::assertTrue($this->field('Esd', 'esdKey', 1)['isSet'], 'the default is in use');
+    }
+
+    public function testResetIsCheckedWithTheInheritedValue(): void
+    {
+        $languageShop = $this->languageShop();
+        $this->signIn();
+        $this->connection()->executeStatement("UPDATE s_core_config_elements SET value = ? WHERE name = 'mailer_host'", [serialize('')]);
+        $this->save('Mail', 1, ['mailer_mailer' => 'smtp', 'mailer_host' => 'smtp.example.org']);
+        $this->save('Mail', $languageShop, ['mailer_host' => 'other.example.org']);
+
+        $this->save('Mail', $languageShop, ['mailer_host' => null]);
+
+        static::assertSame('smtp.example.org', $this->field('Mail', 'mailer_host', $languageShop)['value']);
+    }
+
+    /**
+     * What docs/backend/settings.md promises to modules and plugins.
+     */
+    public function testPagesOfModules(): void
+    {
+        $provider = new class() implements SettingsPageProvider {
+            public function pages(): iterable
+            {
+                $texts = ['de' => 'Beispiel', 'en' => 'Example'];
+                yield new SettingsPage('Tax', $texts, $texts, 'Base', ['de' => 'n5keyword', 'en' => 'n5keyword'], [['config', 'read']]);
+                yield new SettingsPage('N5Own', $texts, $texts);
+                yield new SettingsPage('N5Locked', $texts, $texts, rights: [['n5_unknown_resource', 'read']]);
+            }
+        };
+        $container = $this->getContainer();
+        $connection = $this->connection();
+        $forms = new SettingsForms(
+            $connection,
+            new PluginConfigService($connection, static::createStub(ReaderInterface::class), static::createStub(WriterInterface::class), $container->get('cache')),
+            new SettingsFieldFactory([], $container->get('snippets')),
+            [$provider],
+            []
+        );
+        $role = $container->get('models')->getRepository(Role::class)->findOneBy(['name' => 'local_admins']);
+        static::assertInstanceOf(Role::class, $role);
+        $context = new AdminApiContext((object) ['role' => $role], null, $container->get('acl'));
+
+        $groups = array_column($forms->tree('de_DE', $context), 'items', 'name');
+        $base = array_column($groups['Base'], null, 'name');
+        static::assertSame(['Beispiel', 'area'], [$base['Tax']['label'], $base['Tax']['kind']]);
+        static::assertContains('N5Own', array_column($groups['Other'], 'name'));
+        static::assertNotContains('N5Locked', array_merge(...array_map(static fn (array $items): array => array_column($items, 'name'), array_values($groups))));
+
+        $found = $forms->tree('en_GB', $context, 'n5keyword');
+        static::assertSame([['Tax']], array_map(static fn (array $group): array => array_column($group['items'], 'name'), $found));
+    }
+
+    public function testHiddenElementsAreNotFound(): void
+    {
+        $this->connection()->insert('s_core_config_elements', [
+            'form_id' => (int) $this->connection()->fetchOne("SELECT id FROM s_core_config_forms WHERE name = 'MasterData'"),
+            'name' => 'n5HiddenField', 'value' => serialize('a'), 'label' => 'Feld', 'type' => 'text', 'required' => 0, 'position' => 99,
+            'scope' => 1, 'options' => serialize(['hidden' => true]),
+        ]);
+        $this->signIn();
+
+        static::assertSame([], $this->entries('n5HiddenField'));
+    }
+
+    public function testPagesOfTheShopAreRefreshedOnRequest(): void
+    {
+        $this->signIn();
+        $cleared = 0;
+        $listener = new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_ClearCache', static function () use (&$cleared): void {
+            ++$cleared;
+        });
+        $events = $this->getContainer()->get('events');
+        $events->registerListener($listener);
+        try {
+            $this->save('MasterData', 1, ['company' => 'Eins']);
+            static::assertSame(0, $cleared);
+            $form = $this->requestJson(200, 'GET', self::FORMS . '/MasterData');
+            $this->requestJson(200, 'PUT', self::FORMS . '/MasterData', ['changed' => $form['changed'], 'values' => ['company' => 'Zwei']]);
+            static::assertSame(1, $cleared);
+        } finally {
+            $events->removeListener($listener);
+        }
     }
 
     public function testShippingSqlIsReadOnly(): void

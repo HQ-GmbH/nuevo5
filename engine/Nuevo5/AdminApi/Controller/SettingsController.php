@@ -147,7 +147,7 @@ final class SettingsController
                     continue;
                 }
                 $write[$name] = null;
-                $merged[$name] = $field['default'];
+                $merged[$name] = $field['fallback'];
                 continue;
             }
             $result = FieldValidator::validate($field, $value, $isDefaultShop);
@@ -212,10 +212,14 @@ final class SettingsController
             if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD) {
                 // Secrets never leave the server
                 $secrets[] = $name;
-                $field['isSet'] = \is_scalar($value) && (string) $value !== '';
+                if (\array_key_exists($name, $stored)) {
+                    $field['isSet'] = \is_scalar($value) && (string) $value !== '';
+                }
                 $field['value'] = null;
+                $field['fallback'] = null;
             } else {
                 $field['value'] = \array_key_exists($name, $stored) ? SettingsFieldFactory::toApi($field, $value) : $field['default'];
+                $field['fallback'] = \array_key_exists('fallback', $stored[$name] ?? []) ? SettingsFieldFactory::toApi($field, $stored[$name]['fallback']) : $field['default'];
             }
             $field['inherited'] = $stored[$name]['inherited'] ?? true;
             $field['readOnly'] = $field['scope'] === 'global' && $shop['id'] !== SettingsStore::DEFAULT_SHOP_ID;
@@ -229,7 +233,11 @@ final class SettingsController
                 'type' => $field['type'],
                 'label' => $field['label'],
                 'help' => $field['help'] ?? null,
-                'value' => \array_key_exists($name, $stored) ? SettingsFieldFactory::toApi($field, $stored[$name]['value']) : $field['default'],
+                'value' => match (true) {
+                    $field['type'] === ConfigFieldMapper::TYPE_PASSWORD => null,
+                    \array_key_exists($name, $stored) => SettingsFieldFactory::toApi($field, $stored[$name]['value']),
+                    default => $field['default'],
+                },
             ];
         }
 

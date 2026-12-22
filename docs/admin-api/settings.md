@@ -20,7 +20,7 @@ Mit `?q=` (höchstens 100 Zeichen) nur Einträge, die alle Wörter enthalten: in
 Angemeldet, Recht `config` / `read`. `{name}` ist der technische Name aus der Liste (oder die ID), optional `?shopId=` (Standard 1). Antwort:
 
 - `name`, `label`, `group`, `kind`, `intro` (Erklärung), `shopId`, `changed` (Stand der eigenen Werte dieses Shops, für das Speichern).
-- `groups` und `fields`: Feldbeschreibungen wie bei der [Plugin-Konfiguration](./plugin-config.md), dazu `confirm` (Rückfrage vor dem Speichern, mit `confirmValue` nur bei diesem Wert), `followUp` (`seo`: SEO-URLs neu erzeugen) und `preview` (`html`, `rgb`, `product-box`).
+- `groups` und `fields`: Feldbeschreibungen wie bei der [Plugin-Konfiguration](./plugin-config.md), dazu `fallback` (Wert, der ohne eigenen Wert des Shops gilt), `confirm` (Rückfrage vor dem Speichern, mit `confirmValue` nur bei diesem Wert), `followUp` (`seo`: SEO-URLs neu erzeugen) und `preview` (`html`, `rgb`, `product-box`).
 - Geheime Werte (Typ `password`) stehen nie in der Antwort, nur `isSet`.
 - `locked`: Werte, die hier nur angezeigt werden, z. B. die SQL-Erweiterung der Versandkosten.
 - `unsupported`: Elemente, die nur das klassische Backend darstellen kann (Ext-JS-Bausteine von Plugins), ohne Werte.

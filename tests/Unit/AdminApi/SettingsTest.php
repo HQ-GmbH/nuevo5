@@ -139,12 +139,23 @@ class SettingsTest extends TestCase
         $created = $this->factory()->create(self::element(['value' => 'secret-default']), ['type' => 'password'], 'en_GB');
 
         static::assertStringNotContainsString('secret-default', (string) json_encode($created));
+        static::assertTrue($created['field']['isSet'] ?? null, 'a default in use is not reported');
+        static::assertFalse($this->factory()->create(self::element(['value' => '']), ['type' => 'password'], 'en_GB')['field']['isSet'] ?? null);
+    }
+
+    public function testSalutationsNeedAtLeastOneName(): void
+    {
+        $pattern = (string) (CoreFormTexts::forms()['Frontend33']['fields']['shopsalutations']['pattern'] ?? '');
+
+        foreach (['mr' => 1, 'mr, ms,' => 1, 'mr,müller' => 1, ',' => 0, ' , ,' => 0, 'mr,<b>' => 0] as $value => $expected) {
+            static::assertSame($expected, preg_match($pattern, $value), $value);
+        }
     }
 
     public function testPageNeedsAValidName(): void
     {
         $texts = ['de' => 'Beispiel', 'en' => 'Example'];
-        static::assertSame('Tax', (new SettingsPage('Tax', $texts, $texts))->name);
+        static::assertSame('Tax', (new SettingsPage('Tax', $texts, $texts, rights: [['config', 'read']]))->name);
 
         $this->expectException(LogicException::class);
         new SettingsPage('no/slash', $texts, $texts);

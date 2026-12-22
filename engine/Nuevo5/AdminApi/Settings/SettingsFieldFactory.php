@@ -76,7 +76,7 @@ final class SettingsFieldFactory
         if (\is_array($options['attributes'] ?? null)) {
             $options += $options['attributes'];
         }
-        if (!empty($options['hidden'])) {
+        if (self::isHidden($options)) {
             return null;
         }
         $widget = self::WIDGETS[strtolower($element['type'])] ?? null;
@@ -107,9 +107,20 @@ final class SettingsFieldFactory
         }
         if ($field['type'] !== ConfigFieldMapper::TYPE_PASSWORD) {
             $field['default'] = self::toApi($field, $element['value']);
+        } else {
+            // A default is in use as well, although no shop has stored a value
+            $field['isSet'] = \is_scalar($element['value']) && (string) $element['value'] !== '';
         }
 
         return ['field' => $field];
+    }
+
+    /**
+     * @param array<mixed> $options of the element
+     */
+    public static function isHidden(array $options): bool
+    {
+        return !empty($options['hidden']) || (\is_array($options['attributes'] ?? null) && !empty($options['attributes']['hidden']));
     }
 
     /**

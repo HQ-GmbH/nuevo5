@@ -23,7 +23,7 @@ import { changedValues, errorsByField, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import FieldPreview from './components/FieldPreview.vue';
-import { confirmations, entryTarget, groupsWithOpenField, needsSeoRefresh, settingsRoute } from './settings';
+import { confirmations, entryTarget, fallbackText, groupsWithOpenField, hiddenField, needsSeoRefresh, settingsRoute } from './settings';
 
 const DEFAULT_SHOP = 1;
 
@@ -44,15 +44,18 @@ const seoHint = ref(false);
 const loading = ref(false);
 const loadError = ref<string | null>(null);
 let latest = 0;
+/** The field of the search takes the focus once, not again after each change of the shop */
+let targetShown = false;
 
 const changes = computed(() => (form.value ? changedValues(form.value.fields, values.value, reset.value) : {}));
 const dirty = computed(() => Object.keys(changes.value).length > 0);
 const canSave = computed(() => session.can('config', 'update'));
-const fields = computed(() => (form.value?.fields ?? []).map((field) => (canSave.value ? field : { ...field, readOnly: true })));
+const fields = computed(() => (form.value?.fields ?? []).map((field) => (canSave.value ? field : { ...field, readOnly: true, scope: field.readOnly ? field.scope : 'shop' as const })));
 const { confirmLeave } = useUnsavedChanges(() => dirty.value);
 
 const target = computed(() => (typeof route.query.field === 'string' ? route.query.field : null));
 const groups = computed(() => (form.value ? groupsWithOpenField(form.value, target.value) : []));
+const hiddenTarget = computed(() => (form.value ? hiddenField(form.value.fields, values.value, target.value) : null));
 const path = computed(() => (form.value ? `${form.value.group.label} > ${form.value.label}` : ''));
 
 function classicLink(controller: string): { name: string; params: { id: string } } | null {
@@ -111,9 +114,10 @@ async function load(): Promise<void> {
 
 /** Field from the search: visible and focused. */
 async function showTarget(): Promise<void> {
-  if (target.value === null) {
+  if (target.value === null || targetShown) {
     return;
   }
+  targetShown = true;
   await nextTick();
   const field = document.getElementById(`setting-${target.value}`)?.closest('.config-field');
   field?.scrollIntoView({ block: 'center' });
@@ -135,6 +139,13 @@ async function save(force = false): Promise<void> {
   }
 }
 
+/** For another shop, or once the own value is going to be removed. */
+function fallback(field: SettingsField): string | null {
+  return field.inherited || field.readOnly || (shopId.value === DEFAULT_SHOP && !reset.value.has(field.name))
+    ? null
+    : fallbackText(field, { yes: t('settings.yes'), no: t('settings.no'), empty: t('settings.lockedEmpty') });
+}
+
 function toggleReset(name: string): void {
   const next = new Set(reset.value);
   if (!next.delete(name)) {
@@ -154,6 +165,7 @@ function open(): void {
 
 watch(() => props.name, () => {
   shopId.value = DEFAULT_SHOP;
+  targetShown = false;
   form.value = null;
   open();
 });
@@ -194,10 +206,12 @@ onMounted(open);
       <ShopSelect v-if="shops.length > 1" v-model="shopId" :hint="shopId !== DEFAULT_SHOP ? t('settings.shopHint') : undefined" :confirm-change="confirmLeave" class="shop mb-4" />
 
       <v-alert v-if="!canSave" type="info" color="primary" variant="tonal" class="mb-4">{{ t('settings.readOnly') }}</v-alert>
+      <v-alert v-if="hiddenTarget" type="info" color="primary" variant="tonal" class="form mb-4" role="status">{{ t('settings.fieldHidden', { field: hiddenTarget.label, sources: hiddenTarget.sources }) }}</v-alert>
       <v-form class="form" @submit.prevent="save()">
         <ConfigForm v-model="values" :fields="fields" :groups="groups" :errors="fieldErrors" :reset="reset" :hide-inherited="shopId === DEFAULT_SHOP" @toggle-reset="toggleReset">
           <template #field-extra="{ field, value }">
             <span v-if="field.name === target" :id="`setting-${field.name}`" />
+            <p v-if="fallback(field as SettingsField) !== null" class="fallback text-body-2 text-medium-emphasis mb-2">{{ t('settings.fallback', { value: fallback(field as SettingsField) }) }}</p>
             <FieldPreview :field="field as SettingsField" :value="value" />
           </template>
         </ConfigForm>
@@ -241,7 +255,8 @@ onMounted(open);
 .form {
   max-width: 800px;
 }
-.locked {
+.locked,
+.fallback {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

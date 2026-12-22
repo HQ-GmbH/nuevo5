@@ -19,6 +19,8 @@ export interface SettingsTree {
 
 /** Schema SettingsField. */
 export interface SettingsField extends ConfigField {
+  /** Value that applies without an own value of the shop; null for secrets */
+  fallback: FieldValue;
   confirm?: string;
   confirmValue?: string | number | boolean;
   followUp?: 'seo';

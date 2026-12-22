@@ -34,7 +34,7 @@ final class TaxSettingsPages implements SettingsPageProvider
             description: ['de' => 'Steuersätze und Regeln je Land.', 'en' => 'Tax rates and rules per country.'],
             group: 'Base',
             keywords: ['de' => 'Mehrwertsteuer Umsatzsteuer', 'en' => 'VAT'],
-            rights: ['config:read'],
+            rights: [['config', 'read']],
         );
     }
 }
@@ -46,7 +46,7 @@ final class TaxSettingsPages implements SettingsPageProvider
 </service>
 ```
 
-Ohne `rights` sieht jeder den Eintrag, der die Einstellungen lesen darf; sonst genügt eines der Rechte.
+Ohne `rights` sieht jeder den Eintrag, der die Einstellungen lesen darf; sonst genügt eines der Rechte (Paare aus Ressource und Recht).
 
 **2. Oberfläche:** `settingsPages` in der eigenen `module.ts` nennt die Seite, die sich öffnet:
 

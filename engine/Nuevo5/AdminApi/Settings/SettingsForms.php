@@ -117,12 +117,14 @@ final class SettingsForms
             $matches = [];
             if ($words !== []) {
                 $own = implode(' ', [$label, $form['label'], $form['name'], $form['groupLabel'], $description, $page?->keywords[$index] ?? '']);
+                // "registration title" finds the field "title" of the form "registration"
+                $missing = array_values(array_filter($words, static fn (string $word): bool => !self::contains($own, [$word])));
                 foreach ($elements[$form['id']] ?? [] as $element) {
-                    if (self::contains($element['text'], $words)) {
+                    if (self::contains($element['text'], $missing !== [] ? $missing : $words)) {
                         $matches[] = ['name' => $element['name'], 'label' => $element['label']];
                     }
                 }
-                if ($matches === [] && !self::contains($own, $words)) {
+                if ($matches === [] && $missing !== []) {
                     continue;
                 }
             }
@@ -381,7 +383,7 @@ final class SettingsForms
             return [];
         }
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT e.form_id, f.name AS form_name, e.name, e.label, e.description, tu.label AS user_label, tu.description AS user_description, tf.label AS fallback_label
+            "SELECT e.form_id, f.name AS form_name, e.name, e.label, e.description, e.options, tu.label AS user_label, tu.description AS user_description, tf.label AS fallback_label
                FROM s_core_config_elements e
                JOIN s_core_config_forms f ON f.id = e.form_id
                LEFT JOIN s_core_config_element_translations tu ON tu.element_id = e.id AND tu.locale_id = (SELECT id FROM s_core_locales WHERE locale = :language)
@@ -394,6 +396,10 @@ final class SettingsForms
         $descriptions = [];
         $texts = [];
         foreach ($rows as $row) {
+            $options = \is_string($row['options']) ? @unserialize($row['options'], ['allowed_classes' => false]) : null;
+            if (\is_array($options) && SettingsFieldFactory::isHidden($options)) {
+                continue;
+            }
             $form = (string) $row['form_name'];
             $descriptions[$form] ??= $this->describe($form, $language);
             $field = $descriptions[$form]->fields[(string) $row['name']] ?? [];

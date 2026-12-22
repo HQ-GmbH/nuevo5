@@ -23,8 +23,8 @@ namespace Nuevo5\AdminApi\Settings;
  * fields.
  *
  * Keys of a field, all optional:
- * - type, options, scope, required: replace those of the element (names of the elements, e.g. "number"); the value keeps
- *   its stored format
+ * - type, options, required: replace those of the element (names of the elements, e.g. "number"); the value keeps its
+ *   stored format. Whether a field applies per shop is always decided by the element
  * - label, help, group, min, max, maxLength, visibleWhen, requiredWhen: as in the field description
  * - pattern: regular expression for text values; format: "email"
  * - locked: shown, but never changed here
