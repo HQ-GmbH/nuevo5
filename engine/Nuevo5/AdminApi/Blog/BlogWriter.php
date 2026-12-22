@@ -112,7 +112,10 @@ final class BlogWriter
                 $this->attributes->persist(BlogInput::ATTRIBUTE_TABLE, $id, $checked['attributes']);
             }
 
-            return [[(int) $stored['category_id'], (int) ($checked['values']['category_id'] ?? 0)], array_diff($checked['articleIds'] ?? [], $parts['articleIds'])];
+            // Without a former category the pages of the products already assigned carry no id of a category either
+            $known = (int) $stored['category_id'] > 0 ? $parts['articleIds'] : [];
+
+            return [[(int) $stored['category_id'], (int) ($checked['values']['category_id'] ?? 0)], array_diff($checked['articleIds'] ?? $parts['articleIds'], $known)];
         });
         $this->renew($id, $categories, $assigned);
     }

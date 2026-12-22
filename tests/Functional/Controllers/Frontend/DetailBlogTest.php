@@ -39,7 +39,9 @@ class DetailBlogTest extends ControllerTestCase
         $connection = Shopware()->Container()->get(Connection::class);
         $connection->insert('s_categories', ['parent' => 3, 'path' => '|3|', 'description' => 'N5 Blog', '`left`' => 0, '`right`' => 0, 'level' => 0, 'added' => '2020-01-01', 'changed' => '2020-01-01', 'active' => 1, 'blog' => 1, 'hidefilter' => 0, 'hidetop' => 0]);
         $connection->insert('s_blog', ['title' => self::TITLE, 'active' => 1, 'short_description' => 'Kurz erklärt', 'description' => '', 'views' => 0, 'display_date' => '2020-02-01 08:00:00', 'category_id' => (int) $connection->lastInsertId(), 'template' => '']);
-        $connection->insert('s_blog_assigned_articles', ['blog_id' => (int) $connection->lastInsertId(), 'article_id' => self::PRODUCT]);
+        $id = (int) $connection->lastInsertId();
+        $connection->insert('s_blog_assigned_articles', ['blog_id' => $id, 'article_id' => self::PRODUCT]);
+        $connection->insert('s_blog_media', ['blog_id' => $id, 'media_id' => (int) $connection->fetchOne("SELECT id FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 1"), 'preview' => 1]);
     }
 
     protected function tearDown(): void
@@ -63,7 +65,9 @@ class DetailBlogTest extends ControllerTestCase
         static::assertSame(1, preg_match('#<section class="product-blog" aria-labelledby="product-blog--title">.*?</section>#s', $html, $match));
         static::assertStringContainsString('id="product-blog--title"', $match[0]);
         static::assertStringContainsString('N5 &lt;b&gt;Holz&lt;/b&gt; &amp; Wachs', $match[0]);
-        static::assertStringContainsString('<time class="product-blog--date" datetime="2020-02-01">', $match[0]);
+        static::assertStringContainsString('<time class="product-blog--date" datetime="2020-02-01">01.02.2020</time>', $match[0]);
+        // The title is the name of the link, the picture adds nothing for screen readers
+        static::assertMatchesRegularExpression('#<img src(set)?="http[^"]+" alt="" loading="lazy" />#', $match[0]);
         static::assertStringContainsString('Kurz erklärt', $match[0]);
         static::assertMatchesRegularExpression('#<a class="product-blog--link" href="http[^"]+"#', $match[0]);
         static::assertCount(1, $this->View()->getAssign('nuevo5BlogCategoryIds'));

@@ -502,10 +502,36 @@ class BlogApiTest extends TestCase
             $article->setTitle('N5 Klassisch');
             $article->getAssignedArticles()->add($models->find(Article::class, $second));
             $models->flush();
+            $assigned = array_keys($buffer);
+            // The cached pages carry the former category
+            $article->setCategoryId($this->other);
+            $models->flush();
+            $moved = array_keys($buffer);
+            // Without a former category they carry none
+            $this->connection->executeStatement('UPDATE s_blog SET category_id = NULL WHERE id = ?', [$id]);
+            $models->clear();
+            $article = $models->find(Blog::class, $id);
+            static::assertNotNull($article);
+            $article->setCategoryId($this->below);
+            $models->flush();
+            $placed = array_keys($buffer);
         } finally {
             $this->getContainer()->get('events')->removeListener($handler);
         }
-        static::assertEqualsCanonicalizing(['c' . $this->below, 'a' . $second], array_keys($buffer));
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'a' . $second], $assigned);
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'c' . $this->other], $moved);
+        static::assertEqualsCanonicalizing(['c' . $this->below, 'a' . $first, 'a' . $second], $placed);
+    }
+
+    public function testRenewsProductsWhenAnArticleGetsItsFirstCategory(): void
+    {
+        $this->signIn();
+        $product = $this->ids('SELECT id FROM s_articles ORDER BY id LIMIT 1')[0];
+        $id = (int) $this->create(['articleIds' => [$product]])['id'];
+        $this->connection->executeStatement('UPDATE s_blog SET category_id = NULL WHERE id = ?', [$id]);
+        $changed = $this->requestJson(200, 'GET', '/v1/blog/articles/' . $id)['changed'];
+        $this->startNewRequest();
+        static::assertContains('a' . $product, $this->renewedBy(fn (): array => $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => $changed, 'categoryId' => $this->below])));
     }
 
     /**
