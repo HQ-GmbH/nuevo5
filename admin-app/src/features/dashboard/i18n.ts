@@ -51,6 +51,7 @@ const de = {
     task: {
       none: 'Zurzeit ist nichts zu erledigen.',
       failed: 'Die Anzahl konnte nicht ermittelt werden.',
+      'software-update': { title: 'nuevo5 aktualisieren', hint: 'Eine neue Version ist da', version: 'Version {version} ist da', security: 'Version {version} schließt Sicherheitslücken', action: 'Update ansehen' },
       'ship-orders': { title: 'Bestellungen versenden', hint: 'Bezahlt und zur Lieferung bereit', action: 'Versand vorbereiten' },
       'clarify-orders': { title: 'Bestellungen klären', hint: 'Status „Klärung notwendig“', action: 'Bestellungen prüfen' },
       withdrawals: { title: 'Widerrufe bearbeiten', hint: '', today: 'Der älteste ist heute eingegangen', days: 'Der älteste ist gestern eingegangen | Der älteste ist vor {n} Tagen eingegangen', action: 'Widerrufe öffnen' },
@@ -150,6 +151,7 @@ const en: typeof de = {
     task: {
       none: 'There is nothing to do at the moment.',
       failed: 'The number could not be determined.',
+      'software-update': { title: 'Update nuevo5', hint: 'There is a new version', version: 'Version {version} is available', security: 'Version {version} closes security gaps', action: 'View update' },
       'ship-orders': { title: 'Ship orders', hint: 'Paid and ready for delivery', action: 'Prepare shipping' },
       'clarify-orders': { title: 'Clarify orders', hint: 'Status “Clarification required”', action: 'Check orders' },
       withdrawals: { title: 'Process withdrawals', hint: '', today: 'The oldest arrived today', days: 'The oldest arrived yesterday | The oldest arrived {n} days ago', action: 'Open withdrawals' },

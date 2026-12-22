@@ -41947,6 +41947,60 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Bootstrap.php
 
 		-
+			rawMessage: 'Class ShopwarePlugins\SwagUpdate\Components\Archive\Adapter implements generic interface SeekableIterator but does not specify its types: TKey, TValue'
+			identifier: missingType.generics
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Adapter.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Adapter::each() return type has no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Adapter.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Entry\Zip::getContents() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Entry/Zip.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Entry\Zip::getStream() should return resource but returns resource|false.'
+			identifier: return.type
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Entry/Zip.php
+
+		-
+			rawMessage: 'Property ShopwarePlugins\SwagUpdate\Components\Archive\Entry\Zip::$name (string) does not accept string|false.'
+			identifier: assign.propertyType
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Entry/Zip.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Zip::__construct() has parameter $flags with no type specified.'
+			identifier: missingType.parameter
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Zip.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Zip::getContents() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Zip.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Zip::getEntry() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Zip.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Archive\Zip::getStream() should return resource but returns resource|false.'
+			identifier: return.type
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Archive/Zip.php
+
+		-
 			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\CheckInterface::canHandle() has parameter $requirement with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -42085,6 +42139,36 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Checks/WritableCheck.php
 
 		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Download::moveFile() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Download::progress() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Download::setHaltCallback() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Download::setProgressCallback() has no return type specified.'
+			identifier: missingType.return
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php
+
+		-
+			rawMessage: 'Parameter #3 $value of function curl_setopt expects (callable(CurlHandle, int, int, int, int): int)|null, Closure(mixed, mixed, mixed): void given.'
+			identifier: argument.type
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php
+
+		-
 			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\FileSystem::checkDirectoryPermissions() return type has no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -42107,6 +42191,108 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/FileSystem.php
+
+		-
+			rawMessage: Cannot access property $sha1 on array.
+			identifier: property.nonObject
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/DownloadStep.php
+
+		-
+			rawMessage: Cannot access property $size on array.
+			identifier: property.nonObject
+			count: 3
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/DownloadStep.php
+
+		-
+			rawMessage: Cannot access property $uri on array.
+			identifier: property.nonObject
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/DownloadStep.php
+
+		-
+			rawMessage: 'Property ShopwarePlugins\SwagUpdate\Components\Steps\DownloadStep::$version (array) does not accept ShopwarePlugins\SwagUpdate\Components\Struct\Version.'
+			identifier: assign.propertyType
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/DownloadStep.php
+
+		-
+			rawMessage: Property ShopwarePlugins\SwagUpdate\Components\Steps\DownloadStep::$version type has no value type specified in iterable type array.
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/DownloadStep.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\ErrorResult::__construct() has parameter $args with no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ErrorResult.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\ErrorResult::getArgs() return type has no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ErrorResult.php
+
+		-
+			rawMessage: Property ShopwarePlugins\SwagUpdate\Components\Steps\ErrorResult::$args type has no value type specified in iterable type array.
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ErrorResult.php
+
+		-
+			rawMessage: 'Property ShopwarePlugins\SwagUpdate\Components\Steps\ErrorResult::$exception (Exception) does not accept Exception|null.'
+			identifier: assign.propertyType
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ErrorResult.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\FinishResult::__construct() has parameter $args with no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/FinishResult.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\FinishResult::getArgs() return type has no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/FinishResult.php
+
+		-
+			rawMessage: Property ShopwarePlugins\SwagUpdate\Components\Steps\FinishResult::$args type has no value type specified in iterable type array.
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/FinishResult.php
+
+		-
+			rawMessage: Cannot use array destructuring on array|false.
+			identifier: offsetAccess.nonArray
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/UnpackStep.php
+
+		-
+			rawMessage: Variable $entry in PHPDoc tag @var does not exist.
+			identifier: varTag.variableNotFound
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/UnpackStep.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\ValidResult::__construct() has parameter $args with no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ValidResult.php
+
+		-
+			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\ValidResult::getArgs() return type has no value type specified in iterable type array.'
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ValidResult.php
+
+		-
+			rawMessage: Property ShopwarePlugins\SwagUpdate\Components\Steps\ValidResult::$args type has no value type specified in iterable type array.
+			identifier: missingType.iterableValue
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/ValidResult.php
 
 		-
 			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Struct\Struct::__construct() has parameter $values with no value type specified in iterable type array.'

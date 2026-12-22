@@ -242,6 +242,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Produktexporte | [`product-exports.md`](./product-exports.md) |
 | Auswertungen und Übersicht | [`reports.md`](./reports.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
+| Updates | [`software-updates.md`](./software-updates.md) |
 
 <!-- Ende der Liste -->
 

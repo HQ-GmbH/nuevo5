@@ -261,6 +261,14 @@ return array_replace_recursive([
         'draft' => false,
         'prerelease' => false,
     ],
+    'nuevo5_update' => [
+        // nuevo5: signed updates from the backend (docs/backend/software-updates.md). They stay off until a user
+        // switches them on in the backend. 'enabled' => false forbids that for the whole installation, e.g. if the
+        // hoster installs the updates. 'url' is the https address of the signed description (update.json); the
+        // package is in the same directory. Without an address, nothing is fetched.
+        'enabled' => true,
+        'url' => null,
+    ],
     'nuevo5_price_history' => [
         // nuevo5: price history for the lowest price of the last 30 days (§ 11 PAngV, docs/ROADMAP.md R7). The history is
         // always recorded, so that the data exists when the display is switched on. 'display' => false hides the

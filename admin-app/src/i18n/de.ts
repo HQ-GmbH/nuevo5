@@ -36,7 +36,6 @@ export default {
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
       cancellations: { label: 'Abbruch-Analyse', hint: 'Wo Bestellungen abbrechen', was: 'Marketing' },
       settings: { label: 'Grundeinstellungen', hint: 'Steuern, Länder, Storefront' },
-      updates: { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' },
     },
   },
   shell: {

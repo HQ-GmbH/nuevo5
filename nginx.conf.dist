@@ -46,6 +46,8 @@ server {
     # Belege und Sicherungen
     location ^~ /files/documents/ { return 404; }
     location ^~ /files/backup/ { return 404; }
+    # Neue Dateien eines Updates, bevor der Updater sie einsetzt
+    location ^~ /files/update/ { return 404; }
     location ^~ /media/temp/ { return 404; }
     # Bibliotheken, Werkzeuge, Konsole
     location ^~ /vendor/ { return 404; }

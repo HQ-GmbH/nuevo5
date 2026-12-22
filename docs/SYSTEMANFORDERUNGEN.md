@@ -12,6 +12,7 @@ Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/S
 |---|---|
 | PHP-Version | 8.3, 8.4 oder 8.5 (empfohlen: 8.4); PHP 7.4 bis 8.2 werden nicht unterstützt |
 | Erweiterungen | `ctype`, `curl` (ab 7.0.0), `date`, `dom`, `fileinfo`, `filter`, `ftp`, `gd` (ab 2.0.0, mit JPEG- und FreeType-Unterstützung), `hash`, `iconv`, `intl`, `json`, `libxml` (ab 2.6.26), `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `session`, `simplexml`, `xml`, `xmlreader`, `xmlwriter` (seit 20.12.2026 für den Artikel-Import und -Export mit PhpSpreadsheet), `zip`, `zlib` |
+| Empfohlen | `sodium` (prüft die Signatur von Updates; ohne diese Erweiterung lassen sich Updates nur von Hand einspielen, siehe [`backend/software-updates.md`](./backend/software-updates.md)) |
 | `memory_limit` | mindestens 256M |
 | `max_execution_time` | mindestens 30 Sekunden |
 | `upload_max_filesize` / `post_max_size` | mindestens 6M / 8M |
@@ -36,7 +37,7 @@ Apache mit `mod_rewrite` (Regeln in der mitgelieferten `.htaccess`). Andere Webs
 
 **Vorlage für nginx:** [`nginx.conf.dist`](../nginx.conf.dist) enthält einen vollständigen `server`-Block für nginx mit PHP-FPM. Er bildet die Umschreibregeln und Sperren der `.htaccess`-Dateien ab, unter anderem:
 
-- `/admin-app/` (Quelltext des neuen Backends), `var/`, `files/documents/`, `files/backup/`, `media/temp/`, `vendor/`, Entwicklungs- und Build-Verzeichnisse: Antwort 404.
+- `/admin-app/` (Quelltext des neuen Backends), `var/`, `files/documents/`, `files/backup/`, `files/update/`, `media/temp/`, `vendor/`, Entwicklungs- und Build-Verzeichnisse: Antwort 404.
 - Versteckte Dateien (`.env`, `.git/` usw., außer `.well-known/`), Konfigurations-, Template- und Quelldateien (`.tpl`, `.yml`, `.ini`, `.xml` unter `engine/` und `custom/`, `composer.json` usw.) und Source-Maps (`.map`): Antwort 404.
 - PHP wird nur über `shopware.php` und die Einstiegspunkte von Installer und Updater ausgeführt.
 

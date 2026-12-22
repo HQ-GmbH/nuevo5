@@ -95,6 +95,7 @@ export function tileLink(name: string, menu: readonly MenuItem[], can: Can): { l
 }
 
 const TASKS: Readonly<Record<string, (menu: readonly MenuItem[], can: Can) => RouteLocationRaw | null>> = {
+  'software-update': (_menu, can) => (can('swagupdate', 'read') ? { name: 'software-updates' } : null),
   'ship-orders': () => ({ name: 'orders', query: { orderStatus: '5', paymentStatus: '12' } }),
   'clarify-orders': () => ({ name: 'orders', query: { orderStatus: '8' } }),
   withdrawals: () => ({ name: 'orders', query: { openWithdrawal: '1' } }),

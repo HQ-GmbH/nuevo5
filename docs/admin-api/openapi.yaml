@@ -144,6 +144,8 @@ tags:
     description: Shops and language shops
   - name: snippets
     description: Text snippets of storefront, documents and backend
+  - name: software-updates
+    description: Signed updates of nuevo5 from the backend
   - name: stock-notifications
     description: Registrations for a mail when an article is available again
   - name: system-checks
@@ -19137,6 +19139,188 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates:
+    get:
+      tags: [software-updates]
+      operationId: software_updates.read
+      summary: State of the updates
+      description: >-
+        Needs the privilege swagupdate/read. Asks no other server; the update is the one the last search has found.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SoftwareUpdateState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/settings:
+    put:
+      tags: [software-updates]
+      operationId: software_updates.settings.update
+      summary: Switch updates from the backend on or off
+      description: >-
+        Needs the privilege swagupdate/update; switching on also needs the confirmed password. 409 with the code blocked if
+        updates are not possible in this shop.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [enabled, dailySearch, changed], additionalProperties: false, properties: {enabled: {type: boolean}, dailySearch: {type: boolean, description: 'Search once a day with a cron job'}, changed: {type: [string, 'null'], description: 'Value of the last read'}, force: {type: boolean, description: 'Overwrite the change of another user'}}}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SoftwareUpdateState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/search:
+    post:
+      tags: [software-updates]
+      operationId: software_updates.search
+      summary: Ask the server for an update
+      description: >-
+        Needs the privilege swagupdate/update. A failure is no error of the request, it is in searchResult. Problem codes
+        with 409: blocked (updates are not possible in this shop, see blockers), disabled, no_update, other_version, busy.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: State after the search
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SoftwareUpdateState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/check:
+    post:
+      tags: [software-updates]
+      operationId: software_updates.check
+      summary: Check the requirements of the update
+      description: >-
+        Needs the privilege swagupdate/read. Changes nothing. Once the package is downloaded, the directories of all its
+        files are checked. Problem codes with 409: blocked (updates are not possible in this shop, see blockers), disabled,
+        no_update, other_version, busy, package (the package is not the signed one and was deleted).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema: {type: object, required: [version, checks], properties: {version: {type: string}, checks: {type: array, items: {$ref: '#/components/schemas/SoftwareUpdateCheck'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/download:
+    post:
+      tags: [software-updates]
+      operationId: software_updates.download.step
+      summary: Download the package, one step
+      description: >-
+        Needs the privilege swagupdate/update. Repeat until complete; a new call goes on where the last one stopped. The
+        package is compared with the signed description before anything opens it. Problem codes with 409: blocked (updates
+        are not possible in this shop, see blockers), disabled, no_update, other_version, busy, package (not the signed
+        one, it was deleted), not_writable. 502 with the code unreachable.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [version], properties: {version: {type: string, maxLength: 40, description: 'Version the user has seen'}}}
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema: {type: object, required: [bytes, size, complete], properties: {bytes: {type: integer, description: 'Bytes that are here'}, size: {type: integer}, complete: {type: boolean, description: 'Downloaded and checked'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/unpack:
+    post:
+      tags: [software-updates]
+      operationId: software_updates.unpack.step
+      summary: Unpack the package for the updater, one step
+      description: >-
+        Needs the privilege swagupdate/update. Repeat until complete. Writes only below files/update. Problem codes with
+        409: blocked (updates are not possible in this shop, see blockers), disabled, no_update, other_version, busy,
+        not_downloaded, package, not_writable, running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [version], properties: {version: {type: string, maxLength: 40, description: 'Version the user has seen'}}}
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema: {type: object, required: [done, total, complete], properties: {done: {type: integer, description: 'Unpacked files'}, total: {type: integer}, complete: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/start:
+    post:
+      tags: [software-updates]
+      operationId: software_updates.start
+      summary: Hand over to the updater
+      description: >-
+        Needs the privilege swagupdate/update and the confirmed password. From here on the shop shows its maintenance page.
+        Send accessCode as form field of a POST request to path (below the base path of the shop); it is only given once.
+        Problem codes with 409: blocked (updates are not possible in this shop, see blockers), disabled, no_update,
+        other_version, busy, checks_failed and warnings (both with updateChecks), not_downloaded, not_unpacked, package,
+        not_writable, running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [version, backupDone, restoreKnown, acceptWarnings], additionalProperties: false, properties: {version: {type: string, maxLength: 40}, backupDone: {const: true, description: 'Files and database are backed up'}, restoreKnown: {const: true, description: 'The user knows how to restore the backup'}, acceptWarnings: {type: boolean, description: 'Go on although checks have warnings'}}}
+      responses:
+        '200':
+          description: Way to the updater
+          content:
+            application/json:
+              schema: {type: object, required: [path, accessCode], properties: {path: {type: string, description: 'Path of the updater'}, accessCode: {type: string, description: 'Lets this browser use the updater'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/software-updates/package:
+    delete:
+      tags: [software-updates]
+      operationId: software_updates.package.delete
+      summary: Delete the package and what was unpacked
+      description: >-
+        Needs the privilege swagupdate/update. 409 with the code running while the updater is at work.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/stock-notifications:
     get:
       tags: [stock-notifications]
@@ -21783,6 +21967,10 @@ components:
           type: array
           description: Only with code warnings and checks_failed, see PluginUpload
           items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
+        updateChecks:
+          type: array
+          description: Only with code warnings and checks_failed of software updates
+          items: {$ref: '#/components/schemas/SoftwareUpdateCheck'}
         templateErrors:
           type: array
           description: Only with code template_error, the texts of a mail template or product export Smarty cannot process
@@ -28615,6 +28803,67 @@ components:
                 code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}
+    SoftwareUpdateState:
+      type: object
+      required: [installedVersion, blockers, sourceHost, enabled, dailySearch, enabledBy, enabledAt, changed, searchedAt, searchResult, running, update, history]
+      properties:
+        installedVersion: {type: [string, 'null'], description: 'null: development version'}
+        blockers:
+          type: array
+          description: Why updates are not possible in this shop at all; empty if they are
+          items: {enum: [locked, no_key, no_version, no_source, no_sodium, no_zip]}
+        sourceHost: {type: [string, 'null'], description: 'Server that is asked'}
+        enabled: {type: boolean}
+        dailySearch: {type: boolean}
+        enabledBy: {type: [string, 'null'], description: 'Who has switched it on or off last'}
+        enabledAt: {type: [string, 'null'], format: date-time}
+        changed: {type: string}
+        searchedAt: {type: [string, 'null'], format: date-time}
+        searchResult:
+          description: >-
+            signature: no valid signature; invalid: signed, but not readable or from the future; expired; rollback: older than
+            something this shop has seen before
+          enum: [current, available, unreachable, signature, invalid, expired, rollback, null]
+        running: {type: boolean, description: 'The updater is at work'}
+        update:
+          description: Update that can be installed
+          oneOf:
+            - {type: 'null'}
+            - type: object
+              required: [version, security, createdAt, expiresAt, size, notes, downloadedBytes, downloaded, unpacked]
+              properties:
+                version: {type: string, example: 1.2.0}
+                security: {type: boolean, description: 'Closes security gaps'}
+                createdAt: {type: string, format: date-time}
+                expiresAt: {type: string, format: date-time, description: 'Until then it can be installed; the server then needs a new description'}
+                size: {type: integer, description: 'Bytes of the package'}
+                notes: {type: object, required: [de, en], properties: {de: {type: string}, en: {type: string}}, description: 'Plain text'}
+                downloadedBytes: {type: integer}
+                downloaded: {type: boolean, description: 'Complete and checked'}
+                unpacked: {type: boolean}
+        history:
+          type: array
+          description: Updates started from the backend, newest first
+          items:
+            type: object
+            required: [id, fromVersion, toVersion, sha256, userName, startedAt, finishedAt]
+            properties:
+              id: {type: integer}
+              fromVersion: {type: string}
+              toVersion: {type: string}
+              sha256: {type: string, description: 'Check sum of the package'}
+              userName: {type: [string, 'null']}
+              startedAt: {type: [string, 'null'], format: date-time}
+              finishedAt: {type: [string, 'null'], format: date-time, description: 'null: the shop has not run with the new version since'}
+    SoftwareUpdateCheck:
+      type: object
+      required: [key, status, params, items, more]
+      properties:
+        key: {enum: [version, php, database, linked, writable, space, plugins, files]}
+        status: {enum: [ok, warning, error, unknown], description: 'An error stops the update, a warning must be accepted'}
+        params: {type: object, description: 'Values for the text: found, needed, name, count', additionalProperties: {type: [string, integer]}}
+        items: {type: array, items: {type: string}, description: 'Directories, plugins or files; at most 20'}
+        more: {type: integer, description: 'Items that are not listed'}
     StockNotificationArticle:
       type: object
       required: [articleNumber, articleId, article, variant, waiting, sent, lastRegistered, stock, state]

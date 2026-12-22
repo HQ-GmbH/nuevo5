@@ -1,0 +1,280 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Shopware\Tests\Functional\AdminApi;
+
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Controller\SoftwareUpdateController;
+use Nuevo5\AdminApi\Dashboard\Task\SoftwareUpdateTask;
+use Nuevo5\AdminApi\Dashboard\TaskResult;
+use Nuevo5\AdminApi\Http\AdminApiHandler;
+use Nuevo5\AdminApi\Plugin\PluginRecords;
+use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Security\BackendSessionManager;
+use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\AdminApi\SystemInfo\FileIntegrity;
+use Nuevo5\Components\Update\SoftwareUpdates;
+use Nuevo5\Components\Update\UpdateChecks;
+use Nuevo5\Components\Update\UpdateSearchCronSubscriber;
+use Nuevo5\Components\Update\UpdateSettings;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Shopware\Tests\Unit\Components\Update\UpdateWorld;
+
+/**
+ * Updates from the backend (docs/backend/software-updates.md). The shop that is updated, its keys and the server exist
+ * only during the test; no test contacts another server or touches the files of the installation.
+ */
+#[RequiresPhpExtension('sodium')]
+class SoftwareUpdateApiTest extends TestCase
+{
+    use AdminApiBehaviour;
+
+    private const PATH = '/v1/software-updates';
+
+    private Connection $connection;
+
+    private UpdateWorld $world;
+
+    private UpdateSettings $settings;
+
+    protected function setUp(): void
+    {
+        $this->connection = $this->getContainer()->get(Connection::class);
+        $this->connection->executeStatement('DELETE FROM ' . UpdateSettings::TABLE);
+        $this->connection->executeStatement('DELETE FROM ' . UpdateSettings::HISTORY);
+        $this->connection->executeStatement("UPDATE s_core_plugins SET active = 0 WHERE source <> 'Default'");
+        $this->settings = new UpdateSettings($this->connection);
+        $this->world = new UpdateWorld();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->world->remove();
+    }
+
+    public function testEveryEndpointNeedsItsPrivilege(): void
+    {
+        $this->assertRoutesNeedPrivileges('software-updates');
+    }
+
+    /**
+     * As delivered: off, and not possible without the key of the project.
+     */
+    public function testTheInstallationIsLockedAsLongAsThereIsNoKey(): void
+    {
+        $this->signIn();
+        $state = $this->requestJson(200, 'GET', self::PATH);
+        static::assertSame([false, false, null, []], [$state['enabled'], $state['dailySearch'], $state['update'], $state['history']]);
+        static::assertSame(['no_key', 'no_version', 'no_source'], $state['blockers']);
+
+        $body = ['enabled' => true, 'dailySearch' => false, 'changed' => $state['changed']];
+        static::assertSame('password_required', $this->requestJson(403, 'PUT', self::PATH . '/settings', $body)['code']);
+        $this->confirmPassword();
+        static::assertSame('blocked', $this->requestJson(409, 'PUT', self::PATH . '/settings', $body)['code']);
+        foreach (['search' => [], 'check' => [], 'download' => ['version' => '1.2.0'], 'unpack' => ['version' => '1.2.0'], 'start' => ['version' => '1.2.0']] as $action => $json) {
+            static::assertSame('blocked', $this->requestJson(409, 'POST', self::PATH . '/' . $action, $json)['code'], $action);
+        }
+    }
+
+    public function testNothingIsAskedBeforeItIsSwitchedOn(): void
+    {
+        $this->world->publish(UpdateWorld::files());
+        $this->signIn();
+        $handler = $this->handler();
+        static::assertSame('disabled', $this->call($handler, 409, 'POST', '/search', [])['code']);
+        static::assertSame(['result' => 'off'], $this->cron()->run());
+
+        $state = $this->call($handler, 200, 'GET', '');
+        $this->confirmPassword();
+        $errors = array_column($this->call($handler, 422, 'PUT', '/settings', ['enabled' => 'yes', 'changed' => $state['changed']])['errors'], 'code', 'field');
+        static::assertSame(['enabled' => 'type', 'dailySearch' => 'required'], $errors);
+        $saved = $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => false, 'changed' => $state['changed']]);
+        static::assertTrue($saved['enabled']);
+        static::assertNotNull($saved['enabledBy']);
+        static::assertNotNull($saved['enabledAt']);
+        static::assertSame('changed', $this->call($handler, 409, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'changed' => $state['changed']])['code']);
+        // The daily search has a switch of its own
+        static::assertSame(['result' => 'off'], $this->cron()->run());
+        static::assertSame([], $this->world->requests);
+
+        $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'changed' => $saved['changed']]);
+        static::assertSame(['result' => 'available'], $this->cron()->run());
+        static::assertCount(1, $this->world->requests);
+    }
+
+    public function testInstallsAnUpdateStepByStep(): void
+    {
+        $manifest = $this->world->publish(UpdateWorld::files());
+        $this->switchOn();
+        $this->signIn();
+        $handler = $this->handler();
+        static::assertSame('no_update', $this->call($handler, 409, 'POST', '/check', [])['code']);
+
+        $state = $this->call($handler, 200, 'POST', '/search', []);
+        static::assertSame(['available', '1.2.0', false, 0], [$state['searchResult'], $state['update']['version'], $state['update']['downloaded'], $state['update']['downloadedBytes']]);
+        static::assertSame(1, $this->task()->count);
+
+        $version = ['version' => '1.2.0'];
+        static::assertSame('other_version', $this->call($handler, 409, 'POST', '/download', ['version' => '1.1.5'])['code']);
+        static::assertSame('not_downloaded', $this->call($handler, 409, 'POST', '/unpack', $version)['code']);
+        static::assertSame(['bytes' => $manifest->size, 'size' => $manifest->size, 'complete' => true], $this->call($handler, 200, 'POST', '/download', $version));
+
+        $checks = $this->call($handler, 200, 'POST', '/check', []);
+        static::assertSame([
+            'version' => 'ok', 'php' => 'ok', 'database' => 'ok', 'linked' => 'ok', 'writable' => 'ok', 'space' => 'ok', 'plugins' => 'ok', 'files' => 'unknown',
+        ], array_column($checks['checks'], 'status', 'key'));
+        static::assertTrue($this->call($handler, 200, 'POST', '/unpack', $version)['complete']);
+
+        $start = $version + ['backupDone' => true, 'restoreKnown' => true, 'acceptWarnings' => false];
+        static::assertSame('password_required', $this->call($handler, 403, 'POST', '/start', $start)['code']);
+        $this->confirmPassword();
+        $errors = array_column($this->call($handler, 422, 'POST', '/start', ['backupDone' => false] + $start)['errors'], 'code', 'field');
+        static::assertSame(['backupDone' => 'required'], $errors);
+        static::assertFileDoesNotExist($this->world->root . '/files/update/update.json');
+
+        $answer = $this->call($handler, 200, 'POST', '/start', $start);
+        static::assertSame('/recovery/update/index.php', $answer['path']);
+        $stored = json_decode((string) file_get_contents($this->world->root . '/files/update/update.json'), true);
+        static::assertSame([hash('sha256', $answer['accessCode']), '1.2.0', 'admin/software-updates'], [$stored['accessHash'], $stored['version'], $stored['returnPath']]);
+        $state = $this->call($handler, 200, 'GET', '');
+        static::assertTrue($state['running']);
+        static::assertSame([['1.1.0', '1.2.0', null]], array_map(static fn (array $row): array => [$row['fromVersion'], $row['toVersion'], $row['finishedAt']], $state['history']));
+        static::assertSame('running', $this->call($handler, 409, 'DELETE', '/package')['code']);
+        // The code of the updater is nowhere in the database
+        static::assertStringNotContainsString($answer['accessCode'], (string) json_encode($this->connection->fetchAllAssociative('SELECT * FROM s_core_log ORDER BY id DESC LIMIT 5')));
+
+        // The updater has finished, the shop runs with the new version
+        unlink($this->world->root . '/files/update/update.json');
+        $state = $this->call($this->handler('1.2.0'), 200, 'GET', '');
+        static::assertNotNull($state['history'][0]['finishedAt']);
+        static::assertNull($state['update']);
+        static::assertSame([], glob($this->world->root . '/var/updates/*.zip'));
+        static::assertSame(0, $this->task('1.2.0')->count);
+    }
+
+    public function testProblemsStopTheUpdateAndWarningsMustBeAccepted(): void
+    {
+        $this->connection->executeStatement("INSERT INTO s_core_plugins (namespace, name, label, source, active, added, installation_date, update_date, version, author, copyright, license, support, link, description, capability_update, capability_install, capability_enable) VALUES ('ShopwarePlugins', 'N5UpdateDemo', 'Demo', 'Community', 1, NOW(), NOW(), NOW(), '1.0.0', '', '', '', '', '', '', 1, 1, 1)");
+        $this->world->publish(UpdateWorld::files());
+        $this->switchOn();
+        $this->signIn();
+        $this->confirmPassword();
+        $handler = $this->handler();
+        $this->call($handler, 200, 'POST', '/search', []);
+        $this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0']);
+        $this->call($handler, 200, 'POST', '/unpack', ['version' => '1.2.0']);
+        $start = ['version' => '1.2.0', 'backupDone' => true, 'restoreKnown' => true, 'acceptWarnings' => false];
+        $problem = $this->call($handler, 409, 'POST', '/start', $start);
+        static::assertSame('warnings', $problem['code']);
+        static::assertSame(['Demo'], array_column($problem['updateChecks'], null, 'key')['plugins']['items']);
+
+        // The same update for a newer PHP than any
+        $this->world->publish(UpdateWorld::files(), ['minimumPhp' => '99.0', 'minimumVersion' => '1.1.5']);
+        $this->call($handler, 200, 'POST', '/search', []);
+        $this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0']);
+        $problem = $this->call($handler, 409, 'POST', '/start', ['acceptWarnings' => true] + $start);
+        static::assertSame('checks_failed', $problem['code']);
+        $status = array_column($problem['updateChecks'], 'status', 'key');
+        static::assertSame(['error', 'error'], [$status['php'], $status['version']]);
+        static::assertSame([], $this->call($handler, 200, 'GET', '')['history']);
+
+        $this->call($handler, 204, 'DELETE', '/package');
+        static::assertFalse($this->call($handler, 200, 'GET', '')['update']['downloaded']);
+    }
+
+    public function testTellsWhatIsWrongWithTheServer(): void
+    {
+        $this->switchOn();
+        $this->signIn();
+        $handler = $this->handler();
+        static::assertSame('unreachable', $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
+        $this->world->server['/latest/update.json'] = '<html>';
+        static::assertSame('signature', $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
+
+        $this->world->publish(UpdateWorld::files());
+        $this->call($handler, 200, 'POST', '/search', []);
+        $package = $this->world->server['/latest/nuevo5-1.2.0.zip'];
+        unset($this->world->server['/latest/nuevo5-1.2.0.zip']);
+        static::assertSame('unreachable', $this->call($handler, 502, 'POST', '/download', ['version' => '1.2.0'])['code']);
+        $this->world->server['/latest/nuevo5-1.2.0.zip'] = strrev($package);
+        static::assertSame('package', $this->call($handler, 409, 'POST', '/download', ['version' => '1.2.0'])['code']);
+        static::assertSame([], glob($this->world->root . '/var/updates/*.zip*'));
+    }
+
+    private function switchOn(): void
+    {
+        $this->settings->update(['enabled' => 1, 'daily_search' => 0]);
+    }
+
+    private function updates(string $installed = '1.1.0'): SoftwareUpdates
+    {
+        $source = $this->world->source();
+
+        return new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), $installed);
+    }
+
+    private function cron(): UpdateSearchCronSubscriber
+    {
+        return new UpdateSearchCronSubscriber($this->connection, $this->settings, $this->updates());
+    }
+
+    private function task(string $installed = '1.1.0'): TaskResult
+    {
+        return (new SoftwareUpdateTask($this->updates($installed), $this->settings))->load(new AdminApiContext(null, null, $this->getContainer()->get('acl')), 'de');
+    }
+
+    private function handler(string $installed = '1.1.0'): AdminApiHandler
+    {
+        $container = $this->getContainer();
+        $source = $this->world->source();
+        $package = $this->world->package($source);
+        $paths = $container->get(AdminPaths::class);
+
+        return new AdminApiHandler([
+            new SoftwareUpdateController(
+                $this->connection,
+                $this->updates($installed),
+                $this->settings,
+                $source,
+                $package,
+                new UpdateChecks($this->world->root, $this->connection, new PluginRecords($this->connection), new FileIntegrity($this->world->root, $this->world->root . '/none'), $package),
+                new PasswordConfirmation($container),
+                $paths,
+                new NullLogger()
+            ),
+        ], $container, $paths, $container->get(BackendSessionManager::class), new NullLogger());
+    }
+
+    /**
+     * @param array<string, mixed>|null $json
+     *
+     * @return array<string, mixed>
+     */
+    private function call(AdminApiHandler $handler, int $status, string $method, string $path, ?array $json = null): array
+    {
+        $response = $handler->handle($this->createRequest($method, self::PATH . $path, $json));
+        $content = (string) $response->getContent();
+        static::assertSame($status, $response->getStatusCode(), $method . ' ' . $path . ': ' . $content);
+        static::assertSame([], $this->openApiDescription()->checkResponse($method, self::PATH . $path, $response), $content);
+
+        return $content !== '' ? json_decode($content, true, 512, JSON_THROW_ON_ERROR) : [];
+    }
+}

@@ -198,6 +198,10 @@ components:
           type: array
           description: Only with code warnings and checks_failed, see PluginUpload
           items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
+        updateChecks:
+          type: array
+          description: Only with code warnings and checks_failed of software updates
+          items: {$ref: '#/components/schemas/SoftwareUpdateCheck'}
         templateErrors:
           type: array
           description: Only with code template_error, the texts of a mail template or product export Smarty cannot process

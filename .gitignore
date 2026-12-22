@@ -75,6 +75,10 @@ Thumbs.db
 /var/plugin-management/*
 !/var/plugin-management/.htaccess
 
+# nuevo5: packages of updates from the backend (docs/backend/software-updates.md)
+/var/updates/*
+/files/update/*
+
 # User provided content
 /media/archive/*
 /media/image/*
@@ -121,6 +125,10 @@ Thumbs.db
 # nuevo5: checks of the test shops after an update (build/testshop/README.md)
 !/build/testshop/
 !/build/testshop/**
+# nuevo5: tool that signs update packages, never keys (build/update/README.md)
+!/build/update/
+!/build/update/README.md
+!/build/update/update.php
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules

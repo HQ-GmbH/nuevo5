@@ -44,6 +44,17 @@ Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht meh
 - [ ] `update-assets/cleanup.txt` durchsehen: keine Pfade mit eigenen Daten der Betreiber (z. B. `files/`, `media/`, `custom/plugins/`), keine zusammengezogenen Zeilen. Ganze Verzeichnisse in der Liste löscht der Updater samt Inhalt.
 - [ ] Übrige Inhalte von `update-assets/` (Version, Migrationen, Textbausteine) und den Ablauf des Updates festlegen und mit einem Testshop prüfen: Update von 5.7.20 bzw. vom Vorgänger-Release, danach sind die Pfade aus `cleanup.txt` entfernt. Bis zum ersten Release zu verifizieren.
 
+## 2b. Update-Paket: Version und Signatur
+
+Damit Shops das Release aus dem Backend einspielen können ([`backend/software-updates.md`](./backend/software-updates.md)). Anleitung des Werkzeugs: [`../build/update/README.md`](../build/update/README.md).
+
+- [ ] Vor dem ersten Release: Schlüssel offline erzeugt und verwahrt, öffentlicher Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, Adresse der Beschreibung in `engine/Shopware/Configs/Default.php` (`nuevo5_update.url`).
+- [ ] Im Release-Archiv steht statt `___NUEVO5_VERSION___` in `engine/Nuevo5/Components/Update/Nuevo5Version.php` die Version von nuevo5. Der Platzhalter im Repository bleibt.
+- [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version` und `cleanup.txt`, aber keine Daten von Betreibern (das Werkzeug prüft es).
+- [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
+- [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
+- [ ] Termin notiert, bis wann die Beschreibung erneuert sein muss (`renew`), falls bis dahin kein neues Release erscheint.
+
 ## 3. Nachweise am Release ablegen
 
 Als Anhang des GitHub-Releases:

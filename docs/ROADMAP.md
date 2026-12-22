@@ -52,11 +52,12 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 ### Software-Updates aus dem Backend
 
-Entschieden am 22.12.2026, offen, zum ersten Release. Betreiberinnen und Betreiber können neue Versionen im neuen Backend prüfen und einspielen. So lassen sich schon die Korrekturen nach Release 1.0 darüber verteilen.
+Entschieden am 22.12.2026, in Arbeit seit 23.12.2026, zum ersten Release. Betreiberinnen und Betreiber können neue Versionen im neuen Backend prüfen und einspielen. So lassen sich schon die Korrekturen nach Release 1.0 darüber verteilen.
 
 - **Signierte Pakete:** Der Shop prüft die Signatur mit einem mitgelieferten öffentlichen Schlüssel, bevor er das Paket entpackt. Eine Prüfsumme allein genügt nicht. Der private Schlüssel liegt nicht auf dem Server, der die Pakete ausliefert.
 - **Zustimmung:** Suche nach Updates und Einspielen sind aus, bis der Betreiber sie einschaltet. Vor dem Einspielen bestätigt er eine Sicherung.
-- **Offen:** Ablageort der Pakete, Schlüsselverwahrung und Schlüsselwechsel.
+- **Umgesetzt** (23.12.2026): Suche, Herunterladen, Prüfung der Signatur, Voraussetzungen, Übergabe an den Updater und das Werkzeug zum Signieren, siehe [`backend/software-updates.md`](./backend/software-updates.md). Zwei Schlüsselplätze für den Schlüsselwechsel. Gesperrt, solange kein öffentlicher Schlüssel im Code steht.
+- **Offen:** Ablageort der Pakete, Erzeugen und Verwahren des Schlüssels, Versionsnummer von nuevo5 beim Releasebau, Probe mit einem echten Release-Paket.
 - Der Weg über Paket und Updater von Hand bleibt.
 
 ### SEO und Performance vor dem Release

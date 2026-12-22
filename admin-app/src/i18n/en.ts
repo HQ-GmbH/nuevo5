@@ -36,7 +36,6 @@ export default {
       emotions: { label: 'Shopping worlds', hint: 'Design home and campaign pages' },
       cancellations: { label: 'Cancellation analysis', hint: 'Where orders are abandoned', was: 'Marketing' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },
-      updates: { label: 'Updates', hint: 'Check and update nuevo5' },
     },
   },
   shell: {
