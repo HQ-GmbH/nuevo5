@@ -152,13 +152,7 @@ class OssTaxRules
                         'customer_groupID' => $customerGroup['id'], 'tax' => number_format($rate, 2, '.', ''),
                         'name' => self::NAME_PREFIX . $country, 'active' => $active ? 1 : 0,
                     ]);
-                    // A stale entry with the same rule ID (deleted rule) is replaced
-                    $this->connection->executeStatement(
-                        'INSERT INTO ' . self::TABLE . ' (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-                         ON DUPLICATE KEY UPDATE country = VALUES(country), country_id = VALUES(country_id), group_id = VALUES(group_id),
-                           customer_group_id = VALUES(customer_group_id), kind = VALUES(kind), created_at = VALUES(created_at)',
-                        [(int) $this->connection->lastInsertId(), $country, $countryId, $taxGroupId, $customerGroup['id'], $group['kind'], self::now()]
-                    );
+                    $this->track((int) $this->connection->lastInsertId(), $country, $countryId, $taxGroupId, $customerGroup['id'], $group['kind']);
                     ++$result['created'];
                 } elseif (!$rule['prefilled']) {
                     ++$result['own'];
@@ -222,6 +216,40 @@ class OssTaxRules
         $this->store->log('oss_rules', $userName, null, $applied ? sprintf('OSS anwenden: %d vorbelegte Steuerregeln eingeschaltet', $count) : sprintf('OSS nicht mehr anwenden: %d vorbelegte Steuerregeln ausgeschaltet', $count));
 
         return $count;
+    }
+
+    /**
+     * Suggested rules for a new customer group, as the other groups have them: without them, orders of the new group would
+     * keep the domestic rates while OSS is applied. Creates none if there are no suggestions. To be called in the
+     * transaction that creates the group.
+     *
+     * @return int number of rules created
+     */
+    public function addCustomerGroup(int $customerGroupId, string $userName): int
+    {
+        $active = $this->applied();
+        $templates = $this->connection->fetchAllAssociative(
+            'SELECT o.country, o.country_id, o.group_id, o.kind, r.areaID, r.tax, r.name FROM ' . self::TABLE . ' o JOIN s_core_tax_rules r ON ' . self::MATCH . '
+             WHERE r.stateID IS NULL AND r.id = (
+                 SELECT MIN(r2.id) FROM s_core_tax_rules r2 JOIN ' . self::TABLE . ' o2 ON o2.rule_id = r2.id AND o2.country_id = r2.countryID AND o2.group_id = r2.groupID AND o2.customer_group_id = r2.customer_groupID
+                 WHERE r2.countryID = r.countryID AND r2.groupID = r.groupID AND r2.stateID IS NULL
+             )
+             AND NOT EXISTS (SELECT 1 FROM s_core_tax_rules own WHERE own.countryID = r.countryID AND own.groupID = r.groupID AND own.customer_groupID = ?)
+             ORDER BY r.id',
+            [$customerGroupId]
+        );
+        foreach ($templates as $template) {
+            $this->connection->insert('s_core_tax_rules', [
+                'areaID' => $template['areaID'], 'countryID' => $template['country_id'], 'stateID' => null, 'groupID' => $template['group_id'],
+                'customer_groupID' => $customerGroupId, 'tax' => $template['tax'], 'name' => $template['name'], 'active' => $active ? 1 : 0,
+            ]);
+            $this->track((int) $this->connection->lastInsertId(), (string) $template['country'], (int) $template['country_id'], (int) $template['group_id'], $customerGroupId, (string) $template['kind']);
+        }
+        if ($templates !== []) {
+            $this->store->log('oss_rules', $userName, null, sprintf('Neue Kundengruppe %d: %d vorbelegte Steuerregeln angelegt', $customerGroupId, \count($templates)));
+        }
+
+        return \count($templates);
     }
 
     /**
@@ -309,6 +337,19 @@ class OssTaxRules
         }
 
         return $rules;
+    }
+
+    /**
+     * Marks a rule as suggestion. A stale entry with the same rule ID (deleted rule) is replaced.
+     */
+    private function track(int $ruleId, string $country, int $countryId, int $taxGroupId, int $customerGroupId, string $kind): void
+    {
+        $this->connection->executeStatement(
+            'INSERT INTO ' . self::TABLE . ' (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE country = VALUES(country), country_id = VALUES(country_id), group_id = VALUES(group_id),
+               customer_group_id = VALUES(customer_group_id), kind = VALUES(kind), created_at = VALUES(created_at)',
+            [$ruleId, $country, $countryId, $taxGroupId, $customerGroupId, $kind, self::now()]
+        );
     }
 
     private static function now(): string

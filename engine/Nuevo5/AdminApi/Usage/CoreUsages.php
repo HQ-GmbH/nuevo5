@@ -56,14 +56,23 @@ final class CoreUsages
                 self::removed('shipping-method', self::SUBTREE . 'JOIN s_premium_dispatch_categories u ON u.categoryID = c.id', 'u.dispatchID'),
             ]],
             'customer-group' => ['s_core_customergroups', [
-                self::inUse('customer', 'JOIN s_user u ON u.customergroup = r.groupkey', reassign: true),
+                // "validation": customers waiting for their approval in this group
+                self::inUse('customer', 'JOIN s_user u ON u.customergroup = r.groupkey OR u.validation = r.groupkey', reassign: true),
                 self::inUse('shop', 'JOIN s_core_shops u ON u.customer_group_id = r.id', reassign: true),
                 self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.customergroupID = r.id', reassign: true),
                 self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.customergroup = r.id', reassign: true),
                 self::inUse('product-export', 'JOIN s_export u ON u.customergroupID = r.id', reassign: true),
+                self::inUse('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND u.value1 = r.groupkey) OR (u.rule2 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND u.value2 = r.groupkey)", reassign: true),
+                // Newsletters not sent completely; recipients are serialized with the key of the group
+                self::inUse('newsletter', "JOIN s_campaigns_mailings u ON u.status < 2 AND (u.customergroup = r.groupkey OR u.`groups` LIKE CONCAT('%s:', LENGTH(r.groupkey), ':\"', r.groupkey, '\";a:%'))", reassign: true),
                 self::removed('article', 'JOIN s_articles_prices u ON u.pricegroup = r.groupkey', 'u.articleID'),
                 self::removed('category', 'JOIN s_categories_avoid_customergroups u ON u.customergroupID = r.id', 'u.categoryID'),
                 self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.customer_groupID = r.id'),
+                self::removed('price-group', 'JOIN s_core_pricegroups_discounts u ON u.customergroupID = r.id', 'u.groupID'),
+            ]],
+            // Articles that have the price group switched off do not count, deleting it clears their field
+            'price-group' => ['s_core_pricegroups', [
+                self::inUse('article', 'JOIN s_articles u ON u.pricegroupID = r.id AND u.pricegroupActive = 1', reassign: true),
             ]],
             'tax' => ['s_core_tax', [
                 self::inUse('article', 'JOIN s_articles u ON u.taxID = r.id', reassign: true),

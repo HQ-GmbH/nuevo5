@@ -87,7 +87,7 @@ Summe: 14 Apps, 442 Dateien, 59 642 Zeilen, 504 Erweiterungspunkte.
 | `risk_management` | Risikomanagement | 16 | 1799 | 20 | 0 | – |
 | `site` | Shopseiten | 15 | 1678 | 18 | 1 | – |
 | `payment` | Zahlungsarten | 13 | 1570 | 15 | 1 | PaymentMethods |
-| `tax` | Steuern | 16 | 1325 | 20 | 0 | – |
+| `tax` | Steuern (unbenutzt, am 2026-12-22 entfernt; Steuern liegen in `config`) | – | – | – | – | – |
 
 ### Welle 3 – Marketing, Inhalte, Auswertungen, System
 

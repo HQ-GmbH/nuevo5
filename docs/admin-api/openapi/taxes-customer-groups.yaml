@@ -1,0 +1,757 @@
+# nuevo5 Admin API – OpenAPI description, module "taxes-customer-groups"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: taxes
+    description: Taxes and tax rules
+  - name: customer-groups
+    description: Customer groups
+  - name: price-groups
+    description: Discounts by quantity for several articles
+paths:
+  /v1/taxes:
+    get:
+      tags: [taxes]
+      operationId: taxes.list
+      summary: Taxes as a list (list schema, see /v1/taxes/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in the name.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/TaxListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [taxes]
+      operationId: taxes.create
+      summary: Create a tax
+      description: >-
+        Needs the privilege config/create. Both fields are required.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaxInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tax'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/taxes/schema:
+    get:
+      tags: [taxes]
+      operationId: taxes.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/taxes/{id}:
+    get:
+      tags: [taxes]
+      operationId: taxes.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read. With the rules of the tax, sorted by customer group and place.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tax'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [taxes]
+      operationId: taxes.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. The rules have their own
+        endpoints and are never touched. 409 with code changed if the tax was changed since "changed" was read.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/TaxInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Tax'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [taxes]
+      operationId: taxes.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while articles, shipping methods, vouchers or orders
+        use the tax. Its rules are deleted as well; that has to be confirmed with force=1.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/taxes/{id}/resolve:
+    get:
+      tags: [taxes]
+      operationId: taxes.resolve
+      summary: Which rate applies to a customer group and a country
+      description: >-
+        Needs the privilege config/read. The same choice as the shop makes: of the active rules of the customer
+        group that match, the most specific one (state, country, zone, everywhere); without a rule the rate of the
+        tax.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: customerGroupId, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: countryId, in: query, schema: {type: integer, minimum: 1}}
+        - {name: stateId, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Rate and origin
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaxResolution'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/taxes/{id}/rules:
+    post:
+      tags: [taxes]
+      operationId: taxes.rules.create
+      summary: Create a tax rule
+      description: >-
+        Needs the privilege config/update. Required: name, rate, customerGroupId. Of state, country and zone only
+        the most specific one is needed, the others follow from it. 422 with code duplicate_rule if an active rule
+        has the same conditions.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaxRuleInput'}
+      responses:
+        '201':
+          description: The new rule
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaxRule'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/taxes/{id}/rules/{ruleId}:
+    put:
+      tags: [taxes]
+      operationId: taxes.rules.update
+      summary: Change a tax rule
+      description: >-
+        Needs the privilege config/update. The rule keeps its ID. Fields that are not sent keep their value.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: ruleId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/TaxRuleInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The rule as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaxRule'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [taxes]
+      operationId: taxes.rules.delete
+      summary: Delete a tax rule
+      description: >-
+        Needs the privilege config/update.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: ruleId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customer-groups:
+    get:
+      tags: [customer-groups]
+      operationId: customer_groups.list
+      summary: Customer groups as a list (list schema, see /v1/customer-groups/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in key and name. "discount" is the discount that applies, 0
+        while it is switched off.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CustomerGroupListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [customer-groups]
+      operationId: customer_groups.create
+      summary: Create a customer group
+      description: >-
+        Needs the privilege config/create. Required: key and name; defaults of the others: gross prices, no
+        discount, no minimum order value. If the shop has suggested tax rules for OSS, the group gets them as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerGroupInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/customer-groups/schema:
+    get:
+      tags: [customer-groups]
+      operationId: customer_groups.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-groups/{id}:
+    get:
+      tags: [customer-groups]
+      operationId: customer_groups.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [customer-groups]
+      operationId: customer_groups.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. The key can only be changed
+        while nothing uses it (422, code key_in_use).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CustomerGroupInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [customer-groups]
+      operationId: customer_groups.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code default_group for the default group, with code in_use while
+        customers, shops, shipping methods, vouchers, product exports, risk rules, customer streams or unsent
+        newsletters use the group. Prices, tax rules, exclusions and discounts of the group are deleted as well;
+        that has to be confirmed with force=1.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/customer-groups/{id}/customers/move:
+    post:
+      tags: [customer-groups]
+      operationId: customer_groups.move_customers
+      summary: Move the customers to another customer group, one step
+      description: >-
+        Needs the privilege customer/update. Moves up to 50 customers after "afterId"; repeat with "lastId" until
+        "finished". Customers whose data the shop refuses keep their group.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetId]
+              properties:
+                targetId: {type: integer, description: ID of the other group}
+                afterId: {type: integer, minimum: 0, description: '"lastId" of the step before, 0 at the start'}
+      responses:
+        '200':
+          description: Result of the step
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [moved, failed, lastId, remaining, finished]
+                properties:
+                  moved: {type: integer}
+                  failed:
+                    type: array
+                    items: {type: object, required: [id, number], properties: {id: {type: integer}, number: {type: string, description: customer number}}}
+                  lastId: {type: integer}
+                  remaining: {type: integer}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/price-groups:
+    get:
+      tags: [price-groups]
+      operationId: price_groups.list
+      summary: Price groups as a list (list schema, see /v1/price-groups/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in the name.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PriceGroupListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [price-groups]
+      operationId: price_groups.create
+      summary: Create a price group
+      description: >-
+        Needs the privilege config/create. Required: name.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PriceGroupInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/price-groups/schema:
+    get:
+      tags: [price-groups]
+      operationId: price_groups.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/price-groups/{id}:
+    get:
+      tags: [price-groups]
+      operationId: price_groups.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [price-groups]
+      operationId: price_groups.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value; "discounts" replaces all
+        discounts, rows that stay keep their ID.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PriceGroupInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PriceGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [price-groups]
+      operationId: price_groups.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while the price group is active for articles.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ChangeCheck:
+      type: object
+      required: [changed]
+      properties:
+        changed: {type: [string, 'null'], description: '"changed" of the last read'}
+        force: {type: boolean, description: 'true saves over the change of another user'}
+    TaxListItem:
+      type: object
+      required: [id, name, rate, articleCount, ruleCount, activeRuleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        rate: {type: number, description: percent}
+        articleCount: {type: integer}
+        ruleCount: {type: integer}
+        activeRuleCount: {type: integer}
+    TaxInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 30}
+        rate: {type: number, minimum: 0, maximum: 100, description: 'percent, at most 2 decimals'}
+    Tax:
+      type: object
+      required: [id, name, rate, changed, articleCount, sameRate, rules]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        rate: {type: number}
+        changed: {type: string}
+        articleCount: {type: integer}
+        sameRate:
+          type: array
+          description: Other taxes with the same rate; imports that look up a tax by its rate cannot tell them apart
+          items: {$ref: '#/components/schemas/IdName'}
+        rules:
+          type: array
+          items: {$ref: '#/components/schemas/TaxRule'}
+    TaxRuleInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        rate: {type: number, minimum: 0, maximum: 100, description: 'percent, at most 2 decimals; 0 is a valid rate'}
+        active: {type: boolean, default: true}
+        customerGroupId: {type: integer}
+        areaId: {type: [integer, 'null'], description: 'zone; follows from the country if there is one'}
+        countryId: {type: [integer, 'null'], description: follows from the state if there is one}
+        stateId: {type: [integer, 'null']}
+    TaxRule:
+      type: object
+      required: [id, name, rate, active, customerGroupId, customerGroup, areaId, area, countryId, country, stateId, state, ossSuggestion, issue, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        rate: {type: number}
+        active: {type: boolean}
+        customerGroupId: {type: integer}
+        customerGroup: {type: [string, 'null'], description: 'null if the group no longer exists'}
+        areaId: {type: [integer, 'null']}
+        area: {type: [string, 'null']}
+        countryId: {type: [integer, 'null']}
+        country: {type: [string, 'null']}
+        stateId: {type: [integer, 'null']}
+        state: {type: [string, 'null']}
+        ossSuggestion: {type: boolean, description: 'rule of the OSS suggestions, switched with "OSS anwenden"; changing its country or customer group makes it an own rule'}
+        issue: {type: [string, 'null'], enum: [never, incomplete, duplicate, null], description: 'never: zone, country and state contradict each other; incomplete: zone or country is missing, so less specific rules win; duplicate: another active rule has the same conditions'}
+        changed: {type: string}
+    TaxResolution:
+      type: object
+      required: [rate, ruleId, matchingRuleIds, ambiguous, countryTaxFree, countryTaxFreeWithVatId]
+      properties:
+        rate: {type: number}
+        ruleId: {type: [integer, 'null'], description: 'null if the rate of the tax itself applies'}
+        matchingRuleIds: {type: array, items: {type: integer}, description: the rule that applies first}
+        ambiguous: {type: boolean, description: another active rule has the same conditions}
+        countryTaxFree: {type: boolean, description: orders to this country are tax-free by its settings}
+        countryTaxFreeWithVatId: {type: boolean, description: orders of companies with a VAT ID to this country are tax-free by its settings}
+    CustomerGroupListItem:
+      type: object
+      required: [id, key, name, showGross, discount, minimumOrder, customerCount]
+      properties:
+        id: {type: integer}
+        key: {type: string}
+        name: {type: string}
+        showGross: {type: boolean}
+        discount: {type: number}
+        minimumOrder: {type: number}
+        customerCount: {type: integer}
+    CustomerGroupInput:
+      type: object
+      properties:
+        key: {type: string, pattern: '^[A-Za-z][A-Za-z0-9_-]{0,14}$', description: unique without regard to case}
+        name: {type: string, maxLength: 30}
+        showGross: {type: boolean, description: 'the shop shows prices with tax'}
+        enterGross: {type: boolean, description: 'prices of articles are entered with tax in the backend; stored without tax either way'}
+        discountActive: {type: boolean, description: 'the discount applies to all articles'}
+        discount: {type: number, minimum: 0, maximum: 100, description: percent}
+        minimumOrder: {type: number, minimum: 0, description: 'value of goods, 0: none'}
+        minimumOrderSurcharge: {type: number, minimum: 0, description: 'surcharge below the minimum order value; 0: the order is refused'}
+        basketDiscounts:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/BasketDiscount'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (GET /v1/attributes/s_core_customergroups_attributes)'}
+    BasketDiscount:
+      type: object
+      required: [from, discount]
+      properties:
+        from: {type: number, minimum: 0, description: 'value of goods from which the discount applies, only once per group'}
+        discount: {type: number, minimum: 0, maximum: 100, description: percent}
+    CustomerGroup:
+      type: object
+      required: [id, key, name, showGross, enterGross, discountActive, discount, minimumOrder, minimumOrderSurcharge, basketDiscounts, attributes, changed, default, keyLocked, keyUsages, customerCount, pendingCustomerCount, taxRules]
+      properties:
+        id: {type: integer}
+        key: {type: string}
+        name: {type: string}
+        showGross: {type: boolean}
+        enterGross: {type: boolean}
+        discountActive: {type: boolean}
+        discount: {type: number}
+        minimumOrder: {type: number}
+        minimumOrderSurcharge: {type: number}
+        basketDiscounts:
+          type: array
+          items: {$ref: '#/components/schemas/BasketDiscount'}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+        default: {type: boolean, description: 'group every shop falls back to; cannot be deleted'}
+        keyLocked: {type: boolean, description: the key cannot be changed}
+        keyUsages:
+          type: array
+          description: Where the key is stored
+          items:
+            type: object
+            required: [type, count]
+            properties:
+              type: {type: string, enum: [customer, article, configuratorPrice, riskRule, newsletter, mailTemplate]}
+              count: {type: integer}
+        customerCount: {type: integer}
+        pendingCustomerCount: {type: integer, description: customers waiting for their approval in this group}
+        taxRules:
+          type: object
+          required: [active, activeOfOthers]
+          properties:
+            active: {type: integer, description: active tax rules of the group}
+            activeOfOthers: {type: integer, description: 'most active tax rules another group has; more than "active" is a hint that rules are missing'}
+    PriceGroupListItem:
+      type: object
+      required: [id, name, discountCount, highestDiscount, articleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        discountCount: {type: integer}
+        highestDiscount: {type: [number, 'null']}
+        articleCount: {type: integer}
+    PriceGroupDiscount:
+      type: object
+      required: [customerGroupId, from, discount]
+      properties:
+        customerGroupId: {type: integer}
+        from: {type: number, minimum: 1, description: 'quantity as a whole number, only once per customer group'}
+        discount: {type: number, minimum: 0, maximum: 100, description: percent off the first price of the article}
+    PriceGroupInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 30}
+        discounts:
+          type: array
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/PriceGroupDiscount'}
+    PriceGroup:
+      type: object
+      required: [id, name, discounts, changed, articleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        discounts:
+          type: array
+          items: {$ref: '#/components/schemas/PriceGroupDiscount'}
+        changed: {type: string}
+        articleCount: {type: integer, description: articles for which the price group is active}
