@@ -21,6 +21,8 @@ const props = defineProps<{
   title?: string;
   /** Shows "stop"; the page stops the run with the route of its module */
   stoppable?: boolean;
+  /** How the page lets the user go on after the worker stopped the run because of an error */
+  stoppedHint?: string;
 }>();
 const emit = defineEmits<{ finished: [run: Run]; stop: [] }>();
 const { t, locale } = useI18n();
@@ -134,5 +136,6 @@ function stop(): void {
       <v-btn size="small" variant="text" @click="start">{{ t('run.retry') }}</v-btn>
     </v-alert>
     <BackgroundRunsHint :run="run" />
+    <p v-if="stoppedHint && run?.backgroundError" class="text-body-2 mt-2">{{ stoppedHint }}</p>
   </section>
 </template>

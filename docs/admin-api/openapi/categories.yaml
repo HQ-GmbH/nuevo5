@@ -73,6 +73,200 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/categories/form-options:
+    get:
+      tags: [categories]
+      operationId: categories.form_options
+      summary: Choices of the category form
+      description: Needs the privilege category/read. The free text fields are at /v1/attributes/s_categories_attributes.
+      responses:
+        '200':
+          description: Templates, layouts of the product box and customer groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [templates, boxLayouts, customerGroups]
+                properties:
+                  templates:
+                    type: array
+                    description: setting "categoryTemplates"
+                    items: {type: object, required: [file, name], properties: {file: {type: string}, name: {type: string}}}
+                  boxLayouts: {type: array, items: {type: string}, description: extend takes the layout of the category above}
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [id, key, name], properties: {id: {type: integer}, key: {type: string}, name: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/categories:
+    post:
+      tags: [categories]
+      operationId: categories.create
+      summary: Create a category
+      description: >-
+        Needs the privilege category/create. The category becomes the last one below its parent. The first subcategory
+        takes over the articles of its parent: without takeOverArticles the answer is then 409 with code
+        "takes_articles" and articleCount. Many articles are moved in the background (runId).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CategoryInput'}
+                - type: object
+                  required: [parentId, name]
+                  properties:
+                    parentId: {type: integer, minimum: 1, description: '1: a new main category'}
+                    takeOverArticles: {type: boolean, default: false}
+      responses:
+        '201':
+          description: The new category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Category'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}:
+    get:
+      tags: [categories]
+      operationId: categories.detail
+      summary: A category
+      description: Needs the privilege category/read. 404 for the root of the tree (id 1).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Category'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [categories]
+      operationId: categories.update
+      summary: Change a category
+      description: >-
+        Needs the privilege category/update. Only the fields sent are changed. 409 with code "changed" after a change
+        by somebody else (repeat with force). After renaming a category with many subcategories their SEO URLs are
+        written in the background (runId).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CategoryInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: value of the last read}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The saved category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Category'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [categories]
+      operationId: categories.delete
+      summary: Delete a category with everything below it
+      description: >-
+        Needs the privilege category/delete. Without force=1 the answer is 409 with code "in_use" and what is affected.
+        Main categories of shops and categories used by blog articles or product exports are not deleted (forceable
+        false). Articles stay, only their assignment is removed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/position:
+    put:
+      tags: [categories]
+      operationId: categories.move
+      summary: Move or sort a category
+      description: >-
+        Needs the privilege category/update. Errors: own_branch (target is the category itself or below it), too_deep,
+        not_found. The main category of a shop cannot get another parent (409, code "main_category", with shops). Large
+        branches are finished in the background (runId).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [parentId]
+              additionalProperties: false
+              properties:
+                parentId: {type: integer, minimum: 1, description: '1: top level'}
+                previousId: {type: [integer, 'null'], description: 'category it comes after; null: first place'}
+      responses:
+        '200':
+          description: The new place
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, parentId, runId]
+                properties:
+                  id: {type: integer}
+                  parentId: {type: integer}
+                  runId: {type: [integer, 'null'], description: 'run that finishes the move, see /v1/background-runs/category_tree/{id}'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/rebuild:
+    post:
+      tags: [categories]
+      operationId: categories.rebuild
+      summary: Repair the paths and articles shown of a branch
+      description: >-
+        Needs the privilege category/update. Works in the background on the category and everything below it; id 1
+        stands for the whole tree. Runs of the branch that stopped after an error go on as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '202':
+          description: The run, see /v1/background-runs/category_tree/{runId}
+          content:
+            application/json:
+              schema: {type: object, required: [runId], properties: {runId: {type: integer}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
 components:
   parameters:
     CategoryBlog:
@@ -90,3 +284,61 @@ components:
         active: {type: boolean}
         blog: {type: boolean}
         childCount: {type: integer, description: direct children with the same blog filter}
+    CategoryInput:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        active: {type: boolean}
+        blog: {type: boolean, description: the category lists blog articles instead of articles}
+        hideTop: {type: boolean, description: not shown in the main navigation}
+        external: {type: [string, 'null'], maxLength: 255, description: 'address the category links to, http:// or https://'}
+        externalTarget: {type: [string, 'null'], maxLength: 32, description: 'e.g. _blank'}
+        template: {type: [string, 'null'], maxLength: 255, description: file below frontend/listing/}
+        productBoxLayout: {type: [string, 'null'], description: 'extend, basic, minimal, image or list'}
+        streamId: {type: [integer, 'null'], description: product stream shown instead of the articles assigned}
+        mediaId: {type: [integer, 'null']}
+        cmsHeadline: {type: [string, 'null'], maxLength: 255}
+        cmsText: {type: [string, 'null'], description: HTML}
+        metaTitle: {type: [string, 'null'], maxLength: 255}
+        metaDescription: {type: [string, 'null']}
+        metaKeywords: {type: [string, 'null']}
+        shopIds: {type: array, items: {type: integer}, description: 'only in these shops, empty: in all'}
+        blockedCustomerGroupIds: {type: array, items: {type: integer}, description: customer groups that do not see the category}
+        attributes: {type: object, additionalProperties: true, description: values of the free text fields}
+    Category:
+      allOf:
+        - $ref: '#/components/schemas/CategoryInput'
+        - type: object
+          required: [id, name, active, blog, hideTop, external, externalTarget, template, productBoxLayout, streamId, mediaId, cmsHeadline, cmsText, metaTitle, metaDescription, metaKeywords, shopIds, blockedCustomerGroupIds, attributes, parentId, path, changed, added, childCount, descendantCount, articleCount, mainCategoryOf, emotions, links, runId]
+          properties:
+            id: {type: integer}
+            parentId: {type: integer}
+            path:
+              type: array
+              description: categories above, main category first
+              items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+            changed: {type: [string, 'null'], description: needed to save}
+            added: {type: [string, 'null']}
+            childCount: {type: integer}
+            descendantCount: {type: integer, description: all categories below}
+            articleCount: {type: integer, description: articles assigned directly}
+            mainCategoryOf:
+              type: array
+              description: shops whose navigation starts with this category
+              items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+            emotions:
+              type: array
+              description: shopping worlds shown in the category
+              items:
+                type: object
+                required: [id, name, active, limited]
+                properties:
+                  id: {type: integer}
+                  name: {type: string}
+                  active: {type: boolean}
+                  limited: {type: boolean, description: only for some customer streams}
+            links:
+              type: array
+              description: address in every active shop, empty for inactive categories
+              items: {type: object, required: [shopId, shopName, url], properties: {shopId: {type: integer}, shopName: {type: string}, url: {type: string}}}
+            runId: {type: [integer, 'null'], description: 'unfinished run of this category, see /v1/background-runs/category_tree/{id}'}
