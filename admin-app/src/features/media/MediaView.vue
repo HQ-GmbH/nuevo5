@@ -331,148 +331,150 @@ const uploadOpen = ref(false);
 </script>
 
 <template>
-  <PageHeader
-    :title="t('mediaManager.title')"
-    :subtitle="t('mediaManager.intro')"
-    :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-    :classic-label="t('mediaManager.classic')"
-  >
-    <template #actions>
-      <ListExportButton resource="/media" :columns="exportColumns" :query="() => mediaListQuery(listState)" />
-      <v-btn variant="text" :prepend-icon="mdiBroom" :to="{ name: 'media-cleanup' }">{{ t('mediaManager.cleanup.link') }}</v-btn>
-      <v-btn v-if="can('upload')" color="primary" variant="flat" :prepend-icon="mdiUploadOutline" :aria-expanded="uploadOpen ? 'true' : 'false'" :disabled="inTrash" @click="uploadOpen = !uploadOpen">{{ t('media.upload') }}</v-btn>
-    </template>
-  </PageHeader>
+  <div class="pa-4">
+    <PageHeader
+      :title="t('mediaManager.title')"
+      :subtitle="t('mediaManager.intro')"
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('mediaManager.classic')"
+    >
+      <template #actions>
+        <ListExportButton resource="/media" :columns="exportColumns" :query="() => mediaListQuery(listState)" />
+        <v-btn variant="text" :prepend-icon="mdiBroom" :to="{ name: 'media-cleanup' }">{{ t('mediaManager.cleanup.link') }}</v-btn>
+        <v-btn v-if="can('upload')" color="primary" variant="flat" :prepend-icon="mdiUploadOutline" :aria-expanded="uploadOpen ? 'true' : 'false'" :disabled="inTrash" @click="uploadOpen = !uploadOpen">{{ t('media.upload') }}</v-btn>
+      </template>
+    </PageHeader>
 
-  <v-alert v-if="error" type="error" variant="tonal" density="compact" role="alert" class="mb-3">{{ error }}</v-alert>
-  <div aria-live="polite">
-    <v-alert v-if="notice" type="info" variant="tonal" density="compact" class="mb-3" closable :close-label="t('mediaManager.close')" @click:close="notice = null">{{ notice }}</v-alert>
+    <v-alert v-if="error" type="error" variant="tonal" density="compact" role="alert" class="mb-3">{{ error }}</v-alert>
+    <div aria-live="polite">
+      <v-alert v-if="notice" type="info" variant="tonal" density="compact" class="mb-3" closable :close-label="t('mediaManager.close')" @click:close="notice = null">{{ notice }}</v-alert>
+    </div>
+
+    <div class="media-page">
+      <nav class="media-page__albums" :aria-label="t('media.albums')">
+        <div class="d-flex flex-wrap ga-1 mb-2">
+          <v-btn v-if="can('create')" size="small" variant="tonal" :prepend-icon="mdiFolderPlusOutline" @click="newAlbum">{{ t('mediaManager.album.new') }}</v-btn>
+          <v-btn v-if="can('update')" size="small" variant="text" :prepend-icon="mdiSwapVertical" :aria-pressed="sorting ? 'true' : 'false'" @click="sorting = !sorting">{{ t(sorting ? 'mediaManager.album.sortDone' : 'mediaManager.album.sort') }}</v-btn>
+        </div>
+        <v-btn block variant="text" size="small" class="justify-start" :active="albumId === null" :aria-pressed="albumId === null ? 'true' : 'false'" @click="openAlbum(null)">{{ t('media.allAlbums') }}</v-btn>
+        <TreeView
+          v-if="albumsLoaded"
+          ref="tree"
+          :load="loader"
+          selection="single"
+          :selected="albumId === null ? [] : [albumId]"
+          :open-path="albumId === null ? [] : albumPath(albums, albumId)"
+          :label="t('media.albums')"
+          :movable="sorting"
+          :can-drop="canDrop"
+          @update:selected="(ids: number[]) => openAlbum(ids[0] ?? null)"
+          @move="moveAlbum"
+        >
+          <template #label="{ node }">
+            <v-icon v-if="(node as AlbumNode).trash" :icon="mdiTrashCanOutline" size="16" aria-hidden="true" />
+            {{ (node as AlbumNode).name }} <span class="text-caption text-medium-emphasis">({{ formatNumber((node as AlbumNode).mediaCount, undefined, locale) }})</span>
+          </template>
+        </TreeView>
+      </nav>
+
+      <section class="media-page__main" :aria-label="t('media.files')">
+        <MediaUpload v-if="uploadOpen && !inTrash" :album-id="albumId" :album-name="album?.name ?? null" :max-bytes="options?.maxUploadBytes ?? null" @uploaded="refresh" />
+
+        <div class="d-flex flex-wrap align-center ga-2 mb-2">
+          <h2 class="text-h6 flex-grow-1 my-0">{{ album?.name ?? t('media.allAlbums') }}</h2>
+          <v-btn v-if="album" size="small" variant="text" :prepend-icon="mdiCogOutline" @click="editAlbum">{{ t('mediaManager.album.settings') }}</v-btn>
+        </div>
+        <v-alert v-if="inTrash" type="info" variant="tonal" density="compact" class="mb-3">
+          <p>{{ t('mediaManager.trash.hint') }}</p>
+          <v-btn v-if="can('delete')" class="mt-2" size="small" color="error" variant="tonal" :prepend-icon="mdiDeleteForeverOutline" :disabled="total === 0 || busy" @click="deleteForGood(null)">{{ t('mediaManager.trash.empty') }}</v-btn>
+        </v-alert>
+
+        <div class="d-flex flex-wrap align-center ga-2 mb-3">
+          <v-text-field v-model="search" type="search" :label="t('mediaManager.search')" maxlength="100" density="compact" hide-details clearable class="media-page__search" @click:clear="search = ''" />
+          <v-select v-model="type" :items="TYPES.map((value) => ({ value, title: t(`mediaManager.type.${value}`) }))" :label="t('mediaManager.kind')" density="compact" hide-details clearable class="media-page__choice" />
+          <v-select v-model="sort" :items="SORTS.map((value) => ({ value, title: t(`mediaManager.sort.${value}`) }))" :label="t('mediaManager.sortLabel')" density="compact" hide-details class="media-page__choice" />
+          <v-btn-toggle v-model="view" mandatory density="compact" variant="outlined" :aria-label="t('media.view')">
+            <v-btn value="grid" :icon="mdiViewGridOutline" :aria-label="t('media.viewGrid')" :title="t('media.viewGrid')" />
+            <v-btn value="table" :icon="mdiFormatListBulleted" :aria-label="t('media.viewTable')" :title="t('media.viewTable')" />
+          </v-btn-toggle>
+        </div>
+
+        <v-sheet v-if="can('update') || can('delete')" class="media-page__bulk" :class="{ 'media-page__bulk--on': selection.size > 0 }" role="group" :aria-label="t('mediaManager.selection')">
+          <v-checkbox-btn :model-value="allChosen" :indeterminate="selection.size > 0 && !allChosen" :label="t('mediaManager.wholePage')" :disabled="items.length === 0" density="compact" class="media-page__all" @update:model-value="togglePage" />
+          <span class="text-body-2" aria-live="polite">{{ selection.size > 0 ? t('mediaManager.chosen', { n: selection.size }, selection.size) : '' }}</span>
+          <template v-if="selection.size > 0">
+            <v-btn v-if="can('update')" size="small" variant="tonal" :prepend-icon="mdiFolderMoveOutline" :disabled="busy" @click="askMove([...selection.keys()])">{{ t(inTrash ? 'mediaManager.restore' : 'mediaManager.move') }}</v-btn>
+            <v-btn v-if="can('delete') && !inTrash" size="small" variant="tonal" color="error" :prepend-icon="mdiTrashCanOutline" :disabled="busy" @click="trash([...selection.keys()])">{{ t('mediaManager.toTrash') }}</v-btn>
+            <v-btn v-if="can('delete') && inTrash" size="small" variant="tonal" color="error" :prepend-icon="mdiDeleteForeverOutline" :disabled="busy" @click="deleteForGood([...selection.keys()])">{{ t('mediaManager.trash.delete') }}</v-btn>
+            <v-btn size="small" variant="text" @click="selection = new Map()">{{ t('mediaManager.clear') }}</v-btn>
+          </template>
+        </v-sheet>
+        <v-progress-linear v-if="loading || busy" indeterminate :aria-label="t('media.loadingList')" class="mb-2" />
+        <div v-if="!loading && !error && items.length === 0" class="my-8 text-center">
+          <p>{{ t(filtered ? 'media.noHits' : inTrash ? 'mediaManager.trash.none' : 'media.emptyAlbum') }}</p>
+          <v-btn v-if="filtered" variant="text" @click="search = ''; type = null">{{ t('mediaManager.resetFilter') }}</v-btn>
+          <v-btn v-else-if="!inTrash && can('upload') && !uploadOpen" variant="text" @click="uploadOpen = true">{{ t('media.upload') }}</v-btn>
+        </div>
+
+        <ul v-if="view === 'grid'" class="media-page__grid" :aria-label="t('media.files')">
+          <li v-for="medium in items" :key="medium.mediaId" class="media-page__tile" :class="{ 'media-page__tile--on': selection.has(medium.mediaId) }">
+            <v-checkbox-btn v-if="can('update') || can('delete')" :model-value="selection.has(medium.mediaId)" :aria-label="t('media.chooseNamed', { name: medium.name })" density="compact" class="media-page__check" @update:model-value="toggle(medium)" />
+            <button type="button" class="media-page__open" :title="`${medium.name}.${medium.extension}`" @click="openDetail(medium)">
+              <MediaPreview :medium="medium" :size="120" />
+              <span class="media-page__name">{{ medium.name }}</span>
+              <span class="text-caption text-medium-emphasis">{{ details(medium) }}</span>
+            </button>
+          </li>
+        </ul>
+        <v-table v-else-if="items.length > 0" density="compact">
+          <caption class="d-sr-only">{{ t('media.files') }}</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="d-sr-only">{{ t('media.choose') }}</span></th>
+              <th scope="col">{{ t('media.file') }}</th>
+              <th scope="col">{{ t('mediaManager.column.description') }}</th>
+              <th scope="col">{{ t('media.album') }}</th>
+              <th scope="col">{{ t('media.details') }}</th>
+              <th scope="col">{{ t('media.created') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="medium in items" :key="medium.mediaId">
+              <td><v-checkbox-btn v-if="can('update') || can('delete')" :model-value="selection.has(medium.mediaId)" :aria-label="t('media.chooseNamed', { name: medium.name })" density="compact" @update:model-value="toggle(medium)" /></td>
+              <td><button type="button" class="media-page__row" @click="openDetail(medium)"><MediaPreview :medium="medium" :size="36" />{{ medium.name }}</button></td>
+              <td>{{ medium.description }}</td>
+              <td>{{ medium.album ?? '' }}</td>
+              <td>{{ details(medium) }}</td>
+              <td>{{ formatDate(medium.created, locale) }}</td>
+            </tr>
+          </tbody>
+        </v-table>
+        <div v-if="total > 0" class="d-flex flex-wrap align-center justify-space-between ga-2 mt-3">
+          <span class="text-body-2" role="status">{{ t('mediaManager.total', { n: formatNumber(total, undefined, locale) }, total) }}</span>
+          <v-pagination v-if="pages > 1" v-model="page" :length="pages" :total-visible="6" density="comfortable" @update:model-value="load" />
+          <v-select v-model="limit" :items="LIMITS" :label="t('mediaManager.perPage')" density="compact" hide-details class="media-page__limit" />
+        </div>
+      </section>
+    </div>
+
+    <MediaDetailDialog v-model:open="detailOpen" :media-id="detailId" :options="options" @changed="load" @move="(id) => askMove([id])" @trash="(id) => trash([id])" />
+    <MediaAlbumDialog v-model:open="albumOpen" :album-id="albumDialog.id" :parent-id="albumDialog.parent?.id ?? null" :parent-name="albumDialog.parent?.name ?? null" @saved="albumSaved" @deleted="albumDeleted" />
+    <MediaUsageDialog v-model:open="usedOpen" :title="t('mediaManager.trash.usedTitle')" :text="t('mediaManager.trash.usedText')" :items="used" :choices="usedChoices" @choose="(mode: string) => trash(trashing, mode === 'include' ? 'include' : 'skip')" />
+    <v-dialog v-model="moveOpen" max-width="520" :aria-label="t('mediaManager.moveTitle', { n: moving.length }, moving.length)">
+      <v-card>
+        <v-card-title tag="h2" class="text-wrap">{{ t('mediaManager.moveTitle', { n: moving.length }, moving.length) }}</v-card-title>
+        <v-card-text>
+          <p class="text-body-2 mb-3">{{ t('mediaManager.moveText') }}</p>
+          <v-autocomplete v-model="target" :items="targets" item-value="id" item-title="title" :label="t('media.album')" density="comfortable" hide-details />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn @click="moveOpen = false">{{ t('mediaManager.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="target === null" @click="move">{{ t('mediaManager.moveNow') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
-
-  <div class="media-page">
-    <nav class="media-page__albums" :aria-label="t('media.albums')">
-      <div class="d-flex flex-wrap ga-1 mb-2">
-        <v-btn v-if="can('create')" size="small" variant="tonal" :prepend-icon="mdiFolderPlusOutline" @click="newAlbum">{{ t('mediaManager.album.new') }}</v-btn>
-        <v-btn v-if="can('update')" size="small" variant="text" :prepend-icon="mdiSwapVertical" :aria-pressed="sorting ? 'true' : 'false'" @click="sorting = !sorting">{{ t(sorting ? 'mediaManager.album.sortDone' : 'mediaManager.album.sort') }}</v-btn>
-      </div>
-      <v-btn block variant="text" size="small" class="justify-start" :active="albumId === null" :aria-pressed="albumId === null ? 'true' : 'false'" @click="openAlbum(null)">{{ t('media.allAlbums') }}</v-btn>
-      <TreeView
-        v-if="albumsLoaded"
-        ref="tree"
-        :load="loader"
-        selection="single"
-        :selected="albumId === null ? [] : [albumId]"
-        :open-path="albumId === null ? [] : albumPath(albums, albumId)"
-        :label="t('media.albums')"
-        :movable="sorting"
-        :can-drop="canDrop"
-        @update:selected="(ids: number[]) => openAlbum(ids[0] ?? null)"
-        @move="moveAlbum"
-      >
-        <template #label="{ node }">
-          <v-icon v-if="(node as AlbumNode).trash" :icon="mdiTrashCanOutline" size="16" aria-hidden="true" />
-          {{ (node as AlbumNode).name }} <span class="text-caption text-medium-emphasis">({{ formatNumber((node as AlbumNode).mediaCount, undefined, locale) }})</span>
-        </template>
-      </TreeView>
-    </nav>
-
-    <section class="media-page__main" :aria-label="t('media.files')">
-      <MediaUpload v-if="uploadOpen && !inTrash" :album-id="albumId" :album-name="album?.name ?? null" :max-bytes="options?.maxUploadBytes ?? null" @uploaded="refresh" />
-
-      <div class="d-flex flex-wrap align-center ga-2 mb-2">
-        <h2 class="text-h6 flex-grow-1">{{ album?.name ?? t('media.allAlbums') }}</h2>
-        <v-btn v-if="album" size="small" variant="text" :prepend-icon="mdiCogOutline" @click="editAlbum">{{ t('mediaManager.album.settings') }}</v-btn>
-      </div>
-      <v-alert v-if="inTrash" type="info" variant="tonal" density="compact" class="mb-3">
-        <p>{{ t('mediaManager.trash.hint') }}</p>
-        <v-btn v-if="can('delete')" class="mt-2" size="small" color="error" variant="tonal" :prepend-icon="mdiDeleteForeverOutline" :disabled="total === 0 || busy" @click="deleteForGood(null)">{{ t('mediaManager.trash.empty') }}</v-btn>
-      </v-alert>
-
-      <div class="d-flex flex-wrap align-center ga-2 mb-3">
-        <v-text-field v-model="search" type="search" :label="t('mediaManager.search')" maxlength="100" density="compact" hide-details clearable class="media-page__search" @click:clear="search = ''" />
-        <v-select v-model="type" :items="TYPES.map((value) => ({ value, title: t(`mediaManager.type.${value}`) }))" :label="t('mediaManager.kind')" density="compact" hide-details clearable class="media-page__choice" />
-        <v-select v-model="sort" :items="SORTS.map((value) => ({ value, title: t(`mediaManager.sort.${value}`) }))" :label="t('mediaManager.sortLabel')" density="compact" hide-details class="media-page__choice" />
-        <v-btn-toggle v-model="view" mandatory density="compact" variant="outlined" :aria-label="t('media.view')">
-          <v-btn value="grid" :icon="mdiViewGridOutline" :aria-label="t('media.viewGrid')" :title="t('media.viewGrid')" />
-          <v-btn value="table" :icon="mdiFormatListBulleted" :aria-label="t('media.viewTable')" :title="t('media.viewTable')" />
-        </v-btn-toggle>
-      </div>
-
-      <v-sheet v-if="can('update') || can('delete')" class="media-page__bulk" :class="{ 'media-page__bulk--on': selection.size > 0 }" role="group" :aria-label="t('mediaManager.selection')">
-        <v-checkbox-btn :model-value="allChosen" :indeterminate="selection.size > 0 && !allChosen" :label="t('mediaManager.wholePage')" :disabled="items.length === 0" density="compact" class="flex-grow-0" @update:model-value="togglePage" />
-        <span class="text-body-2" aria-live="polite">{{ selection.size > 0 ? t('mediaManager.chosen', { n: selection.size }, selection.size) : '' }}</span>
-        <template v-if="selection.size > 0">
-          <v-btn v-if="can('update')" size="small" variant="tonal" :prepend-icon="mdiFolderMoveOutline" :disabled="busy" @click="askMove([...selection.keys()])">{{ t(inTrash ? 'mediaManager.restore' : 'mediaManager.move') }}</v-btn>
-          <v-btn v-if="can('delete') && !inTrash" size="small" variant="tonal" color="error" :prepend-icon="mdiTrashCanOutline" :disabled="busy" @click="trash([...selection.keys()])">{{ t('mediaManager.toTrash') }}</v-btn>
-          <v-btn v-if="can('delete') && inTrash" size="small" variant="tonal" color="error" :prepend-icon="mdiDeleteForeverOutline" :disabled="busy" @click="deleteForGood([...selection.keys()])">{{ t('mediaManager.trash.delete') }}</v-btn>
-          <v-btn size="small" variant="text" @click="selection = new Map()">{{ t('mediaManager.clear') }}</v-btn>
-        </template>
-      </v-sheet>
-      <v-progress-linear v-if="loading || busy" indeterminate :aria-label="t('media.loadingList')" class="mb-2" />
-      <div v-if="!loading && !error && items.length === 0" class="my-8 text-center">
-        <p>{{ t(filtered ? 'media.noHits' : inTrash ? 'mediaManager.trash.none' : 'media.emptyAlbum') }}</p>
-        <v-btn v-if="filtered" variant="text" @click="search = ''; type = null">{{ t('mediaManager.resetFilter') }}</v-btn>
-        <v-btn v-else-if="!inTrash && can('upload') && !uploadOpen" variant="text" @click="uploadOpen = true">{{ t('media.upload') }}</v-btn>
-      </div>
-
-      <ul v-if="view === 'grid'" class="media-page__grid" :aria-label="t('media.files')">
-        <li v-for="medium in items" :key="medium.mediaId" class="media-page__tile" :class="{ 'media-page__tile--on': selection.has(medium.mediaId) }">
-          <v-checkbox-btn v-if="can('update') || can('delete')" :model-value="selection.has(medium.mediaId)" :aria-label="t('media.chooseNamed', { name: medium.name })" density="compact" class="media-page__check" @update:model-value="toggle(medium)" />
-          <button type="button" class="media-page__open" :title="`${medium.name}.${medium.extension}`" @click="openDetail(medium)">
-            <MediaPreview :medium="medium" :size="120" />
-            <span class="media-page__name">{{ medium.name }}</span>
-            <span class="text-caption text-medium-emphasis">{{ details(medium) }}</span>
-          </button>
-        </li>
-      </ul>
-      <v-table v-else-if="items.length > 0" density="compact">
-        <caption class="d-sr-only">{{ t('media.files') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col"><span class="d-sr-only">{{ t('media.choose') }}</span></th>
-            <th scope="col">{{ t('media.file') }}</th>
-            <th scope="col">{{ t('mediaManager.column.description') }}</th>
-            <th scope="col">{{ t('media.album') }}</th>
-            <th scope="col">{{ t('media.details') }}</th>
-            <th scope="col">{{ t('media.created') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="medium in items" :key="medium.mediaId">
-            <td><v-checkbox-btn v-if="can('update') || can('delete')" :model-value="selection.has(medium.mediaId)" :aria-label="t('media.chooseNamed', { name: medium.name })" density="compact" @update:model-value="toggle(medium)" /></td>
-            <td><button type="button" class="media-page__row" @click="openDetail(medium)"><MediaPreview :medium="medium" :size="36" />{{ medium.name }}</button></td>
-            <td>{{ medium.description }}</td>
-            <td>{{ medium.album ?? '' }}</td>
-            <td>{{ details(medium) }}</td>
-            <td>{{ formatDate(medium.created, locale) }}</td>
-          </tr>
-        </tbody>
-      </v-table>
-      <div v-if="total > 0" class="d-flex flex-wrap align-center justify-space-between ga-2 mt-3">
-        <span class="text-body-2" role="status">{{ t('mediaManager.total', { n: formatNumber(total, undefined, locale) }, total) }}</span>
-        <v-pagination v-if="pages > 1" v-model="page" :length="pages" :total-visible="6" density="comfortable" @update:model-value="load" />
-        <v-select v-model="limit" :items="LIMITS" :label="t('mediaManager.perPage')" density="compact" hide-details class="media-page__limit" />
-      </div>
-    </section>
-  </div>
-
-  <MediaDetailDialog v-model:open="detailOpen" :media-id="detailId" :options="options" @changed="load" @move="(id) => askMove([id])" @trash="(id) => trash([id])" />
-  <MediaAlbumDialog v-model:open="albumOpen" :album-id="albumDialog.id" :parent-id="albumDialog.parent?.id ?? null" :parent-name="albumDialog.parent?.name ?? null" @saved="albumSaved" @deleted="albumDeleted" />
-  <MediaUsageDialog v-model:open="usedOpen" :title="t('mediaManager.trash.usedTitle')" :text="t('mediaManager.trash.usedText')" :items="used" :choices="usedChoices" @choose="(mode: string) => trash(trashing, mode === 'include' ? 'include' : 'skip')" />
-  <v-dialog v-model="moveOpen" max-width="520" :aria-label="t('mediaManager.moveTitle', { n: moving.length }, moving.length)">
-    <v-card>
-      <v-card-title tag="h2" class="text-wrap">{{ t('mediaManager.moveTitle', { n: moving.length }, moving.length) }}</v-card-title>
-      <v-card-text>
-        <p class="text-body-2 mb-3">{{ t('mediaManager.moveText') }}</p>
-        <v-autocomplete v-model="target" :items="targets" item-value="id" item-title="title" :label="t('media.album')" density="comfortable" hide-details />
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn @click="moveOpen = false">{{ t('mediaManager.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :disabled="target === null" @click="move">{{ t('mediaManager.moveNow') }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
 </template>
 
 <style scoped>
@@ -495,6 +497,13 @@ const uploadOpen = ref(false);
 }
 .media-page__limit {
   flex: 0 0 130px;
+}
+.media-page__all {
+  flex: none;
+  width: auto;
+}
+.media-page__all :deep(.v-label) {
+  white-space: nowrap;
 }
 .media-page__bulk {
   display: flex;

@@ -234,13 +234,13 @@ async function close(): Promise<void> {
           <p v-if="albumId === null" class="text-body-2 mb-3">{{ parentName === null ? t('mediaManager.album.newTop') : t('mediaManager.album.newBelow', { name: parentName }) }}</p>
           <v-text-field v-model="form.name" :label="`${t('mediaManager.album.name')} *`" maxlength="255" :readonly="!canSave" :error-messages="current.fieldErrors('name')" density="comfortable" />
 
-          <h3 class="text-subtitle-1 mt-2">{{ t('mediaManager.album.cleanup') }}</h3>
+          <h3 class="text-subtitle-1 mt-2 mb-1">{{ t('mediaManager.album.cleanup') }}</h3>
           <div class="d-flex align-center ga-1">
             <v-switch v-model="form.garbageCollectable" :label="t('mediaManager.album.collectable')" :disabled="!canSave" color="primary" density="compact" hide-details aria-describedby="album-collectable-hint" />
             <InfoHint id="album-collectable-hint" :label="t('mediaManager.album.collectable')" :text="t('mediaManager.album.collectableHint')" />
           </div>
 
-          <h3 class="text-subtitle-1 mt-4">{{ t('mediaManager.album.thumbnails') }}</h3>
+          <h3 class="text-subtitle-1 mt-4 mb-1">{{ t('mediaManager.album.thumbnails') }}</h3>
           <div class="d-flex align-center ga-1">
             <v-switch v-model="form.createThumbnails" :label="t('mediaManager.album.create')" :disabled="!canSave" color="primary" density="compact" hide-details aria-describedby="album-create-hint" />
             <InfoHint id="album-create-hint" :label="t('mediaManager.album.create')" :text="t('mediaManager.album.createHint')" />

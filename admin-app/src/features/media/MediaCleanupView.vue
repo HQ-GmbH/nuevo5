@@ -211,7 +211,7 @@ function itemText(item: MediaRunItem): string {
 </script>
 
 <template>
-  <PageHeader :title="t('mediaManager.cleanup.title')" :subtitle="t('mediaManager.cleanup.intro')">
+  <PageHeader :title="t(`mediaManager.cleanup.${kind}.name`)" :subtitle="t(`mediaManager.cleanup.${kind}.intro`)">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'media' }">{{ t('mediaManager.cleanup.back') }}</v-btn>
     </template>
@@ -220,21 +220,21 @@ function itemText(item: MediaRunItem): string {
 
   <v-card variant="outlined" class="mb-4">
     <v-card-text>
-      <h2 class="text-subtitle-1">{{ t('mediaManager.cleanup.howTitle') }}</h2>
+      <h2 class="text-subtitle-1 mb-1 mt-0">{{ t('mediaManager.cleanup.howTitle') }}</h2>
       <ol class="ps-5 my-2 text-body-2">
         <li>{{ t('mediaManager.cleanup.step1') }}</li>
         <li>{{ t('mediaManager.cleanup.step2') }}</li>
-        <li>{{ t('mediaManager.cleanup.step3') }}</li>
+        <li>{{ t(`mediaManager.cleanup.${kind}.step3`) }}</li>
       </ol>
-      <p class="text-body-2">{{ t('mediaManager.cleanup.searched') }}</p>
+      <p class="text-body-2">{{ t('mediaManager.cleanup.searched') }}{{ kind === 'cleanup' ? ` ${t('mediaManager.cleanup.kept')}` : '' }}</p>
       <p class="text-body-2 mt-2"><strong>{{ t('mediaManager.cleanup.limitTitle') }}</strong> {{ t('mediaManager.cleanup.limit') }}</p>
-      <v-btn v-if="canDelete" class="mt-3" color="primary" :variant="phase === 'question' ? 'tonal' : 'flat'" :prepend-icon="mdiBroom" :loading="busy" :disabled="!loaded || phase === 'working'" @click="start">{{ t('mediaManager.cleanup.start') }}</v-btn>
-      <p v-else class="text-body-2 mt-3">{{ t('mediaManager.cleanup.noRight') }}</p>
+      <v-btn v-if="canDelete && kind === 'cleanup'" class="mt-3" color="primary" :variant="phase === 'question' ? 'tonal' : 'flat'" :prepend-icon="mdiBroom" :loading="busy" :disabled="!loaded || phase === 'working'" @click="start">{{ t('mediaManager.cleanup.start') }}</v-btn>
+      <p v-else-if="!canDelete" class="text-body-2 mt-3">{{ t('mediaManager.cleanup.noRight') }}</p>
     </v-card-text>
   </v-card>
 
-  <section v-if="run" class="mb-6" :aria-label="t(`mediaManager.cleanup.${kind}.name`)">
-    <h2 class="text-h6">{{ t(`mediaManager.cleanup.${kind}.name`) }}</h2>
+  <section v-if="run" class="mb-6" :aria-label="t('mediaManager.cleanup.finding')">
+    <h2 class="text-h6 mb-1 mt-0">{{ t('mediaManager.cleanup.finding') }}</h2>
     <p class="text-body-2 text-medium-emphasis mb-3">{{ t('mediaManager.cleanup.startedBy', { time: formatDateTime(run.createdAt, locale), name: run.userName }) }}</p>
 
     <template v-if="phase === 'working'">
@@ -303,7 +303,7 @@ function itemText(item: MediaRunItem): string {
   </section>
 
   <section v-if="runs.length > 0" :aria-label="t('mediaManager.cleanup.earlier')">
-    <h2 class="text-subtitle-1 mb-1">{{ t('mediaManager.cleanup.earlier') }}</h2>
+    <h2 class="text-subtitle-1 mb-1 mt-0">{{ t('mediaManager.cleanup.earlier') }}</h2>
     <v-table density="compact">
       <thead>
         <tr>

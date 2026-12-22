@@ -81,7 +81,7 @@ function drop(event: DragEvent): void {
 
 <template>
   <section class="media-upload mb-4" :class="{ 'media-upload--over': over }" :aria-label="t('media.upload')" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
-    <h2 class="text-subtitle-1">{{ t('mediaManager.upload.title') }}</h2>
+    <h2 class="text-subtitle-1 mb-1 mt-0">{{ t('mediaManager.upload.title') }}</h2>
     <p class="text-body-2 mb-2">
       {{ albumName === null ? t('mediaManager.upload.unsorted') : t('mediaManager.upload.into', { album: albumName }) }}
       <template v-if="maxBytes !== null">{{ t('mediaManager.upload.limit', { size: formatFileSize(maxBytes, locale) }) }}</template>

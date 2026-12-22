@@ -13,18 +13,27 @@ import { usageName } from './media';
 const props = defineProps<{ usages: readonly Usage[] }>();
 const { t, te, locale } = useI18n();
 
+/** " – A, B und 3 weitere"; empty if the user may not see the names */
+function names({ count, examples }: Usage): string {
+  if (examples.length === 0) {
+    return '';
+  }
+  const list = examples.map((example) => (example.description ? `${example.label} (${example.description})` : example.label)).join(', ');
+
+  return ` – ${list}${count > examples.length ? ` ${t('usage.more', { n: count - examples.length })}` : ''}`;
+}
+
 const places = computed(() => props.usages.map((usage) => ({
   type: usage.type,
   title: `${usageName(usage, t, te)}: ${formatNumber(usage.count, undefined, locale.value)}`,
-  names: usage.examples.map((example) => (example.description ? `${example.label} (${example.description})` : example.label)).join(', '),
-  more: usage.examples.length > 0 ? Math.max(0, usage.count - usage.examples.length) : 0,
+  names: names(usage),
 })));
 </script>
 
 <template>
   <ul class="ps-5 text-body-2">
     <li v-for="place in places" :key="place.type">
-      <span class="font-weight-medium">{{ place.title }}</span><template v-if="place.names"> – {{ place.names }}</template><template v-if="place.more > 0"> {{ t('usage.more', { n: place.more }) }}</template>
+      <span class="font-weight-medium">{{ place.title }}</span>{{ place.names }}
     </li>
   </ul>
 </template>

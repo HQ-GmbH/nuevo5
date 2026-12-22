@@ -19,8 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
-use Nuevo5\AdminApi\Media\MediaBackgroundRunHandler;
-use Nuevo5\AdminApi\Media\MediaRuns;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\GarbageCollectorFactory;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -274,7 +273,7 @@ class MediaApiTest extends TestCase
         $this->work($id, 'checked');
         $this->requestJson(200, 'POST', '/v1/media/cleanup-runs/' . $id . '/apply');
         static::assertSame('cancelled', $this->requestJson(200, 'POST', '/v1/media/cleanup-runs/' . $id . '/cancel')['status']);
-        static::assertSame(0, $this->getContainer()->get(MediaBackgroundRunHandler::class)->workStep($id, MediaRuns::RECHECKING));
+        $this->work($id, 'cancelled');
         static::assertSame(-13, $this->albumOf($free));
     }
 
@@ -375,15 +374,10 @@ class MediaApiTest extends TestCase
 
     private function work(int $runId, string $until): void
     {
-        $handler = $this->getContainer()->get(MediaBackgroundRunHandler::class);
-        for ($step = 0; $step < 200; ++$step) {
-            $status = (string) $handler->runStatus($runId);
-            if ($status === $until) {
-                return;
-            }
-            $handler->workStep($runId, $status);
-        }
-        static::fail(sprintf('The run is "%s" instead of "%s".', $handler->runStatus($runId), $until));
+        $result = $this->getContainer()->get(BackgroundRuns::class)->work(60.0, BackgroundRuns::VIA_CONSOLE);
+        static::assertFalse($result['busy']);
+        $run = $this->connection->fetchAssociative('SELECT status, background_error FROM s_nuevo5_media_runs WHERE id = ?', [$runId]);
+        static::assertSame(['status' => $until, 'background_error' => null], $run);
     }
 
     /**
