@@ -6,7 +6,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ComponentInternalInstance, createRenderer, h, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
-import { type AdminApiClient, ApiError } from '../src/api/client';
+import { AdminApiClient, ApiError } from '../src/api/client';
 import type { ShopConsequence, ShopDetail } from '../src/api/types/shops';
 import texts from '../src/features/shops/i18n';
 import module from '../src/features/shops/module';
@@ -45,6 +45,9 @@ describe('the request', () => {
     edit.currencyIds = [2];
     edit.position = '7';
     expect(bodyOf(edit, SHOP)).toMatchObject({ host: 'neu.example', baseUrl: '/en/', currencyIds: [1, 2], position: 7, mainId: null });
+    // The server says that this is no whole number, instead of a silent 0
+    edit.position = '1.5';
+    expect(bodyOf(edit, SHOP).position).toBe(1.5);
   });
 
   it('has no fields of a main shop for a language shop', () => {
@@ -53,12 +56,18 @@ describe('the request', () => {
     expect(Object.keys(body)).toEqual(expect.arrayContaining(['name', 'baseUrl', 'fallbackId', 'pageGroupIds']));
     ['host', 'basePath', 'aliases', 'secure', 'templateId', 'documentTemplateId', 'customerScope', 'currencyIds'].forEach((field) => expect(body).not.toHaveProperty(field));
   });
+
+  it('gives a language shop that becomes a shop of its own https', () => {
+    expect(editOf({ ...SHOP, mainId: 1, secure: false }).secure).toBe(true);
+    expect(editOf({ ...SHOP, secure: false }).secure).toBe(false);
+  });
 });
 
 describe('texts', () => {
   it('names an empty path as "/" and knows the other address', () => {
     expect(consequenceText(change('base_url', { from: '', to: '/en' }))).toEqual(['shopForm.consequence.base_url', { from: '/', to: '/en', count: 0, names: '' }]);
     expect(consequenceText(change('current_host', { from: 'a.example' }))[0]).toBe('shopForm.consequence.current_host_none');
+    expect([change('deactivated'), change('deactivated', { to: 'A' })].map((item) => consequenceText(item)[0])).toEqual(['shopForm.consequence.deactivated', 'shopForm.consequence.deactivated_language']);
     expect(shopProblemKey({ type: '', title: '', status: 422, conflict: { id: 1, name: 'A', value: 'https://a.example/' } } as never)).toEqual(['shopForm.problem.conflict', { name: 'A', value: 'https://a.example/' }]);
     expect(shopProblemKey({ type: '', title: '', status: 409, code: 'confirm_changes' })).toBeNull();
   });
@@ -162,6 +171,47 @@ describe('the page of a shop', () => {
     expect(put).toHaveBeenLastCalledWith('/shops/5', expect.objectContaining({ active: false, confirmed: true, changed: 'h:1' }));
     expect(page.state().notices).toEqual(['seo_urls']);
     expect(page.state().dirty).toBe(false);
+    page.close();
+  });
+
+  it('explains and asks again after the password was not confirmed', async () => {
+    let confirmed = false;
+    const saved: unknown[] = [];
+    const json = (status: number, data: unknown): Response => new Response(JSON.stringify(data), { status });
+    const client = new AdminApiClient({ baseUrl: '', apiPath: 'admin-api' } as never, (url, init) => {
+      if (init?.method !== 'PUT') {
+        return get(url.replace(/^.*\/v1/, '')).then((data) => json(200, data));
+      }
+      const body = JSON.parse(String(init.body)) as { confirmed?: boolean };
+      if (!body.confirmed) {
+        return Promise.resolve(json(409, { type: '', title: '', status: 409, code: 'confirm_changes', consequences: [change('base_url', { critical: true })] }));
+      }
+      if (!confirmed) {
+        return Promise.resolve(json(403, { type: '', title: '', status: 403, code: 'password_required' }));
+      }
+      saved.push(body);
+
+      return Promise.resolve(json(200, { ...SHOP, baseUrl: '/neu' }));
+    });
+    const ask = vi.fn(() => Promise.resolve(confirmed));
+    client.setPasswordPrompt(ask);
+    const page = await open('/shops/5', client);
+    useSessionStore().can = () => true;
+    await vi.waitFor(() => expect(page.state().shop).not.toBeNull());
+    page.state().edit.baseUrl = '/neu';
+    for (const password of [false, false, true]) {
+      ask.mockImplementationOnce(() => {
+        confirmed = password;
+        return Promise.resolve(password);
+      });
+      const saving = page.state().save();
+      await vi.waitFor(() => expect(page.state().question).not.toBeNull());
+      page.state().question?.answer(true);
+      expect(await saving).toBe(password);
+      expect(page.state().edit.baseUrl).toBe('/neu');
+      expect(page.state().dirty).toBe(!password);
+    }
+    expect(saved).toEqual([expect.objectContaining({ baseUrl: '/neu', confirmed: true, changed: 'h:1' })]);
     page.close();
   });
 });

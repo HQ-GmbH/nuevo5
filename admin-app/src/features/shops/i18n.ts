@@ -17,8 +17,6 @@ const de = {
     notFound: 'Diesen Shop gibt es nicht mehr.',
     save: 'Speichern',
     deactivate: 'Deaktivieren',
-    yes: 'Ja',
-    no: 'Nein',
     newWindow: '(öffnet ein neues Fenster)',
     column: { name: 'Name', type: 'Art', url: 'Adresse', locale: 'Sprache', currency: 'Währung', active: 'Aktiv', position: 'Position' },
     kind: { main: 'Shop', default: 'Standardshop', language: 'Sprachshop von {name}' },
@@ -145,6 +143,7 @@ const de = {
       current_host: 'Du arbeitest gerade unter {from}. Das Backend bleibt dort nur erreichbar, solange die Domain auf diesen Server zeigt. Danach öffnest du es unter {to}.',
       current_host_none: 'Du arbeitest gerade unter {from}. Diese Domain gehört danach zu keinem Shop mehr. Das Backend bleibt dort nur erreichbar, solange sie auf diesen Server zeigt.',
       deactivated: 'Der Shop ist sofort nicht mehr erreichbar. Kunden landen im Standardshop, laufende Bestellungen brechen ab.',
+      deactivated_language: 'Der Sprachshop ist sofort nicht mehr erreichbar. Kunden landen im Hauptshop „{to}“, laufende Bestellungen brechen ab.',
       deactivated_language_shops: 'Diese Sprachshops bleiben aktiv: {names}. Deaktiviere sie einzeln, wenn auch sie schließen sollen.',
       activated: 'Der Shop ist sofort für alle sichtbar, unter {to}',
       default_shop: 'Das ist der Standardshop. Er fängt alle Aufrufe auf, die zu keinem anderen Shop passen.',
@@ -166,6 +165,7 @@ const de = {
   },
   usage: {
     type: {
+      'article-notification': 'Anmeldungen zur Verfügbarkeitsbenachrichtigung',
       withdrawal: 'Widerrufe',
     },
   },
@@ -186,8 +186,6 @@ const en: typeof de = {
     notFound: 'This shop does not exist any more.',
     save: 'Save',
     deactivate: 'Deactivate',
-    yes: 'Yes',
-    no: 'No',
     newWindow: '(opens a new window)',
     column: { name: 'Name', type: 'Type', url: 'Address', locale: 'Language', currency: 'Currency', active: 'Active', position: 'Position' },
     kind: { main: 'Shop', default: 'Default shop', language: 'Language shop of {name}' },
@@ -314,6 +312,7 @@ const en: typeof de = {
       current_host: 'You are working at {from} right now. The backend stays reachable there only as long as the domain points to this server. After that you open it at {to}.',
       current_host_none: 'You are working at {from} right now. This domain belongs to no shop after that. The backend stays reachable there only as long as it points to this server.',
       deactivated: 'The shop is unreachable at once. Customers get to the default shop, orders in progress are lost.',
+      deactivated_language: 'The language shop is unreachable at once. Customers get to the main shop “{to}”, orders in progress are lost.',
       deactivated_language_shops: 'These language shops stay active: {names}. Deactivate them one by one if they shall close as well.',
       activated: 'The shop is visible for everyone at once, at {to}',
       default_shop: 'This is the default shop. It takes all requests that match no other shop.',
@@ -335,6 +334,7 @@ const en: typeof de = {
   },
   usage: {
     type: {
+      'article-notification': 'Registrations for availability notifications',
       withdrawal: 'Withdrawals',
     },
   },

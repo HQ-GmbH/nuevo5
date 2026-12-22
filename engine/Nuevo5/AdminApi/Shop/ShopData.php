@@ -20,7 +20,7 @@ namespace Nuevo5\AdminApi\Shop;
 
 /**
  * A shop or language shop with everything the form changes. A language shop takes host, path, theme, currencies and
- * customer scope from its main shop; its own columns for them have no effect.
+ * customer scope from its main shop and has none of its own.
  */
 final readonly class ShopData
 {
@@ -60,6 +60,14 @@ final readonly class ShopData
         public array $currencyIds,
         public array $pageGroupIds,
     ) {
+    }
+
+    /**
+     * @param array<string, mixed> $values by the name of the field
+     */
+    public function with(array $values): self
+    {
+        return new self(...$values + get_object_vars($this));
     }
 
     /**

@@ -335,7 +335,8 @@ class Shop extends Resource
             return null;
         }
         $fallback = is_numeric($fallbackId) ? $this->getManager()->find(ShopModel::class, (int) $fallbackId) : null;
-        if (!$fallback instanceof ShopModel || $fallback === $shop) {
+        // A shop that has itself as fallback already can be sent back as it was read
+        if (!$fallback instanceof ShopModel || ($fallback === $shop && $shop->getFallback() !== $shop)) {
             throw new CustomValidationException(sprintf('%s is not a valid fallback shop id', \is_scalar($fallbackId) ? $fallbackId : 'The value'));
         }
 

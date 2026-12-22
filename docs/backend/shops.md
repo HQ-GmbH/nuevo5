@@ -36,7 +36,8 @@ Folgen, die Shop oder Backend unerreichbar machen können, verlangen das Passwor
 ## Abweichungen vom klassischen Formular
 
 - **Hauptshop wird Sprachshop:** Seine Sprachshops wechseln zum neuen Hauptshop. Das klassische Formular hängte sie immer an den Shop mit der ID 1; dort ist das ebenfalls korrigiert.
-- **Löschen:** Das klassische Formular löscht ohne Prüfung. Hier verhindern Bestellungen, Kunden und Widerrufe das Löschen, die Seite bietet Deaktivieren an. Shopseiten, Formulare, Blogartikel, Kategorien und Zahlungsarten, die nur diesem Shop zugeordnet sind, muss man zuerst ändern: Ohne Zuordnung gälten sie in allen Shops. Bewertungen und Statistiken bleiben erhalten.
+- **Löschen:** Das klassische Formular löscht ohne Prüfung. Hier verhindern Bestellungen, Kunden und Widerrufe das Löschen, die Seite bietet Deaktivieren an. Shopseiten, Formulare, Blogartikel, Kategorien, Einkaufswelten einer Kategorie und Zahlungsarten, die nur diesem Shop zugeordnet sind, muss man zuerst ändern: Ohne Zuordnung gälten sie in allen Shops. Bewertungen und Statistiken bleiben erhalten.
+- **Ausweichshop:** Steht ein Shop bei sich selbst als Shop für fehlende Übersetzungen (so in den Demodaten), gilt das als „keiner“ und wird beim nächsten Speichern entfernt.
 - **Standardshop:** bleibt aktiv. Ohne aktiven Standardshop startet der Shop nicht. Zum vorübergehenden Schließen gibt es den Wartungsmodus.
 - **Caches** werden nach dem Speichern geleert, passend zur Änderung. SEO-URLs entstehen danach nach und nach oder von Hand unter „Cache/Performance“.
 - **Neuer Shop:** beginnt inaktiv, mit `https` und den Werten des Standardshops für Sprache, Währung, Kundengruppe und Themes.

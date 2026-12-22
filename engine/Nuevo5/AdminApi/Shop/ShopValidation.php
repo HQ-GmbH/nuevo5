@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 
 /**
  * Checks what the user entered for a shop. Stored values that the form of the Ext JS backend accepted stay valid until
@@ -108,6 +109,12 @@ final class ShopValidation
             }
         }
 
+        foreach (['name', 'title'] as $field) {
+            if (!TranslationStore::isStorable($body[$field] ?? '')) {
+                $fields->error($field, 'characters');
+            }
+        }
+
         $currencyId = $fields->id('currencyId', true);
         $currencyIds = $isMain ? $this->ids($fields, $body['currencyIds'], 'currencyIds', $stored->currencyIds ?? []) : [];
         if ($currencyIds !== [] && $currencyId !== null && !\in_array($currencyId, $currencyIds, true) && ($currencyIds !== $stored?->currencyIds || $currencyId !== $stored->currencyId)) {
@@ -185,8 +192,18 @@ final class ShopValidation
         }
         $id = $shop->id ?? 0;
         // A new shop gets its ID later; 0 is no ID of a shop
-        $after = [$id => $shop->id === null ? new ShopData(...['id' => 0, 'default' => false] + $shop->values()) : $shop] + $shops;
+        $after = [$id => $shop->id === null ? $shop->with(['id' => 0]) : $shop] + $shops;
         $conflict = ShopAddress::conflict($after, $id);
+        // The language shops of a shop that becomes one itself go to its new main shop
+        $moved = $shop->mainId !== null ? array_filter($shops, static fn (ShopData $data): bool => $data->mainId === $id) : [];
+        $after = array_map(static fn (ShopData $data): ShopData => $data->with(['mainId' => $shop->mainId]), $moved) + $after;
+        foreach ($conflict === null ? array_keys($moved) : [] as $movedId) {
+            $conflict = ShopAddress::conflict($after, $movedId);
+            if ($conflict !== null) {
+                $conflict['field'] = 'mainId';
+                break;
+            }
+        }
         if ($conflict === null) {
             return;
         }
@@ -216,8 +233,9 @@ final class ShopValidation
     }
 
     /**
-     * A language shop keeps the stored columns that have no effect. A main shop that becomes a language shop loses them,
-     * as with the form of the Ext JS backend. Values for them in the request are an error, because nothing would happen.
+     * A language shop has none of these fields, as with the form of the Ext JS backend: a host or alias left over from
+     * earlier would still be looked for and hide the shop under its main shop. Values for them in the request are an
+     * error, because nothing would happen.
      *
      * @param array<string, mixed> $sent
      */
@@ -233,8 +251,8 @@ final class ShopValidation
             return $shop;
         }
 
-        return new ShopData(...['id' => $stored->id, 'default' => $stored->default]
-            + array_intersect_key($known, array_flip(ShopData::MAIN_FIELDS)) + $shop->values());
+        // The Ext JS form leaves the currencies alone as well
+        return $shop->with(['currencyIds' => $stored->currencyIds]);
     }
 
     /**

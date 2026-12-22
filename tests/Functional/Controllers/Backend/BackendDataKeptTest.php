@@ -61,6 +61,23 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame('n5Group2|gLeft', $this->groupsOfPage($similar));
     }
 
+    public function testLanguageShopsFollowToTheChosenMainShop(): void
+    {
+        $target = $this->insertShop('target', null);
+        $shop = $this->insertShop('shop', null);
+        $child = $this->insertShop('child', $shop);
+
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
+            'id' => $shop, 'mainId' => $target, 'name' => 'n5 shop', 'position' => 0, 'active' => 0, 'hosts' => '',
+            'localeId' => 1, 'currencyId' => 1, 'categoryId' => 3, 'customerGroupId' => 1,
+        ]);
+        $this->dispatch('backend/Config/saveValues?_repositoryClass=shop');
+
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame([$target, $target], array_map(intval(...), $this->connection->fetchFirstColumn('SELECT main_id FROM s_core_shops WHERE id IN (?, ?) ORDER BY id', [$shop, $child])));
+    }
+
     public function testSavingATaxKeepsTheIdsOfItsRules(): void
     {
         $taxId = (int) $this->connection->fetchOne('SELECT id FROM s_core_tax ORDER BY id LIMIT 1');
@@ -155,6 +172,16 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
         $default = unserialize((string) $this->connection->fetchOne('SELECT value FROM s_core_config_elements WHERE id = ?', [$elementId]), ['allowed_classes' => false]);
         $controller->saveConfigData(['topSeller' => ['chartinterval' => $default]]);
         static::assertEquals([$otherShopId => '33'], $this->configValues($elementId));
+    }
+
+    private function insertShop(string $name, ?int $mainId): int
+    {
+        $this->connection->insert('s_core_shops', [
+            'name' => 'n5 ' . $name, 'main_id' => $mainId, 'host' => $mainId === null ? 'n5-' . $name . '.test' : null, 'hosts' => '', 'active' => 0,
+            'locale_id' => 1, 'currency_id' => 1, 'category_id' => 3, 'customer_group_id' => 1,
+        ]);
+
+        return (int) $this->connection->lastInsertId();
     }
 
     /**

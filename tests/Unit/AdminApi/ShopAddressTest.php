@@ -78,6 +78,8 @@ class ShopAddressTest extends TestCase
         yield 'other shop inactive' => [null, ['host' => 'a.example'], ['host' => 'a.example', 'active' => false]];
         yield 'changed shop inactive' => [null, ['host' => 'a.example', 'active' => false], ['host' => 'a.example']];
         yield 'host is an alias of the other' => ['host host_is_alias', ['host' => 'a.example'], ['host' => 'b.example', 'aliases' => ['c.example', 'a.example']]];
+        yield 'host is an alias in other letters' => ['host host_is_alias', ['host' => 'a.example'], ['host' => 'b.example', 'aliases' => ['A.example']]];
+        yield 'alias is the host of the other in other letters' => ['aliases alias_taken', ['host' => 'a.example', 'aliases' => ['b.example']], ['host' => 'B.example']];
         yield 'alias is the host of the other' => ['aliases alias_taken', ['host' => 'a.example', 'aliases' => ['b.example']], ['host' => 'b.example']];
         yield 'alias of both' => ['aliases alias_taken', ['host' => 'a.example', 'aliases' => ['c.example']], ['host' => 'b.example', 'aliases' => ['c.example']]];
         yield 'language shop with the path of a main shop' => ['baseUrl address_taken', ['mainId' => 9, 'baseUrl' => '/en'], ['host' => 'main.example', 'baseUrl' => '/en']];

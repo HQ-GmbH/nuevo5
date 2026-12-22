@@ -77,6 +77,16 @@ class ShopTest extends TestCase
         static::assertIsArray($stored);
         static::assertSame([null, []], [$stored['fallbackId'], $stored['pages']]);
 
+        // A shop with itself as fallback, as in the demo data, can be sent back as it was read
+        $connection->update('s_core_shops', ['fallback_id' => $id], ['id' => $id]);
+        Shopware()->Models()->clear();
+        $stored = $resource->getOne($id);
+        static::assertIsArray($stored);
+        $resource->update($id, ['fallbackId' => $stored['fallbackId'], 'name' => 'n5 REST 3']);
+        $stored = $resource->getOne($id);
+        static::assertIsArray($stored);
+        static::assertSame(['n5 REST 3', $id], [$stored['name'], $stored['fallbackId']]);
+
         $this->expectException(CustomValidationException::class);
         $resource->update($id, ['pages' => [['id' => 999999]]]);
     }

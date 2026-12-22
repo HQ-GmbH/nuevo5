@@ -73,12 +73,12 @@ final class ShopConsequences
         if ($old === null) {
             array_push($found, self::entry('activated', false, null, ShopAddress::url($new, $main)));
         } else {
-            array_push($found, ...self::address($old, $new, $activeLanguageShops, $request));
+            array_push($found, ...self::address($old, $new, $shops[(int) $old->mainId] ?? null, $activeLanguageShops, $request));
             array_push($found, ...$this->offer($old, $new));
             if ($old->active !== $new->active) {
                 $found[] = $new->active
                     ? self::entry('activated', false, null, ShopAddress::url($new, $main))
-                    : self::entry('deactivated', true, ShopAddress::url($old, $shops[(int) $old->mainId] ?? null), null, self::names($activeLanguageShops));
+                    : self::entry('deactivated', true, ShopAddress::url($old, $shops[(int) $old->mainId] ?? null), $main?->name, self::names($activeLanguageShops));
             }
         }
         array_push($found, ...$this->path($old, $new, $main, $shops, $request));
@@ -108,19 +108,21 @@ final class ShopConsequences
     }
 
     /**
+     * @param ShopData|null        $oldMain       main shop of a language shop: its host and path are those of the language shop
      * @param array<int, ShopData> $languageShops active ones of the changed shop
      *
      * @return list<Consequence>
      */
-    private static function address(ShopData $old, ShopData $new, array $languageShops, Request $request): array
+    private static function address(ShopData $old, ShopData $new, ?ShopData $oldMain, array $languageShops, Request $request): array
     {
         $found = [];
         if ($new->mainId === null) {
-            if ($old->host !== $new->host) {
-                $found[] = self::entry('host', true, $old->host, $new->host);
+            $owner = $oldMain ?? $old;
+            if ($owner->host !== $new->host) {
+                $found[] = self::entry('host', true, $owner->host, $new->host);
             }
-            if ($old->basePath !== $new->basePath) {
-                $found[] = self::entry('base_path', true, $old->basePath, $new->basePath);
+            if ($owner->basePath !== $new->basePath) {
+                $found[] = self::entry('base_path', true, $owner->basePath, $new->basePath);
             }
             if ($old->mainId === null) {
                 if ($old->secure !== $new->secure) {
@@ -191,20 +193,22 @@ final class ShopConsequences
         if ($main === null && $basePath !== $request->getBasePath() && $basePath !== $old?->basePath) {
             $found[] = self::entry('base_path_mismatch', $old !== null, $request->getBasePath(), $basePath);
         }
-        if ($new->baseUrl === '' || ($new->baseUrl === $old?->baseUrl && $new->active === $old->active)) {
+        if (!$new->active || $new->baseUrl === '' || ($old !== null && [$new->baseUrl, $new->active, $new->mainId, $new->host] === [$old->baseUrl, $old->active, $old->mainId, $old->host])) {
             return $found;
         }
         if ($basePath !== '' && $new->baseUrl !== $basePath && !str_starts_with($new->baseUrl, $basePath . '/')) {
             $found[] = self::entry('path_outside', false, $basePath, $new->baseUrl);
         }
-        // SEO URLs of the shops on the same host begin below the base path
+        // The SEO URLs of a shop on the same host begin below its own path
         $host = strtolower(($main ?? $new)->host);
-        $path = trim(str_starts_with($new->baseUrl, $basePath . '/') ? substr($new->baseUrl, \strlen($basePath)) : $new->baseUrl, '/');
         $hidden = [];
         foreach ($shops as $shop) {
-            if ($shop->id === $new->id || strtolower(($shops[(int) $shop->mainId] ?? $shop)->host) !== $host) {
+            $owner = $shops[(int) $shop->mainId] ?? $shop;
+            $shopPath = ShopAddress::path($shop, $owner) . '/';
+            if ($shop->id === $new->id || !$shop->active || strtolower($owner->host) !== $host || !str_starts_with($new->baseUrl, $shopPath)) {
                 continue;
             }
+            $path = trim(substr($new->baseUrl, \strlen($shopPath)), '/');
             array_push($hidden, ...$this->connection->fetchFirstColumn(
                 'SELECT path FROM s_core_rewrite_urls WHERE subshopID = ? AND main = 1 AND (path = ? OR path LIKE ?) ORDER BY path LIMIT 5',
                 [$shop->id, $path, addcslashes($path, '%_\\') . '/%']

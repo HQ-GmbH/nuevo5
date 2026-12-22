@@ -65,6 +65,8 @@ final class ShopUsages implements UsageProvider
             // Without the times the shop notes there itself
             new UsageRule('setting', Usage::EFFECT_REMOVES, "JOIN s_core_config_values u ON u.shop_id = r.id JOIN s_core_config_elements e ON e.id = u.element_id AND e.name NOT IN ('routerlastupdate', 'fuzzysearchlastupdate', 'assetTimestamp')"),
             new UsageRule('theme-setting', Usage::EFFECT_REMOVES, 'JOIN s_core_templates_config_values u ON u.shop_id = r.id'),
+            // Customers who wait for a mail when an article is available again
+            new UsageRule('article-notification', Usage::EFFECT_REMOVES, 'JOIN s_articles_notification u ON u.language = CAST(r.id AS CHAR) AND u.send = 0'),
             new UsageRule('snippet', Usage::EFFECT_REMOVES, 'JOIN s_core_snippets u ON u.shopID = r.id'),
         ];
         foreach (self::SHOP_LISTS as $type => [$table, $column]) {

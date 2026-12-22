@@ -59,6 +59,16 @@ final class ShopAddress
     }
 
     /**
+     * Beginning of all paths of a shop without a slash at the end; empty: the root of the host.
+     *
+     * @param ShopData $owner the main shop of a language shop, else the shop itself
+     */
+    public static function path(ShopData $shop, ShopData $owner): string
+    {
+        return $shop->baseUrl !== '' ? $shop->baseUrl : $owner->basePath;
+    }
+
+    /**
      * @param array<int, ShopData> $shops as they are after the change, by ID
      * @param int                  $id    the changed shop; its language shops change with it
      *
@@ -83,11 +93,13 @@ final class ShopAddress
             if ($other->id === $id || !$other->active || $other->mainId !== null) {
                 continue;
             }
-            if ($own->host !== '' && \in_array($own->host, $other->aliases, true)) {
+            // The database compares without regard to upper and lower case
+            $aliases = array_map(strtolower(...), $other->aliases);
+            if ($own->host !== '' && \in_array(strtolower($own->host), $aliases, true)) {
                 return ['field' => 'host', 'code' => 'host_is_alias', 'shop' => $other, 'value' => $own->host];
             }
             foreach ($own->aliases as $alias) {
-                if ($alias === $other->host || \in_array($alias, $other->aliases, true)) {
+                if (strcasecmp($alias, $other->host) === 0 || \in_array(strtolower($alias), $aliases, true)) {
                     return ['field' => 'aliases', 'code' => 'alias_taken', 'shop' => $other, 'value' => $alias];
                 }
             }
@@ -119,10 +131,5 @@ final class ShopAddress
     private static function main(ShopData $shop, array $shops): ?ShopData
     {
         return $shop->mainId !== null ? $shops[$shop->mainId] ?? null : null;
-    }
-
-    private static function path(ShopData $shop, ShopData $owner): string
-    {
-        return $shop->baseUrl !== '' ? $shop->baseUrl : $owner->basePath;
     }
 }

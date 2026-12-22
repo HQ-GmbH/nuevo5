@@ -45,6 +45,7 @@ class ShopApiTest extends TestCase
         static::assertSame(['baseUrl' => 'path_reserved'], $this->errors(['baseUrl' => '/backend'] + $base));
         static::assertSame(['baseUrl' => 'path_reserved'], $this->errors(['baseUrl' => '/checkout/x'] + $base));
         static::assertSame(['categoryId' => 'not_found'], $this->errors(['categoryId' => 999999] + $base));
+        static::assertSame(['name' => 'characters'], $this->errors(['name' => "Shop \u{1F600}"] + $base));
         static::assertSame(['currencyIds' => 'default_missing'], $this->errors(['currencyIds' => [$this->otherCurrency()]] + $base));
 
         // Inactive: nobody can reach it, so there is nothing to confirm
@@ -76,6 +77,9 @@ class ShopApiTest extends TestCase
         $conflict = $this->requestJson(422, 'POST', '/v1/shops', $this->mainShop('n5 second', 'n5-first.test', ['active' => true, 'confirmed' => true]));
         static::assertSame([['field' => 'host', 'code' => 'address_taken']], $conflict['errors']);
         static::assertSame(['id' => $first['id'], 'name' => 'n5 first', 'value' => 'https://n5-first.test/'], $conflict['conflict']);
+        static::assertSame(['host' => 'host_is_alias'], $this->errors($this->mainShop('n5 second', 'n5-alias.test', ['active' => true])));
+        // As the Ext JS form stores it; the shop finds it all the same
+        $this->getContainer()->get('dbal_connection')->update('s_core_shops', ['hosts' => 'N5-Alias.test'], ['id' => (int) $first['id']]);
         static::assertSame(['host' => 'host_is_alias'], $this->errors($this->mainShop('n5 second', 'n5-alias.test', ['active' => true])));
         static::assertSame(['aliases' => 'alias_taken'], $this->errors($this->mainShop('n5 second', 'n5-second.test', ['active' => true, 'aliases' => ['n5-first.test']])));
 
@@ -148,6 +152,61 @@ class ShopApiTest extends TestCase
         static::assertSame(['host' => 'required', 'templateId' => 'required', 'documentTemplateId' => 'required'], $this->errors(['mainId' => null, 'changed' => $saved['changed']], $path));
     }
 
+    public function testMovedLanguageShopsKeepAnAddressOfTheirOwn(): void
+    {
+        $this->signInWithPrivileges(self::PRIVILEGES);
+        $target = $this->create($this->mainShop('n5 target', 'n5-target.test', ['active' => true]));
+        $taken = $this->create($this->languageShop('n5 taken', $target['id'], ['active' => true, 'baseUrl' => '/en']));
+        $shop = $this->create($this->mainShop('n5 shop', 'n5-shop.test'));
+        $this->create($this->languageShop('n5 child', $shop['id'], ['active' => true, 'baseUrl' => '/en']));
+
+        $answer = $this->requestJson(422, 'PUT', '/v1/shops/' . $shop['id'], ['mainId' => $target['id'], 'baseUrl' => '/fr', 'confirmed' => true, 'changed' => $shop['changed']]);
+        static::assertSame([['field' => 'mainId', 'code' => 'address_taken']], $answer['errors']);
+        static::assertSame(['id' => $taken['id'], 'name' => 'n5 taken', 'value' => 'https://n5-target.test/en/'], $answer['conflict']);
+    }
+
+    public function testLanguageShop(): void
+    {
+        $this->signInWithPrivileges(self::PRIVILEGES);
+        $connection = $this->getContainer()->get('dbal_connection');
+        $main = $this->create($this->mainShop('n5 main', 'n5-main.test', ['active' => true, 'baseUrl' => '/de']));
+        $language = $this->create($this->languageShop('n5 language', $main['id'], ['active' => true, 'baseUrl' => '/en']));
+        $path = '/v1/shops/' . $language['id'];
+
+        // The shop would look for the language shop under a host left over from earlier; itself as fallback is as good as none
+        $connection->update('s_core_shops', ['host' => 'n5-old.test', 'fallback_id' => (int) $language['id']], ['id' => (int) $language['id']]);
+        $read = $this->requestJson(200, 'GET', $path);
+        static::assertNull($read['fallbackId']);
+        $saved = $this->requestJson(200, 'PUT', $path, ['name' => 'n5 renamed', 'changed' => $read['changed']]);
+        $row = $this->row($language['id']);
+        static::assertSame([null, null, 'n5 renamed'], [$row['host'], $row['fallback_id'], $row['name']]);
+
+        $answer = $this->requestJson(409, 'PUT', $path, ['active' => false, 'changed' => $saved['changed']]);
+        static::assertSame([['deactivated', 'n5 main']], array_map(static fn (array $entry): array => [$entry['type'], $entry['to']], $answer['consequences']));
+
+        // Below "/de" the pages of the main shop, so only its page "de/en/..." could be hidden by "/de/en"
+        $connection->insert('s_core_rewrite_urls', ['org_path' => 'sViewport=x', 'path' => 'fr/page', 'main' => 1, 'subshopID' => (int) $main['id']]);
+        $types = fn (string $baseUrl): array => array_column($this->requestJson(409, 'PUT', $path, ['baseUrl' => $baseUrl, 'changed' => $saved['changed']])['consequences'], 'names', 'type');
+        static::assertSame(['base_url' => []], $types('/fr'));
+        static::assertSame(['base_url' => [], 'hidden_pages' => ['fr/page']], $types('/de/fr'));
+
+        // On its own: the address it leaves is the one of its main shop
+        $own = array_diff_key($this->mainShop('', 'n5-own.test'), ['name' => 0]);
+        $answer = $this->requestJson(409, 'PUT', $path, ['mainId' => null, 'changed' => $saved['changed']] + $own);
+        static::assertSame([['becomes_main_shop', 'n5 main', null], ['host', 'n5-main.test', 'n5-own.test']], array_map(
+            static fn (array $entry): array => [$entry['type'], $entry['from'], $entry['to']],
+            \array_slice($answer['consequences'], 0, 2)
+        ));
+    }
+
+    public function testShopWithItselfAsFallbackCanBeDeleted(): void
+    {
+        $this->signInWithPrivileges(self::PRIVILEGES);
+        $shop = $this->create($this->languageShop('n5 language', 1));
+        $this->getContainer()->get('dbal_connection')->update('s_core_shops', ['fallback_id' => (int) $shop['id']], ['id' => (int) $shop['id']]);
+        $this->requestJson(204, 'DELETE', '/v1/shops/' . $shop['id'] . '?force=1');
+    }
+
     public function testDefaultShopIsProtected(): void
     {
         $this->signInWithPrivileges(self::PRIVILEGES);
@@ -189,19 +248,29 @@ class ShopApiTest extends TestCase
         $connection->delete('s_core_paymentmeans_subshops', ['paymentID' => $payment]);
         $connection->insert('s_core_paymentmeans_subshops', ['paymentID' => $payment, 'subshopID' => $id]);
         $connection->insert('s_core_rulesets', ['paymentID' => $payment, 'rule1' => 'SUBSHOP', 'value1' => (string) $id, 'rule2' => '', 'value2' => '']);
+        $emotion = $this->emotion(false, $id);
+        $this->emotion(true, $id);
         $answer = $this->requestJson(409, 'DELETE', $path . '?force=1');
-        static::assertEqualsCanonicalizing(['shop-page', 'payment-method', 'risk-rule'], array_column($answer['usages'], 'type'));
+        // The landing page is nowhere without a shop, so it does not block
+        static::assertEqualsCanonicalizing(['shop-page', 'payment-method', 'risk-rule', 'emotion', 'emotion'], array_column($answer['usages'], 'type'));
         static::assertSame('reassign', $answer['suggestion']);
 
         $connection->delete('s_core_rulesets', ['rule1' => 'SUBSHOP', 'value1' => (string) $id]);
         $connection->insert('s_core_paymentmeans_subshops', ['paymentID' => $payment, 'subshopID' => 1]);
+        static::assertEqualsCanonicalizing([['blocks', 1], ['removes', 1]], array_values(array_map(
+            static fn (array $usage): array => [$usage['effect'], $usage['count']],
+            array_filter($answer['usages'], static fn (array $usage): bool => $usage['type'] === 'emotion')
+        )));
+        $connection->insert('s_emotion_shops', ['emotion_id' => $emotion, 'shop_id' => 1]);
         $connection->update('s_cms_static', ['shop_ids' => '|1|' . $id . '|'], ['id' => $page]);
+        $connection->insert('s_articles_translations', array_fill_keys(['name', 'keywords', 'description', 'description_long', 'description_clear', 'shippingtime', 'attr1', 'attr2', 'attr3', 'attr4', 'attr5'], '') + ['articleID' => 1, 'languageID' => $id]);
+        $connection->insert('s_articles_notification', ['ordernumber' => 'n5', 'date' => '2026-01-01 00:00:00', 'mail' => 'n5@example.org', 'send' => 0, 'language' => (string) $id, 'shopLink' => '']);
         $connection->insert('s_core_config_values', ['element_id' => (int) $connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'shopName'"), 'shop_id' => $id, 'value' => 'i:1;']);
         $connection->insert('s_core_translations', ['objecttype' => 'article', 'objectdata' => 'a:0:{}', 'objectkey' => 1, 'objectlanguage' => (string) $id, 'dirty' => 0]);
         $connection->insert('s_sitemap_exclude', ['resource' => 'product', 'identifier' => '1', 'shop_id' => $id]);
         $answer = $this->requestJson(409, 'DELETE', $path);
         static::assertTrue($answer['forceable']);
-        static::assertEqualsCanonicalizing(['payment-method', 'setting', 'translation'], array_column($answer['usages'], 'type'));
+        static::assertEqualsCanonicalizing(['payment-method', 'setting', 'translation', 'emotion', 'article-notification'], array_column($answer['usages'], 'type'));
 
         $this->requestJson(204, 'DELETE', $path . '?force=1');
         $this->requestJson(404, 'GET', $path);
@@ -209,6 +278,9 @@ class ShopApiTest extends TestCase
         foreach ([
             'SELECT COUNT(*) FROM s_core_config_values WHERE shop_id = ?',
             'SELECT COUNT(*) FROM s_core_translations WHERE objectlanguage = ?',
+            'SELECT COUNT(*) FROM s_articles_translations WHERE languageID = ?',
+            'SELECT COUNT(*) FROM s_articles_notification WHERE language = ?',
+            'SELECT COUNT(*) FROM s_emotion_shops WHERE shop_id = ?',
             'SELECT COUNT(*) FROM s_core_paymentmeans_subshops WHERE subshopID = ?',
             'SELECT COUNT(*) FROM s_core_shop_pages WHERE shop_id = ?',
             'SELECT COUNT(*) FROM s_sitemap_exclude WHERE shop_id = ?',
@@ -268,6 +340,16 @@ class ShopApiTest extends TestCase
         unset($shop['templateId'], $shop['documentTemplateId']);
 
         return ['mainId' => $mainId] + $shop;
+    }
+
+    private function emotion(bool $landingPage, int $shopId): int
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $connection->insert('s_emotion', ['active' => 0, 'name' => 'n5 emotion', 'cell_spacing' => 0, 'cell_height' => 0, 'article_height' => 0, '`rows`' => 1, 'show_listing' => 0, 'is_landingpage' => (int) $landingPage, 'seo_title' => '', 'seo_keywords' => '', 'seo_description' => '']);
+        $id = (int) $connection->lastInsertId();
+        $connection->insert('s_emotion_shops', ['emotion_id' => $id, 'shop_id' => $shopId]);
+
+        return $id;
     }
 
     private function otherCurrency(): int

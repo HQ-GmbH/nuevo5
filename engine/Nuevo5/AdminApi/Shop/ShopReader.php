@@ -72,7 +72,8 @@ final class ShopReader
                 self::id($row['locale_id']),
                 self::id($row['currency_id']),
                 self::id($row['customer_group_id']),
-                self::id($row['fallback_id']),
+                // A shop with itself as fallback has none, as in the demo data
+                (int) $row['fallback_id'] !== $id ? self::id($row['fallback_id']) : null,
                 (int) $row['customer_scope'] === 1,
                 $currencies[$id] ?? [],
                 $pageGroups[$id] ?? [],

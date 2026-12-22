@@ -42,8 +42,9 @@ final class ShopRemoval
         's_articles_categories_seo' => 'shop_id',
         's_emarketing_lastarticles' => 'shopID',
         's_benchmark_config' => 'shop_id',
-        // Text columns
+        // Text columns, and the copy of the article translations for the search
         's_core_translations' => 'objectlanguage',
+        's_articles_translations' => 'languageID',
         's_articles_notification' => 'language',
     ];
 

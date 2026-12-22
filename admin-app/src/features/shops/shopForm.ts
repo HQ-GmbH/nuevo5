@@ -29,7 +29,8 @@ export function editOf(shop: ShopDetail | null, defaults: Partial<ShopFormOption
     basePath: shop?.basePath ?? '',
     baseUrl: shop?.baseUrl ?? '',
     aliases: (shop?.aliases ?? []).join('\n'),
-    secure: shop?.secure ?? true,
+    // A language shop has no own value: if it becomes a shop of its own, it starts with https
+    secure: shop?.mainId === null ? shop.secure : true,
     templateId: shop?.templateId ?? defaults.templateId ?? null,
     documentTemplateId: shop?.documentTemplateId ?? defaults.documentTemplateId ?? null,
     categoryId: shop?.categoryId ?? null,
@@ -67,7 +68,7 @@ export function bodyOf(edit: ShopEdit, stored: ShopDetail | null = null): Partia
     ...values,
     ...tidied(edit, stored),
     mainId: languageShop ? values.mainId : null,
-    position: Number.isInteger(number) ? number : 0,
+    position: Number.isFinite(number) ? number : 0,
     currencyIds: [...currencyIds].sort((a, b) => a - b),
     pageGroupIds: [...values.pageGroupIds].sort((a, b) => a - b),
   };
@@ -128,9 +129,10 @@ export function checkUrl(owner: ShopOwner, installation: ShopFormOptions['instal
 export function consequenceText(item: ShopConsequence): [key: string, values: Record<string, string | number>] {
   const path = item.type === 'base_path' || item.type === 'base_url' || item.type === 'base_path_mismatch';
   const shown = (value: string | null): string => (path && !value ? '/' : value ?? '–');
-  const withoutTarget = item.to === null && item.type === 'current_host';
+  // "to" of a closed language shop is its main shop: its customers get there
+  const variant = item.type === 'current_host' && item.to === null ? '_none' : item.type === 'deactivated' && item.to !== null ? '_language' : '';
 
-  return [`shopForm.consequence.${item.type}${withoutTarget ? '_none' : ''}`, { from: shown(item.from), to: shown(item.to), count: item.count, names: item.names.join(', ') }];
+  return [`shopForm.consequence.${item.type}${variant}`, { from: shown(item.from), to: shown(item.to), count: item.count, names: item.names.join(', ') }];
 }
 
 /** Critical ones first. */

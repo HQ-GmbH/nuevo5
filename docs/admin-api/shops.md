@@ -12,12 +12,12 @@ Folgen mit `critical: true` können Shop oder Backend unter der bisherigen Adres
 
 | `type` | `critical` | Bedeutung |
 |---|---|---|
-| `host`, `base_path`, `base_url` | ja | Domain, Basispfad oder virtueller Pfad ändern sich (`from`, `to`) |
+| `host`, `base_path`, `base_url` | ja | Domain, Basispfad oder virtueller Pfad ändern sich (`from`, `to`; `from` eines bisherigen Sprachshops: Werte seines Hauptshops) |
 | `ssl_on`, `ssl_off` | ja | `https` wird ein- oder ausgeschaltet |
 | `aliases_removed` | ja | `names`: Domains, die nicht mehr weiterleiten |
 | `current_host` | ja | das Backend wird gerade unter der bisherigen Domain benutzt |
 | `base_path_mismatch` | ja, beim Anlegen nein | der neue Basispfad ist nicht der des laufenden Backends |
-| `deactivated` | ja | `names`: Sprachshops, die aktiv bleiben |
+| `deactivated` | ja | `names`: Sprachshops, die aktiv bleiben; `to`: bei einem Sprachshop der Hauptshop, in dem Kunden landen |
 | `default_shop`, `language_shops` | ja | betroffen ist der Standardshop bzw. sind die Sprachshops in `names` |
 | `becomes_language_shop`, `becomes_main_shop`, `main_shop` | ja | Art oder Hauptshop ändern sich; `count`: Kunden, die sich in diesem Shop registriert haben |
 | `language_shops_moved` | ja | `names`: Sprachshops, die zum neuen Hauptshop umziehen |
@@ -31,7 +31,7 @@ Ist ein Shop vorher und nachher inaktiv und hat er keine aktiven Sprachshops, gi
 
 ### Doppelte Adressen
 
-Zwei aktive Shops mit derselben Adresse lehnt der Server mit `422` ab, auch beim Aktivieren. `errors` nennt das Feld mit `address_taken` (Domain und Pfad), `host_is_alias` oder `alias_taken`, `conflict` den anderen Shop (`id`, `name`, `value`).
+Zwei aktive Shops mit derselben Adresse lehnt der Server mit `422` ab, auch beim Aktivieren. `errors` nennt das Feld mit `address_taken` (Domain und Pfad), `host_is_alias` oder `alias_taken`, `conflict` den anderen Shop (`id`, `name`, `value`). Groß- und Kleinschreibung der Domain zählt nicht. Ziehen Sprachshops mit um, weil ihr Shop selbst Sprachshop wird, steht der Konflikt an `mainId`.
 
 ## `GET /v1/shops` – alle Shops zur Auswahl
 
@@ -60,7 +60,7 @@ Recht `config` / `read`. `defaults` (Werte des Standardshops für einen neuen Sh
 
 Recht `config` / `read`. Alle Felder des Formulars, dazu `attributes` (Freitextfelder), `changed`, `default`, `protected` (bleibt Hauptshop und lässt sich nicht löschen), `url`, `languageShops` und `notices` (nach dem Speichern gefüllt).
 
-Bei einem Sprachshop haben `host`, `basePath`, `aliases`, `secure`, `templateId`, `documentTemplateId`, `customerScope` und `currencyIds` keine Wirkung; es gelten die des Hauptshops.
+Bei einem Sprachshop gelten `host`, `basePath`, `aliases`, `secure`, `templateId`, `documentTemplateId`, `customerScope` und `currencyIds` des Hauptshops. Eigene Reste davon (bis auf `currencyIds`) entfernt das nächste Speichern, wie im klassischen Formular.
 
 ## `POST /v1/shops` – Anlegen
 
