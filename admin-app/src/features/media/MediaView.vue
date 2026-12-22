@@ -16,7 +16,7 @@ import MediaPreview from '../../components/MediaPreview.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import TreeView from '../../components/TreeView.vue';
 import { formatDate, formatFileSize, formatNumber } from '../../format';
-import { findMenuItemByController } from '../../navigation';
+import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import { type AlbumNode, loadAlbums, type TreeMove } from '../../trees';
 import MediaAlbumDialog from './MediaAlbumDialog.vue';
