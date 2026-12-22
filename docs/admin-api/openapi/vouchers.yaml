@@ -1,0 +1,499 @@
+# nuevo5 Admin API – OpenAPI description, module "vouchers"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: vouchers
+    description: Vouchers with one code for everybody or individual codes
+paths:
+  /v1/vouchers:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.list
+      summary: Vouchers as a list (list schema, see /v1/vouchers/schema)
+      description: >-
+        Needs the privilege voucher/read. Search (q) in description, codes, order number and value; individual codes are found
+        as well. The filter individualCode finds the voucher of a code.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of vouchers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/VoucherSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [vouchers]
+      operationId: vouchers.create
+      summary: Create a voucher
+      description: >-
+        Needs the privilege voucher/create. Required: description, mode, orderCode and value; for a general code also voucherCode
+        and numberOfUnits. Codes of a voucher with individual codes are created afterwards (POST /v1/vouchers/{id}/codes/runs).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VoucherInput'}
+      responses:
+        '201':
+          description: The new voucher
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Voucher'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/schema:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege voucher/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/form-options:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.form_options
+      summary: Tax rates and currency for the form
+      description: >-
+        Needs the privilege voucher/read.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currency, defaultTaxRate, taxes]
+                properties:
+                  currency: {type: [string, 'null'], description: 'ISO code, currency of the default shop'}
+                  defaultTaxRate: {type: number, description: 'rate of the tax "default" (basic settings)'}
+                  taxes:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, rate]
+                      properties: {id: {type: integer}, name: {type: string}, rate: {type: number}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/delete:
+    post:
+      tags: [vouchers]
+      operationId: vouchers.delete_many
+      summary: Delete several vouchers
+      description: >-
+        Needs the privilege voucher/delete. Every voucher is checked and deleted on its own; those in use stay.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false, description: 'also vouchers with free codes, which are deleted as well'}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, inUse]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  inUse:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, description, forceable]
+                      properties: {id: {type: integer}, description: {type: string}, forceable: {type: boolean}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.detail
+      summary: One voucher
+      description: >-
+        Needs the privilege voucher/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The voucher
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Voucher'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [vouchers]
+      operationId: vouchers.update
+      summary: Change a voucher
+      description: >-
+        Needs the privilege voucher/update. Only the fields sent are changed. The kind (mode) can only be changed while the voucher
+        has no individual codes (422 with code has_codes).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/VoucherInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed voucher
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Voucher'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [vouchers]
+      operationId: vouchers.delete
+      summary: Delete a voucher
+      description: >-
+        Needs the privilege voucher/delete. 409 with code in_use while codes are redeemed, reserved or in a cart, codes are being
+        created or a newsletter that is not sent yet uses the voucher. Free codes and free text fields are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with free codes', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.codes.list
+      summary: Individual codes of a voucher as a list
+      description: >-
+        Needs the privilege voucher/read. Search (q) in code, customer number and name. Exporting needs voucher/export as well.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/VoucherCode'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes/schema:
+    get:
+      tags: [vouchers]
+      operationId: vouchers.codes.schema
+      summary: Columns of the list of codes
+      description: >-
+        Needs the privilege voucher/read. The same for every voucher.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes/{codeId}:
+    put:
+      tags: [vouchers]
+      operationId: vouchers.codes.update
+      summary: Mark a code as redeemed or take it back
+      description: >-
+        Needs the privilege voucher/generate. A code taken back can be redeemed again, but stays reserved: it is never replaced or
+        handed out to somebody else. Nothing happens if the code has the state already.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: codeId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redeemed]
+              properties:
+                redeemed: {type: boolean}
+      responses:
+        '200':
+          description: The code
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherCode'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes/runs:
+    post:
+      tags: [vouchers]
+      operationId: vouchers.codes.create
+      summary: Create individual codes
+      description: >-
+        Needs the privilege voucher/generate. Up to 5000 codes to create and to remove are finished with the answer, more go on in the
+        background (GET /v1/background-runs/voucher_codes/{id}). With replace, the new codes are created first, then the free ones
+        that existed before are removed; redeemed and reserved codes and those in a cart always stay. Errors: 409 with code run_active,
+        not_individual or busy; 422 pattern with code invalid or too_simple (fewer than 10000 possible codes for each code).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode, count]
+              properties:
+                mode: {type: string, enum: [append, replace]}
+                count: {type: integer, minimum: 1, maximum: 1000000}
+                pattern:
+                  type: [string, 'null']
+                  maxLength: 255
+                  description: '%s: random letter A to Z, %d: random digit, everything else is part of every code (letters, digits and . _ + # * ! : / -); null: ten characters without 0, O, 1 and I'
+                  example: SUMMER-%s%s%s%s%d%d%d%d
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherCodeRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes/runs/{runId}/cancel:
+    post:
+      tags: [vouchers]
+      operationId: vouchers.codes.cancel
+      summary: Stop creating codes for good
+      description: >-
+        Needs the privilege voucher/generate. Codes created so far stay; with replace, the old ones that are not removed yet stay as well.
+        409 with code closed if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: runId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherCodeRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/vouchers/{id}/codes/runs/{runId}/resume:
+    post:
+      tags: [vouchers]
+      operationId: vouchers.codes.resume
+      summary: Continue a run that stopped after an error
+      description: >-
+        Needs the privilege voucher/generate. 409 with code closed if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: runId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherCodeRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    VoucherSummary:
+      type: object
+      required: [id, description, mode, voucherCode, orderCode, status, percental, value, currency, minimumCharge, shippingFree, redeemed, numberOfUnits, validFrom, validTo, shopId, shop]
+      properties:
+        id: {type: integer}
+        description: {type: string}
+        mode: {type: string, enum: [general, individual]}
+        voucherCode: {type: [string, 'null'], description: null with individual codes}
+        orderCode: {type: string}
+        status: {type: string, enum: [active, planned, expired, exhausted, no_codes], description: 'exhausted: redeemed as often as allowed, or all individual codes are redeemed; no_codes: no individual codes yet'}
+        percental: {type: boolean}
+        value: {type: number, description: percent or amount}
+        currency: {type: [string, 'null'], description: 'ISO code, currency of the default shop'}
+        minimumCharge: {type: number}
+        shippingFree: {type: boolean}
+        redeemed: {type: integer}
+        numberOfUnits: {type: integer, description: 'how often it can be redeemed; with individual codes the number of codes'}
+        validFrom: {type: [string, 'null'], format: date}
+        validTo: {type: [string, 'null'], format: date, description: last day}
+        shopId: {type: [integer, 'null'], description: null for all shops}
+        shop: {type: [string, 'null']}
+    VoucherInput:
+      type: object
+      properties:
+        description: {type: string, maxLength: 255, description: name in the backend}
+        mode: {type: string, enum: [general, individual], description: one code for everybody or individual codes}
+        voucherCode: {type: [string, 'null'], maxLength: 100, description: 'code of a voucher with one code, unique among all codes, upper and lower case are the same'}
+        orderCode: {type: string, maxLength: 100, description: 'order number of the position in cart and order, unique among vouchers and articles'}
+        numberOfUnits: {type: integer, minimum: 1, maximum: 9999999, description: 'only with a general code, ignored otherwise'}
+        perCustomer: {type: integer, minimum: 1, maximum: 9999999, default: 1, description: 'redeemable per customer account, only with a general code'}
+        percental: {type: boolean, default: false}
+        value: {type: number, minimum: 0, maximum: 9999999.99, description: 'amount, or percent above 0 up to 100'}
+        minimumCharge: {type: number, minimum: 0, maximum: 9999999.99, description: 'minimum order value, at least the amount of the voucher; default when creating: the amount, 0 with percent'}
+        shippingFree: {type: boolean, default: false}
+        validFrom: {type: [string, 'null'], format: date}
+        validTo: {type: [string, 'null'], format: date, description: last day}
+        tax: {type: string, default: default, description: 'default (rate of the basic settings), auto (highest rate or shares of the cart), none or the id of a tax rate'}
+        manufacturerId: {type: [integer, 'null'], description: an article of this manufacturer must be in the cart}
+        articleNumbers: {type: array, maxItems: 500, items: {type: string}, description: 'one of these articles (order numbers) must be in the cart'}
+        strict: {type: boolean, default: false, description: discount and minimum order value refer to the matching articles only}
+        shopId: {type: [integer, 'null']}
+        customerGroupId: {type: [integer, 'null']}
+        customerStreamIds: {type: array, maxItems: 100, items: {type: integer}, description: the customer must be in one of them}
+        attributes: {type: object, additionalProperties: true, description: free text fields (s_emarketing_vouchers_attributes)}
+    Voucher:
+      type: object
+      required: [id, description, mode, voucherCode, orderCode, numberOfUnits, perCustomer, percental, value, minimumCharge, shippingFree, validFrom, validTo, tax, manufacturerId, strict, articleNumbers, shopId, customerGroupId, customerStreamIds, currency, redeemed, status, codes, run, attributes, changed]
+      properties:
+        id: {type: integer}
+        description: {type: string}
+        mode: {type: string, enum: [general, individual]}
+        voucherCode: {type: [string, 'null'], description: null with individual codes}
+        orderCode: {type: string}
+        numberOfUnits: {type: integer}
+        perCustomer: {type: integer}
+        percental: {type: boolean}
+        value: {type: number}
+        minimumCharge: {type: number}
+        shippingFree: {type: boolean}
+        validFrom: {type: [string, 'null'], format: date}
+        validTo: {type: [string, 'null'], format: date}
+        tax: {type: string, description: 'default, auto, none or the id of a tax rate'}
+        manufacturerId: {type: [integer, 'null']}
+        strict: {type: boolean}
+        articleNumbers: {type: array, items: {type: string}}
+        shopId: {type: [integer, 'null']}
+        customerGroupId: {type: [integer, 'null']}
+        customerStreamIds: {type: array, items: {type: integer}}
+        currency: {type: [string, 'null']}
+        redeemed: {type: integer}
+        status: {type: string, enum: [active, planned, expired, exhausted, no_codes], description: 'exhausted: redeemed as often as allowed, or all individual codes are redeemed; no_codes: no individual codes yet'}
+        codes:
+          type: [object, 'null']
+          description: numbers of codes, only with individual codes
+          required: [total, free, reserved, redeemed, inCart]
+          properties:
+            total: {type: integer}
+            free: {type: integer}
+            reserved: {type: integer, description: assigned to a customer or sent with a newsletter}
+            redeemed: {type: integer}
+            inCart: {type: integer, description: free ones in a cart at the moment}
+        run:
+          description: codes are being created
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/VoucherCodeRun'}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string, description: 'fingerprint of the voucher; send it back when saving'}
+    VoucherCode:
+      type: object
+      required: [id, code, state, inCart, customerId, customerNumber, firstName, lastName]
+      properties:
+        id: {type: integer}
+        code: {type: string}
+        state: {type: string, enum: [free, reserved, redeemed]}
+        inCart: {type: boolean}
+        customerId: {type: [integer, 'null'], description: null without a customer or if the account was deleted}
+        customerNumber: {type: [string, 'null']}
+        firstName: {type: [string, 'null']}
+        lastName: {type: [string, 'null']}
+    VoucherCodeRun:
+      type: object
+      required: [id, status, finished, mode, total, created, removeTotal, removed, background, backgroundError, createdAt, finishedAt]
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [creating, removing, done, cancelled]}
+        finished: {type: boolean}
+        mode: {type: string, enum: [append, replace]}
+        total: {type: integer, description: codes to create}
+        created: {type: integer}
+        removeTotal: {type: integer, description: free codes to remove when the run was started}
+        removed: {type: integer}
+        background: {type: boolean, description: the background worker goes on with it}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped, e.g. codes_exhausted'}
+        createdAt: {type: string}
+        finishedAt: {type: [string, 'null']}

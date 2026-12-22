@@ -5,10 +5,52 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "vouchers" (docs/backend/README.md):
-    vouchers
+    vouchers with a general code or individual codes
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Voucher\VoucherCodeRuns" class="Nuevo5\AdminApi\Voucher\VoucherCodeRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Voucher\VoucherUsages" class="Nuevo5\AdminApi\Voucher\VoucherUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Voucher\VoucherDetails" class="Nuevo5\AdminApi\Voucher\VoucherDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherCodeRuns"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Voucher\VoucherWriter" class="Nuevo5\AdminApi\Voucher\VoucherWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherCodeRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\VoucherController" class="Nuevo5\AdminApi\Controller\VoucherController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherWriter"/>
+            <argument type="service" id="config"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\VoucherCodeController" class="Nuevo5\AdminApi\Controller\VoucherCodeController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Voucher\VoucherCodeRuns"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
