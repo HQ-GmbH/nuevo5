@@ -25,7 +25,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * - s_nuevo5_order_batch_items: one row per order with its result and how far the work on it got ("step"), so that
  *   nothing happens twice when an interrupted run is continued. No customer data and no mail texts.
  */
-class Migrations_Migration3197 extends AbstractMigration
+class Migrations_Migration3198 extends AbstractMigration
 {
     public function up($modus)
     {

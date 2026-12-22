@@ -1,7 +1,7 @@
 # Bestellungen: Stapelverarbeitung im Hintergrund
 
 ## CHANGELOG: Hinzugefügt
-- **Stapelverarbeitung der Bestellungen im Hintergrund (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Order/OrderBatch*.php`, `CoreOrderBatchActions.php`, `engine/Nuevo5/AdminApi/Runs/RunUsers.php`, `RunAuth.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchRunController.php`, `_sql/migrations/3197-order-batch-runs.php`, `admin-app/src/features/orders/OrderBatchRunsView.vue`, `OrderBatchRunPanel.vue`): Läufe bis 5000 Bestellungen gehen auch nach dem Schließen des Browsers weiter, mit Fortschritt, Anhalten, Abbrechen und Ergebnis je Bestellung. Nach einer Unterbrechung wird kein Dokument und keine E-Mail wiederholt; Unklares wird zur Prüfung gemeldet. Rechte werden vor jeder Bestellung geprüft.
+- **Stapelverarbeitung der Bestellungen im Hintergrund (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Order/OrderBatch*.php`, `CoreOrderBatchActions.php`, `engine/Nuevo5/AdminApi/Runs/RunUsers.php`, `RunAuth.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchRunController.php`, `_sql/migrations/3198-order-batch-runs.php`, `admin-app/src/features/orders/OrderBatchRunsView.vue`, `OrderBatchRunPanel.vue`): Läufe bis 5000 Bestellungen gehen auch nach dem Schließen des Browsers weiter, mit Fortschritt, Anhalten, Abbrechen und Ergebnis je Bestellung. Nach einer Unterbrechung wird kein Dokument und keine E-Mail wiederholt; Unklares wird zur Prüfung gemeldet. Rechte werden vor jeder Bestellung geprüft.
   *Batch processing of orders in the background (preview): up to 5000 orders per run, continues without the browser, nothing is sent or created twice after an interruption.*
 
 ## CHANGELOG: Geändert
