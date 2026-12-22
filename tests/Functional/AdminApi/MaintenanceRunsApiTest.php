@@ -303,7 +303,7 @@ class MaintenanceRunsApiTest extends TestCase
         $before = $this->requestJson(200, 'GET', self::RUNS . '/category-check')['index'];
 
         $connection->executeStatement('DELETE FROM s_articles_categories_ro WHERE id = ?', [$shown['id']]);
-        $connection->insert('s_articles_categories_ro', ['articleID' => $shown['articleID'], 'categoryID' => $elsewhere, 'parentCategoryID' => $shown['parentCategoryID']]);
+        $connection->insert('s_articles_categories_ro', ['articleID' => (int) $shown['articleID'], 'categoryID' => (int) $elsewhere, 'parentCategoryID' => (int) $shown['parentCategoryID']]);
         $connection->executeStatement("UPDATE s_categories SET path = '|99999999|' WHERE id = ?", [$shown['parentCategoryID']]);
         $check = $this->requestJson(200, 'GET', self::RUNS . '/category-check');
         static::assertSame([$before['missing'] + 1, $before['superfluous'] + 1, $before['paths'] + 1], [$check['index']['missing'], $check['index']['superfluous'], $check['index']['paths']]);
@@ -320,7 +320,7 @@ class MaintenanceRunsApiTest extends TestCase
     public function testLastUpdateIsTheOldestValue(): void
     {
         $connection = $this->connection();
-        $articles = $connection->fetchFirstColumn('SELECT id FROM s_articles ORDER BY id LIMIT 2');
+        $articles = array_map('intval', $connection->fetchFirstColumn('SELECT id FROM s_articles ORDER BY id LIMIT 2'));
         $connection->executeStatement('DELETE FROM s_articles_top_seller_ro');
         $connection->executeStatement('DELETE FROM s_articles_similar_shown_ro');
         foreach (['2026-01-02 03:04:05', '2026-12-01 00:00:00'] as $index => $time) {
@@ -370,21 +370,23 @@ class MaintenanceRunsApiTest extends TestCase
         $id = $runs->create(MaintenanceKind::THEME);
         $runs->workStep($id, MaintenanceRuns::OPEN);
         $runs->cancel($id);
-        static::assertSame(0, $task->cleaned, 'nothing was done yet');
+        $cleaned = [$task->cleaned];
 
         $id = $runs->create(MaintenanceKind::THEME);
         $runs->workStep($id, MaintenanceRuns::OPEN);
         $runs->workStep($id, MaintenanceRuns::OPEN);
         $runs->cancel($id);
         $runs->cancel($id);
-        static::assertSame(1, $task->cleaned);
+        $cleaned[] = $task->cleaned;
 
         // Cancelled while the first step is at work
         $id = $runs->create(MaintenanceKind::THEME);
         $runs->workStep($id, MaintenanceRuns::OPEN);
         $task->during = static fn () => $runs->cancel($id);
         $runs->workStep($id, MaintenanceRuns::OPEN);
-        static::assertSame([2, MaintenanceRuns::CANCELLED], [$task->cleaned, $runs->runStatus($id)]);
+        $cleaned[] = $task->cleaned;
+        static::assertSame(MaintenanceRuns::CANCELLED, $runs->runStatus($id));
+        static::assertSame([0, 1, 2], $cleaned, 'before any work, after a step, during a step');
     }
 
     public function testTheCacheCountsAsClearedOnlyIfItIs(): void
