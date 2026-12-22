@@ -45,7 +45,7 @@ Rechte wie beim Kennzeichnen. Rumpf: `entityId`, `reason`.
 
 ## `GET /v1/system-checks/heartbeat` – für Überwachungsdienste
 
-Recht `systeminfo` / `heartbeat`, gedacht für einen Zugangsschlüssel mit einer Rolle, die sonst nichts darf. 200 mit `{"status": "ok"}` oder 503 mit `"code": "cron_late"` und `problems` (nur Arten, keine Namen). Kennzeichnungen als gewollt gelten hier nicht. Überwachungsdienste sollten erst nach zwei Fehlversuchen melden.
+Recht `systeminfo` / `heartbeat`, gedacht für einen Zugangsschlüssel mit einer Rolle, die sonst nichts darf. 200 mit `{"status": "ok"}` oder 503 mit `"code": "cron_late"` und `problems` (nur Arten, keine Namen). Als gewollt gekennzeichnete Probleme zählen nicht mit, sonst bliebe ein absichtlich ausgeschalteter Cronjob ein Dauerfehler. Überwachungsdienste sollten erst nach zwei Fehlversuchen melden.
 
 ## `GET /v1/system-checks/cron-alert` – E-Mail-Warnung lesen
 

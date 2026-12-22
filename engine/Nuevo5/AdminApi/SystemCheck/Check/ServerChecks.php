@@ -89,7 +89,7 @@ final class ServerChecks implements SystemCheckProvider
                 yield CheckFinding::of('post_too_small', Severity::Warning, ['upload' => (string) \ini_get('upload_max_filesize'), 'post' => (string) \ini_get('post_max_size')]);
             }
         });
-        yield $this->web('opcache', fn (): iterable => $this->extension('opcache', Severity::Warning));
+        yield $this->web('opcache', fn (): iterable => $this->extension('opcache'));
         yield $this->web('opcache-full', static fn (): iterable => self::opcacheUsage(\function_exists('opcache_get_status') ? @opcache_get_status(false) : false));
         yield $this->web('opcache-jit', function (): iterable {
             foreach ($this->requirements->read()['checks'] as $check) {
@@ -98,7 +98,7 @@ final class ServerChecks implements SystemCheckProvider
                 }
             }
         });
-        yield $this->web('apcu', fn (): iterable => $this->extension('apcu', Severity::Hint));
+        yield $this->web('apcu', fn (): iterable => $this->extension('apcu'));
         yield $this->web('http-cache', function (): iterable {
             $state = $this->productionMode->state();
             if (!$state['serverEnabled']) {
@@ -200,11 +200,11 @@ final class ServerChecks implements SystemCheckProvider
     /**
      * @return iterable<CheckFinding>
      */
-    private function extension(string $name, Severity $severity): iterable
+    private function extension(string $name): iterable
     {
         foreach ($this->extensions->all() as $check) {
             if ($check['name'] === $name && $check['status'] !== SystemChecks::OK) {
-                yield CheckFinding::of('missing', $severity);
+                yield CheckFinding::of('missing', Severity::Warning);
             }
         }
     }

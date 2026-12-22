@@ -21,7 +21,8 @@ export function useCheckTexts(): {
   const text = (path: string, fallback: string): string => (te(path) ? t(path) : fallback);
 
   return {
-    title: (key) => text(`systemChecks.checks.${key}.title`, key),
+    // "security" is the summary of all security checks for users who may not see them
+    title: (key) => text(`systemChecks.checks.${key}.title`, key === 'security' ? t('systemChecks.group.security') : key),
     meaning: (key) => text(`systemChecks.checks.${key}.meaning`, ''),
     advice: (key) => text(`systemChecks.checks.${key}.advice`, ''),
     finding: (key, item) => {

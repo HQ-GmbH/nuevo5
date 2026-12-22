@@ -39,6 +39,7 @@ export default {
       restricted: 'Hier gibt es etwas zu tun. Dir fehlt aber das Recht, die Einzelheiten zu sehen. Bitte wende dich an einen Administrator.',
       restrictedSecurity: 'Es gibt Sicherheitshinweise. Bitte wende dich an einen Administrator.',
       restrictedFine: 'Alles in Ordnung. Einzelheiten darfst du nicht sehen.',
+      restrictedUnknown: 'Dazu gibt es noch kein Ergebnis. Einzelheiten darfst du nicht sehen.',
       status: {
         ok: 'In Ordnung',
         hint: 'Hinweis',
@@ -77,6 +78,10 @@ export default {
         error: 'Dein Shop braucht Aufmerksamkeit',
         warning: 'Bitte sieh dir das an',
         open: 'Zur Systemprüfung',
+        item: {
+          'maintenance-mode': 'Ein Shop ist wegen Wartung gesperrt, niemand kann dort bestellen',
+          cron: 'Die Cronjobs stehen',
+        },
       },
       dialog: {
         findings: 'Gefunden',
@@ -381,6 +386,7 @@ export default {
             source_map: 'Der Shop veröffentlicht eine Hilfsdatei für die Entwicklung seines Designs.',
             password: 'Der Shop liegt hinter einem Passwortschutz, deshalb lässt sich das nicht prüfen. | {count} Pfade lassen sich nicht prüfen, weil der Shop hinter einem Passwortschutz liegt.',
             not_checked: 'Der Shop konnte sich selbst nicht erreichen. | {count} Pfade ließen sich nicht prüfen, weil der Shop sich selbst nicht erreichen konnte.',
+            no_probe: 'Der Shop konnte keine Testdatei anlegen, deshalb lässt sich ein Ordner nicht prüfen. | {count} Ordner lassen sich nicht prüfen, weil der Shop dort keine Testdatei anlegen konnte.',
           },
         },
         'user-accounts': {
@@ -632,6 +638,7 @@ export default {
       restricted: 'There is something to do here, but you do not have the right to see the details. Please ask an administrator.',
       restrictedSecurity: 'There are security notices. Please ask an administrator.',
       restrictedFine: 'Everything is fine. You may not see the details.',
+      restrictedUnknown: 'There is no result for this yet. You may not see the details.',
       status: {
         ok: 'Fine',
         hint: 'Hint',
@@ -670,6 +677,10 @@ export default {
         error: 'Your shop needs attention',
         warning: 'Please look at this',
         open: 'Go to the system check',
+        item: {
+          'maintenance-mode': 'A shop is closed for maintenance, nobody can order there',
+          cron: 'The cron jobs have stopped',
+        },
       },
       dialog: {
         findings: 'Found',
@@ -974,6 +985,7 @@ export default {
             source_map: 'The shop publishes a helper file for the development of its design.',
             password: 'The shop is behind a password protection, so this cannot be checked. | {count} paths cannot be checked because the shop is behind a password protection.',
             not_checked: 'The shop could not reach itself. | {count} paths could not be checked because the shop could not reach itself.',
+            no_probe: 'The shop could not create a test file, so one folder cannot be checked. | {count} folders cannot be checked because the shop could not create a test file there.',
           },
         },
         'user-accounts': {

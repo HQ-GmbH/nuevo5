@@ -28,6 +28,7 @@ final class ListCheck extends SystemCheck
      * @param list<array{0: string, 1: string}>             $rights
      * @param Closure(CheckContext): iterable<CheckFinding> $find
      * @param bool|list<string>                             $acknowledgeable
+     * @param int                                           $maxFindings     stops after so many open findings
      */
     public function __construct(
         string $key,
@@ -40,6 +41,7 @@ final class ListCheck extends SystemCheck
         bool $onDemand = false,
         bool $listed = false,
         bool|array $acknowledgeable = true,
+        private readonly int $maxFindings = \PHP_INT_MAX,
     ) {
         parent::__construct($key, $group, $rights, $webOnly, $live, $onDemand, $listed, $acknowledgeable);
     }
@@ -75,6 +77,10 @@ final class ListCheck extends SystemCheck
                 }
             }
             $findings[] = $finding;
+            // Counted without the acknowledged ones: those must not hide what is new
+            if (\count($findings) >= $this->maxFindings) {
+                break;
+            }
         }
 
         return $findings;

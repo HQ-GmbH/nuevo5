@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Cronjob\CronStatus;
 use Nuevo5\AdminApi\Form\BodyFields;
@@ -45,7 +46,10 @@ final class CronAlertController
      */
     private const LOG_NAME = 'cron job warning';
 
+    private const CONFLICT = 'The settings of the warning were changed in the meantime.';
+
     public function __construct(
+        private readonly Connection $connection,
         private readonly CronAlertSettings $settings,
         private readonly CronAlert $alert,
         private readonly CronWatch $watch,
@@ -76,7 +80,7 @@ final class CronAlertController
     public function update(Request $request, AdminApiContext $context): array
     {
         $stored = $this->settings->read();
-        $body = ChangeGuard::check(CronAlertSettings::fingerprint($stored), JsonBody::decode($request), 'The settings of the warning were changed in the meantime.');
+        $body = ChangeGuard::check(CronAlertSettings::fingerprint($stored), JsonBody::decode($request), self::CONFLICT);
         $recipients = $body['recipients'] ?? null;
         unset($body['recipients']);
         $fields = new BodyFields($body, ['active', 'thresholdMinutes']);
@@ -94,10 +98,15 @@ final class CronAlertController
             }
             $this->confirm($recipients, $context, $request, $now);
         }
-        $this->settings->save($active, $recipients, $threshold, $active ? $host : null, $now);
-        if ($isNew) {
-            $this->alert->acceptExisting($now);
-        }
+        $this->connection->transactional(function () use ($stored, $active, $recipients, $threshold, $host, $now, $isNew): void {
+            // Sending the mail takes a while: whatever someone else saved in the meantime stays, even with "force"
+            $changed = CronAlertSettings::fingerprint($stored);
+            ChangeGuard::check(CronAlertSettings::fingerprint($this->settings->read(true)), ['changed' => $changed], self::CONFLICT);
+            $this->settings->save($active, $recipients, $threshold, $active ? $host : null, $now);
+            if ($isNew) {
+                $this->alert->acceptExisting($now);
+            }
+        });
 
         return $this->state();
     }

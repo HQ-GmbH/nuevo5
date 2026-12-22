@@ -35,12 +35,12 @@ Der Container sammelt bereits alle Dienste mit dem Tag `nuevo5.system_check_prov
 | Recht | Erlaubt |
 |---|---|
 | `systeminfo` / `read` | Ampel, Server, Shopdaten (dazu das Leserecht des Bereichs, z. B. `article` / `read`) |
-| `systeminfo` / `security` | Einzelheiten der Sicherheitsprüfungen und der Test des Webservers |
+| `systeminfo` / `security` | Einzelheiten der Sicherheitsprüfungen |
 | `systeminfo` / `update` | Funde als gewollt kennzeichnen |
 | `systeminfo` / `heartbeat` | nur der Endpunkt für Überwachungsdienste |
 | `config` / `read`, `update` | Cronjobs und E-Mail-Warnung |
 
-Rollen mit Vollzugriff haben die neuen Rechte sofort, andere Rollen müssen sie bekommen. Die Prüfung der gesperrten Pfade in der klassischen Systeminfo verlangt weiter nur `read`.
+Rollen mit Vollzugriff haben die neuen Rechte sofort, andere Rollen müssen sie bekommen. Der Test der gesperrten Pfade in der Systeminfo (altes und neues Backend) verlangt weiter nur `read`.
 
 ## Regeln der Datenprüfungen
 
@@ -52,9 +52,9 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `article-tax` | Steuersatz gibt es nicht |
 | `article-price` | kein Preis über 0 ab Menge 1 für `EK`; andere Gruppen nur, wenn dort 0 steht, weil sie ohne eigenen Preis den von `EK` bekommen |
 | `article-price-steps` | Lücke, Überschneidung oder kein offenes Ende. Artikel mit aktiver Preisgruppe zählen nicht |
-| `article-not-in-shop` | in keiner Kategorie eines aktiven Shops; Hinweis, weil oft gewollt |
+| `article-not-in-shop` | in keiner Kategorie eines aktiven Shops |
 | `article-image-missing`, `article-image-broken` | kein Bild; Bild ohne Medium; kein Vorschaubild |
-| `article-base-price` | Inhalt ohne Bezugsmenge (Hinweis) oder ohne Einheit (Warnung). Inhalt 1 zählt nicht, das ist der Vorgabewert |
+| `article-base-price` | Inhalt ohne Bezugsmenge oder ohne Einheit. Inhalt 1 zählt nicht, das ist der Vorgabewert |
 | `article-purchase-limits` | Höchstmenge unter der Mindestmenge |
 | `article-gpsr` | Zahl aus der GPSR-Übersicht, nur wenn die Anzeige eingeschaltet ist |
 | `category-index` | `CategoryCheck` der Wartungsläufe |
@@ -91,7 +91,7 @@ Ab Werk aus. Ein Lauf vergleicht die Cronjobs mit den gemerkten Problemen (`s_nu
 
 - Eine E-Mail für alle Probleme zusammen, höchstens eine pro Stunde. Danach bis zu drei Erinnerungen im Abstand von 24 Stunden und eine Entwarnung, wenn alles wieder läuft.
 - Was beim Einschalten schon besteht, wird erst nach 24 Stunden als Erinnerung gemeldet.
-- Als gewollt gekennzeichnete Cronjobs ändern die Ampel, nicht die Warnung.
+- Als gewollt gekennzeichnete Cronjobs ändern die Ampel und den Endpunkt `heartbeat`, nicht die E-Mail-Warnung.
 - Kopien: Beim Speichern merkt sich der Shop die Domain des Hauptshops. Weicht sie ab, verschickt er nichts.
 - Lehnt der Mailserver ab, folgen Versuche nach 15 Minuten, einer und je sechs Stunden.
 - Die E-Mail nennt Namen der Cronjobs, nie Fehlertexte: Darin können personenbezogene Daten stehen.

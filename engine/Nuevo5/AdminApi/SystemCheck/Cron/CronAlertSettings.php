@@ -46,11 +46,13 @@ class CronAlertSettings
     }
 
     /**
+     * @param bool $lock keeps others from changing the settings until the transaction ends
+     *
      * @return Settings
      */
-    public function read(): array
+    public function read(bool $lock = false): array
     {
-        $row = $this->connection->fetchAssociative('SELECT * FROM ' . self::TABLE . ' WHERE id = 1') ?: [];
+        $row = $this->connection->fetchAssociative('SELECT * FROM ' . self::TABLE . ' WHERE id = 1' . ($lock ? ' FOR UPDATE' : '')) ?: [];
         $recipients = json_decode((string) ($row['recipients'] ?? ''), true);
 
         return [

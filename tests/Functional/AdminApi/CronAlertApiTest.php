@@ -51,6 +51,11 @@ class CronAlertApiTest extends TestCase
 
     private bool $broken = false;
 
+    /**
+     * What someone else does while the mail is on its way
+     */
+    private ?Closure $meanwhile = null;
+
     private DateTimeImmutable $now;
 
     /**
@@ -68,6 +73,7 @@ class CronAlertApiTest extends TestCase
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->sent = [];
         $this->broken = false;
+        $this->meanwhile = null;
         $transport = new class($this->deliver(...)) extends Zend_Mail_Transport_Abstract {
             /**
              * @param Closure(string, string, string): void $deliver
@@ -133,6 +139,19 @@ class CronAlertApiTest extends TestCase
         static::assertTrue($this->requestJson(200, 'GET', self::PATH)['copied']);
         $this->requestJson(200, 'PUT', self::PATH, ['active' => false, 'changed' => $saved['changed']] + $body);
         static::assertCount(3, $this->sent);
+    }
+
+    public function testAChangeWhileTheMailIsSentIsNotOverwritten(): void
+    {
+        $this->signIn();
+        $settings = $this->getContainer()->get(CronAlertSettings::class);
+        $changed = $this->requestJson(200, 'GET', self::PATH)['changed'];
+        $body = ['active' => true, 'recipients' => ['a@example.org'], 'thresholdMinutes' => 60, 'changed' => $changed];
+        $this->meanwhile = fn () => $settings->save(false, ['other@example.org'], 120, null, $this->now);
+        static::assertSame('changed', $this->requestJson(409, 'PUT', self::PATH, $body)['code']);
+        static::assertSame([false, ['other@example.org'], 120], [$settings->read()['active'], $settings->read()['recipients'], $settings->read()['thresholdMinutes']]);
+        $this->meanwhile = null;
+        static::assertTrue($this->requestJson(200, 'PUT', self::PATH, ['force' => true] + $body)['active']);
     }
 
     public function testHeartbeat(): void
@@ -281,6 +300,7 @@ class CronAlertApiTest extends TestCase
         if ($this->broken) {
             throw new RuntimeException('mail server');
         }
+        ($this->meanwhile ?? static fn (): null => null)();
         $this->sent[] = ['recipients' => $recipients, 'header' => $header, 'body' => $body];
     }
 }

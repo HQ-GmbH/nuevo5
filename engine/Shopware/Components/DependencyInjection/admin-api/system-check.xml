@@ -140,6 +140,7 @@
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\CronAlertController" class="Nuevo5\AdminApi\Controller\CronAlertController">
+            <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronAlert"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch"/>

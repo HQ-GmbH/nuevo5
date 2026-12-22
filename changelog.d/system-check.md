@@ -4,10 +4,6 @@
 - **Systemprüfung im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/SystemCheck/`, `engine/Nuevo5/AdminApi/Controller/SystemCheckController.php`, `CronAlertController.php`, `engine/Nuevo5/Commands/CronCheckCommand.php`, `admin-app/src/features/system-check/`, Migrationen 3209 und 3210; geändert `engine/Nuevo5/AdminApi/Audit/ChangeLog.php`, `engine/Shopware/Components/Console/Application.php`, `admin-app/src/views/HomeView.vue`, `admin-app/src/features/system-info/`, `admin-app/src/features/users-roles/i18nPrivileges.ts`): Ampel mit Prüfungen für Server, Sicherheit, Shopdaten und Cronjobs, Erklärung und Verweis je Fund, „gewollt“ mit Begründung und Ablauf. E-Mail-Warnung bei stehenden Cronjobs (ab Werk aus), Befehl `nuevo5:cron:check`, Endpunkt für Überwachungsdienste. Rechte `systeminfo`: `security`, `update`, `heartbeat`.
   *New backend: system check with traffic light, checks for server, security, shop data and cron jobs, e-mail warning, console command and heartbeat endpoint.*
 
-## CHANGELOG: Geändert
-- **Test der gesperrten Pfade verlangt ein eigenes Recht** (2026-12-22; `engine/Nuevo5/AdminApi/Controller/SystemInfoController.php`, `admin-app/src/features/system-info/ServerTab.vue`): `POST /v1/system/webserver/check` braucht `systeminfo` / `security` statt `read`, weil das Ergebnis Schwachstellen nennt. Rollen ohne Vollzugriff brauchen das neue Recht.
-  *The test of blocked paths needs its own privilege.*
-
 ## CHANGELOG: Behoben
 - **Cronjobs zeigten nach einem erfolgreichen Lauf den alten Fehler** (2026-12-22; `engine/Library/Enlight/Components/Cron/Manager.php`): Ein erfolgreicher Lauf leert den Fehlertext.
   *A successful run of a cron job clears the error of an earlier one.*

@@ -9,9 +9,10 @@ import { useI18n } from 'vue-i18n';
 import type { CheckSummary } from '../../api/types/system-check';
 import { loadModuleMessages } from '../../i18n';
 import { useSessionStore } from '../../stores/session';
+import { urgent } from './checks';
 import { useCheckTexts } from './texts';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const session = useSessionStore();
 const { title } = useCheckTexts();
 const summary = ref<CheckSummary | null>(null);
@@ -33,7 +34,7 @@ onMounted(async () => {
 <template>
   <v-alert v-if="summary" :type="summary.status === 'error' ? 'error' : 'warning'" variant="tonal" class="mb-4" role="status" :title="t(summary.status === 'error' ? 'systemChecks.hint.error' : 'systemChecks.hint.warning')">
     <ul class="mb-2 ps-5">
-      <li v-for="entry in summary.top" :key="entry.key">{{ title(entry.key) }}</li>
+      <li v-for="key in urgent(summary)" :key="key">{{ te(`systemChecks.hint.item.${key}`) ? t(`systemChecks.hint.item.${key}`) : title(key) }}</li>
     </ul>
     <router-link :to="{ name: 'system-checks' }">{{ t('systemChecks.hint.open') }}</router-link>
   </v-alert>

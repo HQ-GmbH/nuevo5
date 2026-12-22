@@ -61,7 +61,7 @@ final class ArticleChecks implements SystemCheckProvider
             AND p.pricegroup = 'EK' AND p.`from` = 1 AND p.price > 0
         WHERE a.active = 1 AND p.id IS NULL
         UNION ALL
-        SELECT STRAIGHT_JOIN DISTINCT d.id, p.pricegroup
+        SELECT DISTINCT STRAIGHT_JOIN d.id, p.pricegroup
         FROM s_articles_prices p
         JOIN s_articles_details d ON d.id = p.articledetailsID AND d.active = 1
         JOIN s_articles a ON a.id = d.articleID AND a.active = 1
@@ -137,14 +137,14 @@ final class ArticleChecks implements SystemCheckProvider
             SqlCheck::OTHER => [Severity::Warning, RecordLabels::VARIANT, 'group_without_price'],
         ]);
         yield $this->sql('article-price-steps', self::PRICE_STEPS, [SqlCheck::OTHER => [Severity::Error, RecordLabels::VARIANT, 'gap']], onDemand: true);
-        yield $this->sql('article-not-in-shop', self::NOT_IN_SHOP, ['no_shop' => [Severity::Hint, RecordLabels::ARTICLE]]);
+        yield $this->sql('article-not-in-shop', self::NOT_IN_SHOP, ['no_shop' => [Severity::Warning, RecordLabels::ARTICLE]]);
         yield $this->sql('article-image-missing', self::IMAGE_MISSING, ['missing' => [Severity::Hint, RecordLabels::ARTICLE]]);
         yield $this->sql('article-image-broken', self::IMAGE_BROKEN, [
             'media' => [Severity::Warning, RecordLabels::ARTICLE],
             'cover' => [Severity::Warning, RecordLabels::ARTICLE],
         ]);
         yield $this->sql('article-base-price', self::BASE_PRICE, [
-            'no_reference' => [Severity::Hint, RecordLabels::VARIANT],
+            'no_reference' => [Severity::Warning, RecordLabels::VARIANT],
             'no_unit' => [Severity::Warning, RecordLabels::VARIANT],
         ]);
         yield $this->sql('article-purchase-limits', self::PURCHASE_LIMITS, ['max_below_min' => [Severity::Error, RecordLabels::VARIANT]]);

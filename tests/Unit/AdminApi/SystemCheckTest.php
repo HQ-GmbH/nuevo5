@@ -198,10 +198,31 @@ class SystemCheckTest extends TestCase
             static::assertLessThanOrEqual(Acknowledgements::MAX_REASON, \strlen($finding->reason));
             static::assertNotFalse(json_encode($finding->label));
         }
-        for ($i = 0; $i < 30; ++$i) {
+    }
+
+    public function testAcknowledgedFindingsDoNotHideNewOnes(): void
+    {
+        $directory = $this->directory();
+        for ($i = 100; $i < 130; ++$i) {
             file_put_contents($directory . '/' . $i . '.bak', '');
         }
-        static::assertCount(20, [...(new FileChecks($directory, 'production'))->leftovers()]);
+        $files = new FileChecks($directory, 'production');
+        $marked = [];
+        foreach ($files->leftovers() as $finding) {
+            if ($finding->label < '125') {
+                $marked[0][$finding->reason] = true;
+            }
+        }
+        static::assertCount(25, $marked[0]);
+        $labels = static function (array $marked) use ($files): array {
+            $acknowledgements = static::createStub(Acknowledgements::class);
+            $acknowledgements->method('active')->willReturn($marked);
+            $check = new ListCheck('leftover-files', SystemCheck::GROUP_SECURITY, [['systeminfo', 'security']], $acknowledgements, $files->leftovers(...), listed: true, maxFindings: 20);
+
+            return array_map(static fn (CheckFinding $finding): string => (string) $finding->label, $check->findings(new CheckContext(), 200));
+        };
+        static::assertCount(20, $labels([]));
+        static::assertSame(['125.bak', '126.bak', '127.bak', '128.bak', '129.bak'], $labels($marked));
     }
 
     public function testPermissions(): void

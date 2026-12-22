@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { CheckEntry, RecordType } from '../src/api/types/system-check';
-import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, worst } from '../src/features/system-check/checks';
+import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
 import texts from '../src/features/system-check/i18n';
 
 const entry = (key: string, changes: Partial<CheckEntry> = {}): CheckEntry => ({
@@ -38,6 +38,13 @@ describe('system check', () => {
 
   it('replaces only what was checked', () => {
     expect(merge([entry('a'), entry('b')], [entry('b', { status: 'error' })]).map((item) => item.status)).toEqual(['ok', 'error']);
+  });
+
+  it('names a closed shop and standing cron jobs on the start page, whatever else is wrong', () => {
+    const top = ['a', 'b', 'c'].map((key) => entry(key, { status: 'error' }));
+    expect(urgent({ closed: true, cron: 'error', top })).toEqual(['maintenance-mode', 'cron', 'a', 'b', 'c']);
+    expect(urgent({ closed: false, cron: 'error', top: [entry('cron', { status: 'error' })] })).toEqual(['cron']);
+    expect(urgent({ closed: false, cron: 'ok', top })).toEqual(['a', 'b', 'c']);
   });
 
   it('links records to their pages', () => {

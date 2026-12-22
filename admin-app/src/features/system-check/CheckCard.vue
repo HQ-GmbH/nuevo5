@@ -28,6 +28,16 @@ const link = computed(() => {
 });
 const hasFindings = computed(() => !props.entry.restricted && props.entry.count > 0 && (props.entry.listed || (props.entry.acknowledgeable && session.can('systeminfo', 'update'))));
 const isOpen = computed(() => hasFindings.value || props.entry.acknowledged > 0);
+const restrictedText = computed(() => {
+  if (status.value === 'ok') {
+    return 'systemChecks.restrictedFine';
+  }
+  if (status.value === 'unchecked' || status.value === 'unknown') {
+    return 'systemChecks.restrictedUnknown';
+  }
+
+  return props.entry.key === 'security' ? 'systemChecks.restrictedSecurity' : 'systemChecks.restricted';
+});
 const openLabel = computed(() => {
   if (!hasFindings.value) {
     return t('systemChecks.showIntended', { count: formatNumber(props.entry.acknowledged, 0) });
@@ -44,7 +54,7 @@ const openLabel = computed(() => {
       <StatusChip :status="status" />
     </v-card-title>
     <v-card-text>
-      <p v-if="entry.restricted" class="mb-2">{{ t(status === 'ok' ? 'systemChecks.restrictedFine' : entry.key === 'security' ? 'systemChecks.restrictedSecurity' : 'systemChecks.restricted') }}</p>
+      <p v-if="entry.restricted" class="mb-2">{{ t(restrictedText) }}</p>
       <template v-else>
         <ul v-if="entry.details.length > 0" class="details mb-2">
           <li v-for="detail in entry.details" :key="`${detail.severity} ${detail.code}`">{{ finding(entry.key, detail) }}</li>

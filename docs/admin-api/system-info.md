@@ -4,7 +4,7 @@ Modul `system-info` der [Admin-API](./README.md). Anmeldung, Rechte und Fehler: 
 
 ## Systeminfo
 
-Alle Endpunkte: angemeldet, Recht `systeminfo` / `read`; Ausnahme: der Webserver-Test.
+Alle Endpunkte: angemeldet, Recht `systeminfo` / `read`.
 
 ## `GET /v1/system/requirements` – Anforderungen an den Server
 
@@ -12,7 +12,7 @@ Alle Endpunkte: angemeldet, Recht `systeminfo` / `read`; Ausnahme: der Webserver
 
 ## `POST /v1/system/webserver/check` – gesperrte Pfade prüfen
 
-Recht `systeminfo` / `security` statt `read`, weil das Ergebnis Schwachstellen nennt; mit Sitzung zusätzlich `X-CSRF-Token`. Ruft einige Pfade des Hauptshops wie ein Besucher auf und meldet, ob der Webserver ihren Inhalt ausliefert. Aufgerufen wird nur der eigene Shop; das dauert einige Sekunden.
+Mit Sitzung zusätzlich `X-CSRF-Token`. Ruft einige Pfade des Hauptshops wie ein Besucher auf und meldet, ob der Webserver ihren Inhalt ausliefert. Aufgerufen wird nur der eigene Shop; das dauert einige Sekunden.
 
 | `status` | Bedeutung |
 |---|---|

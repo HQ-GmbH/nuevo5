@@ -26,8 +26,6 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
  */
 class FileChecks
 {
-    private const MAX_LEFTOVERS = 20;
-
     private const CODE = ['shopware.php', 'engine', 'custom/plugins', 'themes', 'vendor'];
 
     private const LEFTOVER = '/(?:\.(?:sql|gz|zip|tar|tgz|bak|old|orig|save|swp)|~)$|^(?:config\.php\..+|phpinfo\.php|info\.php|adminer.*\.php)$/iD';
@@ -90,15 +88,11 @@ class FileChecks
 
             return;
         }
-        $found = 0;
         foreach ($names as $name) {
             if (str_ends_with(strtolower($name), '.dist') || preg_match(self::LEFTOVER, $name) !== 1 || !is_file($this->rootDir . '/' . $name)) {
                 continue;
             }
             yield self::finding('leftover', Severity::Warning, $name);
-            if (++$found === self::MAX_LEFTOVERS) {
-                return;
-            }
         }
     }
 

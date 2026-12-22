@@ -3,7 +3,7 @@
 // Order, colours and links of the system check, without Vue.
 import { mdiAlertCircleOutline, mdiAlertOutline, mdiCheckCircleOutline, mdiHelpCircleOutline, mdiInformationOutline } from '@mdi/js';
 import type { RouteLocationRaw } from 'vue-router';
-import type { CheckEntry, CheckGroup, CheckRecord, CheckSeverity, LightStatus, RecordType } from '../../api/types/system-check';
+import type { CheckEntry, CheckGroup, CheckRecord, CheckSeverity, CheckSummary, LightStatus, RecordType } from '../../api/types/system-check';
 
 export const GROUPS: readonly CheckGroup[] = ['server', 'security', 'data', 'cron'];
 
@@ -70,6 +70,11 @@ export function batches(entries: readonly CheckEntry[], groups: readonly CheckGr
 
     return group === 'data' ? keys.map((key) => [key]) : keys.length > 0 ? [keys] : [];
   });
+}
+
+/** Keys for the start page: closed shop and standing cron jobs always, whatever else is wrong. */
+export function urgent(summary: Pick<CheckSummary, 'closed' | 'cron' | 'top'>): string[] {
+  return [...new Set([...(summary.closed ? ['maintenance-mode'] : []), ...(summary.cron === 'error' ? ['cron'] : []), ...summary.top.map((entry) => entry.key)])];
 }
 
 export function merge(entries: readonly CheckEntry[], changed: readonly CheckEntry[]): CheckEntry[] {

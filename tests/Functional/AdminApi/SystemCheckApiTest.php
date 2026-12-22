@@ -215,12 +215,13 @@ class SystemCheckApiTest extends TestCase
         $before = $this->requestJson(200, 'POST', '/v1/system-checks/check', ['keys' => ['article-price']])['data'][0];
 
         $finding = ['entityId' => $article['variant'], 'reason' => 'EK'];
-        $entry = $this->requestJson(200, 'POST', $path . '/acknowledgements', ['findings' => [$finding], 'comment' => 'Muster'])['data'][0];
+        $comment = "Muster \u{1F642}";
+        $entry = $this->requestJson(200, 'POST', $path . '/acknowledgements', ['findings' => [$finding], 'comment' => $comment])['data'][0];
         static::assertSame([$before['count'] - 1, $before['acknowledged'] + 1], [$entry['count'], $entry['acknowledged']]);
         // Another reason of the same record is still open
         static::assertSame(['H' => 'group_without_price'], $this->reasonsOf('article-price', $article['variant']));
         $marked = $this->requestJson(200, 'GET', $path . '/acknowledgements')['data'][0];
-        static::assertSame(['Muster', 'demo', 'variant', $article['id']], [$marked['comment'], $marked['user'], $marked['record']['type'], $marked['record']['id']]);
+        static::assertSame([$comment, 'demo', 'variant', $article['id']], [$marked['comment'], $marked['user'], $marked['record']['type'], $marked['record']['id']]);
 
         // Nothing can be hidden in advance
         $this->assertErrors(['findings.0.reason' => 'not_found'], $path, ['findings' => [['entityId' => $article['variant'], 'reason' => 'B']], 'comment' => 'x']);
@@ -269,7 +270,6 @@ class SystemCheckApiTest extends TestCase
             $this->requestJson(403, 'GET', '/v1/system-checks/results/' . $key . '/acknowledgements');
             $this->requestJson(403, 'POST', '/v1/system-checks/check', ['keys' => ['disk-space', $key]]);
         }
-        $this->requestJson(403, 'POST', '/v1/system/webserver/check');
         static::assertStringNotContainsString('csrf', (string) json_encode($this->requestJson(200, 'GET', '/v1/system-checks/summary')));
 
         // Users need both rights

@@ -37,6 +37,8 @@ final class SecurityChecks implements SystemCheckProvider
 {
     private const RIGHT = ['systeminfo', 'security'];
 
+    private const MAX_LEFTOVERS = 20;
+
     private const UNUSED = '-180 days';
 
     private const COMMON_NAMES = ['demo', 'admin', 'test'];
@@ -100,7 +102,7 @@ final class SecurityChecks implements SystemCheckProvider
         yield $this->check('https-backend', self::httpsBackend(...), webOnly: true);
         yield $this->check('config-permissions', $this->files->configPermissions(...), listed: true);
         yield $this->check('code-permissions', $this->files->codePermissions(...), listed: true);
-        yield $this->check('leftover-files', $this->files->leftovers(...), listed: true);
+        yield $this->check('leftover-files', $this->files->leftovers(...), listed: true, maxFindings: self::MAX_LEFTOVERS);
         yield $this->check('webserver-paths', $this->webserverPaths(...), onDemand: true, listed: true, acknowledgeable: false);
         yield $this->check('user-accounts', $this->users(...), listed: true, rights: [['usermanager', 'read']]);
         yield $this->check('access-tokens', $this->tokens(...), listed: true, rights: [['usermanager', 'read']]);
@@ -160,6 +162,7 @@ final class SecurityChecks implements SystemCheckProvider
             [$severity, $code] = match (true) {
                 $result['status'] === WebserverProtectionCheck::STATUS_OK => [Severity::Ok, ''],
                 $result['status'] === WebserverProtectionCheck::STATUS_EXPOSED => [Severity::Error, 'exposed'],
+                $result['reason'] === 'probe' => [Severity::Unknown, 'no_probe'],
                 $result['reason'] === 'source_map' => [Severity::Warning, 'source_map'],
                 $result['status'] === WebserverProtectionCheck::STATUS_SKIPPED => [Severity::Unknown, 'password'],
                 default => [Severity::Unknown, 'not_checked'],
@@ -217,8 +220,8 @@ final class SecurityChecks implements SystemCheckProvider
      * @param callable(CheckContext): iterable<CheckFinding> $find
      * @param list<array{0: string, 1: string}>              $rights further rights
      */
-    private function check(string $key, callable $find, bool $webOnly = false, bool $onDemand = false, bool $listed = false, bool $acknowledgeable = true, array $rights = []): ListCheck
+    private function check(string $key, callable $find, bool $webOnly = false, bool $onDemand = false, bool $listed = false, bool $acknowledgeable = true, array $rights = [], int $maxFindings = \PHP_INT_MAX): ListCheck
     {
-        return new ListCheck($key, SystemCheck::GROUP_SECURITY, [self::RIGHT, ...$rights], $this->acknowledgements, $find(...), $webOnly, false, $onDemand, $listed, $acknowledgeable);
+        return new ListCheck($key, SystemCheck::GROUP_SECURITY, [self::RIGHT, ...$rights], $this->acknowledgements, $find(...), $webOnly, false, $onDemand, $listed, $acknowledgeable, $maxFindings);
     }
 }

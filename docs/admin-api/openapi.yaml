@@ -16553,7 +16553,7 @@ paths:
       operationId: system.webserver.check
       summary: Check whether the web server blocks protected paths
       description: >-
-        Needs the privilege systeminfo/security. Requests some paths of the main shop as a visitor would and reports
+        Needs the privilege systeminfo/read. Requests some paths of the main shop as a visitor would and reports
         whether their content is delivered. Only the own shop is requested. Takes some seconds.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
