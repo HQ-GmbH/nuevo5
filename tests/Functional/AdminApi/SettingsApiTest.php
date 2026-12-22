@@ -149,8 +149,8 @@ class SettingsApiTest extends TestCase
         $languageShop = $this->languageShop();
         $this->signIn();
 
-        static::assertTrue($this->field('Mail', 'mailer_mailer', $languageShop)['readOnly']);
-        static::assertSame([['field' => 'mailer_mailer', 'code' => 'scope']], $this->save('Mail', $languageShop, ['mailer_mailer' => 'mail'], 422)['errors']);
+        static::assertTrue($this->field('LastArticles', 'lastarticles_time', $languageShop)['readOnly']);
+        static::assertSame([['field' => 'lastarticles_time', 'code' => 'scope']], $this->save('LastArticles', $languageShop, ['lastarticles_time' => 3], 422)['errors']);
     }
 
     public function testInvalidValues(): void
