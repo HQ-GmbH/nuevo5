@@ -92,8 +92,9 @@ function writeStorage(key: string, value: unknown): void {
   }
 }
 
-// "?manufacturer=5": link from the page of a manufacturer
-const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(useRoute().query.manufacturer) });
+// "?manufacturer=5": link from the page of a manufacturer; "?lowStock=1": link from the start page, counted by variant
+const { manufacturer, lowStock } = useRoute().query;
+const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(manufacturer), ...(lowStock === '1' ? { showVariants: true, flags: { belowStockMin: true } } : {}) });
 const applied = ref(operatorFilters(filterState.value));
 const filterCount = computed(() => countFilters(filterState.value));
 let filterTimer: ReturnType<typeof setTimeout> | undefined;

@@ -27,11 +27,6 @@ export default {
     account: 'Konto: {name}',
     locales: { de: 'Deutsch', en: 'English' },
   },
-  home: {
-    title: 'Willkommen',
-    intro: 'Das neue Backend befindet sich im Aufbau. Module ohne neue Oberfläche öffnen sich aus dem Menü im klassischen Backend, eingebettet in diese Seite; Sie sind dort bereits angemeldet.',
-    openClassic: 'Klassisches Backend öffnen',
-  },
   menu: { loadFailed: 'Das Menü konnte nicht geladen werden.' },
   legacy: { module: 'Modul', badge: 'Klassisches Backend', openInTab: 'In neuem Tab öffnen', unsaved: 'Ungespeicherte Änderungen', leaveDirty: 'Im klassischen Modul gibt es ungespeicherte Änderungen. Seite trotzdem verlassen?' },
   page: { preview: 'Vorschau', classic: 'Im klassischen Backend öffnen' },

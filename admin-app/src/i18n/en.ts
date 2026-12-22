@@ -27,11 +27,6 @@ export default {
     account: 'Account: {name}',
     locales: { de: 'Deutsch', en: 'English' },
   },
-  home: {
-    title: 'Welcome',
-    intro: 'The new backend is under construction. Modules without a new interface open from the menu in the classic backend, embedded in this page; you are already signed in there.',
-    openClassic: 'Open classic backend',
-  },
   menu: { loadFailed: 'The menu could not be loaded.' },
   legacy: { module: 'Module', badge: 'Classic backend', openInTab: 'Open in new tab', unsaved: 'Unsaved changes', leaveDirty: 'The classic module has unsaved changes. Leave the page anyway?' },
   page: { preview: 'Preview', classic: 'Open in classic backend' },

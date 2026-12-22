@@ -10,6 +10,7 @@
 import { mdiFilterVariant, mdiFormatListChecks, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../../api/types/orders';
 import OrderBatchDialog from './OrderBatchDialog.vue';
@@ -19,7 +20,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
-import { activeFilterCount, amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
+import { activeFilterCount, amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderFiltersFromQuery, orderOperatorFilters } from './orders';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
@@ -42,8 +43,8 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Ord
 
 // filters
 const showFilters = ref(false);
-const filterState = ref(emptyOrderFilters());
-const applied = ref<Record<string, Record<string, string | number | null>>>({});
+const filterState = ref(orderFiltersFromQuery(useRoute().query));
+const applied = ref(orderOperatorFilters(filterState.value));
 const filterCount = computed(() => activeFilterCount(filterState.value));
 let filterTimer: ReturnType<typeof setTimeout> | undefined;
 watch(filterState, () => {
@@ -195,6 +196,7 @@ function formatTime(value: string | null): string {
           <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
           <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
           <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
+          <v-checkbox v-model="filterState.openWithdrawal" :label="t('orderList.openWithdrawal')" density="compact" hide-details />
         </div>
       </v-card>
     </template>

@@ -15,7 +15,8 @@ const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => rout
 
 /** Name of the page, path, address to try and module; addresses and names are used by links and bookmarks. */
 const EXISTING: ReadonlyArray<[name: string, path: string, address: string, module: string | undefined]> = [
-  ['home', '/', '/', undefined],
+  ['home', '/', '/', 'dashboard'],
+  ['home-settings', '/start-page', '/start-page', 'dashboard'],
   ['legacy', '/legacy/:id(\\d+)', '/legacy/22', undefined],
   ['integration-tokens', '/integration-tokens', '/integration-tokens', 'integration-tokens'],
   ['plugins', '/plugins', '/plugins', 'plugins'],
@@ -89,8 +90,8 @@ describe('routes of the modules', () => {
   it('declares no name and no path twice', () => {
     // The declarations, as the router silently replaces a route with the same name
     const declared = MODULES.flatMap((module) => module.routes);
-    expect(duplicates([...declared.map((route) => route.name), 'login', 'home', 'legacy'])).toEqual([]);
-    expect(duplicates([...declared.map((route) => route.path), '/login', '/'])).toEqual([]);
+    expect(duplicates([...declared.map((route) => route.name), 'login', 'legacy'])).toEqual([]);
+    expect(duplicates([...declared.map((route) => route.path), '/login'])).toEqual([]);
     expect(declared.filter((route) => !route.path.startsWith('/'))).toEqual([]);
   });
 
