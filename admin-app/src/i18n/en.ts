@@ -40,8 +40,6 @@ export default {
       newsletter: { label: 'Newsletter', hint: 'Recipients, content, sending' },
       exports: { label: 'Product exports', hint: 'Data for price portals' },
       partners: { label: 'Partner program', hint: 'Partner links and commissions' },
-      overview: { label: 'Overview', hint: 'Revenue and visitors per day', was: 'Marketing' },
-      analytics: { label: 'Statistics / charts', hint: 'Revenue by item, country and more', was: 'Marketing' },
       cancellations: { label: 'Cancellation analysis', hint: 'Where orders are abandoned', was: 'Marketing' },
       notifications: { label: 'Email notification', hint: 'Demand for sold-out items', was: 'Marketing' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },

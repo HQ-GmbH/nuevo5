@@ -102,8 +102,6 @@ export const CORE_PLACES: readonly CorePlace[] = [
   { controller: 'NewsletterManager', action: 'Index', name: 'newsletter', area: 'marketing', order: 50 },
   { controller: 'ProductFeed', action: 'Index', name: 'exports', area: 'marketing', order: 60 },
   { controller: 'Partner', action: 'Index', name: 'partners', area: 'marketing', order: 70 },
-  { controller: 'Overview', action: 'Index', name: 'overview', area: 'reports', order: 10 },
-  { controller: 'Analytics', action: 'Index', name: 'analytics', area: 'reports', order: 20 },
   { controller: 'CanceledOrder', action: 'Index', name: 'cancellations', area: 'reports', order: 30 },
   { controller: 'Notification', action: 'Index', name: 'notifications', area: 'reports', order: 40 },
   { controller: 'Config', action: 'Index', name: 'settings', area: 'settings', group: 'shop', order: 10 },

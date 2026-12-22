@@ -57,7 +57,7 @@ export function favoriteLinks(favorites: readonly string[], entries: readonly Pa
 
 /** Texts that say on their own what they are, for lists of entries of several areas: "Artikel: Anlegen". */
 export function withArea(area: Pick<NavArea, 'id' | 'label'>, entry: NavEntry): NavEntry {
-  return entry.route?.endsWith('-new') === true || ['articles', 'classic-overview'].includes(entry.key) ? { ...entry, label: `${area.label}: ${entry.label}` } : entry;
+  return entry.route?.endsWith('-new') === true || ['articles', 'reports-overview'].includes(entry.key) ? { ...entry, label: `${area.label}: ${entry.label}` } : entry;
 }
 
 export function useShellNavigation(paths: ReadonlyMap<string, string>): {
