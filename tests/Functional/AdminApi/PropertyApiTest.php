@@ -95,7 +95,7 @@ class PropertyApiTest extends TestCase
     {
         $this->signIn();
         $group = $this->insertGroup('Farbe');
-        $id = $this->requestJson(201, 'POST', '/v1/property-sets', ['name' => $this->marker, 'groupIds' => [$group]])['id'];
+        $id = (int) $this->requestJson(201, 'POST', '/v1/property-sets', ['name' => $this->marker, 'groupIds' => [$group]])['id'];
         $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
         $value = $this->insertValue($group, 'rot', 0);
         $this->connection->update('s_articles', ['filtergroupID' => $id], ['id' => $article]);
@@ -196,7 +196,7 @@ class PropertyApiTest extends TestCase
     {
         $this->signIn();
         $group = $this->requestJson(201, 'POST', '/v1/property-groups', ['name' => $this->marker])['id'];
-        $red = $this->requestJson(201, 'POST', '/v1/property-values', ['groupId' => $group, 'value' => 'rot'])['id'];
+        $red = (int) $this->requestJson(201, 'POST', '/v1/property-values', ['groupId' => $group, 'value' => 'rot'])['id'];
         $blue = $this->requestJson(201, 'POST', '/v1/property-values', ['groupId' => $group, 'value' => 'blau'])['id'];
         $set = $this->requestJson(201, 'POST', '/v1/property-sets', ['name' => $this->marker, 'groupIds' => [$group]])['id'];
         $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');

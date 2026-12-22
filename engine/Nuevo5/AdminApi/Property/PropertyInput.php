@@ -43,8 +43,8 @@ final class PropertyInput
     /**
      * "groupIds" is null if it was left out: then the assignments stay as they are.
      *
-     * @param array<string, mixed>                                                     $body
-     * @param array{name: string, position: int, comparable: bool, sortMode: int}|null $stored null for a new set
+     * @param array<string, mixed>                                                          $body
+     * @param array{name: string, position: int, comparable: bool, sortMode: int, ...}|null $stored null for a new set
      *
      * @return array{name: string, position: int|null, comparable: bool, sortMode: int, groupIds: list<int>|null, errors: list<Error>}
      */
@@ -79,8 +79,8 @@ final class PropertyInput
     }
 
     /**
-     * @param array<string, mixed>                       $body
-     * @param array{name: string, filterable: bool}|null $stored null for a new property
+     * @param array<string, mixed>                            $body
+     * @param array{name: string, filterable: bool, ...}|null $stored null for a new property
      *
      * @return array{name: string, filterable: bool, errors: list<Error>}
      */
@@ -96,8 +96,8 @@ final class PropertyInput
     /**
      * The property of a value cannot be changed, so "groupId" is only allowed (and required) for a new value.
      *
-     * @param array<string, mixed>                                       $body
-     * @param array{groupId: int, value: string, mediaId: int|null}|null $stored null for a new value
+     * @param array<string, mixed>                                            $body
+     * @param array{groupId: int, value: string, mediaId: int|null, ...}|null $stored null for a new value
      *
      * @return array{groupId: int|null, value: string, mediaId: int|null, errors: list<Error>}
      */
@@ -178,7 +178,7 @@ final class PropertyInput
         $moved = array_splice($ids, $index, 1);
         array_splice($ids, $to - 1, 0, $moved);
 
-        return ['ids' => array_values($ids), 'errors' => []];
+        return ['ids' => $ids, 'errors' => []];
     }
 
     /**

@@ -244,7 +244,7 @@ final class PropertySetController
     {
         $relations = [];
         foreach ($models->getRepository(Relation::class)->findBy(['groupId' => $set->getId()]) as $relation) {
-            $relations[(int) $relation->getOption()->getId()] = $relation;
+            $relations[(int) $relation->getOption()?->getId()] = $relation;
         }
         foreach ($options as $position => $option) {
             $relation = $relations[(int) $option->getId()] ?? null;
