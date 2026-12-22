@@ -82,7 +82,10 @@ echo "=== Webserver starten"
 source .github/scripts/php-server-diagnosis.sh
 workers=4
 export A11Y_REQUEST_LOG="$work/requests.log"
-PHP_CLI_SERVER_WORKERS=$workers php -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
+# opcache.jit=off: setup-php switches the function JIT (1235) on, which is off by default in PHP. It crashes when the
+# proxy classes in var/cache are rebuilt while the compiled code stays in shared memory (as in reference-smoke.sh;
+# SIGSEGV in LazyGhostTrait::createLazyGhost, run-time cache is a null pointer).
+PHP_CLI_SERVER_WORKERS=$workers php -d opcache.jit=off -d opcache.jit_buffer_size=0 -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
     -S "$SW_HOST" tests/accessibility/router.php > "$work/server.log" 2>&1 &
 server_pid=$!
 on_exit() {
