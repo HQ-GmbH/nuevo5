@@ -58,7 +58,7 @@ const stepErrors = computed(() => (problem.value !== null ? [t(`properties.slide
 const range = computed(() => {
   const ends = numbers.value?.range;
   const unit = slider.value.unit.trim();
-  const show = (value: number): string => `${formatNumber(value, slider.value.digits)}${unit === '' ? '' : ` ${unit}`}`;
+  const show = (value: number): string => `${formatNumber(value, slider.value.digits ?? 0)}${unit === '' ? '' : ` ${unit}`}`;
 
   return ends ? t('properties.slider.range', { min: show(ends.min), max: show(ends.max), step: show(ends.step) }) : null;
 });
