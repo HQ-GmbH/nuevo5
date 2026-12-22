@@ -24,7 +24,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * exist. "background" and "background_error" as in migration 3181. Finished runs are deleted after 30 days. No personal
  * data and no codes.
  */
-class Migrations_Migration3203 extends AbstractMigration
+class Migrations_Migration3206 extends AbstractMigration
 {
     public function up($modus)
     {

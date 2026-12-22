@@ -34,7 +34,7 @@ use Throwable;
 
 /**
  * Creates the individual codes of a voucher (docs/backend/vouchers.md). Small numbers are finished within the request,
- * larger ones by the background worker (table s_nuevo5_voucher_code_runs, migration 3203).
+ * larger ones by the background worker (table s_nuevo5_voucher_code_runs, migration 3206).
  *
  * With "replace" the new codes are created first, then the free ones that existed before are removed; so there are
  * usable codes all the time. Codes that are redeemed, reserved or in a cart always stay.

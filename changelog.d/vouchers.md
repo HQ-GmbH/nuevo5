@@ -1,7 +1,7 @@
 # Gutscheine
 
 ## CHANGELOG: Hinzugefügt
-- **Gutscheine im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Voucher/` (`CodePattern`, `VoucherCodeRuns`, `VoucherDetails`, `VoucherInput`, `VoucherUsages`, `VoucherWriter`), `engine/Nuevo5/AdminApi/Controller/VoucherController.php`, `VoucherCodeController.php`, `_sql/migrations/3203-voucher-code-runs.php`, `admin-app/src/features/vouchers/`, `docs/backend/vouchers.md`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/vouchers.xml`): Liste mit Status, Filtern und Export, Formular mit Erklärungen und einem Text zur Wirkung des Gutscheins, Duplizieren, Deaktivieren und Löschen mit Anzeige der Folgen. Individuelle Codes lassen sich ergänzen oder ersetzen, große Mengen laufen im Hintergrund; eingelöste und vergebene Codes bleiben immer erhalten. Das klassische Modul bleibt nutzbar.
+- **Gutscheine im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Voucher/` (`CodePattern`, `VoucherCodeRuns`, `VoucherDetails`, `VoucherInput`, `VoucherUsages`, `VoucherWriter`), `engine/Nuevo5/AdminApi/Controller/VoucherController.php`, `VoucherCodeController.php`, `_sql/migrations/3206-voucher-code-runs.php`, `admin-app/src/features/vouchers/`, `docs/backend/vouchers.md`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/vouchers.xml`): Liste mit Status, Filtern und Export, Formular mit Erklärungen und einem Text zur Wirkung des Gutscheins, Duplizieren, Deaktivieren und Löschen mit Anzeige der Folgen. Individuelle Codes lassen sich ergänzen oder ersetzen, große Mengen laufen im Hintergrund; eingelöste und vergebene Codes bleiben immer erhalten. Das klassische Modul bleibt nutzbar.
   *New backend: vouchers with a general code or individual codes; codes are added or replaced in the background, redeemed and reserved ones always stay.*
 
 ## FEATURELISTE: Backend
@@ -21,4 +21,4 @@
 ## HANDBUCH: Entwicklung und Betrieb
 ### Gutscheine: Admin-API und Läufe
 - Endpunkte unter `/v1/vouchers`, siehe `docs/admin-api/vouchers.md`; Aufbau und Regeln der Codes: `docs/backend/vouchers.md`.
-- Läufe der Art `voucher_codes` in `s_nuevo5_voucher_code_runs` (Migration 3203); abgeschlossene werden nach 30 Tagen beim nächsten Erzeugen gelöscht.
+- Läufe der Art `voucher_codes` in `s_nuevo5_voucher_code_runs` (Migration 3206); abgeschlossene werden nach 30 Tagen beim nächsten Erzeugen gelöscht.
