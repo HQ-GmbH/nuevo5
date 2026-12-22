@@ -16,7 +16,7 @@ import { type AdminConfig, apiUrl } from '../../config';
 import { formatDate, formatDateTime } from '../../format';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
-import { actionPath, type PluginAction, reinstallSteps, usePluginActions } from './management';
+import { actionPath, oneAtATime, type PluginAction, reinstallSteps, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 const props = defineProps<{ name: string }>();
@@ -26,6 +26,8 @@ const session = useSessionStore();
 const config = inject<AdminConfig | null>('config', null);
 const ask = useConfirm();
 const { busy, message, run, finish, switchOff } = usePluginActions();
+const trial = usePluginTrial();
+const once = oneAtATime();
 
 const plugin = ref<PluginDetails | null>(null);
 const loadError = ref<string | null>(null);
@@ -116,6 +118,19 @@ async function install(): Promise<void> {
   }
 }
 
+/** Plugins with Bootstrap.php are never tried, see docs/backend/plugin-management.md. */
+async function trialWarning(): Promise<string | undefined> {
+  return plugin.value?.format === 'plugin' ? trial.check() : undefined;
+}
+
+/** Only a question if the server cannot try the plugin beforehand. */
+const activate = once(async () => {
+  const warning = await trialWarning();
+  if (warning === undefined || await ask({ title: t('pluginManage.activateTitle', { label: plugin.value?.label ?? '' }), text: t('pluginManage.activateText'), warning, confirmLabel: t('pluginManage.action.activate') })) {
+    await act('activate', [{ action: 'activate' }], t('pluginManage.done.activate'));
+  }
+});
+
 async function deactivate(): Promise<void> {
   const force = await confirmDependents();
   if (force !== null) {
@@ -123,16 +138,17 @@ async function deactivate(): Promise<void> {
   }
 }
 
-async function update(): Promise<void> {
+const update = once(async () => {
   const value = plugin.value;
   if (value && await ask({
     title: t('pluginManage.updateTitle', { label: value.label, version: value.updateVersion ?? '' }),
     text: t('pluginManage.updateText'),
+    warning: await trialWarning(),
     confirmLabel: t('pluginManage.action.update'),
   })) {
     await act('update', [{ action: 'update' }], t('pluginManage.done.update'));
   }
-}
+});
 
 function openUninstall(): void {
   keepData.value = plugin.value?.can.keepData === true;
@@ -151,18 +167,19 @@ async function uninstall(): Promise<void> {
   await act('uninstall', [{ action: 'uninstall', body }], t(keepData.value ? 'pluginManage.done.uninstallKept' : 'pluginManage.done.uninstall'));
 }
 
-async function reinstall(): Promise<void> {
+const reinstall = once(async () => {
   const value = plugin.value;
   if (value && await ask({
     title: t('pluginManage.reinstallTitle', { label: value.label }),
     text: `${t(value.can.keepData ? 'pluginManage.reinstallKeep' : 'pluginManage.reinstallLose')} ${removed.value.length > 0 ? t('pluginManage.alsoRemoved', { list: removed.value.join(', ') }) : ''}`.trim(),
+    warning: value.active ? await trialWarning() : undefined,
     confirmLabel: t('pluginManage.action.reinstall'),
     danger: !value.can.keepData,
     requireText: value.can.keepData ? undefined : value.name,
   })) {
     await act('reinstall', reinstallSteps(value), t('pluginManage.done.reinstall'));
   }
-}
+});
 
 async function remove(): Promise<void> {
   const value = plugin.value;
@@ -215,7 +232,7 @@ async function rescue(name: string): Promise<void> {
         <div class="d-flex flex-wrap ga-2">
           <v-btn v-if="plugin.can.install && canInstall" color="primary" variant="flat" :loading="busy === 'install'" :disabled="busy !== null" @click="install">{{ t('pluginManage.action.install') }}</v-btn>
           <v-btn v-if="plugin.can.update && canUpdate" color="primary" variant="flat" :loading="busy === 'update'" :disabled="busy !== null" @click="update">{{ t('pluginManage.action.update') }}</v-btn>
-          <v-btn v-if="plugin.can.activate && canInstall" color="primary" :variant="plugin.can.update ? 'tonal' : 'flat'" :loading="busy === 'activate'" :disabled="busy !== null" @click="act('activate', [{ action: 'activate' }], t('pluginManage.done.activate'))">{{ t('pluginManage.action.activate') }}</v-btn>
+          <v-btn v-if="plugin.can.activate && canInstall" color="primary" :variant="plugin.can.update ? 'tonal' : 'flat'" :loading="busy === 'activate'" :disabled="busy !== null" @click="activate">{{ t('pluginManage.action.activate') }}</v-btn>
           <v-btn v-if="plugin.can.deactivate && canInstall" variant="tonal" :loading="busy === 'deactivate'" :disabled="busy !== null" @click="deactivate">{{ t('pluginManage.action.deactivate') }}</v-btn>
         </div>
         <p v-if="busy" class="mt-3" role="status">{{ step ?? t('pluginManage.running') }}</p>

@@ -29,7 +29,7 @@ use stdClass;
  *
  * @phpstan-import-type StoredResult from SystemCheckRunner
  *
- * @phpstan-type Entry array{key: string, group: string, status: string|null, restricted: bool, count: int, details: list<array{code: string, severity: string, count: int, params: stdClass}>, acknowledged: int, checkedAt: string|null, live: bool, onDemand: bool, listed: bool, acknowledgeable: bool}
+ * @phpstan-type Entry array{key: string, group: string, status: string|null, restricted: bool, count: int, details: list<array{code: string, severity: string, count: int, params: stdClass}>, acknowledged: int, checkedAt: string|null, live: bool, onDemand: bool, nightly: bool, listed: bool, acknowledgeable: bool}
  */
 class SystemCheckOverview
 {
@@ -63,7 +63,10 @@ class SystemCheckOverview
         $hidden = null;
         foreach ($this->registry->all() as $check) {
             $result = $this->result($check, $checkContext, $results);
-            $statuses[] = $result['status'] ?? null;
+            if ($result !== null || !$check->onDemand || !$check->webOnly) {
+                // Nothing ever runs the others by itself, so they must not keep the light from turning green
+                $statuses[] = $result['status'] ?? null;
+            }
             if ($result !== null && !$check->live) {
                 $checkedAt = max($checkedAt, $result['checkedAt']);
                 $stale = $stale || ($check->isNightly() && new DateTimeImmutable($result['checkedAt']) < $limit);
@@ -78,7 +81,7 @@ class SystemCheckOverview
             $entries[] = [
                 'key' => SystemCheck::GROUP_SECURITY, 'group' => SystemCheck::GROUP_SECURITY, 'status' => $hidden, 'restricted' => true,
                 'count' => 0, 'details' => [], 'acknowledged' => 0, 'checkedAt' => null,
-                'live' => false, 'onDemand' => false, 'listed' => false, 'acknowledgeable' => false,
+                'live' => false, 'onDemand' => false, 'nightly' => false, 'listed' => false, 'acknowledgeable' => false,
             ];
         }
 
@@ -178,6 +181,7 @@ class SystemCheckOverview
             'checkedAt' => $result['checkedAt'] ?? null,
             'live' => $check->live,
             'onDemand' => $check->onDemand,
+            'nightly' => $check->isNightly(),
             'listed' => $check->listed,
             'acknowledgeable' => $check->acknowledgeable !== false,
         ];

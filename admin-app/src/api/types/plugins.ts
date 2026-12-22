@@ -166,6 +166,13 @@ export interface PluginActionResult {
   loadCheck: 'passed' | 'skipped' | null;
 }
 
+/** Answer of GET /v1/plugin-load-check: whether the server can try plugins before they are switched on. */
+export interface PluginTrial {
+  possible: boolean;
+  /** Null if possible, else e.g. functions_blocked (docs/admin-api/plugin-management.md) */
+  reason: string | null;
+}
+
 /** Answer of GET and PUT /v1/plugin-safe-mode; the last two only after a change. */
 export interface PluginSafeMode {
   enabled: boolean;

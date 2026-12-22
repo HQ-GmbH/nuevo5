@@ -151,7 +151,7 @@ class PluginLoadCheckTest extends TestCase
         $plugin->method('getName')->willReturn('N5World');
         $plugin->method('getInstalled')->willReturn(new DateTimeImmutable());
         $context = new ActivateContext($plugin, '5.7.20', '1.0.0');
-        $context->setLoadCheck(PluginLoadResult::SKIPPED);
+        $context->setLoadCheck(PluginLoadResult::SKIPPED, 'No PHP was found.');
         $installer = static::createStub(InstallerService::class);
         $installer->method('getPluginByName')->willReturn($plugin);
         $installer->method('activatePlugin')->willReturn($context);
@@ -162,7 +162,12 @@ class PluginLoadCheckTest extends TestCase
         $tester = new CommandTester($command);
 
         static::assertSame(0, $tester->execute(['plugin' => 'N5World']));
-        static::assertStringContainsString('could not try the plugin beforehand', $tester->getDisplay());
+        static::assertStringContainsString('could not try the plugin beforehand. No PHP was found.', $tester->getDisplay());
+    }
+
+    public function testShopStartsInAProcessOfItsOwn(): void
+    {
+        static::assertNull($this->loadCheck()->diagnose()?->message());
     }
 
     private function loadCheck(): PluginLoadCheck

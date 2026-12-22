@@ -56,6 +56,12 @@ final class PluginLoadCheck
     private const LEFTOVER_SECONDS = 3600;
 
     /**
+     * What a process needs: Symfony starts it with the first three and ends it with the fourth if it hangs. It calls the
+     * others while it waits, so without them the request would end with an error.
+     */
+    private const FUNCTIONS = ['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate', 'getenv', 'stream_select', 'stream_set_blocking', 'usleep'];
+
+    /**
      * Plugins a start in this request has shown to work.
      *
      * @var array<string, true>
@@ -80,6 +86,61 @@ final class PluginLoadCheck
         private readonly string $rootDirectory,
         private readonly LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * What makes a trial start impossible from the outset; null: nothing known. Quick, starts no PHP process.
+     */
+    public function obstacle(): ?PluginLoadObstacle
+    {
+        if (($this->options['enabled'] ?? true) === false) {
+            return new PluginLoadObstacle(PluginLoadObstacle::DISABLED);
+        }
+        $blocked = self::missingFunctions(self::FUNCTIONS);
+        if ($blocked !== []) {
+            return new PluginLoadObstacle(PluginLoadObstacle::FUNCTIONS_BLOCKED, ['functions' => implode(', ', $blocked)]);
+        }
+
+        return $this->findPhp() === null ? new PluginLoadObstacle(PluginLoadObstacle::NO_PHP) : null;
+    }
+
+    /**
+     * As obstacle(), with what the last trial start of the same PHP has shown. For questions before a plugin is switched
+     * on; the trial start itself never relies on it.
+     */
+    public function knownObstacle(): ?PluginLoadObstacle
+    {
+        return $this->obstacle() ?? $this->remembered();
+    }
+
+    /**
+     * Starts the shop as it is in a PHP process of its own, which takes some seconds. Null: plugins can be tried.
+     */
+    public function diagnose(): ?PluginLoadObstacle
+    {
+        $obstacle = $this->obstacle();
+        if ($obstacle !== null) {
+            return $obstacle;
+        }
+        $report = $this->start((string) $this->findPhp(), [], [], []);
+        $obstacle = self::compare($report);
+        if ($obstacle === null && $report !== null && $report['state'] !== 'passed') {
+            $obstacle = $this->shopFails($report);
+        }
+        $this->remember($obstacle);
+
+        return $obstacle;
+    }
+
+    /**
+     * @param list<string> $functions
+     *
+     * @return list<string>
+     */
+    public static function missingFunctions(array $functions): array
+    {
+        // Since PHP 8, functions in disable_functions do not exist
+        return array_values(array_filter($functions, static fn (string $function): bool => !\function_exists($function)));
     }
 
     /**
@@ -155,22 +216,92 @@ final class PluginLoadCheck
         if ($this->impossible !== null) {
             return $this->impossible;
         }
-        if (($this->options['enabled'] ?? true) === false) {
-            return new PluginLoadResult(PluginLoadResult::SKIPPED, 'The check is switched off in config.php.');
+        $obstacle = $this->obstacle();
+        if ($obstacle !== null) {
+            return $this->giveUp($obstacle);
         }
-        $php = \function_exists('proc_open') ? $this->findPhp() : null;
-        $report = $php !== null ? $this->start($php, $active, [], $files) : null;
-        if ($report === null || !$this->isComparable($report)) {
-            return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, 'The shop cannot start a PHP process of the same version and with the same extensions.');
-        }
-        if ($report['state'] === 'passed') {
+        $php = (string) $this->findPhp();
+        $report = $this->start($php, $active, [], $files);
+        $obstacle = self::compare($report);
+        if ($report !== null && $report['state'] === 'passed' && ($obstacle === null || $obstacle->code === PluginLoadObstacle::MISSING_EXTENSIONS)) {
+            $this->remember($obstacle);
+
             return new PluginLoadResult(PluginLoadResult::PASSED);
         }
-        if (($this->start((string) $php, [], $without, [])['state'] ?? null) !== 'passed') {
-            return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, 'The shop does not start in a PHP process of its own, even without the plugin.');
+        if ($report === null || $obstacle !== null) {
+            $obstacle ??= new PluginLoadObstacle(PluginLoadObstacle::NOT_STARTED);
+            $this->remember($obstacle);
+
+            return $this->giveUp($obstacle);
         }
+        $second = $this->start($php, [], $without, []);
+        if (($second['state'] ?? null) !== 'passed') {
+            $obstacle = $this->shopFails($second);
+            $this->remember($obstacle);
+
+            return $this->giveUp($obstacle);
+        }
+        $this->remember(null);
 
         return new PluginLoadResult(PluginLoadResult::FAILED, $this->describe($report), $report['database'] ?? false);
+    }
+
+    private function giveUp(PluginLoadObstacle $obstacle): PluginLoadResult
+    {
+        return $this->impossible = new PluginLoadResult(PluginLoadResult::SKIPPED, $obstacle->message());
+    }
+
+    /**
+     * @param Report|null $report
+     */
+    private function shopFails(?array $report): PluginLoadObstacle
+    {
+        if ($report === null) {
+            return new PluginLoadObstacle(PluginLoadObstacle::NOT_STARTED);
+        }
+        $this->logger->warning('The shop does not start in a PHP process of its own, so plugins cannot be tried beforehand.', ['reason' => $this->describe($report)]);
+
+        return new PluginLoadObstacle(PluginLoadObstacle::SHOP_FAILS);
+    }
+
+    /**
+     * Web server and console have different settings, so each keeps its own result. Without the file only the question
+     * before a plugin is switched on lacks a note.
+     */
+    private function remember(?PluginLoadObstacle $obstacle): void
+    {
+        $filesystem = new Filesystem();
+        try {
+            if ($obstacle === null) {
+                $filesystem->remove($this->memory());
+            } else {
+                $filesystem->dumpFile($this->memory(), json_encode(['code' => $obstacle->code, 'details' => $obstacle->details, 'php' => $this->fingerprint()], \JSON_THROW_ON_ERROR));
+            }
+        } catch (IOException $exception) {
+            $this->logger->warning('The result of a plugin check could not be stored.', ['exception' => $exception]);
+        }
+    }
+
+    private function remembered(): ?PluginLoadObstacle
+    {
+        $file = $this->memory();
+        /** @var array{code: PluginLoadObstacle::*, details: array<string, string>, php: string}|null $stored */
+        $stored = is_file($file) ? json_decode((string) @file_get_contents($file), true) : null;
+
+        return $stored !== null && $stored['php'] === $this->fingerprint() ? new PluginLoadObstacle($stored['code'], $stored['details']) : null;
+    }
+
+    private function memory(): string
+    {
+        return $this->directory . '/result-' . \PHP_SAPI . '.json';
+    }
+
+    /**
+     * Another PHP or another setting makes the last result worthless.
+     */
+    private function fingerprint(): string
+    {
+        return hash('sha256', json_encode([\PHP_VERSION, get_loaded_extensions(), $this->options], \JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -239,17 +370,24 @@ final class PluginLoadCheck
     /**
      * Only a process like the one of the web server says something about the shop.
      *
-     * @param Report $report
+     * @param Report|null $report
      */
-    private function isComparable(array $report): bool
+    private static function compare(?array $report): ?PluginLoadObstacle
     {
+        if ($report === null) {
+            return new PluginLoadObstacle(PluginLoadObstacle::NOT_STARTED);
+        }
+        $version = \PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION;
+        if ($report['php'] !== $version) {
+            return new PluginLoadObstacle(PluginLoadObstacle::OTHER_VERSION, ['process' => $report['php'], 'shop' => $version]);
+        }
         $missing = array_diff(
             array_map(strtolower(...), get_loaded_extensions()),
             array_map(strtolower(...), $report['extensions']),
             self::SERVER_EXTENSIONS
         );
 
-        return $report['php'] === \PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION && ($report['state'] === 'passed' || $missing === []);
+        return $missing === [] ? null : new PluginLoadObstacle(PluginLoadObstacle::MISSING_EXTENSIONS, ['extensions' => implode(', ', $missing)]);
     }
 
     /**
@@ -275,7 +413,10 @@ final class PluginLoadCheck
     {
         $configured = $this->options['php_binary'] ?? null;
         if ($configured !== null && $configured !== '') {
-            return $configured;
+            // With open_basedir PHP cannot see files outside, but may start them
+            $isVisible = str_contains($configured, '/') && (string) \ini_get('open_basedir') === '';
+
+            return $isVisible && (!is_file($configured) || !is_executable($configured)) ? null : $configured;
         }
         if (!\in_array(\PHP_SAPI, ['cli', 'cli-server'], true)) {
             // Servers with several PHP versions: the finder may return another one than the web server uses
@@ -285,6 +426,7 @@ final class PluginLoadCheck
             }
         }
 
+        // Looks through the usual directories; only if PHP is in none of them, it asks the shell
         return (new PhpExecutableFinder())->find(false) ?: null;
     }
 
