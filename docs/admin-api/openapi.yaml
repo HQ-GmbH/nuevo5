@@ -63,6 +63,8 @@ tags:
     description: Record search, translations and usages for all modules; the privilege depends on the type in the path
   - name: shops
     description: Shops and language shops
+  - name: users
+    description: Users of the backend with their roles and rights
 paths:
   /v1/articles/import-export/fields:
     get:
@@ -5500,7 +5502,9 @@ paths:
       summary: Create an access token; the answer contains the token once
       description: >-
         Needs the privilege usermanager/create and a session; not available with an access token. The token
-        acts with the privileges of the given role. Only its SHA-256 hash is stored: it cannot be shown again.
+        acts with the privileges of the given role, so the caller needs all rights of this role (403, code
+        role_exceeds) and must have confirmed the password (403, code password_required, see
+        /v1/auth/confirm-password). Only its SHA-256 hash is stored: it cannot be shown again.
       security:
         - backendSession: []
       parameters:
@@ -5549,35 +5553,6 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /v1/roles:
-    get:
-      tags: [user]
-      operationId: roles.list
-      summary: Roles of the backend
-      description: Needs the privilege usermanager/read. Used to choose the role of an access token.
-      responses:
-        '200':
-          description: Roles, sorted by name
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, description, enabled, admin]
-                      properties:
-                        id: {type: integer}
-                        name: {type: string}
-                        description: {type: string}
-                        enabled: {type: boolean}
-                        admin: {type: boolean, description: 'all privileges'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
   /v1/list-exports:
     get:
       tags: [list-exports]
@@ -7802,6 +7777,487 @@ paths:
                     items: {$ref: '#/components/schemas/Shop'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
+  /v1/users:
+    get:
+      tags: [users]
+      operationId: users.list
+      summary: Backend users as a list (list schema, see /v1/users/schema)
+      description: >-
+        Needs the privilege usermanager/read. Search (q) in user name, name and email. Never returns password hash, API key or session id.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of users
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BackendUserListItem'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [users]
+      operationId: users.create
+      summary: Create a backend user
+      description: >-
+        Needs the privilege usermanager/create and all rights of the chosen role (403, code role_exceeds). Required: username, name, email, roleId, localeId, password. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BackendUserInput'}
+      responses:
+        '201':
+          description: The new user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendUser'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/users/schema:
+    get:
+      tags: [users]
+      operationId: users.schema
+      summary: Columns of the user list for sorting, filtering and search
+      description: >-
+        Needs the privilege usermanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/users/form-options:
+    get:
+      tags: [users]
+      operationId: users.form_options
+      summary: Roles, languages and free text fields for the user form
+      description: >-
+        Needs the privilege usermanager/read. Roles that are not assignable have rights the caller does not have.
+      responses:
+        '200':
+          description: Choices and settings
+          content:
+            application/json:
+              schema: {type: object, required: [roles, locales, minPasswordLength, attributes], properties: {roles: {type: array, items: {type: object, required: [id, name, description, enabled, administrator, assignable], properties: {id: {type: integer}, name: {type: string}, description: {type: string}, enabled: {type: boolean}, administrator: {type: boolean}, assignable: {type: boolean}}}}, locales: {type: array, items: {$ref: '#/components/schemas/BackendLocale'}}, minPasswordLength: {type: integer}, attributes: {type: object, required: [fields, unsupported], properties: {fields: {type: array, items: {$ref: '#/components/schemas/AttributeField'}}, unsupported: {type: array, items: {type: object}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/users/delete:
+    post:
+      tags: [users]
+      operationId: users.delete_many
+      summary: Delete several backend users
+      description: >-
+        Needs the privilege usermanager/delete. Users that cannot be deleted stay and are listed in refused with the code of the reason (not_found, own_account, role_exceeds, last_admin, in_use). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, force: {type: boolean, description: 'Also delete users with blog articles, which lose their author'}}}
+      responses:
+        '200':
+          description: Deleted and refused users
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, refused], properties: {deleted: {type: array, items: {type: integer}}, refused: {type: array, items: {type: object, required: [id, code], properties: {id: {type: integer}, code: {type: string}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}:
+    get:
+      tags: [users]
+      operationId: users.detail
+      summary: A backend user
+      description: >-
+        Needs the privilege usermanager/read. Never returns password hash, API key or session id.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendUser'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: users.update
+      summary: Change a backend user
+      description: >-
+        Needs the privilege usermanager/update and all rights of the present and the new role of the user. Only the fields sent are changed. A new password, role, state or user name ends the sessions of the user (signedOut). 409 with code changed, last_admin or own_account. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendUserInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean, description: Overwrite the change of another user}}}]}
+      responses:
+        '200':
+          description: The changed user
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendUser'}, {type: object, required: [signedOut], properties: {signedOut: {type: boolean, description: The sessions of the user were ended}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: users.delete
+      summary: Delete a backend user
+      description: >-
+        Needs the privilege usermanager/delete. Blog articles of the user lose their author (409 with code in_use without force=1). 409 with code last_admin or own_account. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}/unlock:
+    post:
+      tags: [users]
+      operationId: users.unlock
+      summary: End the lock after failed sign-ins
+      description: >-
+        Needs the privilege usermanager/update. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Unlocked}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}/api-key:
+    post:
+      tags: [users]
+      operationId: users.api_key_create
+      summary: Create a new key for the REST API
+      description: >-
+        Needs the privilege usermanager/update. Replaces the previous key at once. The answer contains the key once. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '201':
+          description: The new key
+          content:
+            application/json:
+              schema: {type: object, required: [apiKey], properties: {apiKey: {type: string, minLength: 40, maxLength: 40}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: users.api_key_delete
+      summary: End the access to the REST API
+      description: >-
+        Needs the privilege usermanager/update. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/roles:
+    get:
+      tags: [users]
+      operationId: roles.list
+      summary: Roles of the backend
+      description: >-
+        Needs the privilege usermanager/read. Also used to choose the role of an access token.
+      responses:
+        '200':
+          description: Roles, sorted by name
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/BackendRole'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [users]
+      operationId: roles.create
+      summary: Create a role
+      description: >-
+        Needs the privilege usermanager/create. Without copyFrom the role has no rights. Only administrators may set admin (403, code administrators_only). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendRoleInput'}, {type: object, required: [name], properties: {copyFrom: {type: [integer, 'null'], description: 'Role whose rights are copied, including inherited ones; not an administrator role'}}}]}
+      responses:
+        '201':
+          description: The new role
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRole'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/roles/{id}:
+    get:
+      tags: [users]
+      operationId: roles.detail
+      summary: A role
+      description: >-
+        Needs the privilege usermanager/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The role
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRole'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: roles.update
+      summary: Change a role
+      description: >-
+        Needs the privilege usermanager/update and all rights of the role. A new name, state or admin ends the sessions of its users. signedOut tells whether this includes the caller. 409 with code changed, last_admin, protected_role or own_role. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendRoleInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}}}]}
+      responses:
+        '200':
+          description: The changed role
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendRole'}, {type: object, required: [signedOut], properties: {signedOut: {type: boolean}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: roles.delete
+      summary: Delete a role
+      description: >-
+        Needs the privilege usermanager/delete and all rights of the role. 409 with code in_use as long as users, active access tokens or other roles use it, or protected_role. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/roles/{id}/privileges:
+    get:
+      tags: [users]
+      operationId: roles.privileges
+      summary: Rights of a role
+      description: >-
+        Needs the privilege usermanager/read. All areas (resources) with their privileges.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Rights
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRolePrivileges'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: roles.save_privileges
+      summary: Set the rights of a role
+      description: >-
+        Needs the privilege usermanager/update and all rights of the role; new rights need the same right of the caller (403, code privilege_exceeds with the list privileges). Privileges needed by the chosen ones are added. 409 with code changed or administrator_role. Applies from the next request on, sessions stay. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [changed, resources, privileges], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}, resources: {type: array, items: {type: integer}, description: 'Whole areas, including privileges added later'}, privileges: {type: array, items: {type: integer}}}}
+      responses:
+        '200':
+          description: The rights after saving
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendRolePrivileges'}, {type: object, required: [added], properties: {added: {type: array, items: {type: integer}, description: Privileges added because chosen ones need them}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/profile:
+    get:
+      tags: [user]
+      operationId: profile.get
+      summary: The own profile
+      description: >-
+        For every signed-in user; not available with an access token.
+      security:
+        - backendSession: []
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [user]
+      operationId: profile.update
+      summary: Change the own language
+      description: >-
+        For every signed-in user; not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [localeId], properties: {localeId: {type: integer}}}
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/profile/password:
+    post:
+      tags: [user]
+      operationId: profile.password
+      summary: Change the own password
+      description: >-
+        For every signed-in user. Failed attempts count like failed sign-ins (422, field currentPassword, code wrong). The answer sets the cookie of the renewed session, all other sessions of the user end.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [currentPassword, newPassword], properties: {currentPassword: {type: string}, newPassword: {type: string, minLength: 8, maxLength: 255}}}
+      responses:
+        '204': {description: Changed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/auth/confirm-password:
+    post:
+      tags: [auth]
+      operationId: auth.confirm_password
+      summary: Confirm the own password for critical actions
+      description: >-
+        For every signed-in user; not available with an access token. Failed attempts count like failed sign-ins (422, field password, code wrong). The answer sets the cookie of the renewed session.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [password], properties: {password: {type: string}}}
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: {type: object, required: [validSeconds], properties: {validSeconds: {type: integer, description: How long critical actions are possible}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
   - integrationToken: []
@@ -7956,7 +8412,7 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
-        code: {type: string, description: 'Only with status 409, e.g. changed, in_use'}
+        code: {type: string, description: 'Reason for programs, with status 409 (e.g. changed, in_use) and 403 (e.g. password_required, role_exceeds)'}
         changed: {type: [string, 'null'], description: 'Only with code changed: the current value'}
         usages:
           type: array
@@ -10097,3 +10553,113 @@ components:
         currency: {type: string, example: EUR}
         categoryId: {type: [integer, 'null'], description: main category}
         position: {type: integer}
+    BackendLocale:
+      type: object
+      required: [id, locale, name]
+      properties:
+        id: {type: integer}
+        locale: {type: string, example: de_DE}
+        name: {type: string}
+    BackendUserListItem:
+      type: object
+      required: [id, username, name, email, active, roleId, role, locale, lastLogin, locked, apiAccess, administrator, editable, self]
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+        roleId: {type: integer}
+        role: {type: [string, 'null']}
+        locale: {type: [string, 'null']}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        locked: {type: boolean, description: Locked for a while after failed sign-ins}
+        apiAccess: {type: boolean}
+        administrator: {type: boolean, description: The role has all rights}
+        editable: {type: boolean, description: The caller has all rights of the role}
+        self: {type: boolean}
+    BackendUser:
+      type: object
+      required: [id, changed, username, name, email, active, roleId, role, localeId, extendedEditor, disabledCache, attributes, administrator, editable, self, lastLogin, lockedUntil, failedLogins, apiAccess, activeTokens]
+      properties:
+        id: {type: integer}
+        changed: {type: string}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+        roleId: {type: integer}
+        role: {type: [string, 'null']}
+        localeId: {type: integer}
+        extendedEditor: {type: boolean}
+        disabledCache: {type: boolean}
+        attributes: {type: object, additionalProperties: true}
+        administrator: {type: boolean}
+        editable: {type: boolean}
+        self: {type: boolean}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        lockedUntil: {type: [string, 'null'], format: date-time}
+        failedLogins: {type: integer}
+        apiAccess: {type: boolean}
+        activeTokens: {type: integer, description: Usable access tokens created by the user; they stay valid when the user is deleted}
+    BackendUserInput:
+      type: object
+      properties:
+        username: {type: string, maxLength: 255}
+        name: {type: string, maxLength: 255}
+        email: {type: string, maxLength: 120}
+        active: {type: boolean}
+        roleId: {type: integer}
+        localeId: {type: integer}
+        extendedEditor: {type: boolean}
+        disabledCache: {type: boolean}
+        password: {type: [string, 'null'], minLength: 8, maxLength: 255, description: Empty or missing to keep the present one}
+        attributes: {type: object, additionalProperties: true}
+    BackendRole:
+      type: object
+      required: [id, name, description, enabled, admin, administrator, source, parent, users, tokens, protected, editable, own, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        enabled: {type: boolean}
+        admin: {type: boolean, description: all privileges}
+        administrator: {type: boolean, description: 'all privileges, also by inheritance'}
+        source: {type: string}
+        parent: {oneOf: [{type: 'null'}, {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}]}
+        users: {type: integer}
+        tokens: {type: integer, description: Usable access tokens}
+        protected: {type: boolean, description: Role of the installation}
+        editable: {type: boolean, description: The caller has all rights of the role}
+        own: {type: boolean}
+        changed: {type: string}
+    BackendRoleInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        description: {type: string, maxLength: 5000}
+        enabled: {type: boolean}
+        admin: {type: boolean}
+    BackendRolePrivileges:
+      type: object
+      required: [roleId, administrator, editable, changed, otherRules, resources]
+      properties:
+        roleId: {type: integer}
+        administrator: {type: boolean}
+        editable: {type: boolean}
+        changed: {type: string}
+        otherRules: {type: integer, description: Rules without area; they are kept}
+        resources: {type: array, items: {type: object, required: [id, name, plugin, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
+    BackendProfile:
+      type: object
+      required: [id, username, name, email, role, roleDescription, localeId, locales, minPasswordLength]
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        role: {type: [string, 'null']}
+        roleDescription: {type: string}
+        localeId: {type: integer}
+        locales: {type: array, items: {$ref: '#/components/schemas/BackendLocale'}}
+        minPasswordLength: {type: integer}

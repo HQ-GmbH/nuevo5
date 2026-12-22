@@ -186,7 +186,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Modul | Seite |
 |---|---|
 | Anmeldung, Benutzer und Menü | [`core.md`](./core.md) |
-| Zugangsschlüssel und Rollen | [`integration-tokens.md`](./integration-tokens.md) |
+| Zugangsschlüssel | [`integration-tokens.md`](./integration-tokens.md) |
 | Rechtliche Produktinformationen (GPSR) | [`gpsr.md`](./gpsr.md) |
 | Plugin-Migration | [`plugin-migration.md`](./plugin-migration.md) |
 | Freitextfelder | [`attributes.md`](./attributes.md) |
@@ -205,6 +205,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Medien | [`media.md`](./media.md) |
 | Kategorien | [`categories.md`](./categories.md) |
 | Shops | [`shops.md`](./shops.md) |
+| Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 
 <!-- Ende der Liste -->
 

@@ -432,7 +432,8 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $saved = $connection->fetchAssociative('SELECT name, parentID FROM s_core_auth_roles WHERE id = ?', [$ownRoleId]);
         static::assertSame(['name' => $role['name'], 'parentID' => null], $saved);
 
-        // a parent role without other rights
+        // a parent role without other rights; the new name ended the session
+        $this->signInWithRole($ownRoleId);
         $this->confirmPassword();
         $this->call('backend/UserManager/updateRole', ['parentId' => $parentRoleId] + $role);
         static::assertTrue($this->View()->getAssign('success'));
@@ -488,6 +489,59 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->signInWithRole($this->createRole(['config' => ['read', 'update'], 'shipping' => ['read', 'sql_rule']]));
         $this->call('backend/Config/saveForm', $params);
         static::assertSame(1, $count());
+    }
+
+    public function testAnAdministratorAlwaysRemains(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $adminRoleId = $this->createRole([]);
+        $connection->insert('s_core_acl_roles', ['roleID' => $adminRoleId, 'resourceID' => null, 'privilegeID' => null]);
+        $connection->update('s_core_auth_roles', ['admin' => 1], ['id' => $adminRoleId]);
+        $otherRoleId = $this->createRole(['vote' => ['read']]);
+        $userId = $this->signInWithRole($adminRoleId);
+        $connection->executeStatement('UPDATE s_core_auth SET active = 0 WHERE id <> ?', [$userId]);
+        $name = (string) $connection->fetchOne('SELECT name FROM s_core_auth_roles WHERE id = ?', [$adminRoleId]);
+        $role = ['id' => $adminRoleId, 'name' => $name, 'description' => 'test', 'source' => 'custom'];
+
+        foreach ([
+            ['updateUser', ['id' => $userId, 'active' => 0]],
+            ['updateUser', ['id' => $userId, 'roleId' => $otherRoleId]],
+            ['updateRole', $role + ['enabled' => false, 'admin' => true]],
+            ['updateRole', $role + ['enabled' => true, 'admin' => false]],
+            ['updateRolePrivileges', ['id' => $adminRoleId, 'privileges' => []]],
+        ] as [$action, $params]) {
+            $this->confirmPassword();
+            $this->call('backend/UserManager/' . $action, $params);
+            static::assertFalse($this->View()->getAssign('success'), $action);
+            static::assertNotEmpty($this->View()->getAssign('message'), $action);
+        }
+        static::assertSame(
+            ['active' => '1', 'roleID' => (string) $adminRoleId, 'enabled' => '1', 'admin' => '1'],
+            array_map(strval(...), (array) $connection->fetchAssociative('SELECT u.active, u.roleID, r.enabled, r.admin FROM s_core_auth u INNER JOIN s_core_auth_roles r ON r.id = u.roleID WHERE u.id = ?', [$userId]))
+        );
+        static::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_roles WHERE roleID = ? AND resourceID IS NULL AND privilegeID IS NULL', [$adminRoleId]));
+    }
+
+    public function testChangingAUserEndsItsSession(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $roleId = $this->createRole(['vote' => ['read']]);
+        $otherRoleId = $this->createRole([]);
+        $targetId = $this->createBackendUser('n5_target_' . bin2hex(random_bytes(6)), 'n5-test-secret', $roleId);
+        $this->signInWithRole($this->createRole(['usermanager' => ['read', 'create', 'update', 'delete'], 'vote' => ['read']]));
+
+        foreach ([
+            [['name' => 'n5 only the name'], false],
+            [['password' => 'n5-new-secret'], true],
+            [['roleId' => $otherRoleId], true],
+            [['active' => 0], true],
+        ] as [$params, $ended]) {
+            $connection->update('s_core_auth', ['sessionID' => 'n5-session'], ['id' => $targetId]);
+            $this->confirmPassword();
+            $this->call('backend/UserManager/updateUser', ['id' => $targetId] + $params);
+            static::assertTrue($this->View()->getAssign('success'));
+            static::assertSame($ended ? null : 'n5-session', $connection->fetchOne('SELECT sessionID FROM s_core_auth WHERE id = ?', [$targetId]), (string) json_encode(array_keys($params)));
+        }
     }
 
     /**

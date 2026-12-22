@@ -51,6 +51,8 @@ trait AdminApiBehaviour
 
     private ?string $adminApiCsrfToken = null;
 
+    private string $adminApiPassword = '';
+
     #[Before]
     public function resetAdminApiBefore(): void
     {
@@ -82,6 +84,7 @@ trait AdminApiBehaviour
         $csrf = $this->requestJson(200, 'POST', '/v1/auth/login', ['username' => $username, 'password' => $password])['csrfToken'] ?? null;
         static::assertIsString($csrf);
         $this->adminApiCsrfToken = $csrf;
+        $this->adminApiPassword = $password;
         // As the browser would send it: the ID of the current (mock) backend session
         $this->adminApiCookies = [BackendSessionManager::SESSION_NAME => str_pad($this->getContainer()->get('backendsession')->getId(), 26, '0')];
     }
@@ -101,6 +104,14 @@ trait AdminApiBehaviour
         $this->signIn($username, $password);
 
         return $id;
+    }
+
+    /**
+     * Confirms the password of the signed-in user, as critical actions need it.
+     */
+    protected function confirmPassword(): void
+    {
+        $this->requestJson(200, 'POST', '/v1/auth/confirm-password', ['password' => $this->adminApiPassword]);
     }
 
     /**

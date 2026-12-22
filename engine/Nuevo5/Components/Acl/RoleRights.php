@@ -82,6 +82,38 @@ class RoleRights
     }
 
     /**
+     * Whether the role has a right, itself, by inheritance or because it has more than that.
+     *
+     * @param string|null $resource  null: the privilege for all resources
+     * @param string|null $privilege null: all privileges of the resource
+     */
+    public function allows(int $roleId, ?string $resource, ?string $privilege): bool
+    {
+        foreach ($this->rightsOf($roleId) as $right) {
+            if (($right['resource'] === null || $right['resource'] === $resource)
+                && ($right['privilege'] === null || $right['privilege'] === $privilege)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the first role has every right of the second one.
+     */
+    public function covers(int $roleId, int $otherRoleId): bool
+    {
+        foreach ($this->rightsOf($otherRoleId) as $right) {
+            if (!$this->allows($roleId, $right['resource'], $right['privilege'])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @return list<RoleRight>
      */
     private function rightsOf(int $roleId): array

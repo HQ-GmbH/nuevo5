@@ -173,7 +173,7 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
-        code: {type: string, description: 'Only with status 409, e.g. changed, in_use'}
+        code: {type: string, description: 'Reason for programs, with status 409 (e.g. changed, in_use) and 403 (e.g. password_required, role_exceeds)'}
         changed: {type: [string, 'null'], description: 'Only with code changed: the current value'}
         usages:
           type: array

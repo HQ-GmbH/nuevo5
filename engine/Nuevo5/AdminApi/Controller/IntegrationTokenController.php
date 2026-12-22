@@ -23,6 +23,8 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\Security\AccessActor;
+use Nuevo5\AdminApi\Security\AccessGuard;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +36,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Privileges of the user management ("usermanager"), because a token acts with the privileges of a role
  * just like a user. Only signed-in users with a session may manage tokens; a token cannot create or revoke
  * tokens, so a leaked token cannot make itself permanent.
+ *
+ * Creating needs the confirmed password and all rights of the role: a token must not have more rights than its
+ * creator. Revoking works without both, so that it is quick in an emergency.
  */
 final class IntegrationTokenController
 {
@@ -45,6 +50,7 @@ final class IntegrationTokenController
     public function __construct(
         private readonly IntegrationTokenRepository $tokens,
         private readonly Connection $connection,
+        private readonly AccessGuard $guard,
     ) {
     }
 
@@ -69,13 +75,16 @@ final class IntegrationTokenController
             throw ProblemException::badRequest('"name" must not be empty.');
         }
         $roleId = $body['roleId'] ?? null;
-        if (!\is_int($roleId) || $this->connection->fetchOne('SELECT id FROM s_core_auth_roles WHERE id = ? AND enabled = 1', [$roleId]) === false) {
-            throw ProblemException::badRequest('"roleId" must be the id of an active role.');
-        }
         $expiresAt = self::expiresAt($body['expiresAt'] ?? null);
 
-        $identity = $context->getIdentity();
-        $created = $this->tokens->create($name, $roleId, $expiresAt, isset($identity->id) ? (int) $identity->id : null);
+        $created = $this->guard->change($context, function (AccessActor $actor) use ($name, $roleId, $expiresAt): array {
+            if (!\is_int($roleId) || $this->connection->fetchOne('SELECT id FROM s_core_auth_roles WHERE id = ? AND enabled = 1', [$roleId]) === false) {
+                throw ProblemException::badRequest('"roleId" must be the id of an active role.');
+            }
+            $actor->assertCovers($roleId);
+
+            return $this->tokens->create($name, $roleId, $expiresAt, $actor->userId);
+        });
 
         return ResponseFactory::json([
             'id' => $created['id'],

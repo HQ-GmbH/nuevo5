@@ -67,4 +67,31 @@ class RoleRightsTest extends TestCase
         static::assertTrue($this->roles->isCoveredBy(8, $user([])));
         static::assertTrue($this->roles->isCoveredBy(99, $user([])));
     }
+
+    public function testASingleRight(): void
+    {
+        static::assertTrue($this->roles->allows(1, 'article', null));
+        static::assertTrue($this->roles->allows(1, null, 'read'));
+        static::assertTrue($this->roles->allows(5, 'article', 'read'), 'inherited');
+        static::assertTrue($this->roles->allows(5, 'order', 'delete'), 'part of the whole resource');
+        static::assertFalse($this->roles->allows(5, 'article', null), 'one privilege is not the whole resource');
+        static::assertFalse($this->roles->allows(5, null, 'read'), 'one resource is not all of them');
+        static::assertFalse($this->roles->allows(99, 'article', 'read'));
+
+        $everywhere = new RoleRights([1 => null], [1 => [['resource' => null, 'privilege' => 'read']]]);
+        static::assertTrue($everywhere->allows(1, 'article', 'read'));
+        static::assertFalse($everywhere->allows(1, 'article', 'delete'));
+        static::assertFalse($everywhere->allows(1, 'article', null));
+        static::assertFalse($everywhere->isAdministrator(1));
+    }
+
+    public function testRolesAreCompared(): void
+    {
+        static::assertTrue($this->roles->covers(1, 5));
+        static::assertTrue($this->roles->covers(4, 1), 'by inheritance');
+        static::assertTrue($this->roles->covers(5, 2));
+        static::assertFalse($this->roles->covers(2, 5));
+        static::assertFalse($this->roles->covers(5, 1));
+        static::assertTrue($this->roles->covers(2, 8), 'a role without rights');
+    }
 }

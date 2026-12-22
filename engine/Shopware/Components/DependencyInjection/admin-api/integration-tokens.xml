@@ -5,7 +5,7 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "integration-tokens" (docs/backend/README.md):
-    access tokens of integrations and the roles to choose from
+    access tokens of integrations
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -18,11 +18,7 @@
         <service id="Nuevo5\AdminApi\Controller\IntegrationTokenController" class="Nuevo5\AdminApi\Controller\IntegrationTokenController">
             <argument type="service" id="Nuevo5\AdminApi\Security\IntegrationTokenRepository"/>
             <argument type="service" id="dbal_connection"/>
-            <tag name="nuevo5.admin_api.controller"/>
-        </service>
-
-        <service id="Nuevo5\AdminApi\Controller\RoleController" class="Nuevo5\AdminApi\Controller\RoleController">
-            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\AccessGuard"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>
