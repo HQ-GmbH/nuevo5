@@ -31,6 +31,7 @@ use ReflectionMethod;
 use ReflectionProperty;
 use sExport;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Product exports through the Admin API.
@@ -394,6 +395,7 @@ class ProductExportApiTest extends TestCase
         } catch (ProblemException $exception) {
             static::assertSame('busy', $exception->toArray()['code']);
         } finally {
+            ShopLock::release($other, 'nuevo5_product_export_' . $id);
             $other->close();
         }
         static::assertSame(0, (int) $this->connection()->fetchOne('SELECT attempts FROM ' . ExportRuns::TABLE . ' WHERE id = ?', [$run]));
@@ -457,11 +459,15 @@ class ProductExportApiTest extends TestCase
         $export->sHash = (string) $row['hash'];
         $export->sInitSettings();
         $export->sSmarty = clone $container->get('template');
+        // Not the compiled files of other tests, whose Smarty can have been set up in another way
+        $directory = sys_get_temp_dir() . '/n5-export-' . bin2hex(random_bytes(6));
+        $export->sSmarty->setCompileDir($directory);
         $export->sInitSmarty();
         $this->files[] = $file = (string) tempnam(sys_get_temp_dir(), 'n5');
         $handle = fopen($file, 'w');
         static::assertIsResource($handle);
         $export->executeExport($handle);
+        (new Filesystem())->remove($directory);
 
         return (string) file_get_contents($file);
     }
