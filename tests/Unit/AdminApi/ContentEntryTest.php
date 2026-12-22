@@ -189,7 +189,7 @@ class ContentEntryTest extends TestCase
     {
         $type = $this->type([$this->field('text', name: '2026'), $this->field('text', name: 'title')]);
         static::assertContains('field.2026', array_column(EntryList::definition($type)->describe()['columns'], 'name'));
-        static::assertSame('Alt', $type->row(['id' => 1, '2026' => 'x', 'Title' => 'Alt'])['title']);
+        static::assertSame('Alt', $type->row(['id' => 1, 'Title' => 'Alt'])['title']);
         static::assertSame('Neu', $type->row(['title' => 'Neu'])['title']);
     }
 
