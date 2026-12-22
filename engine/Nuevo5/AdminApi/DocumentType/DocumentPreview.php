@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
 use Nuevo5\AdminApi\MailTemplate\MailStringCompiler;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Pdf\HtmlToPdfRenderer;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware_Components_Config;
@@ -117,6 +118,7 @@ class DocumentPreview
                 ]);
                 $html = $document->renderHtml();
                 $pdf = $withPdf ? $document->renderPdf($html) : null;
+                $html = HtmlToPdfRenderer::screenHtml($html);
             } catch (Throwable $exception) {
                 // Besides mistakes in an element e.g. a page template that is missing in the theme of the shop
                 $error = MailTemplateError::fromThrowable('template', $exception);

@@ -219,6 +219,11 @@ export function logoHtml({ path, height }: LogoEdit): string {
 /** Width and height of an A4 page in CSS pixels, with the space around it. */
 export const SHEET = { width: 794, height: 1123, gap: 16 } as const;
 
+/** In the PDF a box with a height grows with its content, in the browser the content would cover the next box. */
+function growingBoxes(html: string): string {
+  return html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_all, open: string, css: string, close: string) => open + css.replace(/(^|[;{\s])height\s*:/gi, '$1min-height:') + close);
+}
+
 const PAGE_BREAK = /<pagebreak\b[^>]*>(?:\s*<\/pagebreak>)?/gi;
 
 /** Number of pages the template asks for; a long page can still become several in the PDF. */
@@ -244,11 +249,12 @@ export function paperDocument(html: string, margins: DocumentMargins, zoom: numb
   ].join('\n');
   const open = '<div class="n5-gap"></div><div class="n5-sheet"><div class="n5-area">';
   const close = '</div></div>';
-  const start = /<body\b[^>]*>/i.exec(html);
+  const content = growingBoxes(html);
+  const start = /<body\b[^>]*>/i.exec(content);
   const from = start ? start.index + start[0].length : 0;
-  const last = html.toLowerCase().lastIndexOf('</body');
-  const to = last >= from ? last : html.length;
-  const pages = html.slice(from, to).split(PAGE_BREAK).map((page) => open + page + close).join('');
+  const last = content.toLowerCase().lastIndexOf('</body');
+  const to = last >= from ? last : content.length;
+  const pages = content.slice(from, to).split(PAGE_BREAK).map((page) => open + page + close).join('');
 
-  return `${html.slice(0, from)}<style>${frame}</style><div class="n5-sheets">${pages}<div class="n5-gap"></div></div>${html.slice(to)}`;
+  return `${content.slice(0, from)}<style>${frame}</style><div class="n5-sheets">${pages}<div class="n5-gap"></div></div>${content.slice(to)}`;
 }

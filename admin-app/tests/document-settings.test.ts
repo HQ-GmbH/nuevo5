@@ -127,6 +127,12 @@ describe('paper of the preview', () => {
     expect(paper.endsWith('</body></html>')).toBe(true);
   });
 
+  it('lets boxes grow as in the PDF, but keeps the height of pictures', () => {
+    const paper = paperDocument('<html><head><style>#a{line-height:1;height: 10mm}</style></head><body><img style="height: 15mm;"></body></html>', { left: 0, right: 0, top: 0, bottom: 0 }, 1, null);
+    expect(paper).toContain('#a{line-height:1;min-height: 10mm}');
+    expect(paper).toContain('<img style="height: 15mm;">');
+  });
+
   it('also shows a template without body', () => {
     const paper = paperDocument('<p>x</p>', { left: 0, right: 0, top: 0, bottom: 0 }, 1, 'general');
     expect(paper).toContain('<div class="n5-area"><p>x</p></div>');
