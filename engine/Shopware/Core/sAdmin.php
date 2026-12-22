@@ -28,6 +28,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Newsletter\NewsletterUnsubscriber;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Form\Account\PersonalFormType;
 use Shopware\Bundle\AccountBundle\Service\OptInLoginService;
@@ -2346,8 +2347,10 @@ class sAdmin implements \Enlight_Hook
             ];
         }
 
-        if (preg_match(PersonalFormType::DOMAIN_NAME_REGEX, $this->front->Request()->getPost('firstname')) === 1
-            || preg_match(PersonalFormType::DOMAIN_NAME_REGEX, $this->front->Request()->getPost('lastname')) === 1) {
+        // The name is not needed to unsubscribe
+        if (!$unsubscribe
+            && (preg_match(PersonalFormType::DOMAIN_NAME_REGEX, $this->front->Request()->getPost('firstname')) === 1
+            || preg_match(PersonalFormType::DOMAIN_NAME_REGEX, $this->front->Request()->getPost('lastname')) === 1)) {
             return [
                 'code' => 10,
                 'message' => $this->snippetManager->getNamespace('frontend/account/internalMessages')
@@ -2358,10 +2361,7 @@ class sAdmin implements \Enlight_Hook
         if (!$unsubscribe) {
             $result = $this->subscribeNewsletter($email, $groupID);
         } else {
-            $deleteResult = $this->db->delete('s_campaigns_mailaddresses', ['email = ?' => $email]);
-            $updateResult = $this->db->update('s_user', ['newsletter' => 0], ['email = ?' => $email]);
-
-            if ($deleteResult == 0 && $updateResult == 0) {
+            if (!Shopware()->Container()->get(NewsletterUnsubscriber::class)->unsubscribe($email, (int) $groupID)) {
                 $result = [
                     'code' => 4,
                     'message' => (string) $this->snippetManager->getNamespace('frontend/account/internalMessages')
@@ -2431,12 +2431,6 @@ class sAdmin implements \Enlight_Hook
                     ]
                 );
             }
-        } elseif (!empty($unsubscribe)) {
-            $this->connection->delete('s_campaigns_maildata', ['email' => $email, 'groupID' => $groupID]);
-            $this->eventManager->notify(
-                'Shopware_Modules_Admin_Newsletter_Unsubscribe',
-                ['email' => $email]
-            );
         }
 
         return $result;

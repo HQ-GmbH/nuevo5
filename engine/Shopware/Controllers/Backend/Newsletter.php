@@ -31,6 +31,7 @@ use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
+use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -129,6 +130,17 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             $template->assign('sUser', $user, true);
             $template->assign('sCampaignHash', $hash, true);
             $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['userID']), true);
+
+            // Only whoever has the link of the mail gets it here, too
+            $links = $this->get(NewsletterUnsubscribeLinks::class);
+            $reference = $this->Request()->getParam(NewsletterUnsubscribeLinks::PARAMETER);
+            if ($links->resolve(NewsletterUnsubscribeLinks::FORM, $reference) !== null) {
+                $template->assign('sUnsubscribeReference', $reference, true);
+                $template->assign('sUnsubscribeLink', $links->formUrl($this->get(RouterInterface::class), $reference), true);
+            }
+            $this->Response()->headers->set('Cache-Control', 'no-store, private');
+            $this->Response()->headers->set('Referrer-Policy', 'same-origin');
+            $this->Response()->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 
         $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);

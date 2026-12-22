@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-22; see CHANGELOG.md and the Git history for details. *}
 {foreach from=$sCampaign.containers item=sCampaignContainer}
 {if $sCampaignContainer.type == "ctText"}
 {$sCampaignContainer.description|strip_tags|trim|strip}
@@ -73,4 +75,12 @@
 {else}
 {s name="NewsletterIndexInfoExcludeVat"}{/s}
 {/if}
+{* The line breaks around the link must stay: nothing else may follow it in its line *}
+{block name="newsletter_alt_unsubscribe"}
+
+{s name="NewsletterFooterLinkUnsubscribe" namespace="newsletter/index/footer"}{/s}:
+{if $sUnsubscribeLink}{$sUnsubscribeLink}{else}{url module='frontend' controller='newsletter' sUnsubscribe=1}{/if}
+
+
+{/block}
 {s name="NewsletterIndexCopyright"}{/s}

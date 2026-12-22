@@ -31,11 +31,13 @@ use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
+use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware_Controllers_Backend_Newsletter;
+use Smarty;
 use Throwable;
 use Zend_Mail_Transport_Abstract;
 use Zend_Mail_Transport_Exception;
@@ -56,6 +58,8 @@ class NewsletterApiTest extends TestCase
 
     protected function setUp(): void
     {
+        // Compiled templates of an earlier test run may be out of date
+        $this->getContainer()->get('template')->setCompileCheck(Smarty::COMPILECHECK_ON);
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->transport = new NewsletterTestTransport();
         $this->getContainer()->get(NewsletterSender::class)->transport = $this->transport;
@@ -64,6 +68,7 @@ class NewsletterApiTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->getContainer()->get('template')->setCompileCheck(Smarty::COMPILECHECK_OFF);
         $this->getContainer()->get(NewsletterSender::class)->transport = null;
         $this->getContainer()->get(MailTestSender::class)->transport = null;
         $this->getContainer()->get('cache')->clean('matchingTag', ['Shopware_Config']);
@@ -159,6 +164,12 @@ class NewsletterApiTest extends TestCase
 
         static::assertSame('test@example.org', $this->requestJson(200, 'POST', '/v1/newsletters/test-mail', ['recipient' => 'test@example.org', 'values' => $values])['recipient']);
         static::assertSame(['test@example.org'], $this->recipients());
+        // Whoever gets a test mail must not unsubscribe somebody with it
+        static::assertStringNotContainsString('List-Unsubscribe', $this->transport->headers[0]);
+        foreach ([$preview['html'], $preview['text'], $this->transport->bodies[0]] as $body) {
+            static::assertMatchesRegularExpression('#sUnsubscribe[=/]1\s*("|$)#m', $body);
+            static::assertDoesNotMatchRegularExpression('#sUnsubscribe[=/]\d+-#', $body);
+        }
         static::assertSame($before, $this->connection->fetchOne('SELECT COUNT(*) FROM s_campaigns_mailings'));
         $this->requestJson(422, 'POST', '/v1/newsletters/test-mail', ['recipient' => 'nobody', 'values' => $values]);
         $this->requestJson(409, 'POST', '/v1/newsletters/test-mail', ['recipient' => 'test@example.org', 'values' => ['content' => '{foreach}'] + $values]);
@@ -288,7 +299,53 @@ class NewsletterApiTest extends TestCase
         static::assertCount(1, $this->recipients());
         static::assertSame(['sent' => 1, 'failed' => 0, 'skipped' => 1, 'unclear' => 0], $this->deliveries()->counts($id));
         $host = preg_quote((string) $this->connection->fetchOne('SELECT host FROM s_core_shops WHERE id = 1'), '#');
-        static::assertMatchesRegularExpression('#href="https?://' . $host . '[^"]*sUnsubscribe[=/]1#', $this->transport->bodies[0]);
+        static::assertMatchesRegularExpression('#href="https?://' . $host . '[^"]*sUnsubscribe[=/]\d+-\d+-[0-9a-f]{64}#', $this->transport->bodies[0]);
+    }
+
+    /**
+     * Link and headers to unsubscribe, sent by the background worker and by the cron address.
+     */
+    public function testEveryRecipientGetsTheOwnLinkAndHeadersToUnsubscribe(): void
+    {
+        $this->signIn();
+        $this->setting(NewsletterTracking::SETTING, true);
+        $links = $this->getContainer()->get(NewsletterUnsubscribeLinks::class);
+        foreach (['n5-run@example.org' => 1, 'n5-cron@example.org' => 1, 'n5-http@example.org' => 0] as $name => $secure) {
+            $this->connection->executeStatement('UPDATE s_core_shops SET secure = ? WHERE id = 1', [$secure]);
+            $this->getContainer()->get('models')->clear();
+            // The cron address takes the first released newsletter
+            $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+            $emails = [$name, 'second-' . $name];
+            [$id, $changed] = $this->createForGroup($emails);
+            $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+            $this->transport->forget();
+            if ($name === 'n5-cron@example.org') {
+                $this->cron();
+            } else {
+                $this->runs()->workStep($runId, NewsletterRuns::SENDING);
+            }
+            static::assertEqualsCanonicalizing($emails, $this->recipients());
+
+            foreach ($this->recipients() as $index => $email) {
+                $body = $this->transport->bodies[$index];
+                static::assertStringNotContainsString($email, $body);
+                static::assertSame(1, preg_match('#href="[^"]*sUnsubscribe[=/]([\d-]+-[0-9a-f]{64})\?sPartner=sCampaign' . $id . '"#', $body, $link), $body);
+                static::assertSame($email, $links->resolve(NewsletterUnsubscribeLinks::FORM, $link[1]));
+                // Text version: the link stands alone at the end of its line
+                static::assertMatchesRegularExpression('#\shttps?://\S+/sUnsubscribe/' . $link[1] . '\s#', $body);
+
+                $header = $this->transport->headers[$index];
+                if ($secure === 0) {
+                    static::assertStringNotContainsString('List-Unsubscribe', $header);
+                    continue;
+                }
+                static::assertSame(1, preg_match_all('#^List-Unsubscribe: <(https://[!-~]+/newsletter/unsubscribe/sUnsubscribe/([\d-]+-[0-9a-f]{64}))>\r?$#m', $header, $match), $header);
+                static::assertSame(1, preg_match_all('#^List-Unsubscribe-Post: List-Unsubscribe=One-Click\r?$#m', $header));
+                static::assertStringNotContainsString($email, $match[1][0]);
+                static::assertSame($email, $links->resolve(NewsletterUnsubscribeLinks::ONE_CLICK, $match[2][0]));
+                static::assertNull($links->resolve(NewsletterUnsubscribeLinks::FORM, $match[2][0]));
+            }
+        }
     }
 
     /**
@@ -589,6 +646,18 @@ class NewsletterTestTransport extends Zend_Mail_Transport_Abstract
      */
     public array $bodies = [];
 
+    /**
+     * @var list<string>
+     */
+    public array $headers = [];
+
+    public function forget(): void
+    {
+        $this->accepted = [];
+        $this->bodies = [];
+        $this->headers = [];
+    }
+
     protected function _sendMail(): void
     {
         if ($this->refuses) {
@@ -598,6 +667,7 @@ class NewsletterTestTransport extends Zend_Mail_Transport_Abstract
             ($this->onSend)();
         }
         $this->accepted[] = (string) $this->recipients;
+        $this->headers[] = (string) $this->header;
         $this->bodies[] = quoted_printable_decode((string) $this->body);
     }
 }

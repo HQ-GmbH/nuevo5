@@ -33,6 +33,34 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Gespeichert wird nur ein Hash der Adresse. Er wird mit dem Newsletter gelöscht. Beim Update werden die Empfänger angefangener Newsletter übernommen; für fertige ist die Zahl der Zustellungen nicht bekannt.
 - Plugins: Die E-Mails entstehen weiter mit den öffentlichen Methoden von `Shopware_Controllers_Backend_Newsletter` (`getMailingEmails`, `getMailingUserByEmail`, `initTemplate`, `trackFilter` …), Hooks darauf laufen in beiden Wegen. Neu ist `fillMail()`. `s_campaigns_mailaddresses.lastmailing` wird weiter gesetzt.
 
+## Abmelden
+
+| Weg | Adresse | Wirkung |
+|---|---|---|
+| Link in der E-Mail und in der Browseransicht | `/newsletter/index/sUnsubscribe/<Verweis>` | zeigt das Formular mit „abbestellen“ und der Adresse; abgemeldet wird erst beim Absenden |
+| Kopfzeilen `List-Unsubscribe` (RFC 2369) und `List-Unsubscribe-Post` (RFC 8058) | `/newsletter/unsubscribe/sUnsubscribe/<Verweis>` | `POST` mit genau `List-Unsubscribe=One-Click` meldet sofort ab; `GET` zeigt nur das Formular |
+
+- Der Verweis (`NewsletterUnsubscribeLinks`) enthält die Nummern des Empfängers und des Kunden und eine Signatur (HMAC-SHA256), nie die Adresse. Das Geheimnis ist zufällig, gilt je Installation und entsteht beim ersten Gebrauch (`s_nuevo5_secret`, Eintrag `newsletter_unsubscribe`; `InstallationSecret`). Löschst du es, zeigen alle verschickten Links das leere Formular und die Abmeldung mit einem Klick wirkt nicht mehr.
+- Die Signatur gilt für einen Zweck (Formular oder ein Klick) und für die Adresse, an die die E-Mail ging. Ungültige Verweise zeigen das leere Formular, ohne Hinweis auf den Grund. Verweise laufen nicht ab.
+- Meldet sich jemand ohne Kundenkonto ab und wieder an, gelten die Links älterer Newsletter nicht mehr; der nächste Newsletter hat neue. Bei Kunden gelten sie weiter, solange die Adresse gleich bleibt.
+- Vorschau, Testmail und Archiv im Shop haben den Link ohne Verweis (`sUnsubscribe=1`) und keine Kopfzeilen. Alte Links bleiben gültig, ohne Vorbelegung.
+- Seiten mit Verweis oder Adresse: `Cache-Control: no-store`, `Referrer-Policy: same-origin`, `X-Robots-Tag: noindex, nofollow`. Die Besucherstatistik speichert den Verweis nicht. Die Zugriffsprotokolle des Webservers enthalten ihn, die Adresse nicht.
+- Beide Wege nutzen `NewsletterUnsubscriber`: Er entfernt die Adresse aus allen Empfängergruppen samt den dort eingegebenen Kontaktdaten, setzt `s_user.newsletter` zurück und meldet `Shopware_Modules_Admin_Newsletter_Unsubscribe`. Hooks auf `sAdmin::sNewsletterSubscription()` laufen nur beim Formular; Plugins, die jede Abmeldung brauchen, nutzen das Ereignis.
+- Die Abmeldung mit einem Klick beantwortet `OneClickUnsubscribe` direkt aus dem Kernel, vor Sitzung, Cookies, Weiterleitung und CSRF-Prüfung. Die Antwort ist bei gültigem und ungültigem Verweis gleich. Beim Ereignis ist der Shop gesetzt, aber keine Sitzung gestartet.
+- Beim Abmelden sind weder Zusatzfelder noch Captcha noch die Zustimmung zum Datenschutz nötig; `jquery.newsletter.js` blendet sie aus. Eine erfolgreiche Abmeldung hat weiter den Code 5 und erscheint als Erfolg.
+
+### Für Betreiber
+
+- Die Kopfzeilen gibt es nur bei Shops mit https.
+- **DKIM:** Der Mailserver muss `List-Unsubscribe` und `List-Unsubscribe-Post` mit unterschreiben (RFC 8058), sonst zeigen manche Anbieter den Knopf nicht. Ob und wo ein Mailprogramm ihn zeigt, entscheidet es selbst.
+- Ein Passwortschutz vor dem Shop (z. B. `.htaccess`) verhindert die Abmeldung per Knopf, ebenso eine Firewall, die `POST` ohne Cookies sperrt.
+
+### Für eigene Themes
+
+- Wer `newsletter/index/footer.tpl` oder den Block `newsletter_footer_table_lower_links` überschreibt, behält einen funktionierenden Link ohne Vorbelegung. Mit Vorbelegung: `{if $sUnsubscribeLink}{$sUnsubscribeLink|escapeHtml}{else}{url module='frontend' controller='newsletter' sUnsubscribe=1}{/if}`. An den Link „im Browser öffnen“ gehört `{if $sUnsubscribeReference}&sUnsubscribe={$sUnsubscribeReference|escapeHtml}{/if}`.
+- Die Textfassung hat den neuen Block `newsletter_alt_unsubscribe`. Enthält deine Vorlage schon einen Link, entferne einen von beiden.
+- Wer `frontend_newsletter_form_input_email` überschreibt, übernimmt die Adresse aus `$sUnsubscribeEmail`; wer `frontend_newsletter_error_messages` überschreibt, behandelt Code 5 ohne `sErrorFlag` als Erfolg.
+
 ## Öffnungen und Klicks
 
 - Grundeinstellung „Öffnungen und Klicks zählen“ (`nuevo5NewsletterTracking`): bei neuen Installationen aus, nach einem Update an wie bisher.
@@ -44,4 +72,5 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - `s_campaigns_mailings.groups` ist serialisiertes PHP. `NewsletterRecipients` liest und schreibt es im bisherigen Aufbau; Klassen werden beim Lesen nicht zugelassen.
 - Von Hand hinzugefügte Empfänger sind als „nicht bestätigt“ gekennzeichnet. Das Datum der Bestätigung lässt sich nicht von Hand setzen.
 - Emojis lassen sich in den Tabellen des Newsletters nicht speichern; das Formular meldet das am Feld.
+- Prüfen von Hand: Link „Vom Newsletter abmelden“ in einem echten Newsletter öffnen (nicht in der Testmail); die Adresse steht im Formular, und erst das Absenden meldet ab.
 - Prüfen von Hand: Newsletter an eine kleine Testgruppe freigeben, während des Versands zurücknehmen und erneut freigeben; jede Adresse erhält ihn genau einmal.

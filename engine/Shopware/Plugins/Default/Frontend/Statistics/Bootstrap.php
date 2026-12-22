@@ -220,7 +220,8 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
 
         Shopware()->Db()->query($sql, [
             $ip,
-            $request->getParam('requestPage', $request->getRequestUri()),
+            // Neither the address of a newsletter recipient nor the reference to one
+            preg_replace('~([/?&](?:sUnsubscribe|sNewsletter)[/=])[^/?&]+~i', '$1-', (string) $request->getParam('requestPage', $request->getRequestUri())),
             empty(Shopware()->Session()->get('sUserId')) ? 0 : (int) Shopware()->Session()->get('sUserId'),
             $request->getDeviceType(),
         ]);

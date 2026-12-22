@@ -20,10 +20,13 @@ namespace Nuevo5\Components\Newsletter;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
+use Enlight_Template_Manager;
 use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
+use Shopware\Components\Routing\RouterInterface;
 use Shopware\Components\Validator\EmailValidatorInterface;
+use Shopware\Models\Shop\Shop;
 use Shopware_Controllers_Backend_Newsletter;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Throwable;
@@ -60,6 +63,7 @@ class NewsletterSender
         private readonly NewsletterDeliveries $deliveries,
         private readonly EmailValidatorInterface $validator,
         private readonly LoggerInterface $logger,
+        private readonly NewsletterUnsubscribeLinks $links,
     ) {
     }
 
@@ -103,6 +107,7 @@ class NewsletterSender
                 $user = $controller->getMailingUserByEmail($email);
                 $deliverable = !empty($user['mailaddressID']) && $this->validator->isValid($user['email']);
                 if ($deliverable) {
+                    $this->addUnsubscribing($mail, $template, $user);
                     $controller->fillMail($mail, $template, $mailing, $user);
                 }
             } catch (Throwable $exception) {
@@ -154,6 +159,31 @@ class NewsletterSender
             ['status' => NewsletterRuns::DONE, 'background' => 0, 'background_error' => null, 'finished_at' => date('Y-m-d H:i:s')],
             ['newsletter_id' => $id, 'status' => NewsletterRuns::SENDING]
         );
+    }
+
+    /**
+     * Link for the templates and headers for one click in the mail program (RFC 2369 and RFC 8058). Only here: previews
+     * and test mails go to somebody else than the recipient and get the form without an address.
+     *
+     * @param Enlight_Template_Manager $template
+     * @param array<string, mixed>     $user
+     */
+    private function addUnsubscribing(Enlight_Components_Mail $mail, $template, array $user): void
+    {
+        $recipient = [(string) $user['email'], (int) $user['mailaddressID'], (int) ($user['userID'] ?? 0)];
+        $reference = $this->links->reference(NewsletterUnsubscribeLinks::FORM, ...$recipient);
+        $template->assign('sUnsubscribeReference', $reference, true);
+        $template->assign('sUnsubscribeLink', $this->links->formUrl($this->container->get(RouterInterface::class), $reference), true);
+
+        // The mail is used for all recipients
+        $mail->clearHeader('List-Unsubscribe');
+        $mail->clearHeader('List-Unsubscribe-Post');
+        $shop = $this->container->get('shop');
+        $url = $shop instanceof Shop ? $this->links->oneClickUrl($shop, $this->links->reference(NewsletterUnsubscribeLinks::ONE_CLICK, ...$recipient)) : null;
+        if ($url !== null) {
+            $mail->addHeader('List-Unsubscribe', '<' . $url . '>');
+            $mail->addHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+        }
     }
 
     /**

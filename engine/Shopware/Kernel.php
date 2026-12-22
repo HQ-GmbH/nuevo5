@@ -36,6 +36,7 @@ use Nuevo5\AdminApi\Http\AdminPageHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
+use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
 use PDO;
 use RuntimeException;
 use Shopware;
@@ -215,6 +216,13 @@ class Kernel extends SymfonyKernel
         }
 
         $enlightRequest = $this->transformSymfonyRequestToEnlightRequest($request);
+
+        // nuevo5: unsubscribing with one click in the mail program (RFC 8058) needs neither session nor cookies
+        if ($front->Request() === null && $type === HttpKernelInterface::MAIN_REQUEST && OneClickUnsubscribe::isCall($request)) {
+            $front->setRequest($enlightRequest);
+
+            return $this->getContainer()->get(OneClickUnsubscribe::class)->handle($enlightRequest);
+        }
 
         if ($front->Request() === null) {
             $front->setRequest($enlightRequest);

@@ -31581,7 +31581,7 @@ parameters:
 		-
 			rawMessage: 'Query error: Column "s_campaigns_maildata.groupID" expects value type int, got type mixed+(int<min, -1>|int<1, max>)'
 			identifier: dba.keyValue
-			count: 3
+			count: 2
 			path: engine/Shopware/Core/sAdmin.php
 
 		-

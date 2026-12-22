@@ -19,6 +19,7 @@ namespace Nuevo5\Components\Review;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Nuevo5\Components\Security\InstallationSecret;
 use Shopware_Components_Config;
 
 /**
@@ -76,12 +77,13 @@ final class ReviewVerification
 
     private const TOKEN_PATTERN = '/^([1-9]\d{0,9})\.([1-9]\d{0,9})\.([1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/';
 
-    private ?string $secret = null;
+    private readonly InstallationSecret $secret;
 
     public function __construct(
         private readonly Connection $connection,
         private readonly Shopware_Components_Config $config,
     ) {
+        $this->secret = new InstallationSecret($connection);
     }
 
     /**
@@ -255,26 +257,6 @@ final class ReviewVerification
 
     private function sign(string $payload): string
     {
-        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'nuevo5-review|' . $payload, $this->secret(), true)), '+/', '-_'), '=');
-    }
-
-    /**
-     * Secret of the installation for review tokens, created on first use (random, 256 bits).
-     */
-    private function secret(): string
-    {
-        if ($this->secret !== null) {
-            return $this->secret;
-        }
-        $secret = $this->connection->fetchOne('SELECT `value` FROM s_nuevo5_secret WHERE `name` = ?', [self::SECRET_NAME]);
-        if (!\is_string($secret) || $secret === '') {
-            $this->connection->executeStatement(
-                'INSERT IGNORE INTO s_nuevo5_secret (`name`, `value`, created_at) VALUES (?, ?, ?)',
-                [self::SECRET_NAME, bin2hex(random_bytes(32)), date('Y-m-d H:i:s')]
-            );
-            $secret = (string) $this->connection->fetchOne('SELECT `value` FROM s_nuevo5_secret WHERE `name` = ?', [self::SECRET_NAME]);
-        }
-
-        return $this->secret = $secret;
+        return rtrim(strtr(base64_encode(hash_hmac('sha256', 'nuevo5-review|' . $payload, $this->secret->get(self::SECRET_NAME), true)), '+/', '-_'), '=');
     }
 }

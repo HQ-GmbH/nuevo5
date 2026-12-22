@@ -23,12 +23,35 @@
             <argument type="service" id="dbal_connection"/>
         </service>
 
+        <service id="Nuevo5\Components\Security\InstallationSecret" class="Nuevo5\Components\Security\InstallationSecret">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks" class="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Security\InstallationSecret"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterUnsubscriber" class="Nuevo5\Components\Newsletter\NewsletterUnsubscriber" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\OneClickUnsubscribe" class="Nuevo5\Components\Newsletter\OneClickUnsubscribe" public="true">
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscriber"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
         <service id="Nuevo5\Components\Newsletter\NewsletterSender" class="Nuevo5\Components\Newsletter\NewsletterSender" public="true">
             <argument type="service" id="service_container"/>
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
             <argument type="service" id="validator.email"/>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Newsletter\NewsletterShop" class="Nuevo5\AdminApi\Newsletter\NewsletterShop">
