@@ -21,6 +21,8 @@ namespace Shopware\Tests\Functional\AdminApi;
 use Nuevo5\AdminApi\Translation\TranslationTypeRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\ShopRegistrationServiceInterface;
+use Shopware\Models\Shop\Shop;
 use Shopware_Components_Translation;
 
 /**
@@ -31,6 +33,15 @@ class TranslationApiTest extends TestCase
     use AdminApiRequestTrait;
 
     private const SHOP = 2;
+
+    /**
+     * Writing SEO URLs leaves the last shop registered; other tests expect the default shop.
+     */
+    protected function tearDown(): void
+    {
+        $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
+        $this->getContainer()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
+    }
 
     public function testEveryTypeCanBeReadAndWritten(): void
     {
