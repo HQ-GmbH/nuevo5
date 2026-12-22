@@ -31,6 +31,7 @@ const plugin = ref<PluginDetails | null>(null);
 const loadError = ref<string | null>(null);
 const uninstallOpen = ref(false);
 returnFocus(uninstallOpen);
+const cancelButton = ref<{ $el: HTMLElement } | null>(null);
 const keepData = ref(true);
 const step = ref<string | null>(null);
 
@@ -136,6 +137,11 @@ async function update(): Promise<void> {
 function openUninstall(): void {
   keepData.value = plugin.value?.can.keepData === true;
   uninstallOpen.value = true;
+}
+
+/** As in ConfirmDialog: Enter alone never uninstalls. */
+function focusCancel(): void {
+  cancelButton.value?.$el.focus();
 }
 
 async function uninstall(): Promise<void> {
@@ -294,11 +300,12 @@ async function rescue(name: string): Promise<void> {
       </v-card-text>
     </v-card>
 
-    <v-dialog v-model="uninstallOpen" max-width="620" persistent scrollable aria-labelledby="uninstall-title">
-      <v-card>
+    <v-dialog v-model="uninstallOpen" max-width="620" persistent scrollable aria-labelledby="uninstall-title" @after-enter="focusCancel">
+      <v-card @keydown.esc.stop="uninstallOpen = false">
         <v-card-title id="uninstall-title" tag="h2" class="text-wrap">{{ t('pluginManage.uninstallTitle', { label: plugin.label }) }}</v-card-title>
         <v-card-text>
-          <v-radio-group v-model="keepData" :label="t('pluginManage.dataQuestion')" hide-details>
+          <p id="uninstall-data">{{ t('pluginManage.dataQuestion') }}</p>
+          <v-radio-group v-model="keepData" aria-labelledby="uninstall-data" hide-details>
             <v-radio :value="true" :disabled="!plugin.can.keepData">
               <template #label><span><strong>{{ t('pluginManage.keep') }}</strong><br>{{ t(plugin.can.keepData ? 'pluginManage.keepText' : 'pluginManage.keepImpossible') }}</span></template>
             </v-radio>
@@ -316,7 +323,7 @@ async function rescue(name: string): Promise<void> {
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn autofocus @click="uninstallOpen = false">{{ t('confirm.cancel') }}</v-btn>
+          <v-btn ref="cancelButton" @click="uninstallOpen = false">{{ t('confirm.cancel') }}</v-btn>
           <v-btn color="error" variant="flat" @click="uninstall">{{ t(keepData ? 'pluginManage.action.uninstall' : 'pluginManage.uninstallLose') }}</v-btn>
         </v-card-actions>
       </v-card>

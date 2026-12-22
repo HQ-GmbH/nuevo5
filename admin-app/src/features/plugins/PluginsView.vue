@@ -186,6 +186,6 @@ async function rescue(name: string): Promise<void> {
   height: auto;
 }
 .views :deep(.v-btn) {
-  height: 40px;
+  min-height: 40px;
 }
 </style>
