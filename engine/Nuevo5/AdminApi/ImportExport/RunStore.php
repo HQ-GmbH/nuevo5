@@ -21,6 +21,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 
 /**
  * Runs of the import and export of articles in the tables of the mass editing (C3c12, migration 3120; column
@@ -145,13 +146,13 @@ final class RunStore
     public function locked(int $runId, callable $work): mixed
     {
         $name = ArticleMassEditController::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $name)) {
             throw self::conflict('The run is being worked on by another request.', 'busy');
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
+            ShopLock::release($this->connection, $name);
         }
     }
 

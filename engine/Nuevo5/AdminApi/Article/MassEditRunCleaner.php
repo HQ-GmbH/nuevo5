@@ -22,6 +22,7 @@ use DateTimeInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
+use Nuevo5\Components\Dbal\ShopLock;
 use Psr\Log\LoggerInterface;
 use Shopware_Components_Config;
 
@@ -112,7 +113,7 @@ final class MassEditRunCleaner
         }
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, status, user_name, created_at, finished_at, total, IS_USED_LOCK(CONCAT(:prefix, id)) IS NOT NULL AS busy'
+            'SELECT id, status, user_name, created_at, finished_at, total, IS_USED_LOCK(' . \sprintf(ShopLock::NAME, 'CONCAT(:prefix, id)') . ') IS NOT NULL AS busy'
             . ' FROM ' . ArticleMassEditController::RUNS
             . ' WHERE status IN (:statuses) AND COALESCE(finished_at, created_at) < :cutoff ORDER BY id',
             ['prefix' => ArticleMassEditController::LOCK_PREFIX, 'statuses' => self::STATUSES, 'cutoff' => $cutoff->format('Y-m-d H:i:s')],
@@ -172,7 +173,7 @@ final class MassEditRunCleaner
     private function deleteRun(int $runId, DateTimeImmutable $cutoff): string
     {
         $lock = ArticleMassEditController::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$lock]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $lock)) {
             return 'busy';
         }
         try {
@@ -195,7 +196,7 @@ final class MassEditRunCleaner
 
             return 'deleted';
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$lock]);
+            ShopLock::release($this->connection, $lock);
         }
     }
 }

@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\RunProgress;
 use Nuevo5\AdminApi\Runs\RunProgressProvider;
+use Nuevo5\Components\Dbal\ShopLock;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -226,13 +227,13 @@ final class MassEditRuns implements BackgroundRunHandler, RunProgressProvider
     public function locked(int $runId, callable $work): mixed
     {
         $name = Runs::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $name)) {
             throw self::conflict('The run is being worked on by another request.', 'busy');
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
+            ShopLock::release($this->connection, $name);
         }
     }
 

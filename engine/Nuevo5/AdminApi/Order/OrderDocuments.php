@@ -24,6 +24,7 @@ use Doctrine\DBAL\ParameterType;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use setasign\Fpdi\Fpdi;
 use Shopware\Models\Shop\Locale;
@@ -248,13 +249,13 @@ final class OrderDocuments
     public function locked(int $orderId, callable $work): mixed
     {
         $name = self::LOCK_PREFIX . $orderId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, ?)', [$name, self::LOCK_SECONDS]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $name, self::LOCK_SECONDS)) {
             throw new ProblemException(409, 'Conflict', 'Another request is creating a document for this order. Try again in a moment.', extensions: ['code' => 'order_busy']);
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
+            ShopLock::release($this->connection, $name);
         }
     }
 

@@ -23,6 +23,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 
 /**
  * Tables of the batch runs in the background: s_nuevo5_order_batch_runs and, one row per order,
@@ -62,7 +63,7 @@ class OrderBatchRuns implements OrderBatchJournal
      */
     public function create(array $orderIds, OrderBatchOperations $operations, array $user): int
     {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 10)', [self::CREATE_LOCK]) !== 1) {
+        if (!ShopLock::acquire($this->connection, self::CREATE_LOCK, 10)) {
             throw self::conflict('Another run is being created. Try again in a moment.', 'busy');
         }
         try {
@@ -106,7 +107,7 @@ class OrderBatchRuns implements OrderBatchJournal
                 return $runId;
             });
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::CREATE_LOCK]);
+            ShopLock::release($this->connection, self::CREATE_LOCK);
         }
     }
 
@@ -419,13 +420,13 @@ class OrderBatchRuns implements OrderBatchJournal
     public function locked(int $runId, callable $work): mixed
     {
         $name = self::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $name)) {
             throw self::conflict('The run is being worked on.', 'busy');
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
+            ShopLock::release($this->connection, $name);
         }
     }
 

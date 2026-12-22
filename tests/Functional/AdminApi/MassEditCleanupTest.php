@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Article\MassEditCleanupCronSubscriber;
 use Nuevo5\AdminApi\Article\MassEditRunCleaner;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\Commands\MassEditCleanupCommand;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -107,7 +108,7 @@ class MassEditCleanupTest extends TestCase
         static::assertIsArray($dbConfig);
         $other = Db::createPDO($dbConfig);
         $lock = ArticleMassEditController::LOCK_PREFIX . $busy;
-        $statement = $other->prepare('SELECT GET_LOCK(?, 0)');
+        $statement = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
         static::assertNotFalse($statement);
         $statement->execute([$lock]);
         static::assertSame(1, (int) $statement->fetchColumn());
@@ -121,7 +122,7 @@ class MassEditCleanupTest extends TestCase
             static::assertGreaterThanOrEqual(1, $result['busy']);
             static::assertSame(1, $this->countRuns([$busy]));
         } finally {
-            $other->exec('DO RELEASE_LOCK(' . $other->quote($lock) . ')');
+            $other->exec('DO RELEASE_LOCK(' . \sprintf(ShopLock::NAME, $other->quote($lock)) . ')');
             unset($other, $statement);
         }
 

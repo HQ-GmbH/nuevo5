@@ -28,6 +28,7 @@ use Nuevo5\Components\Datev\Extf\DebtorFormat;
 use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
+use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -163,7 +164,7 @@ class DatevRuns
         }
 
         $final = $kind === self::KIND_FINAL;
-        if ($final && (int) $this->connection->fetchOne('SELECT GET_LOCK(?, 5)', [self::FINAL_LOCK]) !== 1) {
+        if ($final && !ShopLock::acquire($this->connection, self::FINAL_LOCK, 5)) {
             throw new DatevException('busy', 'Ein anderer endgültiger Export wird gerade angelegt.');
         }
         try {
@@ -213,7 +214,7 @@ class DatevRuns
             }
         } finally {
             if ($final) {
-                $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::FINAL_LOCK]);
+                ShopLock::release($this->connection, self::FINAL_LOCK);
             }
         }
 
@@ -946,13 +947,13 @@ class DatevRuns
     private function locked(int $runId, callable $work): mixed
     {
         $name = self::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
+        if (!ShopLock::acquire($this->connection, $name)) {
             throw new DatevException('busy', 'Der Lauf wird gerade von einer anderen Anfrage bearbeitet.');
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
+            ShopLock::release($this->connection, $name);
         }
     }
 

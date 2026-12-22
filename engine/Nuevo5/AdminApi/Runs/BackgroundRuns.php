@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Runs;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware_Components_Config;
@@ -110,7 +111,7 @@ final class BackgroundRuns
      */
     public function work(float $seconds, string $via, ?callable $stop = null): array
     {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [self::LOCK]) !== 1) {
+        if (!ShopLock::acquire($this->connection, self::LOCK)) {
             return ['busy' => true, 'runs' => 0, 'rows' => 0, 'stopped' => null];
         }
         $worked = [];
@@ -147,7 +148,7 @@ final class BackgroundRuns
             }
             $this->beat($via, true, \count($worked), $rows);
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::LOCK]);
+            ShopLock::release($this->connection, self::LOCK);
         }
 
         return ['busy' => false, 'runs' => \count($worked), 'rows' => $rows, 'stopped' => $stopped];

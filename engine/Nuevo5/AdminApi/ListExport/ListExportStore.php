@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\ListExport;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 
 /**
  * Records of the list exports (s_nuevo5_list_exports, migration 3200). They belong to the user or access token that
@@ -128,13 +129,13 @@ class ListExportStore
      */
     public function locked(int $id, callable $work): mixed
     {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [self::LOCK_PREFIX . $id]) !== 1) {
+        if (!ShopLock::acquire($this->connection, self::LOCK_PREFIX . $id)) {
             throw ListExportRuns::conflict('Another request works on this export.', 'busy');
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::LOCK_PREFIX . $id]);
+            ShopLock::release($this->connection, self::LOCK_PREFIX . $id);
         }
     }
 
