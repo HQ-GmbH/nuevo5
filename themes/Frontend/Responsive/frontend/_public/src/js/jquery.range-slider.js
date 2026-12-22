@@ -308,10 +308,10 @@
             value = me.getValueByPosition(position);
 
             if (isMax) {
-                limit = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.stepWidth);
+                limit = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.getMinDistance());
                 me.setMax(clamp(value, limit, me.maxRange));
             } else {
-                limit = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.stepWidth);
+                limit = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.getMinDistance());
                 me.setMin(clamp(value, me.minRange, limit));
             }
 
@@ -512,6 +512,8 @@
 
             me.dragState = true;
             me.dragType = type;
+            // nuevo5: with the same value one handle covers the other; the direction decides which one moves
+            me.dragUndecided = me.hasExactSteps && me.minValue === me.maxValue;
 
             $.publish('plugin/swRangeSlider/onStartDrag', [me, type, $handle]);
         },
@@ -556,11 +558,16 @@
 
             event.preventDefault();
 
+            if (me.dragUndecided && value !== me.minValue) {
+                me.dragType = value < me.minValue ? 'min' : 'max';
+                me.dragUndecided = false;
+            }
+
             if (me.dragType == 'max') {
-                var minValue = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.stepWidth);
+                var minValue = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.getMinDistance());
                 me.setMax(clamp(value, minValue, me.maxRange));
             } else {
-                var maxValue = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.stepWidth);
+                var maxValue = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.getMinDistance());
                 me.setMin(clamp(value, me.minRange, maxValue));
             }
 
@@ -784,6 +791,14 @@
             position = position / me.stepWidth;
 
             return Math.exp(minv + scale * (position - minp));
+        },
+
+        /**
+         * nuevo5: smallest distance of the handles. With exact steps both can have the same value, so that a single
+         * number can be chosen.
+         */
+        getMinDistance: function() {
+            return this.hasExactSteps ? 0 : this.stepWidth;
         },
 
         getStepWidth: function(value) {

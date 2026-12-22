@@ -61,6 +61,9 @@ class PropertySliderTest extends TestCase
         yield 'decimals or thousands' => ['1,250', '', null, 'ambiguous', 1.25];
         yield 'convertible unit' => ['2 m', 'cm', null, 'unit', 200.0];
         yield 'other unit' => ['2 kg', 'cm', null, 'unit', null];
+        yield 'milli is not mega' => ['5 mW', 'MW', null, 'unit', null];
+        yield 'mega' => ['5 MW', 'MW', 5.0];
+        yield 'capitals without another meaning' => ['5 MM', 'mm', 5.0];
         yield 'range' => ['10-20 cm', 'cm', null, 'none'];
         yield 'range with dash and blanks' => ['10 – 20 cm', 'cm', null, 'none'];
         yield 'fraction' => ['1/2 Zoll', '"', null, 'none'];

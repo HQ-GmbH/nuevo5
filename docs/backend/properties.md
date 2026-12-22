@@ -56,6 +56,7 @@ Je Eigenschaft einstellbar (`s_filter_options`: `slider`, `slider_unit`, `slider
 | `1.500`, `1,250` | nicht eindeutig (Tausender oder Nachkommastellen), Vorschlag |
 | `2 m` bei der Einheit cm | andere Einheit, Vorschlag 200 |
 | `10 cm` und `2 m` ohne eingestellte Einheit | gemischte Einheiten, keiner von beiden |
+| `5 mW` bei der Einheit MW | andere Einheit (Milli und Mega) |
 | `10-20 cm`, `M8`, `1/2 Zoll`, `10 x 20`, `rot` | keine einzelne Zahl |
 
 Werte ohne Zahl gehen nicht verloren: Der Shop zeigt sie neben dem Regler als Liste „<Name>: weitere Werte“, das Backend nennt Zahl und Grund und bietet eine Eingabe an. Haben die Artikel eines Listings keine zwei verschiedenen Zahlen, erscheint dort die normale Werteliste.
@@ -68,5 +69,6 @@ Werte ohne Zahl gehen nicht verloren: Der Shop zeigt sie neben dem Regler als Li
 - `PropertyRangeFacetResult` steht in der Gruppe `property` und kennt seine Werte (`getValues()`), weil Product Streams und Plugins sie von jedem Eintrag der Gruppe lesen.
 - Ein Product Stream mit einer Eigenschafts-Bedingung blendet den Regler dieser Eigenschaft aus, wie zuvor die Werteliste.
 - Seiten mit gewähltem Bereich bekommen `noindex,follow`, solange `sFilterProperties` in der Grundeinstellung „Parameter, deren Seiten nicht in Suchmaschinen sollen“ steht.
+- Beide Griffe können auf derselben Zahl stehen, so lässt sich auch ein einzelner Wert wählen. Beim Ziehen entscheidet dann die Richtung, welcher Griff sich bewegt.
 - Vorlage: `facet-property-range.tpl` erweitert `facet-range.tpl`. Die genaue Schrittweite steht im Attribut `data-range-step` des Eingabefelds `min`; ohne es teilt das Skript den Bereich in 100 Schritte.
 - Ändert sich der Text eines Werts, verfällt die eingetragene Zahl; der Wert erscheint dann wieder im Backend, falls sein Text nicht eindeutig ist.

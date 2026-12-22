@@ -53,6 +53,11 @@ final class PropertyNumbers
     private const UNIT_NAMES = ['zoll' => '"', 'inch' => '"', 'liter' => 'l', 'litre' => 'l', 'gramm' => 'g', 'meter' => 'm'];
 
     /**
+     * Units that differ only in "m" (milli) and "M" (mega)
+     */
+    private const MILLI_OR_MEGA = ['mw', 'mwh', 'mv', 'mva', 'mj', 'mn', 'mpa'];
+
+    /**
      * Units that can be converted into each other, for suggestions only
      */
     private const CONVERSIONS = [
@@ -164,6 +169,9 @@ final class PropertyNumbers
     private static function unitKey(string $unit): string
     {
         $key = str_replace([' ', "\u{00A0}", '.', "\u{2033}", "''", "\u{2032}", "\u{00B2}", "\u{00B3}"], ['', '', '', '"', '"', "'", '2', '3'], mb_strtolower($unit));
+        if (\in_array($key, self::MILLI_OR_MEGA, true) && str_starts_with(trim($unit), 'M')) {
+            return 'M' . substr($key, 1);
+        }
 
         return self::UNIT_NAMES[$key] ?? $key;
     }

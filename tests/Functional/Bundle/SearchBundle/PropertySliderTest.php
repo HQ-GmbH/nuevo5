@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle;
 
 use Doctrine\DBAL\Connection;
 use Elasticsearch\Client;
+use Enlight_Components_Snippet_Namespace;
 use Enlight_Controller_Request_RequestTestCase;
 use Nuevo5\Components\PropertySlider\PropertyRangeCondition;
 use Nuevo5\Components\PropertySlider\PropertyRangeFacetResult;
@@ -37,6 +38,9 @@ use Shopware\Bundle\SearchBundle\FacetResultInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\FacetHandler\PropertyFacetHandler;
 use Shopware\Bundle\SearchBundleES\StructHydrator;
+use Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactoryInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\Property\Group;
+use Shopware\Bundle\StoreFrontBundle\Struct\Property\Option;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -44,6 +48,7 @@ use Shopware\Components\ProductStream\FacetFilter;
 use Shopware\Components\QueryAliasMapper;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
+use Shopware_Components_Snippet_Manager;
 
 /**
  * Slider for properties (docs/backend/properties.md): from the parameters of the address to articles and filters.
@@ -100,6 +105,52 @@ class PropertySliderTest extends TestCase
     public function testCombination(): void
     {
         $this->find(['propertyMin' => '15', 'sFilterProperties' => $this->value(4) . '|' . $this->value(5)], ['custom', 'twenty']);
+    }
+
+    /**
+     * The range of a large property has far more values than anybody would tick: no SQL parameter for each of them.
+     */
+    public function testManyValuesInTheRange(): void
+    {
+        $rows = [];
+        for ($number = 100; $number < 3100; ++$number) {
+            $rows[] = '(' . $this->length . ", '" . $number . " cm', " . $number . ')';
+        }
+        $this->connection()->executeStatement('INSERT INTO s_filter_values (optionID, value, position) VALUES ' . implode(',', $rows));
+        $conditions = $this->conditions(['propertyMin' => '20']);
+        static::assertCount(1, $conditions);
+        static::assertCount(3002, $conditions[0]->getValueIds());
+
+        $criteria = new Criteria();
+        $criteria->addCondition($conditions[0]);
+        $query = $this->getContainer()->get(QueryBuilderFactoryInterface::class)->createQuery($criteria, $this->getContext());
+        static::assertLessThan(50, \count($query->getParameters()));
+        $this->find(['propertyMin' => '20'], ['twenty', 'thirty']);
+    }
+
+    /**
+     * The shop owner can edit the text next to the slider.
+     */
+    public function testLabelWithPercentSign(): void
+    {
+        $snippets = static::createStub(Shopware_Components_Snippet_Manager::class);
+        $namespace = static::createStub(Enlight_Components_Snippet_Namespace::class);
+        $namespace->method('get')->willReturn('100 % %s');
+        $snippets->method('getNamespace')->willReturn($namespace);
+        $group = new Group();
+        $group->setId($this->length);
+        $group->setName('Länge');
+        $group->setOptions(array_map(function (int $index): Option {
+            $option = new Option();
+            $option->setId($this->value($index));
+            $option->setName('x');
+
+            return $option;
+        }, [0, 1, 4]));
+        $facets = (new PropertySliderFacets(new PropertySliders($this->connection()), $snippets))->create([$group], new Criteria(), $this->getContext(), 'f');
+        $others = $facets[$this->length][1] ?? null;
+        static::assertInstanceOf(ValueListFacetResult::class, $others);
+        static::assertSame('100 % Länge', $others->getLabel());
     }
 
     public function testWithoutSliderTheParametersAreIgnored(): void

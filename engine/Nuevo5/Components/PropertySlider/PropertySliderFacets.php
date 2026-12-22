@@ -146,9 +146,11 @@ final class PropertySliderFacets
             $active = $active || $item->isActive();
             $media = $media || $item->getMedia() !== null;
         }
-        $label = sprintf(
-            (string) $this->snippets->getNamespace('frontend/listing/facet_labels')->get('property_slider_others', '%s: weitere Werte'),
-            $property->getName()
+        // Not sprintf(): the shop owner can edit the text, and another "%" in it would be an error
+        $label = str_replace(
+            '%s',
+            $property->getName(),
+            (string) $this->snippets->getNamespace('frontend/listing/facet_labels')->get('property_slider_others', '%s: weitere Werte')
         );
         $arguments = ['property', $active, $label, $items, $fieldName, $property->getAttributes()];
 

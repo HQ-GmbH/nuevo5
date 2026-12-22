@@ -137,7 +137,7 @@ class Value extends ModelEntity
      */
     public function setValue($value)
     {
-        if ($value !== $this->value) {
+        if ((string) $value !== (string) $this->value) {
             $this->numericValue = null;
         }
         $this->value = $value;

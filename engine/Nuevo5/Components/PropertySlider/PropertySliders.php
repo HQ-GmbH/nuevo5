@@ -106,25 +106,29 @@ final class PropertySliders
     }
 
     /**
-     * Condition for the chosen range, null if the property has no slider. Selected values (those without a number) are
-     * alternatives to the range, as the values of one property are.
+     * Conditions for the chosen ranges; a property without a slider has none. Selected values (those without a number)
+     * are alternatives to the range, as the values of one property are.
      *
-     * @param array<int> $selectedValueIds
+     * @param array<int, PropertyRange> $ranges           by the id of the property
+     * @param array<int, array<int>>    $selectedValueIds by the id of the property
+     *
+     * @return array<int, PropertyRangeCondition> by the id of the property
      */
-    public function condition(PropertyRange $range, array $selectedValueIds): ?PropertyRangeCondition
+    public function conditions(array $ranges, array $selectedValueIds): array
     {
-        $settings = $this->settings([$range->groupId])[$range->groupId] ?? null;
-        if ($settings === null) {
-            return null;
-        }
-        $matching = [];
-        foreach ($this->numbers($range->groupId, $settings->unit) as $valueId => $number) {
-            if ($number['number'] !== null && $range->contains($number['number'])) {
-                $matching[] = $valueId;
+        $conditions = [];
+        // One query for all: an address can name any number of properties
+        foreach ($this->settings(array_keys($ranges)) as $groupId => $settings) {
+            $matching = [];
+            foreach ($this->numbers($groupId, $settings->unit) as $valueId => $number) {
+                if ($number['number'] !== null && $ranges[$groupId]->contains($number['number'])) {
+                    $matching[] = $valueId;
+                }
             }
+            $conditions[$groupId] = new PropertyRangeCondition($ranges[$groupId], $matching, $selectedValueIds[$groupId] ?? []);
         }
 
-        return new PropertyRangeCondition($range, $matching, $selectedValueIds);
+        return $conditions;
     }
 
     /**
