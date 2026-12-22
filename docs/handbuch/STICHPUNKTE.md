@@ -721,6 +721,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Anpassung an nuevo5: DBAL 4, ORM-Attribute, keine Zweige für Shopware vor 5.7, keine dynamischen Eigenschaften, Rundung über `\Nuevo5\Math\Rounding`. Der Test `tests/Unit/PluginMigration/BundledPluginsCompatibilityTest.php` prüft alle Plugins in `custom/project` mit dem Plugin-Migrationstool und verlangt null Funde.
 - Grenzen: Die Suche liest wie in 1.6.2 nur die Einstellungen des Shops mit ID 1. Gegen einen echten Elasticsearch-Server und mit Bildschirmlesern nicht in der CI geprüft (zu verifizieren im Testshop). Der Preis-Schieberegler im Suchfenster ist nicht per Tastatur bedienbar.
 - Handbuch: [`enterprise-suche.md`](enterprise-suche.md).
+- Statistik (seit Version 1.8.0, 22.12.2026): je Shop und Suchbegriff eine Zeile, Filter für Shop, „Ohne Treffer“ und Zeitraum der letzten Suche, Export mit Protokoll. Bestehende Installationen brauchen das Update des Plugins im Plugin-Manager; Einzelheiten in [`enterprise-suche.md`](enterprise-suche.md), Abschnitt 3.
 <a id="barrierefreiheit-der-storefront"></a>
 
 ### Barrierefreiheit der Storefront
@@ -1008,6 +1009,12 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Sortierungen: Mehrere Kriterien gelten nacheinander, z. B. erst Lagerbestand, dann Preis. Product Streams mit dieser Sortierung folgen der Änderung.
 - Mitgelieferte Beschriftungen übersetzt der Shop selbst. Wer sie ändert, übersetzt sie über das Übersetzungssymbol.
 - Mit der HQ Enterprise Suche und OpenSearch gelten Relevanz und Suchindex dieser Seite nicht.
+- Den Suchindex baust Du unter „Einstellungen“ > „Wartungsläufe“ neu auf. Die Seite „Suche“ zeigt, von wann er ist.
+- Sortierung nach Hersteller: lege eine Sortierung mit dem Kriterium „Hersteller“ an. Am besten folgt ein zweites, z. B. der Artikelname. Artikel ohne Hersteller stehen immer am Ende.
+- Sortierung nach Lieferzeit: Kriterium „Lieferzeit“. Zuerst kommen sofort lieferbare Artikel und Downloads, dann zählt die erste Zahl der Lieferzeit in Tagen („2-3“ = 2). „2 Wochen“ zählt als 14 Tage, „1 Monat“ als 30, „1 Jahr“ als 365, „24 h“ als 1. Noch nicht erschienene Artikel zählen mit den Tagen bis zum Erscheinungsdatum.
+- Am Ende stehen in beiden Richtungen Texte ohne Zahl („auf Anfrage“, „KW 12“, ein Datum, „Mai 2027“), danach Artikel ohne Lieferzeit und ausverkaufte Abverkaufsartikel.
+- Beide Kriterien gelten auch in Product Streams, die eine solche Sortierung verwenden. In der Suche erscheint eine neue Sortierung erst, wenn du sie auf der Seite „Suche“ auswählst.
+- Mit Elasticsearch oder OpenSearch: nach dem Update den Index einmal neu aufbauen, sonst ordnen die neuen Kriterien nur Artikel, die seitdem geändert wurden.
 
 ### Gutscheine im neuen Backend
 
@@ -1019,6 +1026,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Deaktivieren statt löschen: „Weitere Aktionen“, „Deaktivieren“ beendet den Gutschein sofort. Gutscheine mit eingelösten oder vergebenen Codes lassen sich nicht löschen.
 - Exportieren: Schaltfläche „Exportieren“ über der Liste der Codes. Die Datei enthält auch Namen von Kundinnen und Kunden und gehört in sichere Hände.
 - Rechte: `voucher` mit `read`, `create`, `update`, `delete`, `export` und `generate` (Codes erzeugen und Status ändern).
+- Individuelle Codes stehen im eigenen Reiter „Codes“ des Gutscheins.
 
 ### Wartungsläufe
 
@@ -1276,6 +1284,105 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Steht der ganze Server, hilft nur eine Überwachung von außen: Zugangsschlüssel mit einer Rolle anlegen, die nur `systeminfo` / `heartbeat` hat, und die angezeigte Adresse abfragen lassen.
 - Kopie des Shops mit anderer Domain: Die Warnung ruht, bis jemand neu speichert.
 - Rechte: Ressource `config`: `read`, `update`.
+
+### Import und Export von Artikeln (CSV, XLSX, Vorschau)
+
+- Grundpreis (seit 22.12.2026): Spalten „Maßeinheit“ (`unit`, Kürzel oder Name, z. B. `l` oder `Liter`), „Inhalt“ (`purchaseUnit`, z. B. `0,75`) und „Grundeinheit“ (`referenceUnit`, z. B. `1` für den Preis je Liter). Beispiel: `number;unit;purchaseUnit;referenceUnit` mit der Zeile `WEIN-1;l;0,75;1`.
+  - Die Maßeinheit muss schon bestehen (Grundeinstellungen, „Maßeinheiten“); der Import legt keine an. Kennt der Shop sie nicht oder passen mehrere, ist die Zeile im Testlauf ein Fehler. Bei mehreren passenden das eindeutige Kürzel oder den eindeutigen Namen angeben.
+  - Fehlt nach dem Import eine der drei Angaben, zeigt der Testlauf einen Hinweis. Die Zeile wird trotzdem gespeichert, wie auf der Artikelseite.
+- Maße und Zusatz (seit 22.12.2026): „Breite“, „Höhe“ und „Länge“ in Zentimetern (`width`, `height`, `length`) und „Zusätzlicher Text“ der Variante (`additionalText`).
+- Alle diese Spalten gelten je Variante, stehen im Export und lassen sich wieder einlesen. Leere Zellen ändern nichts; mit „Leere Zellen: Feld leeren“ löschen sie den Wert. Gespeicherte Vorlagen bleiben gültig.
+
+### Blogartikel auf der Artikelseite
+
+<a id="blog-am-artikel"></a>
+- Was: Unter einem Artikel erscheinen die Blogartikel, die dazu passen, zum Beispiel Anleitungen oder Rezepte.
+- Einschalten: Einstellungen, Formular „Blog“, „Anzeigen“. Die Einstellung gilt je Shop und ist zuerst aus.
+- Anzahl: 1 bis 12, zuerst 3. Reihenfolge: neueste, älteste oder meistgelesene zuerst.
+- Zuordnen am Blogartikel: Artikel unter „Artikel“ auswählen.
+- Zuordnen am Artikel: Karte „Blogartikel“ auf der Artikelseite des neuen Backends. Beide Wege pflegen dieselbe Zuordnung.
+- Sichtbar sind nur aktive Blogartikel, deren Anzeigedatum erreicht ist und die Shop und Kundengruppe sehen dürfen. Die Karte nennt inaktive und geplante.
+- Ein geplanter Blogartikel erscheint zu seiner Zeit von selbst.
+- Überschrift ändern: Textbaustein `ProductBlogTitle` im Namespace `frontend/detail/blog_articles`.
+- Rechte: `blog` / `read` zum Ansehen, `blog` / `update` zum Zuordnen, dazu `article` / `read`.
+
+### Startseite des neuen Backends
+
+<a id="startseite"></a>
+- Was: Überblick über den Tag. „Zu erledigen“ zeigt bezahlte Bestellungen für den Versand, Bestellungen zur Klärung, offene Widerrufe, Artikel unter dem Lagermindestbestand, neue Bewertungen und Händleranfragen, jeweils mit Anzahl und Link zur passenden Liste. Aufgaben ohne Einträge sind ausgeblendet.
+- Kacheln wählen: „Startseite anpassen“, Kacheln an- und abhaken, mit den Pfeilen oder der Maus sortieren, speichern. Die Auswahl gilt nur für das eigene Benutzerkonto. „Auf Standard zurücksetzen“ stellt die ursprüngliche Auswahl her.
+- Umsatz: Bruttobeträge aller Shops, umgerechnet in die Standardwährung, ohne stornierte Bestellungen.
+- Notizzettel: dieselbe Notiz wie im klassischen Backend, nur für das eigene Konto sichtbar. Mit „Notiz speichern“ sichern.
+- Findet die Systemprüfung Fehler, stehen Cronjobs still oder ist der Shop geschlossen, erscheint das über den Kacheln mit Link zur Systemprüfung.
+- Zeigt eine Kachel einen Fehler, funktionieren die anderen weiter. „Erneut versuchen“ lädt nur diese Kachel.
+- Rechte: wie bei den bisherigen Widgets (Ressource `widgets`), für Aufgaben das Leserecht des jeweiligen Bereichs. Ohne Recht erscheint die Kachel nicht.
+
+### Globale Suche
+
+<a id="globale-suche"></a>
+- Was: ein Suchfeld in der Kopfzeile (Strg+K) für Seiten, Funktionen, Bestellungen, Artikel, Kunden und Einstellungen.
+- Suchen lässt sich nach dem Anfang von Bestellnummer, Artikelnummer, Kundennummer, E-Mail-Adresse, Nachname und Firma, nach „Vorname Nachname“ und nach Wörtern im Artikelnamen.
+- Die Namen aus dem klassischen Backend funktionieren weiter, zum Beispiel „Plugin Manager“. Unter dem Treffer steht dann der bisherige Ort.
+- Tastatur: Pfeiltasten wählen, Enter öffnet, Escape schließt.
+- Rechte: Treffer erscheinen nur für Bereiche, die die Rolle sehen darf.
+
+### Händlerfreischaltung
+
+<a id="haendlerfreischaltung"></a>
+- Was: Kunden, die sich als Händler registriert haben, einer Händlergruppe zuordnen oder ablehnen.
+- Wo: Kunden > Filter „Händleranfrage offen“, oder auf der Startseite „Händler freischalten“.
+- So geht es: „Freischalten“ oder „Ablehnen“ öffnet die vorbereitete E-Mail aus der Vorlage der Kundengruppe. Text prüfen, bei Bedarf ändern, senden. Erst wenn die E-Mail verschickt ist, ändert sich der Kunde.
+- Rechte: `customer` / `read` und `widgets` / `swag-merchant-widget`.
+
+### Oberfläche des neuen Backends
+
+<a id="backend-oberflaeche"></a>
+
+- Hauptmenü: Heute, Bestellungen, Artikel, Kunden, Inhalte, Marketing, Auswertungen, Einstellungen. Du siehst nur, was Deine Rolle darf. Unter jedem Eintrag steht, wozu er da ist und wo er bisher war; „Erklärungen anzeigen“ schaltet diese Zeilen ab.
+- Wo etwas geblieben ist: [Umstiegsanleitung, Abschnitt 11](umstieg-von-shopware-5.md#11-neues-backend-wo-alles-steht).
+- Suche: Strg+K öffnet sie von überall. Bisherige Namen wie „Riskmanagement“ funktionieren.
+- Heute: Startseite und Deine Favoriten, auch gespeicherte Ansichten. „Favoriten auswählen“ ändert die Auswahl.
+- Offene Vorgänge: Geöffnete Bestellungen, Artikel und Kunden bleiben als Reiter unter der Kopfzeile, bis Du sie schließt oder Dich abmeldest. Ungespeicherte Eingaben merkt sich der Reiter nicht; das Backend fragt vorher nach.
+- Konto (Knopf mit Deinen Initialen): Profil, Sprache, Darstellung (System, Hell, Dunkel), Abmelden.
+- Listen: „Filter“ öffnen, dann „Ansicht speichern“. Ansichten, Spalten und Darstellung gehören zu Deinem Konto und gelten in jedem Browser. Suchbegriffe speichert eine Ansicht nur, wenn Du das ankreuzt.
+- Handy: unten die wichtigsten Bereiche und „Menü“ für alles. Listen erscheinen als Karten.
+- Plugins: Ihre Einträge stehen dort, wo ihr bisheriger Oberpunkt steht. Plugins mit eigenem Hauptpunkt folgen nach „Einstellungen“, ab drei gemeinsam unter „Weitere“.
+- Tastenkürzel: Die bisherigen (Strg+Alt+Buchstabe) gelten weiter. Übersicht: „Hilfe“ > „Tastenkürzel“ oder Strg+Alt+H.
+
+### Schieberegler für Eigenschaften im Filter
+
+<a id="eigenschaften-schieberegler"></a>
+- Was: Kunden stellen bei Zahlen wie Länge, Leistung oder Gewicht „von“ und „bis“ ein, statt einzelne Werte anzukreuzen.
+- Wo: neues Backend, Eigenschaften, Eigenschaft öffnen, „Schieberegler im Filter“. Standard: aus. „Als Filter anbieten“ muss eingeschaltet sein.
+- Einheit: steht im Shop hinter der Zahl, je Sprache übersetzbar. Nachkommastellen und Schrittweite bestimmen, wie fein der Regler läuft; ohne Schrittweite wählt der Shop eine runde.
+- Zahl eines Werts: Der Shop liest sie aus dem Text, z. B. „12,5 cm“. Bei „1.500“, anderen Einheiten oder Bereichen wie „10-20 cm“ ist sie nicht eindeutig. „Zahlen eintragen“ zeigt diese Werte mit Grund und Vorschlag. Der Text im Shop ändert sich dadurch nicht.
+- Änderst du den Text eines Werts, entfernt der Dialog die eingetragene Zahl, weil sie zum alten Text gehörte. Trage bei Bedarf eine neue ein.
+- Werte ohne Zahl bleiben im Shop als Liste neben dem Regler wählbar.
+- Gibt es in einer Kategorie keine zwei verschiedenen Zahlen, erscheint dort die normale Werteliste.
+- Mit Elasticsearch ist kein Neuaufbau des Suchindex nötig.
+- Nach dem Update das Theme neu kompilieren, damit der Regler die genauen Schritte nutzt.
+
+### Fehlende Bilder
+
+- Was: Varianten ohne eigenes Bild und Bilder, deren Datei verschwunden ist, mit Verweis zum Artikel und Export. Wo: „Systemprüfung“ > „Shopdaten“ > „Fehlende Bilder“ oder Strg+K „Fehlende Bilder“.
+- Varianten: Der Filter „Andere Varianten haben ein Bild“ zeigt, was wahrscheinlich vergessen wurde.
+- Dateien: „Suche starten“ sieht im Hintergrund nach und ändert nichts. Danach Bilder beim Artikel neu hochladen und erneut suchen.
+- Rechte: Ressource `article`: `read`; Suche starten: `performance`: `update`.
+
+### Nicht gefundene Seiten
+
+- Was: Adressen, die Besucher vergeblich aufgerufen haben, mit Anzahl und Herkunft. Wo: „Systemprüfung“ > „Shopdaten“ > „Nicht gefundene Seiten“ oder „Einstellungen“ > „Alle Einstellungen“.
+- Ab Werk aus. Einschalten unter „Einstellungen“, dort auch die Frist zum Löschen (30 Tage).
+- „Weiterleiten“ schickt Besucher und Suchmaschinen dauerhaft zu Artikel, Kategorie, Hersteller oder Shopseite.
+- Datenschutz: keine IP-Adressen; E-Mail-Adressen, Suchbegriffe und Schlüssel werden entfernt. Namen mitten in einer Adresse erkennt der Shop nicht, solche Einträge löschen.
+- Die Zahlen sind Mindestwerte.
+- Rechte: Ressource `systeminfo`: `read`, `update`.
+
+### Bibliotheken und Sicherheitsupdates
+
+- Was: Programme anderer Projekte im Shop mit Version und Lizenz, dazu das Ende der Sicherheitsupdates für PHP und Datenbank. Wo: „Systeminfo“ > „Bibliotheken“.
+- Die Termine gehören zur Shopversion und nennen ihren Stand. Hoster liefern manchmal länger Updates: nachfragen.
+- Rechte: Ressource `systeminfo`: `read`.
 
 ---
 
@@ -2623,6 +2730,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Alle Felder aus `createConfig()` erscheinen auch im neuen Backend. Erweiterungen des Ext-JS-Fensters gibt es nur im klassischen Modul.
 - Die Ereignisse `Shopware_Theme_Listing_Loaded`, `Shopware_Theme_Detail_Loaded` und `Shopware_Theme_Preview_Starts` werden in beiden Modulen ausgelöst.
 
+### Sortierungen nach Hersteller und Lieferzeit
+
+- Klassen: `Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting` und `DeliveryTimeSorting`, Richtung wie bei den anderen Sortierungen.
+- Reihenfolge der Lieferzeit im Einzelnen: `docs/backend/search-settings.md`, Abschnitt „Sortierung nach Lieferzeit“.
+- Plugins, die `Shopware\Bundle\ESIndexingBundle\Product\ProductProvider` ersetzen: Das neue letzte Argument des Konstruktors ist optional. Ohne es fehlen die Felder `manufacturerSortName` und `deliveryTime` im Index, und die beiden Kriterien ordnen nichts.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -2864,3 +2977,13 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Prüfungen liegen in `engine/Nuevo5/AdminApi/SystemCheck/Check/`. Aufbau, Regeln und Messwerte: `docs/backend/system-check.md`.
 - Prüfungen von Plugins sind vorbereitet, der Vertrag ist aber noch nicht freigegeben.
 - `bin/console nuevo5:cron:check` eignet sich für eigene Überwachung: Rückgabe 0, 1 oder 2.
+
+### Blogartikel auf der Artikelseite: Themes
+
+- Eigene Themes, die `frontend/detail/content.tpl` ganz ersetzen, übernehmen den Block `frontend_detail_index_blog_articles`. Aussehen: `frontend/detail/blog_articles.tpl` und `_modules/product-blog.less`.
+- Nach dem Update die Themes neu kompilieren.
+
+### Neues Backend
+
+- Menü, Suche und Rahmen erweitern: `docs/backend/shell.md`. Module nennen ihren Platz im Hauptmenü in `module.ts` (`navPages`); Einträge in `s_core_menu` bleiben, wie sie sind.
+- Persönliche Einstellungen eines Moduls: `docs/backend/user-settings.md`. Sie liegen in `s_core_auth_config` unter Namen mit `nuevo5.`.
