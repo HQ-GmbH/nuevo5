@@ -315,7 +315,7 @@ class ProductExportApiTest extends TestCase
         $connection->update('s_export', ['count_filter' => 10], ['id' => $id]);
         $expected = $this->coreFile(['count_filter' => 10] + $row);
         $preview = $this->requestJson(200, 'POST', $path . '/preview', []);
-        static::assertSame([null, 10], [$preview['reason'], $preview['articles']], json_encode($preview, JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR));
+        static::assertSame([null, 10], [$preview['reason'], $preview['articles']], json_encode($preview, JSON_THROW_ON_ERROR));
         $lines = array_map(static fn (string $line): string => mb_check_encoding($line, 'UTF-8') ? $line : mb_convert_encoding($line, 'UTF-8', 'ISO-8859-1'), explode("\n", $expected));
         static::assertSame(implode("\n", $lines), $preview['output']);
     }
@@ -358,7 +358,7 @@ class ProductExportApiTest extends TestCase
         $export = $this->create(['active' => true, 'limit' => 1]);
         $path = '/v1/product-exports/' . $export['id'] . '/runs';
         $run = $this->requestJson(201, 'POST', $path)['id'];
-        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => $run]);
+        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => (int) $run]);
         $runs = $this->getContainer()->get(ExportRuns::class);
         static::assertSame(1, $runs->workStep($run, 'open'));
         $progress = $this->requestJson(200, 'GET', '/v1/background-runs/product_export/' . $run);
@@ -366,7 +366,7 @@ class ProductExportApiTest extends TestCase
 
         // Asked for again by the user: a new chance
         $run = $this->requestJson(201, 'POST', $path)['id'];
-        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => $run]);
+        $this->connection()->update(ExportRuns::TABLE, ['attempts' => 3], ['id' => (int) $run]);
         static::assertSame($run, $this->requestJson(201, 'POST', $path)['id']);
         $runs->workStep($run, 'open');
         static::assertSame('done', $runs->runStatus($run));
