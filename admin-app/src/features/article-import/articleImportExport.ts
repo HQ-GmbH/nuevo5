@@ -138,12 +138,22 @@ export interface ExportRun {
 
 /** Fixed fields with a label and a help text in the language files (i18n/articleImportExport.ts, "fields"). */
 export const FIXED_FIELDS = [
-  'number', 'name', 'active', 'highlight', 'supplier', 'tax', 'description', 'descriptionLong', 'keywords', 'metaTitle',
-  'categories', 'variantActive', 'inStock', 'stockMin', 'lastStock', 'shippingFree', 'shippingTime', 'releaseDate',
-  'weight', 'purchasePrice', 'ean', 'supplierNumber', 'packUnit', 'minPurchase', 'purchaseSteps', 'maxPurchase',
+  'number', 'mainNumber', 'configurator', 'name', 'active', 'highlight', 'supplier', 'tax', 'description',
+  'descriptionLong', 'keywords', 'metaTitle', 'categories', 'propertyGroup', 'properties', 'images', 'additionalText',
+  'variantActive', 'inStock', 'stockMin', 'lastStock', 'shippingFree', 'shippingTime', 'releaseDate', 'weight', 'width',
+  'height', 'length', 'purchasePrice', 'unit', 'purchaseUnit', 'referenceUnit', 'ean', 'supplierNumber', 'packUnit',
+  'minPurchase', 'purchaseSteps', 'maxPurchase',
 ] as const;
 
 export const LEGAL_FIELDS = ['identifier', 'warnings', 'guaranteeYears', 'perishableNotice'] as const;
+
+/** Further column names of other programs for a field, in addition to its name and labels. */
+const COLUMN_ALIASES: Record<string, string[]> = {
+  additionalText: ['Zusatztext', 'Variantentext'],
+  unit: ['Einheit', 'Mengeneinheit', 'Unit of measure'],
+  purchaseUnit: ['Inhaltsmenge', 'Füllmenge'],
+  referenceUnit: ['Grundmenge', 'Bezugsmenge', 'Base unit'],
+};
 
 /** Order of the groups in choices. */
 export const GROUP_ORDER: FieldGroup[] = ['key', 'article', 'variant', 'price', 'legal', 'attribute'];
@@ -189,34 +199,47 @@ function normalize(text: string): string {
   return text.trim().toLowerCase().replace(/[\s_\-.:()]+/g, '');
 }
 
-/**
- * Proposed assignment of the columns of a file: a column named like a field (its name, as in an export, or its
- * label in German or English) is assigned to it. Every field and every column at most once.
- *
- * @returns column => field name; unassigned columns are missing
- */
-export function proposeMapping(headers: string[], fields: ImportExportField[], labels: (field: ImportExportField) => string[]): Record<string, string> {
+/** Field by text; the first field with a text keeps it. */
+function fieldsByText(fields: ImportExportField[], textsOf: (field: ImportExportField) => string[]): Map<string, string> {
   const byText = new Map<string, string>();
   for (const field of fields) {
-    for (const text of [field.name, ...labels(field)]) {
+    for (const text of textsOf(field)) {
       const key = normalize(text);
       if (key !== '' && !byText.has(key)) {
         byText.set(key, field.name);
       }
     }
   }
+  return byText;
+}
+
+/**
+ * Proposed assignment of the columns of a file: a column named like a field (its name, as in an export, or its
+ * label in German or English) is assigned to it. Fields left over are then assigned to columns named like a fixed
+ * label without its note in brackets ("Breite" for "Breite (cm)") or by a common other name. Labels of customer
+ * groups and free text fields are never shortened: "Händler (netto)" and "Händler (brutto)" are different groups.
+ * Every field and every column at most once.
+ *
+ * @returns column => field name; unassigned columns are missing
+ */
+export function proposeMapping(headers: string[], fields: ImportExportField[], labels: (field: ImportExportField) => string[]): Record<string, string> {
+  const exact = fieldsByText(fields, (field) => [field.name, ...labels(field)]);
+  const similar = fieldsByText(
+    fields.filter((field) => (FIXED_FIELDS as readonly string[]).includes(field.name)),
+    (field) => [...labels(field).map((label) => label.replace(/\s*\([^()]*\)\s*$/, '')), ...(COLUMN_ALIASES[field.name] ?? [])],
+  );
   const used = new Set<string>();
   const result: Record<string, string> = {};
-  const seen = new Set<string>();
-  for (const header of headers) {
-    if (header.trim() === '' || seen.has(header)) {
-      continue;
-    }
-    seen.add(header);
-    const field = byText.get(normalize(header));
-    if (field !== undefined && !used.has(field)) {
-      used.add(field);
-      result[header] = field;
+  // All columns by exact text first, so that "Einheit" does not take the field of a later column "Maßeinheit"
+  for (const byText of [exact, similar]) {
+    for (const header of headers) {
+      const key = normalize(header);
+      // A text that belongs to a field is not a common name of another one
+      const field = byText === similar && exact.has(key) ? undefined : byText.get(key);
+      if (field !== undefined && !used.has(field) && !Object.hasOwn(result, header)) {
+        used.add(field);
+        result[header] = field;
+      }
     }
   }
   return result;

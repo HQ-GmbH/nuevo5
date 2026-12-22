@@ -76,6 +76,7 @@ final class TableValues
             case 'options':
             case 'properties':
             case 'images':
+            case 'unit':
                 return ['value' => self::text($cell)];
             case 'boolean':
                 if (\is_bool($cell)) {

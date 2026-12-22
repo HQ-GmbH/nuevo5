@@ -1,0 +1,17 @@
+# Import und Export von Artikeln
+
+## CHANGELOG: Hinzugefügt
+- **Grundpreis und Maße im Artikelimport und -export** (2026-12-22; neu `engine/Nuevo5/AdminApi/ImportExport/ImportUnits.php`; geändert `ArticleTableFields`, `ArticleImporter`, `ArticleExporter`, `ImportTemplates`, `TableValues`, `ArticleMassEditor`, `ArticleImportController`, `admin-app/src/features/article-import/`, `admin-app/src/features/articles/articleMassEdit.ts`): neue Spalten Maßeinheit, Inhalt, Grundeinheit, Breite, Höhe, Länge und zusätzlicher Text. Maßeinheiten werden über Kürzel oder Name zugeordnet; unbekannte und mehrdeutige meldet der Testlauf je Zeile, unvollständige Grundpreise sind ein Hinweis. Spalten wie „Breite“ oder „Einheit“ werden erkannt; Hauptartikelnummer, Variantenoptionen, Eigenschaften und Bilder haben in der Zuordnung jetzt ihre Beschriftung und Hilfe.
+  *Article import and export: base price (unit, content, reference unit), dimensions and additional text of the variant; units are matched by short form or name and never created.*
+
+## FEATURELISTE: Geplant
+<!-- ersetzt: Import und Update von Artikeln aus Tabellen -->
+| Import und Update von Artikeln aus Tabellen (CSV, XLSX) im neuen Backend, über die Admin-API und die Konsole: Spaltenzuordnung mit Vorschlag nach Spaltennamen, Vorlagen und Beispieldatei, Testlauf je Zeile (neu, geändert, unverändert, Fehler mit Feld und Grund), Import erst nach Bestätigung in Schritten mit Fortschritt, Sicherung und Rückgängig machen; Felder: Stammdaten, Beschreibungen, Preise je Kundengruppe mit Staffeln, Pseudopreise, Bestand, Lieferzeit, Grundpreis (Maßeinheit, Inhalt, Grundeinheit), Maße, zusätzlicher Text, Hersteller, Kategorien, Freitextfelder, rechtliche Angaben, neue Varianten und Konfiguratoren (Hauptartikelnummer und Variantenoptionen), Eigenschaften, Bilder (aus der Medienverwaltung, Internetadressen nur mit Grundeinstellung); Export der gewählten Zeilen oder aller Treffer der Artikelübersicht im selben Format; Grenzen als Grundeinstellungen, Formeln werden nicht berechnet, Schutz vor Formel-Injection, eigene Rechte für Import und Export | in Arbeit (erste Stufe, Varianten, Eigenschaften und Bilder umgesetzt, Test in den Dev-Shops offen) | Betreiber | 2026-12-22 | [Import und Export von Artikeln](docs/handbuch/STICHPUNKTE.md#artikel-import-export) |
+
+## HANDBUCH: Betreiberinnen und Betreiber
+### Import und Export von Artikeln (CSV, XLSX, Vorschau)
+- Grundpreis (seit 22.12.2026): Spalten „Maßeinheit“ (`unit`, Kürzel oder Name, z. B. `l` oder `Liter`), „Inhalt“ (`purchaseUnit`, z. B. `0,75`) und „Grundeinheit“ (`referenceUnit`, z. B. `1` für den Preis je Liter). Beispiel: `number;unit;purchaseUnit;referenceUnit` mit der Zeile `WEIN-1;l;0,75;1`.
+  - Die Maßeinheit muss schon bestehen (Grundeinstellungen, „Maßeinheiten“); der Import legt keine an. Kennt der Shop sie nicht oder passen mehrere, ist die Zeile im Testlauf ein Fehler. Bei mehreren passenden das eindeutige Kürzel oder den eindeutigen Namen angeben.
+  - Fehlt nach dem Import eine der drei Angaben, zeigt der Testlauf einen Hinweis. Die Zeile wird trotzdem gespeichert, wie auf der Artikelseite.
+- Maße und Zusatz (seit 22.12.2026): „Breite“, „Höhe“ und „Länge“ in Zentimetern (`width`, `height`, `length`) und „Zusätzlicher Text“ der Variante (`additionalText`).
+- Alle diese Spalten gelten je Variante, stehen im Export und lassen sich wieder einlesen. Leere Zellen ändern nichts; mit „Leere Zellen: Feld leeren“ löschen sie den Wert. Gespeicherte Vorlagen bleiben gültig.

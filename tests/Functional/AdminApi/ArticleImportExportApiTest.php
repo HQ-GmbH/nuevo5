@@ -179,6 +179,133 @@ class ArticleImportExportApiTest extends TestCase
     }
 
     /**
+     * Base price, dimensions and additional text: units by short form or name, unknown and ambiguous ones per row,
+     * hints for incomplete base prices, export and import again without changes, restoring.
+     */
+    public function testBasePriceAndDimensions(): void
+    {
+        foreach (['Eins', 'Zwei', 'Drei', 'Vier', 'Doppelt'] as $name) {
+            $this->createArticle($name, 5, 119.0);
+        }
+        $m = $this->marker;
+        $unit = function (string $short, string $name): int {
+            $this->connection->insert('s_core_units', ['unit' => $short, 'description' => $name]);
+
+            return (int) $this->connection->lastInsertId();
+        };
+        $liter = $unit('l' . $m, 'Liter ' . $m);
+        $bottle = $unit('Fl' . $m, 'Flasche ' . $m);
+        $twice = $unit('x' . $m, 'Kiste ' . $m);
+        $unit('x' . $m, 'Kiste ' . $m);
+        $this->connection->update('s_articles_details', ['unitID' => $bottle, 'purchaseunit' => '3', 'width' => '7'], ['ordernumber' => $m . '-Eins']);
+        $this->connection->update('s_articles_details', ['unitID' => $twice, 'purchaseunit' => '1', 'referenceunit' => '1'], ['ordernumber' => $m . '-Doppelt']);
+
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $header = 'number;unit;purchaseUnit;referenceUnit;width;height;length;additionalText;name;supplier;tax;price.EK';
+        $lines = [
+            $header,
+            "{$m}-Eins;LITER {$m};0,7525;1;20,5;1.000,125;30;rot / XL;;;;",
+            "{$m}-Zwei;l{$m};0,5;;;;;;;;;",
+            "{$m}-Drei;Eimer {$m};0,5;1;;;;;;;;",
+            "{$m}-Vier;x{$m};abc;1;-1;;;;;;;",
+            "{$m}-Neu;l{$m};0,75;1;1;2;3;neu;Neu {$m};{$m} Hersteller;19;11,90",
+            "{$m}-Halb;;0,75;;;;;;Halb {$m};{$m} Hersteller;19;11,90",
+        ];
+        $run = $this->checkedRun(implode("\r\n", $lines) . "\r\n", $cookies, $writing);
+        static::assertSame(['new' => 2, 'change' => 2, 'error' => 2], array_filter($run['plans']));
+        $items = [];
+        foreach ($this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows', $cookies))['items'] as $item) {
+            $items[$item['number']] = $item;
+        }
+        static::assertSame(['field' => 'unit', 'before' => 'Fl' . $m, 'after' => 'l' . $m], $items[$m . '-Eins']['changes'][0]);
+        static::assertSame([], $items[$m . '-Eins']['warnings']);
+        static::assertSame([['field' => 'referenceUnit', 'code' => 'base_price']], $items[$m . '-Zwei']['warnings']);
+        static::assertSame([['field' => 'unit', 'code' => 'unit_unknown']], $items[$m . '-Drei']['errors']);
+        static::assertSame([], $items[$m . '-Drei']['warnings'], 'an unknown unit is not missing');
+        static::assertEqualsCanonicalizing(
+            [['field' => 'purchaseUnit', 'code' => 'number'], ['field' => 'unit', 'code' => 'unit_ambiguous'], ['field' => 'width', 'code' => 'min']],
+            $items[$m . '-Vier']['errors']
+        );
+        static::assertSame([], $items[$m . '-Neu']['warnings']);
+        static::assertSame(['unit', 'referenceUnit'], array_column($items[$m . '-Halb']['warnings'], 'field'));
+
+        $units = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_units');
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['limit' => 200]));
+        static::assertEquals(['changed' => 2, 'created' => 2, 'failed' => 2], array_filter($run['counts']));
+        static::assertSame($units, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_units'), 'units are never created');
+        static::assertSame([$liter, 0.7525, 1.0, 20.5, 1000.125, 30.0, 'rot / XL'], $this->basePrice($m . '-Eins'));
+        static::assertSame([$liter, 0.5, null, null, null, null, null], $this->basePrice($m . '-Zwei'));
+        static::assertSame([$liter, 0.75, 1.0, 1.0, 2.0, 3.0, 'neu'], $this->basePrice($m . '-Neu'));
+
+        // Exported and imported again: nothing changes, also with a unit whose texts are not unique
+        foreach ([['csv', ','], ['csv', '.'], ['xlsx', ',']] as [$format, $decimal]) {
+            $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $m]]], 'mainVariantsOnly' => true];
+            $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + [
+                'fields' => ['unit', 'purchaseUnit', 'referenceUnit', 'width', 'height', 'length', 'additionalText'],
+                'options' => ['format' => $format, 'decimal' => $decimal],
+            ]));
+            $export = $this->decode($this->request('POST', '/v1/articles/export/runs/' . $export['id'] . '/step', $cookies, $writing, []));
+            $download = $this->request('GET', '/v1/articles/export/runs/' . $export['id'] . '/download', $cookies);
+            static::assertInstanceOf(BinaryFileResponse::class, $download);
+            $content = (string) file_get_contents($download->getFile()->getPathname());
+            if ($format === 'csv') {
+                static::assertStringContainsString(str_replace(',', $decimal, "{$m}-Eins;l{$m};0,7525;1,00;20,50;1000,125;30,00;rot / XL\r\n"), $content);
+                static::assertStringContainsString("{$m}-Doppelt;x{$m};", $content);
+            }
+            $again = $this->checkedRun($content, $cookies, $writing, ['decimal' => $decimal, 'emptyCells' => 'clear'], 'artikel.' . $format);
+            static::assertSame(['unchanged' => 7], array_filter($again['plans']), $format . ' ' . $decimal);
+        }
+
+        // Restoring brings back the unit, the empty fields and the length
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, []));
+        static::assertSame('restored', $run['status']);
+        static::assertSame([$bottle, 3.0, null, 7.0, null, null, null], $this->basePrice($m . '-Eins'));
+        static::assertSame([null, null, null, null, null, null, null], $this->basePrice($m . '-Zwei'));
+
+        // Empty cells empty the fields only with the option
+        $empty = "{$header}\r\n{$m}-Neu;;;;;;;;;;;\r\n";
+        static::assertSame(['unchanged' => 1], array_filter($this->checkedRun($empty, $cookies, $writing)['plans']));
+        $run = $this->checkedRun($empty, $cookies, $writing, ['emptyCells' => 'clear']);
+        static::assertSame(['change' => 1], array_filter($run['plans']));
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, []);
+        static::assertSame([null, null, null, null, null, null, null], $this->basePrice($m . '-Neu'));
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, []);
+        static::assertSame([$liter, 0.75, 1.0, 1.0, 2.0, 3.0, 'neu'], $this->basePrice($m . '-Neu'));
+    }
+
+    /**
+     * Base price and dimensions of further variants: created and changed through the Variant resource.
+     */
+    public function testBasePriceOfFurtherVariants(): void
+    {
+        $m = $this->marker;
+        $this->connection->insert('s_core_units', ['unit' => 'l' . $m, 'description' => 'Liter ' . $m]);
+        $liter = (int) $this->connection->lastInsertId();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $lines = [
+            'number;mainNumber;configurator;name;supplier;tax;price.EK;unit;purchaseUnit;referenceUnit;length',
+            "{$m}-W;;Größe {$m}: klein;Wein {$m};{$m} Hersteller;19;11,90;l{$m};0,75;1;30",
+            "{$m}-W.2;{$m}-W;Größe {$m}: groß;;;;;Liter {$m};1,5;1;40",
+            "{$m}-W.3;{$m}-W;Größe {$m}: mini;;;;;Eimer;1,5;1;",
+        ];
+        $run = $this->checkedRun(implode("\r\n", $lines) . "\r\n", $cookies, $writing);
+        static::assertSame(['new' => 2, 'error' => 1], array_filter($run['plans']));
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['limit' => 200]);
+        static::assertSame([$liter, 0.75, 1.0, null, null, 30.0], \array_slice($this->basePrice($m . '-W'), 0, 6));
+        static::assertSame([$liter, 1.5, 1.0, null, null, 40.0], \array_slice($this->basePrice($m . '-W.2'), 0, 6));
+
+        $run = $this->checkedRun("number;unit;purchaseUnit;referenceUnit;length\r\n{$m}-W.2;;;;41,5\r\n", $cookies, $writing, ['emptyCells' => 'clear']);
+        static::assertSame(['change' => 1], array_filter($run['plans']));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, []));
+        static::assertSame(1, $run['counts']['changed']);
+        static::assertSame([null, null, null, null, null, 41.5], \array_slice($this->basePrice($m . '-W.2'), 0, 6));
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, []);
+        static::assertSame([$liter, 1.5, 1.0, null, null, 40.0], \array_slice($this->basePrice($m . '-W.2'), 0, 6));
+    }
+
+    /**
      * Second stage (decision of the project lead 2026-12-20): new variants and configurators. A new article gets a
      * configurator from its row, later rows of the same file add variants to it; existing articles keep their
      * configurator, errors are reported per row in the test run.
@@ -604,6 +731,47 @@ class ArticleImportExportApiTest extends TestCase
         static::assertFalse($fields['canImport'], 'importing also needs article/save');
         static::assertTrue($fields['canExport']);
         static::assertSame(403, $this->upload("number\nA\n", 'a.csv', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf])->getStatusCode());
+    }
+
+    /**
+     * Uploads a file with the field names as columns and runs the test run.
+     *
+     * @param array<string, string> $cookies
+     * @param array<string, string> $writing
+     * @param array<string, mixed>  $options
+     *
+     * @return array<string, mixed>
+     */
+    private function checkedRun(string $content, array $cookies, array $writing, array $options = [], string $name = 'artikel.csv'): array
+    {
+        $file = $this->decode($this->upload($content, $name, $cookies, $writing));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => $options]));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
+        static::assertSame('checked', $run['status']);
+
+        return $run;
+    }
+
+    /**
+     * Unit, content, reference unit, width, height, length and additional text as stored.
+     *
+     * @return list<int|float|string|null>
+     */
+    private function basePrice(string $number): array
+    {
+        $row = $this->connection->fetchNumeric('SELECT unitID, purchaseunit, referenceunit, width, height, `length`, additionaltext FROM s_articles_details WHERE ordernumber = ?', [$number]);
+        static::assertIsArray($row, $number);
+        $decimal = static fn (mixed $value): ?float => $value !== null ? (float) $value : null;
+
+        return [
+            (int) $row[0] > 0 ? (int) $row[0] : null,
+            $decimal($row[1]),
+            $decimal($row[2]),
+            $decimal($row[3]),
+            $decimal($row[4]),
+            $decimal($row[5]),
+            (string) $row[6] !== '' ? (string) $row[6] : null,
+        ];
     }
 
     private function createArticle(string $name, int $inStock, float $price): int

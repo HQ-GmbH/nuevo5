@@ -45,6 +45,7 @@ final class ArticleExporter
         'descriptionLong' => ['description_long', 'text'],
         'keywords' => ['keywords', 'text'],
         'metaTitle' => ['metaTitle', 'text'],
+        'additionalText' => ['additionaltext', 'text'],
         'variantActive' => ['active', 'bool'],
         'inStock' => ['instock', 'int'],
         'stockMin' => ['stockmin', 'int'],
@@ -53,7 +54,12 @@ final class ArticleExporter
         'shippingTime' => ['shippingtime', 'text'],
         'releaseDate' => ['releasedate', 'date'],
         'weight' => ['weight', 'float'],
+        'width' => ['width', 'float'],
+        'height' => ['height', 'float'],
+        'length' => ['length', 'float'],
         'purchasePrice' => ['purchaseprice', 'float'],
+        'purchaseUnit' => ['purchaseunit', 'float'],
+        'referenceUnit' => ['referenceunit', 'float'],
         'ean' => ['ean', 'text'],
         'supplierNumber' => ['suppliernumber', 'text'],
         'packUnit' => ['packunit', 'text'],
@@ -86,7 +92,7 @@ final class ArticleExporter
         foreach ($this->connection->fetchAllAssociative(
             'SELECT d.id, d.articleID, d.ordernumber, d.active, d.instock, d.stockmin, d.laststock, d.shippingfree, d.shippingtime,
                     d.releasedate, d.weight, d.purchaseprice, d.ean, d.suppliernumber, d.packunit, d.minpurchase, d.purchasesteps,
-                    d.maxpurchase, a.name, a.active AS article_active, a.topseller, a.description, a.description_long, a.keywords,
+                    d.maxpurchase, d.additionaltext, d.width, d.height, d.length, d.unitID, d.purchaseunit, d.referenceunit, a.name, a.active AS article_active, a.topseller, a.description, a.description_long, a.keywords,
                     a.metaTitle, s.name AS supplier, COALESCE(t.tax, 0) AS tax, m.ordernumber AS main_number
              FROM s_articles_details d
              INNER JOIN s_articles a ON a.id = d.articleID
@@ -125,6 +131,7 @@ final class ArticleExporter
             : [];
         $withPrices = array_filter($names, static fn (string $name): bool => ($fields[$name]['group'] ?? null) === ArticleTableFields::GROUP_PRICE) !== [];
 
+        $units = new ImportUnits($this->connection);
         $rows = [];
         foreach ($variantIds as $variantId) {
             $record = $records[$variantId] ?? null;
@@ -138,6 +145,7 @@ final class ArticleExporter
                 $field = $fields[$name];
                 $value = match (true) {
                     isset(self::COLUMNS[$name]) => self::typed($record[self::COLUMNS[$name][0]], self::COLUMNS[$name][1]),
+                    $name === 'unit' => $units->text((int) $record['unitID']),
                     $name === 'categories' => $categories[(int) $record['articleID']] ?? null,
                     $name === 'configurator' => ImportConfigurator::format($configurator[$variantId] ?? []),
                     $name === 'images' => ($images[(int) $record['articleID']] ?? []) !== [] ? implode('|', array_column($images[(int) $record['articleID']], 'path')) : null,

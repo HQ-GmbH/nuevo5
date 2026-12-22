@@ -62,7 +62,7 @@ use Throwable;
  *
  * The article import (docs/ROADMAP.md, "Import und Export von Artikeln"; {@see \Nuevo5\AdminApi\ImportExport\ArticleImporter})
  * uses it for existing variants as well, with the texts of the article (descriptions, keywords, meta title), some
- * purchase fields of the variant and whole price lists per customer group ($priceLists) in addition.
+ * fields of the variant (purchase, base price, dimensions) and whole price lists per customer group ($priceLists) in addition.
  */
 final class ArticleMassEditor
 {
@@ -81,7 +81,14 @@ final class ArticleMassEditor
         'shippingTime' => ['shippingtime', 'text', 'shippingTime'],
         'releaseDate' => ['releasedate', 'date', 'releaseDate'],
         'weight' => ['weight', 'float3', 'weight'],
+        'additionalText' => ['additionaltext', 'text', 'additionalText'],
+        'width' => ['width', 'float3', 'width'],
+        'height' => ['height', 'float3', 'height'],
+        'length' => ['length', 'float3', 'length'],
         'purchasePrice' => ['purchaseprice', 'float2', 'purchasePrice'],
+        'unitId' => ['unit_id', 'int', 'unitId'],
+        'purchaseUnit' => ['purchaseunit', 'float4', 'purchaseUnit'],
+        'referenceUnit' => ['referenceunit', 'float3', 'referenceUnit'],
         'packUnit' => ['packunit', 'text', 'packUnit'],
         'minPurchase' => ['minpurchase', 'int', 'minPurchase'],
         'purchaseSteps' => ['purchasesteps', 'int', 'purchaseSteps'],
@@ -334,7 +341,8 @@ final class ArticleMassEditor
         $row = $this->connection->fetchAssociative(
             'SELECT d.id, d.articleID AS article_id, d.kind, d.ordernumber, d.additionaltext, d.active, d.instock, d.stockmin,
                     d.ean, d.suppliernumber, d.laststock, d.shippingfree, d.shippingtime, d.releasedate, d.weight, d.purchaseprice,
-                    d.packunit, d.minpurchase, d.purchasesteps, d.maxpurchase,
+                    d.packunit, d.minpurchase, d.purchasesteps, d.maxpurchase, d.width, d.height, d.length, u.id AS unit_id,
+                    d.purchaseunit, d.referenceunit,
                     a.name, a.active AS article_active, a.topseller, a.supplierID, a.main_detail_id, COALESCE(t.tax, 0) AS tax,
                     a.description, a.description_long, a.keywords, a.metaTitle,
                     m.active AS main_active
@@ -342,6 +350,7 @@ final class ArticleMassEditor
              INNER JOIN s_articles a ON a.id = d.articleID
              LEFT JOIN s_core_tax t ON t.id = a.taxID
              LEFT JOIN s_articles_details m ON m.id = a.main_detail_id
+             LEFT JOIN s_core_units u ON u.id = d.unitID
              WHERE d.id = ?',
             [$variantId]
         );
@@ -560,7 +569,7 @@ final class ArticleMassEditor
         $articleId = (int) $state['article_id'];
         $isMain = $variantId === (int) $state['main_detail_id'];
 
-        $variant = \is_array($set['variant']) ? $set['variant'] : [];
+        $variant = self::resourceValues(\is_array($set['variant']) ? $set['variant'] : []);
         $remove = [];
         if (\is_array($set['prices'])) {
             /** @var array<string, list<array{from: int, price: float, pseudoPrice: float|null, percent: float|null, regulationPrice: float|null}>> $rows */
@@ -760,6 +769,28 @@ final class ArticleMassEditor
     }
 
     /**
+     * Values of the variant with the names of the resource (as {@see ArticleInput::check()}): "len" for the length, and
+     * "unit" to remove the unit. Needed for backups as well, which are written back without the checks.
+     *
+     * @param array<mixed> $values
+     *
+     * @return array<mixed>
+     */
+    private static function resourceValues(array $values): array
+    {
+        if (\array_key_exists('length', $values)) {
+            $values['len'] ??= $values['length'];
+            unset($values['length']);
+        }
+        if (\array_key_exists('unitId', $values) && $values['unitId'] === null) {
+            $values['unit'] = null;
+            unset($values['unitId']);
+        }
+
+        return $values;
+    }
+
+    /**
      * New value of a field of the variant.
      */
     private static function newValue(MassEditOperation $operation, bool|int|float|string|null $before, string $kind): bool|int|float|string|null
@@ -768,8 +799,8 @@ final class ArticleMassEditor
         if ($kind === 'int') {
             return MassEditOperations::integer($operation->operator, \is_int($before) ? $before : null, \is_int($value) ? $value : 0);
         }
-        if ($kind === 'float2' || $kind === 'float3') {
-            return MassEditOperations::number($operation->operator, \is_float($before) ? $before : null, \is_int($value) || \is_float($value) ? (float) $value : 0.0, $kind === 'float2' ? 2 : 3);
+        if ($kind === 'float2' || $kind === 'float3' || $kind === 'float4') {
+            return MassEditOperations::number($operation->operator, \is_float($before) ? $before : null, \is_int($value) || \is_float($value) ? (float) $value : 0.0, (int) substr($kind, 5));
         }
         if ($operation->operator === 'clear') {
             return null;
@@ -815,6 +846,7 @@ final class ArticleMassEditor
             'int' => (int) $value,
             'float2' => round((float) $value, 2),
             'float3' => round((float) $value, 3),
+            'float4' => round((float) $value, 4),
             'date' => \is_string($value) && $value !== '' && !str_starts_with($value, '0000-00-00') ? substr($value, 0, 10) : null,
             default => \is_scalar($value) && (string) $value !== '' ? (string) $value : null,
         };
