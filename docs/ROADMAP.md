@@ -48,6 +48,15 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 **Zum ersten Release gehören außerdem** der Umstiegs-Check mit Anleitung (✓ erledigt am 13.12.2026) und das Plugin-Migrationstool (offen, parallel zu den Schritten 4 bis 8 mitgeführt), siehe Grundsatz unten, sowie der nuevo5-Store mit dem optionalen Plugin „nuevo5-Store-Anbindung“ (Lizenzprüfung) und Verkauf kostenpflichtiger Plugins (entschieden am 13.12.2026, offen; spätestens mit Release 1.0, entschieden am 20.12.2026), siehe „nuevo5-Store“ unten. Ebenfalls zum ersten Release (entschieden am 19.12.2026): **Import und Update von Artikeln aus Tabellen (CSV, XLSX)** (in Arbeit seit 20.12.2026) und ein **DATEV-kompatibler Export** der Belege (in Arbeit seit 20.12.2026), beide im Kern, nach dem Artikelmodul (C3c), siehe „Import und Export von Artikeln“ und „DATEV-Export“ unten.
 
+### Software-Updates aus dem Backend
+
+Entschieden am 22.12.2026, offen, zum ersten Release. Betreiberinnen und Betreiber können neue Versionen im neuen Backend prüfen und einspielen. So lassen sich schon die Korrekturen nach Release 1.0 darüber verteilen.
+
+- **Signierte Pakete:** Der Shop prüft die Signatur mit einem mitgelieferten öffentlichen Schlüssel, bevor er das Paket entpackt. Eine Prüfsumme allein genügt nicht. Der private Schlüssel liegt nicht auf dem Server, der die Pakete ausliefert.
+- **Zustimmung:** Suche nach Updates und Einspielen sind aus, bis der Betreiber sie einschaltet. Vor dem Einspielen bestätigt er eine Sicherung.
+- **Offen:** Ablageort der Pakete, Schlüsselverwahrung und Schlüsselwechsel.
+- Der Weg über Paket und Updater von Hand bleibt.
+
 ### SEO und Performance vor dem Release
 
 Entschieden am 20.12.2026, offen. Vor Abnahme und Checkliste (Schritt 9) wird nuevo5 gezielt auf Suchmaschinen-Tauglichkeit und Geschwindigkeit geprüft und optimiert:
