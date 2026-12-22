@@ -27,6 +27,7 @@ final class Placeholders
 {
     public const GENERAL = ['sShopname', 'sDateTime', 'sIP'];
 
+    private const COMMANDS = ['if', 'else', 'elseif', 'foreach', 'foreachelse', 'section', 'literal', 'strip', 'include', 'ldelim', 'rdelim', 'block', 'capture'];
     private const PREFIX = 'sVars.';
     private const MAX_PROBLEMS = 50;
     private const MAX_TEXT = 100;
@@ -64,6 +65,8 @@ final class Placeholders
             }
             $suggestion = self::suggestion($content, $names);
             $code = match (true) {
+                // Commands that also stand alone and look like the name of a field
+                $suggestion === null && \in_array($content, self::COMMANDS, true) => 'smarty',
                 $suggestion !== null, preg_match('/^\$?[A-Za-z_][A-Za-z0-9_.;-]*$/D', $content) === 1 => 'unknown',
                 preg_match('/^[A-Za-z\/$*#]/', $content) === 1 => 'smarty',
                 default => null,

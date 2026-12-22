@@ -159,7 +159,7 @@ class ShopFormInputTest extends TestCase
         static::assertSame(['zip', 'city'], Placeholders::names('text2', 'zip;city'));
         static::assertSame([], Placeholders::problems('emailTemplate', "{sVars.Email} {sVars.zip} {sIP} {sDateTime} {sShopname}\n{ } { x: 1 } 3 < 4", $names));
 
-        $text = "Shop {\$sShopname}\n{sVars.email} {Email}\n{sVars.zip;city}\n{sVars.gone}\n{if \$x}a{/if}\n<b>x</b>{config name=shopName}";
+        $text = "Shop {\$sShopname}\n{sVars.email} {Email}\n{sVars.zip;city}\n{sVars.gone}\n{if \$x}a{else}b{/if}\n<b>x</b>{config name=shopName}";
         static::assertSame([
             ['unknown', 1, '{$sShopname}', '{sShopname}'],
             ['unknown', 2, '{sVars.email}', '{sVars.Email}'],
@@ -167,6 +167,7 @@ class ShopFormInputTest extends TestCase
             ['unknown', 3, '{sVars.zip;city}', '{sVars.zip} {sVars.city}'],
             ['unknown', 4, '{sVars.gone}', null],
             ['smarty', 5, '{if $x}', null],
+            ['smarty', 5, '{else}', null],
             ['smarty', 5, '{/if}', null],
             ['html', 6, '<b>', null],
             ['html', 6, '</b>', null],
