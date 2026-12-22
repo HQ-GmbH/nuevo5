@@ -63,7 +63,7 @@ function remove(item: Record<string, unknown>): Promise<void> {
 </script>
 
 <template>
-  <p class="text-body-2 mb-3">{{ t('productStreams.productsIntro') }}</p>
+  <p class="text-body-medium mt-0 mb-3">{{ t('productStreams.productsIntro') }}</p>
   <div v-if="!readonly" class="mb-4">
     <EntityField
       :model-value="chosen"

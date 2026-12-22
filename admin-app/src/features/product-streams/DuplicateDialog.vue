@@ -65,7 +65,7 @@ async function duplicate(): Promise<void> {
       <v-card-title id="duplicate-title">{{ t('productStreams.duplicateTitle') }}</v-card-title>
       <v-form @submit.prevent="duplicate">
         <v-card-text>
-          <p class="mb-2">{{ t('productStreams.duplicateText') }}</p>
+          <p class="mt-0 mb-2">{{ t('productStreams.duplicateText') }}</p>
           <v-alert v-if="unsaved" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('productStreams.duplicateUnsaved') }}</v-alert>
           <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ error }}</v-alert>
           <v-text-field v-model="name" :label="t('productStreams.duplicateName')" maxlength="255" autofocus :error-messages="nameError" />

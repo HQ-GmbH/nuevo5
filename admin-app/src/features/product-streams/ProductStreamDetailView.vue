@@ -167,10 +167,10 @@ watch(() => props.id, (id) => {
     <v-card v-if="creating" class="mb-4">
       <v-card-text>
         <v-radio-group v-model="newType" :hint="t('productStreams.typeHint')" persistent-hint>
-          <template #label><span class="text-subtitle-1 font-weight-medium">{{ t('productStreams.typeTitle') }}</span></template>
+          <template #label><span class="text-title-medium">{{ t('productStreams.typeTitle') }}</span></template>
           <v-radio v-for="kind in (['condition', 'selection'] as const)" :key="kind" :value="kind" class="mb-2">
             <template #label>
-              <span><strong>{{ t(`productStreams.${kind}Title`) }}</strong><br><span class="text-body-2">{{ t(`productStreams.${kind}Text`) }}</span></span>
+              <span><strong>{{ t(`productStreams.${kind}Title`) }}</strong><br><span class="text-body-medium">{{ t(`productStreams.${kind}Text`) }}</span></span>
             </template>
           </v-radio>
         </v-radio-group>
@@ -178,7 +178,7 @@ watch(() => props.id, (id) => {
     </v-card>
 
     <v-card class="mb-4">
-      <v-card-title><h2 class="text-h6">{{ t('productStreams.settings') }}</h2></v-card-title>
+      <v-card-title tag="h2" class="ma-0">{{ t('productStreams.settings') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.name" :label="t('productStreams.name')" :hint="t('productStreams.nameHint')" persistent-hint maxlength="255" :readonly="readonly" :error-messages="nameErrors()" class="mb-2" />
         <v-alert v-if="stream && stream.sortingId === null" type="info" variant="tonal" density="compact" class="mb-2">{{ t('productStreams.oldSorting') }}</v-alert>
@@ -190,7 +190,7 @@ watch(() => props.id, (id) => {
     <v-row v-if="type === 'condition'">
       <v-col cols="12" lg="7">
         <v-card>
-          <v-card-title><h2 class="text-h6">{{ t('productConditions.conditions') }}</h2></v-card-title>
+          <v-card-title tag="h2" class="ma-0">{{ t('productConditions.conditions') }}</v-card-title>
           <v-card-text>
             <ProductConditionEditor v-model="edit.conditions" v-model:unsupported="edit.unsupportedConditions" :options="options.conditions" :errors="errors" :readonly="readonly" />
           </v-card-text>
@@ -198,7 +198,7 @@ watch(() => props.id, (id) => {
       </v-col>
       <v-col cols="12" lg="5">
         <v-card>
-          <v-card-title><h2 class="text-h6">{{ t('productStreams.preview') }}</h2></v-card-title>
+          <v-card-title tag="h2" class="ma-0">{{ t('productStreams.preview') }}</v-card-title>
           <v-card-text>
             <StreamPreview :conditions="edit.conditions" :unsupported="edit.unsupportedConditions" :stream-id="stream?.id ?? null" :sorting-id="edit.sortingId" :options="options" />
           </v-card-text>
@@ -206,14 +206,14 @@ watch(() => props.id, (id) => {
       </v-col>
     </v-row>
     <v-card v-else-if="stream">
-      <v-card-title><h2 class="text-h6">{{ t('productStreams.productsTitle') }}</h2></v-card-title>
+      <v-card-title tag="h2" class="ma-0">{{ t('productStreams.productsTitle') }}</v-card-title>
       <v-card-text>
         <StreamProducts :key="stream.id" :stream-id="stream.id" :readonly="readonly" />
       </v-card-text>
     </v-card>
 
     <v-card v-if="options.attributes.fields.length > 0 || options.attributes.unsupported.length > 0" class="mt-4">
-      <v-card-title><h2 class="text-h6">{{ t('productStreams.attributes') }}</h2></v-card-title>
+      <v-card-title tag="h2" class="ma-0">{{ t('productStreams.attributes') }}</v-card-title>
       <v-card-text>
         <AttributeForm
           v-model="edit.attributes"

@@ -103,7 +103,7 @@ function setList(values: unknown[]): void {
 </script>
 
 <template>
-  <p class="text-body-2 text-medium-emphasis mb-3">{{ t(`productConditions.help.${description.type}`) }}</p>
+  <p class="text-body-medium mt-0 text-medium-emphasis mb-3">{{ t(`productConditions.help.${description.type}`) }}</p>
 
   <!-- price, dimensions, weight -->
   <div v-if="bounds" class="condition-inputs">
@@ -167,7 +167,7 @@ function setList(values: unknown[]): void {
       :error-messages="error('valueIds')"
       @update:model-value="set({ valueIds: $event })"
     />
-    <p v-else class="text-body-2 text-medium-emphasis align-self-center">{{ t('productConditions.chooseGroup') }}</p>
+    <p v-else class="text-body-medium mt-0 text-medium-emphasis align-self-center">{{ t('productConditions.chooseGroup') }}</p>
   </div>
 
   <div v-else-if="kinds.days" class="condition-inputs">

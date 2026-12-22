@@ -93,7 +93,7 @@ function copied(copy: ProductStream): void {
   >
     <template #item.name="{ item }">
       <router-link :to="{ name: 'product-stream', params: { id: String(row(item).id) } }">{{ row(item).name }}</router-link>
-      <div v-if="row(item).description" class="text-caption text-medium-emphasis description">{{ row(item).description }}</div>
+      <div v-if="row(item).description" class="text-body-small text-medium-emphasis description">{{ row(item).description }}</div>
     </template>
     <template #item.type="{ item }">{{ t(row(item).type === 'selection' ? 'productStreams.bySelection' : 'productStreams.byCondition') }}</template>
     <template #item.sorting="{ item }">{{ row(item).sorting ?? t('productStreams.ownSorting') }}</template>

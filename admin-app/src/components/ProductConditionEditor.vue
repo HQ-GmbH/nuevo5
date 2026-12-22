@@ -88,9 +88,9 @@ function change(index: number, condition: ProductCondition): void {
 
 <template>
   <div ref="root">
-    <p class="text-body-2 mb-3">{{ t('productConditions.match') }}</p>
+    <p class="text-body-medium mt-0 mb-3">{{ t('productConditions.match') }}</p>
     <v-alert v-if="ownError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ ownError }}</v-alert>
-    <p v-else-if="conditions.length === 0 && unsupported.length === 0" class="text-body-2 text-medium-emphasis mb-3">{{ t('productConditions.empty') }}</p>
+    <p v-else-if="conditions.length === 0 && unsupported.length === 0" class="text-body-medium mt-0 text-medium-emphasis mb-3">{{ t('productConditions.empty') }}</p>
 
     <section
       v-for="(condition, index) in conditions"
@@ -101,7 +101,7 @@ function change(index: number, condition: ProductCondition): void {
       :aria-labelledby="`${id}-${keys[index]}`"
     >
       <div class="d-flex align-center mb-1">
-        <h3 :id="`${id}-${keys[index]}`" class="text-subtitle-1 font-weight-medium">{{ title(condition.type) }}</h3>
+        <h3 :id="`${id}-${keys[index]}`" class="text-title-medium ma-0">{{ title(condition.type) }}</h3>
         <v-spacer />
         <v-btn
           v-if="!readonly"
@@ -135,14 +135,14 @@ function change(index: number, condition: ProductCondition): void {
       <v-list density="compact" max-width="480">
         <template v-for="group in groups" :key="group.key ?? ''">
           <v-list-subheader>{{ group.key === null ? t('productConditions.other') : t(`productConditions.group.${group.key}`) }}</v-list-subheader>
-          <v-list-item v-for="type in group.types" :key="type" :title="title(type)" :subtitle="te(`productConditions.help.${type}`) ? t(`productConditions.help.${type}`) : undefined" @click="add(type)" />
+          <v-list-item v-for="type in group.types" :key="type" lines="two" :title="title(type)" :subtitle="te(`productConditions.help.${type}`) ? t(`productConditions.help.${type}`) : undefined" @click="add(type)" />
         </template>
       </v-list>
     </v-menu>
 
     <div v-if="unsupported.length > 0" class="mt-4">
-      <h3 class="text-subtitle-1 font-weight-medium">{{ t('productConditions.unsupportedTitle') }}</h3>
-      <p class="text-body-2 mb-2">{{ t('productConditions.unsupported') }}</p>
+      <h3 class="text-title-medium ma-0">{{ t('productConditions.unsupportedTitle') }}</h3>
+      <p class="text-body-medium mt-0 mb-2">{{ t('productConditions.unsupported') }}</p>
       <div class="d-flex flex-wrap ga-2">
         <v-chip
           v-for="name in unsupported"

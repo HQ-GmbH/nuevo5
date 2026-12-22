@@ -97,7 +97,7 @@ function show(next: number): void {
 </script>
 
 <template>
-  <p class="text-body-2 mb-3">{{ t('productStreams.previewIntro') }}</p>
+  <p class="text-body-medium mt-0 mb-3">{{ t('productStreams.previewIntro') }}</p>
   <div class="preview-context mb-3">
     <ShopSelect v-model="shopId" />
     <v-select v-model="currencyId" :items="options.currencies" item-title="name" item-value="id" :label="t('productStreams.currency')" />
@@ -105,14 +105,14 @@ function show(next: number): void {
   </div>
   <div class="preview-progress"><v-progress-linear v-if="loading" indeterminate height="3" /></div>
   <div role="status">
-    <p v-if="state === 'incomplete'" class="text-body-2 text-medium-emphasis">{{ t('productStreams.previewIncomplete') }}</p>
+    <p v-if="state === 'incomplete'" class="text-body-medium mt-0 text-medium-emphasis">{{ t('productStreams.previewIncomplete') }}</p>
     <v-alert v-else-if="state === 'failed'" type="warning" variant="tonal" density="compact">
       {{ t('productStreams.previewFailed') }}
       <v-btn size="small" variant="text" @click="load">{{ t('productStreams.retry') }}</v-btn>
     </v-alert>
     <template v-else-if="result">
-      <p class="font-weight-medium mb-1">{{ t('productStreams.previewCount', { count: formatNumber(result.total, 0, locale) }, result.total) }}</p>
-      <p v-if="result.total === 0" class="text-body-2">{{ t('productStreams.previewEmpty') }}</p>
+      <p class="font-weight-medium mt-0 mb-1">{{ t('productStreams.previewCount', { count: formatNumber(result.total, 0, locale) }, result.total) }}</p>
+      <p v-if="result.total === 0" class="text-body-medium mt-0">{{ t('productStreams.previewEmpty') }}</p>
     </template>
   </div>
   <template v-if="result && result.items.length > 0">
@@ -128,7 +128,7 @@ function show(next: number): void {
         <tr v-for="item in result.items" :key="item.id">
           <td>
             <router-link :to="{ name: 'article', params: { id: String(item.id) } }">{{ item.name }}</router-link>
-            <div class="text-caption text-medium-emphasis">{{ item.number }}</div>
+            <div class="text-body-small text-medium-emphasis">{{ item.number }}</div>
           </td>
           <td class="text-end text-no-wrap">{{ formatMoney(item.price, result.currency, locale) }}</td>
           <td class="text-end">{{ formatNumber(item.stock, 0, locale) }}</td>
