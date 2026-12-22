@@ -16,7 +16,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Shop\ShopReader" class="Nuevo5\AdminApi\Shop\ShopReader">
+        <service id="Nuevo5\AdminApi\Shop\ShopReader" class="Nuevo5\AdminApi\Shop\ShopReader" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
 
@@ -30,11 +30,11 @@
             <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Shop\ShopRemoval" class="Nuevo5\AdminApi\Shop\ShopRemoval" public="true">
+        <service id="Nuevo5\AdminApi\Shop\ShopRemoval" class="Nuevo5\AdminApi\Shop\ShopRemoval">
             <argument type="service" id="dbal_connection"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Shop\ShopWriter" class="Nuevo5\AdminApi\Shop\ShopWriter">
+        <service id="Nuevo5\AdminApi\Shop\ShopWriter" class="Nuevo5\AdminApi\Shop\ShopWriter" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service_closure" id="shopware.api.shop"/>

@@ -4276,7 +4276,7 @@ SQL;
         }
         $this->reportedRiskRules[$key] = true;
         Shopware()->Container()->get('corelogger')->error(
-            'Unknown risk rule skipped. Activate the plugin it belongs to or remove the rule from the payment method.',
+            'Unknown risk rule skipped: neither the shop nor an active plugin evaluated it. Check the plugin it belongs to or remove the rule from the payment method.',
             ['rule' => $rule, 'paymentId' => $paymentId]
         );
     }
@@ -4286,7 +4286,8 @@ SQL;
      */
     private function isNoneOfTheCountries(string $value, string $country): bool
     {
-        $value = trim($value, '|');
+        // An empty part would match every country
+        $value = implode('|', array_filter(explode('|', $value), static fn (string $part): bool => $part !== ''));
 
         return $value === '' || !preg_match('/' . $value . '/', $country);
     }

@@ -1432,6 +1432,7 @@ class AdminTest extends TestCase
 
         static::assertSame([$blocked, $blocked], [$this->module->sRiskLANDISNOT($user, [], $value), $this->module->sRiskBILLINGLANDISNOT($user, [], $value)]);
         if ($value !== '') {
+            $value = str_replace('||', '|', $value);
             static::assertSame([!$blocked, !$blocked], [$this->module->sRiskLANDIS($user, [], trim($value, '|')), $this->module->sRiskBILLINGLANDIS($user, [], trim($value, '|'))]);
         }
     }
@@ -1447,6 +1448,8 @@ class AdminTest extends TestCase
         yield 'last of several' => ['DE|AT', 'AT', false];
         yield 'none of several' => ['DE|AT', 'CH', true];
         yield 'separator too much' => ['DE|', 'CH', true];
+        yield 'separator twice' => ['DE||AT', 'CH', true];
+        yield 'separator twice, one of them' => ['DE||AT', 'AT', false];
         yield 'without a value' => ['', 'DE', true];
     }
 

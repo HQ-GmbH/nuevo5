@@ -31,7 +31,9 @@ use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
 use Nuevo5\AdminApi\Http\ProblemException;
-use Nuevo5\AdminApi\Shop\ShopRemoval;
+use Nuevo5\AdminApi\Shop\ShopData;
+use Nuevo5\AdminApi\Shop\ShopReader;
+use Nuevo5\AdminApi\Shop\ShopWriter;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -1145,7 +1147,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
-     * The same rules as in the new backend: a shop with orders, customers, language shops or content of its own stays.
+     * What keeps a shop from being deleted is the same as in the new backend, e.g. orders, customers or language shops.
+     * This form neither lists the settings and texts deleted with the shop nor asks for the password.
      */
     private function deleteShop(Shop $shop): void
     {
@@ -1158,19 +1161,19 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         }
 
         try {
-            $this->get('dbal_connection')->transactional(function () use ($shop, $id): void {
-                // As in the Admin API: nothing else changes the shops until the end of the transaction
-                $this->get('dbal_connection')->fetchFirstColumn('SELECT id FROM s_core_shops ORDER BY id FOR UPDATE');
+            $deleted = $this->get('dbal_connection')->transactional(function () use ($id): ?ShopData {
+                $data = $this->get(ShopReader::class)->all(true)[$id] ?? null;
                 $this->get(UsageCheck::class)->assertDeletable('shop', $id, true);
-                $this->get(ShopRemoval::class)->removeAssignments($id);
-                $this->get('models')->remove($shop);
-                $this->get('models')->flush();
+                $this->get(ShopWriter::class)->delete($id);
+
+                return $data;
             });
         } catch (ProblemException) {
             $this->View()->assign(['success' => false, 'message' => $namespace->get('form/message/shop_in_use')]);
 
             return;
         }
+        $this->get(ShopWriter::class)->clearCaches($deleted, null);
 
         $this->View()->assign(['success' => true]);
     }
