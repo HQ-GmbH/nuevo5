@@ -20,7 +20,6 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Closure;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Enlight_Components_Cron_Job;
 use Enlight_Components_Mail;
 use Enlight_Event_Handler_Default;
@@ -28,6 +27,7 @@ use Nuevo5\AdminApi\Cronjob\CronjobRepository;
 use Nuevo5\AdminApi\StockNotification\NotificationRetention;
 use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -169,13 +169,18 @@ class StockNotificationApiTest extends TestCase
     {
         $article = $this->article();
         $this->register($article['ordernumber'], 'n5a@example.org');
-        $other = DriverManager::getConnection($this->connection->getParams());
-        static::assertTrue(ShopLock::acquire($other, 'nuevo5_stock_notification'));
+        // Another database session, as a second process has it; the connection of the shop shares one PDO instance
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $lock = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
+        static::assertNotFalse($lock);
+        $lock->execute(['nuevo5_stock_notification']);
+        static::assertSame(1, (int) $lock->fetchColumn());
         try {
             static::assertSame([], $this->runCronJob()->delivered);
         } finally {
-            ShopLock::release($other, 'nuevo5_stock_notification');
-            $other->close();
+            $other->prepare('SELECT RELEASE_LOCK(' . \sprintf(ShopLock::NAME, '?') . ')')->execute(['nuevo5_stock_notification']);
         }
         static::assertSame(['n5a@example.org'], $this->runCronJob()->delivered);
     }
