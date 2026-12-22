@@ -258,6 +258,15 @@ final class PluginActions
         }
     }
 
+    public static function loadFailed(string $name, PluginLoadException $exception): ProblemException
+    {
+        return new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), previous: $exception, extensions: [
+            'code' => 'plugin_load_failed',
+            'plugin' => $name,
+            'reason' => $exception->getReason(),
+        ]);
+    }
+
     /**
      * Message of an exception a plugin raised on purpose; null for program and database errors, whose texts help
      * nobody and can contain paths and SQL. The log has them.
@@ -357,15 +366,6 @@ final class PluginActions
         }
 
         return array_values(array_intersect(CacheCleaner::ALL, $caches));
-    }
-
-    public static function loadFailed(string $name, PluginLoadException $exception): ProblemException
-    {
-        return new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), previous: $exception, extensions: [
-            'code' => 'plugin_load_failed',
-            'plugin' => $name,
-            'reason' => $exception->getReason(),
-        ]);
     }
 
     private static function failed(?string $name, Throwable $exception): ProblemException

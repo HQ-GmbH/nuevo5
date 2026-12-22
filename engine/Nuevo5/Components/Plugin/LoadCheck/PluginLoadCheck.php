@@ -68,9 +68,9 @@ final class PluginLoadCheck
     private ?PluginLoadResult $impossible = null;
 
     /**
-     * @param array<string, string>                          $pluginDirectories
+     * @param array<string, string>                           $pluginDirectories
      * @param array{enabled?: bool, php_binary?: string|null} $options           shopware.plugin_management.load_check
-     * @param string                                         $directory         for the generated files, not reachable over HTTP
+     * @param string                                          $directory         for the generated files, not reachable over HTTP
      */
     public function __construct(
         private readonly array $pluginDirectories,

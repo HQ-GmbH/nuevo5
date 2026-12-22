@@ -141,7 +141,9 @@ EOF
             } catch (PluginLoadException $exception) {
                 $this->writeLoadProblem($output, $exception);
                 $output->writeln('The plugin stays installed and switched off, the shop runs without it.');
-                $this->clearCachesIfRequested($input, $output, $installationContext);
+                if ($installationContext !== null) {
+                    $this->clearCachesIfRequested($input, $output, $installationContext);
+                }
 
                 return 1;
             }

@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components;
 
+use Enlight_Components_Session_Namespace;
 use Enlight_Controller_Action;
 use Enlight_Controller_ActionEventArgs as ActionEventArgs;
 use Enlight_Controller_Request_RequestTestCase;
@@ -41,6 +42,7 @@ use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFGetProtectionAware;
 use Shopware\Components\CSRFTokenValidationException;
 use Shopware\Components\CSRFTokenValidator;
+use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Random;
 use Shopware\Tests\Functional\Helper\Utils;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -136,23 +138,20 @@ class CSRFTokenValidatorTest extends TestCase
 
     public function testBackendRequestWithoutTokenIsRefused(): void
     {
-        $validator = $this->getContainer()->get(CSRFTokenValidator::class);
-        $enabled = Utils::hijackAndReadProperty($validator, 'isEnabledBackend');
-        Utils::hijackProperty($validator, 'isEnabledBackend', true);
-        $this->getContainer()->get('backendsession')->offsetSet(CSRFTokenValidator::CSRF_TOKEN_HEADER, Random::getAlphanumericString(30));
+        // Not the session of the shop: starting it would end the one of the other tests
+        $session = static::createStub(Enlight_Components_Session_Namespace::class);
+        $session->method('offsetGet')->willReturn(Random::getAlphanumericString(30));
+        $container = static::createStub(Container::class);
+        $container->method('get')->willReturn($session);
+        $validator = new CSRFTokenValidator($container, $this->getContainer()->get(ContextServiceInterface::class), $this->getContainer()->get('config'));
         $request = new Enlight_Controller_Request_RequestTestCase();
         $request->setActionName(self::EXISTING_ACTION_NAME);
         $controller = new MockController();
         $controller->setRequest($request);
         $controller->setResponse(new Enlight_Controller_Response_ResponseTestCase());
 
-        try {
-            $this->expectException(CSRFTokenValidationException::class);
-            $validator->checkBackendTokenValidation(new ActionEventArgs(['subject' => $controller]));
-        } finally {
-            Utils::hijackProperty($validator, 'isEnabledBackend', $enabled);
-            $this->getContainer()->get('backendsession')->offsetUnset(CSRFTokenValidator::CSRF_TOKEN_HEADER);
-        }
+        $this->expectException(CSRFTokenValidationException::class);
+        $validator->checkBackendTokenValidation(new ActionEventArgs(['subject' => $controller]));
     }
 }
 

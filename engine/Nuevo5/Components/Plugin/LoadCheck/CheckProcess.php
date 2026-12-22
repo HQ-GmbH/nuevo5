@@ -40,14 +40,8 @@ final class CheckProcess
 
     private bool $finished = false;
 
-    /**
-     * Released when the process ends, so that the report can be written after the memory ran out.
-     */
-    private ?string $reserve;
-
     private function __construct(private readonly string $directory)
     {
-        $this->reserve = str_repeat('-', 262144);
     }
 
     public static function run(string $directory): void
@@ -56,7 +50,12 @@ final class CheckProcess
         $input = json_decode((string) file_get_contents($directory . '/' . self::INPUT), true, 16, \JSON_THROW_ON_ERROR);
         $process = new self($directory);
         $process->report('started');
-        register_shutdown_function($process->atEnd(...));
+        // Released when the process ends, so that the report can be written after the memory ran out
+        $reserve = str_repeat('-', 262144);
+        register_shutdown_function(static function () use (&$reserve, $process): void {
+            $reserve = null;
+            $process->atEnd();
+        });
 
         try {
             $kernel = new CheckKernel($input['environment'], $directory, $input['pluginDirectories'], $input['active'], $input['inactive'], $input['files']);
@@ -93,7 +92,6 @@ final class CheckProcess
 
     private function atEnd(): void
     {
-        $this->reserve = null;
         if ($this->finished) {
             return;
         }

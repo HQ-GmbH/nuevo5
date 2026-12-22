@@ -29,7 +29,7 @@ final class CheckPluginInitializer extends PluginInitializer
      * @param array<string, string> $pluginDirectories
      * @param list<string>          $active
      * @param list<string>          $inactive
-     * @param array<string, string> $files     directories used instead of the present ones, by plugin
+     * @param array<string, string> $files             directories used instead of the present ones, by plugin
      */
     public function __construct(PDO $connection, array $pluginDirectories, private readonly array $active, private readonly array $inactive, private readonly array $files)
     {
