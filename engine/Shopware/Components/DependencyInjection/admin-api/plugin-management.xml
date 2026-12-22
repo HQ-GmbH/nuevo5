@@ -67,7 +67,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginActions"/>
             <argument type="tagged_iterator" tag="nuevo5.plugin_package_source"/>
             <argument type="service" id="corelogger"/>
-            <argument>%shopware.plugin_management.upload%</argument>
+            <argument>%shopware.nuevo5_code_upload.enabled%</argument>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\PluginManagementController" class="Nuevo5\AdminApi\Controller\PluginManagementController">

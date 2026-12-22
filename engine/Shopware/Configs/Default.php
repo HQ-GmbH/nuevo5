@@ -284,9 +284,9 @@ return array_replace_recursive([
         'connect_timeout' => 3,
     ],
     'nuevo5_code_upload' => [
-        // nuevo5: creating and uploading themes in the new backend puts PHP code into the shop. It needs the
-        // privilege of its own and the password of the user. Whoever installs code only by deployment switches it
-        // off here with 'enabled' => false.
+        // nuevo5: uploading plugins and themes and creating themes puts PHP code into the shop. It needs a
+        // privilege of its own and, in the new backend, the password of the user. Whoever installs code only by
+        // deployment switches it off here for both backends with 'enabled' => false.
         'enabled' => true,
     ],
     'httpcache' => [
@@ -395,11 +395,10 @@ return array_replace_recursive([
         'enabled' => false,
         'directory' => $this->DocPath() . 'var/plugin-migration/jobs',
     ],
-    // nuevo5: plugin management in the backend (docs/backend/plugin-management.md). "upload" => false switches off the upload
-    // of plugins in both backends. "directory" holds checked uploads and the previous files of updated plugins; it must
-    // not be reachable over HTTP.
+    // nuevo5: plugin management in the backend (docs/backend/plugin-management.md). "directory" holds
+    // checked uploads and the previous files of updated plugins; it must not be reachable over HTTP. The upload itself is
+    // switched off with "nuevo5_code_upload".
     'plugin_management' => [
-        'upload' => true,
         'directory' => $this->DocPath() . 'var/plugin-management',
     ],
     'backendsession' => [

@@ -181,6 +181,23 @@ class MigrationJobsTest extends TestCase
         static::assertNull($this->jobs->find($job->id, 7));
     }
 
+    public function testArchiveWithoutPluginIsNamed(): void
+    {
+        $file = $this->directory . '/other.zip';
+        $zip = new ZipArchive();
+        static::assertTrue($zip->open($file, ZipArchive::CREATE));
+        $zip->addFromString('pictures/a.txt', 'x');
+        $zip->close();
+
+        try {
+            $this->jobs->create($file, 7);
+            static::fail('archive without plugin accepted');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::NO_PLUGIN, $exception->reason);
+        }
+        static::assertSame([], $this->jobs->list(7));
+    }
+
     public function testUnsafeArchiveLeavesNothingBehind(): void
     {
         $file = $this->directory . '/unsafe.zip';

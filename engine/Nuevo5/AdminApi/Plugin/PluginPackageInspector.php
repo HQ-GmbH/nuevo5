@@ -21,6 +21,7 @@ use Composer\Autoload\ClassLoader;
 use Doctrine\DBAL\Connection;
 use Exception;
 use FilesystemIterator;
+use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
 use ParseError;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Namespace_;
@@ -178,7 +179,7 @@ final class PluginPackageInspector
      */
     private static function children(string $directory): array
     {
-        return array_values(array_diff(scandir($directory) ?: [], ['.', '..', '.DS_Store', '__MACOSX']));
+        return array_values(array_filter(array_diff(scandir($directory) ?: [], ['.', '..']), static fn (string $name): bool => !SafeZipExtractor::isClutter($name)));
     }
 
     /**

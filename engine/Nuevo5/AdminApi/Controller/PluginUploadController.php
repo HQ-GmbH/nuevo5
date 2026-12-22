@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Upload of a plugin as ZIP file in two steps: check, then put the files in place (docs/backend/plugin-management.md).
  *
  * An uploaded plugin runs with all rights of the shop. That is why every step that writes needs the privilege
- * pluginmanager/upload and the own password, and config.php can switch the upload off ("plugin_management.upload").
+ * pluginmanager/upload and the own password, and config.php can switch the upload off ("nuevo5_code_upload").
  *
  * @phpstan-import-type Package from PluginPackageInspector
  */
@@ -140,7 +140,7 @@ final class PluginUploadController
     private function guard(AdminApiContext $context): void
     {
         if (!$this->uploads->isEnabled()) {
-            throw new ProblemException(403, 'Forbidden', 'The upload of plugins is switched off in config.php ("plugin_management").', extensions: ['code' => 'upload_disabled']);
+            throw new ProblemException(403, 'Forbidden', 'The upload of plugins is switched off in config.php ("nuevo5_code_upload").', extensions: ['code' => 'upload_disabled']);
         }
         $this->passwordConfirmation->require($context);
     }

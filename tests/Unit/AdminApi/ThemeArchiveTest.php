@@ -72,10 +72,10 @@ class ThemeArchiveTest extends TestCase
     public static function refused(): iterable
     {
         $good = self::theme('Good', "'Bare'");
-        yield 'path outside' => [['Good/Theme.php' => $good, 'Good/../../evil.php' => 'x'], 'zip_invalid'];
-        yield 'absolute path' => [['Good/Theme.php' => $good, '/tmp/evil.php' => 'x'], 'zip_invalid'];
-        yield 'backslash' => [['Good/Theme.php' => $good, 'Good\\..\\evil.php' => 'x'], 'zip_invalid'];
-        yield 'same file twice for some file systems' => [['Good/Theme.php' => $good, 'Good/theme.php' => 'x'], 'zip_invalid'];
+        yield 'path outside' => [['Good/Theme.php' => $good, 'Good/../../evil.php' => 'x'], 'archive_invalid'];
+        yield 'absolute path' => [['Good/Theme.php' => $good, '/tmp/evil.php' => 'x'], 'archive_invalid'];
+        yield 'backslash' => [['Good/Theme.php' => $good, 'Good\\..\\evil.php' => 'x'], 'archive_invalid'];
+        yield 'same file twice for some file systems' => [['Good/Theme.php' => $good, 'Good/theme.php' => 'x'], 'archive_invalid'];
         yield 'without folder' => [['Theme.php' => $good, 'frontend/index/index.tpl' => 'x'], 'theme_no_folder'];
         yield 'only loose files' => [['readme.txt' => 'x'], 'theme_empty'];
         yield 'two folders' => [['Good/Theme.php' => $good, 'Other/Theme.php' => 'x'], 'theme_several'];
@@ -105,7 +105,9 @@ class ThemeArchiveTest extends TestCase
         $zip->setExternalAttributesName('Good/link', ZipArchive::OPSYS_UNIX, 0120777 << 16);
         $zip->close();
 
-        static::assertSame('zip_invalid', $this->refusalOf($path)['code']);
+        $problem = $this->refusalOf($path);
+        static::assertSame('archive_invalid', $problem['code']);
+        static::assertSame(['reason' => 'link', 'entry' => 'Good/link'], $problem['archive']);
     }
 
     public function testRefusesTooManyAndTooLargeFiles(): void
@@ -113,7 +115,7 @@ class ThemeArchiveTest extends TestCase
         $path = $this->zip(['Good/Theme.php' => self::theme('Good', "'Bare'"), 'Good/a' => str_repeat('a', 3000), 'Good/b' => str_repeat('b', 3000)]);
 
         foreach ([new SafeZipExtractor(2), new SafeZipExtractor(10, 2000), new SafeZipExtractor(10, 4000, 5000)] as $extractor) {
-            static::assertSame('zip_invalid', $this->refusalOf($path, new ThemeArchive($extractor))['code']);
+            static::assertSame('archive_invalid', $this->refusalOf($path, new ThemeArchive($extractor))['code']);
         }
     }
 
@@ -122,7 +124,7 @@ class ThemeArchiveTest extends TestCase
         $path = $this->temporary();
         file_put_contents($path, '<?php echo 1;');
 
-        static::assertSame('zip_invalid', $this->refusalOf($path)['code']);
+        static::assertSame('archive_invalid', $this->refusalOf($path)['code']);
     }
 
     /**

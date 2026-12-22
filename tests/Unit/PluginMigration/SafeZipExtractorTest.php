@@ -51,6 +51,8 @@ class SafeZipExtractorTest extends TestCase
             'N5FixtureZip/plugin.xml' => '<plugin/>',
             'N5FixtureZip/Resources/views/a.tpl' => 'a',
             '__MACOSX/N5FixtureZip/._plugin.xml' => 'x',
+            'N5FixtureZip/.DS_Store' => 'x',
+            'N5FixtureZip/Resources/Thumbs.db' => 'x',
         ]);
 
         $count = (new SafeZipExtractor())->extract($zip, $this->directory . '/out');
@@ -75,7 +77,7 @@ class SafeZipExtractorTest extends TestCase
      * @param array<string, string|null> $entries
      */
     #[DataProvider('unsafeArchiveProvider')]
-    public function testUnsafeArchiveIsRejected(array $entries, string $message): void
+    public function testUnsafeArchiveIsRejected(array $entries, string $message, string $reason): void
     {
         $zip = $this->createZip($entries);
 
@@ -84,24 +86,25 @@ class SafeZipExtractorTest extends TestCase
             static::fail('Unsafe archive was extracted');
         } catch (ExtractionException $exception) {
             static::assertStringContainsString($message, $exception->getMessage());
+            static::assertSame($reason, $exception->reason);
         }
         static::assertDirectoryDoesNotExist($this->directory . '/out');
         static::assertFileDoesNotExist($this->directory . '/escaped.txt');
     }
 
     /**
-     * @return iterable<string, array{array<string, string|null>, string}>
+     * @return iterable<string, array{array<string, string|null>, string, string}>
      */
     public static function unsafeArchiveProvider(): iterable
     {
-        yield 'parent directory' => [['a/../../escaped.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'leading parent directory' => [['../escaped.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'absolute path' => [['/tmp/escaped.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'backslash' => [['a\\..\\..\\escaped.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'drive letter' => [['C:/escaped.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'empty segment' => [['a//b.txt' => 'x'], 'Unzulässiger Pfad'];
-        yield 'duplicate in other case' => [['a/B.txt' => 'x', 'a/b.txt' => 'y'], 'Doppelter Eintrag'];
-        yield 'file and directory' => [['a/b' => 'x', 'a/b/c.txt' => 'y'], 'gleichem Namen'];
+        yield 'parent directory' => [['a/../../escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'leading parent directory' => [['../escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'absolute path' => [['/tmp/escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'backslash' => [['a\\..\\..\\escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'drive letter' => [['C:/escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'empty segment' => [['a//b.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'duplicate in other case' => [['a/B.txt' => 'x', 'a/b.txt' => 'y'], 'Doppelter Eintrag', 'duplicate'];
+        yield 'file and directory' => [['a/b' => 'x', 'a/b/c.txt' => 'y'], 'gleichem Namen', 'name_conflict'];
     }
 
     public function testSymbolicLinkIsRejected(): void

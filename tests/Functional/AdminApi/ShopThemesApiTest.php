@@ -319,7 +319,7 @@ class ShopThemesApiTest extends TestCase
         static::assertSame(['theme_key', 'format', 'required'], array_column($errors, 'code'));
         static::assertSame([['field' => 'key', 'code' => 'theme_taken']], $this->requestJson(422, 'POST', self::PATH, ['key' => 'responsive', 'name' => 'Test', 'parentId' => $bare])['errors']);
         static::assertSame('no_zip', $this->upload('theme.txt', [])['code']);
-        static::assertSame('zip_invalid', $this->upload('theme.zip', ['../evil.php' => 'x'])['code']);
+        static::assertSame('archive_invalid', $this->upload('theme.zip', ['../evil.php' => 'x'])['code']);
         $problem = $this->upload('theme.zip', ['Responsive/Theme.php' => '<?php namespace Shopware\Themes\Responsive; class Theme extends \Shopware\Components\Theme { protected $extend = "Bare"; }'], 409);
         static::assertSame('theme_exists', $problem['code']);
         static::assertFalse($problem['replaceable']);

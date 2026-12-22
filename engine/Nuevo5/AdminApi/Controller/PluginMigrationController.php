@@ -19,10 +19,12 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Closure;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Job\MigrationJob;
 use Nuevo5\PluginMigration\Job\MigrationJobException;
 use Nuevo5\PluginMigration\Job\MigrationJobs;
@@ -319,6 +321,11 @@ final class PluginMigrationController
 
     private static function problem(MigrationJobException $exception): ProblemException
     {
+        $previous = $exception->getPrevious();
+        if ($previous instanceof ExtractionException) {
+            return ArchiveProblem::from($previous);
+        }
+
         return match ($exception->reason) {
             MigrationJobException::TOO_MANY_JOBS,
             MigrationJobException::CONSENT_MISSING,

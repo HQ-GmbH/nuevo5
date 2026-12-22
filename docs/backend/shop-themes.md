@@ -39,11 +39,11 @@ $result = $this->themeChange->run(function () use ($shopId): array {
 2. Entpackt wird in einen eigenen Ordner `themes/Frontend/.nuevo5-work-…`, danach wird verschoben. Beim Ersetzen liegt der bisherige Stand solange daneben.
 3. Einlesen und Erzeugen laufen in einer Transaktion. Bei jedem Fehler, auch einem Abbruch durch PHP, kommt der bisherige Stand zurück.
 
-`$config['nuevo5_code_upload']['enabled'] = false` in `config.php` schaltet Anlegen und Hochladen ab. Beides und das Löschen verlangen zusätzlich das eigene Passwort.
+`'nuevo5_code_upload' => ['enabled' => false]` in `config.php` schaltet Anlegen und Hochladen in beiden Backends ab, auch für Plugins ([`plugin-management.md`](./plugin-management.md#upload)). Das klassische Modul nutzt beim Hochladen dieselbe Prüfung (`ThemeFileManager::upload()`), fragt aber nicht nach dem Passwort. Im neuen Backend verlangen beides und das Löschen zusätzlich das eigene Passwort.
 
 ## Unterschiede zum klassischen Modul
 
-- Die Liste ändert nichts mehr. Neue Ordner nennt sie, auch die aktiver Plugins; eingelesen wird mit „Neu einlesen“. Fehlen die Dateien eines benutzten Themes, werden Einlesen, Anlegen und Hochladen abgelehnt; seine Einstellungen gingen sonst verloren. Das fehlende Theme selbst lässt sich hochladen.
+- Die Liste ändert nichts mehr. Neue Ordner nennt sie, auch die aktiver Plugins; eingelesen wird mit „Neu einlesen“, bei Plugins schon beim Installieren, Einschalten und Aktualisieren. Fehlen die Dateien eines benutzten Themes, werden Einlesen, Anlegen und Hochladen abgelehnt; seine Einstellungen gingen sonst verloren. Das fehlende Theme selbst lässt sich hochladen.
 - Löschen entfernt auch den Ordner. Mitgelieferte Themes, Themes aus Plugins, benutzte und solche, von denen andere erben, sind geschützt. Textbausteine des Themes bleiben.
 - Hochladen ersetzt ein vorhandenes Theme nur nach Rückfrage.
 - Farben mit zu geringem Kontrast sind vor dem Speichern zu sehen (`Nuevo5\Components\Theme\ContrastCheck`).

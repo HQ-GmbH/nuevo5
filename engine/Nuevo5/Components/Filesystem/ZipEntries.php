@@ -24,14 +24,10 @@ use ZipArchive;
 
 /**
  * Checks the entries of an uploaded ZIP file before it is extracted: relative paths below the target directory only,
- * no symbolic links.
+ * no symbolic links, with the rules of {@see SafeZipExtractor}.
  */
 class ZipEntries
 {
-    private const UNIX_FILE_TYPE_MASK = 0170000;
-
-    private const UNIX_SYMLINK = 0120000;
-
     /**
      * Names of all entries.
      *
@@ -44,7 +40,7 @@ class ZipEntries
         $names = [];
         for ($index = 0; $index < $zip->numFiles; ++$index) {
             $name = $zip->getNameIndex($index);
-            if (!\is_string($name) || SafeZipExtractor::safeName($name) === null || self::isSymbolicLink($zip, $index)) {
+            if (!\is_string($name) || SafeZipExtractor::safeName($name) === null || SafeZipExtractor::isSymbolicLink($zip, $index)) {
                 throw new RuntimeException('The ZIP file contains an invalid path.');
             }
             $names[] = $name;
@@ -66,15 +62,5 @@ class ZipEntries
                 throw new RuntimeException(sprintf('The ZIP file contains the entry "%s" outside of the directory "%s".', $name, $directory));
             }
         }
-    }
-
-    private static function isSymbolicLink(ZipArchive $zip, int $index): bool
-    {
-        $system = 0;
-        $attributes = 0;
-
-        return $zip->getExternalAttributesIndex($index, $system, $attributes)
-            && $system === ZipArchive::OPSYS_UNIX
-            && (($attributes >> 16) & self::UNIX_FILE_TYPE_MASK) === self::UNIX_SYMLINK;
     }
 }

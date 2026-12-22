@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Plugin;
 
+use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Plugin\Extension\PluginPackageSource;
 use Nuevo5\PluginMigration\Archive\ExtractionException;
@@ -74,7 +75,7 @@ final class PluginUploads
         } catch (Throwable $exception) {
             $workspace->remove($directory);
             throw match (true) {
-                $exception instanceof ExtractionException => self::refused('archive_invalid', $exception->getMessage()),
+                $exception instanceof ExtractionException => ArchiveProblem::from($exception),
                 $exception instanceof PluginPackageException => self::refused($exception->reason, $exception->getMessage()),
                 default => $exception,
             };

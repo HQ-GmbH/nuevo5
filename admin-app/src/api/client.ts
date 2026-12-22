@@ -30,6 +30,8 @@ export interface Problem {
   reason?: string | null;
   /** Only with code "required_by": active plugins that need this one. */
   plugins?: Array<{ name: string; label: string }>;
+  /** Only with code "archive_invalid": why the ZIP file was refused, see archive.ts. */
+  archive?: { reason: string; entry: string | null };
   /** Only with code "template_error" (mail templates): texts Smarty cannot process. */
   templateErrors?: TemplateError[];
   /** Only with code "rate_limit" (test mails): seconds until the next attempt. */

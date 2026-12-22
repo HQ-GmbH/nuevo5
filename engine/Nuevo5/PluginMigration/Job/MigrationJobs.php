@@ -93,9 +93,13 @@ final class MigrationJobs
         try {
             try {
                 ($this->extractor ?? new SafeZipExtractor())->extract($zipFile, $directory . '/source');
-                $root = PluginInfoReader::findRoot($directory . '/source');
             } catch (Throwable $exception) {
                 throw new MigrationJobException(MigrationJobException::INVALID_ARCHIVE, $exception->getMessage(), $exception);
+            }
+            try {
+                $root = PluginInfoReader::findRoot($directory . '/source');
+            } catch (Throwable $exception) {
+                throw new MigrationJobException(MigrationJobException::NO_PLUGIN, $exception->getMessage(), $exception);
             }
             $report = $this->scanner()->scan($root);
             $job = new MigrationJob(

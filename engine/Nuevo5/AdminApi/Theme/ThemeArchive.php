@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Theme;
 
+use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
@@ -26,8 +27,8 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Checks an uploaded ZIP file completely before anything is written: the entries ({@see SafeZipExtractor}) and that it
- * contains one theme. Nothing in it is run. The code of the refusal tells the user what to change.
+ * Checks an uploaded ZIP file completely before anything is written: the entries with the rules all uploads share
+ * ({@see SafeZipExtractor}) and that it contains one theme. Nothing in it is run. The code of the refusal tells the user what to change.
  */
 class ThemeArchive
 {
@@ -59,15 +60,11 @@ class ThemeArchive
         try {
             $names = $this->extractor->fileNames($zipFile);
         } catch (ExtractionException $exception) {
-            throw self::unsafe($exception);
+            throw ArchiveProblem::from($exception);
         }
         $directories = [];
         $loose = [];
         foreach ($names as $name) {
-            // Notes of macOS and Windows about a folder
-            if (\in_array(basename($name), ['.DS_Store', 'Thumbs.db', 'desktop.ini'], true)) {
-                continue;
-            }
             $parts = explode('/', $name, 2);
             if (isset($parts[1])) {
                 $directories[$parts[0]] = true;
@@ -105,7 +102,7 @@ class ThemeArchive
         try {
             $this->extractor->extract($zipFile, $target);
         } catch (ExtractionException $exception) {
-            throw self::unsafe($exception);
+            throw ArchiveProblem::from($exception);
         }
     }
 
@@ -160,7 +157,7 @@ class ThemeArchive
     {
         $zip = new ZipArchive();
         if ($zip->open($zipFile, ZipArchive::RDONLY) !== true) {
-            throw ThemeProblem::unprocessable('zip_invalid', 'The ZIP file cannot be read.');
+            throw ArchiveProblem::from(new ExtractionException(ExtractionException::UNREADABLE, 'The ZIP file cannot be read.'));
         }
         try {
             $content = $zip->getFromName($name, self::MAX_THEME_PHP + 1);
@@ -169,15 +166,13 @@ class ThemeArchive
         } finally {
             $zip->close();
         }
-        if ($content === false || \strlen($content) > self::MAX_THEME_PHP) {
-            throw ThemeProblem::unprocessable('zip_invalid', 'Theme.php cannot be read or is too large.');
+        if ($content === false) {
+            throw ArchiveProblem::from(new ExtractionException(ExtractionException::UNREADABLE, 'Theme.php cannot be read.', $name));
+        }
+        if (\strlen($content) > self::MAX_THEME_PHP) {
+            throw ArchiveProblem::from(new ExtractionException(ExtractionException::FILE_TOO_LARGE, 'Theme.php is too large.', $name));
         }
 
         return $content;
-    }
-
-    private static function unsafe(ExtractionException $exception): ProblemException
-    {
-        return ThemeProblem::unprocessable('zip_invalid', 'The ZIP file was refused, nothing was written.', ['reason' => $exception->getMessage()], $exception);
     }
 }

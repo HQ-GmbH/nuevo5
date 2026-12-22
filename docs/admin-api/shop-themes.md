@@ -63,7 +63,7 @@ Angemeldet, Recht `theme` / `configureTheme`. `?shopId=…`: Hauptshop, ohne Ang
 - `tabs`: Reiter mit Gruppen (`section` ist eine Zwischenüberschrift über mehreren Gruppen) und Feldern. Feldarten: `text`, `textarea`, `html`, `checkbox`, `number`, `length` (Größe mit `unit`), `date`, `color`, `media`, `select`.
 - `values`: gespeicherter Wert je Einstellung, `null` steht für den Standardwert (`default` des Felds).
 - `colors`: Farbe je Einstellung, auch für berechnete Werte wie `darken(@brand-primary, 8%)`.
-- `contrast`: Paare aus Text und Hintergrund unter dem Kontrast nach WCAG 2.2 AA (Text 4,5 : 1, Feldrahmen 3 : 1).
+- `contrast`: Paare aus Text und Hintergrund unter dem Kontrast nach WCAG 2.2 AA (Text 4,5 : 1, Feldrahmen 3 : 1; dieselben Werte wie in WCAG 2.1).
 - `info`: HTML der Theme-Autorin oder des Theme-Autors, nur abgeschottet anzeigen.
 
 ## `PUT /v1/shop-themes/{id}/config` – Einstellungen speichern
@@ -119,7 +119,7 @@ Der Server prüft alles, bevor er etwas schreibt: Pfade, symbolische Links, Vers
 
 | Code (`422`) | Bedeutung |
 |---|---|
-| `no_zip`, `zip_invalid` | keine oder keine sichere ZIP-Datei, `reason` nennt den Grund |
+| `no_zip`, `archive_invalid` | keine oder keine sichere ZIP-Datei, den Grund nennt `archive` ([Archivprüfung](./plugin-management.md#archivprüfung)) |
 | `theme_empty`, `theme_no_folder`, `theme_several` | es muss genau ein Ordner mit dem Theme enthalten sein |
 | `theme_name`, `theme_no_class`, `theme_class` | Ordnername, `Theme.php` oder Klasse passen nicht |
 | `theme_syntax`, `theme_error` | Fehler im Code, `reason` nennt die Stelle |

@@ -3,6 +3,7 @@
 // Logic of the theme pages without components (docs/backend/shop-themes.md).
 import type { Problem } from '../../api/client';
 import type { ShopTheme, ShopThemeShop, ThemeConfigSet, ThemeContrast, ThemeField, ThemeTab } from '../../api/types/shop-themes';
+import { archiveProblem } from '../../archive';
 
 /** Problem of the API with the details of this module */
 export interface ThemeProblem extends Problem {
@@ -18,12 +19,16 @@ export interface ThemeProblem extends Problem {
 const CODES: readonly string[] = [
   'compile_failed', 'busy', 'language_shop', 'theme_missing', 'theme_unsupported', 'shop_inactive', 'session_required',
   'upload_disabled', 'not_writable', 'bundled_theme', 'plugin_theme', 'in_use', 'theme_exists', 'theme_error',
-  'no_zip', 'size', 'zip_invalid', 'theme_no_folder', 'theme_empty', 'theme_several', 'theme_name', 'theme_no_class', 'theme_syntax',
+  'no_zip', 'size', 'theme_no_folder', 'theme_empty', 'theme_several', 'theme_name', 'theme_no_class', 'theme_syntax',
   'theme_class', 'theme_parent', 'theme_no_parent', 'theme_parent_missing',
 ];
 
 /** Text key with values; null: the general text */
 export function themeProblem(problem: Problem): [string, Record<string, string>] | null {
+  const archive = archiveProblem(problem);
+  if (archive !== null) {
+    return archive;
+  }
   const { code } = problem;
   if (code === undefined || !CODES.includes(code)) {
     return null;

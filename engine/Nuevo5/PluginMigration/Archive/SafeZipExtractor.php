@@ -28,6 +28,9 @@ use ZipArchive;
  *  - limits for the number of entries, the size of a file and the total size; sizes are counted while extracting,
  *    not taken from the archive directory (protection against ZIP bombs),
  *  - files are written with fixed permissions, nothing is executed.
+ *
+ * All uploads of code share these rules: plugins, themes and the plugin migration. What a plugin or theme must contain
+ * is checked afterwards by the module.
  */
 final class SafeZipExtractor
 {
@@ -38,7 +41,7 @@ final class SafeZipExtractor
     private const CHUNK = 65536;
     private const UNIX_FILE_TYPE_MASK = 0170000;
     private const UNIX_SYMLINK = 0120000;
-    private const OPSYS_UNIX = 3;
+    private const CLUTTER = ['__MACOSX', '.DS_Store', 'Thumbs.db', 'desktop.ini'];
 
     public function __construct(
         private readonly int $maxEntries = self::DEFAULT_MAX_ENTRIES,
@@ -57,14 +60,14 @@ final class SafeZipExtractor
     public function extract(string $zipFile, string $target): int
     {
         if (file_exists($target) || is_link($target)) {
-            throw new ExtractionException('Das Zielverzeichnis existiert bereits.');
+            throw new ExtractionException(ExtractionException::NOT_WRITABLE, 'Das Zielverzeichnis existiert bereits.');
         }
 
         $zip = self::open($zipFile);
         try {
             $entries = $this->validate($zip);
             if (!mkdir($target, 0750) && !is_dir($target)) {
-                throw new ExtractionException('Das Zielverzeichnis kann nicht angelegt werden.');
+                throw new ExtractionException(ExtractionException::NOT_WRITABLE, 'Das Zielverzeichnis kann nicht angelegt werden.');
             }
 
             return $this->write($zip, $entries, $target);
@@ -113,14 +116,32 @@ final class SafeZipExtractor
         return implode('/', $parts) . ($directory ? '/' : '');
     }
 
+    public static function isSymbolicLink(ZipArchive $zip, int $index): bool
+    {
+        $system = 0;
+        $attributes = 0;
+
+        return $zip->getExternalAttributesIndex($index, $system, $attributes, ZipArchive::FL_UNCHANGED)
+            && $system === ZipArchive::OPSYS_UNIX
+            && (($attributes >> 16) & self::UNIX_FILE_TYPE_MASK) === self::UNIX_SYMLINK;
+    }
+
+    /**
+     * Notes of macOS and Windows about a folder: they are left out and never extracted.
+     */
+    public static function isClutter(string $name): bool
+    {
+        return str_starts_with($name, '__MACOSX/') || \in_array(basename($name), self::CLUTTER, true);
+    }
+
     private static function open(string $zipFile): ZipArchive
     {
         if (!is_file($zipFile) || is_link($zipFile)) {
-            throw new ExtractionException('Die ZIP-Datei wurde nicht gefunden.');
+            throw new ExtractionException(ExtractionException::UNREADABLE, 'Die ZIP-Datei wurde nicht gefunden.');
         }
         $zip = new ZipArchive();
         if ($zip->open($zipFile, ZipArchive::RDONLY) !== true) {
-            throw new ExtractionException('Die Datei ist keine lesbare ZIP-Datei.');
+            throw new ExtractionException(ExtractionException::UNREADABLE, 'Die Datei ist keine lesbare ZIP-Datei.');
         }
 
         return $zip;
@@ -132,7 +153,7 @@ final class SafeZipExtractor
     private function validate(ZipArchive $zip): array
     {
         if ($zip->numFiles > $this->maxEntries) {
-            throw new ExtractionException(sprintf('Die ZIP-Datei enthält mehr als %d Einträge.', $this->maxEntries));
+            throw new ExtractionException(ExtractionException::TOO_MANY_ENTRIES, sprintf('Die ZIP-Datei enthält mehr als %d Einträge.', $this->maxEntries));
         }
         $entries = [];
         $seen = [];
@@ -140,39 +161,36 @@ final class SafeZipExtractor
         for ($index = 0; $index < $zip->numFiles; ++$index) {
             $stat = $zip->statIndex($index, ZipArchive::FL_UNCHANGED);
             if ($stat === false) {
-                throw new ExtractionException('Ein Eintrag der ZIP-Datei ist nicht lesbar.');
+                throw new ExtractionException(ExtractionException::UNREADABLE, 'Ein Eintrag der ZIP-Datei ist nicht lesbar.');
             }
             $rawName = (string) $stat['name'];
-            if (str_starts_with($rawName, '__MACOSX/')) {
+            if (self::isClutter($rawName)) {
                 continue;
             }
             $name = self::safeName($rawName);
             if ($name === null) {
-                throw new ExtractionException(sprintf('Unzulässiger Pfad in der ZIP-Datei: %s', self::printable($rawName)));
+                throw self::refused(ExtractionException::PATH, 'Unzulässiger Pfad in der ZIP-Datei', $rawName);
             }
             $key = strtolower(rtrim($name, '/'));
             if (isset($seen[$key])) {
-                throw new ExtractionException(sprintf('Doppelter Eintrag in der ZIP-Datei: %s', self::printable($rawName)));
+                throw self::refused(ExtractionException::DUPLICATE, 'Doppelter Eintrag in der ZIP-Datei', $rawName);
             }
             $seen[$key] = true;
             if (($stat['encryption_method'] ?? ZipArchive::EM_NONE) !== ZipArchive::EM_NONE) {
-                throw new ExtractionException(sprintf('Verschlüsselter Eintrag in der ZIP-Datei: %s', self::printable($rawName)));
+                throw self::refused(ExtractionException::ENCRYPTED, 'Verschlüsselter Eintrag in der ZIP-Datei', $rawName);
             }
-            $opsys = 0;
-            $attributes = 0;
-            if ($zip->getExternalAttributesIndex($index, $opsys, $attributes, ZipArchive::FL_UNCHANGED) && $opsys === self::OPSYS_UNIX
-                && (($attributes >> 16) & self::UNIX_FILE_TYPE_MASK) === self::UNIX_SYMLINK) {
-                throw new ExtractionException(sprintf('Symbolische Verknüpfung in der ZIP-Datei: %s', self::printable($rawName)));
+            if (self::isSymbolicLink($zip, $index)) {
+                throw self::refused(ExtractionException::LINK, 'Symbolische Verknüpfung in der ZIP-Datei', $rawName);
             }
             $directory = str_ends_with($name, '/');
             if (!$directory) {
                 $size = (int) $stat['size'];
                 if ($size > $this->maxFileBytes) {
-                    throw new ExtractionException(sprintf('Datei zu groß: %s', self::printable($rawName)));
+                    throw self::refused(ExtractionException::FILE_TOO_LARGE, 'Datei zu groß', $rawName);
                 }
                 $declaredTotal += $size;
                 if ($declaredTotal > $this->maxTotalBytes) {
-                    throw new ExtractionException('Der Inhalt der ZIP-Datei ist zu groß.');
+                    throw new ExtractionException(ExtractionException::TOO_LARGE, 'Der Inhalt der ZIP-Datei ist zu groß.');
                 }
             }
             $entries[] = ['index' => $index, 'name' => $name, 'directory' => $directory];
@@ -191,7 +209,7 @@ final class SafeZipExtractor
             foreach ($parts as $part) {
                 $prefix .= ($prefix === '' ? '' : '/') . $part;
                 if (isset($fileNames[strtolower($prefix)])) {
-                    throw new ExtractionException(sprintf('Datei und Verzeichnis mit gleichem Namen: %s', self::printable($prefix)));
+                    throw self::refused(ExtractionException::NAME_CONFLICT, 'Datei und Verzeichnis mit gleichem Namen', $prefix);
                 }
             }
         }
@@ -215,27 +233,27 @@ final class SafeZipExtractor
             $this->createDirectory($target, \dirname($path));
             $stream = $zip->getStreamIndex($entry['index']);
             if ($stream === false) {
-                throw new ExtractionException(sprintf('Ein Eintrag der ZIP-Datei ist nicht lesbar: %s', self::printable($entry['name'])));
+                throw self::refused(ExtractionException::UNREADABLE, 'Ein Eintrag der ZIP-Datei ist nicht lesbar', $entry['name']);
             }
             $handle = @fopen($path, 'xb');
             if ($handle === false) {
                 fclose($stream);
-                throw new ExtractionException(sprintf('Datei kann nicht geschrieben werden: %s', self::printable($entry['name'])));
+                throw self::refused(ExtractionException::NOT_WRITABLE, 'Datei kann nicht geschrieben werden', $entry['name']);
             }
             $written = 0;
             try {
                 while (!feof($stream)) {
                     $chunk = fread($stream, self::CHUNK);
                     if ($chunk === false) {
-                        throw new ExtractionException(sprintf('Ein Eintrag der ZIP-Datei ist nicht lesbar: %s', self::printable($entry['name'])));
+                        throw self::refused(ExtractionException::UNREADABLE, 'Ein Eintrag der ZIP-Datei ist nicht lesbar', $entry['name']);
                     }
                     $written += \strlen($chunk);
                     $total += \strlen($chunk);
                     if ($written > $this->maxFileBytes) {
-                        throw new ExtractionException(sprintf('Datei zu groß: %s', self::printable($entry['name'])));
+                        throw self::refused(ExtractionException::FILE_TOO_LARGE, 'Datei zu groß', $entry['name']);
                     }
                     if ($total > $this->maxTotalBytes) {
-                        throw new ExtractionException('Der Inhalt der ZIP-Datei ist zu groß.');
+                        throw new ExtractionException(ExtractionException::TOO_LARGE, 'Der Inhalt der ZIP-Datei ist zu groß.');
                     }
                     fwrite($handle, $chunk);
                 }
@@ -260,12 +278,22 @@ final class SafeZipExtractor
         foreach (explode('/', $relative) as $part) {
             $current .= '/' . $part;
             if (is_link($current) || (file_exists($current) && !is_dir($current))) {
-                throw new ExtractionException(sprintf('Unzulässiger Pfad in der ZIP-Datei: %s', self::printable($relative)));
+                throw self::refused(ExtractionException::PATH, 'Unzulässiger Pfad in der ZIP-Datei', $relative);
             }
             if (!is_dir($current) && !mkdir($current, 0750) && !is_dir($current)) {
-                throw new ExtractionException(sprintf('Verzeichnis kann nicht angelegt werden: %s', self::printable($relative)));
+                throw self::refused(ExtractionException::NOT_WRITABLE, 'Verzeichnis kann nicht angelegt werden', $relative);
             }
         }
+    }
+
+    /**
+     * @param value-of<ExtractionException::REASONS> $reason
+     */
+    private static function refused(string $reason, string $text, string $name): ExtractionException
+    {
+        $entry = self::printable($name);
+
+        return new ExtractionException($reason, $text . ': ' . $entry, $entry);
     }
 
     private static function printable(string $name): string

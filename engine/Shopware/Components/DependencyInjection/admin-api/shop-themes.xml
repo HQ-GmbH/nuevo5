@@ -65,7 +65,7 @@
 
         <service id="Nuevo5\AdminApi\Theme\ThemeArchive" class="Nuevo5\AdminApi\Theme\ThemeArchive"/>
 
-        <service id="Nuevo5\AdminApi\Theme\ThemeFileManager" class="Nuevo5\AdminApi\Theme\ThemeFileManager">
+        <service id="Nuevo5\AdminApi\Theme\ThemeFileManager" class="Nuevo5\AdminApi\Theme\ThemeFileManager" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="theme_installer"/>
