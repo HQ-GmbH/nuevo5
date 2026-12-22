@@ -34,6 +34,8 @@ export interface Problem {
   archive?: { reason: string; entry: string | null };
   /** Only with code "template_error" (mail templates): texts Smarty cannot process. */
   templateErrors?: TemplateError[];
+  /** With code "template_error" of product exports: the draft can be saved with ignoreTemplateErrors. */
+  ignorable?: boolean;
   /** Only with code "rate_limit" (test mails): seconds until the next attempt. */
   retryAfter?: number;
 }

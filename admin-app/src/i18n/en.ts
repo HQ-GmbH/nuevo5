@@ -36,7 +36,6 @@ export default {
       emotions: { label: 'Shopping worlds', hint: 'Design home and campaign pages' },
       banners: { label: 'Banners', hint: 'Ad spaces in categories' },
       newsletter: { label: 'Newsletter', hint: 'Recipients, content, sending' },
-      exports: { label: 'Product exports', hint: 'Data for price portals' },
       partners: { label: 'Partner program', hint: 'Partner links and commissions' },
       overview: { label: 'Overview', hint: 'Revenue and visitors per day', was: 'Marketing' },
       analytics: { label: 'Statistics / charts', hint: 'Revenue by item, country and more', was: 'Marketing' },

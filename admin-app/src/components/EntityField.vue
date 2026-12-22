@@ -50,6 +50,14 @@ const key = computed(() => props.valueKey ?? 'id');
 const max = computed(() => props.maxItems ?? 100);
 const values = computed<Value[]>(() => (Array.isArray(value.value) ? value.value : value.value === null || value.value === '' ? [] : [value.value]));
 
+/** A list can have thousands of entries: names are loaded and rows are drawn for the first ones and what was just picked. */
+const PAGE = 100;
+const visible = ref(PAGE);
+const justPicked = shallowRef<ReadonlySet<Value>>(new Set());
+const shown = computed<Value[]>(() => (props.multiple && !props.sortable && values.value.length > visible.value
+  ? values.value.filter((item, index) => index < visible.value || justPicked.value.has(item))
+  : values.value));
+
 /** Records by value; null: asked for, does not exist (any more) */
 const known = shallowRef(new Map<Value, EntityItem | null>());
 const forbidden = ref(false);
@@ -63,7 +71,7 @@ function learn(items: readonly EntityItem[]): void {
 
 async function resolve(): Promise<void> {
   const { type } = props;
-  const unknown = values.value.filter((item) => !known.value.has(item));
+  const unknown = shown.value.filter((item) => !known.value.has(item));
   if (unknown.length === 0) {
     return;
   }
@@ -92,7 +100,7 @@ watch(() => [props.type, key.value], (_next, previous) => {
   }
 });
 watch(() => props.initial, (items) => learn(items ?? []), { immediate: true });
-watch([values, () => props.type], () => void resolve(), { immediate: true });
+watch([shown, () => props.type], () => void resolve(), { immediate: true });
 
 // Search
 
@@ -167,7 +175,7 @@ function toChoice(item: EntityItem): Choice {
   };
 }
 
-const chosen = computed<Choice[]>(() => values.value.map((item) => {
+const chosen = computed<Choice[]>(() => shown.value.map((item) => {
   const record = known.value.get(item);
   return record ? toChoice(record) : { value: item, title: placeholder(item) };
 }));
@@ -204,6 +212,7 @@ function pick(item: Value | null | undefined): void {
     return;
   }
   if (!full.value && !values.value.includes(item)) {
+    justPicked.value = new Set([...justPicked.value, item]);
     set([...values.value, item]);
   }
   search.value = '';
@@ -211,7 +220,7 @@ function pick(item: Value | null | undefined): void {
 
 const root = ref<HTMLElement | null>(null);
 function remove(item: Value): void {
-  const index = values.value.indexOf(item);
+  const index = shown.value.indexOf(item);
   set(values.value.filter((other) => other !== item));
   void focusAfterRemoval(() => root.value, index);
 }
@@ -289,6 +298,7 @@ const editable = computed(() => !props.disabled && !props.readonly);
         </li>
       </ul>
       <p v-else-if="!editable" class="text-body-2">{{ t('entity.nothing') }}</p>
+      <v-btn v-if="shown.length < values.length" size="small" variant="text" class="mt-1" @click="visible += PAGE">{{ t('entity.showMore', { n: values.length - shown.length }) }}</v-btn>
     </template>
   </div>
 </template>

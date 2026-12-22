@@ -237,6 +237,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Inhaltstypen (Einträge) | [`content-entries.md`](./content-entries.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
+| Produktexporte | [`product-exports.md`](./product-exports.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
 
 <!-- Ende der Liste -->
