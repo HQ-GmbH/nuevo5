@@ -104,7 +104,9 @@ function removeRow(index: number): void {
           </ul>
         </template>
         <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="submit(true)" />
-        <v-btn v-if="!readonly" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('caches.sitemap.saveExclusions') : t('settings.unchanged') }}</v-btn>
+        <div v-if="!readonly" class="save-row">
+          <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('caches.sitemap.saveExclusions') : t('settings.unchanged') }}</v-btn>
+        </div>
         <p class="text-body-2 mt-2">{{ t('caches.sitemap.later') }}</p>
       </v-form>
     </v-card-text>

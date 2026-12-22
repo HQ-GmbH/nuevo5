@@ -100,6 +100,10 @@ onBeforeUnmount(() => window.removeEventListener('scroll', follow, { capture: tr
 .info-hint__closed {
   display: block;
 }
+/* its size is measured as soon as it is open: no transition, not even the short one of "reduced motion" */
+.info-hint > [role='note'] {
+  transition-property: none;
+}
 .info-hint__text {
   position: fixed;
   inset: auto;

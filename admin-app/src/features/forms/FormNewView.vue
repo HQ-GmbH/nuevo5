@@ -64,7 +64,9 @@ async function create(): Promise<void> {
         </v-radio-group>
         <v-text-field v-model="name" :label="t('forms.field.name')" :hint="t('forms.field.nameHint')" persistent-hint required aria-required="true" :maxlength="LIMITS.name" class="mb-3" :error-messages="fieldTexts('name')" />
         <v-text-field v-model="email" :label="t('forms.field.email')" :hint="t('forms.field.emailHint')" persistent-hint required aria-required="true" autocomplete="off" :maxlength="LIMITS.email" class="mb-4" :error-messages="fieldTexts('email')" />
-        <v-btn type="submit" color="primary" variant="flat" :loading="saving">{{ t('forms.createNow') }}</v-btn>
+        <div class="save-row">
+          <v-btn type="submit" color="primary" variant="flat" :loading="saving">{{ t('forms.createNow') }}</v-btn>
+        </div>
       </v-card-text>
     </v-card>
   </v-form>

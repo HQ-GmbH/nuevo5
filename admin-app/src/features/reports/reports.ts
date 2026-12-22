@@ -161,9 +161,10 @@ export function isImplausible(column: Pick<ReportColumn, 'name' | 'type'>, value
   return column.type === 'percent' && VISITOR_RATE.test(column.name) && Number(value ?? 0) > 100;
 }
 
-/** Whether the page has to explain a missing rate. */
-export function hidesRates(data: Pick<ReportData, 'columns' | 'rows' | 'totals'>): boolean {
-  return data.columns.some((column) => [data.totals, ...data.rows].some((row) => isImplausible(column, row[column.name])));
+/** Whether the page has to explain a missing rate; the chart also covers the rows of the other pages. */
+export function hidesRates(data: Pick<ReportData, 'columns' | 'rows' | 'totals'> & Partial<Pick<ReportData, 'chart'>>): boolean {
+  return data.columns.some((column) => [data.totals, ...data.rows].some((row) => isImplausible(column, row[column.name])))
+    || (data.chart?.measures ?? []).some((measure) => measure.series.some((series) => series.values.some((value) => isImplausible({ name: series.name, type: measure.valueType }, value))));
 }
 
 /** Short text for the axis, undefined if the full one is short enough. */

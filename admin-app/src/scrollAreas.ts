@@ -17,9 +17,19 @@ export function scrollEdge(area: Pick<HTMLElement, 'clientWidth' | 'scrollLeft' 
   return area.scrollLeft <= 1 ? 'start' : area.scrollLeft >= rest - 1 ? 'end' : 'middle';
 }
 
+/** Text of a heading without the buttons and explanations beside it, e.g. "Adressen", not "AdressenAdresse hinzufügen". */
+function ownText(heading: Element): string {
+  const copy = heading.cloneNode(true) as Element;
+  copy.querySelectorAll('button, a, p, div, [role=note]').forEach((part) => part.remove());
+
+  return (copy.textContent?.trim() || heading.textContent?.trim()) ?? '';
+}
+
 /** Name of the table: its caption, else the heading of its card or section. */
 export function areaName(area: Element): string {
-  return (area.querySelector('caption') ?? area.closest('.v-card, section, .v-dialog')?.querySelector('h2, h3, .v-card-title') ?? document.querySelector('h1'))?.textContent?.trim() ?? '';
+  const name = area.querySelector('caption') ?? area.closest('.v-card, section, .v-dialog')?.querySelector('h2, h3, .v-card-title') ?? document.querySelector('h1');
+
+  return name === null ? '' : ownText(name);
 }
 
 function mark(area: HTMLElement): void {

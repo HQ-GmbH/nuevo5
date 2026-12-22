@@ -51,7 +51,9 @@ function reload(): void {
         <v-text-field v-model="edit.days" type="number" min="1" :max="MAX_DAYS" required aria-required="true" :label="t('notFoundPages.settings.days')" :hint="t('notFoundPages.settings.daysHint')" persistent-hint :suffix="t('notFoundPages.settings.unit')" :error-messages="fieldErrors('retentionDays')" />
       </v-card-text>
     </v-card>
-    <v-btn v-if="!readonly" type="submit" color="primary" variant="flat" class="mb-4" :loading="saving" :disabled="!dirty">{{ t('notFoundPages.settings.save') }}</v-btn>
+    <div v-if="!readonly" class="save-row mb-4">
+      <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('notFoundPages.settings.save') }}</v-btn>
+    </div>
   </v-form>
   <v-card tag="section">
     <v-card-title tag="h2" class="text-wrap">{{ t('notFoundPages.settings.privacy') }}</v-card-title>

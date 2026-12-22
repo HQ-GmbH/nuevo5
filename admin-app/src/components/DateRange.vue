@@ -121,13 +121,24 @@ function choose(name: DatePreset | null): void {
 <style scoped>
 .date-range__label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 12px;
 }
 .date-range__inputs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+@media (min-width: 760px) {
+  .date-range--compact .date-range__inputs:not(:has(> .v-btn)) {
+    flex-wrap: nowrap;
+  }
+  .date-range--compact .date-range__day {
+    min-width: 145px;
+  }
+}
+.date-range__inputs + .text-caption:not(:empty) {
+  margin-top: 4px;
 }
 .date-range__preset {
   flex: 1 1 170px;
@@ -138,6 +149,10 @@ function choose(name: DatePreset | null): void {
   max-width: 200px;
 }
 @media (max-width: 759.98px) {
+  /* the names on the frames need room between the rows */
+  .date-range__inputs {
+    row-gap: 16px;
+  }
   .date-range__preset {
     flex-basis: 100%;
     max-width: none;

@@ -64,6 +64,9 @@ describe('values', () => {
     expect([rate('conversion', 1200), rate('orderConversion3', 100.1), rate('conversion', 100), rate('conversion', null), rate('growth', 150), rate('conversion', 1200, 'integer')]).toEqual([true, true, false, false, false, false]);
     const columns = [{ name: 'conversion', type: 'percent', label: '', help: null, shopId: null, sortable: true, article: null }] as ReportColumn[];
     expect([hidesRates({ columns, rows: [{ conversion: 5 }], totals: { conversion: 101 } }), hidesRates({ columns, rows: [{ conversion: 5 }], totals: { conversion: 5 } })]).toEqual([true, false]);
+    // a day of another page of the table is only in the chart
+    const chart = { type: 'lines', categoryType: 'day', categoryLabel: 'Tag', categories: ['2026-12-01'], measures: [{ label: 'Bestellquote', valueType: 'percent', series: [{ name: 'conversion', label: '', values: [400] }], shares: [] }] } as ReportData['chart'];
+    expect(hidesRates({ columns, rows: [], totals: { conversion: 5 }, chart })).toBe(true);
   });
 
   it('counts weeks as ISO 8601', () => {

@@ -174,7 +174,7 @@ const ruleRemover = useDelete({
           <p v-if="tax" class="mt-3 mb-0">{{ t('taxes.articleCount', { count: formatNumber(tax.articleCount, 0) }, tax.articleCount) }}</p>
           <v-alert v-if="tax && tax.sameRate.length > 0" type="info" variant="tonal" density="compact" class="mt-3">{{ t('taxes.sameRate', { names: tax.sameRate.map((other) => other.name).join(', ') }) }}</v-alert>
         </v-card-text>
-        <v-card-actions v-if="canUpdate">
+        <v-card-actions v-if="canUpdate" class="save-row">
           <v-btn type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('groupForm.save') }}</v-btn>
         </v-card-actions>
       </v-card>

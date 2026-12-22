@@ -358,10 +358,10 @@ onMounted(load);
           <v-card-title tag="h2">{{ t('article.masterData') }}</v-card-title>
           <v-card-text>
             <v-row density="compact">
-              <v-col cols="12" md="8">
+              <v-col cols="12" xl="8">
                 <v-text-field v-model="edit.name" :label="t('article.name')" counter="100" :error-messages="fieldError('name')" />
               </v-col>
-              <v-col cols="12" md="4" class="d-flex align-center ga-4">
+              <v-col cols="12" xl="4" class="d-flex align-center ga-4">
                 <v-switch v-model="edit.active" :label="t('article.active')" color="primary" hide-details />
                 <v-switch v-model="edit.highlight" :label="t('article.highlight')" color="primary" hide-details />
               </v-col>

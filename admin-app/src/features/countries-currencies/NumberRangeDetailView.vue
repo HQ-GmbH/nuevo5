@@ -98,7 +98,8 @@ function numberSaved(next: NumberRange): void {
 }
 .range-facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 4px 24px;
 }
 </style>

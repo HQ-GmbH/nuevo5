@@ -34,7 +34,8 @@ html:has(.v-theme--dark.v-application) {
   :where(h1, h2, h3, h4) {
     margin: 0;
   }
-  .media-field {
+  .media-field,
+  .html-editor {
     margin-bottom: 12px;
   }
 }
@@ -94,8 +95,16 @@ html:has(.v-theme--dark.v-application) {
 .v-card-title + .v-card-text > :first-child:not(.v-row) {
   margin-top: 0;
 }
-:is(h2, h3, h4):not([class*='mb-']) + .v-input {
-  margin-top: 12px;
+/* The same below other headings and texts; the margin joins the one of the heading */
+:not(.d-flex) > :is(h2, h3, h4, p) + :is(.v-input, .config-fields, :has(> .v-input:first-child, > :first-child > .v-input:first-child, > :first-child > :first-child > .v-input:first-child)):not(.v-switch, .v-checkbox, .v-radio-group) {
+  margin-top: 16px;
+}
+/* Hints of more than one line reached the name of the next field */
+.v-input:has(> .v-input__details .v-messages__message) > .v-input__details {
+  padding-bottom: 8px;
+}
+.v-radio-group > .v-input__control > .v-label {
+  white-space: normal;
 }
 
 /* Links in texts and tables */
@@ -136,7 +145,13 @@ html:has(.v-theme--dark.v-application) {
 /* Saving without changes: switched off, but still a button with a readable name */
 .v-btn--disabled:is(.v-btn--variant-flat, .v-btn--variant-elevated) {
   background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.v-btn--disabled:is(.v-btn--variant-flat, .v-btn--variant-elevated) .v-btn__overlay {
+  opacity: 0;
+}
+.v-btn--disabled.v-btn--variant-tonal {
+  opacity: 0.62;
 }
 .v-btn--variant-outlined {
   border-color: rgb(var(--v-theme-muted));
@@ -240,6 +255,9 @@ html:has(.v-theme--dark.v-application) {
 
 /* Saving at the end of a form: on phones it stays in view above the bar of the shell */
 @media (max-width: 759.98px) {
+  .v-card:has(.save-row) {
+    overflow: visible;
+  }
   .save-row {
     display: flex;
     gap: 8px;
@@ -252,6 +270,14 @@ html:has(.v-theme--dark.v-application) {
   .save-row > .v-btn {
     --v-btn-height: 48px;
     flex: 1 1 auto;
+  }
+  .save-row > .v-spacer {
+    display: none;
+  }
+  /* inside of a card: its frame stays visible beside the bar */
+  .v-card-actions.save-row {
+    margin-inline: 1px;
+    padding: 8px 16px;
   }
 }
 

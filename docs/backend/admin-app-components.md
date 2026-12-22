@@ -48,7 +48,7 @@ Sendet der Server keine Rechte, ist das Ergebnis `true`. Es blendet nur Bedienel
 </PageHeader>
 ```
 
-Einzige `h1` der Seite. Auf Seiten eines Datensatzes bleibt der Kopf beim Scrollen stehen und zeigt „Ungespeicherte Änderungen“, sobald `useUnsavedChanges` sie meldet; auf dem Handy bleibt der erste gefüllte Knopf (`variant` `flat` oder `elevated`) unten stehen, die übrigen Aktionen stehen unter dem Titel. Die Seite muss dafür nichts angeben.
+Einzige `h1` der Seite. Auf Seiten eines Datensatzes bleibt der Kopf beim Scrollen stehen und zeigt „Ungespeicherte Änderungen“, sobald `useUnsavedChanges` sie meldet; auf dem Handy bleibt der erste gefüllte Knopf (`variant` `flat` oder `elevated`) unten stehen, die übrigen Aktionen stehen unter dem Titel. Die Seite muss dafür nichts angeben. Steht „Speichern“ stattdessen am Ende eines Formulars, gehört der Knopf in ein Element mit der Klasse `save-row`: Es bleibt am Handy sichtbar, solange das Formular im Bild ist.
 
 ## ResourceList
 
