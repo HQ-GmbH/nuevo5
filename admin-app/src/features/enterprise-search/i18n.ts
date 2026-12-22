@@ -23,7 +23,7 @@ const de = {
   none: 'Keine',
   refresh: 'Aktualisieren',
   stop: 'Anhalten',
-  reindexNote: 'Synonyme, Relevanz und phonetische Suche wirken erst nach einem Neuaufbau des Index (Reiter „Index“).',
+  reindexNote: 'Synonyme und Relevanz wirken erst nach einem Neuaufbau des Index (Reiter „Index“).',
   tabs: {
     settings: 'Einstellungen',
     synonyms: 'Synonyme',
@@ -250,7 +250,7 @@ const en: typeof de = {
   none: 'None',
   refresh: 'Refresh',
   stop: 'Stop',
-  reindexNote: 'Synonyms, relevance and phonetic search take effect after the index is rebuilt (tab "Index").',
+  reindexNote: 'Synonyms and relevance take effect after the index is rebuilt (tab "Index").',
   tabs: {
     settings: 'Settings',
     synonyms: 'Synonyms',
