@@ -40,6 +40,16 @@ final class NewCustomersReport extends CoreReport
         'otherSalutation' => 'ordersOther',
     ];
 
+    /**
+     * Shares of all orders of the day: name of the column => its number, text
+     */
+    private const SHARES = [
+        'newShare' => ['newCustomersOrders', 'shareNew'],
+        'oldShare' => ['oldCustomersOrders', 'shareOld'],
+        'femaleShare' => ['female', 'shareFemale'],
+        'maleShare' => ['male', 'shareMale'],
+    ];
+
     public function name(): string
     {
         return 'new-customers';
@@ -84,17 +94,19 @@ final class NewCustomersReport extends CoreReport
             foreach ($names as $name) {
                 $row[$name] = self::int($data[$day][$name] ?? 0);
             }
-            $rows[] = $row + AnalyticsSource::extraValues($data[$day] ?? [], $extra);
+            $rows[] = $row + self::shares($row) + AnalyticsSource::extraValues($data[$day] ?? [], $extra);
         }
         $totals = [];
         foreach ($names as $name) {
             $totals[$name] = (int) self::sum($rows, $name);
         }
+        $totals += self::shares($totals);
 
         return ReportResult::all(
             [
                 self::column($query, 'date', 'day', 'day'),
                 ...array_map(static fn (string $name): ReportColumn => self::column($query, $name, 'integer', self::COUNTS[$name]), $names),
+                ...array_map(static fn (string $name): ReportColumn => self::column($query, $name, 'percent', self::SHARES[$name][1]), array_keys(self::SHARES)),
                 ...$extra,
             ],
             $rows,
@@ -104,5 +116,15 @@ final class NewCustomersReport extends CoreReport
                 ['label' => self::text($query->language, 'newCustomers'), 'columns' => ['registration']],
             ])
         );
+    }
+
+    /**
+     * @param array<string, int|string> $counts
+     *
+     * @return array<string, float|null>
+     */
+    private static function shares(array $counts): array
+    {
+        return array_map(static fn (array $share): ?float => self::percent((int) $counts[$share[0]], (int) $counts['orderCount']), self::SHARES);
     }
 }

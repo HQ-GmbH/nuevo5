@@ -28,13 +28,18 @@ Das klassische Modul bleibt unverändert. Der Vergleich beider Module zeigt Unte
 | Sprachshops | je nach Bericht einzeln oder beim Hauptshop | immer einzeln |
 | Tage, Wochen, Monate, Wochentage und Stunden ohne Bestellung | fehlen | mit 0 |
 | Neukunden der Übersicht | ein Kunde mit zwei Bestellungen am Tag der Anmeldung zählt doppelt | zählt einmal |
-| Kunden ohne Standardadresse oder ohne Konto | fehlen in „Neu- und Stammkunden“ | zählen als Stammkunden ohne Anrede |
+| Kunden ohne Standardadresse | fehlen in „Neu- und Stammkunden“ | zählen mit, „ohne Anrede“ |
+| Gelöschte Kundenkonten | fehlen in „Neu- und Stammkunden“, „Umsatz nach Herkunft“ und „Umsatz nach Kundengruppe“ | zählen als Stammkunden bzw. in der Zeile „ohne Angabe“ |
 | Anrede | alles außer „Herr“ zählt als „Frau“ | „andere oder keine Anrede“ getrennt |
 | Alter | Tage geteilt durch 365, um den Geburtstag herum ein Jahr zu hoch | nach Kalender; Geburtsjahre vor 1900 zählen nicht |
 | Umsatz nach Kategorie | ein Artikel in zwei Unterkategorien zählt in der gemeinsamen Oberkategorie doppelt | zählt je Kategorie einmal |
 | Gelöschte Länder, Zahlungsarten, Versandarten, Hersteller und Artikel | mehrere Zeilen ohne Namen oder nicht enthalten | eine Zeile „ohne Angabe“ bzw. „Nicht mehr vorhandene Artikel“ |
 | Gelöschte Kundengruppe | Bestellungen fehlen | Zeile mit dem Kürzel der Gruppe |
 | Herkunft der Besucher | zählt verschiedene Adressen je Website, nur aus der aktuellen Seite der Liste | zählt Besuche aller Adressen; `www.` wird zusammengefasst, eigene Shops fehlen |
+| Umsatz nach Herkunft | nur die Adresse des Standardshops fehlt; `www.` getrennt | Adressen aller eigenen Shops fehlen; `www.` wird zusammengefasst |
+| Verkaufte Artikel: Artikelnummer | die einer beliebigen verkauften Variante | die der Hauptvariante |
+| Ø Bestellwert und Besucher je Bestellung im gesamten Zeitraum der Übersicht | Durchschnitt der Tageswerte | Gesamtumsatz bzw. alle Besucher geteilt durch alle Bestellungen |
+| Quoten ohne Besucher oder Bestellungen | 0 | „–“, weil es nichts zu vergleichen gibt |
 | Seiten und Suchbegriffe einer Website | gesamter Bestand | gewählter Zeitraum |
 
 Unverändert: Bestellungen mit Status „Abgebrochen“ (−1) und „Storniert / Abgelehnt“ (4) zählen nicht; Umsatz sind Rechnungsbeträge mit Versandkosten, geteilt durch den Währungsfaktor der Bestellung; Artikelumsätze enthalten keine Versandkosten, Gutscheine und Rabatte.

@@ -20,6 +20,9 @@ namespace Shopware\Tests\Unit\AdminApi;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
+use Nuevo5\AdminApi\Dashboard\QueryTooSlowException;
+use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Report\AnalyticsSource;
 use Nuevo5\AdminApi\Report\Core\AmountReport;
 use Nuevo5\AdminApi\Report\Core\ReferrerHosts;
@@ -75,6 +78,18 @@ class ReportTest extends TestCase
         // The change to summer time neither adds nor loses a day
         static::assertCount(31, self::query('2026-03-01', '2026-04-01')->days());
         static::assertSame([], self::query('2026-01-01', '2026-01-02', shops: [1 => 'A'])->comparedShops());
+    }
+
+    public function testReportThatTakesTooLongIsExplained(): void
+    {
+        $limit = $this->createMock(QueryTimeLimit::class);
+        $limit->expects(static::once())->method('run')->with(ReportRunner::MILLISECONDS)->willThrowException(new QueryTooSlowException('slow'));
+        try {
+            (new ReportRunner($limit))->load(self::report('month', [['order', 'read']]), self::query('2026-01-01', '2026-01-02'));
+            static::fail('The report must be stopped.');
+        } catch (ProblemException $exception) {
+            static::assertSame([503, 'too_slow'], [$exception->getStatus(), $exception->getExtensions()['code'] ?? null]);
+        }
     }
 
     public function testRowsAreSortedAndCut(): void

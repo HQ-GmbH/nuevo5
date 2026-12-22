@@ -155,16 +155,19 @@ class AnalyticsSource
         foreach ($sums as $name) {
             $select .= sprintf(', SUM(report.`%s`) OVER () AS nv5_sum_%1$s', $name);
         }
-        $rows = $this->connection->executeQuery(
-            sprintf('SELECT %s FROM (%s) report ORDER BY %s LIMIT %d OFFSET %d', $select, $builder->getSQL(), implode(', ', $orderBy), $query->limit, $query->offset),
+        $read = fn (int $limit, int $offset): array => $this->connection->executeQuery(
+            sprintf('SELECT %s FROM (%s) report ORDER BY %s LIMIT %d OFFSET %d', $select, $builder->getSQL(), implode(', ', $orderBy), $limit, $offset),
             $builder->getParameters(),
             $builder->getParameterTypes()
         )->fetchAllAssociative();
+        $rows = $read($query->limit, $query->offset);
+        // A page behind the last one has no row that could carry the number and the sums
+        $first = $rows[0] ?? ($query->offset > 0 ? $read(1, 0)[0] ?? [] : []);
 
-        $total = (int) ($rows[0]['nv5_total'] ?? 0);
+        $total = (int) ($first['nv5_total'] ?? 0);
         $values = [];
         foreach ($sums as $name) {
-            $values[$name] = (float) ($rows[0]['nv5_sum_' . $name] ?? 0);
+            $values[$name] = (float) ($first['nv5_sum_' . $name] ?? 0);
         }
         foreach ($rows as &$row) {
             $row = array_filter($row, static fn (string $key): bool => !str_starts_with($key, 'nv5_'), ARRAY_FILTER_USE_KEY);

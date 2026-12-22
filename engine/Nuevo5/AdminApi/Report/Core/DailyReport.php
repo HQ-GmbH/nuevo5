@@ -89,6 +89,7 @@ final class DailyReport extends CoreReport
         $visits = self::column($query, 'visits', 'integer', 'visits');
         $newCustomers = self::column($query, 'customers', 'integer', 'newCustomers');
         $conversion = self::column($query, 'conversion', 'percent', 'conversion');
+        $average = self::amountColumn($query, 'average', 'average', 'average.help');
         $extra = [
             ...AnalyticsSource::extraColumns(reset($orders) ?: [], ['orderTime', 'orderCount', ...array_map(static fn (string $shop): string => 'turnover' . $shop, ['', ...array_map(strval(...), array_keys($query->comparedShops()))])]),
             ...AnalyticsSource::extraColumns(reset($visitors) ?: [], ['date', 'clicks', 'visits']),
@@ -109,19 +110,18 @@ final class DailyReport extends CoreReport
                 'registrations' => self::int($customer['registrations'] ?? 0),
                 'clicks' => self::int($visitor['clicks'] ?? 0),
             ];
-            $row['conversion'] = self::percent($row['orderCount'], $row['visits']);
+            $row += self::ratios($row['turnover'], $row['orderCount'], $row['visits']);
             foreach (array_keys($query->comparedShops()) as $shopId) {
                 $row['turnover' . $shopId] = self::money($order['turnover' . $shopId] ?? 0);
             }
             $rows[] = $row + AnalyticsSource::extraValues($order + $visitor + $customer, $extra);
         }
 
-        $totals = [];
-        foreach (['turnover', 'orderCount', 'visits', 'customers', 'registrations', 'clicks'] as $name) {
-            $totals[$name] = array_sum(array_column($rows, $name));
+        $totals = ['turnover' => self::money(self::sum($rows, 'turnover'))];
+        foreach (['orderCount', 'visits', 'customers', 'registrations', 'clicks'] as $name) {
+            $totals[$name] = (int) self::sum($rows, $name);
         }
-        $totals['turnover'] = self::money($totals['turnover']);
-        $totals['conversion'] = self::percent($totals['orderCount'], $totals['visits']);
+        $totals += self::ratios($totals['turnover'], $totals['orderCount'], $totals['visits']);
 
         return ReportResult::all(
             [
@@ -133,6 +133,8 @@ final class DailyReport extends CoreReport
                 self::column($query, 'registrations', 'integer', 'registrations'),
                 self::column($query, 'clicks', 'integer', 'impressions'),
                 $conversion,
+                $average,
+                self::column($query, 'visitsPerOrder', 'decimal', 'visitsPerOrder'),
                 ...self::shopColumns($query, $turnover),
                 ...$extra,
             ],
@@ -144,7 +146,20 @@ final class DailyReport extends CoreReport
                 ['label' => $visits->label, 'columns' => ['visits']],
                 ['label' => $newCustomers->label, 'columns' => ['customers']],
                 ['label' => $conversion->label, 'columns' => ['conversion']],
+                ['label' => $average->label, 'columns' => ['average']],
             ])
         );
+    }
+
+    /**
+     * @return array{conversion: float|null, average: float|null, visitsPerOrder: float|null}
+     */
+    private static function ratios(float $turnover, int $orders, int $visits): array
+    {
+        return [
+            'conversion' => self::percent($orders, $visits),
+            'average' => self::average($turnover, $orders),
+            'visitsPerOrder' => self::average($visits, $orders),
+        ];
     }
 }

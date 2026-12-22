@@ -160,7 +160,8 @@ class ReportApiTest extends TestCase
             static::assertEquals(190, $this->report($name, '&amount=net')['totals']['turnover'], $name);
         }
         $daily = $this->report('daily', '&limit=100');
-        static::assertEquals(219, $daily['totals']['turnover']);
+        static::assertEquals([219, 109.5], [$daily['totals']['turnover'], $daily['totals']['average']]);
+        static::assertNull($daily['rows'][0]['average'], 'No order, no average');
         static::assertCount(7, $daily['rows'], 'Days without orders have a row');
         static::assertSame('2001-03-11', $daily['rows'][0]['date'], 'The latest day comes first');
         static::assertSame('2001-03-05', $daily['chart']['categories'][0], 'The chart starts with the first day');
@@ -206,13 +207,18 @@ class ReportApiTest extends TestCase
 
         static::assertEquals(540, $this->report('daily')['totals']['turnover']);
         $one = $this->report('daily', '&shops[]=1');
-        static::assertEquals([10, 4], [$one['totals']['turnover'], $one['totals']['visits']]);
+        static::assertEquals([10, 4, 4], [$one['totals']['turnover'], $one['totals']['visits'], $one['totals']['visitsPerOrder']]);
         $both = $this->report('month', '&shops[]=1&shops[]=' . $second);
         static::assertEquals([40, 10, 30], [$both['totals']['turnover'], $both['rows'][0]['turnover1'], $both['rows'][0]['turnover' . $second]]);
         static::assertSame(['turnover1', 'turnover' . $second], array_column($both['chart']['measures'][0]['series'], 'name'));
         static::assertSame([null, null, null, null, 1, $second, 1, $second], array_column($both['columns'], 'shopId'));
         static::assertSame(10, $this->report('visitors', '&shops[]=1&shops[]=' . $second)['totals']['mobileVisits']);
         $this->requestJson(400, 'GET', '/v1/reports/month?shops[]=99999');
+
+        $this->order(['language' => $second, 'status' => -1]);
+        $rates = array_column($this->report('conversion', '&shops[]=1&shops[]=' . $second)['rows'], null, 'date')[self::DAY];
+        static::assertEquals([25, 100, 0], [$rates['orderConversion1'], $rates['basketConversion1'], $rates['basketVisitConversion1']]);
+        static::assertEquals([16.67, 50, 16.67], [$rates['orderConversion' . $second], $rates['basketConversion' . $second], $rates['basketVisitConversion' . $second]]);
     }
 
     public function testNewCustomersCountOnce(): void
@@ -227,6 +233,7 @@ class ReportApiTest extends TestCase
         static::assertSame([1, 1, 3], [$daily['registrations'], $daily['customers'], $daily['orderCount']]);
         $customers = $this->report('new-customers')['totals'];
         static::assertSame([1, 2, 1], [$customers['registration'], $customers['newCustomersOrders'], $customers['oldCustomersOrders']]);
+        static::assertEquals([66.67, 33.33], [$customers['newShare'], $customers['oldShare']]);
         $age = $this->report('customer-age')['rows'];
         static::assertSame([[(int) (new DateTimeImmutable('1980-05-01'))->diff(new DateTimeImmutable('today'))->y, 1]], array_map(static fn (array $row): array => [$row['age'], $row['number']], $age));
     }
@@ -306,6 +313,8 @@ class ReportApiTest extends TestCase
         static::assertSame([['n5r b'], 3], [array_column($second['rows'], 'searchterm'), $second['total']]);
         static::assertSame(['countRequests' => 6], $second['totals'], 'Totals of all pages');
         static::assertNull($second['chart']);
+        $behind = $this->report('search-terms', '&limit=1&page=9');
+        static::assertSame([[], 3, ['countRequests' => 6]], [$behind['rows'], $behind['total'], $behind['totals']], 'A page behind the last one');
         static::assertSame(['n5r c', 'n5r b', '=1+1'], array_column($this->report('search-terms', '&sort=countRequests')['rows'], 'searchterm'));
 
         $logged = fn (): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_log WHERE `key` = ?', [ListExportLog::KEY]);

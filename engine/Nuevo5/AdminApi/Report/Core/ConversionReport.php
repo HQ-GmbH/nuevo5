@@ -92,13 +92,17 @@ final class ConversionReport extends CoreReport
             }
             $row += self::rates($row['visits'], $row['orderCount'], $row['cancelledOrders']);
             foreach (array_keys($query->comparedShops()) as $shopId) {
-                $row['orderConversion' . $shopId] = self::percent(self::int($order['orderCount' . $shopId] ?? 0), self::int($visitor['visits' . $shopId] ?? 0));
+                $rates = self::rates(self::int($visitor['visits' . $shopId] ?? 0), self::int($order['orderCount' . $shopId] ?? 0), self::int($order['cancelledOrders' . $shopId] ?? 0));
+                foreach ($rates as $name => $rate) {
+                    $row[$name . $shopId] = $rate;
+                }
             }
             $rows[] = $row + AnalyticsSource::extraValues($visitor + $order, $extra);
         }
 
         $orderConversion = self::column($query, 'orderConversion', 'percent', 'conversion');
         $basketConversion = self::column($query, 'basketConversion', 'percent', 'basketConversion');
+        $basketVisitConversion = self::column($query, 'basketVisitConversion', 'percent', 'basketVisitConversion');
         $visits = self::column($query, 'visits', 'integer', 'visits');
 
         return ReportResult::all(
@@ -109,15 +113,18 @@ final class ConversionReport extends CoreReport
                 self::column($query, 'cancelledOrders', 'integer', 'cancelledOrders'),
                 $orderConversion,
                 $basketConversion,
-                self::column($query, 'basketVisitConversion', 'percent', 'basketVisitConversion'),
+                $basketVisitConversion,
                 ...self::shopColumns($query, $orderConversion),
+                ...self::shopColumns($query, $basketConversion),
+                ...self::shopColumns($query, $basketVisitConversion),
                 ...$extra,
             ],
             $rows,
             $totals + self::rates($totals['visits'], $totals['orderCount'], $totals['cancelledOrders']),
             new ReportChart(ReportChart::LINES, 'date', [
                 self::measure($query, $orderConversion),
-                ['label' => $basketConversion->label, 'columns' => ['basketConversion']],
+                self::measure($query, $basketConversion),
+                self::measure($query, $basketVisitConversion),
                 ['label' => $visits->label, 'columns' => ['visits']],
             ])
         );

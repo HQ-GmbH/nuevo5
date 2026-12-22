@@ -77,7 +77,8 @@ async function load(): Promise<void> {
     if (key !== chartOf) {
       chart.value = answer.chart;
       measure.value = Math.min(measure.value, Math.max(0, (answer.chart?.measures.length ?? 1) - 1));
-      chartOf = key;
+      // Some reports have a chart only for the first page in their own order: asked for again until there is one
+      chartOf = answer.chart !== null ? key : null;
     }
   } catch (error) {
     if (current === request) {
