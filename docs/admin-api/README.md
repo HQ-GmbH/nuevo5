@@ -212,14 +212,11 @@ Je Modul eine Seite mit allen Endpunkten:
 | Länder, Zonen, Währungen, Lokalisierungen, Einheiten, Nummernkreise | [`countries-currencies.md`](./countries-currencies.md) |
 | Shops | [`shops.md`](./shops.md) |
 | Shopseiten und Seitengruppen | [`shop-pages.md`](./shop-pages.md) |
-| Zahlungsarten und Risikomanagement | [`payment-methods.md`](./payment-methods.md) |
 | Suche, Filter und Sortierungen | [`search-settings.md`](./search-settings.md) |
-| PDF-Belege | [`document-settings.md`](./document-settings.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
-| Wartungsläufe | [`maintenance-runs.md`](./maintenance-runs.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
-| Textbausteine | [`snippets.md`](./snippets.md) |
+| Plugin-Verwaltung | [`plugin-management.md`](./plugin-management.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 

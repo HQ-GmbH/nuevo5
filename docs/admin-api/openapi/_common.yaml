@@ -181,6 +181,16 @@ components:
           items: {$ref: '#/components/schemas/Usage'}
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
+        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
+        reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
+        plugins:
+          type: array
+          description: Only with code required_by, the active plugins that need this one
+          items: {type: object, required: [name, label], properties: {name: {type: string}, label: {type: string}}}
+        checks:
+          type: array
+          description: Only with code warnings and checks_failed, see PluginUpload
+          items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
         templateErrors:
           type: array
           description: Only with code template_error, the texts of a mail template Smarty cannot process

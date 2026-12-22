@@ -148,6 +148,11 @@ class Kernel extends SymfonyKernel
     private $connection;
 
     /**
+     * nuevo5: third-party plugins are not loaded, see bootWithoutPlugins()
+     */
+    private bool $withoutPlugins = false;
+
+    /**
      * @param string $environment
      * @param bool   $debug
      *
@@ -185,7 +190,12 @@ class Kernel extends SymfonyKernel
     public function handle(SymfonyRequest $request, int $type = HttpKernelInterface::MAIN_REQUEST, bool $catch = true): SymfonyResponse
     {
         if ($this->booted === false) {
-            $this->boot();
+            // nuevo5: the page of the new backend needs no container, so it opens even if a plugin stops the shop
+            $adminPage = $type === HttpKernelInterface::MAIN_REQUEST ? $this->adminPage($request) : null;
+            if ($adminPage !== null) {
+                return $adminPage;
+            }
+            $this->bootFor($request);
         }
 
         /** @var Enlight_Controller_Front $front */
@@ -239,6 +249,52 @@ class Kernel extends SymfonyKernel
         $enlightRequest->setFiles($request->files->all());
 
         return $enlightRequest;
+    }
+
+    /**
+     * nuevo5: true for the page of the new backend, which handle() answers without booting.
+     */
+    public function isAdminPageRequest(SymfonyRequest $request): bool
+    {
+        return $this->adminPaths()->isAdminRequest($request->getPathInfo());
+    }
+
+    /**
+     * nuevo5: boots for one request. Paths below "<Admin API>/v1/plugin-rescue" run without third-party plugins, so
+     * that a plugin that stops the shop can still be switched off (docs/backend/plugin-management.md).
+     */
+    public function bootFor(SymfonyRequest $request): void
+    {
+        if ($this->booted) {
+            return;
+        }
+        $paths = $this->adminPaths();
+        if ($paths->isApiRequest($request->getPathInfo())
+            && preg_match('#^/v1/plugin-rescue(?:/|$)#', $paths->stripApiPrefix($request->getPathInfo())) === 1
+        ) {
+            $this->withoutPlugins = true;
+        }
+        $this->boot();
+    }
+
+    /**
+     * nuevo5: boots without any code of third-party plugins, neither from custom/ nor from Community/ and Local/.
+     */
+    public function bootWithoutPlugins(): void
+    {
+        if ($this->booted) {
+            throw new LogicException('The kernel is already booted.');
+        }
+        $this->withoutPlugins = true;
+        $this->boot();
+    }
+
+    /**
+     * nuevo5: true if this kernel runs without third-party plugins.
+     */
+    public function isWithoutPlugins(): bool
+    {
+        return $this->withoutPlugins;
     }
 
     /**
@@ -501,6 +557,13 @@ class Kernel extends SymfonyKernel
 
     protected function initializePlugins()
     {
+        if ($this->withoutPlugins) {
+            // Own container class, so that the container of the shop stays as it is
+            $this->pluginHash = $this->createPluginHash($this->bundles) . 'WithoutPlugins';
+
+            return;
+        }
+
         $initializer = new PluginInitializer(
             $this->connection,
             [
@@ -786,10 +849,29 @@ class Kernel extends SymfonyKernel
         return $this->getName() . ucfirst($this->environment) . $this->pluginHash . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
     }
 
+    private function adminPaths(): AdminPaths
+    {
+        $config = \is_array($this->config['admin'] ?? null) ? $this->config['admin'] : [];
+
+        return new AdminPaths([
+            'path' => (string) ($config['path'] ?? 'admin'),
+            'api_path' => (string) ($config['api_path'] ?? 'admin-api'),
+        ]);
+    }
+
+    private function adminPage(SymfonyRequest $request): ?SymfonyResponse
+    {
+        if (!$this->isAdminPageRequest($request)) {
+            return null;
+        }
+
+        return (new AdminPageHandler($this->getRootDir() . '/web/admin', $this->adminPaths()))->handle($request);
+    }
+
     /**
      * Returns a hash containing the plugin names
      *
-     * @param array<int, BundleInterface> $plugins
+     * @param array<BundleInterface> $plugins
      */
     private function createPluginHash(array $plugins): string
     {

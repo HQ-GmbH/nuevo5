@@ -20,7 +20,10 @@ const router = createAdminRouter(config);
 const session = useSessionStore();
 const api = new AdminApiClient(config, undefined, () => {
   session.expired();
-  void router.replace({ name: 'login' });
+  // The emergency page explains what works without a session: signing in may fail as well while a plugin stops the shop
+  if (router.currentRoute.value.name !== 'plugin-rescue') {
+    void router.replace({ name: 'login' });
+  }
 });
 api.setPasswordPrompt(askForPassword);
 session.use(api);

@@ -10,5 +10,86 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Plugin\PluginDirectories" class="Nuevo5\AdminApi\Plugin\PluginDirectories" public="true">
+            <argument>%shopware.plugin_directories%</argument>
+            <argument>%shopware.plugin_management.directory%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginRecords" class="Nuevo5\AdminApi\Plugin\PluginRecords">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginDependencies" class="Nuevo5\AdminApi\Plugin\PluginDependencies">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+        </service>
+
+        <!-- Extension points without an implementation in nuevo5: docs/backend/plugin-management.md -->
+        <service id="Nuevo5\AdminApi\Plugin\PluginDetails" class="Nuevo5\AdminApi\Plugin\PluginDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDependencies"/>
+            <argument type="tagged_iterator" tag="nuevo5.plugin_package_source"/>
+            <argument type="tagged_iterator" tag="nuevo5.plugin_licence_provider"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginActions" class="Nuevo5\AdminApi\Plugin\PluginActions">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginSafeMode" class="Nuevo5\AdminApi\Plugin\PluginSafeMode">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginActions"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginRescue" class="Nuevo5\AdminApi\Plugin\PluginRescue" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginPackageInspector" class="Nuevo5\AdminApi\Plugin\PluginPackageInspector" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="shopware.plugin_requirement_validator"/>
+            <argument type="service" id="shopware.release"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Plugin\PluginUploads" class="Nuevo5\AdminApi\Plugin\PluginUploads">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginPackageInspector"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginActions"/>
+            <argument type="tagged_iterator" tag="nuevo5.plugin_package_source"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.plugin_management.upload%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PluginManagementController" class="Nuevo5\AdminApi\Controller\PluginManagementController">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDependencies"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginActions"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginSafeMode"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PluginUploadController" class="Nuevo5\AdminApi\Controller\PluginUploadController">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginUploads"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PluginRescueController" class="Nuevo5\AdminApi\Controller\PluginRescueController">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRescue"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

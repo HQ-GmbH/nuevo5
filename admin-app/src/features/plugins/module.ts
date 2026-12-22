@@ -2,23 +2,26 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Plugins: list (C2b), configuration from config.xml (C2a), migration of plugins (M1c2). The classic entry
-// PluginManager/Index stays: installing and updating are only possible there.
+// Plugins: list (C2b), configuration from config.xml (C2a), migration of plugins (M1c2), installing, updating and
+// removing (docs/backend/plugin-management.md). The classic entry PluginManager/Index stays reachable during the preview.
+// The emergency page PluginRescueView.vue has its route in router.ts: it must open without a session and the layout.
 
 export default {
   routes: [
     { path: '/plugins', name: 'plugins', component: () => import('./PluginsView.vue') },
+    { path: '/plugins/:name([A-Za-z][A-Za-z0-9_]*)', name: 'plugin', component: () => import('./PluginView.vue'), props: true },
+    { path: '/plugin-upload', name: 'plugin-upload', component: () => import('./PluginUploadView.vue') },
     { path: '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', name: 'plugin-config', component: () => import('./PluginConfigView.vue'), props: true },
     { path: '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', name: 'plugin-migration', component: () => import('./PluginMigrationView.vue'), props: true },
   ],
+  classicPages: [{ controller: 'PluginManager', action: 'Index', route: 'plugins', preview: true }],
   extraPages: [
-    { route: 'plugins', label: 'plugins.nav', after: [{ controller: 'PluginManager', action: 'Index' }], order: 70 },
     { route: 'plugin-config', label: 'pluginConfig.nav', after: [{ controller: 'PluginManager', action: 'Index' }], order: 80 },
     { route: 'plugin-migration', label: 'migration.nav', after: [{ controller: 'PluginManager', action: 'Index' }], order: 90, adminOnly: true },
   ],
   navTexts: {
-    de: { plugins: { nav: 'Plugins' }, pluginConfig: { nav: 'Plugin-Konfiguration' }, migration: { nav: 'Plugin anpassen' } },
-    en: { plugins: { nav: 'Plugins' }, pluginConfig: { nav: 'Plugin configuration' }, migration: { nav: 'Adapt plugin' } },
+    de: { pluginConfig: { nav: 'Plugin-Konfiguration' }, migration: { nav: 'Plugin anpassen' } },
+    en: { pluginConfig: { nav: 'Plugin configuration' }, migration: { nav: 'Adapt plugin' } },
   },
-  messages: [() => import('./i18n')],
+  messages: [() => import('./i18n'), () => import('./managementTexts'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

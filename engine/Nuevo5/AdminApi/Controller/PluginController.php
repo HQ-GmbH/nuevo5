@@ -22,6 +22,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
+use Nuevo5\AdminApi\Plugin\PluginRecords;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Models\Shop\Locale;
@@ -34,6 +35,10 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class PluginController
 {
+    private const UPDATE_AVAILABLE = "(p.installation_date IS NOT NULL AND COALESCE(p.update_version, '') <> '')";
+
+    private const IN_SAFE_MODE = '(p.installation_date IS NOT NULL AND p.active = 0 AND p.in_safe_mode = 1)';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -46,8 +51,13 @@ final class PluginController
             new ListColumn('version', 'p.version', filterable: false),
             new ListColumn('author', 'p.author', searchable: true),
             new ListColumn('source', 'p.source'),
+            new ListColumn('core', "(p.source = 'Default')", ListColumn::TYPE_BOOLEAN),
+            new ListColumn('managed', '(' . PluginRecords::MANAGED . ')', ListColumn::TYPE_BOOLEAN),
             new ListColumn('active', 'p.active', ListColumn::TYPE_BOOLEAN),
             new ListColumn('installed', '(p.installation_date IS NOT NULL)', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('updateVersion', 'p.update_version', filterable: false),
+            new ListColumn('updateAvailable', self::UPDATE_AVAILABLE, ListColumn::TYPE_BOOLEAN),
+            new ListColumn('inSafeMode', self::IN_SAFE_MODE, ListColumn::TYPE_BOOLEAN),
             new ListColumn('installedAt', 'p.installation_date', ListColumn::TYPE_DATETIME),
             new ListColumn('updatedAt', 'p.update_date', ListColumn::TYPE_DATETIME),
             new ListColumn('hasConfig', '(EXISTS (SELECT 1 FROM s_core_config_forms f JOIN s_core_config_elements e ON e.form_id = f.id WHERE f.plugin_id = p.id))', ListColumn::TYPE_BOOLEAN, sortable: false),
@@ -81,6 +91,10 @@ final class PluginController
                 'p.author',
                 'p.source',
                 'p.active',
+                'p.update_version',
+                self::UPDATE_AVAILABLE . ' AS update_available',
+                self::IN_SAFE_MODE . ' AS safe_mode',
+                '(' . PluginRecords::MANAGED . ') AS managed',
                 'p.installation_date',
                 'p.update_date',
                 '(EXISTS (SELECT 1 FROM s_core_config_forms f JOIN s_core_config_elements e ON e.form_id = f.id WHERE f.plugin_id = p.id)) AS has_config'
@@ -99,8 +113,13 @@ final class PluginController
                 'version' => (string) $row['version'],
                 'author' => $row['author'] !== null ? (string) $row['author'] : null,
                 'source' => (string) $row['source'],
+                'core' => $row['source'] === 'Default',
+                'managed' => (int) $row['managed'] === 1,
                 'active' => (int) $row['active'] === 1,
                 'installed' => $row['installation_date'] !== null,
+                'updateVersion' => $row['update_version'] !== null && $row['update_version'] !== '' ? (string) $row['update_version'] : null,
+                'updateAvailable' => (int) $row['update_available'] === 1,
+                'inSafeMode' => (int) $row['safe_mode'] === 1,
                 'installedAt' => self::date($row['installation_date']),
                 'updatedAt' => self::date($row['update_date']),
                 'hasConfig' => (int) $row['has_config'] === 1,

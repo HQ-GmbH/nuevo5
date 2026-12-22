@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from 'vue-router';
+import { ApiError } from './api/client';
 import type { AdminConfig } from './config';
 import { loadModuleMessages } from './i18n';
 import { MODULES } from './modules';
@@ -39,6 +40,8 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
     history,
     routes: [
       { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+      // Emergency page for plugins that stop the shop: without the layout, whose menu does not load then
+      { path: '/plugin-rescue', name: 'plugin-rescue', component: () => import('./features/plugins/PluginRescueView.vue'), meta: { public: true, module: 'plugins' } },
       pageRoutes(),
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
@@ -46,8 +49,20 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
 
   router.beforeEach(async (to) => {
     const session = useSessionStore();
+    if (to.name === 'plugin-rescue') {
+      await loadModuleMessages('plugins');
+      return true;
+    }
     if (!session.checked) {
-      await session.restore();
+      try {
+        await session.restore();
+      } catch (error) {
+        // The shop answers nothing but errors, most often because of a plugin
+        if (error instanceof ApiError && error.status >= 500) {
+          return { name: 'plugin-rescue' };
+        }
+        throw error;
+      }
     }
     if (!to.meta.public && !session.isAuthenticated) {
       return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };

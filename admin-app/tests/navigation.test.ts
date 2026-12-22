@@ -127,7 +127,7 @@ describe('main menu', () => {
     const { entries, others } = buildNavigation(limited, translate, { admin: false }, pages);
     expect(keys(find(entries, 'menu-1')?.children ?? [])).toEqual(['menu-66', 'page-article-import', 'page-gpsr']);
     expect(keys(find(entries, 'menu-20')?.children ?? [])).toEqual(['menu-22', 'page-cancelled-orders', 'page-datev-export']);
-    expect(keys(others)).toEqual(['page-customer-streams', 'page-datev-settings', 'page-plugins', 'page-plugin-config', 'page-integration-tokens']);
+    expect(keys(others)).toEqual(['page-customer-streams', 'page-datev-settings', 'page-plugin-config', 'page-integration-tokens']);
     expect(find(entries, 'menu-75')).toBeNull();
   });
 

@@ -1,5 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import type { CacheName } from './caches';
 import type { ConfigField } from './common';
 
 /** Answer of GET/PUT /v1/plugins/{name}/config (schema PluginConfig). */
@@ -25,8 +26,16 @@ export interface PluginListItem {
   version: string;
   author: string | null;
   source: string;
+  /** Belongs to the shop */
+  core: boolean;
+  /** Can be managed; the shop itself needs the others */
+  managed: boolean;
   active: boolean;
   installed: boolean;
+  /** Newer version of the files on the server */
+  updateVersion: string | null;
+  updateAvailable: boolean;
+  inSafeMode: boolean;
   installedAt: string | null;
   updatedAt: string | null;
   hasConfig: boolean;
@@ -106,4 +115,94 @@ export interface MigrationChange {
   file: string;
   rules: string[];
   diff: string;
+}
+
+export interface PluginReference {
+  name: string;
+  label: string;
+}
+
+/** Answer of GET /v1/plugins/{name}/details. */
+export interface PluginDetails {
+  name: string;
+  label: string;
+  description: string | null;
+  author: string | null;
+  link: string | null;
+  version: string | null;
+  updateVersion: string | null;
+  format: 'plugin' | 'legacy';
+  core: boolean;
+  active: boolean;
+  installed: boolean;
+  inSafeMode: boolean;
+  installedAt: string | null;
+  updatedAt: string | null;
+  filesPresent: boolean;
+  filesWritable: boolean;
+  hasIcon: boolean;
+  hasConfig: boolean;
+  can: Record<'install' | 'activate' | 'deactivate' | 'update' | 'uninstall' | 'keepData' | 'delete', boolean>;
+  changelog: Array<{ version: string; changes: string }>;
+  requires: Array<{ name: string; label: string | null; minVersion: string | null; maxVersion: string | null; installed: boolean; active: boolean; version: string | null }>;
+  requiredBy: PluginReference[];
+  consequences: Record<PluginConsequence, number>;
+  licence: { state: 'valid' | 'expiring' | 'expired' | 'missing'; validUntil: string | null; note: string | null } | null;
+  packages: Array<{ source: string; label: string; version: string; changes: string | null; newer: boolean }>;
+}
+
+export type PluginConsequence = 'shoppingWorldElements' | 'cronJobs' | 'menuEntries' | 'themes' | 'paymentMethods' | 'configValues';
+
+/** Answer of install, uninstall, activate, deactivate and update. */
+export interface PluginActionResult {
+  plugin: string;
+  installed: boolean;
+  active: boolean;
+  message: string | null;
+  caches: CacheName[];
+}
+
+/** Answer of GET and PUT /v1/plugin-safe-mode; the last two only after a change. */
+export interface PluginSafeMode {
+  enabled: boolean;
+  switchedOff: PluginReference[];
+  active: PluginReference[];
+  failed?: Array<PluginReference & { reason: string | null }>;
+  caches?: CacheName[];
+}
+
+export interface PluginCheck {
+  code: string;
+  level: 'ok' | 'warning' | 'error';
+  detail: string | null;
+}
+
+/** Answer of POST /v1/plugin-uploads. */
+export interface PluginUpload {
+  id: string;
+  plugin: string;
+  label: { de: string | null; en: string | null };
+  format: 'plugin' | 'legacy';
+  version: string | null;
+  author: string | null;
+  files: number;
+  exists: boolean;
+  installed: boolean;
+  active: boolean;
+  installedVersion: string | null;
+  result: PluginCheck['level'];
+  checks: PluginCheck[];
+}
+
+/** Entry of GET /v1/plugin-rescue. */
+export interface RescuePlugin {
+  name: string;
+  label: string;
+  version: string | null;
+  active: boolean;
+  installed: boolean;
+  changedAt: string | null;
+  filesPresent: boolean;
+  previousVersion: string | null;
+  writable: boolean;
 }

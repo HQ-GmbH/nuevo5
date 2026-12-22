@@ -31,15 +31,20 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, label, version, author, source, active, installed, installedAt, updatedAt, hasConfig]
+                      required: [name, label, version, author, source, core, managed, active, installed, updateVersion, updateAvailable, inSafeMode, installedAt, updatedAt, hasConfig]
                       properties:
                         name: {type: string}
                         label: {type: string, description: 'in the language of the user'}
                         version: {type: string}
                         author: {type: [string, 'null']}
                         source: {type: string, example: Community}
+                        core: {type: boolean, description: belongs to the shop}
+                        managed: {type: boolean, description: can be managed; the shop itself needs the others}
                         active: {type: boolean}
                         installed: {type: boolean}
+                        updateVersion: {type: [string, 'null'], description: newer version of the files on the server}
+                        updateAvailable: {type: boolean}
+                        inSafeMode: {type: boolean, description: switched off by the safe mode}
                         installedAt: {type: [string, 'null'], format: date-time}
                         updatedAt: {type: [string, 'null'], format: date-time}
                         hasConfig: {type: boolean, description: 'has a configuration form (GET /v1/plugins/{name}/config)'}
