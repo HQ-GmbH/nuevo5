@@ -39,6 +39,7 @@ use Shopware\Components\HttpCache\DefaultCacheTimeService;
 use Shopware\Components\HttpCache\DefaultRouteService;
 use Shopware\Components\HttpCache\DynamicCacheTimeService;
 use Shopware\Components\Plugin\CachedConfigReader;
+use Shopware\Tests\Functional\Helper\Utils;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use ShopwarePlugins\HttpCache\CacheControl;
 
@@ -185,6 +186,27 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         $response = $this->dispatch('/checkout/ajaxAddArticleCart?sAdd=SW10178');
 
         static::assertSame('checkout-1', $this->getCookie($response, 'nocache'));
+    }
+
+    public function testMissingBlogArticleIsOnlyCachedIfItCannotAppear(): void
+    {
+        $this->connection->executeStatement('UPDATE s_blog SET display_date = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE id = 3');
+
+        foreach ([3 => 'no-store, private', 999999 => 'max-age=100, public, s-maxage=100'] as $blogArticleId => $cacheControl) {
+            $this->reset();
+            $this->resetHttpCache([
+                'cacheControllers' => "frontend/index 100\r\nfrontend/blog 100\r\n",
+            ]);
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+            $this->Front()->throwExceptions(false);
+            // The subscriber remembers an error of an earlier request
+            Utils::hijackProperty(Shopware()->Container()->get('errorsubscriber'), 'isInsideErrorHandlerLoop', false);
+
+            $response = $this->dispatch('/blog/detail/?blogArticle=' . $blogArticleId);
+
+            static::assertSame(404, $response->getHttpResponseCode(), 'Article ' . $blogArticleId);
+            static::assertSame($cacheControl, $this->getHeader('Cache-Control', $response), 'Article ' . $blogArticleId);
+        }
     }
 
     public function testClearBasketResetsNoCacheCookie(): void

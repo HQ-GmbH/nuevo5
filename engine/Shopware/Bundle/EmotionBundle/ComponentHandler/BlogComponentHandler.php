@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\EmotionBundle\ComponentHandler;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\PrepareDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
@@ -80,7 +81,7 @@ class BlogComponentHandler implements ComponentHandlerInterface
      */
     private function getRandomBlogEntries(int $numberOfEntries, int $categoryId, ShopContextInterface $context): array
     {
-        $blogIds = $this->findBlogIds($numberOfEntries, $categoryId, (int) $context->getShop()->getId());
+        $blogIds = $this->findBlogIds($numberOfEntries, $categoryId, $context);
 
         return $this->blogService->getList($blogIds, $context);
     }
@@ -88,22 +89,18 @@ class BlogComponentHandler implements ComponentHandlerInterface
     /**
      * @return array<int>
      */
-    private function findBlogIds(int $numberOfEntries, int $categoryId, int $shopId): array
+    private function findBlogIds(int $numberOfEntries, int $categoryId, ShopContextInterface $context): array
     {
         $builder = $this->connection->createQueryBuilder();
         $builder->select('blog.id')
                 ->from('s_blog', 'blog')
-                ->leftJoin('blog', 's_categories', 'category', 'blog.category_id = category.id')
-                ->where('blog.active = 1')
-                ->andWhere('blog.display_date <= :displayDate')
-                ->andWhere('(category.path LIKE :path OR category.id = :categoryId)')
-                ->andWhere('(blog.shop_ids LIKE :shopId OR blog.shop_ids IS NULL)')
+                ->innerJoin('blog', 's_categories', 'category', 'blog.category_id = category.id')
+                ->where('(category.path LIKE :path OR category.id = :categoryId)')
                 ->orderBy('blog.display_date', 'DESC')
                 ->setMaxResults($numberOfEntries)
-                ->setParameter('displayDate', date('Y-m-d H:i:s'))
                 ->setParameter('categoryId', $categoryId)
-                ->setParameter('shopId', '%|' . $shopId . '|%')
                 ->setParameter('path', '%|' . $categoryId . '|%');
+        BlogVisibility::restrict($builder, $context);
 
         return $builder->executeQuery()->fetchFirstColumn();
     }

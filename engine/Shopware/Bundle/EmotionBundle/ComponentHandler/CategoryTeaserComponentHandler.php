@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\EmotionBundle\ComponentHandler;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\PrepareDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
@@ -179,29 +180,24 @@ class CategoryTeaserComponentHandler implements ComponentHandlerInterface
 
     private function getRandomBlog(int $categoryId, ShopContextInterface $context): ?Blog
     {
-        $blogId = $this->findBlogIdByCategoryId($categoryId);
+        $blogId = $this->findBlogIdByCategoryId($categoryId, $context);
         $blog = $this->blogService->getList([$blogId], $context);
 
         return array_shift($blog);
     }
 
-    /**
-     * @param int $categoryId
-     */
-    private function findBlogIdByCategoryId($categoryId): int
+    private function findBlogIdByCategoryId(int $categoryId, ShopContextInterface $context): int
     {
         $builder = $this->connection->createQueryBuilder();
         $builder->select('blog.id')
             ->from('s_blog', 'blog')
-            ->leftJoin('blog', 's_categories', 'category', 'blog.category_id = category.id')
-            ->where('blog.active = 1')
-            ->andWhere('blog.display_date <= :displayDate')
-            ->andWhere('(category.path LIKE :path OR category.id = :categoryId)')
+            ->innerJoin('blog', 's_categories', 'category', 'blog.category_id = category.id')
+            ->where('(category.path LIKE :path OR category.id = :categoryId)')
             ->orderBy('blog.display_date', 'DESC')
             ->setMaxResults(50)
-            ->setParameter('displayDate', date('Y-m-d H:i:s'))
             ->setParameter('categoryId', $categoryId)
             ->setParameter('path', '%|' . $categoryId . '|%');
+        BlogVisibility::restrict($builder, $context);
 
         $blogIds = $builder->executeQuery()->fetchFirstColumn();
         shuffle($blogIds);

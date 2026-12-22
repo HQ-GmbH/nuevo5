@@ -99,7 +99,12 @@ class BlogProvider extends CategoryProvider
                 sprintf('blog.category_id = cat.id
                         AND blog.category_id IN (%s)', $this->prepareSubQuery()->getSQL())
             )
-            ->where('blog.active = 1');
+            ->where('blog.active = 1')
+            ->andWhere('blog.display_date <= :now')
+            ->andWhere('blog.shop_ids IS NULL OR blog.shop_ids LIKE CONCAT("%|", :shop, "|%")')
+            ->andWhere('cat.blog = 1')
+            ->andWhere('cat.shops IS NULL OR cat.shops LIKE CONCAT("%|", :shop, "|%")')
+            ->setParameter('now', date('Y-m-d H:i:s'));
     }
 
     /**
