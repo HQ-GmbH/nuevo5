@@ -45,7 +45,9 @@ class ManufacturerSortingHandler implements HandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->addSorting($criteriaPart, $search);
+        if ($criteriaPart instanceof ManufacturerSorting) {
+            $this->addSorting($criteriaPart, $search);
+        }
     }
 
     private function addSorting(ManufacturerSorting $sorting, Search $search): void

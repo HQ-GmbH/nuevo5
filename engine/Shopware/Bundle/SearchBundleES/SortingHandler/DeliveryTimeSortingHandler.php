@@ -67,7 +67,9 @@ PAINLESS;
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addSort($this->getSorting($criteriaPart));
+        if ($criteriaPart instanceof DeliveryTimeSorting) {
+            $search->addSort($this->getSorting($criteriaPart));
+        }
     }
 
     private function getSorting(DeliveryTimeSorting $sorting): FieldSort

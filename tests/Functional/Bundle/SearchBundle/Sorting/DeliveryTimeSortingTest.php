@@ -99,7 +99,7 @@ class DeliveryTimeSortingTest extends TestCase
         if (isset($additionally['esd'])) {
             $this->getContainer()->get(Connection::class)->insert('s_articles_esd', [
                 'articleID' => $product->getId(),
-                'articledetailsID' => $product->getMainDetail()->getId(),
+                'articledetailsID' => $product->getMainDetail()?->getId(),
                 'file' => 'n5.pdf',
                 'serials' => 0,
                 'notification' => 0,
