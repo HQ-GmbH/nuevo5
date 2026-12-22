@@ -216,6 +216,14 @@
             <tag name="shopware_search_es.search_handler" />
         </service>
 
+        <service id="shopware_search_es.manufacturer_sorting_handler" class="Shopware\Bundle\SearchBundleES\SortingHandler\ManufacturerSortingHandler">
+            <tag name="shopware_search_es.search_handler" />
+        </service>
+
+        <service id="shopware_search_es.delivery_time_sorting_handler" class="Shopware\Bundle\SearchBundleES\SortingHandler\DeliveryTimeSortingHandler">
+            <tag name="shopware_search_es.search_handler" />
+        </service>
+
         <service id="shopware_search_es.manual_sorting_handler" class="Shopware\Bundle\SearchBundleES\SortingHandler\ManualSortingHandler">
             <tag name="shopware_search_es.search_handler" />
         </service>

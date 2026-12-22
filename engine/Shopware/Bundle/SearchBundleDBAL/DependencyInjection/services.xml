@@ -266,6 +266,14 @@
             <tag name="sorting_handler_dbal"/>
         </service>
 
+        <service id="shopware_searchdbal.manufacturer_sorting_handler_dbal" class="Shopware\Bundle\SearchBundleDBAL\SortingHandler\ManufacturerSortingHandler">
+            <tag name="sorting_handler_dbal"/>
+        </service>
+
+        <service id="shopware_searchdbal.delivery_time_sorting_handler_dbal" class="Shopware\Bundle\SearchBundleDBAL\SortingHandler\DeliveryTimeSortingHandler">
+            <tag name="sorting_handler_dbal"/>
+        </service>
+
         <service id="shopware_searchdbal.manual_sorting_handler" class="Shopware\Bundle\SearchBundleDBAL\SortingHandler\ManualSortingHandler">
             <tag name="sorting_handler_dbal"/>
         </service>

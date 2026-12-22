@@ -140,6 +140,8 @@ class ProductProvider implements ProviderInterface
      */
     private $config;
 
+    private ?ProductSortingLoader $sortingLoader;
+
     public function __construct(
         ListProductGatewayInterface $productGateway,
         CheapestPriceServiceInterface $cheapestPriceService,
@@ -156,7 +158,8 @@ class ProductProvider implements ProviderInterface
         ProductListingVariationLoader $visibilityLoader,
         CrudServiceInterface $crudService,
         ProductManualPositionLoaderInterface $manualPositionLoader,
-        Shopware_Components_Config $config
+        Shopware_Components_Config $config,
+        ?ProductSortingLoader $sortingLoader = null
     ) {
         $this->productGateway = $productGateway;
         $this->cheapestPriceService = $cheapestPriceService;
@@ -174,6 +177,7 @@ class ProductProvider implements ProviderInterface
         $this->crudService = $crudService;
         $this->manualPositionLoader = $manualPositionLoader;
         $this->config = $config;
+        $this->sortingLoader = $sortingLoader;
     }
 
     /**
@@ -221,6 +225,10 @@ class ProductProvider implements ProviderInterface
         }
 
         $manualPositions = $this->manualPositionLoader->get($productIds);
+        $deliveryTimes = $this->sortingLoader?->getDeliveryTimes(array_values(array_map(
+            static fn (ListProduct $product): int => (int) $product->getVariantId(),
+            $products
+        ))) ?? [];
 
         $result = [];
         foreach ($products as $listProduct) {
@@ -255,6 +263,9 @@ class ProductProvider implements ProviderInterface
             if (isset($manualPositions[$id])) {
                 $product->setManualSorting($manualPositions[$id]);
             }
+
+            $product->setDeliveryTime($deliveryTimes[(int) $product->getVariantId()] ?? null);
+            $product->setManufacturerSortName($this->sortingLoader?->getManufacturerSortName($listProduct->getManufacturer()?->getName()));
 
             $product->setFormattedCreatedAt(
                 $this->formatDate($product->getCreatedAt())
