@@ -190,7 +190,8 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testMissingBlogArticleIsOnlyCachedIfItCannotAppear(): void
     {
-        $this->connection->executeStatement('UPDATE s_blog SET display_date = DATE_ADD(NOW(), INTERVAL 1 MINUTE) WHERE id = 3');
+        // Clock of PHP, as in the shop: the database may use another time zone
+        $this->connection->update('s_blog', ['display_date' => date('Y-m-d H:i:s', strtotime('+10 minutes'))], ['id' => 3]);
 
         foreach ([3 => 'no-store, private', 999999 => 'max-age=100, public, s-maxage=100'] as $blogArticleId => $cacheControl) {
             $this->reset();
