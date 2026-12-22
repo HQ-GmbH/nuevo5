@@ -139,6 +139,32 @@ class ConfigTest extends ControllerTestCase
     }
 
     /**
+     * The shop finds these types by id and key; documents of orders refer to them
+     */
+    public function testDeliveredDocumentTypesKeepTheirKeyAndStay(): void
+    {
+        $this->getContainer()->get('plugins')->Backend()->Auth()->setNoAuth();
+        $connection = $this->getContainer()->get(Connection::class);
+        $stored = $connection->fetchAssociative('SELECT * FROM s_core_documents WHERE id = 1');
+        static::assertIsArray($stored);
+
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => 1]);
+        $body = $this->dispatch('backend/Config/deleteValues?_repositoryClass=document')->getBody();
+        static::assertIsString($body);
+        static::assertFalse(json_decode($body, true)['success']);
+
+        $this->reset();
+        $this->getContainer()->get('plugins')->Backend()->Auth()->setNoAuth();
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => 1, 'name' => $stored['name'], 'key' => 'other']);
+        $body = $this->dispatch('backend/Config/saveValues?_repositoryClass=document')->getBody();
+        static::assertIsString($body);
+        static::assertTrue(json_decode($body, true)['success']);
+        static::assertSame($stored, $connection->fetchAssociative('SELECT * FROM s_core_documents WHERE id = 1'));
+    }
+
+    /**
      * Tests whether the list of pdf documents includes its translations
      */
     public function testIfPDFDocumentsListIncludesTranslation(): void

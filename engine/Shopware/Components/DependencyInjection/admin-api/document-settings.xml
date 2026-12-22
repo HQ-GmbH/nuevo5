@@ -10,5 +10,75 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader" class="Nuevo5\AdminApi\DocumentType\DocumentTypeReader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\DocumentType\DocumentTemplates" class="Nuevo5\AdminApi\DocumentType\DocumentTemplates">
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_inheritance"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\DocumentType\DocumentImages" class="Nuevo5\AdminApi\DocumentType\DocumentImages">
+            <argument type="service" id="shopware.pdf.html_renderer"/>
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\DocumentType\DocumentPreview" class="Nuevo5\AdminApi\DocumentType\DocumentPreview">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentImages"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\DocumentType\DocumentSettingsPages" class="Nuevo5\AdminApi\DocumentType\DocumentSettingsPages">
+            <tag name="nuevo5.admin_api.settings_page_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.document_type" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory class="Nuevo5\AdminApi\DocumentType\DocumentTypeUsages" method="create"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.entity.document_type" class="Nuevo5\AdminApi\Entity\TableEntityType">
+            <argument type="service" id="dbal_connection"/>
+            <argument>document-type</argument>
+            <argument>null</argument>
+            <argument>s_core_documents e</argument>
+            <argument>e.id</argument>
+            <argument>e.name</argument>
+            <argument>null</argument>
+            <argument>null</argument>
+            <argument>null</argument>
+            <argument type="collection">
+                <argument>e.name</argument>
+            </argument>
+            <argument type="collection"/>
+            <argument>Shopware\Models\Document\Document</argument>
+            <tag name="nuevo5.admin_api.entity_type"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\DocumentTypeController" class="Nuevo5\AdminApi\Controller\DocumentTypeController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentTemplates"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRanges"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\DocumentTypePreviewController" class="Nuevo5\AdminApi\Controller\DocumentTypePreviewController">
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

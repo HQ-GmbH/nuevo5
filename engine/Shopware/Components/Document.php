@@ -50,6 +50,11 @@ use Shopware\Models\Shop\Template;
 class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
 {
     /**
+     * The sample positions are repeated at most this often in the preview with several pages
+     */
+    private const MAX_SAMPLE_POSITIONS = 1000;
+
+    /**
      * Object from Type Model\Order
      *
      * @var Shopware_Models_Document_Order
@@ -119,6 +124,31 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
      * @var bool
      */
     public $_preview = false;
+
+    /**
+     * Preview with sample data only: shop whose language, currency and theme the document gets (default: the default shop)
+     *
+     * nuevo5: preview of the document settings in the Admin API
+     *
+     * @var int|null
+     */
+    public $_previewShopId;
+
+    /**
+     * Preview only: settings that are not saved yet, instead of the stored ones. "document" has columns of
+     * s_core_documents, "elements" the value and style by element name, "translation" the texts of the shop
+     * ("<name>_Value", "<name>_Style"; null: without translation).
+     *
+     * @var array{document?: array<string, string|int>, elements?: array<string, array{value?: string, style?: string}>, translation?: array<string, string|null>}
+     */
+    public $_previewDraft = [];
+
+    /**
+     * Preview only: gets name and text of an element and renders it instead of the template engine of the shop
+     *
+     * @var Closure|null
+     */
+    public $_previewElementRenderer;
 
     /**
      * Typ/ID of document [0,1,2,3] - s_core_documents
@@ -249,6 +279,9 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             FROM s_core_shops s
             WHERE s.default = 1
             ");
+            if ($document->_previewShopId !== null) {
+                $document->_subshop = $document->previewShop((int) $document->_previewShopId);
+            }
 
             if (empty($document->_subshop['doc_template'])) {
                 $document->setTemplate($document->_defaultPath);
@@ -559,11 +592,17 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         }
         unset($product);
 
-        if ($this->_config['_previewForcePagebreak']) {
-            $positions = array_merge($positions, $positions);
+        // nuevo5: 0 is no valid length of a page
+        $perPage = max(1, (int) $this->_document['pagebreak']);
+        if (!empty($this->_config['_previewForcePagebreak'])) {
+            $repeated = $positions;
+            do {
+                $positions = array_merge($positions, $repeated);
+                // nuevo5: until there is a second page
+            } while ($repeated !== [] && $this->isSample() && \count($positions) <= $perPage && \count($positions) < self::MAX_SAMPLE_POSITIONS);
         }
 
-        $positions = array_chunk($positions, $this->_document['pagebreak'], true);
+        $positions = array_chunk($positions, $perPage, true);
         $this->_view->assign('Pages', $positions);
 
         $user = [
@@ -573,7 +612,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 'countryShipping' => $order->shipping->country,
                 'country' => $order->billing->country,
             ],
-            'attributes' => $this->getUserAttributes($order->userID),
+            // nuevo5: the customer of the sample data has no attributes; the id may belong to a real customer
+            'attributes' => $this->isSample() ? [] : $this->getUserAttributes($order->userID),
         ];
         $this->_view->assign('User', $user);
     }
@@ -611,6 +651,11 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             )
         );
 
+        $draft = $this->_preview ? $this->_previewDraft : [];
+        foreach ($draft['document'] ?? [] as $column => $value) {
+            $this->_document->offsetSet($column, $value);
+        }
+
         // Load Containers
         $containers = Shopware()->Db()->fetchAll(
             'SELECT * FROM s_core_documents_box WHERE documentID = ?',
@@ -618,7 +663,23 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             PDO::FETCH_ASSOC
         );
 
+        foreach ($draft['elements'] ?? [] as $name => $element) {
+            $names = array_column($containers, 'name');
+            $index = array_search($name, $names, true);
+            if ($index === false) {
+                $containers[] = $element + ['documentID' => $id, 'name' => $name, 'value' => '', 'style' => ''];
+                continue;
+            }
+            // Of two elements with the same name the last one counts
+            foreach (array_keys($names, $name, true) as $index) {
+                $containers[$index] = $element + $containers[$index];
+            }
+        }
+
         $translation = $this->translationComponent->read($this->_order->order->language, 'documents');
+        if (!empty($draft['translation'])) {
+            $translation[$id] = $draft['translation'] + ($translation[$id] ?? []);
+        }
         $this->_document->offsetSet('containers', new ArrayObject());
         foreach ($containers as $key => $container) {
             if (!is_numeric($key)) {
@@ -632,7 +693,9 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             }
 
             // Parse smarty tags
-            $containers[$key]['value'] = $this->_template->fetch('string:' . $containers[$key]['value']);
+            $containers[$key]['value'] = $this->_preview && $this->_previewElementRenderer !== null
+                ? ($this->_previewElementRenderer)((string) $container['name'], (string) $containers[$key]['value'])
+                : $this->_template->fetch('string:' . $containers[$key]['value']);
 
             $this->_document->offsetGet('containers')->offsetSet($container['name'], $containers[$key]);
         }
@@ -860,5 +923,33 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         $this->_documentID = $bid;
         $this->_documentRowID = $rowID;
         $this->_documentHash = $hash;
+    }
+
+    private function isSample(): bool
+    {
+        return $this->_preview && !empty($this->_config['_previewSample']);
+    }
+
+    /**
+     * Shop of a preview with sample data, as for an order of this shop.
+     *
+     * @return array<string, mixed>
+     */
+    private function previewShop(int $shopId): array
+    {
+        return Shopware()->Db()->fetchRow(
+            "SELECT
+                 s.id,
+                 m.document_template_id as doc_template_id,
+                 m.template_id as template_id,
+                 (SELECT CONCAT('templates/', template) FROM s_core_templates WHERE id = m.document_template_id) as doc_template,
+                 (SELECT CONCAT('templates/', template) FROM s_core_templates WHERE id = m.template_id) as template,
+                 s.id as isocode,
+                 s.locale_id as locale
+             FROM s_core_shops s
+             INNER JOIN s_core_shops m ON m.id = COALESCE(s.main_id, s.id)
+             WHERE s.id = ?",
+            [$shopId]
+        ) ?: throw new Enlight_Exception(sprintf('Unknown shop "%d"', $shopId));
     }
 }
