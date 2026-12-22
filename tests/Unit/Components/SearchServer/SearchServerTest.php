@@ -142,7 +142,7 @@ class SearchServerTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|null         $info
+     * @param array<string, mixed>|null   $info
      * @param list<array<string, string>> $plugins
      */
     private function server(?array $info, array $plugins = [], bool $enabled = true, ?string $configured = null): SearchServer
@@ -151,7 +151,7 @@ class SearchServerTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|null         $info
+     * @param array<string, mixed>|null   $info
      * @param list<array<string, string>> $plugins
      */
     private function client(?array $info, array $plugins = []): Client
