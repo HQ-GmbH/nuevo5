@@ -15,9 +15,9 @@ export const EMPTY_FORM: Readonly<CategoryForm> = {
 };
 
 export function categoryForm(category: CategoryValues | null): CategoryForm {
-  const form: Record<string, unknown> = { ...EMPTY_FORM };
-  for (const key of category === null ? [] : Object.keys(EMPTY_FORM) as Array<keyof CategoryForm>) {
-    const value = category?.[key] ?? null;
+  const form: Record<string, unknown> = {};
+  for (const key of Object.keys(EMPTY_FORM) as Array<keyof CategoryForm>) {
+    const value = (category ?? EMPTY_FORM)[key];
     form[key] = Array.isArray(value) ? [...value] : value ?? (typeof EMPTY_FORM[key] === 'string' ? '' : null);
   }
 
@@ -45,7 +45,8 @@ function shorten(text: string, length: number): string {
 
 /** Search result as the shop's data would show it: without own texts the name and the start of the description. */
 export function searchPreview(form: Pick<CategoryForm, 'name' | 'metaTitle' | 'metaDescription' | 'cmsText'>, url: string | null): SearchPreview {
-  const text = new DOMParser().parseFromString(form.cmsText, 'text/html').body.textContent ?? '';
+  // only shown as text, never as HTML
+  const text = form.cmsText.replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 
   return {
     title: shorten(form.metaTitle || form.name, TITLE_LENGTH),

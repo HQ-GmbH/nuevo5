@@ -95,7 +95,7 @@ class Category extends ModelEntity
     /**
      * @var string|null
      */
-    #[ORM\Column(name: 'shops', type: 'string', length: 255, nullable: false)]
+    #[ORM\Column(name: 'shops', type: 'string', length: 255, nullable: true)]
     protected $shops;
 
     /**

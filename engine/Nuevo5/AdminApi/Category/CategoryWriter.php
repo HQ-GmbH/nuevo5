@@ -239,11 +239,14 @@ final class CategoryWriter
                 foreach ($this->models->getRepository(Banner::class)->findBy(['categoryId' => $branch]) as $banner) {
                     $this->models->remove($banner);
                 }
-                $this->models->remove($this->category($id, 'id'));
+                // Each one instead of the cascade of the model, which only knows the children it has loaded
+                foreach ($this->models->getRepository(Category::class)->findBy(['id' => $branch]) as $category) {
+                    $this->models->remove($category);
+                }
                 $this->models->flush();
-                foreach ($branch as $category) {
-                    $this->translation->delete(null, 'category', $category);
-                    $this->translation->delete(null, CategoryInput::ATTRIBUTE_TABLE, $category);
+                foreach ($branch as $deleted) {
+                    $this->translation->delete(null, 'category', $deleted);
+                    $this->translation->delete(null, CategoryInput::ATTRIBUTE_TABLE, $deleted);
                 }
                 // Assignments without a model or without a relation to the category
                 foreach (['s_articles_categories_seo' => 'category_id', 's_categories_manual_sorting' => 'category_id', 's_export_categories' => 'categoryID', 's_premium_dispatch_categories' => 'categoryID'] as $table => $column) {

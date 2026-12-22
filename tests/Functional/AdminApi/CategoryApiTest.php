@@ -22,6 +22,8 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Category\CategoryPaths;
 use Nuevo5\AdminApi\Category\CategoryRuns;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\ShopRegistrationServiceInterface;
+use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -35,6 +37,16 @@ class CategoryApiTest extends TestCase
      * Main category of the main shop of the demo data
      */
     private const MAIN = 3;
+
+    /**
+     * Writing SEO URLs registers one shop after the other; the tests after this one expect the main shop.
+     */
+    protected function tearDown(): void
+    {
+        $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
+        $this->getContainer()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
+        parent::tearDown();
+    }
 
     public function testPrivileges(): void
     {
@@ -58,6 +70,7 @@ class CategoryApiTest extends TestCase
 
         $connection = $this->getContainer()->get(Connection::class);
         $connection->update('s_categories', ['changed' => '2020-01-01 00:00:00', 'sorting_ids' => '|5|', 'hidefilter' => 1], ['id' => $id]);
+        $this->getContainer()->get('models')->clear();
         $streamId = $this->stream();
         $mediaId = (int) $connection->fetchOne("SELECT MIN(id) FROM s_media WHERE type = 'IMAGE'");
         $groupId = (int) $options['customerGroups'][0]['id'];
@@ -177,7 +190,7 @@ class CategoryApiTest extends TestCase
         $parent = $this->create('N5 Tief', self::MAIN);
         $child = $this->create('N5 Kind', $parent);
         // Paths are read from the parents, so only the length below the moved category is set here
-        $this->getContainer()->get(Connection::class)->update('s_categories', ['path' => '|' . str_repeat('1234567|', 30) . $parent . '|3|'], ['id' => $child]);
+        $this->getContainer()->get(Connection::class)->update('s_categories', ['path' => '|' . str_repeat('1', 249 - \strlen((string) $parent)) . '|' . $parent . '|3|'], ['id' => $child]);
         $other = $this->create('N5 Ziel', $this->create('N5 Ziel oben', self::MAIN));
         $problem = $this->requestJson(422, 'PUT', '/v1/categories/' . $parent . '/position', ['parentId' => $other]);
         static::assertSame('too_deep', $problem['errors'][0]['code']);

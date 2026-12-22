@@ -31,7 +31,7 @@ const { classicTo } = useClassicCategories();
 const load = loadCategories(() => session.api());
 const search = searchCategories(() => session.api());
 const tree = ref<{ reload: (parentId?: number | null) => Promise<void>; reveal: (ids: number[]) => Promise<void> } | null>(null);
-const message = ref<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 const runId = ref<number | null>(null);
 
 const canCreate = computed(() => session.can('category', 'create'));
@@ -142,7 +142,7 @@ async function rebuild(): Promise<void> {
   }
   try {
     runId.value = (await session.api().post<{ runId: number }>(`/categories/${ROOT}/rebuild`, {})).runId;
-    message.value = { type: 'info', text: t('categories.rebuild.started') };
+    message.value = { type: 'success', text: t('categories.rebuild.started') };
   } catch (error) {
     message.value = { type: 'error', text: errorText(error) };
   }

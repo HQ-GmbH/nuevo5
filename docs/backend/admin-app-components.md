@@ -213,7 +213,7 @@ const { remove, busy, error } = useDelete({ type: 'manufacturer', path: (id) => 
 await remove(item.id, item.name);
 ```
 
-Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal.
+Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal. `text` ersetzt den allgemeinen Satz im Dialog, wenn das Löschen mehr mitnimmt, z. B. alle Unterkategorien.
 
 Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche.
 
