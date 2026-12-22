@@ -22,24 +22,41 @@
 
 namespace HQGmbHEnterpriseSearch\Models;
 
+use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use HQGmbHEnterpriseSearch\Components\StatisticsImport;
 use Shopware\Components\Model\DBAL\Result;
 use Shopware\Components\Model\ModelRepository;
 
 /**
- * Description of Repository
- *
- * @category Shopware
- *
- * @copyright Copyright (c) shopware AG (http://www.shopware.de)
+ * Repository of the search statistics and the synonyms.
  */
 class Repository extends ModelRepository
 {
     /**
-     * Returns the search terms without results.
+     * Names callers may sort by => expression of the query
+     */
+    private const ORDER = [
+        'search.searchTerm' => 'entry.searchTerm',
+        'search.lastSearchDate' => 'entry.lastSearchDate',
+        'search.searchesCount' => 'entry.searchesCount',
+        'shop' => 'shop',
+    ];
+
+    /**
+     * What visitors searched for in vain: one row per shop and term whose latest search had no hits, with the keys
+     * searchTerm, lastSearchDate, searchesCount and shop (name, null if the shop was deleted). The result also knows
+     * the number of all rows, for paging. Other names than those of ORDER are ignored in $sort.
      *
-     * @param array<int, array{property: string, direction: string}> $sort
-     * @param int[]                                                    $shopIds
+     * The statistics hold a running total per term, so the period selects terms by the date of their latest search;
+     * searchesCount still counts all searches.
+     *
+     * @param array<int, array{property?: string, direction?: string}> $sort
+     * @param string                                                   $searchTerm part of the term
+     * @param int[]                                                    $shopIds    empty for all shops
+     * @param DateTimeInterface|null                                   $from       latest search at this time or later
+     * @param DateTimeInterface|null                                   $to         latest search at this time or earlier
      *
      * @return Result
      */
@@ -49,47 +66,38 @@ class Repository extends ModelRepository
         ?int $limit,
         array $sort = [],
         string $searchTerm = '',
-        array $shopIds = []
+        array $shopIds = [],
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null
     ) {
-        $builder = $connection->createQueryBuilder();
+        $query = $connection->createQueryBuilder()
+            ->from(StatisticsImport::TABLE, 'entry')
+            ->select('entry.searchTerm', 'entry.lastSearchDate', 'entry.searchesCount')
+            ->addSelect('(SELECT s_core_shops.name FROM s_core_shops WHERE s_core_shops.id = entry.shopId) AS shop');
 
-        $builder->select(
-            [
-                'search.searchTerm',
-                'search.lastSearchDate',
-                'search.searchesCount',
-                'shops.name as shop',
-            ])
-                ->from('s_plugin_hq_enterprise_search_statistics', 'search')
-                ->leftJoin('search', 's_core_shops', 'shops', 'search.shopId = shops.id')
-                ->where('search.resultsCount = 0')
-                ->setFirstResult($offset)
-                ->setMaxResults($limit);
-
-        if (!empty($sort)) {
-            $sortable = ['search.searchTerm', 'search.lastSearchDate', 'search.searchesCount', 'shop'];
-            foreach ($sort as $condition) {
-                if (!\in_array($condition['property'] ?? null, $sortable, true)) {
-                    continue;
-                }
-                $builder->addOrderBy(
-                    $condition['property'],
-                    strtoupper((string) ($condition['direction'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC'
-                );
+        $conditions = ['entry.resultsCount = 0'];
+        if ($shopIds !== []) {
+            $conditions[] = 'entry.shopId IN (' . $query->createNamedParameter(array_map(intval(...), $shopIds), ArrayParameterType::INTEGER) . ')';
+        }
+        if ($searchTerm !== '') {
+            $conditions[] = 'entry.searchTerm LIKE ' . $query->createNamedParameter('%' . $searchTerm . '%');
+        }
+        foreach (['>=' => $from, '<=' => $to] as $operator => $time) {
+            if ($time !== null) {
+                $conditions[] = 'entry.lastSearchDate ' . $operator . ' ' . $query->createNamedParameter($time->format('Y-m-d H:i:s'));
             }
         }
+        $query->where(implode(' AND ', $conditions));
 
-        if (!empty($searchTerm)) {
-            $builder->andWhere('search.searchTerm LIKE :searchTerm')
-                    ->setParameter('searchTerm', '%' . $searchTerm . '%');
+        foreach ($sort as $order) {
+            $expression = self::ORDER[$order['property'] ?? ''] ?? null;
+            if ($expression !== null) {
+                $query->addOrderBy($expression, strcasecmp($order['direction'] ?? '', 'desc') === 0 ? 'DESC' : 'ASC');
+            }
         }
+        // Rows that are equal otherwise keep their place from page to page
+        $query->addOrderBy('entry.id', 'ASC')->setFirstResult($offset)->setMaxResults($limit);
 
-        if (!empty($shopIds)) {
-            $builder->andWhere('search.shopId IN (:shopIds)')
-                    ->setParameter('shopIds', $shopIds, \Doctrine\DBAL\ArrayParameterType::INTEGER);
-        }
-
-        return new Result($builder);
+        return new Result($query);
     }
 }
-

@@ -20,6 +20,7 @@ namespace HQGmbHEnterpriseSearch\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Search terms of the visitors (table s_plugin_hq_enterprise_search_statistics, statistics of the Ext JS module)
- * as a list of the list schema (C2b): sorting only by the columns declared here, filter by shop with
+ * as a list of the list schema (C2b), one row per shop and term: sorting only by the columns declared here, filter by shop with
  * filter[shopId]=1 or filter[shopId][in]=1,2.
  *
  * Search terms are entered by visitors: the new backend shows them as text only.
@@ -43,6 +44,7 @@ final class StatisticsController
         return new ListDefinition([
             new ListColumn('searchTerm', 'stats.searchTerm', searchable: true, operators: ['eq', 'contains']),
             new ListColumn('shopId', 'stats.shopId', ListColumn::TYPE_INTEGER, operators: ['eq', 'in']),
+            new ListColumn('shopName', 'shop.name', filterable: false),
             new ListColumn('firstSearchDate', 'stats.firstSearchDate', ListColumn::TYPE_DATETIME),
             new ListColumn('lastSearchDate', 'stats.lastSearchDate', ListColumn::TYPE_DATETIME),
             new ListColumn('searchesCount', 'stats.searchesCount', ListColumn::TYPE_INTEGER),
@@ -68,6 +70,7 @@ final class StatisticsController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/plugins/hq-enterprise-search/statistics', methods: ['GET'], name: 'plugin.hq_enterprise_search.statistics', acl: 'hq_enterprise_search:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('suchbegriffe', personalData: true)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

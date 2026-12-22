@@ -466,10 +466,13 @@ paths:
       operationId: plugin.hq_enterprise_search.statistics
       summary: Search terms of the visitors
       description: >-
-        Needs hq_enterprise_search/read. List schema of the core API. Sortable: searchTerm, shopId, firstSearchDate,
-        lastSearchDate, searchesCount, resultsCount, noResults, minScore, avgScore, maxScore, suggestions (only these;
-        anything else is 400). Shop filter: filter[shopId]=1 or filter[shopId][in]=1,2. Terms without results:
-        filter[noResults]=true. Default sort -searchesCount. Search terms are visitor input: show them as text only.
+        Needs hq_enterprise_search/read. One row per shop and search term. List schema of the core API. Sortable:
+        searchTerm, shopId, shopName, firstSearchDate, lastSearchDate, searchesCount, resultsCount, noResults, minScore,
+        avgScore, maxScore, suggestions (only these; anything else is 400). Shop filter: filter[shopId]=1 or
+        filter[shopId][in]=1,2. Terms whose latest search in the shop had no results: filter[noResults]=true. Period of
+        the latest search: filter[lastSearchDate][gte]=2026-12-01 and filter[lastSearchDate][lt]=2027-01-01;
+        searchesCount still counts all searches. shopName is null if the shop was deleted. Can be exported with
+        POST /v1/list-exports (personal data: exports are logged). Default sort -searchesCount. Search terms are visitor input: show them as text only.
       parameters:
         - $ref: '#/components/parameters/ListLimit'
         - $ref: '#/components/parameters/ListPage'
