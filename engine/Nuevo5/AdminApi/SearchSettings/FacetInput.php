@@ -94,7 +94,7 @@ final class FacetInput
             if ($preview && \in_array($name, ['label', 'parameter'], true)) {
                 continue;
             }
-            $checked = $this->setting($name, $value, $definition->type, $id);
+            $checked = $this->setting($name, $value, $id);
             if (isset($checked['error'])) {
                 $errors[] = ['field' => 'settings.' . $name, 'code' => $checked['error']];
             } else {
@@ -102,7 +102,7 @@ final class FacetInput
             }
         }
         $result = $changes + $stored;
-        if ($definition->type === FacetDefinition::ATTRIBUTE && (isset($changes['field']) || isset($changes['mode'])) && !\in_array($result['mode'], $this->fields->modes((string) $result['field']), true)) {
+        if ($definition->type === FacetDefinition::ATTRIBUTE && (isset($changes['field']) || isset($changes['mode'])) && !\in_array($result['mode'], $this->fields->modes(FacetDefinition::text($result['field'])), true)) {
             $errors[] = ['field' => 'settings.mode', 'code' => 'option'];
         }
         if ($definition->type === FacetDefinition::VARIANT && (isset($changes['groupIds']) || isset($changes['expandGroupIds']))) {
@@ -135,7 +135,7 @@ final class FacetInput
     /**
      * @return array{value: string|int|list<int>|null, error?: string}
      */
-    private function setting(string $name, mixed $value, string $type, ?int $id): array
+    private function setting(string $name, mixed $value, ?int $id): array
     {
         return match ($name) {
             'label' => self::text($value, true),

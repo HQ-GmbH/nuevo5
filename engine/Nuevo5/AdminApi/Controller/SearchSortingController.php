@@ -153,7 +153,7 @@ final class SearchSortingController
             $row = $this->elements->row(self::KIND, $id, true);
             $this->usages->assertDeletable('sorting', $id, $force, $context);
             $this->elements->remove($this->elements->model(CustomSorting::class, $id));
-            $this->connection->update('s_product_streams', ['sorting_id' => null, 'sorting' => $row['sortings']], ['sorting_id' => $id]);
+            $this->connection->update('s_product_streams', ['sorting_id' => null, 'sorting' => (string) $row['sortings']], ['sorting_id' => $id]);
 
             return $this->elements->release(self::KIND, $id);
         });

@@ -54,6 +54,8 @@ Ohne `rights` sieht jeder den Eintrag, der die Einstellungen lesen darf; sonst g
 settingsPages: [{ form: 'Tax', route: 'taxes' }],
 ```
 
+Soll die eigene Seite auch die Einstellungen eines Formulars zeigen, bindet sie es ein: `<SettingsFormView name="Search" embedded />` (Beispiel: `admin-app/src/features/search-settings/SearchView.vue`). Ein Treffer der Einstellungssuche öffnet die eigene Seite mit `?field=<Name>`.
+
 Solange `settingsPages` für einen Bereich fehlt, zeigt das neue Backend eine Seite mit dem Weg im klassischen Backend. Das gilt für: Länder, Länder-Zonen, Cronjobs, Währungen, PDF-Belege, Lokalisierungen, Nummernkreise, Seitengruppen, Shops, Preiseinheiten.
 
 Eine Oberfläche ohne eigenen Baustein im Bundle (Plugin) lässt den zweiten Teil weg oder beschreibt ihre Felder in `config.xml`; dann erscheint sie als Konfiguration des Plugins im Baum.

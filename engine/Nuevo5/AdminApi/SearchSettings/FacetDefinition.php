@@ -175,6 +175,14 @@ final class FacetDefinition
     }
 
     /**
+     * Setting of a kind that is text; the settings also hold numbers and lists.
+     */
+    public static function text(mixed $setting): string
+    {
+        return \is_string($setting) ? $setting : '';
+    }
+
+    /**
      * Label the shop shows in the language of each shop as long as nobody changes it.
      */
     public function defaultLabel(): ?string

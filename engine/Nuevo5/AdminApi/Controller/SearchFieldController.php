@@ -125,11 +125,11 @@ final class SearchFieldController
             $values = $this->check($body, null);
             $this->connection->insert('s_search_fields', $values);
 
-            return $values + ['id' => (int) $this->connection->lastInsertId()];
+            return ['id' => (int) $this->connection->lastInsertId(), 'relevance' => $values['relevance']];
         });
         $this->refresh->everything();
 
-        return ResponseFactory::json(self::present($this->row((int) $values['id'])) + ['rebuildNeeded' => (int) ($values['relevance'] ?? 0) !== 0], 201);
+        return ResponseFactory::json(self::present($this->row($values['id'])) + ['rebuildNeeded' => $values['relevance'] !== 0], 201);
     }
 
     /**
@@ -146,9 +146,7 @@ final class SearchFieldController
         $before = $this->transaction(function () use ($id, $body): array {
             $row = $this->row($id, true);
             $values = $this->check(ChangeGuard::check(self::fingerprint($row), $body), $row);
-            if ($values !== []) {
-                $this->connection->update('s_search_fields', $values, ['id' => $id]);
-            }
+            $this->connection->update('s_search_fields', $values, ['id' => $id]);
 
             return $row;
         });
@@ -202,12 +200,18 @@ final class SearchFieldController
      * @param array<string, mixed>      $body
      * @param array<string, mixed>|null $row
      *
-     * @return array<string, string|int> columns to save
+     * @return array{name: string, relevance: int, do_not_split: int, tableID: int, field: string} columns to save; what the body leaves out is as stored
      */
     private function check(array $body, ?array $row): array
     {
         $fields = new BodyFields($body, self::FIELDS);
-        $values = [];
+        $values = [
+            'name' => (string) ($row['name'] ?? ''),
+            'relevance' => (int) ($row['relevance'] ?? 0),
+            'do_not_split' => (int) ($row['do_not_split'] ?? 0),
+            'tableID' => (int) ($row['tableID'] ?? 0),
+            'field' => (string) ($row['field'] ?? ''),
+        ];
         if (\array_key_exists('name', $body)) {
             $values['name'] = $fields->text('name', 255);
             if (strip_tags($values['name']) !== $values['name']) {
@@ -220,10 +224,11 @@ final class SearchFieldController
         if (\array_key_exists('doNotSplit', $body)) {
             $values['do_not_split'] = $fields->flag('doNotSplit') ? 1 : 0;
         }
-        $tableId = \array_key_exists('tableId', $body) ? $fields->id('tableId', true) : (int) ($row['tableID'] ?? 0);
-        $field = \array_key_exists('field', $body) ? $fields->text('field', 64) : (string) ($row['field'] ?? '');
+        $tableId = \array_key_exists('tableId', $body) ? $fields->id('tableId', true) : $values['tableID'];
+        $field = \array_key_exists('field', $body) ? $fields->text('field', 64) : $values['field'];
         if ($tableId !== null && $field !== '' && ($row === null || $tableId !== (int) $row['tableID'] || $field !== $row['field'])) {
-            $values += $this->checkSource($tableId, $field, isset($row['id']) ? (int) $row['id'] : 0, $fields);
+            $values['tableID'] = $tableId;
+            $values['field'] = $this->checkSource($tableId, $field, isset($row['id']) ? (int) $row['id'] : 0, $fields);
         }
         $fields->assertValid();
 
@@ -231,26 +236,26 @@ final class SearchFieldController
     }
 
     /**
-     * @return array{tableID?: int, field?: string}
+     * Name of the column as in the database.
      */
-    private function checkSource(int $tableId, string $field, int $id, BodyFields $fields): array
+    private function checkSource(int $tableId, string $field, int $id, BodyFields $fields): string
     {
         if (!$this->tables->exists($tableId)) {
             $fields->error('tableId', 'option');
 
-            return [];
+            return '';
         }
         $column = $this->tables->column($tableId, $field);
         if ($column === null) {
             $fields->error('field', 'option');
 
-            return [];
+            return '';
         }
         if ($this->connection->fetchOne('SELECT 1 FROM s_search_fields WHERE tableID = ? AND field = ? AND id <> ?', [$tableId, $column, $id]) !== false) {
             $fields->error('field', 'taken');
         }
 
-        return ['tableID' => $tableId, 'field' => $column];
+        return $column;
     }
 
     /**

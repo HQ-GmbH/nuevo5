@@ -128,7 +128,6 @@ final class SearchFacetController
         $id = $this->elements->transaction(function () use ($body, $definition): int {
             $facet = new CustomFacet();
             $facet->setDeletable(true);
-            $facet->setUniqueKey(null);
             $facet->setPosition($this->elements->nextPosition(self::KIND));
             $this->apply($facet, $body + ['name' => null, 'active' => true, 'displayInCategories' => true, 'settings' => []], $definition, null);
 
@@ -228,7 +227,7 @@ final class SearchFacetController
             if (\in_array($definition->type, FacetDefinition::CREATABLE, true)) {
                 // Not needed to show the filter, and perhaps not typed yet
                 $label = $body['settings']['label'] ?? null;
-                $changes += ['parameter' => 'preview', 'label' => \is_string($label) ? $label : (string) ($definition->settings()['label'] ?? '')];
+                $changes += ['parameter' => 'preview', 'label' => \is_string($label) ? $label : FacetDefinition::text($definition->settings()['label'] ?? null)];
             }
             $json = $definition->with($changes);
         }
@@ -326,7 +325,7 @@ final class SearchFacetController
         $definition = FacetDefinition::read((string) $row['facet']);
         $settings = $definition->settings();
         if ($definition->type === FacetDefinition::COMBINED) {
-            $conditions = $this->catalog->read((string) $settings['conditions']);
+            $conditions = $this->catalog->read(FacetDefinition::text($settings['conditions']));
             $settings['conditions'] = $conditions['conditions'];
             $settings['unsupportedConditions'] = array_map('strval', array_keys($conditions['unsupported']));
         }

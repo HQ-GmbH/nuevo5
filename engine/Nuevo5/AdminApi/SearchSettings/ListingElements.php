@@ -34,11 +34,11 @@ final class ListingElements
     public const SORTING = 'sorting';
 
     /**
-     * Kind => table, columns of the row, column of s_categories, basic setting of the search
+     * Kind => table, query for the rows, column of s_categories, basic setting of the search
      */
     private const KINDS = [
-        self::FACET => ['s_search_custom_facet', 'id, name, active, display_in_categories, deletable, position, facet', 'facet_ids', 'searchFacets'],
-        self::SORTING => ['s_search_custom_sorting', 'id, label, active, display_in_categories, position, sortings', 'sorting_ids', 'searchSortings'],
+        self::FACET => ['s_search_custom_facet', 'SELECT id, name, active, display_in_categories, deletable, position, facet FROM s_search_custom_facet', 'facet_ids', 'searchFacets'],
+        self::SORTING => ['s_search_custom_sorting', 'SELECT id, label, active, display_in_categories, position, sortings FROM s_search_custom_sorting', 'sorting_ids', 'searchSortings'],
     ];
 
     public function __construct(
@@ -57,7 +57,7 @@ final class ListingElements
      */
     public function rows(string $kind): array
     {
-        return $this->connection->fetchAllAssociative(sprintf('SELECT %s FROM %s ORDER BY position, id', self::KINDS[$kind][1], self::KINDS[$kind][0]));
+        return $this->connection->fetchAllAssociative(self::KINDS[$kind][1] . ' ORDER BY position, id');
     }
 
     /**
@@ -67,7 +67,7 @@ final class ListingElements
      */
     public function row(string $kind, int $id, bool $lock = false): array
     {
-        $row = $this->connection->fetchAssociative(sprintf('SELECT %s FROM %s WHERE id = ?', self::KINDS[$kind][1], self::KINDS[$kind][0]) . ($lock ? ' FOR UPDATE' : ''), [$id]);
+        $row = $this->connection->fetchAssociative(self::KINDS[$kind][1] . ' WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
 
         return $row !== false ? $row : throw ProblemException::notFound($kind === self::FACET ? 'This filter does not exist.' : 'This sorting does not exist.');
     }
@@ -101,7 +101,7 @@ final class ListingElements
             if ($sorted !== $existing) {
                 throw new ProblemException(409, 'Conflict', 'The list was changed in the meantime.', extensions: ['code' => 'changed']);
             }
-            foreach ($ids as $index => $id) {
+            foreach (array_map('intval', $ids) as $index => $id) {
                 $this->connection->update($table, ['position' => $index + 1], ['id' => $id]);
             }
         });
@@ -156,7 +156,7 @@ final class ListingElements
     {
         [, , $column, $setting] = self::KINDS[$kind];
         foreach ($this->connection->fetchAllAssociative(sprintf('SELECT id, %1$s AS list FROM s_categories WHERE %1$s LIKE ? FOR UPDATE', $column), ['%|' . $id . '|%']) as $category) {
-            $this->connection->update('s_categories', [$column => self::without((string) $category['list'], $id)], ['id' => $category['id']]);
+            $this->connection->update('s_categories', [$column => self::without((string) $category['list'], $id)], ['id' => (int) $category['id']]);
         }
         $changed = false;
         foreach ($this->settings($kind) as $value) {
@@ -169,7 +169,7 @@ final class ListingElements
         $default = $element !== false ? (string) self::value($element['value']) : '';
         if ($element !== false && !\in_array(1, array_column($this->settings($kind), 'shop'), true) && \in_array($id, self::ids($default), true)) {
             // The first shop has no value of its own, so the default of the setting applies
-            $this->connection->insert('s_core_config_values', ['element_id' => $element['id'], 'shop_id' => 1, 'value' => serialize((string) self::without($default, $id))]);
+            $this->connection->insert('s_core_config_values', ['element_id' => (int) $element['id'], 'shop_id' => 1, 'value' => serialize((string) self::without($default, $id))]);
             $changed = true;
         }
 

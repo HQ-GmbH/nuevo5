@@ -44,12 +44,12 @@ final class StreamConditionUsages implements UsageProvider
     ];
 
     /**
-     * Type => table and column with the conditions
+     * Type => query for the conditions
      */
-    private const TABLES = [
-        'product-stream' => ['s_product_streams', 'conditions'],
-        'customer-stream' => ['s_customer_streams', 'conditions'],
-        'facet' => ['s_search_custom_facet', 'facet'],
+    private const QUERIES = [
+        'product-stream' => 'SELECT id, conditions FROM s_product_streams WHERE conditions LIKE ? ORDER BY id',
+        'customer-stream' => 'SELECT id, conditions FROM s_customer_streams WHERE conditions LIKE ? ORDER BY id',
+        'facet' => 'SELECT id, facet AS conditions FROM s_search_custom_facet WHERE facet LIKE ? ORDER BY id',
     ];
 
     public function __construct(private readonly Connection $connection, private readonly string $recordType)
@@ -67,8 +67,7 @@ final class StreamConditionUsages implements UsageProvider
         $usages = [];
         foreach (self::CONDITIONS[$this->recordType] as $type => [$class, $property]) {
             $streams = [];
-            [$table, $column] = self::TABLES[$type];
-            $rows = $this->connection->fetchAllAssociative(sprintf('SELECT id, %1$s AS conditions FROM %2$s WHERE %1$s LIKE ? ORDER BY id', $column, $table), ['%' . $property . '%']);
+            $rows = $this->connection->fetchAllAssociative(self::QUERIES[$type], ['%' . $property . '%']);
             foreach ($rows as $row) {
                 $selected = self::find(json_decode((string) $row['conditions'], true), $class, $property);
                 foreach ($records as $id => $deleted) {
