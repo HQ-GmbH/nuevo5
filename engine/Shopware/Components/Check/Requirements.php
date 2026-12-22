@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Check;
@@ -161,11 +164,12 @@ class Requirements
 
         $value = \ini_get($name);
         if ($value !== '' && $value !== false) {
-            if ((int) $value === 0 || strtolower($value) === 'off') {
+            // Only the plain values are switches: "1G" is a size
+            if ($value === '0' || strtolower($value) === 'off') {
                 return false;
             }
 
-            if ((int) $value === 1 || strtolower($value) === 'on') {
+            if ($value === '1' || strtolower($value) === 'on') {
                 return true;
             }
 
@@ -184,6 +188,11 @@ class Requirements
 
         if (method_exists($this, $m)) {
             return $this->$m($value, $requiredValue);
+        }
+
+        // Something that must be off is also fine if it does not exist
+        if ($requiredValue === '0') {
+            return $value === '' || $value === '0';
         }
 
         if (preg_match('#^[0-9]+[A-Z]$#', $requiredValue)) {
@@ -441,12 +450,28 @@ class Requirements
     }
 
     /**
+     * "-1" means unlimited
+     */
+    private function compareMemoryLimit(string $version, string $required): bool
+    {
+        return $version === '-1' || $this->decodePhpSize($required) <= $this->decodePhpSize($version);
+    }
+
+    /**
+     * "0" means unlimited; getRuntimeValue() reads it as switched off
+     */
+    private function comparePostMaxSize(string $version, string $required): bool
+    {
+        return $version === '' || $version === '0' || $this->decodePhpSize($required) <= $this->decodePhpSize($version);
+    }
+
+    /**
      * Decode php size format
      */
     private function decodePhpSize(string $val): float
     {
         $val = trim($val);
-        $last = strtolower($val[\strlen($val) - 1]);
+        $last = strtolower(substr($val, -1));
         $phpSize = (float) $val;
         switch ($last) {
             case 'g':
