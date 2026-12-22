@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/performance/sitemap"}
@@ -69,7 +72,10 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.elements.SitemapCustomU
                 flex: 5,
                 editor: {
                     xtype: 'numberfield',
-                    minValue: 0
+                    minValue: 0,
+                    maxValue: 1,
+                    step: 0.1,
+                    decimalPrecision: 1
                 }
             },
             this.createChangeFrequencyColumn(),

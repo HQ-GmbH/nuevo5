@@ -19,11 +19,11 @@ namespace Nuevo5\AdminApi\PluginConfig;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Cache\TaggedCache;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
 use Shopware\Components\Plugin\Configuration\WriterInterface;
-use Zend_Cache;
 use Zend_Cache_Core;
 
 /**
@@ -197,7 +197,7 @@ class PluginConfigService
         $this->connection->transactional(function () use ($pluginName, $shopId, $values): void {
             $this->writer->setByPluginName($pluginName, $values, $shopId);
         });
-        $this->cache->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, [CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)]);
+        TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)]);
     }
 
     /**

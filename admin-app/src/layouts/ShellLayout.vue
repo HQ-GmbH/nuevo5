@@ -4,11 +4,12 @@
 -->
 <script setup lang="ts">
 // Head, main menu and content area around every page except the sign-in (parent route in router.ts)
-import { mdiAccountCircleOutline, mdiAccountCogOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
-import { computed, inject, ref } from 'vue';
+import { mdiAccountCircleOutline, mdiAccountCogOutline, mdiBroom, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
+import { askToClearCaches, CLEAR_RIGHTS, clearRequested, isClearShortcut } from '../clearCaches';
 import BrandSignet from '../components/BrandSignet.vue';
 import LegalNotice from '../components/LegalNotice.vue';
 import MainMenu from '../components/MainMenu.vue';
@@ -22,6 +23,9 @@ import { useSessionStore } from '../stores/session';
 
 // only when an action asks for the password
 const PasswordPrompt = sharedComponent(() => import('../components/PasswordPrompt.vue'));
+
+// with the first question about clearing caches
+const ClearCaches = sharedComponent(() => import('../components/ClearCaches.vue'));
 
 const { t, locale } = useI18n();
 const session = useSessionStore();
@@ -39,6 +43,18 @@ const { failed: menuError } = useMenuReload(route, session);
 // Classic menu with the pages of the new backend in place of their Ext JS modules (navigation.ts)
 const navigation = computed(() => buildNavigation(session.menu, (key, values) => t(key, values ?? {}), { admin: session.session?.user.role?.admin === true }));
 const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
+
+const canClearCaches = computed(() => session.canAny(CLEAR_RIGHTS));
+
+/** Shortcut of the classic backend; not while another dialog is open. */
+function onKeydown(event: KeyboardEvent): void {
+  if (canClearCaches.value && isClearShortcut(event) && document.querySelector('.v-dialog.v-overlay--active') === null) {
+    event.preventDefault();
+    void askToClearCaches();
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
 function setLocale(value: Locale): void {
   locale.value = value;
@@ -60,6 +76,7 @@ async function logout(): Promise<void> {
       <span class="shell-brand__name">nuevo5</span>
     </router-link>
     <v-spacer />
+    <v-btn v-if="canClearCaches" :icon="mdiBroom" :aria-label="t('shell.clearCaches')" :title="t('shell.clearCaches')" aria-haspopup="dialog" aria-keyshortcuts="Control+Alt+X" @click="askToClearCaches()" />
     <v-btn
       :href="legacyBackendUrl(config)"
       target="_blank"
@@ -120,6 +137,7 @@ async function logout(): Promise<void> {
       <router-view />
     </v-container>
   </v-main>
+  <ClearCaches v-if="clearRequested" />
   <PasswordPrompt v-if="passwordQuestion" :question="passwordQuestion" />
 </template>
 

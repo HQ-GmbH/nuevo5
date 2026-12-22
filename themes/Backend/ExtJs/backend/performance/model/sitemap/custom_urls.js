@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/performance/model/sitemap/custom_urls"}
@@ -36,7 +39,7 @@ Ext.define('Shopware.apps.Performance.model.sitemap.CustomUrls', {
         //{block name="backend/performance/model/sitemap/custom_urls/fields"}{/block}
         { name: 'id', type: 'int' },
         { name: 'url', type: 'string', defaultValue: 'https://example.org' },
-        { name: 'priority', type: 'int' },
+        { name: 'priority', type: 'float', defaultValue: 0.5 },
         { name: 'changeFreq', type: 'string', defaultValue: 'weekly' },
         { name: 'lastMod', type: 'datetime' },
         { name: 'shopId', type: 'int', useNull: true },

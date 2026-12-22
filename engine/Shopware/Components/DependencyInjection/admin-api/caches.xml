@@ -10,5 +10,76 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- Clears caches, also for other modules and plugins (docs/backend/caches.md) -->
+        <service id="Nuevo5\AdminApi\Cache\CacheCleaner" class="Nuevo5\AdminApi\Cache\CacheCleaner" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.cache_manager"/>
+            <argument type="service" id="cache"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ThemeFiles"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cache\ThemeFiles" class="Nuevo5\AdminApi\Cache\ThemeFiles">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="theme_timestamp_persistor"/>
+            <argument type="service" id="theme_path_resolver"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cache\CacheOverview" class="Nuevo5\AdminApi\Cache\CacheOverview">
+            <argument type="service" id="shopware.cache_manager"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Performance\ProductionMode" class="Nuevo5\AdminApi\Performance\ProductionMode">
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware_plugininstaller.plugin_manager"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument>%shopware.httpcache%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Performance\SystemChecks" class="Nuevo5\AdminApi\Performance\SystemChecks"/>
+
+        <service id="Nuevo5\AdminApi\Performance\PerformanceSettings" class="Nuevo5\AdminApi\Performance\PerformanceSettings">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsFieldFactory"/>
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="cache"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Performance\PerformanceSettingsPages" class="Nuevo5\AdminApi\Performance\PerformanceSettingsPages">
+            <tag name="nuevo5.admin_api.settings_page_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Sitemap\SitemapEntries" class="Nuevo5\AdminApi\Sitemap\SitemapEntries">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware_bundle_sitemap.service.config_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Sitemap\SitemapStatus" class="Nuevo5\AdminApi\Sitemap\SitemapStatus">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware_bundle_sitemap.service.sitemap_lister"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CacheController" class="Nuevo5\AdminApi\Controller\CacheController">
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheOverview"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PerformanceController" class="Nuevo5\AdminApi\Controller\PerformanceController">
+            <argument type="service" id="Nuevo5\AdminApi\Performance\ProductionMode"/>
+            <argument type="service" id="Nuevo5\AdminApi\Performance\SystemChecks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Performance\PerformanceSettings"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SitemapController" class="Nuevo5\AdminApi\Controller\SitemapController">
+            <argument type="service" id="Nuevo5\AdminApi\Sitemap\SitemapEntries"/>
+            <argument type="service" id="Nuevo5\AdminApi\Sitemap\SitemapStatus"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

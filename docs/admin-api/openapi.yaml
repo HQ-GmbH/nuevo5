@@ -53,6 +53,12 @@ tags:
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
       ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
       an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
+  - name: caches
+    description: Overview of the caches and the common endpoint to clear them
+  - name: performance
+    description: Production mode, checks of the server and performance settings per shop
+  - name: sitemap
+    description: Sitemap for search engines, with own addresses and exclusions
   - name: categories
     description: Categories
   - name: category-articles
@@ -4163,6 +4169,246 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/caches:
+    get:
+      tags: [caches]
+      operationId: caches.list
+      summary: Caches with place and size
+      description: >-
+        Needs the privilege performance/read. Counts the files of every cache, which can take a few seconds.
+      responses:
+        '200':
+          description: Caches
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CacheList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/caches/clear:
+    post:
+      tags: [caches]
+      operationId: caches.clear
+      summary: Clear caches
+      description: >-
+        Needs one of the privileges performance/clear, pluginmanager/install, pluginmanager/update, theme/changeTheme, theme/configureTheme, theme/configureSystem or config/update. Without "caches", all caches are cleared that matter after a change of the shop (config, search, template, http, proxy). Signed-in users stay signed in. One failed cache does not stop the others. Answers 409 with the code "running" if another request is clearing caches.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CacheClearRequest'}
+      responses:
+        '200':
+          description: What was cleared
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CacheClearResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/performance/mode:
+    get:
+      tags: [performance]
+      operationId: performance.mode
+      summary: Production mode
+      description: >-
+        Needs the privilege performance/read.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductionMode'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [performance]
+      operationId: performance.mode.update
+      summary: Switch the production mode on or off
+      description: >-
+        Needs the privilege performance/update. Activates or deactivates the plugin "HttpCache" and clears the settings and the HTTP cache. Answers 409 with the code "plugin_missing" if the plugin does not exist.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [active], additionalProperties: false, properties: {active: {type: boolean, description: 'true: production mode, false: development mode'}}}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductionMode'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/performance/checks:
+    get:
+      tags: [performance]
+      operationId: performance.checks
+      summary: Settings of the server that make the shop faster
+      description: >-
+        Needs the privilege performance/read.
+      responses:
+        '200':
+          description: Checks
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerCheckList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/performance/settings:
+    get:
+      tags: [performance]
+      operationId: performance.settings
+      summary: Performance settings with the values in effect for one shop
+      description: >-
+        Needs the privilege performance/read. Settings of several forms of the core on one page; inheritance as for /v1/settings/forms/{name}.
+      parameters:
+        - {$ref: '#/components/parameters/ShopId'}
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PerformanceSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [performance]
+      operationId: performance.settings.update
+      summary: Save performance settings of one shop
+      description: >-
+        Needs the privilege performance/update. Saves all or nothing; only the fields sent change, null goes back to the inherited value. Values of other shops stay as they are.
+      parameters:
+        - {$ref: '#/components/parameters/ShopId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PerformanceSettingsInput'}
+      responses:
+        '200':
+          description: Saved; settings as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PerformanceSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/sitemap/shops:
+    get:
+      tags: [sitemap]
+      operationId: sitemap.shops
+      summary: Sitemap of every active shop
+      description: >-
+        Needs the privilege performance/read.
+      responses:
+        '200':
+          description: Shops
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitemapShopList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/sitemap/custom-urls:
+    get:
+      tags: [sitemap]
+      operationId: sitemap.custom_urls
+      summary: Own addresses in the sitemap
+      description: >-
+        Needs the privilege performance/read.
+      responses:
+        '200':
+          description: Addresses
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitemapCustomUrlList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [sitemap]
+      operationId: sitemap.custom_urls.update
+      summary: Replace the own addresses
+      description: >-
+        Needs the privilege performance/update. Takes the whole list without the locked entries, all or nothing. The change is visible after the sitemap has been generated again.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SitemapCustomUrlInput'}
+      responses:
+        '200':
+          description: Saved; list as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitemapCustomUrlList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/sitemap/exclusions:
+    get:
+      tags: [sitemap]
+      operationId: sitemap.exclusions
+      summary: Pages that are not part of the sitemap
+      description: >-
+        Needs the privilege performance/read.
+      responses:
+        '200':
+          description: Exclusions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitemapExclusionList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [sitemap]
+      operationId: sitemap.exclusions.update
+      summary: Replace the exclusions
+      description: >-
+        Needs the privilege performance/update. Takes the whole list without the locked entries, all or nothing. The change is visible after the sitemap has been generated again.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SitemapExclusionInput'}
+      responses:
+        '200':
+          description: Saved; list as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitemapExclusionList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/categories/tree:
     get:
       tags: [categories]
@@ -14032,6 +14278,192 @@ components:
         pending: {type: integer, description: runs with work in the background}
         stale: {type: boolean, description: runs wait and no worker has worked for staleSeconds}
         staleSeconds: {type: integer}
+    CacheName:
+      type: string
+      enum: [config, search, router, template, theme, http, proxy]
+      description: 'config: settings, text modules and plugin configuration; search: search index, renewed with the next search; router: SEO URLs, renewed according to the settings; template: compiled templates; theme: CSS and JavaScript, compiled again with the next page view; http: finished pages; proxy: generated classes and OPcache'
+    CacheInfo:
+      type: object
+      required: [name, clearedBy, status, backend, directory, files, size, freeSpace]
+      properties:
+        name: {type: string, enum: [config, http, template, theme, hook-proxies, model-proxies, opcache], description: storage}
+        clearedBy: {allOf: [{$ref: '#/components/schemas/CacheName'}], description: name for /v1/caches/clear}
+        status: {type: string, enum: [ok, empty, 'off', not_writable, unavailable], description: 'off: switched off in config.php; not_writable: the shop cannot clear it; unavailable: no information'}
+        backend: {type: [string, 'null'], description: 'technology, e.g. File or Redis'}
+        directory: {type: [string, 'null'], description: folder within the shop}
+        files: {type: [integer, 'null'], description: number of files or entries}
+        size: {type: [integer, 'null'], description: 'bytes, rounded'}
+        freeSpace: {type: [integer, 'null'], description: 'free bytes of the storage, rounded'}
+    CacheList:
+      type: object
+      required: [data]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/CacheInfo'}}
+    CacheClearRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        caches: {type: array, minItems: 1, items: {$ref: '#/components/schemas/CacheName'}, description: 'caches to clear; default: config, search, template, http, proxy'}
+    CacheClearResult:
+      type: object
+      required: [cleared, failed]
+      properties:
+        cleared: {type: array, items: {$ref: '#/components/schemas/CacheName'}, description: 'cleared caches; "theme" also clears "http"'}
+        failed: {type: array, items: {$ref: '#/components/schemas/CacheName'}, description: caches that could not be cleared; details are in the log of the shop}
+    ProductionMode:
+      type: object
+      required: [available, active, serverEnabled]
+      properties:
+        available: {type: boolean, description: the plugin "HttpCache" exists}
+        active: {type: boolean, description: 'true: production mode, false: development mode'}
+        serverEnabled: {type: boolean, description: 'false: the HTTP cache is switched off in config.php, so the production mode has no effect'}
+    ServerCheckList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [name, status, value]
+            properties:
+              name: {type: string, enum: [php, opcache, apcu]}
+              status: {type: string, enum: [ok, warning, error]}
+              value: {type: [string, 'null'], description: 'version; null if not available'}
+    CacheTimeRule:
+      type: object
+      required: [page, seconds]
+      properties:
+        page: {type: string, description: 'module/controller or module/controller/action', example: frontend/detail}
+        seconds: {type: [integer, 'null'], minimum: 0, description: 'how long the page is kept; null: the stored line is invalid and has to be corrected'}
+    CacheExceptionRule:
+      type: object
+      required: [page, tags]
+      properties:
+        page: {type: string, description: 'module/controller or module/controller/action', example: widgets/checkout}
+        tags: {type: array, items: {type: string}, description: 'the page is not taken from the cache for visitors with one of these marks', example: [checkout]}
+    PerformanceSettings:
+      type: object
+      required: [shopId, changed, groups, fields, httpCache, lastRuns]
+      properties:
+        shopId: {type: integer, description: shop of the values}
+        changed: {type: string, description: 'state of the own values of the shop, for PUT'}
+        groups: {type: array, items: {$ref: '#/components/schemas/FieldGroup'}}
+        fields: {type: array, items: {$ref: '#/components/schemas/SettingsField'}}
+        httpCache:
+          type: [object, 'null']
+          description: rules of the HTTP cache; null without the plugin "HttpCache"
+          required: [readOnly, cacheTimes, cacheExceptions, defaults]
+          properties:
+            readOnly: {type: boolean, description: the rules apply to all shops and are changed with shop 1}
+            cacheTimes: {type: array, items: {$ref: '#/components/schemas/CacheTimeRule'}}
+            cacheExceptions: {type: array, items: {$ref: '#/components/schemas/CacheExceptionRule'}}
+            defaults:
+              type: object
+              description: rules as delivered
+              required: [cacheTimes, cacheExceptions]
+              properties:
+                cacheTimes: {type: array, items: {$ref: '#/components/schemas/CacheTimeRule'}}
+                cacheExceptions: {type: array, items: {$ref: '#/components/schemas/CacheExceptionRule'}}
+        lastRuns:
+          type: object
+          description: 'when the data was last calculated, "YYYY-MM-DD HH:MM:SS"; null: never or due for renewal'
+          required: [seo, search, sitemap]
+          properties:
+            seo: {type: [string, 'null'], description: SEO URLs of the shop}
+            search: {type: [string, 'null'], description: search index}
+            sitemap: {type: [string, 'null'], description: sitemap}
+    PerformanceSettingsInput:
+      type: object
+      required: [changed]
+      additionalProperties: false
+      properties:
+        values: {type: object, additionalProperties: true, description: 'field names and values; null: inherited value', example: {topSellerActive: true, routercache: 86400}}
+        cacheTimes: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/CacheTimeRule'}, description: 'the whole list; only for shop 1'}
+        cacheExceptions: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/CacheExceptionRule'}, description: 'the whole list; only for shop 1'}
+        changed: {type: string, description: from GET}
+        force: {type: boolean, description: overwrite changes made in the meantime}
+        refreshPages: {type: boolean, default: true, description: 'clear the HTTP cache, so that visitors see the change at once'}
+    SitemapShopList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [shopId, name, url, files, generatedAt]
+            properties:
+              shopId: {type: integer, description: id of the shop}
+              name: {type: string, description: name of the shop}
+              url: {type: [string, 'null'], description: 'address for the search engines; null: the shop has no host'}
+              files: {type: integer, description: number of generated files}
+              generatedAt: {type: [string, 'null'], description: '"YYYY-MM-DD HH:MM:SS"; null: not generated yet'}
+    SitemapCustomUrlFields:
+      type: object
+      required: [url, priority, changeFrequency, lastModified, shopId]
+      properties:
+        url: {type: string, maxLength: 512, description: 'full address with http:// or https://'}
+        priority: {type: number, minimum: 0, maximum: 1, description: 'importance compared with the other pages, one decimal', example: 0.5}
+        changeFrequency: {type: string, enum: [always, hourly, daily, weekly, monthly, yearly, never], description: how often the page changes}
+        lastModified: {type: [string, 'null'], description: '"YYYY-MM-DD HH:MM:SS"; null when saving: now'}
+        shopId: {type: [integer, 'null'], description: 'null: sitemaps of all shops'}
+    SitemapCustomUrlList:
+      type: object
+      required: [changed, items]
+      properties:
+        changed: {type: string, description: 'state of the list, for PUT'}
+        items:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/SitemapCustomUrlFields'}
+              - {type: object, required: [locked], properties: {locked: {type: boolean, description: 'comes from a plugin or a file, not part of PUT'}}}
+    SitemapCustomUrlInput:
+      type: object
+      required: [changed, items]
+      additionalProperties: false
+      properties:
+        items: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/SitemapCustomUrlFields'}, description: the whole list without the locked entries}
+        changed: {type: string, description: from GET}
+        force: {type: boolean, description: overwrite changes made in the meantime}
+    SitemapExclusionList:
+      type: object
+      required: [changed, items]
+      properties:
+        changed: {type: string, description: 'state of the list, for PUT'}
+        items:
+          type: array
+          items:
+            type: object
+            required: [type, resource, all, recordIds, shopId, locked]
+            properties:
+              type: {type: string, enum: [article, category, manufacturer, blog-article, landing-page, shop-page, other], description: 'other: resource of a plugin'}
+              resource: {type: string, description: stored name of the resource}
+              all: {type: boolean, description: all pages of this type}
+              recordIds: {type: array, items: {type: integer}, description: 'ids of the records; empty with "all"'}
+              shopId: {type: [integer, 'null'], description: 'null: sitemaps of all shops'}
+              locked: {type: boolean, description: 'cannot be changed here, not part of PUT'}
+    SitemapExclusionInput:
+      type: object
+      required: [changed, items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 1000
+          description: the whole list without the locked entries, which stay as they are
+          items:
+            type: object
+            required: [type, all, recordIds, shopId]
+            additionalProperties: false
+            properties:
+              type: {type: string, enum: [article, category, manufacturer, blog-article, landing-page, shop-page]}
+              all: {type: boolean, description: all pages of this type}
+              recordIds: {type: array, maxItems: 500, items: {type: integer, minimum: 1}, description: 'ids of the records; empty with "all"'}
+              shopId: {type: [integer, 'null'], description: 'null: sitemaps of all shops'}
+        changed: {type: string, description: from GET}
+        force: {type: boolean, description: overwrite changes made in the meantime}
     CategoryNode:
       type: object
       required: [id, name, active, blog, childCount]

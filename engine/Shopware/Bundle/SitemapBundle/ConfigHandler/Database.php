@@ -55,9 +55,6 @@ class Database implements ConfigHandlerInterface
 
     public function saveCustomUrls(array $customUrls): void
     {
-        // Easier than to detect changes, e.g. like deleting a row while adding a new one.
-        $this->connection->executeStatement('TRUNCATE s_sitemap_custom');
-
         $customUrls = array_map(static function (array $customUrl) {
             if (\array_key_exists('shopId', $customUrl)) {
                 $customUrl['shop_id'] = $customUrl['shopId'];
@@ -83,19 +80,18 @@ class Database implements ConfigHandlerInterface
             return $customUrl;
         }, $customUrls);
 
-        foreach ($customUrls as $customUrl) {
-            $this->connection->insert(
-                's_sitemap_custom',
-                $customUrl
-            );
-        }
+        // Easier than to detect changes, e.g. like deleting a row while adding a new one. In one transaction, so that an
+        // invalid row does not leave the list empty; TRUNCATE would end the transaction.
+        $this->connection->transactional(function () use ($customUrls): void {
+            $this->connection->executeStatement('DELETE FROM s_sitemap_custom');
+            foreach ($customUrls as $customUrl) {
+                $this->connection->insert('s_sitemap_custom', $customUrl);
+            }
+        });
     }
 
     public function saveExcludedUrls(array $excludedUrls): void
     {
-        // Easier than to detect changes, e.g. like deleting a row while adding a new one.
-        $this->connection->executeStatement('TRUNCATE s_sitemap_exclude');
-
         $excludedUrls = array_map(static function (array $excludedUrl) {
             if (\array_key_exists('shopId', $excludedUrl)) {
                 $excludedUrl['shop_id'] = $excludedUrl['shopId'];
@@ -111,12 +107,14 @@ class Database implements ConfigHandlerInterface
             return $excludedUrl;
         }, $excludedUrls);
 
-        foreach ($excludedUrls as $excludedUrl) {
-            $this->connection->insert(
-                's_sitemap_exclude',
-                $excludedUrl
-            );
-        }
+        // Easier than to detect changes, e.g. like deleting a row while adding a new one. In one transaction, so that an
+        // invalid row does not leave the list empty; TRUNCATE would end the transaction.
+        $this->connection->transactional(function () use ($excludedUrls): void {
+            $this->connection->executeStatement('DELETE FROM s_sitemap_exclude');
+            foreach ($excludedUrls as $excludedUrl) {
+                $this->connection->insert('s_sitemap_exclude', $excludedUrl);
+            }
+        });
     }
 
     private function fetchExcludedUrls(): array
@@ -141,6 +139,7 @@ class Database implements ConfigHandlerInterface
             $customUrl['lastMod'] = $customUrl['last_mod'];
             $customUrl['changeFreq'] = $customUrl['change_freq'];
             $customUrl['shopId'] = $customUrl['shop_id'];
+            $customUrl['priority'] = (float) $customUrl['priority'];
 
             unset($customUrl['shop_id'], $customUrl['last_mod'], $customUrl['change_freq']);
 
