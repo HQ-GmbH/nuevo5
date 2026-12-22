@@ -287,7 +287,7 @@ final class PropertySetController
     private function groups(int $setId): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT o.id, o.name, o.filterable, (SELECT COUNT(*) FROM s_filter_values v WHERE v.optionID = o.id) AS value_count
+            'SELECT o.id, o.name, o.filterable, o.slider, o.slider_unit, (SELECT COUNT(*) FROM s_filter_values v WHERE v.optionID = o.id) AS value_count
              FROM s_filter_relations r INNER JOIN s_filter_options o ON o.id = r.optionID
              WHERE r.groupID = ? ORDER BY r.position, r.id',
             [$setId]
@@ -307,6 +307,8 @@ final class PropertySetController
                 'id' => $id,
                 'name' => (string) $row['name'],
                 'filterable' => (bool) $row['filterable'],
+                'slider' => (bool) $row['slider'],
+                'sliderUnit' => (string) $row['slider_unit'],
                 'valueCount' => (int) $row['value_count'],
                 'articleCount' => (int) ($articles[$id] ?? 0),
                 'examples' => array_map(static fn (array $example): array => ['value' => (string) $example['value'], 'position' => (int) $example['position']], $examples),

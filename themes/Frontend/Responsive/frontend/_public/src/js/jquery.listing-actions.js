@@ -1558,6 +1558,7 @@
          */
         createActiveFilterLabel: function (param, value) {
             var $label,
+                $slider,
                 labelText = '',
                 valueString = value + '';
 
@@ -1568,6 +1569,11 @@
 
                 if ($label.is('[data-range-label]')) {
                     labelText = $label.prev('span').html() + $label.html();
+                    // nuevo5: several properties can have a slider, so their names tell them apart
+                    $slider = $label.closest('[data-facet-name^="propertyRange"]');
+                    if ($slider.length) {
+                        labelText = $('<span>').text($.trim($slider.find('.filter-panel--title').first().text())).html() + ': ' + labelText;
+                    }
                 } else if ($label.is('[data-date-range-label]')) {
                     labelText = $label.html() + ' ' + $label.next('[data-date-range-input]').attr('data-display-value');
                 } else if ($label.find('img').length) {

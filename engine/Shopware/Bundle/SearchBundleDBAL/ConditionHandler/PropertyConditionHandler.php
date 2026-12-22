@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
 
+use Nuevo5\Components\PropertySlider\PropertyRangeCondition;
 use Shopware\Bundle\SearchBundle\Condition\PropertyCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\SearchBundleDBAL\ConditionHandlerInterface;
@@ -64,6 +65,19 @@ class PropertyConditionHandler implements ConditionHandlerInterface
             return;
         }
         $query->addState('property_' . $tableKey);
+
+        // nuevo5: the range of a slider can contain thousands of values, too many for one parameter each
+        if ($condition instanceof PropertyRangeCondition) {
+            $query->innerJoin(
+                'product',
+                's_filter_articles',
+                $tableKey,
+                'product.id = ' . $tableKey . '.articleID
+                 AND ' . $tableKey . '.valueID IN (' . implode(',', array_map(intval(...), $condition->getValueIds())) . ')'
+            );
+
+            return;
+        }
 
         $where = [];
         foreach ($condition->getValueIds() as $valueId) {

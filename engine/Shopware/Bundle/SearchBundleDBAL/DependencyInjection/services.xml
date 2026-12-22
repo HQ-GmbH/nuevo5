@@ -106,6 +106,7 @@
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\PropertyGatewayInterface"/>
             <argument type="service" id="Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactory" />
             <argument type="service" id="Shopware\Components\QueryAliasMapper" />
+            <argument type="service" id="Nuevo5\Components\PropertySlider\PropertySliderFacets"/>
             <tag name="facet_handler_dbal"/>
         </service>
 

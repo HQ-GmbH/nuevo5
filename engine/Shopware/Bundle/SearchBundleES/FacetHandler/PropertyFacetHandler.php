@@ -30,6 +30,7 @@ namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Elasticsearch\Client;
+use Nuevo5\Components\PropertySlider\PropertySliderFacets;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\IdsQuery;
@@ -70,18 +71,22 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
 
     private IndexFactoryInterface $indexFactory;
 
+    private ?PropertySliderFacets $sliderFacets;
+
     public function __construct(
         QueryAliasMapper $queryAliasMapper,
         Client $client,
         Connection $connection,
         StructHydrator $hydrator,
-        IndexFactoryInterface $indexFactory
+        IndexFactoryInterface $indexFactory,
+        ?PropertySliderFacets $sliderFacets = null
     ) {
         $this->queryAliasMapper = $queryAliasMapper;
         $this->client = $client;
         $this->connection = $connection;
         $this->hydrator = $hydrator;
         $this->indexFactory = $indexFactory;
+        $this->sliderFacets = $sliderFacets;
     }
 
     /**
@@ -156,7 +161,7 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
 
         $properties = $this->hydrateProperties($data, $ids);
         $actives = $this->getFilteredValues($criteria);
-        $criteriaPart = $this->createCollectionResult($properties, $actives);
+        $criteriaPart = $this->createCollectionResult($properties, $actives, $criteria, $context);
         $result->addFacet($criteriaPart);
     }
 
@@ -211,13 +216,20 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
      * @param Group[] $groups
      * @param int[]   $actives
      */
-    private function createCollectionResult(array $groups, array $actives): FacetResultGroup
+    private function createCollectionResult(array $groups, array $actives, Criteria $criteria, ShopContextInterface $context): FacetResultGroup
     {
         $results = [];
 
         $fieldName = $this->queryAliasMapper->getShortAlias('sFilterProperties') ?? 'sFilterProperties';
+        // nuevo5: entries of the properties with a slider
+        $sliders = $this->sliderFacets !== null ? $this->sliderFacets->create(array_values($groups), $criteria, $context, $fieldName) : [];
 
         foreach ($groups as $group) {
+            if (isset($sliders[$group->getId()])) {
+                array_push($results, ...$sliders[$group->getId()]);
+                continue;
+            }
+
             $items = [];
             $useMedia = false;
             $isActive = false;

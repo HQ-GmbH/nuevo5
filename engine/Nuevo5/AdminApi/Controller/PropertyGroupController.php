@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
@@ -33,9 +34,12 @@ use Nuevo5\AdminApi\Property\PropertyInput;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\PropertySlider\PropertyNumbers;
+use Nuevo5\Components\PropertySlider\PropertySliderSettings;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Property\Option;
+use Shopware\Models\Property\Value;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -43,7 +47,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Properties, e.g. "Colour" (docs/admin-api/properties.md), and the order of their values. A property can be in several
  * sets. Table: s_filter_options.
  *
- * @phpstan-type StoredGroup array{id: int, name: string, filterable: bool}
+ * @phpstan-type StoredGroup array{id: int, name: string, filterable: bool, slider: bool, sliderUnit: string, sliderDigits: int, sliderStep: float|null}
+ * @phpstan-type NumbersAnswer array{changed: string, withNumber: int, withoutNumber: int, range: array{min: float, max: float, step: float}|null, data: list<array{id: int, value: string, articleCount: int, reason: string|null, suggestion: float|null}>}
  * @phpstan-type OrderedValue array{id: int, value: string, position: int}
  */
 final class PropertyGroupController
@@ -71,6 +76,10 @@ final class PropertyGroupController
             new ListColumn('id', 'o.id', ListColumn::TYPE_INTEGER),
             new ListColumn('name', 'o.name', searchable: true),
             new ListColumn('filterable', 'o.filterable', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('slider', 'o.slider', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('sliderUnit', 'o.slider_unit'),
+            new ListColumn('sliderDigits', 'o.slider_digits', ListColumn::TYPE_INTEGER),
+            new ListColumn('sliderStep', 'o.slider_step', ListColumn::TYPE_DECIMAL),
             new ListColumn('valueCount', '(SELECT COUNT(*) FROM s_filter_values v WHERE v.optionID = o.id)', ListColumn::TYPE_INTEGER, slowSort: true),
             new ListColumn('setCount', '(SELECT COUNT(*) FROM s_filter_relations r WHERE r.optionID = o.id)', ListColumn::TYPE_INTEGER, slowSort: true),
         ], 'name', 'o.id');
@@ -99,6 +108,10 @@ final class PropertyGroupController
                 'o.id',
                 'o.name',
                 'o.filterable',
+                'o.slider',
+                'o.slider_unit',
+                'o.slider_digits',
+                'o.slider_step',
                 '(SELECT COUNT(*) FROM s_filter_values v WHERE v.optionID = o.id) AS value_count',
                 '(SELECT COUNT(*) FROM s_filter_relations r WHERE r.optionID = o.id) AS set_count'
             )
@@ -223,6 +236,47 @@ final class PropertyGroupController
     }
 
     /**
+     * Numbers of the values for the slider: how many values have one, the range of the slider, and the values without
+     * a number, at most the first 1000.
+     *
+     * @return NumbersAnswer
+     */
+    #[AdminRoute(path: '/property-groups/{id}/values/numbers', methods: ['GET'], name: 'properties.values.numbers', acl: 'property:read', requirements: self::ID)]
+    public function numbers(Request $request, AdminApiContext $context): array
+    {
+        return $this->numbersAnswer($this->row((int) $request->attributes->get('id')));
+    }
+
+    /**
+     * Saves numbers for several values.
+     *
+     * @return NumbersAnswer
+     */
+    #[AdminRoute(path: '/property-groups/{id}/values/numbers', methods: ['PUT'], name: 'properties.values.number', acl: 'property:update', requirements: self::ID)]
+    public function saveNumbers(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        $body = JsonBody::decode($request);
+        $this->writer->transaction(function (ModelManager $models) use ($id, $body): void {
+            $this->row($id, true);
+            $rows = $this->numberRows($id, true);
+            $input = PropertyInput::numbers(ChangeGuard::check(ChangeGuard::fingerprint($rows), $body, 'The values were changed in the meantime.'), array_map(intval(...), array_column($rows, 'id')));
+            if ($input['errors'] !== []) {
+                throw ProblemException::invalidFields($input['errors']);
+            }
+            foreach (array_chunk($input['numbers'], 200, true) as $chunk) {
+                foreach ($models->getRepository(Value::class)->findBy(['id' => array_keys($chunk)]) as $value) {
+                    $value->setNumericValue($chunk[$value->getId()]);
+                }
+                $models->flush();
+            }
+        });
+        $this->writer->refreshAll($this->isUsed($id));
+
+        return $this->numbersAnswer($this->row($id));
+    }
+
+    /**
      * Only the positions that change, in one statement per 500 values.
      *
      * @param list<OrderedValue> $values
@@ -259,6 +313,10 @@ final class PropertyGroupController
         }
         $group->setName($input['name']);
         $group->setFilterable($input['filterable']);
+        $group->setSlider($input['slider']);
+        $group->setSliderUnit($input['sliderUnit']);
+        $group->setSliderDigits($input['sliderDigits']);
+        $group->setSliderStep($input['sliderStep']);
         $models->persist($group);
         $models->flush();
         if ($stored === null || $attributes['values'] !== []) {
@@ -300,6 +358,56 @@ final class PropertyGroupController
             static fn (array $row): array => ['id' => (int) $row['id'], 'value' => (string) $row['value'], 'position' => (int) $row['position']],
             $this->connection->fetchAllAssociative('SELECT id, value, position FROM s_filter_values WHERE optionID = ? ORDER BY position, id', [$id])
         );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function numberRows(int $id, bool $lock = false): array
+    {
+        return $this->connection->fetchAllAssociative('SELECT id, value, numeric_value FROM s_filter_values WHERE optionID = ? ORDER BY id' . ($lock ? ' FOR UPDATE' : ''), [$id]);
+    }
+
+    /**
+     * @param StoredGroup $group
+     *
+     * @return NumbersAnswer
+     */
+    private function numbersAnswer(array $group): array
+    {
+        $rows = $this->numberRows($group['id']);
+        $numbers = PropertyNumbers::of(array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'value' => (string) $row['value'],
+            'number' => $row['numeric_value'] !== null ? (float) $row['numeric_value'] : null,
+        ], $rows), $group['sliderUnit']);
+        $found = [];
+        $without = [];
+        foreach ($rows as $row) {
+            $number = $numbers[(int) $row['id']];
+            if ($number['number'] !== null) {
+                $found[] = $number['number'];
+            } else {
+                $without[] = ['id' => (int) $row['id'], 'value' => (string) $row['value'], 'reason' => $number['reason'], 'suggestion' => $number['suggestion']];
+            }
+        }
+        usort($without, static fn (array $a, array $b): int => strnatcasecmp($a['value'], $b['value']) ?: $a['id'] <=> $b['id']);
+        $data = \array_slice($without, 0, PropertyInput::MAX_NUMBERS);
+        $articles = $data !== [] ? $this->connection->fetchAllKeyValue(
+            'SELECT valueID, COUNT(*) FROM s_filter_articles WHERE valueID IN (?) GROUP BY valueID',
+            [array_column($data, 'id')],
+            [ArrayParameterType::INTEGER]
+        ) : [];
+        $settings = new PropertySliderSettings($group['id'], $group['sliderUnit'], $group['sliderUnit'], $group['sliderDigits'], $group['sliderStep']);
+
+        return [
+            'changed' => ChangeGuard::fingerprint($rows),
+            'withNumber' => \count($found),
+            'withoutNumber' => \count($without),
+            // The shop shows a slider only for at least two different numbers
+            'range' => $found !== [] && min($found) < max($found) ? $settings->range(min($found), max($found)) : null,
+            'data' => array_map(static fn (array $value): array => $value + ['articleCount' => (int) ($articles[$value['id']] ?? 0)], $data),
+        ];
     }
 
     /**
@@ -345,7 +453,7 @@ final class PropertyGroupController
      */
     private function row(int $id, bool $lock = false): array
     {
-        $row = $this->connection->fetchAssociative('SELECT id, name, filterable FROM s_filter_options WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
+        $row = $this->connection->fetchAssociative('SELECT id, name, filterable, slider, slider_unit, slider_digits, slider_step FROM s_filter_options WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
         if ($row === false) {
             throw ProblemException::notFound('Unknown property.');
         }
@@ -360,6 +468,14 @@ final class PropertyGroupController
      */
     private static function record(array $row): array
     {
-        return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'filterable' => (bool) $row['filterable']];
+        return [
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'filterable' => (bool) $row['filterable'],
+            'slider' => (bool) $row['slider'],
+            'sliderUnit' => (string) $row['slider_unit'],
+            'sliderDigits' => (int) $row['slider_digits'],
+            'sliderStep' => $row['slider_step'] !== null ? (float) $row['slider_step'] : null,
+        ];
     }
 }

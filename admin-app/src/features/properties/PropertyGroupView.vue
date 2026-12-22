@@ -15,17 +15,20 @@ import SaveMessages from '../../components/SaveMessages.vue';
 import TranslationButton from '../../components/TranslationButton.vue';
 import { useDelete } from '../../composables/useDelete';
 import { useSessionStore } from '../../stores/session';
-import { sortModeKey } from './properties';
+import { decimalNumber, numberInput, type SliderInput, sortModeKey, stepProblem } from './properties';
+import PropertySliderCard from './PropertySliderCard.vue';
 import PropertyValues from './PropertyValues.vue';
 import { useRecordForm } from './useRecordForm';
 
 const props = defineProps<{ id?: string }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
 
 const name = ref('');
 const filterable = ref(true);
+const slider = ref<SliderInput>({ on: false, unit: '', digits: 0, step: '' });
+const stepInvalid = computed(() => stepProblem(slider.value.step, slider.value.digits) !== null);
 const {
   record, loadError, ready, creating, dirty, attributes, attributesLoaded, attributeErrors, load, save, saving, message, conflict, fieldErrors, discard,
 } = useRecordForm<PropertyGroupDetail>({
@@ -35,9 +38,26 @@ const {
   apply: (group) => {
     name.value = group?.name ?? '';
     filterable.value = group?.filterable ?? true;
+    slider.value = { on: group?.slider ?? false, unit: group?.sliderUnit ?? '', digits: group?.sliderDigits ?? 0, step: numberInput(group?.sliderStep ?? null, locale.value) };
   },
-  body: () => ({ name: name.value.trim(), filterable: filterable.value }),
+  body: () => ({
+    name: name.value.trim(),
+    filterable: filterable.value,
+    slider: slider.value.on,
+    sliderUnit: slider.value.unit.trim(),
+    sliderDigits: slider.value.digits ?? 0,
+    sliderStep: decimalNumber(slider.value.step) ?? null,
+  }),
 });
+
+/** Saved numbers and values change what the other card shows */
+const valueChanges = ref(0);
+const values = ref<{ reload: () => void } | null>(null);
+function submit(): void {
+  if (!stepInvalid.value) {
+    void save();
+  }
+}
 
 const canSave = computed(() => session.can('property', creating.value ? 'create' : 'update'));
 const { remove, busy: deleting, error: deleteError } = useDelete({
@@ -55,7 +75,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
   <PageHeader :title="creating ? t('properties.groups.new') : t('properties.groups.heading', { name: record?.name ?? '' })" :subtitle="t('properties.terms.groupText')" preview>
     <template #actions>
       <v-btn v-if="record && session.can('property', 'delete')" variant="text" :prepend-icon="mdiDeleteOutline" :loading="deleting" @click="remove(record.id, record.name)">{{ t('confirm.delete') }}</v-btn>
-      <v-btn v-if="ready && canSave" color="primary" :loading="saving" :disabled="!dirty" type="submit" form="property-group">{{ t('properties.save') }}</v-btn>
+      <v-btn v-if="ready && canSave" color="primary" :loading="saving" :disabled="!dirty || stepInvalid" type="submit" form="property-group">{{ t('properties.save') }}</v-btn>
     </template>
   </PageHeader>
 
@@ -66,7 +86,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
     <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(true)" />
     <v-alert v-if="!canSave" type="info" variant="tonal" density="compact" class="mb-3">{{ t('properties.readOnly') }}</v-alert>
 
-    <form id="property-group" @submit.prevent="save()">
+    <form id="property-group" @submit.prevent="submit">
       <v-card :title="t('properties.general')" class="mb-4">
         <v-card-text>
           <div class="field">
@@ -76,6 +96,16 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
           <v-switch v-model="filterable" color="primary" :label="t('properties.filterable.label')" :hint="t('properties.filterable.hint')" persistent-hint :readonly="!canSave" :error-messages="fieldErrors('filterable')" class="mt-2" />
         </v-card-text>
       </v-card>
+      <PropertySliderCard
+        v-model="slider"
+        :group-id="record?.id ?? null"
+        :group-name="record?.name ?? ''"
+        :filterable="filterable"
+        :version="`${record?.changed ?? ''}:${valueChanges}`"
+        :readonly="!canSave"
+        :field-errors="fieldErrors"
+        @saved="values?.reload()"
+      />
     </form>
 
     <v-card v-if="record" :title="t('properties.groups.sets')" class="mb-4">
@@ -90,7 +120,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       </v-card-text>
     </v-card>
 
-    <PropertyValues v-if="record" :group-id="record.id" :group-name="record.name" :sets="record.sets" />
+    <PropertyValues v-if="record" ref="values" :slider="record.slider" :group-id="record.id" :group-name="record.name" :sets="record.sets" @changed="valueChanges += 1" />
     <v-alert v-else type="info" variant="tonal" density="compact" class="mb-4">{{ t('properties.values.saveFirst') }}</v-alert>
 
     <v-card :title="t('properties.attributes')" class="mb-4">

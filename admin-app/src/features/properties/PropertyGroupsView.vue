@@ -24,9 +24,21 @@ const columns = computed(() => [
   { key: 'valueCount', title: t('properties.values.title'), format: 'number' as const },
   { key: 'setCount', title: t('properties.groups.setCount'), format: 'number' as const },
   { key: 'filterable', title: t('properties.filterable.short'), format: 'boolean' as const },
+  {
+    key: 'slider', title: t('properties.slider.short'), format: 'boolean' as const,
+    exportColumns: [
+      { key: 'slider', title: t('properties.slider.short') },
+      { key: 'sliderUnit', title: t('properties.slider.unit') },
+      { key: 'sliderDigits', title: t('properties.slider.digits') },
+      { key: 'sliderStep', title: t('properties.slider.step') },
+    ],
+  },
   ...(canDelete.value ? [{ key: 'actions', title: t('properties.actions'), align: 'end' as const, exportColumns: [] }] : []),
 ]);
-const filters = computed(() => [{ key: 'filterable', title: t('properties.filterable.short') }]);
+const filters = computed(() => [
+  { key: 'filterable', title: t('properties.filterable.short') },
+  { key: 'slider', title: t('properties.slider.short') },
+]);
 const row = (item: unknown): PropertyGroupRow => item as PropertyGroupRow;
 </script>
 
