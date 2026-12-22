@@ -35,6 +35,18 @@ if (\is_string($path)
     return false;
 }
 
+// Diagnosis of crashes (.github/scripts/php-server-diagnosis.sh): a request with "start" but without "end" is the one
+// in which the PHP process died. Path only, without the query string.
+$requestLog = getenv('A11Y_REQUEST_LOG');
+if (\is_string($requestLog) && $requestLog !== '') {
+    $pid = (int) getmypid();
+    $line = $pid . ' ' . ($_SERVER['REQUEST_METHOD'] ?? '-') . ' ' . (\is_string($path) ? $path : '-') . "\n";
+    file_put_contents($requestLog, 'start ' . $line, FILE_APPEND | LOCK_EX);
+    register_shutdown_function(static function () use ($requestLog, $line): void {
+        file_put_contents($requestLog, 'end ' . $line, FILE_APPEND | LOCK_EX);
+    });
+}
+
 // Behave as if shopware.php had been called directly (base URL detection of the request).
 $_SERVER['SCRIPT_NAME'] = '/shopware.php';
 $_SERVER['PHP_SELF'] = '/shopware.php';

@@ -26,12 +26,24 @@ export A11Y_ADMIN_PASSWORD='demo'
 
 echo "=== Webserver starten"
 # Several workers: the browser loads assets and API requests in parallel
-PHP_CLI_SERVER_WORKERS=4 php -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
+# shellcheck source=.github/scripts/php-server-diagnosis.sh
+source .github/scripts/php-server-diagnosis.sh
+workers=4
+export A11Y_REQUEST_LOG="$work/requests.log"
+# opcache.jit=off: setup-php switches the function JIT (1235) on, which is off by default in PHP. It crashes when the
+# proxy classes in var/cache are rebuilt while the compiled code stays in shared memory (as in reference-smoke.sh;
+# SIGSEGV in LazyGhostTrait::createLazyGhost, run-time cache is a null pointer).
+PHP_CLI_SERVER_WORKERS=$workers php -d opcache.jit=off -d opcache.jit_buffer_size=0 -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
     -S "$SW_HOST" tests/accessibility/router.php > "$work/server.log" 2>&1 &
 server_pid=$!
 on_exit() {
     local status=$?
+    # A crash also fails the run if the browser did not notice it (another worker answered).
+    if [[ "$status" -eq 0 ]] && php_server_crashed "$server_pid" "$workers"; then
+        status=1
+    fi
     if [[ "$status" -ne 0 ]]; then
+        php_server_report "$server_pid" "$workers" "$A11Y_REQUEST_LOG"
         echo "--- letzte 50 Zeilen von server.log"
         grep -vE ' (Accepted|Closing|Failed to poll event)$' "$work/server.log" 2> /dev/null | tail -n 50 || true
         echo "--- letzte 50 Zeilen des PHP-Fehlerlogs"
