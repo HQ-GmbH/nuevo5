@@ -21,6 +21,7 @@ namespace HQGmbHEnterpriseSearch\Components;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Doctrine\ORM\Tools\SchemaTool;
 use HQGmbHEnterpriseSearch\Models;
 use RuntimeException;
@@ -156,16 +157,22 @@ final class SchemaUpdate
     }
 
     /**
+     * Read from the classes, not from the metadata cache (APCu, Redis): it does not notice new models of a plugin, and the
+     * SchemaTool would remove an index the models of the version before did not have.
+     *
      * @return list<ClassMetadata<object>>
      */
     private function classes(): array
     {
+        $factory = new ClassMetadataFactory();
+        $factory->setEntityManager($this->modelManager);
+
         return [
-            $this->modelManager->getClassMetadata(Models\Settings::class),
-            $this->modelManager->getClassMetadata(Models\Relevance::class),
-            $this->modelManager->getClassMetadata(Models\Statistics::class),
-            $this->modelManager->getClassMetadata(Models\SynonymGroups::class),
-            $this->modelManager->getClassMetadata(Models\Synonyms::class),
+            $factory->getMetadataFor(Models\Settings::class),
+            $factory->getMetadataFor(Models\Relevance::class),
+            $factory->getMetadataFor(Models\Statistics::class),
+            $factory->getMetadataFor(Models\SynonymGroups::class),
+            $factory->getMetadataFor(Models\Synonyms::class),
         ];
     }
 }

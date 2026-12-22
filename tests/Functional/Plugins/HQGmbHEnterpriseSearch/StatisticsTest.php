@@ -27,6 +27,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\SearchTermLogger;
 use HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\SuggestionFacetHandler;
 use HQGmbHEnterpriseSearch\Components\SchemaUpdate;
 use HQGmbHEnterpriseSearch\Components\SettingProviderInterface;
+use HQGmbHEnterpriseSearch\Components\StatisticsImport;
 use HQGmbHEnterpriseSearch\Models\Repository;
 use HQGmbHEnterpriseSearch\Models\Settings;
 use HQGmbHEnterpriseSearch\Models\Statistics;
@@ -204,6 +205,71 @@ class StatisticsTest extends TestCase
         $this->update();
         static::assertSame([[$this->first, 3, 3], [$this->second, 3, 0]], $this->rows());
         $this->assertOneRowPerShop();
+    }
+
+    /**
+     * Tables created with foreign keys, but without the unique index
+     */
+    public function testUpdateOfTablesWithForeignKeys(): void
+    {
+        $this->update();
+        $this->connection->executeStatement('ALTER TABLE ' . $this->table . ' ADD INDEX single_shop (shopId), DROP INDEX shop_search_term');
+        $foreignKeys = $this->foreignKeys();
+        static::assertCount(1, $foreignKeys);
+        foreach ([[$this->first, 3], [$this->second, 0], [$this->second, 2]] as [$shop, $hits]) {
+            $this->search($shop, self::TERM, $hits);
+        }
+        static::assertCount(3, $this->rows());
+
+        $this->update();
+        static::assertSame([[$this->first, 1, 3], [$this->second, 2, 2]], $this->rows());
+        static::assertSame($foreignKeys, $this->foreignKeys());
+        $this->assertOneRowPerShop();
+        $models = $this->getContainer()->get(ModelManager::class);
+        static::assertSame([], (new SchemaTool($models))->getUpdateSchemaSql([$models->getClassMetadata(Statistics::class)]));
+    }
+
+    /**
+     * The metadata cache (APCu, Redis) does not notice new models of a plugin: in the request that updates the plugin
+     * it may still hold those of the version before, which know nothing of the unique index.
+     */
+    public function testUpdateDoesNotRelyOnCachedModels(): void
+    {
+        $this->createOldTables();
+        $this->insert($this->first, self::TERM, 5, 0, '2026-01-01 10:00:00', '2026-01-02 10:00:00');
+        $factory = $this->getContainer()->get(ModelManager::class)->getMetadataFactory();
+        $metadata = $factory->getMetadataFor(Statistics::class);
+        $former = clone $metadata;
+        unset($former->table['uniqueConstraints']);
+        $factory->setMetadataFor(Statistics::class, $former);
+        try {
+            $this->update();
+        } finally {
+            $factory->setMetadataFor(Statistics::class, $metadata);
+        }
+
+        static::assertSame([[$this->first, 5, 0]], $this->rows());
+        $this->assertOneRowPerShop();
+    }
+
+    public function testInstallationTakesOverTheTermsOfAllShops(): void
+    {
+        $this->update();
+        $this->log($this->first, self::TERM, 4, 2, '2026-12-01 10:00:00');
+        $this->log($this->second, self::TERM, 5, 1, '2026-12-02 10:00:00');
+        $this->log($this->second, self::TERM, 0, 1, '2026-12-03 10:00:00');
+        $import = new StatisticsImport($this->connection);
+
+        $import->addFromLog();
+        $expected = [
+            [$this->first, 2, 4, '2026-12-01 10:00:00', '2026-12-01 10:00:00'],
+            [$this->second, 2, 0, '2026-12-02 10:00:00', '2026-12-03 10:00:00'],
+        ];
+        static::assertSame($expected, $this->rows(self::TERM, true));
+
+        // Installed again with the data kept
+        $import->addFromLog();
+        static::assertSame($expected, $this->rows(self::TERM, true));
     }
 
     public function testOldTablesGetTheTypesOfTheCoreAndKeepAllRows(): void
@@ -388,6 +454,16 @@ class StatisticsTest extends TestCase
         static::assertSame(\count($answer['data']), $answer['meta']['total']);
 
         return array_map(static fn (array $row): array => [$row['searchTerm'], $row['shopId'], $row['searchesCount']], $answer['data']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function foreignKeys(): array
+    {
+        $names = $this->connection->fetchFirstColumn('SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL', [$this->table]);
+
+        return array_map(strval(...), $names);
     }
 
     /**
