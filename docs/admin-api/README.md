@@ -206,8 +206,11 @@ Je Modul eine Seite mit allen Endpunkten:
 | Hersteller und Prämienartikel | [`manufacturers.md`](./manufacturers.md) |
 | Kategorien | [`categories.md`](./categories.md) |
 | Eigenschaften | [`properties.md`](./properties.md) |
+| Grundeinstellungen | [`settings.md`](./settings.md) |
+| Steuern, Kundengruppen, Preisgruppen | [`taxes-customer-groups.md`](./taxes-customer-groups.md) |
 | Shops | [`shops.md`](./shops.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
+| Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 
 <!-- Ende der Liste -->
 

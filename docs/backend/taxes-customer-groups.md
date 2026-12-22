@@ -2,7 +2,7 @@
 
 Modul `taxes-customer-groups` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/taxes-customer-groups.md`](../admin-api/taxes-customer-groups.md).
 
-Im klassischen Backend sind das drei Formulare der Grundeinstellungen ohne eigenen Menüeintrag. Im neuen Backend haben sie eigene Seiten, die im Menü unter „Einstellungen“ stehen. Das klassische Modul bleibt daneben nutzbar. Rechte wie dort: Ressource `config` mit `read`, `create`, `update`, `delete`.
+Im klassischen Backend sind das drei Formulare der Grundeinstellungen ohne eigenen Menüeintrag. Im neuen Backend haben sie eigene Seiten, die über „Einstellungen → Grundeinstellungen“ erreichbar sind. Das klassische Modul bleibt daneben nutzbar. Rechte wie dort: Ressource `config` mit `read`, `create`, `update`, `delete`.
 
 ## Steuern
 

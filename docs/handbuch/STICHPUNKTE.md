@@ -801,6 +801,119 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Auch die Stapelverarbeitung der Bestellungen läuft darüber (Stand 22.12.2026), siehe [Stapelläufe](#stapellaeufe).
 
+### Kategorien im neuen Backend (Vorschau)
+
+- Was: Kategorien suchen, anlegen, verschieben, bearbeiten und löschen. Artikel zuordnen, Sortierungen und Filter der Liste, Sortieren von Hand und Duplizieren vorerst im klassischen Modul.
+- Wo: Menü „Kategorien (Vorschau)“ unter „Artikel“; Einstieg für das klassische Modul oben auf der Seite.
+- Verschieben: Eintrag mit der Maus ziehen oder die Schaltflächen rechts benutzen. Vor dem Wechsel in eine andere Kategorie wird gefragt. Unterkategorien und Artikel wandern mit, alte Adressen leiten weiter.
+- Große Umzüge laufen im Hintergrund (Cronjob der Hintergrundverarbeitung nötig); die Seite zeigt den Stand. Hält ein Fehler den Lauf an, setzt „Zuordnungen reparieren“ auf der Kategorieseite ihn fort.
+- Erste Unterkategorie: Sie übernimmt die Artikel der Kategorie darüber. Die Seite nennt vorher die Anzahl.
+- Löschen: Die Rückfrage nennt Unterkategorien, Artikel und Einkaufswelten. Hauptkategorien von Shops sowie Kategorien mit Blogartikeln oder Produktexporten lassen sich nicht löschen.
+- „Kategoriebaum reparieren“ (Menü oben rechts): wenn Artikel nach einem Import in Kategorien fehlen oder falsch erscheinen.
+- Rechte: `category` mit `read`, `create`, `update` und `delete`.
+
+### OPcache-JIT ausgeschaltet lassen
+
+- Was: Der JIT von OPcache muss für den Shop ausgeschaltet bleiben (`opcache.jit=off` oder `opcache.jit_buffer_size=0`). So liefert PHP ihn aus; OPcache selbst bleibt eingeschaltet.
+- Grund: Mit dem Funktions-JIT (`opcache.jit=1235`) kann der ganze Shop nach dem Leeren des Caches ausfallen, bis PHP-FPM neu startet. Jeder PHP-Prozess stürzt dann ohne Eintrag im PHP-Fehlerlog ab, im Kernel-Log steht „segfault at 8“.
+- Geprüft am 22.12.2026 (PHP-FPM 8.3.6, Demodaten, Cache im laufenden Betrieb geleert): mit `1235` fielen 6 von 6 FPM-Starts nach 1 bis 6 Leerungen aus; ohne JIT und mit `opcache.jit=tracing` kein Ausfall in je 5 Starts mit je 6 Leerungen. Der Modus `tracing` ist damit nicht als sicher belegt. PHP 8.4 und 8.5 sind mit JIT nicht geprüft.
+- Abhilfe im Notfall: PHP-FPM neu starten, dann den JIT ausschalten.
+
+### Hersteller im neuen Backend
+
+<a id="backend-hersteller"></a>
+- Was: Hersteller und Marken pflegen: Name, Website, Beschreibung, Logo, Angaben für Suchmaschinen, Freitextfelder, Übersetzungen.
+- Wo: Menüeintrag „Hersteller“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Pflichtangaben zur Produktsicherheit (Verordnung (EU) 2023/988): Die Karte sagt, was fehlt, und zeigt, wie der Shop die Angaben beim Artikel ausgibt. Sitzt der Hersteller außerhalb der EU, kommt die verantwortliche Person in der EU dazu. Fehlende Angaben verhindern das Speichern nicht.
+- Löschen: nur möglich, wenn kein Artikel, Gutschein, Product Stream oder Customer Stream den Hersteller nutzt. Beim Löschen mehrerer Hersteller bleiben verwendete erhalten.
+- Nach dem Speichern sind Artikel- und Herstellerseiten sowie Einkaufswelten mit einem Hersteller-Slider sofort aktuell.
+- Rechte: Ressource `supplier`.
+
+### Prämienartikel im neuen Backend
+
+<a id="backend-praemienartikel"></a>
+- Was: Artikel, die es ab einem Mindestbestellwert kostenlos dazu gibt. Je Prämie: Artikel, Shop (oder alle Shops), Mindestbestellwert und auf Wunsch eine abweichende Nummer in der Bestellung.
+- Wo: Menüeintrag „Prämienartikel“ im neuen Backend.
+- Inaktive Artikel sind erlaubt und üblich: So gibt es sie nur als Prämie.
+- Die Liste kennzeichnet Einträge, deren Artikel es nicht mehr gibt, und doppelte Einträge desselben Shops.
+- Fremdwährung: Der Shop rechnet den Mindestbestellwert um, in der Anzeige und beim Einlösen gleich.
+- Rechte: Ressource `premium`.
+
+### Medienverwaltung
+
+- Wo: neues Backend, Inhalte > Medien. Links die Alben, rechts die Dateien als Kacheln oder Liste.
+- Hochladen: Album öffnen, „Hochladen“, Dateien wählen oder in das Feld ziehen. Ohne Album kommen sie nach „Unsortiert“.
+- Datei ändern: anklicken. Beschreibung, Freitextfelder und Name; darunter steht, wo die Datei verwendet wird. Ein neuer Name ändert die Adresse der Datei.
+- Ersetzen: Mit derselben Endung bleiben Adresse und alle Verwendungen gleich. Das alte Bild kann noch eine Weile in Zwischenspeichern stehen.
+- Papierkorb: Gelöschte Dateien liegen zuerst dort und funktionieren im Shop weiter. „Wiederherstellen“ bringt sie zurück. „Papierkorb leeren“ prüft jede Datei und löscht erst nach Eingabe des Bestätigungsworts.
+- Aufräumen: „Unbenutzte Medien suchen“ ändert nichts, sondern zeigt eine Liste. Erst die Bestätigung verschiebt in den Papierkorb; „Rückgängig machen“ legt alles zurück.
+- Beim Aufräumen nicht geprüft: Theme-Dateien, Dateien von Plugins und fremde Webseiten. Alben mit solchen Bildern in den Album-Einstellungen vom Aufräumen ausnehmen.
+- Vorschaubilder: Größen je Album in den Album-Einstellungen. Nach einer Änderung „Vorschaubilder neu erzeugen“, sonst gelten sie nur für neue Bilder.
+- Voraussetzung: Hintergrundverarbeitung (Cronjob) für Aufräumen, Papierkorb leeren und Vorschaubilder.
+- Rechte: Medienverwaltung mit Lesen, Hochladen, Anlegen, Ändern und Löschen.
+- Code: `docs/backend/media.md`, `docs/admin-api/media.md`.
+
+### Product Streams
+
+- Was: Artikel zusammenstellen, für Kategorien, Einkaufswelten und Cross-Selling. Entweder nach Bedingungen (der Shop findet passende Artikel laufend selbst) oder von Hand.
+- Wo: neues Backend, Menü „Product Streams“.
+- Neuer Stream: zuerst die Art wählen, sie lässt sich später nicht ändern; dann Name und Sortierung.
+- Bedingungen: Ein Artikel muss alle erfüllen. Innerhalb einer Bedingung genügt ein Treffer, z. B. einer der gewählten Hersteller.
+- Vorschau: zeigt neben den Bedingungen, welche Artikel ein Besucher sehen würde, auch vor dem Speichern. Shop, Währung und Kundengruppe sind wählbar.
+- Von Hand: Artikel hinzufügen und entfernen gilt sofort.
+- Löschen: Das Backend zeigt vorher, wo der Stream verwendet wird. Nutzt ihn noch eine Kategorie, dort zuerst einen anderen Stream wählen.
+- Bedingungen aus Plugins bleiben erhalten, sind aber nur im Plugin oder klassischen Backend bearbeitbar.
+
+### Eigenschaften
+
+<a id="eigenschaften"></a>
+- Was: Merkmale von Artikeln, die der Shop auf der Artikelseite zeigt und in Listen als Filter anbietet, z. B. Farbe oder Material.
+- Wo: neues Backend, „Eigenschaften (Vorschau)“ unter „Artikel“. Das klassische Modul bleibt erreichbar.
+- Drei Begriffe: Ein **Set** (z. B. „Kissen“) fasst Eigenschaften zusammen, ein Artikel hat höchstens ein Set. Eine **Eigenschaft** (z. B. „Farbe“) kann in mehreren Sets stehen. Ein **Wert** (z. B. „rot“) gehört zu einer Eigenschaft. Im klassischen Modul heißen sie Set, Gruppe und Option.
+- Einrichten: Eigenschaft anlegen, Werte eintragen, Set anlegen und die Eigenschaften hinzufügen, dann am Artikel das Set und die Werte wählen.
+- Sortierung der Werte: gilt je Set. Alphabetisch (9 cm vor 10 cm), nach Zahlenwert (auch mit Komma) oder in eigener Reihenfolge. Die eigene Reihenfolge steht auf der Seite der Eigenschaft unter „Reihenfolge ändern“.
+- Mehrere Werte auf einmal: ein Wert je Zeile.
+- „Als Filter anbieten“: Ist der Schalter aus, steht die Eigenschaft nur auf der Artikelseite.
+- Eigenschaft aus einem Set entfernen: Artikel behalten ihre Werte, der Shop zeigt sie nicht mehr. Nach dem erneuten Hinzufügen sind sie wieder da, außer die Eigenschaften des Artikels wurden inzwischen neu gespeichert.
+- Löschen: Der Dialog nennt, wie viele Artikel und Sets betroffen sind. Ein gelöschtes Set fehlt danach bei seinen Artikeln, eine gelöschte Eigenschaft verliert alle Werte. Filtert ein Product Stream nach einem Wert, muss zuerst der Stream geändert werden.
+- Rechte: Ressource `property` mit `read`, `create`, `update` und `delete`.
+
+### Grundeinstellungen im neuen Backend
+
+<a id="grundeinstellungen-im-neuen-backend"></a>
+- Was: Name und Anschrift des Shops, E-Mail-Versand, Anmeldung und Registrierung, Warenkorb und Kasse, Datenschutz, SEO und alle weiteren Grundeinstellungen.
+- Wo: Neues Backend > Einstellungen > Grundeinstellungen (Vorschau). Das klassische Modul bleibt daneben verfügbar.
+- Suchen: Ein Wort genügt, z. B. „Gutschein“ oder „Captcha“. Unter jedem Treffer stehen die gefundenen Felder.
+- Mehrere Shops: Oben den Shop wählen. Felder ohne eigenen Wert übernehmen den des Hauptshops; „Zurücksetzen“ entfernt den eigenen Wert. Einige Felder gelten für alle Shops und sind nur beim ersten Shop änderbar.
+- Vor folgenreichen Änderungen fragt das Backend nach, z. B. beim Wartungsmodus oder beim Abschalten der Widerrufsfunktion.
+- Passwörter werden nie angezeigt. Leer lassen heißt: Das gespeicherte bleibt.
+- „Shopseiten sofort aktualisieren“ leert den Seiten-Cache. Ohne Häkchen sehen Besucher Änderungen erst, wenn der Cache abläuft.
+- Noch im klassischen Backend: Steuern, Länder, Währungen, Shops, Kundengruppen, Preisgruppen, Preiseinheiten, Nummernkreise, Lokalisierungen, Seitengruppen, PDF-Belege, Cronjobs, Suche sowie Filter und Sortierungen. Die Seite nennt den Weg dorthin.
+
+### Steuern, Kundengruppen, Preisgruppen
+
+<a id="steuern-kundengruppen-preisgruppen"></a>
+- Wo: neues Backend → Einstellungen → Grundeinstellungen → „Steuern“, „Kundengruppen“, „Preisgruppen“. Die Formulare in den Grundeinstellungen des klassischen Backends bleiben.
+- Steuern: Der Satz gilt überall, solange keine Regel passt. Passen mehrere, gewinnt die genaueste: Bundesland, Land, Zone, überall. „Welcher Satz gilt?“ zeigt das Ergebnis für Kundengruppe und Lieferland.
+- Satz ändern: Preise sind netto gespeichert, deshalb ändern sich sofort die Bruttopreise. Vorhandene Bestellungen bleiben unverändert.
+- OSS: Die vorbelegten Regeln für andere EU-Länder stehen auf der Seite „Steuern“ und werden dort gemeinsam ein- und ausgeschaltet. Eine neue Kundengruppe bekommt sie automatisch.
+- Kundengruppen: Preise brutto oder netto, Rabatt auf alles, Mindestbestellwert (Bestellung ablehnen oder Zuschlag), Rabatt nach Warenkorbwert. Das Kürzel steht fest, sobald Kunden, Preise oder Regeln es verwenden.
+- Kundengruppe löschen: erst die Kunden auf der Seite der Gruppe in eine andere verschieben. Preise und Steuerregeln der Gruppe werden nach Rückfrage mit gelöscht.
+- Preisgruppen: Mengenrabatte für mehrere Artikel. Sie ersetzen die Staffelpreise des Artikels.
+- Mit Elasticsearch/OpenSearch nach Änderungen an Steuerregeln, Kunden- oder Preisgruppen den Suchindex neu aufbauen.
+
+### Benutzer, Rollen und Rechte
+
+- Was: Benutzer sind Personen, die sich im Backend anmelden. Eine Rolle fasst Rechte zusammen; jeder Benutzer hat genau eine Rolle.
+- Wo: neues Backend, Einstellungen > Benutzerverwaltung (Benutzer) und „Rollen und Rechte“ direkt darunter. Eigenes Passwort und Sprache: Konto-Symbol oben rechts > „Mein Profil“.
+- Neue Person: zuerst eine passende Rolle anlegen oder wählen, dann den Benutzer anlegen. Das Passwort auf sicherem Weg weitergeben; die Person ändert es unter „Mein Profil“.
+- Rechte: je Bereich „Kein Zugriff“, „Nur ansehen“, „Einzelne Rechte“ oder „Voller Zugriff“. Was ein Recht zusätzlich braucht, kommt automatisch dazu. Die Vorschau unten fasst zusammen, was die Rolle darf.
+- Passwortabfrage: Änderungen an Benutzern und Rollen verlangen das eigene Passwort, danach fünf Minuten lang nicht noch einmal.
+- Abmeldung: Nach neuem Passwort, neuer Rolle oder Deaktivierung wird die Person sofort abgemeldet. Geänderte Rechte einer Rolle gelten sofort, ohne Abmeldung.
+- Gesperrt nach falschen Passwörtern: Seite des Benutzers > „Jetzt entsperren“. Vorher nachfragen, ob es die Person selbst war.
+- Grenzen: Du kannst nur Rechte vergeben, die du selbst hast. Der letzte aktive Administrator kann nicht gelöscht, deaktiviert oder herabgestuft werden.
+- Wer das Unternehmen verlässt: Benutzer deaktivieren oder löschen und unter „Zugangsschlüssel“ prüfen, ob von ihm angelegte Schlüssel noch gebraucht werden; diese bleiben sonst gültig.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2147,6 +2260,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
   - Eigener Workflow „Abhängigkeiten prüfen“ (seit 15.12.2026, `.github/workflows/dependency-audit.yml`): prüft jeden Montag alle Sperrdateien mit `composer audit` und `npm audit`, damit neue Sicherheitshinweise auch ohne Änderung am Code auffallen. Fehlschlag bei jedem Hinweis von Composer und bei npm ab Schwere „hoch“ (die npm-Werkzeuge bauen nur die Themes und gehören nicht zum Shop). Von Hand: `bash .github/scripts/dependency-audit.sh`.
 - Grenzen: Externe Actions sind auf Commit-SHAs festgelegt.
 - Fundstellen: `.github/workflows/ci.yml`, `.github/scripts/`.
+- Eingebauter Webserver der axe-Prüfungen (seit 22.12.2026): `accessibility-storefront.sh` und `accessibility-backend.sh` starten ihn ohne JIT. `php-server-diagnosis.sh` erkennt abgestürzte Prozesse; `tests/accessibility/router.php` schreibt dafür Beginn und Ende jeder Anfrage (nur Methode und Pfad) in die Datei aus `A11Y_REQUEST_LOG`. Die Frage, ob der JIT auch einen echten Shop trifft, ist geklärt: ja, mit dem Funktions-JIT (siehe „OPcache-JIT ausgeschaltet lassen“).
 
 ### Referenz-Testset
 
@@ -2287,3 +2401,18 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Wo: Endpunkte in `docs/admin-api/shared-records.md`, `media.md`, `categories.md`, `shops.md` und `background-runs.md`; eigene Typen für Module und Plugins in `docs/backend/shared-records.md`.
 - Rechte: Das Recht hängt vom Typ ab. Katalog- und Stammdaten (z. B. Artikel, Hersteller, Länder) kann jeder angemeldete Backend-Benutzer zur Auswahl suchen, Kunden, Bestellungen, Gutscheine, Medien und Benutzer nur mit dem passenden Recht.
 - Update: Migration `3199-shared-records-privileges.php` legt `notification:delete` an und ergänzt, welche Rechte das Leserecht voraussetzen. Rollen ändern sich nicht; wer Benachrichtigungen löschen soll, braucht das neue Recht.
+
+### Kategorien: Admin-API und Läufe
+
+- Endpunkte unter `/v1/categories`, siehe `docs/admin-api/categories.md`; Aufbau und eigene Reiter auf der Kategorieseite: `docs/backend/categories.md`.
+- Läufe der Art `category_tree` in `s_nuevo5_category_runs` (Migration 3202); abgeschlossene werden nach 30 Tagen beim nächsten Lauf gelöscht.
+
+### Verwendungen von Medien für Plugins
+
+- Der Aufräumlauf durchsucht alle Tabellen nach Dateinamen und alle Spalten, die nach einem Medium heißen. Speichert ein Plugin Nummern von Medien in einer anders benannten Spalte, meldet es sie über `Shopware_Collect_MediaPositions`.
+- `sw:media:cleanup` nutzt dieselbe Suche, verschiebt aber ohne Rückfrage. Bei großen Datenbanken außerhalb der Hauptzeiten ausführen.
+
+### Seiten in die Einstellungen einhängen
+
+- Dienst mit dem Tag `nuevo5.admin_api.settings_page_provider`, dazu `settingsPages` in `module.ts`. Texte, Auswahllisten und Sonderlogik beim Speichern haben eigene Tags. Anleitung mit Beispiel: `docs/backend/settings.md`.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/settings/forms/{name}`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/settings.md`.

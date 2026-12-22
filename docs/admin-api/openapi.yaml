@@ -63,8 +63,12 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: product-streams
+    description: Article selections by conditions or by hand; resource productstream
   - name: properties
     description: Property sets, properties and their values
+  - name: settings
+    description: Settings of the shop (classic module "Config"), tree with search and generic forms
   - name: shared-records
     description: Record search, translations and usages for all modules; the privilege depends on the type in the path
   - name: shops
@@ -75,6 +79,8 @@ tags:
     description: Customer groups
   - name: price-groups
     description: Discounts by quantity for several articles
+  - name: users
+    description: Users of the backend with their roles and rights
 paths:
   /v1/articles/import-export/fields:
     get:
@@ -8767,6 +8773,305 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.list
+      summary: Product streams as a list (list schema, see /v1/product-streams/schema)
+      description: >-
+        Needs the privilege productstream/read. Search (q) in name and description.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of streams
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ProductStreamSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [product-streams]
+      operationId: product_streams.create
+      summary: Create a product stream
+      description: >-
+        Needs the privilege productstream/create. Required: type, name, sortingId and, for the type condition, at least one
+        condition. Articles of the type selection are added with POST /v1/product-streams/{id}/products.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/ProductStreamInput'}, {type: object, required: [type, name, sortingId], properties: {type: {type: string, enum: [condition, selection]}}}]}
+      responses:
+        '201':
+          description: The new stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/schema:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.schema
+      summary: Columns of the stream list for sorting, filtering and search
+      description: >-
+        Needs the privilege productstream/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/form-options:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.form_options
+      summary: Conditions, sortings and choices of the forms
+      description: >-
+        Needs the privilege productstream/read. Sortings without those ordered by hand, which belong to a category.
+        Currencies and customer groups are for the preview.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStreamFormOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/preview:
+    post:
+      tags: [product-streams]
+      operationId: product_streams.preview
+      summary: Articles that match conditions
+      description: >-
+        Needs the privilege productstream/read. Searches as a shop does: articles below the category of the shop, prices of
+        the customer group (EK if missing) in the currency (that of the shop if missing). Nothing is saved. With streamId
+        the conditions of this stream the API does not know apply as well, and its stored sorting if sortingId is missing.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductStreamPreviewInput'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStreamPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.detail
+      summary: A product stream
+      description: >-
+        Needs the privilege productstream/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [product-streams]
+      operationId: product_streams.update
+      summary: Change a product stream
+      description: >-
+        Needs the privilege productstream/update. Fields left out keep their value; conditions replaces all conditions the
+        API understands, unsupportedConditions names the others to keep (all if missing). The type cannot be changed.
+        409 with code "changed" if somebody else saved in the meantime, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/ProductStreamInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, description: save although the stream was changed in the meantime}}}]}
+      responses:
+        '200':
+          description: The changed stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [product-streams]
+      operationId: product_streams.delete
+      summary: Delete a product stream
+      description: >-
+        Needs the privilege productstream/delete. 409 with code "in_use" and the usages if categories, shopping worlds or
+        articles use it. force=1 removes the assignments to articles; categories (also
+        with the stream only in a translation) and shopping worlds always prevent it. Without usages: a table of a plugin
+        refers to the stream.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/duplicate:
+    post:
+      tags: [product-streams]
+      operationId: product_streams.duplicate
+      summary: Copy a product stream under a new name
+      description: >-
+        Needs the privilege productstream/create. Copies conditions, sorting, free text fields and the articles chosen by
+        hand, not the translations of name and description nor the assignments to categories.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products/schema:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.products.schema
+      summary: Columns of the article list of a stream
+      description: >-
+        Needs the privilege productstream/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.products
+      summary: Articles chosen by hand
+      description: >-
+        Needs the privilege productstream/read. Search (q) in order number, name and manufacturer. Empty for the type condition.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ProductStreamArticle'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [product-streams]
+      operationId: product_streams.products.add
+      summary: Add articles to a stream
+      description: >-
+        Needs the privilege productstream/update. Articles the stream already has are no error. 409 with code
+        "not_selection" for the type condition.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [articleIds], properties: {articleIds: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Number of articles that are new in the stream
+          content:
+            application/json:
+              schema: {type: object, required: [added], properties: {added: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products/{articleId}:
+    delete:
+      tags: [product-streams]
+      operationId: product_streams.products.remove
+      summary: Remove an article from a stream
+      description: >-
+        Needs the privilege productstream/update. 409 with code "not_selection" for the type condition. The article itself stays.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: articleId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/property-sets:
     get:
       tags: [properties]
@@ -9204,6 +9509,107 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/settings/forms:
+    get:
+      tags: [settings]
+      operationId: settings.forms
+      summary: Tree of the settings, with search
+      description: >-
+        Needs the privilege config/read. Groups with their entries, labels in the language of the user. With "q" only
+        the entries whose texts or fields contain all words, with the fields found in "matches".
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text; all words must occur
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: Groups of the settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, items]
+                      properties:
+                        name: {type: string, example: Base}
+                        label: {type: string}
+                        items:
+                          type: array
+                          items: {$ref: '#/components/schemas/SettingsEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/settings/forms/{name}:
+    get:
+      tags: [settings]
+      operationId: settings.read
+      summary: Form of the settings with the values in effect for one shop
+      description: >-
+        Needs the privilege config/read. A shop without a value of its own inherits the one of its main shop, then that
+        of shop 1, then the default. Secrets are never returned, only "isSet". For the form of a plugin the answer is
+        409 with the code "plugin_form" (use /v1/plugins/{name}/config).
+      parameters:
+        - {$ref: '#/components/parameters/SettingsFormName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [settings]
+      operationId: settings.update
+      summary: Save values of one shop
+      description: >-
+        Needs the privilege config/update. Only the fields in "values" change; null removes the value of the shop, so
+        the inherited value or the default applies again. Values of other shops stay as they are. Nothing is saved if one
+        value is not valid (422 with one entry per field). 409 if the form was changed since "changed", unless "force"
+        is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/SettingsFormName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values, changed]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: true
+                  example: {shopName: Mein Shop, mail: shop@example.org}
+                changed: {type: string, description: 'from GET; not needed with "force"'}
+                force: {type: boolean, description: overwrite changes made in the meantime}
+                refreshPages: {type: boolean, default: true, description: 'clear the HTTP cache, so that visitors see the change at once'}
+      responses:
+        '200':
+          description: Saved; form and values as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/entities:
     get:
@@ -9983,6 +10389,487 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/users:
+    get:
+      tags: [users]
+      operationId: users.list
+      summary: Backend users as a list (list schema, see /v1/users/schema)
+      description: >-
+        Needs the privilege usermanager/read. Search (q) in user name, name and email. Never returns password hash, API key or session id.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of users
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/BackendUserListItem'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [users]
+      operationId: users.create
+      summary: Create a backend user
+      description: >-
+        Needs the privilege usermanager/create and all rights of the chosen role (403, code role_exceeds). Required: username, name, email, roleId, localeId, password. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BackendUserInput'}
+      responses:
+        '201':
+          description: The new user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendUser'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/users/schema:
+    get:
+      tags: [users]
+      operationId: users.schema
+      summary: Columns of the user list for sorting, filtering and search
+      description: >-
+        Needs the privilege usermanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/users/form-options:
+    get:
+      tags: [users]
+      operationId: users.form_options
+      summary: Roles, languages and free text fields for the user form
+      description: >-
+        Needs the privilege usermanager/read. Roles that are not assignable have rights the caller does not have.
+      responses:
+        '200':
+          description: Choices and settings
+          content:
+            application/json:
+              schema: {type: object, required: [roles, locales, minPasswordLength, attributes], properties: {roles: {type: array, items: {type: object, required: [id, name, description, enabled, administrator, assignable], properties: {id: {type: integer}, name: {type: string}, description: {type: string}, enabled: {type: boolean}, administrator: {type: boolean}, assignable: {type: boolean}}}}, locales: {type: array, items: {$ref: '#/components/schemas/BackendLocale'}}, minPasswordLength: {type: integer}, attributes: {type: object, required: [fields, unsupported], properties: {fields: {type: array, items: {$ref: '#/components/schemas/AttributeField'}}, unsupported: {type: array, items: {type: object}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/users/delete:
+    post:
+      tags: [users]
+      operationId: users.delete_many
+      summary: Delete several backend users
+      description: >-
+        Needs the privilege usermanager/delete. Users that cannot be deleted stay and are listed in failed with the code of the reason (not_found, own_account, role_exceeds, last_admin, in_use; in_use also with forceable, suggestion and usages as for a single user). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, force: {type: boolean, description: 'Also delete users with blog articles, which lose their author'}}}
+      responses:
+        '200':
+          description: Deleted users and those that stay
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, failed], properties: {deleted: {type: array, items: {type: integer}}, failed: {type: array, items: {type: object, required: [id, code], properties: {id: {type: integer}, code: {type: string}, forceable: {type: boolean}, suggestion: {type: [string, 'null']}, usages: {type: array, items: {$ref: '#/components/schemas/Usage'}}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}:
+    get:
+      tags: [users]
+      operationId: users.detail
+      summary: A backend user
+      description: >-
+        Needs the privilege usermanager/read. Never returns password hash, API key or session id.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendUser'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: users.update
+      summary: Change a backend user
+      description: >-
+        Needs the privilege usermanager/update and all rights of the present and the new role of the user. Only the fields sent are changed. A new password, role, state or user name ends the sessions of the user (signedOut). 409 with code changed, last_admin or own_account. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendUserInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean, description: Overwrite the change of another user}}}]}
+      responses:
+        '200':
+          description: The changed user
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendUser'}, {type: object, required: [signedOut], properties: {signedOut: {type: boolean, description: The sessions of the user were ended}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: users.delete
+      summary: Delete a backend user
+      description: >-
+        Needs the privilege usermanager/delete. Blog articles of the user lose their author (409 with code in_use without force=1). 409 with code last_admin or own_account. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}/unlock:
+    post:
+      tags: [users]
+      operationId: users.unlock
+      summary: End the lock after failed sign-ins
+      description: >-
+        Needs the privilege usermanager/update. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Unlocked}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/users/{id}/api-key:
+    post:
+      tags: [users]
+      operationId: users.api_key_create
+      summary: Create a new key for the REST API
+      description: >-
+        Needs the privilege usermanager/update. Replaces the previous key at once. The answer contains the key once. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '201':
+          description: The new key
+          content:
+            application/json:
+              schema: {type: object, required: [apiKey], properties: {apiKey: {type: string, minLength: 40, maxLength: 40}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: users.api_key_delete
+      summary: End the access to the REST API
+      description: >-
+        Needs the privilege usermanager/update. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/roles:
+    get:
+      tags: [users]
+      operationId: roles.list
+      summary: Roles of the backend
+      description: >-
+        Needs the privilege usermanager/read. Also used to choose the role of an access token.
+      responses:
+        '200':
+          description: Roles, sorted by name
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/BackendRole'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [users]
+      operationId: roles.create
+      summary: Create a role
+      description: >-
+        Needs the privilege usermanager/create. Without copyFrom the role has no rights. Only administrators may set admin (403, code administrators_only). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendRoleInput'}, {type: object, required: [name], properties: {copyFrom: {type: [integer, 'null'], description: 'Role whose rights are copied, including inherited ones; not an administrator role'}}}]}
+      responses:
+        '201':
+          description: The new role
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRole'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/roles/{id}:
+    get:
+      tags: [users]
+      operationId: roles.detail
+      summary: A role
+      description: >-
+        Needs the privilege usermanager/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The role
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRole'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: roles.update
+      summary: Change a role
+      description: >-
+        Needs the privilege usermanager/update and all rights of the role. A new name, state or admin ends the sessions of its users. signedOut tells whether this includes the caller. 409 with code changed, last_admin, protected_role or own_role. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/BackendRoleInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}}}]}
+      responses:
+        '200':
+          description: The changed role
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendRole'}, {type: object, required: [signedOut], properties: {signedOut: {type: boolean}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [users]
+      operationId: roles.delete
+      summary: Delete a role
+      description: >-
+        Needs the privilege usermanager/delete and all rights of the role. 409 with code in_use as long as users, active access tokens or other roles use it, or protected_role. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/roles/{id}/privileges:
+    get:
+      tags: [users]
+      operationId: roles.privileges
+      summary: Rights of a role
+      description: >-
+        Needs the privilege usermanager/read. All areas (resources) with their privileges.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Rights
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendRolePrivileges'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [users]
+      operationId: roles.save_privileges
+      summary: Set the rights of a role
+      description: >-
+        Needs the privilege usermanager/update and all rights of the role; new rights need the same right of the caller (403, code privilege_exceeds with the list privileges). Privileges needed by the chosen ones are added. 409 with code changed or administrator_role. Applies from the next request on, sessions stay. Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [changed, resources, privileges], properties: {changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}, resources: {type: array, items: {type: integer}, description: 'Whole areas, including privileges added later'}, privileges: {type: array, items: {type: integer}}}}
+      responses:
+        '200':
+          description: The rights after saving
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/BackendRolePrivileges'}, {type: object, required: [added], properties: {added: {type: array, items: {type: integer}, description: Privileges added because chosen ones need them}}}]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/profile:
+    get:
+      tags: [user]
+      operationId: profile.get
+      summary: The own profile
+      description: >-
+        For every signed-in user; not available with an access token.
+      security:
+        - backendSession: []
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [user]
+      operationId: profile.update
+      summary: Change the own language
+      description: >-
+        For every signed-in user; not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [localeId], properties: {localeId: {type: integer}}}
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackendProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/profile/password:
+    post:
+      tags: [user]
+      operationId: profile.password
+      summary: Change the own password
+      description: >-
+        For every signed-in user. Failed attempts count like failed sign-ins (422, field currentPassword, code wrong). The answer sets the cookie of the renewed session, all other sessions of the user end.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [currentPassword, newPassword], properties: {currentPassword: {type: string}, newPassword: {type: string, minLength: 8, maxLength: 255}}}
+      responses:
+        '204': {description: Changed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/auth/confirm-password:
+    post:
+      tags: [auth]
+      operationId: auth.confirm_password
+      summary: Confirm the own password for critical actions
+      description: >-
+        For every signed-in user; not available with an access token. Failed attempts count like failed sign-ins (422, field password, code wrong). The answer sets the cookie of the renewed session.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [password], properties: {password: {type: string}}}
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: {type: object, required: [validSeconds], properties: {validSeconds: {type: integer, description: How long critical actions are possible}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
   - integrationToken: []
@@ -12493,6 +13380,129 @@ components:
             name: {type: string}
             directory: {type: string, description: 'relative to the shop, e.g. custom/plugins/<Name>'}
             activatedAt: {type: [string, 'null'], format: date-time}
+    ProductStreamSummary:
+      type: object
+      required: [id, name, description, type, sorting, productCount, categoryCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [condition, selection], description: 'condition: articles found by conditions; selection: articles chosen by hand'}
+        sorting: {type: [string, 'null'], description: 'name of the sorting; null: the stream has an old sorting of its own'}
+        productCount: {type: [integer, 'null'], description: 'only for the type selection'}
+        categoryCount: {type: integer, description: 'categories that show the stream, also only in a translation'}
+    ProductStream:
+      type: object
+      required: [id, changed, name, description, type, sortingId, conditions, unsupportedConditions, attributes]
+      properties:
+        id: {type: integer}
+        changed: {type: string, description: 'state of the stream, to be sent back with PUT'}
+        name: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [condition, selection]}
+        sortingId: {type: [integer, 'null'], description: 'null: the stream has an old sorting of its own, which stays until a sorting is chosen'}
+        conditions: {type: array, items: {$ref: '#/components/schemas/ProductCondition'}}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'stored conditions the API does not know (e.g. of plugins): class name, sometimes with a suffix'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (s_product_streams_attributes)'}
+    ProductStreamInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'without HTML (code html)'}
+        description: {type: string, maxLength: 20000}
+        sortingId: {type: integer, description: 'one of the sortings of GET /v1/product-streams/form-options'}
+        conditions: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/ProductCondition'}}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'which conditions of the detail to keep'}
+        attributes: {type: object, additionalProperties: true}
+    ProductCondition:
+      type: object
+      required: [type]
+      description: >-
+        One condition: type plus the parameters listed for it in GET /v1/product-streams/form-options, e.g. {"type":
+        "price", "minPrice": 10, "maxPrice": null} or {"type": "productAttribute", "field": "attr1", "operator":
+        "CONTAINS", "value": "x"}. An article must match all conditions. Each type once; property once per groupId,
+        productAttribute once per field.
+      properties:
+        type: {type: string}
+      additionalProperties: true
+    ProductConditionOptions:
+      type: object
+      description: What an editor of article conditions needs, also for other modules
+      required: [types, attributeFields]
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            required: [type, parameters, repeatedBy]
+            properties:
+              type: {type: string}
+              parameters: {type: object, additionalProperties: {type: string, enum: [amount, size, ids, group, days, count, average, text, direction, field, attributeOperator, attributeValue]}}
+              repeatedBy: {type: [string, 'null'], description: 'the type is possible several times, once per value of this parameter'}
+        attributeFields:
+          type: array
+          description: free text fields of articles for the type productAttribute
+          items:
+            type: object
+            required: [name, label, help, input]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              help: {type: [string, 'null']}
+              input: {type: string, enum: [text, number, date, datetime, boolean, select, entity]}
+              options: {type: array, description: 'only for select', items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}}
+              entity: {$ref: '#/components/schemas/EntitySelection'}
+              multiple: {type: boolean, description: 'only for entity; true: the field holds a list such as "|17|21|"'}
+    ProductStreamFormOptions:
+      type: object
+      required: [conditions, sortings, currencies, customerGroups, attributes]
+      properties:
+        conditions: {$ref: '#/components/schemas/ProductConditionOptions'}
+        sortings: {type: array, items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}}
+        currencies: {type: array, items: {type: object, required: [id, name, code, standard], properties: {id: {type: integer}, name: {type: string}, code: {type: string}, standard: {type: boolean}}}}
+        customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields of the stream, as GET /v1/attributes/{table}'}
+    ProductStreamPreviewInput:
+      type: object
+      required: [conditions, shopId]
+      properties:
+        conditions: {type: array, items: {$ref: '#/components/schemas/ProductCondition'}}
+        streamId: {type: [integer, 'null']}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'only with streamId: which of its unknown conditions apply, all if missing'}
+        sortingId: {type: [integer, 'null']}
+        shopId: {type: integer, description: 'active shop'}
+        currencyId: {type: [integer, 'null']}
+        customerGroupKey: {type: [string, 'null']}
+        page: {type: integer, minimum: 1}
+        limit: {type: integer, minimum: 1, maximum: 100}
+    ProductStreamPreview:
+      type: object
+      required: [items, total, currency, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, number, name, stock, price]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              stock: {type: integer}
+              price: {type: [number, 'null'], description: 'cheapest price of the article'}
+        total: {type: integer}
+        currency: {type: string, description: 'ISO code of the prices'}
+        page: {type: integer}
+        limit: {type: integer}
+    ProductStreamArticle:
+      type: object
+      required: [id, number, name, manufacturer, active, stock]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        name: {type: string}
+        manufacturer: {type: string}
+        active: {type: boolean}
+        stock: {type: integer, description: 'of the main variant'}
     PropertySetRow:
       type: object
       required: [id, name, position, comparable, sortMode, groupCount, articleCount]
@@ -12655,6 +13665,108 @@ components:
           properties:
             valueId: {type: integer}
             to: {type: integer, minimum: 1, description: 'new place, counted from 1'}
+    SettingsEntry:
+      type: object
+      required: [name, label, description, kind, plugin, matches]
+      properties:
+        name: {type: string, example: MasterData}
+        label: {type: string}
+        description: {type: [string, 'null'], description: what the entry is for}
+        kind: {type: string, enum: [form, area, plugin], description: 'form: fields of GET /v1/settings/forms/{name}; area: a page of its own; plugin: configuration of a plugin'}
+        plugin: {type: [string, 'null'], description: technical name of the plugin the form belongs to}
+        matches:
+          type: array
+          description: fields that contain the search text; empty without a search
+          items:
+            type: object
+            required: [name, label]
+            properties:
+              name: {type: string}
+              label: {type: string}
+    SettingsForm:
+      type: object
+      required: [name, label, group, kind, plugin, intro, shopId, changed, groups, fields, locked, unsupported]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        group:
+          type: object
+          required: [name, label]
+          properties:
+            name: {type: string}
+            label: {type: string}
+        kind: {type: string, enum: [form, area]}
+        plugin: {type: 'null'}
+        intro: {type: [string, 'null'], description: what the form is for}
+        shopId: {type: integer}
+        changed: {type: string, description: 'state of the values of the shop, for PUT'}
+        groups:
+          type: array
+          items: {$ref: '#/components/schemas/FieldGroup'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/SettingsField'}
+        locked:
+          type: array
+          description: Values that are shown but cannot be changed here
+          items:
+            type: object
+            required: [name, type, label, help, value]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              label: {type: string}
+              help: {type: [string, 'null']}
+              value: {description: value in effect}
+        unsupported:
+          type: array
+          description: Elements that only the classic backend can show
+          items:
+            type: object
+            required: [name, label, reason]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              reason: {type: string, enum: [type, extjs]}
+    SettingsField:
+      type: object
+      description: Field description as ConfigField, plus the hints for saving
+      required: [name, type, label, help, required, scope, default, value, fallback, inherited, readOnly]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime, time, interval, media, entity]}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean, description: 'checked for shop 1 only'}
+        scope: {type: string, enum: [shop, global]}
+        default: {description: 'default of the element; null for secrets'}
+        value: {description: 'value in effect for the shop; always null for secrets'}
+        fallback: {description: 'value that applies without an own value of the shop: the inherited one or the default; null for secrets'}
+        inherited: {type: boolean, description: the shop has no value of its own}
+        readOnly: {type: boolean, description: global field shown for another shop than 1}
+        isSet: {type: boolean, description: 'only for secrets: a value or a default is in use'}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean}
+        maxItems: {type: integer}
+        group: {type: string, description: name of the group}
+        visibleWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+        requiredWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: [string, integer, number, boolean]}
+              label: {type: string}
+        confirm: {type: string, description: question a user interface should ask before this value is saved}
+        confirmValue: {type: [string, integer, number, boolean], description: the question is only for this value}
+        followUp: {type: string, enum: [seo], description: 'seo: the SEO URLs have to be generated again'}
+        preview: {type: string, enum: [html, rgb, product-box]}
     EntityItem:
       type: object
       required: [id, value, label, description, active, image]
@@ -12917,3 +14029,113 @@ components:
           items: {$ref: '#/components/schemas/PriceGroupDiscount'}
         changed: {type: string}
         articleCount: {type: integer, description: articles for which the price group is active}
+    BackendLocale:
+      type: object
+      required: [id, locale, name]
+      properties:
+        id: {type: integer}
+        locale: {type: string, example: de_DE}
+        name: {type: string}
+    BackendUserListItem:
+      type: object
+      required: [id, username, name, email, active, roleId, role, locale, lastLogin, locked, apiAccess, administrator, editable, self]
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+        roleId: {type: integer}
+        role: {type: [string, 'null']}
+        locale: {type: [string, 'null']}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        locked: {type: boolean, description: Locked for a while after failed sign-ins}
+        apiAccess: {type: boolean}
+        administrator: {type: boolean, description: The role has all rights}
+        editable: {type: boolean, description: The caller has all rights of the role}
+        self: {type: boolean}
+    BackendUser:
+      type: object
+      required: [id, changed, username, name, email, active, roleId, role, localeId, extendedEditor, disabledCache, attributes, administrator, editable, self, lastLogin, lockedUntil, failedLogins, apiAccess, activeTokens]
+      properties:
+        id: {type: integer}
+        changed: {type: string}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+        roleId: {type: integer}
+        role: {type: [string, 'null']}
+        localeId: {type: integer}
+        extendedEditor: {type: boolean}
+        disabledCache: {type: boolean}
+        attributes: {type: object, additionalProperties: true}
+        administrator: {type: boolean}
+        editable: {type: boolean}
+        self: {type: boolean}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        lockedUntil: {type: [string, 'null'], format: date-time}
+        failedLogins: {type: integer}
+        apiAccess: {type: boolean}
+        activeTokens: {type: integer, description: Usable access tokens created by the user; they stay valid when the user is deleted}
+    BackendUserInput:
+      type: object
+      properties:
+        username: {type: string, maxLength: 255}
+        name: {type: string, maxLength: 255}
+        email: {type: string, maxLength: 120}
+        active: {type: boolean}
+        roleId: {type: integer}
+        localeId: {type: integer}
+        extendedEditor: {type: boolean}
+        disabledCache: {type: boolean}
+        password: {type: [string, 'null'], minLength: 8, maxLength: 255, description: Empty or missing to keep the present one}
+        attributes: {type: object, additionalProperties: true}
+    BackendRole:
+      type: object
+      required: [id, name, description, enabled, admin, administrator, source, parent, users, tokens, protected, editable, own, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        enabled: {type: boolean}
+        admin: {type: boolean, description: all privileges}
+        administrator: {type: boolean, description: 'all privileges, also by inheritance'}
+        source: {type: string}
+        parent: {oneOf: [{type: 'null'}, {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}]}
+        users: {type: integer}
+        tokens: {type: integer, description: Usable access tokens}
+        protected: {type: boolean, description: Role of the installation}
+        editable: {type: boolean, description: The caller has all rights of the role}
+        own: {type: boolean}
+        changed: {type: string}
+    BackendRoleInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        description: {type: string, maxLength: 5000}
+        enabled: {type: boolean}
+        admin: {type: boolean}
+    BackendRolePrivileges:
+      type: object
+      required: [roleId, administrator, editable, changed, otherRules, resources]
+      properties:
+        roleId: {type: integer}
+        administrator: {type: boolean}
+        editable: {type: boolean}
+        changed: {type: string}
+        otherRules: {type: integer, description: Rules without area; they are kept}
+        resources: {type: array, items: {type: object, required: [id, name, plugin, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
+    BackendProfile:
+      type: object
+      required: [id, username, name, email, role, roleDescription, localeId, locales, minPasswordLength]
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        role: {type: [string, 'null']}
+        roleDescription: {type: string}
+        localeId: {type: integer}
+        locales: {type: array, items: {$ref: '#/components/schemas/BackendLocale'}}
+        minPasswordLength: {type: integer}
