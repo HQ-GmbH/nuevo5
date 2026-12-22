@@ -1,0 +1,646 @@
+# nuevo5 Admin API – OpenAPI description, module "snippets"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: snippets
+    description: Text snippets of storefront, documents and backend
+paths:
+  /v1/snippets:
+    get:
+      tags: [snippets]
+      operationId: snippets.list
+      summary: Texts of one shop and language as a list (list schema, see /v1/snippets/schema)
+      description: >-
+        Needs the privilege snippet/read. Every snippet with the text the shop shows: the own text of the set, otherwise the one of
+        the next set the shop looks into. The search (q) finds the text shown, namespace and name.
+      parameters:
+        - {name: shop, in: query, description: 'default: 1', schema: {type: integer, minimum: 1}}
+        - {name: locale, in: query, description: 'default: 1', schema: {type: integer, minimum: 1}}
+        - {name: namespace, in: query, description: 'this namespace and everything below it', schema: {type: string, maxLength: 255}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of texts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/SnippetText'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [snippets]
+      operationId: snippets.create
+      summary: Create a snippet
+      description: >-
+        Needs the privilege snippet/create. The text is marked as one of the shop. 422 with code taken for a namespace and name that
+        have a text in this set; 422 with templateErrors for a text the shop could not show.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [namespace, name, shopId, localeId, text]
+              properties:
+                namespace: {type: string, maxLength: 255, example: frontend/my_theme/index}
+                name: {type: string, maxLength: 255}
+                shopId: {type: integer, minimum: 1}
+                localeId: {type: integer, minimum: 1}
+                text: {type: string, maxLength: 100000}
+      responses:
+        '201':
+          description: The new snippet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [namespace, name, cachesCleared]
+                properties:
+                  namespace: {type: string}
+                  name: {type: string}
+                  cachesCleared: {type: boolean, description: 'false: saved, but a cache could not be cleared, the change appears later'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/schema:
+    get:
+      tags: [snippets]
+      operationId: snippets.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege snippet/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSchema'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/options:
+    get:
+      tags: [snippets]
+      operationId: snippets.options
+      summary: Shops with their languages
+      description: >-
+        Needs the privilege snippet/read.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sets, base, maxText]
+                properties:
+                  sets: {type: array, items: {$ref: '#/components/schemas/SnippetSet'}}
+                  base: {$ref: '#/components/schemas/SnippetSetKey'}
+                  maxText: {type: integer, description: characters}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/namespaces:
+    get:
+      tags: [snippets]
+      operationId: snippets.namespaces
+      summary: All namespaces with the number of their snippets
+      description: >-
+        Needs the privilege snippet/read. Sorted by namespace.
+      responses:
+        '200':
+          description: Namespaces
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {type: object, required: [namespace, count], properties: {namespace: {type: string}, count: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/variants:
+    get:
+      tags: [snippets]
+      operationId: snippets.variants
+      summary: One snippet in all shops and languages
+      description: >-
+        Needs the privilege snippet/read.
+      parameters:
+        - {name: namespace, in: query, required: true, schema: {type: string, maxLength: 255}}
+        - {name: name, in: query, required: true, schema: {type: string, maxLength: 255}}
+      responses:
+        '200':
+          description: The snippet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [namespace, name, values]
+                properties:
+                  namespace: {type: string}
+                  name: {type: string}
+                  values: {type: array, items: {$ref: '#/components/schemas/SnippetVariant'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/values:
+    put:
+      tags: [snippets]
+      operationId: snippets.values
+      summary: Save texts
+      description: >-
+        Needs the privilege snippet/update. Up to 500 texts, each with its set; all or none are saved. Saved texts are marked as
+        texts of the shop, updates leave them alone. null (and an empty text, except in the base set) removes the own text, so that
+        the default text applies. 409 with code changed if a text was changed since it was read; 422 with templateErrors (field
+        items.0.text, line, message) for texts the shop could not show.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [namespace, name, shopId, localeId, text, changed]
+                    properties:
+                      namespace: {type: string, maxLength: 255}
+                      name: {type: string, maxLength: 255}
+                      shopId: {type: integer, minimum: 1}
+                      localeId: {type: integer, minimum: 1}
+                      text: {type: [string, 'null'], maxLength: 100000}
+                      changed: {type: [string, 'null'], description: value of the last read}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: What was done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [saved, removed, unchanged, cachesCleared]
+                properties:
+                  saved: {type: integer}
+                  removed: {type: integer}
+                  unchanged: {type: integer}
+                  cachesCleared: {type: boolean, description: 'false: saved, but a cache could not be cleared, the change appears later'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/check:
+    post:
+      tags: [snippets]
+      operationId: snippets.check
+      summary: Check a text without saving it
+      description: >-
+        Needs the privilege snippet/read. The text is compiled like a template, nothing in it is run.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                namespace: {type: string, maxLength: 255}
+                name: {type: string, maxLength: 255}
+                text: {type: string, maxLength: 100000}
+      responses:
+        '200':
+          description: Mistakes, empty if the text can be used
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errors]
+                properties:
+                  errors: {type: array, items: {$ref: '#/components/schemas/TemplateError'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/rename:
+    post:
+      tags: [snippets]
+      operationId: snippets.rename
+      summary: Give a snippet another namespace or name
+      description: >-
+        Needs the privilege snippet/update. Applies to all shops and languages. Templates look their texts up by these names.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [namespace, name, newNamespace, newName]
+              properties:
+                namespace: {type: string, maxLength: 255}
+                name: {type: string, maxLength: 255}
+                newNamespace: {type: string, maxLength: 255}
+                newName: {type: string, maxLength: 255}
+      responses:
+        '200':
+          description: The snippet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [namespace, name, cachesCleared]
+                properties:
+                  namespace: {type: string}
+                  name: {type: string}
+                  cachesCleared: {type: boolean, description: 'false: saved, but a cache could not be cleared, the change appears later'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/delete:
+    post:
+      tags: [snippets]
+      operationId: snippets.delete
+      summary: Delete snippets in all shops and languages
+      description: >-
+        Needs the privilege snippet/delete. Snippets delivered with nuevo5 or a plugin come back with their original text at the next
+        update; until then most templates show nothing in their place.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: object, required: [namespace, name], properties: {namespace: {type: string}, name: {type: string}}}
+      responses:
+        '200':
+          description: Number of snippets deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, cachesCleared]
+                properties:
+                  deleted: {type: integer}
+                  cachesCleared: {type: boolean, description: 'false: saved, but a cache could not be cleared, the change appears later'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/namespaces/delete:
+    post:
+      tags: [snippets]
+      operationId: snippets.namespaces.delete
+      summary: Delete a namespace
+      description: >-
+        Needs the privilege snippet/delete. 409 with code changed if the number of snippets is another one than confirmed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [namespace, below, expected]
+              properties:
+                namespace: {type: string, maxLength: 255, description: exact name}
+                below: {type: boolean, description: also everything below it}
+                expected: {type: integer, minimum: 1, description: number of snippets the user has confirmed}
+      responses:
+        '200':
+          description: Number of snippets deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, cachesCleared]
+                properties:
+                  deleted: {type: integer}
+                  cachesCleared: {type: boolean, description: 'false: saved, but a cache could not be cleared, the change appears later'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/export:
+    get:
+      tags: [snippets]
+      operationId: snippets.export
+      summary: Snippets as a file
+      description: >-
+        Needs the privilege snippet/read. A row per snippet with the columns namespace, name and per set value-<locale>-<shop> and
+        dirty-<locale>-<shop> (1: changed in the shop). CSV with semicolon and UTF-8. Texts that look like a formula start with an
+        apostrophe, the import removes it.
+      parameters:
+        - {name: format, in: query, schema: {type: string, enum: [csv, xlsx], default: csv}}
+        - {name: sets, in: query, description: 'shop and language as 1-2; default: all', schema: {type: array, maxItems: 90, items: {type: string}}}
+        - {name: namespace, in: query, schema: {type: string, maxLength: 255}}
+        - {name: customized, in: query, description: only snippets changed in the shop, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/imports:
+    get:
+      tags: [snippets]
+      operationId: snippets.imports.list
+      summary: Imports, newest first (at most 50)
+      description: >-
+        Needs the privilege snippet/create.
+      responses:
+        '200':
+          description: Imports
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/SnippetImport'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [snippets]
+      operationId: snippets.imports.create
+      summary: Upload a file and compare it with the shop
+      description: >-
+        Needs the privileges snippet/create and snippet/update. CSV, TXT or XLSX with the columns of the export, at most 20 MB and
+        200000 texts; empty cells change nothing. Nothing is saved yet. The request works for some seconds, the rest is done in the
+        background (GET /v1/background-runs/snippet_import/{id}). Errors: 413 with code size; 422 with code format, encoding, empty,
+        rows, columns (namespace or name missing) or no_texts.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnippetImport'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/imports/{id}:
+    get:
+      tags: [snippets]
+      operationId: snippets.imports.detail
+      summary: One import
+      description: >-
+        Needs the privilege snippet/create.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnippetImport'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [snippets]
+      operationId: snippets.imports.delete
+      summary: Remove an import with its preview
+      description: >-
+        Needs the privileges snippet/create and snippet/update. Texts it has saved stay.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/imports/{id}/rows:
+    get:
+      tags: [snippets]
+      operationId: snippets.imports.rows
+      summary: Texts of an import with the result of the comparison
+      description: >-
+        Needs the privilege snippet/create. 50 per page.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: filter, in: query, description: 'failed: changed by somebody after the comparison, not saved', schema: {type: string, enum: [new, change, unchanged, rejected, failed]}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: One page of texts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/SnippetImportText'}}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/imports/{id}/start:
+    post:
+      tags: [snippets]
+      operationId: snippets.imports.start
+      summary: Save the new and changed texts
+      description: >-
+        Needs the privileges snippet/create and snippet/update. Also continues an import that was stopped. 409 with code closed after
+        the end.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnippetImport'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/snippets/imports/{id}/pause:
+    post:
+      tags: [snippets]
+      operationId: snippets.imports.pause
+      summary: Stop an import in the background
+      description: >-
+        Needs the privileges snippet/create and snippet/update.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnippetImport'
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    SnippetSetKey:
+      type: object
+      required: [shopId, localeId]
+      properties: {shopId: {type: integer}, localeId: {type: integer}}
+    SnippetSet:
+      type: object
+      required: [shopId, localeId, shop, locale, language, shopLanguage]
+      properties:
+        shopId: {type: integer}
+        localeId: {type: integer}
+        shop: {type: string, description: name of the shop}
+        locale: {type: string, example: de_DE}
+        language: {type: string, example: Deutsch (Deutschland)}
+        shopLanguage: {type: boolean, description: 'false: texts for shops and backend users with this language'}
+    SnippetText:
+      type: object
+      required: [id, namespace, name, text, own, inherited, empty, translated, customized, source, updated, changed]
+      properties:
+        id: {type: integer, description: 'only to tell the rows of a page apart; namespace and name name the snippet'}
+        namespace: {type: string}
+        name: {type: string}
+        text: {type: [string, 'null'], description: the text the shop shows}
+        own: {type: [string, 'null'], description: 'text of this set, null without one'}
+        inherited: {type: [string, 'null'], description: the text without an own one}
+        empty: {type: boolean}
+        translated: {type: boolean, description: the set has a text of its own}
+        customized: {type: boolean, description: 'changed in the shop, updates leave it alone'}
+        source:
+          description: set the text comes from
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/SnippetSetKey'}
+        updated: {type: [string, 'null'], format: date-time}
+        changed: {type: string, description: to be sent back when saving}
+    SnippetVariant:
+      type: object
+      required: [shopId, localeId, own, inherited, inheritedFrom, customized, changed]
+      properties:
+        shopId: {type: integer}
+        localeId: {type: integer}
+        own: {type: [string, 'null']}
+        inherited: {type: [string, 'null'], description: the text without an own one}
+        inheritedFrom:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/SnippetSetKey'}
+        customized: {type: boolean}
+        changed: {type: string}
+    SnippetImport:
+      type: object
+      required: [id, status, file, sets, ignored, cachesCleared, total, counts, createdAt, finishedAt, userName, background, backgroundError]
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [checking, checked, open, done], description: 'checked: the preview is ready; open: being saved'}
+        file: {type: string}
+        sets: {type: array, items: {$ref: '#/components/schemas/SnippetSetKey'}}
+        ignored: {type: array, items: {type: string}, description: columns without a matching shop and language}
+        cachesCleared: {type: [boolean, 'null'], description: null until the import is done}
+        total: {type: integer, description: texts}
+        counts:
+          type: object
+          required: [new, change, unchanged, rejected, open, saved, failed]
+          properties:
+            new: {type: integer}
+            change: {type: integer}
+            unchanged: {type: integer}
+            rejected: {type: integer}
+            open: {type: integer}
+            saved: {type: integer}
+            failed: {type: integer, description: 'changed by somebody after the comparison, not saved'}
+        createdAt: {type: [string, 'null'], format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        userName: {type: string}
+        background: {type: boolean}
+        backgroundError: {type: [string, 'null']}
+    SnippetImportText:
+      type: object
+      required: [line, namespace, name, shopId, localeId, text, before, plan, problem]
+      properties:
+        line: {type: integer, description: row of the file}
+        namespace: {type: string}
+        name: {type: string}
+        shopId: {type: integer}
+        localeId: {type: integer}
+        text: {type: [string, 'null'], description: null for a formula}
+        before: {type: [string, 'null'], description: own text before}
+        plan: {type: [string, 'null'], enum: [new, change, unchanged, rejected, null]}
+        problem:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [code, line, message]
+              properties:
+                code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
+                line: {type: [integer, 'null'], description: line in the text}
+                message: {type: [string, 'null']}

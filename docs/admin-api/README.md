@@ -218,6 +218,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Wartungsläufe | [`maintenance-runs.md`](./maintenance-runs.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
+| Textbausteine | [`snippets.md`](./snippets.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
