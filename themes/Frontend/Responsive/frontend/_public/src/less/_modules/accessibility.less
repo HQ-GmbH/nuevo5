@@ -92,6 +92,13 @@ Visible labels above the fields, error texts at the field (not only red), error 
     line-height: 1.4;
 }
 
+// content-types.less floats every .field--label for its two columns (there a div). A label of a form field stays above its field.
+label.field--label {
+    float: none;
+    width: auto;
+    max-width: none;
+}
+
 .field--error {
     .unitize-margin(-4, 0, 12, 0);
     .unitize(font-size, 13);
