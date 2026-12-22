@@ -105,6 +105,12 @@ tags:
     description: Shops and language shops
   - name: snippets
     description: Text snippets of storefront, documents and backend
+  - name: system
+    description: Server requirements, write permissions, files, versions and PHP
+  - name: logs
+    description: Backend log (who changed what) and system logs (technical messages)
+  - name: cronjobs
+    description: Cron jobs with their state
   - name: taxes
     description: Taxes and tax rules
   - name: customer-groups
@@ -14180,6 +14186,537 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/system/requirements:
+    get:
+      tags: [system]
+      operationId: system.requirements
+      summary: Requirements of the server
+      description: >-
+        Needs the privilege systeminfo/read. Checks of PHP, database and extensions, the clocks of PHP and database,
+        and the JIT compiler of OPcache.
+      responses:
+        '200':
+          description: Checks with their result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemRequirements'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/webserver/check:
+    post:
+      tags: [system]
+      operationId: system.webserver.check
+      summary: Check whether the web server blocks protected paths
+      description: >-
+        Needs the privilege systeminfo/read. Requests some paths of the main shop as a visitor would and reports
+        whether their content is delivered. Only the own shop is requested. Takes some seconds.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: One result per path
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address, data]
+                properties:
+                  address: {type: [string, 'null'], description: 'Address of the main shop, null without a host'}
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/WebserverCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/paths:
+    get:
+      tags: [system]
+      operationId: system.paths
+      summary: Directories the shop must be able to write to
+      description: >-
+        Needs the privilege systeminfo/read. Names are relative to the directory of the shop.
+      responses:
+        '200':
+          description: All directories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SystemPath'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/integrity:
+    get:
+      tags: [system]
+      operationId: system.integrity
+      summary: Compare the files of the shop with the release
+      description: >-
+        Needs the privilege systeminfo/read. Compares the check sums of all files of the release package. A
+        development version has no check sums (available: false). At most 1000 problems are listed, the counts are
+        complete.
+      responses:
+        '200':
+          description: Result of the comparison
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemIntegrity'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/versions:
+    get:
+      tags: [system]
+      operationId: system.versions
+      summary: Versions of shop, PHP, database and plugins
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: Versions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemVersions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/optimizers:
+    get:
+      tags: [system]
+      operationId: system.optimizers
+      summary: Programs that compress images
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: All programs with their state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SystemOptimizer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/php:
+    get:
+      tags: [system]
+      operationId: system.php
+      summary: Selected PHP settings and the extensions
+      description: >-
+        Needs the privilege systeminfo/read. A fixed selection without environment variables, server variables and
+        paths.
+      responses:
+        '200':
+          description: PHP information
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemPhp'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/logs/backend:
+    get:
+      tags: [logs]
+      operationId: logs.backend.list
+      summary: Backend log as a list (list schema, see /v1/logs/backend/schema)
+      description: >-
+        Needs the privilege log/read. Who changed what in the backend. Every successful writing request of the Admin
+        API is an entry; it names route, records and fields, never values. HTML of older entries is removed. Search
+        (q) in user, module and text.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/BackendLogEntry'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/logs/backend/schema:
+    get:
+      tags: [logs]
+      operationId: logs.backend.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege log/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/logs/backend/delete:
+    post:
+      tags: [logs]
+      operationId: logs.backend.delete
+      summary: Delete entries of the backend log
+      description: >-
+        Needs the privilege log/delete. Up to 500 entries. The deletion itself is logged; entries about deletions
+        are not deleted and are counted in kept.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              additionalProperties: false
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Number of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, kept]
+                properties:
+                  deleted: {type: integer}
+                  kept: {type: integer, description: 'Entries about deletions, which stay'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/logs/system:
+    get:
+      tags: [logs]
+      operationId: logs.system.list
+      summary: Log files of the shop
+      description: >-
+        Needs the privilege log/system. Newest day first.
+      responses:
+        '200':
+          description: All readable log files
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/SystemLogFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/logs/system/{name}:
+    get:
+      tags: [logs]
+      operationId: logs.system.read
+      summary: Entries of a log file
+      description: >-
+        Needs the privilege log/system. Personal data, passwords and keys are replaced by ***. Reading is written to
+        the backend log. A page may be shorter than limit, even empty, while next is not null: then a filter matched
+        little in the part that was read.
+      parameters:
+        - {name: name, in: path, required: true, description: 'Name from the list of the log files, without extension', schema: {type: string, pattern: '^[A-Za-z0-9_.-]{1,200}$'}}
+        - {name: position, in: query, description: '"next" of the previous answer', schema: {type: integer, minimum: 0}}
+        - {name: order, in: query, description: 'desc (default) starts with the newest entry', schema: {type: string, enum: [asc, desc], default: desc}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+        - {name: level, in: query, description: 'Entries of this severity and above', schema: {$ref: '#/components/schemas/LogLevel'}}
+        - {name: q, in: query, description: 'Search in the text as shown', schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: One page of the file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemLogPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/logs/system/{name}/download:
+    get:
+      tags: [logs]
+      operationId: logs.system.download
+      summary: Download a log file
+      description: >-
+        Needs the privilege log/system. The whole file as text, with the same replacements as in the list. The
+        download is written to the backend log.
+      parameters:
+        - {name: name, in: path, required: true, description: 'Name from the list of the log files, without extension', schema: {type: string, pattern: '^[A-Za-z0-9_.-]{1,200}$'}}
+      responses:
+        '200':
+          description: The file
+          content:
+            text/plain:
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs:
+    get:
+      tags: [cronjobs]
+      operationId: cronjobs.list
+      summary: Cron jobs as a list (list schema, see /v1/cronjobs/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name and action.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CronjobListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [cronjobs]
+      operationId: cronjobs.create
+      summary: Create a cron job
+      description: >-
+        Needs the privilege config/create. Required: name, action, interval, active, disableOnError. Without
+        nextRunAt the job is due at once. The action must belong to an event a plugin handles, otherwise the job
+        does nothing (handled: false).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CronjobInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cronjob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/schema:
+    get:
+      tags: [cronjobs]
+      operationId: cronjobs.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/status:
+    get:
+      tags: [cronjobs]
+      operationId: cronjobs.status
+      summary: Whether the server calls the cron jobs, and how to set it up
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: State of the cron
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CronStatus'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/actions:
+    get:
+      tags: [cronjobs]
+      operationId: cronjobs.actions
+      summary: Events of shop and plugins without a cron job
+      description: >-
+        Needs the privilege config/read. For the action of a new cron job.
+      responses:
+        '200':
+          description: Free events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [action, plugin]
+                      properties:
+                        action: {type: string}
+                        plugin: {type: [string, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/{id}:
+    get:
+      tags: [cronjobs]
+      operationId: cronjobs.detail
+      summary: One cron job with the result of the last run
+      description: >-
+        Needs the privilege config/read. Personal data in the result is replaced by ***.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cronjob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [cronjobs]
+      operationId: cronjobs.update
+      summary: Change the cron job
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. The action can only be changed
+        for jobs created by hand. 409 with code running while the job works, changed if the record was changed since
+        "changed" was read, background_runs until "confirmed" is true if the background processing is switched off
+        or slowed down.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CronjobInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - type: object
+                  properties:
+                    confirmed: {type: boolean}
+                    clearResult: {type: boolean, description: 'Remove the result or error of the last run'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cronjob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [cronjobs]
+      operationId: cronjobs.delete
+      summary: Delete the cron job
+      description: >-
+        Needs the privilege config/delete. Only jobs created by hand or of removed plugins; otherwise 409 with code
+        protected. 409 with code running while it works.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/{id}/release:
+    post:
+      tags: [cronjobs]
+      operationId: cronjobs.release
+      summary: Release a run that hangs
+      description: >-
+        Needs the privilege config/update. Afterwards the job starts again at its next time. 409 with code running
+        if a process works on it, not_blocked if it does not hang, unclear until "confirmed" is true if it is not
+        certain that the last run has ended; the job may then run twice.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmed: {type: boolean}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cronjob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/cronjobs/{id}/run:
+    post:
+      tags: [cronjobs]
+      operationId: cronjobs.run
+      summary: Run with the next call of the cron
+      description: >-
+        Needs the privilege config/update. Makes the job due; the regular times stay. The request does not run the
+        job. 409 with code inactive, blocked or running.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cronjob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/taxes:
     get:
       tags: [taxes]
@@ -20419,6 +20956,244 @@ components:
                 code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}
+    SystemRequirements:
+      type: object
+      required: [summary, checks, time]
+      properties:
+        summary:
+          type: object
+          required: [ok, warning, error]
+          properties:
+            ok: {type: integer}
+            warning: {type: integer}
+            error: {type: integer}
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, group, required, version, maxVersion, status]
+            properties:
+              name: {type: string}
+              group: {type: string, enum: [core, extension, config, other]}
+              required: {type: string}
+              version: {type: string, description: 'What the server has; empty if it is missing'}
+              maxVersion: {type: [string, 'null'], description: 'Newest supported version'}
+              status: {type: string, enum: [ok, warning, error]}
+        time:
+          type: object
+          required: [phpZone, databaseZone, differenceMinutes]
+          properties:
+            phpZone: {type: string}
+            databaseZone: {type: [string, 'null']}
+            differenceMinutes: {type: integer, description: 'Clock of the database minus clock of PHP'}
+    WebserverCheck:
+      type: object
+      required: [key, path, status, httpStatus, reason]
+      properties:
+        key: {type: string}
+        path: {type: string}
+        status: {type: string, enum: [ok, error, warning, skipped]}
+        httpStatus: {type: [integer, 'null']}
+        reason: {type: [string, 'null']}
+    SystemPath:
+      type: object
+      required: [name, exists, writable]
+      properties:
+        name: {type: string}
+        exists: {type: boolean}
+        writable: {type: boolean}
+    SystemIntegrity:
+      type: object
+      required: [available, checked, changed, missing, problems]
+      properties:
+        available: {type: boolean}
+        checked: {type: integer}
+        changed: {type: integer}
+        missing: {type: integer}
+        problems:
+          type: array
+          items:
+            type: object
+            required: [name, problem]
+            properties:
+              name: {type: string}
+              problem: {type: string, enum: [changed, missing]}
+    SystemVersions:
+      type: object
+      required: [base, revision, php, database, plugins]
+      properties:
+        base: {type: string, description: 'Version of the release the shop is based on'}
+        revision: {type: [string, 'null']}
+        php: {type: string}
+        database:
+          type: object
+          required: [name, version]
+          properties:
+            name: {type: string}
+            version: {type: string}
+        plugins:
+          type: array
+          items:
+            type: object
+            required: [name, label, namespace, source, version, active, installed]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              namespace: {type: string}
+              source: {type: string}
+              version: {type: string}
+              active: {type: boolean}
+              installed: {type: boolean}
+    SystemOptimizer:
+      type: object
+      required: [name, mimeTypes, runnable]
+      properties:
+        name: {type: string}
+        mimeTypes: {type: array, items: {type: string}}
+        runnable: {type: boolean}
+    SystemPhp:
+      type: object
+      required: [version, sapi, system, architecture, settings, extensions]
+      properties:
+        version: {type: string}
+        sapi: {type: string}
+        system: {type: string}
+        architecture: {type: string}
+        settings:
+          type: array
+          items:
+            type: object
+            required: [group, name, value]
+            properties:
+              group: {type: string}
+              name: {type: string}
+              value: {type: string}
+        extensions:
+          type: array
+          items:
+            type: object
+            required: [name, version]
+            properties:
+              name: {type: string}
+              version: {type: [string, 'null']}
+    BackendLogEntry:
+      type: object
+      required: [id, date, user, type, module, text, ipAddress, userAgent, route]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        user: {type: string}
+        type: {type: string}
+        module: {type: string}
+        text: {type: string}
+        ipAddress: {type: string, description: 'Shortened'}
+        userAgent: {type: string}
+        route: {type: [string, 'null'], description: 'Route of the Admin API that made the change'}
+    LogLevel: {type: string, enum: [debug, info, notice, warning, error, critical, alert, emergency]}
+    SystemLogFile:
+      type: object
+      required: [name, channel, environment, date, size, modifiedAt]
+      properties:
+        name: {type: string}
+        channel: {type: string}
+        environment: {type: string}
+        date: {type: string, format: date}
+        size: {type: integer, description: Bytes}
+        modifiedAt: {type: string, format: date-time}
+    SystemLogPage:
+      type: object
+      required: [file, entries, next]
+      properties:
+        file: {$ref: '#/components/schemas/SystemLogFile'}
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/SystemLogEntry'}
+        next: {type: [integer, 'null'], description: 'Position of the next page, null at the end of the file'}
+    SystemLogEntry:
+      type: object
+      required: [position, date, level, message, context]
+      properties:
+        position: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        level: {type: [string, 'null'], description: 'Severity, null for a line of another kind'}
+        message: {type: string}
+        context:
+          type: array
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name: {type: string}
+              value: {type: string}
+    CronjobListItem:
+      type: object
+      required: [id, name, action, active, interval, nextRunAt, lastStartAt, lastEndAt, state, blocked, safeToRelease, error, origin, plugin, deletable]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        action: {type: string}
+        active: {type: boolean}
+        interval: {type: integer, description: Seconds}
+        nextRunAt: {type: [string, 'null'], format: date-time}
+        lastStartAt: {type: [string, 'null'], format: date-time}
+        lastEndAt: {type: [string, 'null'], format: date-time, description: 'Null while it runs or if it hangs'}
+        state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
+        blocked: {type: boolean, description: 'The last run has not ended and no process is known to work on it; the job does not start'}
+        safeToRelease: {type: boolean, description: 'It is certain that the last run does not work any more'}
+        error: {type: [string, 'null']}
+        origin: {type: string, enum: [core, plugin, own]}
+        plugin: {type: [string, 'null']}
+        deletable: {type: boolean}
+    Cronjob:
+      allOf:
+        - {$ref: '#/components/schemas/CronjobListItem'}
+        - type: object
+          required: [disableOnError, informTemplate, informMail, result, handled, changed]
+          properties:
+            disableOnError: {type: boolean}
+            informTemplate: {type: string}
+            informMail: {type: string}
+            result:
+              type: array
+              items:
+                type: object
+                required: [name, value]
+                properties:
+                  name: {type: string}
+                  value: {type: string}
+            handled: {type: boolean, description: 'The shop or an active plugin handles the action'}
+            changed: {type: string, description: 'For the next change'}
+    CronjobInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        action: {type: string, maxLength: 200}
+        interval: {type: integer, minimum: 0, maximum: 315360000, description: 'Seconds; 0 runs with every call of the cron'}
+        active: {type: boolean}
+        disableOnError: {type: boolean, description: 'Switch the job off after an error'}
+        informTemplate: {type: string, maxLength: 255, description: 'Name of a mail template'}
+        informMail: {type: string, maxLength: 255, description: 'E-mail address or the placeholder of the shop address'}
+        nextRunAt: {type: [string, 'null'], format: date-time}
+    CronStatus:
+      type: object
+      required: [command, phpVersion, url, urlProtected, lastStartAt, overdue, blocked, background]
+      properties:
+        command: {type: string, description: 'Line for the crontab of the server'}
+        phpVersion: {type: string}
+        url: {type: [string, 'null'], description: 'Address that runs the due jobs'}
+        urlProtected: {type: boolean, description: 'The address needs a key, an allowed IP address or a sign-in'}
+        lastStartAt: {type: [string, 'null'], format: date-time}
+        overdue: {type: integer, description: 'Active jobs that should have started more than 15 minutes ago'}
+        blocked: {type: integer}
+        background:
+          type: object
+          required: [problem, jobId, lastStartedAt, via, pending]
+          properties:
+            problem: {type: [string, 'null'], enum: [missing, inactive, blocked, not_running, null]}
+            jobId: {type: [integer, 'null']}
+            lastStartedAt: {type: [string, 'null'], format: date-time}
+            via: {type: [string, 'null']}
+            pending: {type: integer, description: 'Runs that wait'}
     ChangeCheck:
       type: object
       required: [changed]

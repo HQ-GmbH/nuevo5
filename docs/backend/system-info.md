@@ -1,0 +1,60 @@
+# Modul „Systeminfo, Protokolle, Cronjobs“
+
+Modulname `system-info`. Endpunkte: [`../admin-api/system-info.md`](../admin-api/system-info.md). Ersetzt die Ext-JS-Module `systeminfo` und `log` und das Formular `CronJob` der Grundeinstellungen.
+
+## Aufbau
+
+| Klasse | Aufgabe |
+|---|---|
+| `Nuevo5\AdminApi\SystemInfo\ServerRequirements` | Prüfungen des klassischen Moduls, Uhren von PHP und Datenbank, JIT |
+| `Nuevo5\AdminApi\SystemInfo\FileIntegrity` | Prüfsummen des Veröffentlichungspakets |
+| `Nuevo5\AdminApi\SystemInfo\PhpInformation` | feste Auswahl statt `phpinfo()` |
+| `Nuevo5\AdminApi\SystemLog\SystemLogFiles` | Liste der erlaubten Protokolldateien |
+| `Nuevo5\AdminApi\SystemLog\LogReader`, `LogLine` | Dateien in Stücken lesen, Zeilen zerlegen |
+| `Nuevo5\AdminApi\SystemLog\LogRedactor` | personenbezogene Daten und Zugangsdaten unkenntlich machen |
+| `Nuevo5\AdminApi\Audit\ChangeLog`, `BackendLog` | Änderungen der Admin-API protokollieren |
+| `Nuevo5\AdminApi\Cronjob\CronjobRepository`, `CronjobEvents`, `CronStatus` | Zustand, bekannte Ereignisse, Einrichtung |
+| `Nuevo5\Components\Cron\CronjobRuns`, `RunTracking` | vermerken, welcher Lauf arbeitet |
+
+## Protokollierung der Admin-API
+
+`AdminApiHandler` ruft nach jeder erfolgreichen schreibenden Anfrage `ChangeLog` auf. Module schreiben keinen eigenen Eintrag.
+
+- Schlüssel des Eintrags: `Admin-API: <Routenname>`. Der Text nennt Methode, Pfad, Nummern und Feldnamen, nie Werte.
+- Nicht protokolliert werden Anmeldung, Vorschauen, Prüfungen und die Schritte von Läufen. Maßgeblich ist der Routenname: letzter Teil `preview`, `preview_draft`, `check`, `analyze` oder `step`.
+- Schreibt ein Modul einen ausführlicheren Eintrag, steht seine Route in `ChangeLog::OWN_ENTRY`.
+- Scheitert das Protokollieren, gelingt die Anfrage trotzdem; der Fehler steht im Systemprotokoll `core`.
+- Aufbewahrung: Einstellung `nuevo5BackendLogDays` (Formular `Log`, Standard 30 Tage wie bisher, 0 = nie löschen), angewendet vom Cronjob „Aufräumen“. Ihn bedient das mitgelieferte Plugin `CronRefresh`; ist es nicht installiert, bleiben die Einträge stehen.
+
+## Systemprotokolle
+
+- Der Name aus der Anfrage wird nur mit der Liste verglichen und nie Teil eines Pfads. Verknüpfungen (Symlinks) fehlen in der Liste.
+- Eine Seite beginnt immer an einem Zeilenanfang. Mitten in einer Zeile ließe sich ein Passwort nicht mehr am Feldnamen erkennen.
+- Gesucht wird im angezeigten Text, damit die Suche nichts Unkenntliches verrät.
+- Neue Muster gehören in `LogRedactor::PATTERNS`, Feldnamen in `SECRET_NAMES` oder `PERSONAL_NAMES`; dazu ein Fall in `LogRedactorTest`.
+
+## Hängende Cronjobs
+
+Ein Cronjob ohne Endzeit läuft oder hängt. Früher war das nicht zu unterscheiden, und Speichern gab ihn stillschweigend frei.
+
+- Der Cron-Manager hält während eines Laufs die Sperre `cronjob_<id>` (`ShopLock`) und schreibt die Startzeit nach `s_nuevo5_cronjob_runs`. Endet der Prozess, gibt die Datenbank die Sperre frei.
+- Sperre belegt: arbeitet, Freigeben ist gesperrt. Sperre frei und Vermerk zur selben Startzeit: beendet, Freigeben ist sicher. Sonst unklar: Freigeben nach Rückfrage.
+- Läuft derselbe Cronjob zweimal, löscht der zweite den Vermerk. Danach gilt der Zustand als unklar.
+- Der Vermerk darf keinen Cronjob verhindern: Fehler dabei werden übergangen.
+- Änderungen nehmen dieselbe Sperre, weil ein Lauf am Ende alle Spalten zurückschreibt. `getNextJob()` liest den Cronjob unmittelbar vor dem Start neu.
+- „Beim nächsten Lauf ausführen“ schiebt den Termin um ganze Intervalle zurück. Der Manager addiert sie nach dem Lauf wieder; die Uhrzeit bleibt.
+
+## Vergleich mit den klassischen Modulen
+
+| Klassisch | Neu |
+|---|---|
+| Serverkonfiguration, Schreibrechte, Versionen, Bildoptimierung | gleich, dazu JIT und Vorzeichen der Zeitdifferenz |
+| Webserver-Selbsttest bei jedem Öffnen | auf Knopfdruck |
+| Dateiabgleich zeigt alle Dateien | nur Abweichungen und Zahlen |
+| `phpinfo()` vollständig | feste Auswahl |
+| Backend-Protokoll lesen und löschen | gleich; Löschen hinterlässt einen Eintrag, dazu Filter und Export |
+| Systemprotokolle lesen und herunterladen | gleich, aber unkenntlich gemacht und protokolliert; Filter nach Schwere und Text |
+| Protokolldateien nach Kanal filtern | entfällt: Jede Datei gehört zu einem Kanal, er steht in der Dateiauswahl |
+| Cronjobs bearbeiten | dazu Zustand, Freigeben mit Prüfung, Ausführen beim nächsten Aufruf, Einrichtungshilfe |
+
+Das unveränderte Original einer Protokolldatei gibt es nur auf dem Server oder im klassischen Modul.

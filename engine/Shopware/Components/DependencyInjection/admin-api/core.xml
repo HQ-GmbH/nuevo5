@@ -26,6 +26,18 @@
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\BackendSessionManager"/>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\AdminApi\Audit\ChangeLog"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Audit\BackendLog" class="Nuevo5\AdminApi\Audit\BackendLog">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>
+        </service>
+
+        <!-- Writes every successful change to the backend log (docs/backend/system-info.md) -->
+        <service id="Nuevo5\AdminApi\Audit\ChangeLog" class="Nuevo5\AdminApi\Audit\ChangeLog">
+            <argument type="service" id="Nuevo5\AdminApi\Audit\BackendLog"/>
+            <argument type="service" id="corelogger"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Http\AdminPageHandler" class="Nuevo5\AdminApi\Http\AdminPageHandler" public="true">

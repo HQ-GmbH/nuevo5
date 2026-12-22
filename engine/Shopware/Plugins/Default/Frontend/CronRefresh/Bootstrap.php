@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -43,9 +46,7 @@ class Shopware_Plugins_Frontend_CronRefresh_Bootstrap extends Shopware_Component
     }
 
     /**
-     * Clear s_emarketing_lastarticles / s_statistics_search / s_core_log in 30 days interval
-     * Delete all entries older then 30 days.
-     * To change this time - modify sql-queries
+     * Clear s_emarketing_lastarticles / s_statistics_search / s_core_log and further statistics
      *
      * @return array
      */
@@ -69,12 +70,11 @@ class Shopware_Plugins_Frontend_CronRefresh_Bootstrap extends Shopware_Component
         $result = $connection->executeQuery($sql);
         $data['search']['rows'] = $result->rowCount();
 
-        // Delete all entries from s_core_log older than 30 days
-        $sql = '
-            DELETE FROM s_core_log WHERE `date` < date_add(current_date, INTERVAL -30 DAY)
-        ';
-        $result = $connection->executeQuery($sql);
-        $data['log']['rows'] = $result->rowCount();
+        // Delete old entries from s_core_log (basic setting, default 30 days, 0 = never)
+        $logDays = (int) $this->get(\Shopware_Components_Config::class)->get('nuevo5BackendLogDays', 30);
+        $data['log']['rows'] = $logDays > 0
+            ? $connection->executeStatement('DELETE FROM s_core_log WHERE `date` < DATE_SUB(CURRENT_DATE, INTERVAL ' . $logDays . ' DAY)')
+            : 0;
 
         $data['referrer']['rows'] = $this->deleteOldReferrerData($this->get(\Shopware_Components_Config::class)->get('maximumReferrerAge'));
         $data['article_impression']['rows'] = $this->deleteOldArticleImpressionData($this->get(\Shopware_Components_Config::class)->get('maximumImpressionAge'));

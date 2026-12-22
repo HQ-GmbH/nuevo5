@@ -21,6 +21,7 @@ Die Dienstdateien der geplanten Module gibt es schon, leer und in `admin-api.xml
 Weitere Regeln:
 
 - Kein Endpunkt überschneidet sich mit einem anderen (z. B. `/v1/dinge/schema` und `/v1/dinge/{id}` ohne `requirements` für `id`); `RoutingTest` meldet das. Zwei Platzhalter an derselben Stelle gelten dabei immer als Überschneidung, auch wenn ihre `requirements` einander ausschließen: besser einen festen Pfadabschnitt verwenden, sonst das Paar in `RoutingTest::SEPARATE_ROUTES` eintragen. Die Reihenfolge der Module spielt deshalb keine Rolle.
+- Protokoll: Der Handler schreibt jede erfolgreiche Änderung in das Backend-Protokoll, Module tun das nicht selbst. Eine schreibende Route, die nichts ändert, endet auf `.preview`, `.check`, `.analyze` oder `.step` ([`system-info.md`](./system-info.md)).
 - Migrationen: im Branch die nächste freie Nummer, die endgültige vergibt die Projektleitung beim Zusammenführen ([`CONTRIBUTING.md`](../../CONTRIBUTING.md), Abschnitt 4). Nie Nummernbereiche reservieren.
 - Bausteine für mehrere Module (Schemas in `docs/admin-api/openapi/_common.yaml`, gemeinsame Dienste) in einem eigenen kleinen Pull Request vorab ändern.
 

@@ -1651,12 +1651,6 @@ parameters:
 			path: engine/Library/Enlight/Components/Cron/Adapter/DBAL.php
 
 		-
-			rawMessage: 'Method Enlight_Components_Cron_Adapter_DBAL::isJobStillOverdue() has parameter $jobId with no type specified.'
-			identifier: missingType.parameter
-			count: 1
-			path: engine/Library/Enlight/Components/Cron/Adapter/DBAL.php
-
-		-
 			rawMessage: 'Method Enlight_Components_Cron_Adapter_DBAL::startJob() has no return type specified.'
 			identifier: missingType.return
 			count: 1

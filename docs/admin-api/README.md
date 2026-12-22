@@ -219,6 +219,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Wartungsläufe | [`maintenance-runs.md`](./maintenance-runs.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 | Textbausteine | [`snippets.md`](./snippets.md) |
+| Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
