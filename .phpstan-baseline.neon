@@ -34699,12 +34699,6 @@ parameters:
 			path: engine/Shopware/Models/Article/Vote.php
 
 		-
-			rawMessage: 'Parameter #1 $datetime of class DateTime constructor expects string, string|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Models/Article/Vote.php
-
-		-
 			rawMessage: 'Property Shopware\Models\Article\Vote::$article (Shopware\Models\Article\Article) does not accept array|Shopware\Models\Article\Article.'
 			identifier: assign.propertyType
 			count: 1

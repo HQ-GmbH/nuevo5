@@ -68,9 +68,10 @@ final class ResponseFactory
     {
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', 'DENY');
+        $frame = $response instanceof FrameResponse;
+        $response->headers->set('X-Frame-Options', $frame ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+        $response->headers->set('Content-Security-Policy', $frame ? FrameResponse::POLICY : "default-src 'none'; frame-ancestors 'none'");
 
         return $response;
     }

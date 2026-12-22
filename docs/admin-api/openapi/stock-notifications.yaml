@@ -1,0 +1,234 @@
+# nuevo5 Admin API – OpenAPI description, module "stock-notifications"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: stock-notifications
+    description: Registrations for a mail when an article is available again
+paths:
+  /v1/stock-notifications:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.list
+      summary: Registrations as a list (list schema, see /v1/stock-notifications/schema)
+      description: >-
+        Needs the privilege notification/read. Search (q) in mail address, article number and article.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of registrations
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotification'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/schema:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.schema
+      summary: Columns of the registrations for sorting, filtering and search
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/articles:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.articles.list
+      summary: Articles people wait for (list schema, see /v1/stock-notifications/articles/schema)
+      description: >-
+        Needs the privilege notification/read. One row per article number.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/StockNotificationArticle'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/articles/schema:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.articles.schema
+      summary: Columns of the articles for sorting, filtering and search
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/overview:
+    get:
+      tags: [stock-notifications]
+      operationId: stock_notifications.overview
+      summary: Numbers, cron job and how long registrations are kept
+      description: >-
+        Needs the privilege notification/read.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/settings:
+    put:
+      tags: [stock-notifications]
+      operationId: stock_notifications.update_settings
+      summary: Change how long registrations are kept
+      description: >-
+        Needs the privilege notification/delete.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockNotificationSettingsInput'}
+      responses:
+        '200':
+          description: The overview with the saved setting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StockNotificationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/delete:
+    post:
+      tags: [stock-notifications]
+      operationId: stock_notifications.delete_many
+      summary: Delete several registrations
+      description: >-
+        Needs the privilege notification/delete. Nobody is informed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/stock-notifications/{id}:
+    delete:
+      tags: [stock-notifications]
+      operationId: stock_notifications.delete
+      summary: Delete a registration
+      description: >-
+        Needs the privilege notification/delete.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    StockNotificationArticle:
+      type: object
+      required: [articleNumber, articleId, article, variant, waiting, sent, lastRegistered, stock, state]
+      properties:
+        articleNumber: {type: string}
+        articleId: {type: [integer, 'null'], description: null if the article number no longer exists}
+        article: {type: [string, 'null']}
+        variant: {type: [string, 'null']}
+        waiting: {type: integer, description: registrations without a mail so far}
+        sent: {type: integer}
+        lastRegistered: {type: [string, 'null'], format: date-time}
+        stock: {type: [integer, 'null']}
+        state:
+          type: string
+          enum: [done, missing, inactive, disabled, waiting, ready]
+          description: >-
+            what happens next - ready (mails go out with the next run), waiting (for stock), inactive (article or variant is inactive),
+            disabled (notifications of the article are switched off), missing (article number no longer exists), done (nobody waits)
+    StockNotification:
+      type: object
+      required: [id, date, email, articleNumber, articleId, article, sent, sentAt, shopId, shop, customer]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        email: {type: string}
+        articleNumber: {type: string}
+        articleId: {type: [integer, 'null']}
+        article: {type: [string, 'null']}
+        sent: {type: boolean}
+        sentAt: {type: [string, 'null'], format: date-time}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        customer:
+          description: customer with this mail address, null without one or without the privilege customer/read
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, name]
+              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
+    StockNotificationOverview:
+      type: object
+      required: [waiting, sent, articles, cronjob, retentionDays, changed]
+      properties:
+        waiting: {type: integer}
+        sent: {type: integer}
+        articles: {type: integer, description: article numbers somebody waits for}
+        cronjob:
+          description: null if the shop has no such cron job
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, active, state, lastRun]
+              properties:
+                id: {type: integer}
+                active: {type: boolean}
+                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
+                lastRun: {type: [string, 'null'], format: date-time}
+        retentionDays: {type: integer, description: 'days between the mail and the deletion of the registration; 0 = kept'}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    StockNotificationSettingsInput:
+      type: object
+      required: [retentionDays, changed]
+      properties:
+        retentionDays: {type: integer, minimum: 0, maximum: 3650}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}

@@ -227,6 +227,9 @@ Je Modul eine Seite mit allen Endpunkten:
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | Systemprüfung | [`system-check.md`](./system-check.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
+| E-Mail-Protokoll | [`mail-log.md`](./mail-log.md) |
+| Bewertungen | [`reviews.md`](./reviews.md) |
+| Benachrichtigungen bei Verfügbarkeit | [`stock-notifications.md`](./stock-notifications.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 

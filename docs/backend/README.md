@@ -167,7 +167,9 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `system-info` | Systeminfo, Protokolle, Cronjobs |
 | `system-check` | Systemprüfung: Ampel, Prüfungen, Warnung bei stehenden Cronjobs |
 | `mail-templates` | E-Mail-Vorlagen |
-| `mail-log-reviews` | E-Mail-Protokoll, Bewertungen, Benachrichtigungen |
+| `mail-log` | E-Mail-Protokoll |
+| `reviews` | Bewertungen |
+| `stock-notifications` | Benachrichtigungen bei Verfügbarkeit |
 | `blog` | Blog |
 | `content-types` | Inhaltstypen: Verwaltung |
 | `content-type-entries` | Inhaltstypen: Datensätze |

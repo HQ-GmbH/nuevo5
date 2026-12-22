@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "mail-log" (docs/backend/README.md):
+    log of the mails the shop has sent
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\MailLog\MailLogReader" class="Nuevo5\AdminApi\MailLog\MailLogReader">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="shopware_media.media_service"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\MailLog\MailResender" class="Nuevo5\AdminApi\MailLog\MailResender" public="true">
+            <argument type="service" id="models"/>
+            <!-- only when a mail is sent: the Admin API creates all controllers with every request, also at the sign-in -->
+            <argument type="service_closure" id="Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\MailLog\MailLogSettings" class="Nuevo5\AdminApi\MailLog\MailLogSettings">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config_writer"/>
+            <argument type="service" id="shopware.cache_manager"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronjobRepository"/>
+            <argument type="tagged_iterator" tag="shopware_mail.filter"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\MailLogController" class="Nuevo5\AdminApi\Controller\MailLogController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailLog\MailLogReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailLog\MailResender"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailLog\MailLogSettings"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

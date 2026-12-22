@@ -1,0 +1,260 @@
+# nuevo5 Admin API – OpenAPI description, module "mail-log"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: mail-log
+    description: Log of the mails the shop has sent
+paths:
+  /v1/mail-log:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.list
+      summary: Logged mails as a list (list schema, see /v1/mail-log/schema)
+      description: >-
+        Needs the privilege maillog/read. Search (q) in subject, sender and recipients, with the privilege order/read also in the order number. The content cannot be searched.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of mails
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/MailLogEntry'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/schema:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege maillog/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/settings:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.settings
+      summary: Settings of the mail log
+      description: >-
+        Needs the privilege maillog/manage.
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [mail-log]
+      operationId: mail_log.update_settings
+      summary: Change the settings of the mail log
+      description: >-
+        Needs the privilege maillog/manage. All fields are required, cleanupActive only if the cron job exists.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MailLogSettingsInput'}
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/delete:
+    post:
+      tags: [mail-log]
+      operationId: mail_log.delete_many
+      summary: Delete mails from the log
+      description: >-
+        Needs the privilege maillog/manage. Addresses no other logged mail was sent to are deleted as well.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.detail
+      summary: Logged mail
+      description: >-
+        Needs the privilege maillog/read. HTML and text are prepared for display - links are text only, secrets in addresses are replaced by dots.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The mail
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailLogMail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}/content:
+    get:
+      tags: [mail-log]
+      operationId: mail_log.content
+      summary: HTML of a logged mail as a document for a sandboxed frame
+      description: >-
+        Needs the privilege maillog/read. The same HTML as in the detail, with a Content-Security-Policy that allows pictures of other hosts and nothing else. Only open it after the user has agreed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The document
+          content:
+            text/html: {schema: {type: string}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-log/{id}/resend:
+    post:
+      tags: [mail-log]
+      operationId: mail_log.resend
+      summary: Send a logged mail again
+      description: >-
+        Needs the privilege maillog/resend. Codes of 409 - secret_links (personal links, only the original recipients are possible), sender_missing. 502 with the code send_failed if the mail server refuses it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [recipients], properties: {recipients: {type: array, minItems: 1, maxItems: 10, items: {type: string}}}}
+      responses:
+        '200':
+          description: The recipients
+          content:
+            application/json:
+              schema: {type: object, required: [recipients], properties: {recipients: {type: array, items: {type: string}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    MailLogEntry:
+      type: object
+      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber]
+      properties:
+        id: {type: integer}
+        sentAt: {type: [string, 'null'], format: date-time}
+        subject: {type: string}
+        sender: {type: string}
+        recipients: {type: array, items: {type: string}}
+        templateId: {type: [integer, 'null']}
+        template: {type: [string, 'null'], description: technical name of the mail template}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
+        orderNumber: {type: [string, 'null']}
+    MailLogMail:
+      type: object
+      required: [id, sentAt, subject, sender, recipients, templateId, template, shopId, shop, orderId, orderNumber, html, text, links, secretLinks, attachments]
+      properties:
+        id: {type: integer}
+        sentAt: {type: [string, 'null'], format: date-time}
+        subject: {type: string}
+        sender: {type: string}
+        recipients: {type: array, items: {type: string}}
+        templateId: {type: [integer, 'null']}
+        template: {type: [string, 'null'], description: technical name of the mail template}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        orderId: {type: [integer, 'null'], description: null without the privilege order/read}
+        orderNumber: {type: [string, 'null']}
+        html: {type: [string, 'null'], description: 'for display in a sandboxed frame, null for a mail without HTML'}
+        text: {type: [string, 'null']}
+        links:
+          type: array
+          items:
+            type: object
+            required: [text, url, secret]
+            properties:
+              text: {type: string}
+              url: {type: string, description: with dots instead of secrets}
+              secret: {type: boolean, description: 'works like a password, e.g. a link to reset one'}
+        secretLinks: {type: boolean, description: the mail can only be sent again to its original recipients}
+        attachments:
+          type: array
+          items:
+            type: object
+            required: [name, source, available]
+            properties:
+              name: {type: string}
+              source: {type: string, enum: [document, template], description: 'document of the order, or a file the template attaches today'}
+              available: {type: boolean, description: false if the file was deleted}
+    MailLogSettings:
+      type: object
+      required: [active, skipped, kinds, maximumAgeInDays, cleanup, entries, oldest, changed]
+      properties:
+        active: {type: boolean, description: mails are logged}
+        skipped: {type: array, items: {type: string}, description: kinds of mails that are not logged}
+        kinds: {type: array, items: {type: string}, description: 'all kinds, e.g. NewsletterMailFilter'}
+        maximumAgeInDays: {type: integer}
+        cleanup:
+          description: null if the shop has no such cron job
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, active, state, lastRun]
+              properties:
+                id: {type: integer}
+                active: {type: boolean}
+                state: {type: string, enum: [inactive, running, stuck, unclear, failed, due, waiting]}
+                lastRun: {type: [string, 'null'], format: date-time}
+        entries: {type: integer}
+        oldest: {type: [string, 'null'], format: date-time}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    MailLogSettingsInput:
+      type: object
+      required: [active, skipped, maximumAgeInDays, changed]
+      properties:
+        active: {type: boolean}
+        skipped: {type: array, items: {type: string}}
+        maximumAgeInDays: {type: integer, minimum: 1, maximum: 36500}
+        cleanupActive: {type: boolean, description: cron job that deletes old entries}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}

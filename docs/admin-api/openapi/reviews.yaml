@@ -1,0 +1,215 @@
+# nuevo5 Admin API – OpenAPI description, module "reviews"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: reviews
+    description: Reviews of articles
+paths:
+  /v1/reviews:
+    get:
+      tags: [reviews]
+      operationId: reviews.list
+      summary: Reviews as a list (list schema, see /v1/reviews/schema)
+      description: >-
+        Needs the privilege vote/read. Search (q) in headline, text, name, mail address and article.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of reviews
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ReviewSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/schema:
+    get:
+      tags: [reviews]
+      operationId: reviews.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege vote/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/approve:
+    post:
+      tags: [reviews]
+      operationId: reviews.approve
+      summary: Show reviews in the shop or hide them
+      description: >-
+        Needs the privilege vote/accept.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids, approved], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, approved: {type: boolean, description: 'true: visible in the shop'}}}
+      responses:
+        '200':
+          description: Changed reviews; those that had the state already are in neither list
+          content:
+            application/json:
+              schema: {type: object, required: [changed, notFound], properties: {changed: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/delete:
+    post:
+      tags: [reviews]
+      operationId: reviews.delete_many
+      summary: Delete several reviews
+      description: >-
+        Needs the privilege vote/delete.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, notFound], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/reviews/{id}:
+    get:
+      tags: [reviews]
+      operationId: reviews.detail
+      summary: Review
+      description: >-
+        Needs the privilege vote/read. The customer needs customer/read, the order order/read in addition, otherwise they are null.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Review'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [reviews]
+      operationId: reviews.update
+      summary: Answer a review or assign it to a shop
+      description: >-
+        Needs the privilege vote/comment. Text, stars, name and the mark "verified purchase" cannot be changed. The date of the answer follows its text.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReviewInput'}
+      responses:
+        '200':
+          description: The saved review
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Review'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [reviews]
+      operationId: reviews.delete
+      summary: Delete a review
+      description: >-
+        Needs the privilege vote/delete.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ReviewSummary:
+      type: object
+      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: stars from 0.5 to 5}
+        headline: {type: string}
+        author: {type: string}
+        articleId: {type: integer}
+        article: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
+        shop: {type: [string, 'null']}
+        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
+        answered: {type: boolean}
+        comment: {type: string}
+    Review:
+      type: object
+      required: [id, date, active, points, headline, author, articleId, article, shopId, shop, verified, answered, comment, articleActive, email, answer, answerDate, customer, order, changed]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], format: date-time}
+        active: {type: boolean, description: visible in the shop}
+        points: {type: number, description: stars from 0.5 to 5}
+        headline: {type: string}
+        author: {type: string}
+        articleId: {type: integer}
+        article: {type: [string, 'null']}
+        shopId: {type: [integer, 'null'], description: null for reviews without a shop}
+        shop: {type: [string, 'null']}
+        verified: {type: boolean, description: 'verified purchase, set by the shop only'}
+        answered: {type: boolean}
+        comment: {type: string}
+        articleActive: {type: boolean}
+        email: {type: string, description: may be empty}
+        answer: {type: [string, 'null'], description: HTML}
+        answerDate: {type: [string, 'null'], format: date-time}
+        customer:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, name]
+              properties: {id: {type: integer}, number: {type: string}, name: {type: string}}
+        order:
+          description: order that proves the purchase
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, number, date]
+              properties: {id: {type: integer}, number: {type: string}, date: {type: [string, 'null'], format: date-time}}
+        changed: {type: string, description: 'fingerprint; send it back when saving'}
+    ReviewInput:
+      type: object
+      required: [changed]
+      properties:
+        answer: {type: [string, 'null'], maxLength: 20000, description: 'simple HTML (paragraphs, bold, italic, lists, quotes, headings, links); null or without text removes the answer'}
+        shopId: {type: [integer, 'null']}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false, description: saves although somebody else changed it}

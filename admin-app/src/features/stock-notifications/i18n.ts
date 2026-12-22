@@ -1,0 +1,133 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+// Texts of the page of availability notifications
+
+const de = {
+  stockNotifications: {
+    title: 'Benachrichtigungen bei Verfügbarkeit',
+    intro: 'Wer auf ausverkaufte Artikel wartet. Sobald ein Artikel wieder da ist, schreibt der Shop allen eine E-Mail.',
+    tab: { articles: 'Gewünschte Artikel', registrations: 'Anmeldungen', settings: 'Einstellungen' },
+    summary: 'Es warten {waiting} Anmeldungen auf {articles} Artikel. Bereits benachrichtigt: {sent}.',
+    searchArticles: 'Artikel oder Artikelnummer',
+    search: 'E-Mail oder Artikel',
+    emptyArticles: 'Zurzeit wartet niemand auf einen Artikel.',
+    empty: 'Keine Anmeldungen gefunden.',
+    articleGone: 'Artikel gelöscht',
+    noCustomer: 'kein Kundenkonto',
+    onlyArticle: 'Nur Anmeldungen für die Artikelnummer {number}.',
+    showAll: 'Alle anzeigen',
+    showRegistrations: 'Anmeldungen für {number} anzeigen, es warten {count}',
+    column: {
+      article: 'Artikel', variant: 'Variante', articleNumber: 'Artikelnummer', waiting: 'Warten', stock: 'Bestand', state: 'Was passiert als Nächstes?', sentCount: 'Benachrichtigt',
+      lastRegistered: 'Letzte Anmeldung', date: 'Angemeldet', email: 'E-Mail', customer: 'Kunde', customerNumber: 'Kundennummer', sent: 'Benachrichtigt', sentAt: 'Benachrichtigt am', shop: 'Shop',
+    },
+    sent: { yes: 'ja', no: 'wartet' },
+    state: { ready: 'E-Mail geht bald raus', waiting: 'Wartet auf Bestand', inactive: 'Artikel inaktiv', disabled: 'Am Artikel ausgeschaltet', missing: 'Artikel fehlt', done: 'Erledigt' },
+    stateText: {
+      ready: 'Beim nächsten Lauf des Cronjobs.',
+      waiting: 'Der Bestand muss die Mindestabnahme erreichen.',
+      inactive: 'Aktiviere den Artikel und die Variante, sonst bekommt niemand eine E-Mail.',
+      disabled: 'Schalte beim Artikel die Benachrichtigung ein.',
+      missing: 'Diese Artikelnummer gibt es nicht mehr. Die Anmeldungen kannst du löschen.',
+      done: 'Niemand wartet mehr.',
+    },
+    cronjob: {
+      missing: 'Es gehen keine E-Mails raus: Der Cronjob mit der Aktion „notification“ fehlt.',
+      inactive: 'Es gehen keine E-Mails raus: Der Cronjob ist ausgeschaltet.',
+      broken: 'Beim letzten Lauf des Cronjobs gab es ein Problem. Vielleicht gehen gerade keine E-Mails raus.',
+      open: 'Zum Cronjob',
+    },
+    delete: {
+      action: 'Löschen',
+      title: 'Anmeldung löschen? | {n} Anmeldungen löschen?',
+      text: 'Wer noch wartet, bekommt dann keine E-Mail, wenn der Artikel wieder da ist. Das lässt sich nicht rückgängig machen.',
+      done: 'Eine Anmeldung gelöscht. | {n} Anmeldungen gelöscht.',
+    },
+    settings: {
+      retention: 'Alte Anmeldungen löschen',
+      retentionText: 'Nach der E-Mail brauchst du die Adresse nicht mehr. Datenschutzrechtlich solltest du sie dann bald löschen.',
+      active: 'Nach der E-Mail automatisch löschen',
+      activeOn: 'Wer noch wartet, bleibt immer gespeichert.',
+      activeOff: 'Alle Adressen bleiben gespeichert, bis du sie selbst löschst.',
+      days: 'Aufbewahren nach der E-Mail',
+      daysHint: 'Empfohlen: 30 Tage. So kannst du bei Rückfragen noch nachsehen.',
+      unit: 'Tage',
+      save: 'Speichern',
+      readOnly: 'Dir fehlt das Recht, das zu ändern.',
+      how: 'So funktioniert es',
+      step: {
+        register: 'Ist ein Artikel ausverkauft und die Benachrichtigung beim Artikel eingeschaltet, zeigt der Shop ein Feld für die E-Mail-Adresse.',
+        confirm: 'Die Person bestätigt ihre Adresse über einen Link in einer E-Mail. Erst dann steht sie hier in der Liste.',
+        send: 'Ist der Artikel wieder da, schickt ein Cronjob allen Wartenden eine E-Mail mit dem Link zum Artikel.',
+      },
+      neverRun: 'Der Cronjob ist noch nie gelaufen.',
+      lastRun: 'Der Cronjob ist zuletzt am {date} gelaufen.',
+    },
+  },
+};
+
+const en: typeof de = {
+  stockNotifications: {
+    title: 'Availability notifications',
+    intro: 'Who is waiting for sold-out products. As soon as a product is back, the shop sends everybody an e-mail.',
+    tab: { articles: 'Wanted products', registrations: 'Registrations', settings: 'Settings' },
+    summary: '{waiting} registrations are waiting for {articles} products. Already notified: {sent}.',
+    searchArticles: 'Product or product number',
+    search: 'E-mail or product',
+    emptyArticles: 'Nobody is waiting for a product at the moment.',
+    empty: 'No registrations found.',
+    articleGone: 'Product deleted',
+    noCustomer: 'no customer account',
+    onlyArticle: 'Only registrations for the product number {number}.',
+    showAll: 'Show all',
+    showRegistrations: 'Show registrations for {number}, {count} are waiting',
+    column: {
+      article: 'Product', variant: 'Variant', articleNumber: 'Product number', waiting: 'Waiting', stock: 'Stock', state: 'What happens next?', sentCount: 'Notified',
+      lastRegistered: 'Last registration', date: 'Registered', email: 'E-mail', customer: 'Customer', customerNumber: 'Customer number', sent: 'Notified', sentAt: 'Notified on', shop: 'Shop',
+    },
+    sent: { yes: 'yes', no: 'waiting' },
+    state: { ready: 'E-mail goes out soon', waiting: 'Waiting for stock', inactive: 'Product inactive', disabled: 'Switched off for the product', missing: 'Product missing', done: 'Done' },
+    stateText: {
+      ready: 'With the next run of the cronjob.',
+      waiting: 'The stock must reach the minimum purchase.',
+      inactive: 'Activate the product and the variant, otherwise nobody gets an e-mail.',
+      disabled: 'Switch on the notification for the product.',
+      missing: 'This product number no longer exists. You can delete the registrations.',
+      done: 'Nobody is waiting any more.',
+    },
+    cronjob: {
+      missing: 'No e-mails go out: the cronjob with the action “notification” is missing.',
+      inactive: 'No e-mails go out: the cronjob is switched off.',
+      broken: 'There was a problem with the last run of the cronjob. Maybe no e-mails go out at the moment.',
+      open: 'Go to the cronjob',
+    },
+    delete: {
+      action: 'Delete',
+      title: 'Delete the registration? | Delete {n} registrations?',
+      text: 'Whoever is still waiting will not get an e-mail when the product is back. This cannot be undone.',
+      done: 'One registration deleted. | {n} registrations deleted.',
+    },
+    settings: {
+      retention: 'Delete old registrations',
+      retentionText: 'After the e-mail you no longer need the address. For data protection reasons you should delete it soon.',
+      active: 'Delete automatically after the e-mail',
+      activeOn: 'Those who are still waiting always stay stored.',
+      activeOff: 'All addresses stay stored until you delete them yourself.',
+      days: 'Keep after the e-mail',
+      daysHint: 'Recommended: 30 days. So you can still look it up if somebody asks.',
+      unit: 'days',
+      save: 'Save',
+      readOnly: 'You do not have the right to change this.',
+      how: 'How it works',
+      step: {
+        register: 'If a product is sold out and the notification is switched on for it, the shop shows a field for the e-mail address.',
+        confirm: 'The person confirms the address with a link in an e-mail. Only then does it appear in this list.',
+        send: 'When the product is back, a cronjob sends everybody who is waiting an e-mail with a link to the product.',
+      },
+      neverRun: 'The cronjob has never run.',
+      lastRun: 'The cronjob last ran on {date}.',
+    },
+  },
+};
+
+export default { de, en };
