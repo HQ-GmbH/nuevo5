@@ -65,6 +65,10 @@ async function load(): Promise<void> {
 }
 watch(shopId, load, { immediate: true });
 
+watch(selected, () => {
+  saved.value = null;
+});
+
 async function save(): Promise<void> {
   saving.value = true;
   saved.value = null;

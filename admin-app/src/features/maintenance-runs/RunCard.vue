@@ -38,11 +38,13 @@ const { shops } = useShops();
 const titleId = useId();
 
 const progress = ref<InstanceType<typeof RunProgress> | null>(null);
-const working = ref(false);
+const sending = ref(false);
 const message = ref<string | null>(null);
 
 const run = computed(() => props.entry.run);
 const open = computed(() => run.value?.status === 'open');
+/** The progress is newer than the entry: an error can have stopped the run in the meantime */
+const working = computed(() => progress.value?.run?.background ?? run.value?.background ?? false);
 const result = computed(() => outcome(run.value));
 const allowed = computed(() => session.canAny(startRights(props.kind)));
 const withShop = computed(() => PER_SHOP.includes(props.kind) && shops.value.filter((shop) => shop.active && (props.kind !== 'theme-warmup' || shop.mainId === null)).length > 1);
@@ -63,7 +65,7 @@ function stageText(current: Run): string | null {
 }
 
 async function send(path: string, body: object = {}): Promise<boolean> {
-  working.value = true;
+  sending.value = true;
   message.value = null;
   try {
     emit('changed', await session.api().post<MaintenanceRun>(path, body));
@@ -78,7 +80,7 @@ async function send(path: string, body: object = {}): Promise<boolean> {
     }
     return false;
   } finally {
-    working.value = false;
+    sending.value = false;
   }
 }
 
@@ -120,9 +122,9 @@ async function cancel(): Promise<void> {
           </template>
         </RunProgress>
         <div v-if="allowed" class="d-flex flex-wrap ga-2 mt-3">
-          <v-btn v-if="run.background" variant="tonal" :loading="working" @click="change('pause')">{{ t('maintenance.pause') }}</v-btn>
-          <v-btn v-else variant="flat" color="primary" :loading="working" @click="change('resume')">{{ t('maintenance.resume') }}</v-btn>
-          <v-btn variant="text" :disabled="working" @click="cancel">{{ t('maintenance.cancel') }}</v-btn>
+          <v-btn v-if="working" variant="tonal" :loading="sending" @click="change('pause')">{{ t('maintenance.pause') }}</v-btn>
+          <v-btn v-else variant="flat" color="primary" :loading="sending" @click="change('resume')">{{ t('maintenance.resume') }}</v-btn>
+          <v-btn variant="text" :disabled="sending" @click="cancel">{{ t('maintenance.cancel') }}</v-btn>
         </div>
       </template>
 
@@ -133,7 +135,7 @@ async function cancel(): Promise<void> {
         <template v-if="allowed">
           <ShopSelect v-if="withShop" v-model="shopId" allow-all :main-only="kind === 'theme-warmup'" :hint="t('maintenance.shopHint')" class="shop mb-3" />
           <slot />
-          <v-btn color="primary" variant="tonal" :loading="working" :disabled="disabled" @click="start">{{ t(`maintenance.kind.${kind}.start`) }}</v-btn>
+          <v-btn color="primary" variant="tonal" :loading="sending" :disabled="disabled" @click="start">{{ t(`maintenance.kind.${kind}.start`) }}</v-btn>
         </template>
         <p v-else class="mb-0 text-medium-emphasis">{{ t('maintenance.readOnly') }}</p>
       </template>

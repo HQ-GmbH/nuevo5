@@ -84,8 +84,8 @@ watch(() => [props.runType, props.runId], () => void start(), { immediate: true 
 onBeforeUnmount(() => {
   turn += 1;
 });
-/** Asks again, e.g. after the page continued a paused run. */
-defineExpose({ reload: start });
+/** reload: asks again, e.g. after the page continued a paused run. run: latest state, e.g. stopped by an error. */
+defineExpose({ reload: start, run });
 
 const percent = computed(() => {
   const current = run.value;
