@@ -220,6 +220,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Wartungsläufe | [`maintenance-runs.md`](./maintenance-runs.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 | Textbausteine | [`snippets.md`](./snippets.md) |
+| Theme-Manager | [`shop-themes.md`](./shop-themes.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 

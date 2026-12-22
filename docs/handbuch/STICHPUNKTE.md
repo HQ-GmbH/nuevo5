@@ -617,7 +617,7 @@
   | `#DCE4E2` | `#FFFFFF` | 1,2:1 | nur Kachelrahmen und Trennlinien (dekorativ, keine Information) |
 
 - Standard-Theme: Neue Installationen (`bin/console sw:theme:initialize`, Web-Installer) und der Demoshop (`nuevo5:demodata:install`) nutzen „nuevo5“. Belege (PDF) bleiben beim Theme „Responsive“ (Feld „Dokument-Template“ des Shops).
-- Bestehende Shops: Keine Migration, das aktive Theme bleibt. Nach dem Update ist „nuevo5“ im Theme-Manager verfügbar (der Theme-Manager gleicht die Themes beim Öffnen ab; auf der Konsole `bin/console sw:theme:synchronize`).
+- Bestehende Shops: Keine Migration, das aktive Theme bleibt. Nach dem Update ist „nuevo5“ im Theme-Manager verfügbar (das klassische Modul gleicht die Themes beim Öffnen ab, im neuen Backend mit „Neu einlesen“; auf der Konsole `bin/console sw:theme:synchronize`).
   - Umschalten: Backend > Einstellungen > Theme Manager, Shop wählen, „nuevo5“ auswählen und zuweisen, danach Theme kompilieren (`bin/console sw:theme:cache:generate`) und Cache leeren. Eigene Anpassungen am bisherigen Theme werden nicht übernommen; ein eigenes Theme, das von Responsive erbt, kann auf `$extend = 'Nuevo5'` umgestellt werden (siehe unten).
   - Vor dem Umschalten in einer Testumgebung prüfen, ob Plugins mit eigenen Styles zum neuen Aussehen passen. Templates und Blöcke sind dieselben wie in Responsive.
 - Conversion-Header (schmale Leiste über der Top-Bar):

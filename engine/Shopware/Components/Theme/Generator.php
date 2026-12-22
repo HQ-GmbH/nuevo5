@@ -67,7 +67,7 @@ use Shopware\Components\Form as Form;
 
 class Theme extends \Shopware\Components\Theme
 {
-    protected $extend = '$PARENT$';
+    protected $extend = $PARENT$;
 
     protected $name = <<<'SHOPWARE_EOD'
 $NAME$
@@ -277,18 +277,15 @@ EOD;
      */
     private function generateThemePhp(array $data, ?Template $parent = null)
     {
-        $source = str_replace('$TEMPLATE$', $data['template'], $this->phpSource);
-
-        if ($parent instanceof Template) {
-            $source = str_replace('$PARENT$', $parent->getTemplate(), $source);
-        } else {
-            $source = str_replace('$PARENT$', 'null', $source);
-        }
-
-        $source = $this->replacePlaceholder('name', $data['name'], $source);
-        $source = $this->replacePlaceholder('author', $data['author'], $source);
-        $source = $this->replacePlaceholder('license', $data['license'], $source);
-        $source = $this->replacePlaceholder('description', $data['description'], $source);
+        // In one step, so that a placeholder within a text stays what it is
+        $source = strtr($this->phpSource, [
+            '$TEMPLATE$' => $data['template'],
+            '$PARENT$' => $parent instanceof Template ? "'" . $parent->getTemplate() . "'" : 'null',
+            '$NAME$' => $this->nowdoc($data['name'] ?? ''),
+            '$AUTHOR$' => $this->nowdoc($data['author'] ?? ''),
+            '$LICENSE$' => $this->nowdoc($data['license'] ?? ''),
+            '$DESCRIPTION$' => $this->nowdoc($data['description'] ?? ''),
+        ]);
 
         $output = new SplFileObject(
             $this->getThemeDirectory($data['template']) . DIRECTORY_SEPARATOR . 'Theme.php',
@@ -305,27 +302,16 @@ EOD;
     }
 
     /**
-     * Helper function which replace the passed source placeholder with the passed content.
-     * If the content isn't set or is empty, the function replace the placeholder with the optional
-     * default value.
-     *
-     * @param string $placeholder Placeholder name, without surrounding '$'
-     * @param string $content     Content which should be placed into the source
-     * @param string $source      source template where the content should be injected
-     * @param string $default     Fallback if the passed content is empty or isn't set
+     * Text for a nowdoc of the source template: taken over as it is, but it must not end the nowdoc.
      */
-    private function replacePlaceholder($placeholder, $content, $source, $default = '')
+    private function nowdoc(?string $content): string
     {
-        $placeholder = strtoupper($placeholder);
-
-        if (empty($content)) {
-            $content = $default;
+        $content = (string) $content;
+        while (str_contains($content, 'SHOPWARE_EOD')) {
+            $content = str_replace('SHOPWARE_EOD', '', $content);
         }
 
-        $content = addslashes($content);
-        $content = str_replace('SHOPWARE_EOD', '', $content);
-
-        return str_replace('$' . $placeholder . '$', $content, $source);
+        return $content;
     }
 
     /**

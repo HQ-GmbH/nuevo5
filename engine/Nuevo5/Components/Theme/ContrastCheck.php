@@ -93,6 +93,26 @@ final class ContrastCheck
     }
 
     /**
+     * Colours the settings stand for, e.g. to show darken(@brand-primary, 8%); without values that cannot be resolved.
+     *
+     * @param array<string, mixed> $values setting name => value
+     *
+     * @return array<string, string> setting name => #RRGGBB
+     */
+    public function colors(array $values): array
+    {
+        $colors = [];
+        foreach ($values as $name => $value) {
+            $color = $this->resolve($value, $values, 0);
+            if ($color !== null) {
+                $colors[$name] = self::hex($color);
+            }
+        }
+
+        return $colors;
+    }
+
+    /**
      * Contrast ratio of two sRGB colors (0–255 per channel) after WCAG 2.1, between 1 and 21.
      *
      * @param array{float, float, float} $a

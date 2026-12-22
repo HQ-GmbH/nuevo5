@@ -10,5 +10,101 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Theme\ThemeCatalog" class="Nuevo5\AdminApi\Theme\ThemeCatalog">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_service"/>
+            <argument type="service" id="theme_path_resolver"/>
+            <argument type="service" id="events"/>
+            <argument>%shopware.app.rootDir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeChange" class="Nuevo5\AdminApi\Theme\ThemeChange">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeWarmUp"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.app.rootDir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeAssignment" class="Nuevo5\AdminApi\Theme\ThemeAssignment">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="theme_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeChange"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemePreview" class="Nuevo5\AdminApi\Theme\ThemePreview">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Components\OptinServiceInterface"/>
+            <argument type="service" id="events"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeSettings" class="Nuevo5\AdminApi\Theme\ThemeSettings">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="theme_service"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeConfigForm" class="Nuevo5\AdminApi\Theme\ThemeConfigForm">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="theme_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="events"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeConfigWriter" class="Nuevo5\AdminApi\Theme\ThemeConfigWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="theme_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeConfigForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeChange"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeArchive" class="Nuevo5\AdminApi\Theme\ThemeArchive"/>
+
+        <service id="Nuevo5\AdminApi\Theme\ThemeFileManager" class="Nuevo5\AdminApi\Theme\ThemeFileManager">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_installer"/>
+            <argument type="service" id="theme_generator"/>
+            <argument type="service" id="theme_path_resolver"/>
+            <argument type="service" id="file_system"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeArchive"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeChange"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.app.rootDir%</argument>
+            <argument>%shopware.nuevo5_code_upload.enabled%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopThemeController" class="Nuevo5\AdminApi\Controller\ShopThemeController">
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeAssignment"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemePreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeFileManager"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopThemeConfigController" class="Nuevo5\AdminApi\Controller\ShopThemeConfigController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeConfigForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeConfigWriter"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShopThemeFileController" class="Nuevo5\AdminApi\Controller\ShopThemeFileController">
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeFileManager"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeCatalog"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

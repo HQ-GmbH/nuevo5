@@ -61,6 +61,16 @@ class SafeZipExtractorTest extends TestCase
         static::assertDirectoryDoesNotExist($this->directory . '/out/__MACOSX');
     }
 
+    public function testNamesTheFilesWithoutExtracting(): void
+    {
+        $zip = $this->createZip(['a/' => null, 'a/b.txt' => 'x', '__MACOSX/a/._b.txt' => 'x']);
+
+        static::assertSame(['a/b.txt'], (new SafeZipExtractor())->fileNames($zip));
+
+        $this->expectException(ExtractionException::class);
+        (new SafeZipExtractor(1))->fileNames($this->createZip(['a/b.txt' => 'x', '../c.txt' => 'x']));
+    }
+
     /**
      * @param array<string, string|null> $entries
      */

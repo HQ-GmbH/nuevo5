@@ -24139,12 +24139,6 @@ parameters:
 			path: engine/Shopware/Components/Theme/Generator.php
 
 		-
-			rawMessage: 'Method Shopware\Components\Theme\Generator::replacePlaceholder() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Components/Theme/Generator.php
-
-		-
 			rawMessage: Property Shopware\Components\Theme\Generator::$structure type has no value type specified in iterable type array.
 			identifier: missingType.iterableValue
 			count: 1

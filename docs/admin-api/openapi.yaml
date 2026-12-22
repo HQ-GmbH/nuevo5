@@ -109,6 +109,8 @@ tags:
     description: Days on which shipping methods can be switched off
   - name: shop-pages
     description: Shop pages such as terms, imprint and privacy, and the groups (menus) they belong to
+  - name: shop-themes
+    description: Themes of the shops – assignment, preview, settings, files
   - name: shops
     description: Shops and language shops
   - name: snippets
@@ -14827,6 +14829,350 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes:
+    get:
+      tags: [shop-themes]
+      operationId: shop_themes.list
+      summary: Themes and the shops that use them
+      description: >-
+        Needs the privilege theme/read. Changes nothing; new theme directories are only named in "unregistered".
+      responses:
+        '200':
+          description: Themes and main shops
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [shop-themes]
+      operationId: shop_themes.create
+      summary: Create an empty theme
+      description: >-
+        Needs the privilege theme/createTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). Creates the directory with Theme.php in themes/Frontend. 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemeCreate'}
+      responses:
+        '201':
+          description: The new theme
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopTheme'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/refresh:
+    post:
+      tags: [shop-themes]
+      operationId: shop_themes.refresh
+      summary: Read the theme directories in
+      description: >-
+        Needs the privilege theme/read. Registers new themes and changed settings, removes themes whose directory is gone. 409 with the code "theme_missing" and "themes" if the files of a theme in use are missing: nothing is changed then, so that its settings are not lost. 422 with the code "theme_error" and "reason" if a theme contains a mistake.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Themes and main shops
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/uploads:
+    post:
+      tags: [shop-themes]
+      operationId: shop_themes.upload
+      summary: Upload a theme as ZIP file
+      description: >-
+        Needs the privilege theme/uploadTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). The file is checked completely before anything is written: paths, symbolic links, number and size of the files, one folder with a Theme.php whose class and parent fit. A theme contains PHP code that runs in the shop. 422 with the reason as code: no_zip, zip_invalid, theme_no_folder, theme_empty, theme_several, theme_name, theme_no_class, theme_syntax, theme_class, theme_parent, theme_no_parent, theme_parent_missing, theme_error, compile_failed; "reason" has details. 409 with the code "theme_exists" and "replaceable"; 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory). If anything fails, the files used before stay.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                replace: {type: string, enum: ['0', '1'], description: '1: replace the files of an own theme with the same name; its settings are kept'}
+      responses:
+        '200':
+          description: The replaced theme
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeUpload'}
+        '201':
+          description: The new theme
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeUpload'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/assignments/{shopId}:
+    put:
+      tags: [shop-themes]
+      operationId: shop_themes.assign
+      summary: Give a shop another theme
+      description: >-
+        Needs the privilege theme/changeTheme. CSS and JavaScript are generated before the shop changes over, which takes a few seconds. 422 with the code "compile_failed" and "reason": the shop keeps its theme. 409 with the code "changed" (send the current value or "force": true), "language_shop" (it has the theme of "mainShopId"), "theme_missing", "theme_unsupported" or "busy".
+      parameters:
+        - {name: shopId, in: path, required: true, description: main shop, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemeAssignment'}
+      responses:
+        '200':
+          description: The shop
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeAssigned'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/previews:
+    post:
+      tags: [shop-themes]
+      operationId: shop_themes.preview
+      summary: Show a theme only to the signed-in user
+      description: >-
+        Needs the privilege theme/preview and a session. The link works once; it opens the shop with the theme in this browser, visitors keep the assigned theme. 409 with the code "shop_inactive", "theme_missing" or "theme_unsupported".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemePreviewRequest'}
+      responses:
+        '200':
+          description: Link
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemePreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/previews/{shopId}:
+    delete:
+      tags: [shop-themes]
+      operationId: shop_themes.preview.stop
+      summary: End the preview
+      description: >-
+        Needs the privilege theme/preview and a session. The shop shows this browser the assigned theme again.
+      parameters:
+        - {name: shopId, in: path, required: true, description: main shop, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Ended
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/settings:
+    get:
+      tags: [shop-themes]
+      operationId: shop_themes.settings
+      summary: How CSS and JavaScript of the themes are generated
+      description: >-
+        Needs the privilege theme/configureSystem.
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shop-themes]
+      operationId: shop_themes.settings.update
+      summary: Save the settings
+      description: >-
+        Needs the privilege theme/configureSystem. Takes effect the next time the design is generated, e.g. by POST /v1/maintenance-runs with the kind theme-warmup.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemeSettingsRequest'}
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/{id}:
+    delete:
+      tags: [shop-themes]
+      operationId: shop_themes.delete
+      summary: Delete an own theme
+      description: >-
+        Needs the privilege theme/createTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). Deletes the files and the settings of all shops, this cannot be undone. 409 with the code "bundled_theme", "plugin_theme", "in_use" (with "usedBy" and "childNames"), "not_writable" or "busy".
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/{id}/image:
+    get:
+      tags: [shop-themes]
+      operationId: shop_themes.image
+      summary: Picture of the theme
+      description: >-
+        Needs the privilege theme/read. 404 without a picture.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Picture (preview.png of the theme)
+          content:
+            image/png: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/{id}/config:
+    get:
+      tags: [shop-themes]
+      operationId: shop_themes.config
+      summary: Settings of a theme for a shop
+      description: >-
+        Needs the privilege theme/configureTheme. Tabs with groups of fields, the saved values, the colours they stand for and pairs of text and background below the contrast of WCAG 2.2 AA.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeConfig'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shop-themes]
+      operationId: shop_themes.config.update
+      summary: Save settings of a theme for a shop
+      description: >-
+        Needs the privilege theme/configureTheme. Only the settings sent are changed; null: back to the default. If the shop shows the theme, CSS and JavaScript are generated first; 422 with the code "compile_failed" and "reason": nothing was saved. 422 with "errors": name of the setting and code, besides the common ones theme_color, theme_length and theme_style (characters or functions not allowed in a style sheet). A low contrast never prevents saving.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemeConfigRequest'}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeConfigSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/{id}/config/check:
+    post:
+      tags: [shop-themes]
+      operationId: shop_themes.config.check
+      summary: Colours and contrast of values not saved yet
+      description: >-
+        Needs the privilege theme/configureTheme. Saves nothing.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, description: 'main shop whose settings are meant; default: the default shop', schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShopThemeCheckRequest'}
+      responses:
+        '200':
+          description: Colours and warnings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopThemeColors'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shop-themes/{id}/config-sets:
+    get:
+      tags: [shop-themes]
+      operationId: shop_themes.config_sets
+      summary: Ready-made sets of settings
+      description: >-
+        Needs the privilege theme/configureTheme. Sets of the theme and of the themes it extends. The client sends the values with PUT /v1/shop-themes/{id}/config.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Sets
+          content:
+            application/json:
+              schema: {type: object, required: [data], additionalProperties: false, properties: {data: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigSet'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/shops:
     get:
       tags: [shops]
@@ -22355,6 +22701,261 @@ components:
         active: {type: boolean}
         mappingId: {type: [integer, 'null']}
         shopIds: {type: array, items: {type: integer}}
+    ShopTheme:
+      type: object
+      required: [id, key, name, description, author, license, parentId, parentName, bundled, plugin, directory, available, supported, configurable, hasImage, usedBy, childNames, deletable]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        key: {type: string, description: name of the directory and in the code}
+        name: {type: string}
+        description: {type: string}
+        author: {type: string}
+        license: {type: string}
+        parentId: {type: [integer, 'null'], description: theme it extends}
+        parentName: {type: [string, 'null']}
+        bundled: {type: boolean, description: part of nuevo5}
+        plugin: {type: [string, 'null'], description: plugin the theme belongs to}
+        directory: {type: [string, 'null'], description: path below the installation}
+        available: {type: boolean, description: 'false: the files are missing'}
+        supported: {type: boolean, description: 'false: template of an older version that cannot be displayed'}
+        configurable: {type: boolean}
+        hasImage: {type: boolean}
+        usedBy:
+          type: array
+          items: {$ref: '#/components/schemas/ShopThemeUse'}
+        childNames: {type: array, items: {type: string}, description: themes that extend this one}
+        deletable: {type: boolean}
+    ShopThemeUse:
+      type: object
+      required: [shopId, shopName, kind]
+      additionalProperties: false
+      properties:
+        shopId: {type: integer}
+        shopName: {type: string}
+        kind: {type: string, enum: [storefront, documents], description: 'documents: templates of the PDF documents'}
+    ShopThemeShop:
+      type: object
+      required: [id, name, active, default, themeId, documentThemeId, changed]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        default: {type: boolean}
+        themeId: {type: [integer, 'null']}
+        documentThemeId: {type: [integer, 'null'], description: 'theme of the PDF documents, set in the module "Shops"'}
+        changed: {type: string, description: 'for PUT /v1/shop-themes/assignments/{shopId}'}
+    ShopThemeAssigned:
+      type: object
+      required: [id, name, active, default, themeId, documentThemeId, changed, compiledShopIds, cachesCleared]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        default: {type: boolean}
+        themeId: {type: [integer, 'null']}
+        documentThemeId: {type: [integer, 'null']}
+        changed: {type: string}
+        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
+        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
+    ShopThemeList:
+      type: object
+      required: [data, shops, unregistered, filesBlocked]
+      additionalProperties: false
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/ShopTheme'}}
+        shops: {type: array, items: {$ref: '#/components/schemas/ShopThemeShop'}, description: 'main shops; language shops have the theme of their main shop'}
+        unregistered: {type: array, items: {type: string}, description: 'theme directories that are not read in yet, also of active plugins'}
+        filesBlocked: {type: [string, 'null'], enum: [disabled, not_writable, null], description: why no theme can be created or uploaded}
+    ShopThemeCreate:
+      type: object
+      required: [key, name, parentId]
+      additionalProperties: false
+      properties:
+        key: {type: string, maxLength: 100, description: 'name of the directory and in the code: a letter, then letters, digits and underscores; the first letter becomes a capital'}
+        name: {type: string, maxLength: 255}
+        description: {type: string, maxLength: 255}
+        author: {type: string, maxLength: 255}
+        license: {type: string, maxLength: 255}
+        parentId: {type: integer, minimum: 1, description: theme it extends}
+    ShopThemeUpload:
+      type: object
+      required: [theme, replaced, compiledShopIds, cachesCleared]
+      additionalProperties: false
+      properties:
+        theme: {$ref: '#/components/schemas/ShopTheme'}
+        replaced: {type: boolean}
+        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
+        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
+    ShopThemeAssignment:
+      type: object
+      required: [themeId, changed]
+      additionalProperties: false
+      properties:
+        themeId: {type: integer, minimum: 1}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, description: also if the theme was changed in the meantime}
+    ShopThemePreviewRequest:
+      type: object
+      required: [themeId, shopId]
+      additionalProperties: false
+      properties:
+        themeId: {type: integer, minimum: 1}
+        shopId: {type: integer, minimum: 1}
+    ShopThemePreview:
+      type: object
+      required: [url, expiresIn]
+      additionalProperties: false
+      properties:
+        url: {type: string}
+        expiresIn: {type: integer, description: seconds}
+    ShopThemeSettings:
+      type: object
+      required: [forceCompile, createSourceMap, compressCss, compressJs, reloadSnippets, changed]
+      additionalProperties: false
+      properties:
+        forceCompile: {type: boolean, description: 'generate CSS and JavaScript with every page view, only for development'}
+        createSourceMap: {type: boolean}
+        compressCss: {type: boolean}
+        compressJs: {type: boolean}
+        reloadSnippets: {type: boolean, description: read the text snippets of the themes in again with every refresh}
+        changed: {type: string}
+    ShopThemeSettingsRequest:
+      type: object
+      required: [forceCompile, createSourceMap, compressCss, compressJs, reloadSnippets, changed]
+      additionalProperties: false
+      properties:
+        forceCompile: {type: boolean, description: 'generate CSS and JavaScript with every page view, only for development'}
+        createSourceMap: {type: boolean}
+        compressCss: {type: boolean}
+        compressJs: {type: boolean}
+        reloadSnippets: {type: boolean, description: read the text snippets of the themes in again with every refresh}
+        changed: {type: [string, 'null']}
+        force: {type: boolean}
+    ShopThemeConfigField:
+      type: object
+      required: [name, type, unit, label, support, help, required, default, options, maxLength, min, max]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, html, checkbox, number, length, date, color, media, select], description: 'length: size with "unit", also calculated; color: colour or LESS expression; media: path of a file'}
+        unit: {type: [string, 'null'], enum: [px, em, '%', null]}
+        label: {type: string}
+        support: {type: [string, 'null']}
+        help: {type: [string, 'null']}
+        required: {type: boolean}
+        default: {description: any JSON value}
+        options:
+          type: array
+          items: {type: object, required: [value, text], additionalProperties: false, properties: {value: {description: any JSON value}, text: {type: string}}}
+        maxLength: {type: [integer, 'null']}
+        min: {type: [number, 'null']}
+        max: {type: [number, 'null']}
+    ShopThemeConfigGroup:
+      type: object
+      required: [name, title, section, fields]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        title: {type: [string, 'null']}
+        section: {type: [string, 'null'], description: heading above several groups}
+        fields: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigField'}}
+    ShopThemeConfigTab:
+      type: object
+      required: [name, title, groups]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        title: {type: [string, 'null']}
+        groups: {type: array, items: {$ref: '#/components/schemas/ShopThemeConfigGroup'}}
+    ShopThemeConfig:
+      type: object
+      required: [id, key, name, shopId, usage, tabs, values, info, hasConfigSets, changed, colors, contrast]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        key: {type: string}
+        name: {type: string}
+        shopId: {type: integer}
+        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
+        tabs:
+          type: array
+          items: {$ref: '#/components/schemas/ShopThemeConfigTab'}
+        values: {type: object, additionalProperties: true, description: 'saved value by name of the setting; null: the default applies'}
+        info: {type: [string, 'null'], description: HTML of the author of the theme; show it only isolated}
+        hasConfigSets: {type: boolean}
+        changed: {type: string}
+        colors: {type: object, additionalProperties: {type: string}, description: 'colour (#RRGGBB) by name of the setting, also for calculated values; missing if it cannot be calculated'}
+        contrast:
+          type: array
+          items: {$ref: '#/components/schemas/ShopThemeContrast'}
+    ShopThemeConfigSaved:
+      type: object
+      required: [id, key, name, shopId, usage, tabs, values, info, hasConfigSets, changed, colors, contrast, compiledShopIds, cachesCleared]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        key: {type: string}
+        name: {type: string}
+        shopId: {type: integer}
+        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
+        tabs:
+          type: array
+          items: {$ref: '#/components/schemas/ShopThemeConfigTab'}
+        values: {type: object, additionalProperties: true, description: 'saved value by name of the setting; null: the default applies'}
+        info: {type: [string, 'null'], description: HTML of the author of the theme; show it only isolated}
+        hasConfigSets: {type: boolean}
+        changed: {type: string}
+        colors: {type: object, additionalProperties: {type: string}, description: 'colour (#RRGGBB) by name of the setting, also for calculated values; missing if it cannot be calculated'}
+        contrast:
+          type: array
+          items: {$ref: '#/components/schemas/ShopThemeContrast'}
+        compiledShopIds: {type: array, items: {type: integer}, description: shops whose CSS and JavaScript were generated}
+        cachesCleared: {type: boolean, description: 'false: clear the caches by hand (POST /v1/caches/clear)'}
+    ShopThemeColors:
+      type: object
+      required: [colors, contrast]
+      additionalProperties: false
+      properties:
+        colors: {type: object, additionalProperties: {type: string}}
+        contrast: {type: array, items: {$ref: '#/components/schemas/ShopThemeContrast'}}
+    ShopThemeContrast:
+      type: object
+      required: [foreground, background, foregroundColor, backgroundColor, ratio, minimum]
+      additionalProperties: false
+      properties:
+        foreground: {type: string, description: '@name of the setting or a fixed colour'}
+        background: {type: string}
+        foregroundColor: {type: string}
+        backgroundColor: {type: string}
+        ratio: {type: number}
+        minimum: {type: number, description: '4.5 for text, 3 for borders of fields'}
+    ShopThemeConfigRequest:
+      type: object
+      required: [values, changed]
+      additionalProperties: false
+      properties:
+        values: {type: object, additionalProperties: true, description: 'value by name of the setting; null: the default'}
+        changed: {type: [string, 'null']}
+        force: {type: boolean}
+    ShopThemeCheckRequest:
+      type: object
+      required: [values]
+      additionalProperties: false
+      properties:
+        values: {type: object, additionalProperties: true}
+    ShopThemeConfigSet:
+      type: object
+      required: [theme, name, description, values, colors]
+      additionalProperties: false
+      properties:
+        theme: {type: string, description: theme the set belongs to}
+        name: {type: string}
+        description: {type: string}
+        values: {type: object, additionalProperties: true}
+        colors: {type: array, items: {type: string}, description: 'different colours of the set, #RRGGBB'}
     Shop:
       type: object
       required: [id, name, default, active, mainId, fallbackId, locale, localeName, currency, categoryId, position]
