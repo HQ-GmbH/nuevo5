@@ -11575,7 +11575,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [active, retentionDays], properties: {active: {type: boolean}, retentionDays: {type: integer, minimum: 1, maximum: 365}, changed: {type: string}, force: {type: boolean}}}
+            schema: {type: object, required: [active, retentionDays, changed], properties: {active: {type: boolean}, retentionDays: {type: integer, minimum: 1, maximum: 365}, changed: {type: [string, 'null'], description: Value of the last read}, force: {type: boolean}}}
       responses:
         '200':
           description: The overview with the saved settings

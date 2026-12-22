@@ -38,6 +38,7 @@ const restrictedText = computed(() => {
 
   return props.entry.key === 'security' ? 'systemChecks.restrictedSecurity' : 'systemChecks.restricted';
 });
+const checkLabel = computed(() => t(props.entry.checkedAt === null ? 'systemChecks.check1' : 'systemChecks.checkAgain'));
 const openLabel = computed(() => {
   if (!hasFindings.value) {
     return t('systemChecks.showIntended', { count: formatNumber(props.entry.acknowledged, 0) });
@@ -68,8 +69,8 @@ const openLabel = computed(() => {
         <v-btn v-if="isOpen" size="small" variant="tonal" @click="emit('open')">
           {{ openLabel }}
         </v-btn>
-        <v-btn v-if="!entry.restricted && !entry.live" size="small" variant="text" :loading="busy" :disabled="disabled" :aria-label="t('systemChecks.checkOne', { name: title(entry.key) })" @click="emit('check')">
-          {{ t(entry.checkedAt === null ? 'systemChecks.check1' : 'systemChecks.checkAgain') }}
+        <v-btn v-if="!entry.restricted && !entry.live" size="small" variant="text" :loading="busy" :disabled="disabled" :aria-label="`${checkLabel}: ${title(entry.key)}`" @click="emit('check')">
+          {{ checkLabel }}
         </v-btn>
         <span v-if="entry.checkedAt && !entry.live" class="text-body-2 text-medium-emphasis">{{ t('systemChecks.checkedAt', { time: formatDateTime(entry.checkedAt) }) }}</span>
         <span v-if="entry.acknowledged > 0 && hasFindings" class="text-body-2 text-medium-emphasis">{{ t('systemChecks.intended', { count: formatNumber(entry.acknowledged, 0) }) }}</span>

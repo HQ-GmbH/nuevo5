@@ -138,6 +138,12 @@ body {
   background: rgb(var(--v-theme-surface-light));
 }
 
+/* Hints of a field that is switched off often say why: they stay readable */
+.v-input--disabled .v-input__details {
+  opacity: 1;
+  color: rgb(var(--v-theme-muted));
+}
+
 /* Tables */
 .v-table {
   border: 1px solid rgb(var(--v-border-color));

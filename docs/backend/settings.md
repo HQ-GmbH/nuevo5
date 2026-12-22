@@ -13,7 +13,7 @@ Seite „Einstellungen“ des neuen Backends: alle Bereiche der Grundeinstellung
 | `CoreFormTexts`, `CoreFormExtension` | Einleitungen, Gruppen, verständliche Texte, Bedingungen und Rückfragen, Deutsch und Englisch |
 | `SalutationHandler` | legt für neue Anreden die Textbausteine an |
 
-Sprachen: Deutsch für `de_*`, sonst Englisch. Felder ohne eigene Beschreibung behalten die Texte aus der Datenbank.
+Sprachen: Deutsch für `de_*`, sonst Englisch. Felder ohne eigene Beschreibung behalten die Texte aus der Datenbank. Dort sind die Texte des Kerns deutsch und nur die englischen eine Übersetzung: Fehlt ein Text in der Sprache des Benutzers, gilt für `de_*` der ursprüngliche Text, sonst der englische (`PluginConfigService::fallbackLocale()`).
 
 ## Übersicht
 

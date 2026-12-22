@@ -104,7 +104,7 @@ function show(next: number): void {
     <v-select v-model="currencyId" :items="options.currencies" item-title="name" item-value="id" :label="t('productStreams.currency')" />
     <v-select v-model="customerGroupKey" :items="options.customerGroups" item-title="name" item-value="key" :label="t('productStreams.customerGroup')" />
   </div>
-  <div class="preview-progress"><v-progress-linear v-if="loading" indeterminate height="3" /></div>
+  <div class="preview-progress"><v-progress-linear v-if="loading" indeterminate height="3" :aria-label="t('list.loading')" /></div>
   <div role="status">
     <p v-if="state === 'incomplete'" class="text-body-medium mt-0 text-medium-emphasis">{{ t('productStreams.previewIncomplete') }}</p>
     <v-alert v-else-if="state === 'shop'" type="info" variant="tonal" density="compact">{{ t('productStreams.previewShop') }}</v-alert>

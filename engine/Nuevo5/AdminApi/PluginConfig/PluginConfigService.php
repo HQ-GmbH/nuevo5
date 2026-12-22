@@ -118,20 +118,30 @@ class PluginConfigService
     }
 
     /**
-     * Elements of the form with label and description in the language of the user (fallback en_GB, then the
+     * Locale of the texts if there are none in the language of the user. The settings of the core are written in German,
+     * only their English texts are translations: German users must not get those.
+     */
+    public static function fallbackLocale(string $language): string
+    {
+        return str_starts_with($language, 'de') ? 'de_DE' : 'en_GB';
+    }
+
+    /**
+     * Elements of the form with label and description in the language of the user (else of fallbackLocale(), then the
      * values of the element itself), in the order of the form.
      *
      * @return list<array{name: string, type: string, label: string, description: string, required: bool, scope: int, value: mixed, options: array<string, mixed>}>
      */
     public function elements(int $formId, string $language): array
     {
+        $fallback = self::fallbackLocale($language);
         $localeIds = $this->connection->fetchAllKeyValue(
             'SELECT locale, id FROM s_core_locales WHERE locale IN (:locales)',
-            ['locales' => array_values(array_unique([$language, 'en_GB']))],
+            ['locales' => array_values(array_unique([$language, $fallback]))],
             ['locales' => ArrayParameterType::STRING]
         );
         $userLocaleId = isset($localeIds[$language]) ? (int) $localeIds[$language] : 0;
-        $fallbackLocaleId = isset($localeIds['en_GB']) ? (int) $localeIds['en_GB'] : 0;
+        $fallbackLocaleId = isset($localeIds[$fallback]) ? (int) $localeIds[$fallback] : 0;
 
         $rows = $this->connection->fetchAllAssociative(
             'SELECT e.id, e.name, e.type, e.label, e.description, e.required, e.scope, e.value, e.options,

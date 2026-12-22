@@ -38,7 +38,7 @@ const de = {
       choose: '„{name}“ auswählen',
       delete: 'Auswahl löschen | Ausgewählten Inhaltstyp löschen | {n} ausgewählte Inhaltstypen löschen',
       openEntries: 'Einträge öffnen',
-      openEntriesOf: 'Einträge von „{name}“ öffnen',
+      openEntriesOf: 'Einträge öffnen: {name}',
     },
     general: {
       title: 'Name und Menü',
@@ -346,7 +346,7 @@ const en: typeof de = {
       choose: 'Select "{name}"',
       delete: 'Delete selection | Delete selected content type | Delete {n} selected content types',
       openEntries: 'Open entries',
-      openEntriesOf: 'Open entries of "{name}"',
+      openEntriesOf: 'Open entries: {name}',
     },
     general: {
       title: 'Name and menu',

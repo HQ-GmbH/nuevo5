@@ -13,7 +13,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="progress"><v-progress-linear v-if="loading" indeterminate height="3" /></div>
+  <div class="progress"><v-progress-linear v-if="loading" indeterminate height="3" :aria-label="t('list.loading')" /></div>
   <div role="status">
     <p v-if="state === 'incomplete'" class="text-body-medium mt-0 text-medium-emphasis">{{ t('searchSettings.previewIncomplete') }}</p>
     <v-alert v-else-if="state === 'shop'" type="info" variant="tonal" density="compact">{{ t('searchSettings.previewShop') }}</v-alert>

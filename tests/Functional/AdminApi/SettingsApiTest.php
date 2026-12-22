@@ -267,6 +267,23 @@ class SettingsApiTest extends TestCase
         static::assertSame([['Tax']], array_map(static fn (array $group): array => array_column($group['items'], 'name'), $found));
     }
 
+    public function testGermanUsersGetGermanTexts(): void
+    {
+        $config = $this->getContainer()->get(PluginConfigService::class);
+        $form = (int) $this->connection()->fetchOne("SELECT id FROM s_core_config_forms WHERE name = 'MasterData'");
+        $label = static fn (string $language): string => array_column($config->elements($form, $language), 'label', 'name')['metaIsFamilyFriendly'];
+
+        // German is the language the settings of the core are written in, English a translation
+        static::assertSame('Shop ist familienfreundlich', $label('de_DE'));
+        static::assertSame('Shop ist familienfreundlich', $label('de_AT'));
+        static::assertSame('Shop is family friendly', $label('en_GB'));
+        static::assertSame('Shop is family friendly', $label('fr_FR'));
+
+        $this->signIn();
+        $matches = $this->entries('familienfreundlich')['MasterData']['matches'];
+        static::assertSame('Shop ist familienfreundlich', array_column($matches, 'label', 'name')['metaIsFamilyFriendly']);
+    }
+
     public function testHiddenElementsAreNotFound(): void
     {
         $this->connection()->insert('s_core_config_elements', [

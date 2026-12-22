@@ -363,10 +363,10 @@ final class SettingsForms
                     (SELECT COUNT(*) FROM s_core_config_elements e WHERE e.form_id = f.id) AS elements
                FROM s_core_config_forms f
                LEFT JOIN s_core_config_form_translations tu ON tu.form_id = f.id AND tu.locale_id = (SELECT id FROM s_core_locales WHERE locale = :language)
-               LEFT JOIN s_core_config_form_translations tf ON tf.form_id = f.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = 'en_GB')
+               LEFT JOIN s_core_config_form_translations tf ON tf.form_id = f.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = :fallback)
                LEFT JOIN s_core_plugins p ON p.id = f.plugin_id
               ORDER BY f.position, f.id",
-            ['language' => $language]
+            ['language' => $language, 'fallback' => PluginConfigService::fallbackLocale($language)]
         );
     }
 
@@ -387,10 +387,10 @@ final class SettingsForms
                FROM s_core_config_elements e
                JOIN s_core_config_forms f ON f.id = e.form_id
                LEFT JOIN s_core_config_element_translations tu ON tu.element_id = e.id AND tu.locale_id = (SELECT id FROM s_core_locales WHERE locale = :language)
-               LEFT JOIN s_core_config_element_translations tf ON tf.element_id = e.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = 'en_GB')
+               LEFT JOIN s_core_config_element_translations tf ON tf.element_id = e.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = :fallback)
               WHERE e.form_id IN (:forms)
               ORDER BY e.position, e.id",
-            ['language' => $language, 'forms' => $formIds],
+            ['language' => $language, 'fallback' => PluginConfigService::fallbackLocale($language), 'forms' => $formIds],
             ['forms' => ArrayParameterType::INTEGER]
         );
         $descriptions = [];

@@ -1042,7 +1042,7 @@ onMounted(loadAll);
               variant="text"
               size="small"
               :title="t('variants.list.priceHint', { group: priceGroupName, mode: listMeta.taxInput ? t('variants.list.gross') : t('variants.list.net') })"
-              :aria-label="t('variants.list.edit', { number: item.number })"
+              :aria-label="`${formatAmount(item.price)}${item.priceRows > 1 ? ` (${item.priceRows})` : ''}, ${t('variants.list.edit', { number: item.number })}`"
               @click="openVariant(item.id)"
             >
               {{ formatAmount(item.price) }}<span v-if="item.priceRows > 1" class="text-caption ms-1">({{ item.priceRows }})</span>
