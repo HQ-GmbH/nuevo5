@@ -81,6 +81,9 @@ final class MailContent
             }
         }
 
+        // Without it the parser writes every special character as an entity
+        $document->encoding = 'UTF-8';
+
         return mb_scrub((string) $document->saveHTML(), 'UTF-8');
     }
 
