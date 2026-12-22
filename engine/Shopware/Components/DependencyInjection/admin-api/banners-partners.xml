@@ -10,5 +10,64 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Banner\BannerDetails" class="Nuevo5\AdminApi\Banner\BannerDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Banner\BannerWriter" class="Nuevo5\AdminApi\Banner\BannerWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Banner\BannerDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BannerController" class="Nuevo5\AdminApi\Controller\BannerController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Banner\BannerDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Banner\BannerWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Partner\PartnerDetails" class="Nuevo5\AdminApi\Partner\PartnerDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Partner\PartnerUsages" class="Nuevo5\AdminApi\Partner\PartnerUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Partner\PartnerWriter" class="Nuevo5\AdminApi\Partner\PartnerWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Partner\PartnerDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PartnerController" class="Nuevo5\AdminApi\Controller\PartnerController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Partner\PartnerDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Partner\PartnerWriter"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PartnerStatisticController" class="Nuevo5\AdminApi\Controller\PartnerStatisticController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Partner\PartnerDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

@@ -1,0 +1,43 @@
+# Banner und Partnerprogramm
+
+Modul `banners-partners` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/banners-partners.md`](../admin-api/banners-partners.md).
+
+Seiten: `/banners`, `/banners/new` (mit `?copy=<id>` als Kopie, mit `?category=<id>` für eine Kategorie), `/banners/{id}`, `/partners`, `/partners/new`, `/partners/{id}` (mit `?tab=statistic`). Die Menüeinträge öffnen die neuen Seiten, die klassischen Module bleiben über den Link in der Kopfzeile erreichbar.
+
+## Vergleich mit den Ext-JS-Modulen
+
+- Banner: Alle Felder sind vorhanden (Beschreibung, Bild, Link, Fenster, Zeitraum, Kategorie, Freitextfelder). Statt eines Kategoriebaums mit Bannern je Kategorie gibt es eine Liste mit Filter nach Kategorie und Status. Die Kategorie lässt sich suchen oder im Baum wählen und nachträglich ändern.
+- Neu bei Bannern: Einblendungen und Klicks je Tag als Diagramm, Kopieren, Export, Hinweise auf fehlende Bilder und auf mehrere Banner in derselben Kategorie.
+- Partner: Alle Stammdaten sind vorhanden, dazu der Ansprechpartner und der fertige Link je Shop. Die Statistik hat ein Diagramm nach Monat oder Woche und eine Liste der Bestellungen mit Export als CSV und XLSX.
+- Die Spalte `fix` (feste Provision) wertet der Shop nicht aus. Sie erscheint nicht und bleibt unverändert.
+
+## Banner im Shop
+
+- Der Shop zeigt das Banner auf der Seite der Kategorie selbst, bei der Hauptkategorie auf der Startseite, bei Blogkategorien im Blog. Bei mehreren aktiven Bannern wählt er zufällig eines.
+- Er gibt nur Vorschaubilder aus. Fehlen sie, bleibt der Platz leer; `imageProblem` nennt den Grund.
+- Klicks laufen über den Shop und werden immer gezählt. Einblendungen zählt er nur beim Erzeugen der Seite, nicht bei Seiten aus dem HTTP-Cache. Deshalb gibt es keine Klickrate.
+- Speichern und Löschen erneuern die Seiten der bisherigen und der neuen Kategorie im HTTP-Cache. Der Zeitraum selbst löst nichts aus: Mit eingeschaltetem HTTP-Cache erscheint oder verschwindet ein Banner erst, wenn die Seite dort abläuft.
+
+## Partner im Shop
+
+- `?sPartner=CODE` (oder `partner`) an einer beliebigen Seite merkt sich den Partner in der Sitzung und, solange er aktiv ist, im Cookie `partner`. Bei einem inaktiven Partner zählen deshalb noch Bestellungen aus derselben Sitzung. Bestellungen speichern den Code in `s_order.partnerID`, nicht die ID des Partners. Ein neuer Code trennt den Partner deshalb von seinen Bestellungen; die Seite warnt und fragt nach.
+- Codes, die mit `sCampaign` beginnen, zählt der Shop als Klick auf einen Newsletter. Sie lassen sich für Partner nicht mehr vergeben.
+- Die Tabelle erzwingt keine eindeutigen Codes. Beim Speichern prüft das der Server unter einer Sperre (`ShopLock`, `nuevo5_partner_save`), ebenso, dass ein Kundenkonto nur zu einem Partner gehört: Der Shop zeigt im Konto nur einen.
+
+## Umsatzzahlen
+
+| | bisheriges Modul | neues Backend |
+|---|---|---|
+| Umsatz | Rechnungsbetrag netto ohne Versandkosten | gleich |
+| Währung in der Statistik | geteilt durch den Währungsfaktor | gleich |
+| Währung in der Partnerliste | ohne Umrechnung zusammengezählt | geteilt durch den Währungsfaktor, wie in der Statistik |
+| nicht gezählt | Bestellstatus -1 und 4 | gleich |
+| Provision | aktueller Satz | gleich |
+
+Hat der Shop Bestellungen in mehreren Währungen, weichen Monats- und Jahresumsatz in der Partnerliste also vom bisherigen Modul ab. Fehlt der Faktor (0), zählt der Betrag ohne Umrechnung.
+
+## Hinweise
+
+- Gespeichert wird über die Modelle `Shopware\Models\Banner\Banner` und `Shopware\Models\Partner\Partner`, Doctrine-Ereignisse von Plugins laufen weiter. Die Tabellen sind unverändert.
+- `Nuevo5\AdminApi\Report\DayRange` (Zeitraum aus `from` und `to`, Tage, Wochen, Monate) und `Nuevo5\AdminApi\Form\TextInput` (Text prüfen) sind für andere Module nutzbar.
+- Prüfen von Hand: Banner für eine Kategorie anlegen, Seite im Shop aufrufen und das Banner anklicken, danach die Zahlen prüfen. Partnerlink öffnen, bestellen, Statistik prüfen.

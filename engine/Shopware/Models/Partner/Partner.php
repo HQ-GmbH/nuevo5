@@ -561,7 +561,7 @@ class Partner extends ModelEntity
     }
 
     /**
-     * @param int $customerId
+     * @param int|null $customerId
      */
     public function setCustomerId($customerId)
     {
