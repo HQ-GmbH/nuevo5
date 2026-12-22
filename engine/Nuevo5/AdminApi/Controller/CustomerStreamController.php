@@ -23,6 +23,7 @@ use DateTimeInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\CustomerAddressInput;
 use Nuevo5\AdminApi\Form\CustomerPaymentInput;
@@ -117,6 +118,7 @@ final class CustomerStreamController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('customer-streams', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

@@ -25,7 +25,8 @@ final class ListQuery
     /**
      * @param list<array{column: ListColumn, descending: bool}>                                          $sort
      * @param list<array{column: ListColumn, operator: string, value: string|int|bool|list<string|int>}> $filters
-     * @param list<string|int|float|null>|null                                                           $after   keyset pagination: values of the sort columns and the tie-breaker in the last row of the previous page
+     * @param list<string|int|float|null>|null                                                           $after      keyset pagination: values of the sort columns and the tie-breaker in the last row of the previous page
+     * @param bool                                                                                       $countTotal count the hits (meta.total); only list exports do without
      */
     public function __construct(
         public readonly int $limit,
@@ -34,6 +35,7 @@ final class ListQuery
         public readonly array $filters,
         public readonly ?string $search,
         public readonly ?array $after = null,
+        public readonly bool $countTotal = true,
     ) {
     }
 

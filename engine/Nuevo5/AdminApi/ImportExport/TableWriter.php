@@ -34,10 +34,10 @@ final class TableWriter
      * @param list<string>                          $header
      * @param iterable<list<string|int|float|null>> $rows
      */
-    public static function write(string $path, string $format, array $header, iterable $rows, string $delimiter, string $encoding, string $decimal): void
+    public static function write(string $path, string $format, array $header, iterable $rows, string $delimiter, string $encoding, string $decimal, string $sheetName = 'Artikel'): void
     {
         if ($format === 'xlsx') {
-            self::xlsx($path, $header, $rows);
+            self::xlsx($path, $header, $rows, $sheetName);
 
             return;
         }
@@ -74,14 +74,14 @@ final class TableWriter
      * @param list<string>                          $header
      * @param iterable<list<string|int|float|null>> $rows
      */
-    public static function xlsx(string $path, array $header, iterable $rows): void
+    public static function xlsx(string $path, array $header, iterable $rows, string $sheetName = 'Artikel'): void
     {
         $protected = (static function () use ($rows): Generator {
             foreach ($rows as $row) {
                 yield array_map(static fn (string|int|float|null $value): string|int|float|null => \is_string($value) ? TableValues::protect($value) : $value, $row);
             }
         })();
-        XlsxStreamWriter::write($path, 'Artikel', array_map(TableValues::protect(...), $header), $protected);
+        XlsxStreamWriter::write($path, $sheetName, array_map(TableValues::protect(...), $header), $protected);
     }
 
     /**

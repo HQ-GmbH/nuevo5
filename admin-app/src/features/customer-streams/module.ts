@@ -20,5 +20,5 @@ export default {
     de: { streams: { nav: 'Customer Streams (Vorschau)' } },
     en: { streams: { nav: 'Customer streams (preview)' } },
   },
-  messages: [() => import('./i18n'), () => import('../customers/i18n')],
+  messages: [() => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/charts')],
 } satisfies AdminModule;

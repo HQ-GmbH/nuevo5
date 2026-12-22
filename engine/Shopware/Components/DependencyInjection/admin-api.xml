@@ -24,6 +24,7 @@
         <import resource="admin-api/article-import-export.xml"/>
         <import resource="admin-api/article-mass-edit.xml"/>
         <import resource="admin-api/background-runs.xml"/>
+        <import resource="admin-api/list-exports.xml"/>
         <import resource="admin-api/orders.xml"/>
         <import resource="admin-api/plugin-config.xml"/>
         <import resource="admin-api/datev.xml"/>

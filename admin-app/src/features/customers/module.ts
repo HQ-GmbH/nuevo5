@@ -14,5 +14,5 @@ export default {
     { controller: 'Customer', action: 'Index', route: 'customers' },
     { controller: 'Customer', action: 'Detail', route: 'customer-new' },
   ],
-  messages: [() => import('./i18n')],
+  messages: [() => import('./i18n'), () => import('../../i18n/charts')],
 } satisfies AdminModule;

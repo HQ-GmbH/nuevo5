@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -79,6 +80,7 @@ final class GpsrController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/legal/gpsr/articles', methods: ['GET'], name: 'legal.gpsr.articles.list', acl: 'article:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('fehlende-herstellerangaben', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

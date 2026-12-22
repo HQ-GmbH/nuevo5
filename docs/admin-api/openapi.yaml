@@ -53,6 +53,8 @@ tags:
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
       ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
       an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
+  - name: list-exports
+    description: Export of the lists as CSV and XLSX
 paths:
   /v1/articles/import-export/fields:
     get:
@@ -5479,6 +5481,145 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/list-exports:
+    get:
+      tags: [list-exports]
+      operationId: list_exports.list
+      summary: Own exports of the last day
+      description: >-
+        For every signed-in user. Exports of this user or access token, newest first, at most 20. Exports of lists the
+        caller may no longer read are left out.
+      parameters:
+        - {name: list, in: query, description: only exports of the list with this path, schema: {type: string, examples: [/customers]}}
+      responses:
+        '200':
+          description: The exports
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ListExport'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [list-exports]
+      operationId: list_exports.create
+      summary: Export a list
+      description: >-
+        Needs the privilege of the list, for the article list also articlelist/export. The rows are those of the list
+        with the same filters, search and sort. Up to 2000 rows the file is usually ready in the answer (fileReady);
+        larger exports go on in the background. 409 with code no_rows, too_many (more than 200000 rows) or
+        too_many_open (3 unfinished exports); unknown filters and parameters 400 as in the list. Exports of lists with
+        personal data are written to the backend log.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ListExportInput'}
+      responses:
+        '201':
+          description: The export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/list-exports/{id}:
+    get:
+      tags: [list-exports]
+      operationId: list_exports.detail
+      summary: State of an export
+      description: Needs the privilege of the list. Exports of other users are unknown (404).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [list-exports]
+      operationId: list_exports.delete
+      summary: Delete an export with its file
+      description: Needs the privilege of the list. Also cancels an export that is still running. 409 with code busy while a step runs.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/list-exports/{id}/step:
+    post:
+      tags: [list-exports]
+      operationId: list_exports.step
+      summary: Continue an export
+      description: >-
+        Needs the privilege of the list. {"background": true} hands the export to the background worker (again), e.g.
+        after backgroundError; {"limit": n} reads up to 500 rows in this request, for scripts without the worker. 409
+        with code closed (finished) or busy (another request works on it).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                background: {type: boolean, default: false}
+                limit: {type: integer, minimum: 1, maximum: 500, default: 500}
+      responses:
+        '200':
+          description: The export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/list-exports/{id}/download:
+    get:
+      tags: [list-exports]
+      operationId: list_exports.download
+      summary: Download the file
+      description: >-
+        Needs the privilege of the list. 409 with code no_file while the export is running or after its file was
+        deleted. Each download of personal data is written to the backend log.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -8777,6 +8918,47 @@ components:
         expiresAt: {type: [string, 'null'], format: date-time}
         revokedAt: {type: [string, 'null'], format: date-time}
         lastUsedAt: {type: [string, 'null'], format: date-time, description: 'updated at most once a minute'}
+    ListExportColumn:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, maxLength: 200, description: 'field of a row, with dots inside objects, e.g. payment.name'}
+        title: {type: string, maxLength: 255, description: heading in the file; without it the name}
+    ListExportInput:
+      type: object
+      required: [list]
+      additionalProperties: false
+      properties:
+        list: {type: string, description: path of the list without version, examples: [/customers]}
+        query: {type: string, maxLength: 20000, description: 'filters, search and sort as in the address of the list, without limit, page and after', examples: ['filter[active]=true&sort=-id']}
+        format: {type: string, enum: [csv, xlsx], default: csv}
+        columns: {type: array, minItems: 1, maxItems: 300, items: {$ref: '#/components/schemas/ListExportColumn'}, description: columns in this order; without them all fields of the list}
+        language: {type: string, enum: [de, en], default: de, description: yes and no in the file}
+        options:
+          type: object
+          additionalProperties: false
+          properties:
+            delimiter: {type: string, enum: [';', ',', "\t", '|'], default: ';'}
+            encoding: {type: string, enum: [UTF-8, Windows-1252, ISO-8859-15], default: UTF-8}
+            decimal: {type: string, enum: [',', '.'], description: comma for German and point for English without it}
+    ListExport:
+      type: object
+      required: [id, list, format, status, total, done, background, backgroundError, fileReady, personalData, columns, createdAt, finishedAt, expiresAt]
+      properties:
+        id: {type: integer}
+        list: {type: string}
+        format: {type: string, enum: [csv, xlsx]}
+        status: {type: string, enum: [open, done]}
+        total: {type: integer, description: rows}
+        done: {type: integer, description: rows read}
+        background: {type: boolean, description: the background worker continues the export}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped, e.g. forbidden, error'}
+        fileReady: {type: boolean}
+        personalData: {type: boolean}
+        columns: {type: array, items: {$ref: '#/components/schemas/ListExportColumn'}}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        expiresAt: {type: string, format: date-time, description: then file and record are deleted}
     OrderListItem:
       type: object
       required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]

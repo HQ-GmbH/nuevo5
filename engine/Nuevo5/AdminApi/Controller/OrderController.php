@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
@@ -117,6 +118,7 @@ final class OrderController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/orders', methods: ['GET'], name: 'orders.list', acl: 'order:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('bestellungen', personalData: true)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

@@ -1,7 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Customer streams (C3a6): conditions, freeze time and the body for saving.
-import type { CustomerStreamDetail, CustomerStreamFormOptions, StreamCondition } from '../../api/types/customer-streams';
+import type { CustomerStreamAmountChart, CustomerStreamDetail, CustomerStreamFormOptions, StreamCondition } from '../../api/types/customer-streams';
+import type { ChartSeries } from '../../charts';
 
 /** Parameters whose values come from a list of the form options. */
 export const PARAMETER_CHOICES: Readonly<Record<string, keyof CustomerStreamFormOptions>> = {
@@ -144,4 +145,12 @@ export function streamBody(original: StreamEdit | null, edited: StreamEdit): Rec
     body.conditions = edited.conditions;
   }
   return body;
+}
+
+/** Sales per stream as series of a chart: every stream and the customers without a stream. */
+export function amountSeries(chart: CustomerStreamAmountChart, unassigned: string): ChartSeries[] {
+  return [
+    ...chart.streams.map((stream) => ({ key: String(stream.id), name: stream.name, values: chart.months.map((month) => month.streams[String(stream.id)] ?? 0) })),
+    { key: 'unassigned', name: unassigned, values: chart.months.map((month) => month.unassigned) },
+  ];
 }

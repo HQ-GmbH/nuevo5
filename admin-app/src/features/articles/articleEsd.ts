@@ -1,7 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Downloads (ESD) with serial numbers and the sales statistic of the article page (C3c11).
-import type { CustomerSalesChart } from '../../api/types/customers';
 import { formatFileSize } from '../../format';
 
 export interface EsdVariant {
@@ -101,13 +100,4 @@ export function variantLabel(variant: EsdVariant): string {
 /** File size for people: 980 B, 1,5 KB, 12 MB. */
 export function formatSize(bytes: number | null, locale: string): string {
   return bytes === null ? '' : formatFileSize(bytes, locale);
-}
-
-/** The statistic in the form of the sales chart of C3a4: amount gross or net, count = quantity sold. */
-export function statisticChart(statistic: ArticleStatistic, measure: 'gross' | 'net'): CustomerSalesChart {
-  return {
-    from: statistic.from,
-    to: statistic.to,
-    months: statistic.months.map((month) => ({ month: month.month, amount: month[measure], count: month.quantity })),
-  };
 }

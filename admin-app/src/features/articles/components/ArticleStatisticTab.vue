@@ -4,14 +4,14 @@
 -->
 <script setup lang="ts">
 // Sales of an article per month (C3c11), as the tab "Statistik" of the Ext JS article module: range, gross or net,
-// columns with the sales chart of C3a4 and its table view.
+// columns with table view (components/DataChart.vue).
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../../api/client';
-import { statisticChart, type ArticleStatistic } from '../articleEsd';
-import { formatAmount, type SalesChartTexts } from '../../customers/customers';
+import type { ArticleStatistic } from '../articleEsd';
+import { formatAmount, monthCategories } from '../../customers/customers';
 import { useSessionStore } from '../../../stores/session';
-import SalesChart from '../../../components/SalesChart.vue';
+import DataChart from '../../../components/DataChart.vue';
 
 const props = defineProps<{ articleId: number }>();
 const { t, locale } = useI18n();
@@ -21,18 +21,11 @@ const statistic = ref<ArticleStatistic | null>(null);
 const from = ref('');
 const to = ref('');
 const measure = ref<'gross' | 'net'>('gross');
-const asTable = ref(false);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-const chart = computed(() => (statistic.value ? statisticChart(statistic.value, measure.value) : null));
 const currency = computed(() => statistic.value?.currency.symbol || statistic.value?.currency.name || '');
-const texts = computed<SalesChartTexts>(() => ({
-  amount: t(measure.value === 'gross' ? 'articleStatistic.amountGross' : 'articleStatistic.amountNet', { currency: currency.value }),
-  count: t('articleStatistic.quantity'),
-  countText: (count: number) => t('articleStatistic.quantityText', { count }, count),
-  chartLabel: (total: string) => t(measure.value === 'gross' ? 'articleStatistic.chartLabelGross' : 'articleStatistic.chartLabelNet', { total: `${total} ${currency.value}`.trim() }),
-}));
+const amountTitle = computed(() => t(measure.value === 'gross' ? 'articleStatistic.amountGross' : 'articleStatistic.amountNet', { currency: currency.value }));
 const total = computed(() => {
   const sum = statistic.value?.total;
   if (!sum) {
@@ -78,12 +71,18 @@ onMounted(load);
           <v-btn value="gross">{{ t('articleStatistic.gross') }}</v-btn>
           <v-btn value="net">{{ t('articleStatistic.net') }}</v-btn>
         </v-btn-toggle>
-        <v-switch v-model="asTable" :label="t('articleStatistic.asTable')" density="compact" hide-details color="primary" />
       </div>
       <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2" role="status">{{ error }}</v-alert>
-      <template v-if="chart">
-        <h3 class="text-subtitle-1">{{ texts.amount }}</h3>
-        <SalesChart :chart="chart" :table="asTable" :texts="texts" />
+      <template v-if="statistic">
+        <h3 class="text-subtitle-1">{{ amountTitle }}</h3>
+        <DataChart
+          :title="t(measure === 'gross' ? 'articleStatistic.chartGross' : 'articleStatistic.chartNet')"
+          :categories="monthCategories(statistic.months, locale)"
+          :category-title="t('orders.month')"
+          :series="[{ key: measure, name: amountTitle, values: statistic.months.map((month) => month[measure]) }]"
+          :details="[{ key: 'quantity', name: t('articleStatistic.quantity'), values: statistic.months.map((month) => String(month.quantity)) }]"
+          :format="(value: number) => formatAmount(value, locale)"
+        />
         <p class="text-body-2 mt-2" aria-live="polite">{{ total }}</p>
       </template>
       <v-progress-linear v-else-if="loading" indeterminate :aria-label="t('articleStatistic.title')" />

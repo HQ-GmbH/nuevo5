@@ -109,6 +109,16 @@ export function customerName(customer: { company: string | null; firstname: stri
   return name !== '' ? name : company !== '' ? company : '–';
 }
 
+/** The column "customer" in an export of orders: company and names in columns of their own. */
+export function customerExportColumns(t: (key: string) => string): Array<{ key: string; title: string }> {
+  return (['company', 'firstname', 'lastname'] as const).map((key) => ({ key: `customer.${key}`, title: t(`customers.${key}`) }));
+}
+
+/** The amount in an export of orders: the number, with its currency beside it. */
+export function amountExportColumns(t: (key: string) => string): Array<{ key: string; title: string }> {
+  return [{ key: 'invoiceAmount', title: t('orders.amount') }, { key: 'currency', title: t('orderList.currency') }];
+}
+
 // Order page (C3b2)
 
 /** Fields of the order page that PUT /v1/orders/{id} changes. Amounts as text, as typed. */

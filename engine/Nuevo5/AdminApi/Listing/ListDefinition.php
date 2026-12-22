@@ -42,6 +42,13 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class ListDefinition
 {
+    /**
+     * Attributes a list export sets on its requests (never part of a request from outside): the cursor may be longer
+     * than in an address, and the hits are only counted on demand.
+     */
+    public const ATTR_EXPORT = '_nuevo5_list_export';
+    public const ATTR_COUNT = '_nuevo5_list_count';
+
     public const DEFAULT_LIMIT = 25;
     public const MAX_LIMIT = 500;
     private const MAX_PAGE = 100000;
@@ -94,6 +101,7 @@ final class ListDefinition
 
     public function parse(Request $request): ListQuery
     {
+        $export = $request->attributes->get(self::ATTR_EXPORT) === true;
         $limit = self::positiveInt($request->query->get('limit'), 'limit', self::DEFAULT_LIMIT, self::MAX_LIMIT);
         $page = self::positiveInt($request->query->get('page'), 'page', 1, self::MAX_PAGE);
 
@@ -131,7 +139,7 @@ final class ListDefinition
             if ($request->query->get('page') !== null && $page !== 1) {
                 throw ProblemException::badRequest('"after" and "page" cannot be combined.');
             }
-            $after = self::decodeCursor($after, $sort);
+            $after = self::decodeCursor($after, $sort, $export ? PHP_INT_MAX : self::MAX_CURSOR);
         } else {
             $after = null;
         }
@@ -149,7 +157,7 @@ final class ListDefinition
             }
         }
 
-        return new ListQuery($limit, $page, $sort, $filters, $search, $after);
+        return new ListQuery($limit, $page, $sort, $filters, $search, $after, !$export || $request->attributes->get(self::ATTR_COUNT) === true);
     }
 
     /**
@@ -170,8 +178,11 @@ final class ListDefinition
             )));
         }
 
-        $count = clone $builder;
-        $total = (int) $count->select('COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
+        $total = 0;
+        if ($query->countTotal) {
+            $count = clone $builder;
+            $total = (int) $count->select('COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
+        }
 
         $keys = [];
         foreach ($query->sort as $sort) {
@@ -252,10 +263,10 @@ final class ListDefinition
      *
      * @return list<string|int|float|null>
      */
-    private static function decodeCursor(mixed $value, array $sort): array
+    private static function decodeCursor(mixed $value, array $sort, int $maxLength): array
     {
         $invalid = ProblemException::badRequest('"after" must be the value of meta.next of a previous answer with the same sort.');
-        if (!\is_string($value) || \strlen($value) > self::MAX_CURSOR || preg_match('/^[A-Za-z0-9_-]+$/', $value) !== 1) {
+        if (!\is_string($value) || \strlen($value) > $maxLength || preg_match('/^[A-Za-z0-9_-]+$/', $value) !== 1) {
             throw $invalid;
         }
         $json = base64_decode(strtr($value, '-_', '+/'), true);
@@ -295,7 +306,9 @@ final class ListDefinition
             $parameters[$index] = match (true) {
                 $value === null => null,
                 \is_int($value) => $builder->createNamedParameter($value, ParameterType::INTEGER),
-                default => $builder->createNamedParameter((string) $value),
+                // With all digits: a cast to string rounds to 14, and rows with the same value would be skipped or repeated
+                \is_float($value) => $builder->createNamedParameter(json_encode($value, JSON_THROW_ON_ERROR)),
+                default => $builder->createNamedParameter($value),
             };
         }
 

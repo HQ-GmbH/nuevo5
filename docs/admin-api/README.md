@@ -197,6 +197,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Import und Export von Artikeln | [`article-import-export.md`](./article-import-export.md) |
 | Filterbaukasten, Massenbearbeitung und Zeilenbearbeitung | [`article-mass-edit.md`](./article-mass-edit.md) |
 | Hintergrundverarbeitung der Läufe | [`background-runs.md`](./background-runs.md) |
+| Listenexport | [`list-exports.md`](./list-exports.md) |
 | Bestellungen | [`orders.md`](./orders.md) |
 | Plugins und Plugin-Konfiguration | [`plugin-config.md`](./plugin-config.md) |
 | DATEV-Export | [`datev.md`](./datev.md) |

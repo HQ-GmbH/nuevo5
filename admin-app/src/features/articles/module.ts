@@ -29,5 +29,6 @@ export default {
     () => import('../gpsr/i18n'),
     () => import('../../i18n/filterBuilder'),
     () => import('../../i18n/backgroundRuns'),
+    () => import('../../i18n/charts'),
   ],
 } satisfies AdminModule;

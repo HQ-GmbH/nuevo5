@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Customers (C3a1, C3a2): helpers for the customer list and the customer form.
+import type { ChartCategory } from '../../charts';
 import type { FieldError } from '../../api/client';
 import type { AttributeField, ConfigField, FieldValue } from '../../api/types/common';
 import type { CustomerDetail, CustomerLoginLink, PaymentKind } from '../../api/types/customers';
@@ -310,32 +311,9 @@ export function formatMonth(month: string, locale: string, style: 'short' | 'lon
   );
 }
 
-/** Ticks of the value axis from 0: a clean step (1, 2 or 5 times a power of ten), at most five steps up to max. */
-export function axisTicks(max: number): number[] {
-  if (!(max > 0)) {
-    return [0];
-  }
-  const rough = max / 4;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= rough) ?? 10 * power;
-  const ticks: number[] = [];
-  for (let value = 0; value < max + step; value += step) {
-    ticks.push(value);
-  }
-  return ticks;
-}
-
-/** Tick label: in full under 10,000, compact above. */
-export function formatTick(value: number, max: number, locale: string): string {
-  return new Intl.NumberFormat(locale, max >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
-}
-
-/** Texts of the sales chart instead of those of the customer orders (article statistic, C3c11); already translated. */
-export interface SalesChartTexts {
-  amount: string;
-  count: string;
-  countText: (count: number) => string;
-  chartLabel: (total: string) => string;
+/** Months as categories of a chart (components/DataChart.vue). */
+export function monthCategories(months: ReadonlyArray<{ month: string }>, locale: string): ChartCategory[] {
+  return months.map(({ month }) => ({ key: month, label: formatMonth(month, locale, 'long'), short: formatMonth(month, locale) }));
 }
 
 /** Only http(s) addresses are opened as shop links (C3a8). */

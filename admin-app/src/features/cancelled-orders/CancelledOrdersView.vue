@@ -14,6 +14,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
+import { amountExportColumns, customerExportColumns } from '../orders/orders';
 import { convertError } from './cancelledOrders';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
@@ -21,11 +22,12 @@ import { useSessionStore } from '../../stores/session';
 const { t, locale } = useI18n();
 const session = useSessionStore();
 
+// exportColumns: fields for ListExportButton where the column is only the name to sort by
 const columns = computed(() => [
   { key: 'orderTime', title: t('orders.orderTime') },
-  { key: 'lastname', title: t('orderList.customer') },
-  { key: 'email', title: t('orderList.email') },
-  { key: 'invoiceAmount', title: t('orders.amount'), align: 'end' as const },
+  { key: 'lastname', title: t('orderList.customer'), exportColumns: customerExportColumns(t) },
+  { key: 'email', title: t('orderList.email'), exportColumns: [{ key: 'customer.email', title: t('orderList.email') }] },
+  { key: 'invoiceAmount', title: t('orders.amount'), align: 'end' as const, exportColumns: amountExportColumns(t) },
   { key: 'payment', title: t('orders.payment') },
   { key: 'positions', title: t('cancelledOrders.positions'), align: 'end' as const },
 ]);
