@@ -8,7 +8,7 @@ import { parsePrice } from '../manufacturers/manufacturers';
 
 export const LIMITS = { description: 255, code: 100, pattern: 255, articles: 500, codesPerRun: 1000000 } as const;
 
-export const STATUS_COLORS: Record<VoucherStatus, string> = { active: 'success', planned: 'info', expired: 'grey', exhausted: 'warning' };
+export const STATUS_COLORS: Record<VoucherStatus, string> = { active: 'success', planned: 'info', expired: 'grey', exhausted: 'warning', no_codes: 'warning' };
 
 /** Amounts and numbers are texts as the user types them */
 export interface VoucherEdit {

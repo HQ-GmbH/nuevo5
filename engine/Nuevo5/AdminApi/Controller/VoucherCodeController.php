@@ -53,7 +53,7 @@ final class VoucherCodeController
 
     private const HANDED_OUT = 2;
 
-    private const IN_CART = 'EXISTS (SELECT 1 FROM s_order_basket b WHERE b.articleID = c.id AND b.modus = 2 AND b.ordernumber = v.ordercode)';
+    private const IN_CART = 'EXISTS (SELECT 1 FROM s_order_basket b WHERE b.articleID = c.id AND ' . VoucherCodeRuns::CART_POSITION . ')';
 
     private const COLUMNS = 'c.id, c.code, ' . self::STATE . ' AS state, ' . self::IN_CART . ' AS in_cart, u.id AS customer_id, u.customernumber, u.firstname, u.lastname';
 

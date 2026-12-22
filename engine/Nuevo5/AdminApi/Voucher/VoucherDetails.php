@@ -41,10 +41,12 @@ class VoucherDetails
         ELSE (SELECT COUNT(*) FROM s_order_details rd WHERE rd.articleordernumber = v.ordercode AND rd.ordernumber <> '0') END)";
 
     /**
-     * What a customer notices: "exhausted" if a general code was used as often as allowed or no individual code is left.
+     * What a customer notices: "exhausted" if a general code was used as often as allowed or all individual codes are
+     * redeemed, "no_codes" if there are no individual codes yet.
      */
     public const STATUS = "(CASE WHEN v.valid_to < CURDATE() THEN 'expired'
         WHEN v.valid_from > CURDATE() THEN 'planned'
+        WHEN v.modus = 1 AND NOT EXISTS (SELECT 1 FROM s_emarketing_voucher_codes nc WHERE nc.voucherID = v.id) THEN 'no_codes'
         WHEN v.modus = 1 AND NOT EXISTS (SELECT 1 FROM s_emarketing_voucher_codes sc WHERE sc.voucherID = v.id AND sc.cashed <> 1) THEN 'exhausted'
         WHEN v.modus <> 1 AND v.numberofunits <= (SELECT COUNT(*) FROM s_order_details sd WHERE sd.articleordernumber = v.ordercode AND sd.ordernumber <> '0') THEN 'exhausted'
         ELSE 'active' END)";
@@ -80,7 +82,7 @@ class VoucherDetails
             'currency' => $row['currency'] !== null ? (string) $row['currency'] : null,
             'redeemed' => (int) $row['redeemed'],
             'status' => (string) $row['status'],
-            'codes' => $individual ? $this->codeCounts($id, (string) $row['ordercode']) : null,
+            'codes' => $individual ? $this->codeCounts($id) : null,
             'run' => $individual ? $this->runs->openRun($id) : null,
             'attributes' => (object) $this->attributes->values(self::ATTRIBUTES, $id, $this->attributeFields($context)),
             'changed' => $this->fingerprint($row),
@@ -160,7 +162,7 @@ class VoucherDetails
      *
      * @return array{total: int, free: int, reserved: int, redeemed: int, inCart: int}
      */
-    private function codeCounts(int $id, string $orderCode): array
+    private function codeCounts(int $id): array
     {
         $row = $this->connection->fetchAssociative(
             'SELECT COUNT(*) AS total, SUM(cashed = 1) AS redeemed, SUM(cashed = 0 AND userID IS NULL) AS free FROM s_emarketing_voucher_codes WHERE voucherID = ?',
@@ -175,11 +177,7 @@ class VoucherDetails
             'free' => $free,
             'reserved' => $total - $free - $redeemed,
             'redeemed' => $redeemed,
-            'inCart' => (int) $this->connection->fetchOne(
-                'SELECT COUNT(DISTINCT c.id) FROM s_order_basket b INNER JOIN s_emarketing_voucher_codes c ON c.id = b.articleID
-                 WHERE b.modus = 2 AND b.ordernumber = ? AND c.voucherID = ? AND c.userID IS NULL AND c.cashed = 0',
-                [$orderCode, $id]
-            ),
+            'inCart' => $free > 0 ? VoucherCodeRuns::countInCart($this->connection, $id) : 0,
         ];
     }
 

@@ -119,7 +119,10 @@ const attributeErrors = computed(() => Object.fromEntries(errors.value.filter((e
 /** Defaults of the free text fields for a new voucher; a copy has the values of the other one */
 function fieldsLoaded(fields: AttributeField[]): void {
   if (isNew.value && data.value === null) {
-    edit.value.attributes = { ...initialValues(attributeFields(fields, {})), ...edit.value.attributes };
+    const defaults = initialValues(attributeFields(fields, {}));
+    edit.value.attributes = { ...defaults, ...edit.value.attributes };
+    // Not an input of the user: nothing to save and no question when leaving the page
+    stored.value.attributes = defaults;
   }
 }
 
@@ -271,6 +274,7 @@ const { remove, busy, error: deleteError } = useDelete({
           <v-btn v-if="!readonly" variant="text" :prepend-icon="mdiAutoFix" :aria-label="t('vouchers.field.suggestFor', { field: t('vouchers.field.orderCode') })" @click="suggestOrderCode">{{ t('vouchers.field.suggest') }}</v-btn>
         </div>
         <v-alert v-if="data && data.redeemed > 0 && data.mode === 'general' && edit.orderCode !== stored.orderCode" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('vouchers.field.orderCodeWarning') }}</v-alert>
+        <v-alert v-if="data && (data.codes?.inCart ?? 0) > 0 && edit.orderCode !== stored.orderCode" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('vouchers.field.orderCodeCartWarning') }}</v-alert>
         <template v-if="general">
           <v-text-field v-model="edit.numberOfUnits" required aria-required="true" inputmode="numeric" maxlength="7" class="short mb-4" :label="t('vouchers.field.numberOfUnits')" :hint="t('vouchers.field.numberOfUnitsHint')" persistent-hint :error-messages="fieldErrors('numberOfUnits')" />
           <v-text-field v-model="edit.perCustomer" required aria-required="true" inputmode="numeric" maxlength="7" class="short" :label="t('vouchers.field.perCustomer')" :hint="t('vouchers.field.perCustomerHint')" persistent-hint :error-messages="fieldErrors('perCustomer')" />

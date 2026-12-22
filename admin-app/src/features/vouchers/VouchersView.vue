@@ -39,7 +39,7 @@ const columns = computed(() => [
   { key: 'shop', title: t('vouchers.column.shop') },
 ]);
 const filters = computed(() => [
-  { key: 'status', title: t('vouchers.column.status'), type: 'select' as const, options: (['active', 'planned', 'expired', 'exhausted'] as const).map((value) => ({ value, label: t(`vouchers.status.${value}`) })) },
+  { key: 'status', title: t('vouchers.column.status'), type: 'select' as const, options: (['active', 'planned', 'expired', 'exhausted', 'no_codes'] as const).map((value) => ({ value, label: t(`vouchers.status.${value}`) })) },
   { key: 'mode', title: t('vouchers.column.mode'), type: 'select' as const, options: (['general', 'individual'] as const).map((value) => ({ value, label: t(`vouchers.mode.${value}`) })) },
   { key: 'shopId', title: t('vouchers.column.shop'), entity: 'shop' },
 ]);

@@ -390,7 +390,7 @@ components:
         mode: {type: string, enum: [general, individual]}
         voucherCode: {type: [string, 'null'], description: null with individual codes}
         orderCode: {type: string}
-        status: {type: string, enum: [active, planned, expired, exhausted], description: 'exhausted: redeemed as often as allowed, or no individual code left'}
+        status: {type: string, enum: [active, planned, expired, exhausted, no_codes], description: 'exhausted: redeemed as often as allowed, or all individual codes are redeemed; no_codes: no individual codes yet'}
         percental: {type: boolean}
         value: {type: number, description: percent or amount}
         currency: {type: [string, 'null'], description: 'ISO code, currency of the default shop'}
@@ -451,7 +451,7 @@ components:
         customerStreamIds: {type: array, items: {type: integer}}
         currency: {type: [string, 'null']}
         redeemed: {type: integer}
-        status: {type: string, enum: [active, planned, expired, exhausted], description: 'exhausted: redeemed as often as allowed, or no individual code left'}
+        status: {type: string, enum: [active, planned, expired, exhausted, no_codes], description: 'exhausted: redeemed as often as allowed, or all individual codes are redeemed; no_codes: no individual codes yet'}
         codes:
           type: [object, 'null']
           description: numbers of codes, only with individual codes

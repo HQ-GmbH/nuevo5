@@ -23,14 +23,15 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Usage\Usage;
 use Nuevo5\AdminApi\Usage\UsageProvider;
 use Shopware\Models\Newsletter\Container;
+use Shopware_Components_Config;
 
 /**
  * What stands against deleting a voucher: codes customers have redeemed or received, codes being created and
- * newsletters that are not sent yet. Free codes are deleted with the voucher.
+ * newsletters that are not sent yet. Free codes are deleted with the voucher, and the birthday e-mail is no longer sent.
  */
 final class VoucherUsages implements UsageProvider
 {
-    public function __construct(private readonly Connection $connection)
+    public function __construct(private readonly Connection $connection, private readonly Shopware_Components_Config $config)
     {
     }
 
@@ -53,7 +54,7 @@ final class VoucherUsages implements UsageProvider
             $redeemed = (int) $row['redeemed'];
             $free = (int) $row['free'];
             $reserved = (int) $row['number'] - $redeemed - $free;
-            $inCart = $free > 0 ? $this->inCart($id) : 0;
+            $inCart = $free > 0 ? VoucherCodeRuns::countInCart($this->connection, $id) : 0;
             foreach ([
                 ['voucher-code-redeemed', $redeemed, Usage::EFFECT_BLOCKS],
                 ['voucher-code-reserved', $reserved + $inCart, Usage::EFFECT_BLOCKS],
@@ -71,6 +72,9 @@ final class VoucherUsages implements UsageProvider
         ) as $id) {
             $usages[(int) $id][] = new Usage('voucher-code-run', 1, Usage::EFFECT_BLOCKS);
         }
+        foreach ($this->birthdayVouchers($ids) as $id) {
+            $usages[$id][] = new Usage('voucher-birthday-mail', 1, Usage::EFFECT_REMOVES);
+        }
         // status 0 and 1: draft and released
         foreach ($this->connection->fetchAllAssociative(
             'SELECT c.value AS id, COUNT(DISTINCT m.id) AS number FROM s_campaigns_containers c INNER JOIN s_campaigns_mailings m ON m.id = c.promotionID
@@ -84,13 +88,23 @@ final class VoucherUsages implements UsageProvider
         return $usages;
     }
 
-    private function inCart(int $id): int
+    /**
+     * The voucher whose codes the shop sends with the birthday e-mail, found by its order number as the cron job does.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    private function birthdayVouchers(array $ids): array
     {
-        return (int) $this->connection->fetchOne(
-            'SELECT COUNT(DISTINCT c.id) FROM s_emarketing_vouchers v INNER JOIN s_order_basket b ON b.ordernumber = v.ordercode AND b.modus = 2
-             INNER JOIN s_emarketing_voucher_codes c ON c.id = b.articleID AND c.voucherID = v.id AND c.userID IS NULL AND c.cashed = 0
-             WHERE v.id = ?',
-            [$id]
-        );
+        if ($this->connection->fetchOne("SELECT 1 FROM s_crontab WHERE action = 'birthday' AND active = 1") === false) {
+            return [];
+        }
+
+        return array_map(intval(...), $this->connection->fetchFirstColumn(
+            'SELECT id FROM s_emarketing_vouchers WHERE modus = 1 AND ordercode = ? AND id IN (?)',
+            [(string) $this->config->get('birthdayVoucher', 'birthday'), $ids],
+            [1 => ArrayParameterType::INTEGER]
+        ));
     }
 }

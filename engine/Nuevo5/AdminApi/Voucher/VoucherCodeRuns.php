@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Nuevo5\Components\Dbal\ShopLock;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Voucher\Voucher;
+use Throwable;
 
 /**
  * Creates the individual codes of a voucher (docs/backend/vouchers.md). Small numbers are finished within the request,
@@ -61,11 +62,17 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
     public const STEP = 5000;
 
     /**
-     * Codes that may be removed or handed out: no customer, not redeemed, not handed out by a newsletter and not in the
-     * cart of a customer. The placeholder is the order number of the voucher.
+     * Cart positions "b" with an individual code; "articleID" is its id. With a general code it is the id of the
+     * voucher. The order number of the voucher does not tell them apart: it can change while a code is in a cart.
      */
-    public const REMOVABLE = 's_emarketing_voucher_codes.userID IS NULL AND s_emarketing_voucher_codes.cashed = 0
-        AND NOT EXISTS (SELECT 1 FROM s_order_basket b WHERE b.articleID = s_emarketing_voucher_codes.id AND b.modus = 2 AND b.ordernumber = ?)';
+    public const CART_POSITION = 'b.modus = 2 AND NOT EXISTS (SELECT 1 FROM s_emarketing_vouchers g WHERE g.id = b.articleID AND g.modus <> 1 AND g.ordercode = b.ordernumber)';
+
+    /**
+     * Codes that may be removed: no customer, not redeemed, not handed out by a newsletter and not in the cart of a
+     * customer.
+     */
+    private const REMOVABLE = 's_emarketing_voucher_codes.userID IS NULL AND s_emarketing_voucher_codes.cashed = 0
+        AND NOT EXISTS (SELECT 1 FROM s_order_basket b WHERE b.articleID = s_emarketing_voucher_codes.id AND ' . self::CART_POSITION . ')';
 
     private const CREATING = 'creating';
 
@@ -116,7 +123,20 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
     }
 
     /**
-     * Starts a run and finishes it at once if it is small.
+     * Free codes of a voucher that customers have in the cart at the moment.
+     */
+    public static function countInCart(Connection $connection, int $voucherId): int
+    {
+        return (int) $connection->fetchOne(
+            'SELECT COUNT(DISTINCT c.id) FROM s_order_basket b INNER JOIN s_emarketing_voucher_codes c ON c.id = b.articleID
+             WHERE c.voucherID = ? AND c.userID IS NULL AND c.cashed = 0 AND ' . self::CART_POSITION,
+            [$voucherId]
+        );
+    }
+
+    /**
+     * Starts a run and finishes it at once if it is small. If a step fails, the run stays open with the reason or goes on
+     * in the background; the answer says so, otherwise the page would not know about the open run.
      *
      * @return array<string, mixed> the run
      */
@@ -125,7 +145,21 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
         $runId = $this->exclusive(fn (): int => $this->connection->transactional(fn (): int => $this->create($voucherId, $mode, $count, $pattern)));
         $run = $this->get($runId);
         while (!$run['background'] && !$run['finished']) {
-            $this->workStep($runId, $run['status']);
+            try {
+                $this->workStep($runId, $run['status']);
+            } catch (ProblemException $exception) {
+                $code = $exception->toArray()['code'] ?? null;
+                if ($code === 'busy') {
+                    $this->handToBackground($runId);
+                } elseif ($code !== 'closed') {
+                    $this->stopRun($runId, \is_string($code) ? $code : 'error');
+
+                    return $this->get($runId);
+                }
+            } catch (Throwable) {
+                // The worker tries again and logs the error
+                $this->handToBackground($runId);
+            }
             $run = $this->get($runId);
         }
 
@@ -167,7 +201,7 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
     public function resume(int $voucherId, int $runId): array
     {
         $this->open($voucherId, $runId);
-        $this->connection->update(self::TABLE, ['background' => 1, 'background_error' => null], ['id' => $runId]);
+        $this->handToBackground($runId);
 
         return $this->get($runId);
     }
@@ -177,9 +211,9 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
      *
      * @return bool false if codes are left because they are redeemed, reserved or in a cart
      */
-    public function removeAll(int $voucherId, string $orderCode): bool
+    public function removeAll(int $voucherId): bool
     {
-        while ($this->remove($voucherId, $orderCode, null) === self::STEP) {
+        while ($this->remove($voucherId, null) === self::STEP) {
             continue;
         }
         if ($this->connection->fetchOne('SELECT 1 FROM s_emarketing_voucher_codes WHERE voucherID = ? LIMIT 1', [$voucherId]) !== false) {
@@ -265,7 +299,7 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
 
     private function create(int $voucherId, string $mode, int $count, ?string $pattern): int
     {
-        $voucher = $this->connection->fetchAssociative('SELECT modus, ordercode FROM s_emarketing_vouchers WHERE id = ? FOR UPDATE', [$voucherId]);
+        $voucher = $this->connection->fetchAssociative('SELECT modus FROM s_emarketing_vouchers WHERE id = ? FOR UPDATE', [$voucherId]);
         if ($voucher === false) {
             throw ProblemException::notFound('Unknown voucher.');
         }
@@ -284,7 +318,7 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
             throw ProblemException::invalidFields([['field' => 'pattern', 'code' => 'too_simple']]);
         }
         $removable = $mode === self::REPLACE
-            ? (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND ' . self::REMOVABLE, [$voucherId, $voucher['ordercode']])
+            ? (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND ' . self::REMOVABLE, [$voucherId])
             : 0;
 
         $this->connection->executeStatement(
@@ -344,8 +378,7 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
     private function removeStep(array $run): int
     {
         $voucherId = (int) $run['voucher_id'];
-        $orderCode = (string) $this->connection->fetchOne('SELECT ordercode FROM s_emarketing_vouchers WHERE id = ?', [$voucherId]);
-        $removed = $this->remove($voucherId, $orderCode, (int) $run['last_old_id']);
+        $removed = $this->remove($voucherId, (int) $run['last_old_id']);
         $this->connection->update(self::TABLE, ['removed' => (int) $run['removed'] + $removed], ['id' => (int) $run['id']]);
         if ($removed < self::STEP) {
             $this->finish($voucherId, (int) $run['id'], self::DONE);
@@ -365,25 +398,16 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
         }
         $created = 0;
         foreach (array_chunk($codes, self::ROWS_PER_INSERT) as $chunk) {
-            // The shop looks for a general code first, so an equal individual code could never be redeemed
-            $taken = array_flip(array_map(strtolower(...), $this->connection->fetchFirstColumn(
-                'SELECT vouchercode FROM s_emarketing_vouchers WHERE modus <> 1 AND vouchercode IN (?)',
-                [$chunk],
-                [ArrayParameterType::STRING]
-            )));
-            $parameters = [];
-            foreach ($chunk as $code) {
-                if (!isset($taken[strtolower($code)])) {
-                    array_push($parameters, $voucherId, $code);
-                }
+            // The shop looks for a general code first, so an equal individual code could never be redeemed. The database
+            // decides what is equal ("Ä" and "a" are the same to it); a chunk with such a code is drawn again
+            if ($this->connection->fetchOne('SELECT 1 FROM s_emarketing_vouchers WHERE modus <> 1 AND vouchercode IN (?) LIMIT 1', [$chunk], [ArrayParameterType::STRING]) !== false) {
+                continue;
             }
-            if ($parameters !== []) {
-                // Codes that exist already, in upper or lower case, are left out by the unique key
-                $created += (int) $this->connection->executeStatement(
-                    'INSERT IGNORE INTO s_emarketing_voucher_codes (voucherID, code, cashed) VALUES ' . implode(', ', array_fill(0, intdiv(\count($parameters), 2), '(?, ?, 0)')),
-                    $parameters
-                );
-            }
+            // Codes that exist already, in upper or lower case, are left out by the unique key
+            $created += (int) $this->connection->executeStatement(
+                'INSERT IGNORE INTO s_emarketing_voucher_codes (voucherID, code, cashed) VALUES ' . implode(', ', array_fill(0, \count($chunk), '(?, ?, 0)')),
+                array_merge(...array_map(static fn (string $code): array => [$voucherId, $code], $chunk))
+            );
         }
 
         return $created;
@@ -394,12 +418,17 @@ class VoucherCodeRuns implements OwnTableRunHandler, RunProgressProvider
      *
      * @param int|null $lastId only codes up to this id
      */
-    private function remove(int $voucherId, string $orderCode, ?int $lastId): int
+    private function remove(int $voucherId, ?int $lastId): int
     {
         return (int) $this->connection->executeStatement(
             'DELETE FROM s_emarketing_voucher_codes WHERE voucherID = ? AND ' . self::REMOVABLE . ($lastId !== null ? ' AND id <= ' . $lastId : '') . ' LIMIT ' . self::STEP,
-            [$voucherId, $orderCode]
+            [$voucherId]
         );
+    }
+
+    private function handToBackground(int $runId): void
+    {
+        $this->connection->update(self::TABLE, ['background' => 1, 'background_error' => null], ['id' => $runId]);
     }
 
     /**

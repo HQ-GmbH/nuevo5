@@ -87,8 +87,8 @@ class VoucherWriter
         return $this->runs->exclusive(function () use ($id, $force, $context): bool {
             $this->connection->beginTransaction();
             try {
-                $orderCode = $this->connection->fetchOne('SELECT ordercode FROM s_emarketing_vouchers WHERE id = ? FOR UPDATE', [$id]);
-                $voucher = $orderCode !== false ? $this->models->find(Voucher::class, $id) : null;
+                $found = $this->connection->fetchOne('SELECT 1 FROM s_emarketing_vouchers WHERE id = ? FOR UPDATE', [$id]);
+                $voucher = $found !== false ? $this->models->find(Voucher::class, $id) : null;
                 if (!$voucher instanceof Voucher) {
                     $this->connection->rollBack();
 
@@ -96,7 +96,7 @@ class VoucherWriter
                 }
                 $this->usages->assertDeletable('voucher', $id, $force, $context);
                 // Before the model is removed: it would load every code
-                if (!$this->runs->removeAll($id, (string) $orderCode)) {
+                if (!$this->runs->removeAll($id)) {
                     // A customer was faster: name the codes in use
                     $this->usages->assertDeletable('voucher', $id, false, $context);
                     throw new ProblemException(409, 'Conflict', 'The codes of the voucher are in use.', extensions: ['code' => 'busy']);

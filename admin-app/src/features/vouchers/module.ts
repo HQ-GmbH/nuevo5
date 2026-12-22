@@ -13,5 +13,5 @@ export default {
   classicPages: [
     { controller: 'Voucher', action: 'Index', route: 'vouchers' },
   ],
-  messages: [() => import('./i18n'), () => import('../../i18n/shared')],
+  messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

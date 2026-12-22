@@ -5,7 +5,7 @@ import type { FieldValue } from './common';
 
 export type VoucherMode = 'general' | 'individual';
 
-export type VoucherStatus = 'active' | 'planned' | 'expired' | 'exhausted';
+export type VoucherStatus = 'active' | 'planned' | 'expired' | 'exhausted' | 'no_codes';
 
 /** Row of GET /v1/vouchers. */
 export interface VoucherListItem {

@@ -23,7 +23,7 @@ const de = {
       shop: 'Shop',
       mode: 'Art',
     },
-    status: { active: 'gültig', planned: 'geplant', expired: 'abgelaufen', exhausted: 'aufgebraucht' },
+    status: { active: 'gültig', planned: 'geplant', expired: 'abgelaufen', exhausted: 'aufgebraucht', no_codes: 'noch ohne Codes' },
     mode: { general: 'Ein Code für alle', individual: 'Individuelle Codes' },
     allShops: 'alle Shops',
     redeemedOf: '{redeemed} von {total}',
@@ -71,6 +71,7 @@ const de = {
       orderCode: 'Bestellnummer',
       orderCodeHint: 'Unter dieser Nummer steht der Gutschein in der Bestellung, wie bei einem Artikel. Sie darf nur einmal vorkommen.',
       orderCodeWarning: 'Der Gutschein wurde schon eingelöst. Mit einer neuen Bestellnummer zählt der Shop die bisherigen Einlösungen nicht mehr mit.',
+      orderCodeCartWarning: 'Codes dieses Gutscheins liegen gerade in Warenkörben. Wird so ein Warenkorb mit der alten Bestellnummer bestellt, gilt der Code danach nicht als eingelöst.',
       suggest: 'Vorschlagen',
       suggestFor: '{field} vorschlagen',
       numberOfUnits: 'Einlösbar insgesamt',
@@ -185,12 +186,18 @@ const de = {
       closed: 'Der Vorgang ist bereits abgeschlossen.',
     },
   },
+  backgroundRuns: {
+    errors: {
+      codes_exhausted: 'Mit diesem Aufbau gibt es nicht genug freie Codes. Brich ab und wähle einen Aufbau mit mehr %s oder %d.',
+    },
+  },
   usage: {
     type: {
       'voucher-code-free': 'Freie Codes',
       'voucher-code-reserved': 'Vergebene Codes oder Codes in Warenkörben',
       'voucher-code-redeemed': 'Eingelöste Codes',
       'voucher-code-run': 'Codes werden gerade erzeugt',
+      'voucher-birthday-mail': 'Geburtstags-E-Mail (wird dann nicht mehr versendet)',
     },
   },
   form: {
@@ -225,7 +232,7 @@ const en: typeof de = {
       shop: 'Shop',
       mode: 'Kind',
     },
-    status: { active: 'valid', planned: 'planned', expired: 'expired', exhausted: 'used up' },
+    status: { active: 'valid', planned: 'planned', expired: 'expired', exhausted: 'used up', no_codes: 'no codes yet' },
     mode: { general: 'One code for everybody', individual: 'Individual codes' },
     allShops: 'all shops',
     redeemedOf: '{redeemed} of {total}',
@@ -273,6 +280,7 @@ const en: typeof de = {
       orderCode: 'Order number',
       orderCodeHint: 'The voucher has this number in the order, like an article. It may only exist once.',
       orderCodeWarning: 'The voucher has been redeemed already. With a new order number the shop no longer counts the redemptions so far.',
+      orderCodeCartWarning: 'Codes of this voucher are in carts at the moment. If such a cart is ordered with the old order number, the code does not count as redeemed afterwards.',
       suggest: 'Suggest',
       suggestFor: 'Suggest: {field}',
       numberOfUnits: 'Redeemable in total',
@@ -387,12 +395,18 @@ const en: typeof de = {
       closed: 'The process is finished already.',
     },
   },
+  backgroundRuns: {
+    errors: {
+      codes_exhausted: 'There are not enough free codes with this structure. Cancel and choose a structure with more %s or %d.',
+    },
+  },
   usage: {
     type: {
       'voucher-code-free': 'Free codes',
       'voucher-code-reserved': 'Assigned codes or codes in carts',
       'voucher-code-redeemed': 'Redeemed codes',
       'voucher-code-run': 'Codes are being created',
+      'voucher-birthday-mail': 'Birthday e-mail (no longer sent then)',
     },
   },
   form: {

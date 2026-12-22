@@ -70,6 +70,14 @@ describe('vouchers', () => {
     expect(replacePlan({ total: 10, free: 6, reserved: 1, redeemed: 3, inCart: 2 })).toEqual({ removed: 4, kept: 6 });
   });
 
+  it('loads the texts of the background processing, also without the list of codes', async () => {
+    const files = await Promise.all(module.messages.map((load) => load()));
+    const known = files.flatMap((file) => keys(file.default.de));
+    expect(known).toContain('.backgroundRuns.staleTitle');
+    expect(known).toContain('.backgroundRuns.errors.codes_exhausted');
+    expect(known).toContain('.run.stop');
+  });
+
   it('has the same texts in both languages and replaces the classic module', () => {
     expect(keys(texts.en).sort()).toEqual(keys(texts.de).sort());
     expect(module.classicPages).toEqual([{ controller: 'Voucher', action: 'Index', route: 'vouchers' }]);

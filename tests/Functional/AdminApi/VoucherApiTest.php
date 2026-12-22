@@ -90,6 +90,7 @@ class VoucherApiTest extends TestCase
         // A cart that was not ordered does not count
         $this->insertPosition((int) $order['id'], '0');
         $codes = $this->createIndividual();
+        static::assertSame('no_codes', $this->requestJson(200, 'GET', '/v1/vouchers/' . $codes)['status']);
         $this->requestJson(201, 'POST', '/v1/vouchers/' . $codes . '/codes/runs', ['mode' => 'append', 'count' => 2, 'pattern' => 'N5FIND-%d%d%d%d%d%d']);
 
         $list = $this->requestJson(200, 'GET', '/v1/vouchers?q=' . urlencode(self::DESCRIPTION) . '&limit=100');
@@ -191,6 +192,48 @@ class VoucherApiTest extends TestCase
         static::assertSame(['total' => 7, 'free' => 4, 'reserved' => 2, 'redeemed' => 1, 'inCart' => 1], $this->requestJson(200, 'GET', '/v1/vouchers/' . $id)['codes']);
     }
 
+    public function testCodesInCartsStayWhenTheOrderNumberChanges(): void
+    {
+        $this->signIn();
+        $id = $this->createIndividual();
+        $kept = $this->insertCodes($id);
+        $this->requestJson(200, 'PUT', '/v1/vouchers/' . $id, ['changed' => null, 'force' => true, 'orderCode' => 'N5-MOVED']);
+        // The cart has a general code, whose voucher happens to have the id of a free code
+        $this->connection->insert('s_emarketing_vouchers', ['id' => 900000001] + self::row('N5SAMEID', 'N5-SAMEID'));
+        $this->connection->insert('s_emarketing_voucher_codes', ['id' => 900000001, 'voucherID' => $id, 'code' => 'N5FREE3', 'cashed' => 0]);
+        $this->insertCart(900000001, 'N5-SAMEID');
+
+        static::assertSame(1, $this->requestJson(200, 'GET', '/v1/vouchers/' . $id)['codes']['inCart']);
+        $inCart = array_column($this->requestJson(200, 'GET', '/v1/vouchers/' . $id . '/codes')['data'], 'inCart', 'code');
+        static::assertSame([true, false], [$inCart['N5CART'], $inCart['N5FREE3']]);
+        static::assertSame(['voucher-code-redeemed' => 1, 'voucher-code-reserved' => 3, 'voucher-code-free' => 3], array_column($this->requestJson(409, 'DELETE', '/v1/vouchers/' . $id)['usages'], 'count', 'type'));
+        $run = $this->requestJson(201, 'POST', '/v1/vouchers/' . $id . '/codes/runs', ['mode' => 'replace', 'count' => 1]);
+        static::assertSame(['done', 3], [$run['status'], $run['removed']]);
+        static::assertSame($kept, \array_slice($this->connection->fetchFirstColumn('SELECT code FROM s_emarketing_voucher_codes WHERE voucherID = ? ORDER BY id', [$id]), 0, 4));
+    }
+
+    public function testARunWithoutFreeCodesStaysVisible(): void
+    {
+        $this->signIn();
+        $id = $this->createIndividual();
+        // General codes for all possibilities. "Ö" is another character, but the same to the database, and so to the shop
+        $rows = array_map(static fn (int $number): array => array_values(self::row(sprintf('N5Ö%04d', $number), 'N5-G' . $number)), range(0, 9999));
+        $columns = implode(', ', array_keys(self::row('', '')));
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            $this->connection->executeStatement(
+                'INSERT INTO s_emarketing_vouchers (' . $columns . ') VALUES ' . implode(', ', array_fill(0, \count($chunk), '(' . implode(', ', array_fill(0, \count($chunk[0]), '?')) . ')')),
+                array_merge(...$chunk)
+            );
+        }
+
+        $path = '/v1/vouchers/' . $id . '/codes/runs';
+        $run = $this->requestJson(201, 'POST', $path, ['mode' => 'append', 'count' => 1, 'pattern' => 'N5O%d%d%d%d']);
+        static::assertSame(['creating', false, 'codes_exhausted'], [$run['status'], $run['background'], $run['backgroundError']]);
+        static::assertSame(0, $this->countCodes($id));
+        static::assertSame($run['id'], $this->requestJson(200, 'GET', '/v1/vouchers/' . $id)['run']['id']);
+        static::assertSame('cancelled', $this->requestJson(200, 'POST', $path . '/' . $run['id'] . '/cancel')['status']);
+    }
+
     public function testLargeRunsGoOnInTheBackground(): void
     {
         $this->signIn();
@@ -258,7 +301,12 @@ class VoucherApiTest extends TestCase
         // No change, no new state
         static::assertSame('free', $this->requestJson(200, 'PUT', $path . $list['N5FREE1']['id'], ['redeemed' => false])['state']);
         $this->requestJson(422, 'PUT', $path . $list['N5FREE1']['id'], ['redeemed' => 1]);
-        $this->requestJson(404, 'PUT', '/v1/vouchers/' . $this->createIndividual('N5-OTHER') . '/codes/' . $list['N5FREE1']['id'], ['redeemed' => true]);
+        $other = $this->createIndividual('N5-OTHER');
+        $this->requestJson(404, 'PUT', '/v1/vouchers/' . $other . '/codes/' . $list['N5FREE1']['id'], ['redeemed' => true]);
+        // The search for customers stays within the voucher
+        $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $other, 'code' => 'N5FOREIGN', 'userID' => $customer, 'cashed' => 0]);
+        $number = (string) $this->connection->fetchOne('SELECT customernumber FROM s_user WHERE id = ?', [$customer]);
+        static::assertSame(['N5HELD'], array_column($this->requestJson(200, 'GET', '/v1/vouchers/' . $id . '/codes?q=' . urlencode($number))['data'], 'code'));
     }
 
     public function testVouchersInUseAreNotDeleted(): void
@@ -290,6 +338,19 @@ class VoucherApiTest extends TestCase
         $this->connection->update('s_campaigns_mailings', ['status' => 2], ['id' => $mailing]);
         static::assertSame([$mailed], $this->requestJson(200, 'POST', '/v1/vouchers/delete', ['ids' => [$mailed]])['deleted']);
         $this->requestJson(404, 'DELETE', '/v1/vouchers/' . $mailed);
+    }
+
+    public function testDeletingNamesTheBirthdayMail(): void
+    {
+        $this->signIn();
+        $order = (string) $this->getContainer()->get('config')->get('birthdayVoucher', 'birthday');
+        $id = $this->createIndividual($order);
+        $this->connection->update('s_crontab', ['active' => 0], ['action' => 'birthday']);
+        static::assertSame([], $this->requestJson(200, 'GET', '/v1/usages/voucher?ids[]=' . $id)['data'][0]['usages']);
+        $this->connection->update('s_crontab', ['active' => 1], ['action' => 'birthday']);
+        $problem = $this->requestJson(409, 'DELETE', '/v1/vouchers/' . $id);
+        static::assertSame([['voucher-birthday-mail'], true], [array_column($problem['usages'], 'type'), $problem['forceable']]);
+        $this->requestJson(204, 'DELETE', '/v1/vouchers/' . $id . '?force=1');
     }
 
     public function testExportNeedsItsPrivilege(): void
@@ -329,14 +390,32 @@ class VoucherApiTest extends TestCase
         foreach (['N5REDEEMED' => [null, 1], 'N5HELD' => [$customer, 0], 'N5SENT' => [null, 2], 'N5CART' => [null, 0], 'N5FREE1' => [null, 0], 'N5FREE2' => [null, 0]] as $code => [$user, $cashed]) {
             $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucherId, 'code' => $code, 'userID' => $user, 'cashed' => $cashed]);
             if ($code === 'N5CART') {
-                $this->connection->insert('s_order_basket', [
-                    'sessionID' => 'n5test', 'articlename' => 'N5', 'articleID' => (int) $this->connection->lastInsertId(), 'ordernumber' => 'N5-CODES', 'quantity' => 1, 'price' => -5, 'netprice' => -5,
-                    'tax_rate' => 0, 'datum' => '2026-01-01 00:00:00', 'modus' => 2, 'esdarticle' => 0, 'partnerID' => '', 'lastviewport' => '', 'useragent' => '', 'config' => '', 'currencyFactor' => 1,
-                ]);
+                $this->insertCart((int) $this->connection->lastInsertId(), 'N5-CODES');
             }
         }
 
         return ['N5REDEEMED', 'N5HELD', 'N5SENT', 'N5CART'];
+    }
+
+    private function insertCart(int $articleId, string $orderCode): void
+    {
+        $this->connection->insert('s_order_basket', [
+            'sessionID' => 'n5test', 'articlename' => 'N5', 'articleID' => $articleId, 'ordernumber' => $orderCode, 'quantity' => 1, 'price' => -5, 'netprice' => -5,
+            'tax_rate' => 0, 'datum' => '2026-01-01 00:00:00', 'modus' => 2, 'esdarticle' => 0, 'partnerID' => '', 'lastviewport' => '', 'useragent' => '', 'config' => '', 'currencyFactor' => 1,
+        ]);
+    }
+
+    /**
+     * Voucher with a general code as it is stored.
+     *
+     * @return array<string, int|string>
+     */
+    private static function row(string $code, string $orderCode): array
+    {
+        return [
+            'description' => 'N5', 'vouchercode' => $code, 'ordercode' => $orderCode, 'numberofunits' => 1, 'modus' => 0, 'percental' => 0, 'numorder' => 1,
+            'restrictarticles' => '', 'strict' => 0, 'taxconfig' => 'default',
+        ];
     }
 
     private function insertPosition(int $orderId, string $number): void

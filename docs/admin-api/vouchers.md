@@ -6,7 +6,7 @@ Rechte wie im Ext-JS-Backend mit der Ressource `voucher`: `read`, `create`, `upd
 
 ## `GET /v1/vouchers` – Gutscheine
 
-Angemeldet, Recht `voucher` / `read`. Liste nach den Regeln unter „Listen“; Suche (`q`) in Bezeichnung, Code, Bestellnummer, Wert und individuellen Codes, Standard-Sortierung `-id`. Je Gutschein unter anderem `mode` (`general`: ein Code für alle, `individual`: individuelle Codes), `status` (`active`, `planned`, `expired`, `exhausted`), `value` mit `percental` und `currency`, `redeemed` (Einlösungen) und `numberOfUnits`. Der Filter `individualCode` findet den Gutschein zu einem Code. Exportierbar als CSV und XLSX mit dem Recht `voucher` / `export`.
+Angemeldet, Recht `voucher` / `read`. Liste nach den Regeln unter „Listen“; Suche (`q`) in Bezeichnung, Code, Bestellnummer, Wert und individuellen Codes, Standard-Sortierung `-id`. Je Gutschein unter anderem `mode` (`general`: ein Code für alle, `individual`: individuelle Codes), `status` (`active`, `planned`, `expired`, `exhausted`, `no_codes`: noch keine individuellen Codes), `value` mit `percental` und `currency`, `redeemed` (Einlösungen) und `numberOfUnits`. Der Filter `individualCode` findet den Gutschein zu einem Code. Exportierbar als CSV und XLSX mit dem Recht `voucher` / `export`.
 
 ## `GET /v1/vouchers/schema` – Spalten der Gutscheinliste
 
@@ -49,7 +49,7 @@ Angemeldet, Recht `voucher` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. 
 
 ## `DELETE /v1/vouchers/{id}` – Gutschein löschen
 
-Angemeldet, Recht `voucher` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `409` mit `code: in_use` und den Verwendungen bei eingelösten oder vergebenen Codes, Codes in Warenkörben, laufender Erzeugung und Newslettern, die noch nicht versendet sind. Freie Codes werden mit `?force=1` mit gelöscht. Bestellungen behalten ihre Position. `204`, `404` bei unbekannter ID.
+Angemeldet, Recht `voucher` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `409` mit `code: in_use` und den Verwendungen bei eingelösten oder vergebenen Codes, Codes in Warenkörben, laufender Erzeugung und Newslettern, die noch nicht versendet sind. Freie Codes werden mit `?force=1` mit gelöscht; dasselbe gilt für den Gutschein der Geburtstags-E-Mail (`voucher-birthday-mail`). Bestellungen behalten ihre Position. `204`, `404` bei unbekannter ID.
 
 ## `POST /v1/vouchers/delete` – mehrere Gutscheine löschen
 
@@ -75,7 +75,7 @@ Angemeldet, Recht `voucher` / `generate`; mit Sitzung zusätzlich `X-CSRF-Token`
 - `count`: 1 bis 1.000.000 neue Codes.
 - `pattern`: `%s` Zufallsbuchstabe, `%d` Zufallsziffer, sonst Buchstaben ohne Umlaute, Ziffern und `. _ + # * ! : / -`; höchstens 100 Zeichen je Code. `null`: zehn Zeichen ohne 0, O, 1 und I. `422` mit `invalid` oder mit `too_simple`, wenn es je Code des Gutscheins weniger als 10.000 Möglichkeiten gibt.
 
-Bis 5.000 Codes (neue und zu entfernende zusammen) ist der Lauf mit der Antwort fertig, sonst arbeitet die Hintergrundverarbeitung weiter (`background: true`). Antwort `201` mit dem Lauf. `409`: `run_active` (es läuft schon eine Erzeugung), `not_individual`, `busy`.
+Bis 5.000 Codes (neue und zu entfernende zusammen) ist der Lauf mit der Antwort fertig, sonst arbeitet die Hintergrundverarbeitung weiter (`background: true`). Antwort `201` mit dem Lauf. Ist er weder fertig noch im Hintergrund, nennt `backgroundError` den Grund, z. B. `codes_exhausted`. `409`: `run_active` (es läuft schon eine Erzeugung), `not_individual`, `busy`.
 
 ## `POST /v1/vouchers/{id}/codes/runs/{runId}/cancel` – Erzeugen abbrechen
 
