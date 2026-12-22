@@ -416,7 +416,7 @@ final class CountryController
      */
     private function otherActive(array $ids): bool
     {
-        return $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_countries WHERE active = 1 AND id NOT IN (?)', [$ids], [ArrayParameterType::INTEGER]) > 0;
+        return array_diff(array_map(\intval(...), $this->connection->fetchFirstColumn('SELECT id FROM s_core_countries WHERE active = 1')), $ids) !== [];
     }
 
     private function areaExists(int $id): bool

@@ -375,7 +375,7 @@ class CountryApiTest extends TestCase
     {
         $this->connection()->insert('s_core_tax_rules', [
             'areaID' => $place['areaID'] ?? null, 'countryID' => $place['countryID'] ?? null, 'stateID' => $place['stateID'] ?? null,
-            'groupID' => 1, 'customer_groupID' => 1, 'tax' => 5, 'name' => 'n5', 'active' => 1,
+            'groupID' => 1, 'customer_groupID' => 1, 'tax' => '5', 'name' => 'n5', 'active' => 1,
         ]);
 
         return (int) $this->connection()->lastInsertId();
