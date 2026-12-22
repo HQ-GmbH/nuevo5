@@ -97,6 +97,7 @@ EOT
     'database-configuration_field_password' => 'Databasewachtwoord:',
     'database-configuration_field_database' => 'Databasenaam:',
     'database-configuration_info' => 'De toegangsgegevens van de database zijn vereist om nuevo5 op je systeem te installeren. Als je niet zeker weet wat je moet invoeren, neem je contact op met je beheerder/host.',
+    'database-configuration_version_error' => 'Je databaseserver (%1$s) is te oud. nuevo5 vereist minimaal MySQL %2$s of MariaDB %3$s. Werk de databaseserver bij of neem contact op met je host.',
     'database-configuration-create_new_database' => 'Nieuwe database maken',
 
     'database-import_header' => 'Installatie',

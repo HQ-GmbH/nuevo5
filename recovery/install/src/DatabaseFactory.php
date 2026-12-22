@@ -31,6 +31,7 @@ use Exception;
 use PDO;
 use PDOException;
 use RuntimeException;
+use Shopware\Recovery\Common\DatabaseRequirement;
 use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
 
 class DatabaseFactory
@@ -43,7 +44,20 @@ class DatabaseFactory
      */
     public function createPDOConnection(DatabaseConnectionInformation $info)
     {
-        $conn = new PDO(
+        $conn = $this->connect($info);
+
+        $this->setNonStrictSQLMode($conn);
+
+        DatabaseRequirement::fromFile(\dirname(__DIR__, 3) . DatabaseRequirement::SYSTEM_XML)->checkConnection($conn);
+        $this->checkEngineSupport($conn);
+        $this->checkSQLMode($conn);
+
+        return $conn;
+    }
+
+    protected function connect(DatabaseConnectionInformation $info): PDO
+    {
+        return new PDO(
             $this->buildDsn($info),
             $info->username,
             $info->password,
@@ -54,14 +68,6 @@ class DatabaseFactory
                 \PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8',
             ]
         );
-
-        $this->setNonStrictSQLMode($conn);
-
-        $this->checkVersion($conn);
-        $this->checkEngineSupport($conn);
-        $this->checkSQLMode($conn);
-
-        return $conn;
     }
 
     protected function setNonStrictSQLMode(PDO $conn)
@@ -111,18 +117,6 @@ class DatabaseFactory
         }
 
         return false;
-    }
-
-    /**
-     * @throws RuntimeException
-     */
-    private function checkVersion(PDO $conn)
-    {
-        $sql = 'SELECT VERSION()';
-        $result = $conn->query($sql)->fetchColumn(0);
-        if (version_compare($result, '5.5.0', '<')) {
-            throw new RuntimeException("Database error!: Your database server is running MySQL $result, but nuevo5 requires at least MySQL 5.5");
-        }
     }
 
     /**

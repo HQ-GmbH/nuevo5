@@ -97,6 +97,7 @@ EOT
     'database-configuration_field_password' => 'Password banca dati:',
     'database-configuration_field_database' => 'Nome banca dati:',
     'database-configuration_info' => 'Per installare nuevo5 sul tuo sistema, devi immettere i dati di accesso alla banca dati. Se non sei sicuro dei dati da immettere, contatta il tuo amministratore / provider di servizi di hosting.',
+    'database-configuration_version_error' => 'Il tuo server banca dati (%1$s) è troppo vecchio. nuevo5 richiede almeno MySQL %2$s o MariaDB %3$s. Aggiorna il server banca dati o contatta il tuo provider di servizi di hosting.',
     'database-configuration-create_new_database' => 'Crea nuova banca dati',
 
     'database-import_header' => 'Installazione',

@@ -97,6 +97,7 @@ EOT
     'database-configuration_field_password' => 'Contraseña de la base de datos:',
     'database-configuration_field_database' => 'Nombre de la base de datos:',
     'database-configuration_info' => 'Para poder instalar nuevo5 en tu sistema se requieren los datos de acceso a la base de datos. Si no estás seguro de los datos que debes introducir, ponte en contacto con tu administrador o proveedor de servicios de hosting.',
+    'database-configuration_version_error' => 'Tu servidor de base de datos (%1$s) es demasiado antiguo. nuevo5 requiere como mínimo MySQL %2$s o MariaDB %3$s. Actualiza el servidor de base de datos o ponte en contacto con tu proveedor de servicios de hosting.',
     'database-configuration-create_new_database' => 'Crear nueva base de datos',
 
     'database-import_header' => 'Instalación',

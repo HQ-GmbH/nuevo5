@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\DependencyInjection;
 
 use Shopware\Components\Migrations\Manager as MigrationManager;
+use Shopware\Recovery\Common\DatabaseRequirement;
 use Shopware\Recovery\Common\DependencyInjection\Container as BaseContainer;
 use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\HttpClient\CurlClient;
@@ -61,6 +65,15 @@ class Container extends BaseContainer
             $conn = Utils::getConnection(SW_PATH);
 
             return $conn;
+        };
+
+        $container['database.requirement'] = function () {
+            // The requirements of the new version: in the unpacked update package, or already in the shop
+            // directory (manual update, or files replaced by an earlier run)
+            $updateFile = UPDATE_FILES_PATH . DatabaseRequirement::SYSTEM_XML;
+            $file = UPDATE_FILES_PATH !== '' && is_file($updateFile) ? $updateFile : SW_PATH . DatabaseRequirement::SYSTEM_XML;
+
+            return DatabaseRequirement::fromFile($file);
         };
 
         $container['filesystem.factory'] = function () use ($me) {

@@ -97,6 +97,7 @@ EOT
     'database-configuration_field_password' => 'Mot de passe de la base de données:',
     'database-configuration_field_database' => 'Nom de la base de données:',
     'database-configuration_info' => 'Pour installer nuevo5 sur ton système, les informations de connexion à la base de données sont nécessaires. Si tu n\'es pas sûr de ce que tu dois saisir, contacte ton administrateur/hôte.',
+    'database-configuration_version_error' => 'Ton serveur de base de données (%1$s) est trop ancien. nuevo5 nécessite au minimum MySQL %2$s ou MariaDB %3$s. Mets à jour le serveur de base de données ou contacte ton hébergeur.',
     'database-configuration-create_new_database' => 'Créer une nouvelle base de données',
 
     'database-import_header' => 'Installation',

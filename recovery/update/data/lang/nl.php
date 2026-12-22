@@ -54,6 +54,7 @@ return [
     'step2_files_info' => 'De volgende Bestanden en Folders moeten beschikbaar zijn en de juiste rechten bezitten',
     'step2_files_delete_info' => 'De volgende Folders moeten <strong>verwijderd</strong> worden.',
     'step2_error' => 'Sommige vereisten zijn niet vervuld',
+    'step2_database_error' => 'Uw databaseserver (%1$s) is te oud. nuevo5 vereist minimaal MySQL %2$s of MariaDB %3$s. Werk de databaseserver bij of neem contact op met uw hostingprovider. De database is niet gewijzigd.',
     'step2_php_info' => 'Uw server moet de volgende systeemvereisten vervullen, voordat nuevo5 uit te voeren is.',
     'step2_system_colcheck' => 'Voorwaarde',
     'step2_system_colrequired' => 'Vereiste',

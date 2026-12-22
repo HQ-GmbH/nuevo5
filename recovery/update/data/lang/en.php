@@ -54,6 +54,7 @@ return [
     'step2_files_info' => 'The following files and directories must exist and be writable',
     'step2_files_delete_info' => 'The following directories have to be <strong>deleted</strong>',
     'step2_error' => 'Some system requirements are not met',
+    'step2_database_error' => 'Your database server (%1$s) is too old. nuevo5 requires at least MySQL %2$s or MariaDB %3$s. Please update the database server or contact your hosting provider. The database has not been changed.',
     'step2_php_info' => 'Your server must meet the following requirements in order to run nuevo5',
     'step2_system_colcheck' => 'Check',
     'step2_system_colrequired' => 'Required',

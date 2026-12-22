@@ -61,8 +61,8 @@ const FIRST_NUEVO5_MIGRATION = 3000;
 const TARGET_PHP_VERSIONS = ['8.3', '8.4', '8.5'];
 
 /** Database requirements of nuevo5 (engine/Shopware/Components/Check/Data/System.xml) and the version used in CI. */
-const MIN_MYSQL = '5.7.0';
-const MIN_MARIADB = '10.4.3';
+const MIN_MYSQL = '8.0';
+const MIN_MARIADB = '10.6';
 const CI_MYSQL = '8.0';
 /** MariaDB version of the project's test shops, in which changes are additionally tested by hand before merging. */
 const MANUAL_MARIADB = '10.11';
@@ -226,6 +226,19 @@ final class Util
         }
 
         return $match[1] . '.' . ($match[2] ?? '0') . '.' . ($match[3] ?? '0');
+    }
+
+    /**
+     * Evaluates the result of SELECT VERSION(). MariaDB 10 and later may put "5.5.5-" in front of the real version
+     * ("5.5.5-10.6.12-MariaDB-log"); MySQL never does, so the prefix identifies MariaDB even without its suffix.
+     *
+     * @return array{0: bool, 1: string} MariaDB or not, version as "x.y.z"
+     */
+    public static function databaseVersion(string $raw): array
+    {
+        $version = (string) preg_replace('/^5\.5\.5-(?=\D*\d+\.\d+)/', '', $raw, 1, $prefixes);
+
+        return [$prefixes > 0 || stripos($raw, 'mariadb') !== false, self::normalizeVersion($version) ?? '0.0.0'];
     }
 
     public static function formatBytes(float $bytes): string
@@ -1137,12 +1150,7 @@ final class Checker
         if ($raw === null) {
             return;
         }
-        $isMaria = stripos($raw, 'mariadb') !== false;
-        $version = Util::normalizeVersion($raw) ?? '0.0.0';
-        // MariaDB 10 may report "5.5.5-10.x.y-MariaDB".
-        if ($isMaria && preg_match('/5\.5\.5-(\d+\.\d+\.\d+)/', $raw, $match)) {
-            $version = $match[1];
-        }
+        [$isMaria, $version] = Util::databaseVersion($raw);
         $server = ($isMaria ? 'MariaDB ' : 'MySQL ') . $version;
         $minimum = $isMaria ? MIN_MARIADB : MIN_MYSQL;
 
