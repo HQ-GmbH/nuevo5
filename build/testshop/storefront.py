@@ -82,10 +82,13 @@ check('Startseite', status == 200 and '</html>' in page, f'HTTP {status}')
 
 status, url, page = request('/search?sSearch=' + urllib.parse.quote(args.product_number))
 check('Suche', status == 200, f'HTTP {status}')
-link = re.search(r'href="([^"]+)"[^>]*class="product--title"', page) \
+# A search for the exact number leads directly to the product page. Links there belong to other, recommended products.
+direct = '/search' not in url
+link = None if direct else re.search(r'href="([^"]+)"[^>]*class="product--title"', page) \
     or re.search(r'class="product--title"[^>]*href="([^"]+)"', page)
-if check('Artikel in der Suche gefunden', link):
-    status, url, page = request(html.unescape(link.group(1)))
+if check('Artikel in der Suche gefunden', direct or link, 'direkt zur Artikelseite' if direct else ''):
+    if link:
+        status, url, page = request(html.unescape(link.group(1)))
     check('Artikelseite', status == 200 and args.product_number in page and 'product--price' in page, f'HTTP {status}')
 
 request('/checkout/addArticle', {'sAdd': args.product_number, 'sQuantity': 1, '__csrf_token': csrf_token()})
