@@ -82,6 +82,7 @@ final class MediaLibrary
         return new ListDefinition([
             new ListColumn('mediaId', 'm.id', ListColumn::TYPE_INTEGER, operators: ['eq', 'in']),
             new ListColumn('name', 'm.name', searchable: true, operators: ['eq', 'contains']),
+            new ListColumn('description', 'm.description', sortable: false, searchable: true, operators: ['contains']),
             new ListColumn('extension', 'm.extension', sortable: false, operators: ['eq', 'in']),
             new ListColumn('type', 'm.type', sortable: false, operators: ['eq', 'in']),
             new ListColumn('albumId', 'm.albumID', ListColumn::TYPE_INTEGER, sortable: false, operators: ['eq', 'in']),
@@ -326,18 +327,13 @@ final class MediaLibrary
     /**
      * Stores an uploaded file as a new medium.
      *
-     * @throws ProblemException 400, 409 "album_missing", 413, 422 for "file" ("extension", "not_image", "content_type")
+     * @throws ProblemException 400, 409 "album_missing", 413, 422 for "file" ("extension", "not_image", "content_type", "active_content")
      *
      * @return Medium
      */
     public function upload(UploadedFile $file, int $albumId, bool $imageOnly, int $userId): array
     {
-        if (!$file->isValid()) {
-            if (\in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
-                throw new ProblemException(413, 'Content Too Large', 'The file is larger than the upload limit of the server (upload_max_filesize, post_max_size).');
-            }
-            throw ProblemException::badRequest('The upload failed.');
-        }
+        self::assertUploaded($file);
         $album = $this->models->find(Album::class, $albumId);
         if (!$album instanceof Album) {
             throw new ProblemException(409, 'Conflict', 'The album of the media manager is missing.', 'about:blank', [], null, ['code' => 'album_missing']);
@@ -360,6 +356,9 @@ final class MediaLibrary
         // The real type of the content must fit the extension (decided 19.12.2026), the core checks the name only
         if (UploadContentType::check($file->getPathname(), (string) $media->getExtension(), $imageOnly) !== null) {
             throw ProblemException::invalidFields([['field' => 'file', 'code' => UploadContentType::CODE]]);
+        }
+        if ($media->getExtension() === 'svg' && !SvgCheck::isSafe((string) file_get_contents($file->getPathname()))) {
+            throw ProblemException::invalidFields([['field' => 'file', 'code' => SvgCheck::CODE]]);
         }
 
         try {
@@ -387,6 +386,20 @@ final class MediaLibrary
 
         return $this->byIds([$mediaId])[$mediaId]
             ?? throw new ProblemException(500, 'Internal Server Error', 'The file could not be stored.');
+    }
+
+    /**
+     * @throws ProblemException 400 or 413 if the file did not arrive
+     */
+    public static function assertUploaded(UploadedFile $file): void
+    {
+        if ($file->isValid()) {
+            return;
+        }
+        if (\in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new ProblemException(413, 'Content Too Large', 'The file is larger than the upload limit of the server (upload_max_filesize, post_max_size).');
+        }
+        throw ProblemException::badRequest('The upload failed.');
     }
 
     /**

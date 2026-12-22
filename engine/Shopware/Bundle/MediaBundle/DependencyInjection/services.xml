@@ -23,6 +23,13 @@
             <argument type="service" id="Shopware\Components\ContainerAwareEventManager"/>
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface" />
+            <argument type="service" id="Nuevo5\Components\Media\MediaReferenceScanner" />
+            <argument type="service" id="Shopware\Bundle\ContentTypeBundle\Services\TypeProvider" />
+        </service>
+
+        <service id="Nuevo5\Components\Media\MediaReferenceScanner" class="Nuevo5\Components\Media\MediaReferenceScanner">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Shopware\Bundle\ContentTypeBundle\Services\TypeProvider" />
         </service>
 
         <service id="shopware_media.garbage_collector" class="Shopware\Bundle\MediaBundle\GarbageCollector">

@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\QueryValue;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -57,6 +58,7 @@ final class MediaLibraryController
      * @return array<string, mixed>
      */
     #[AdminRoute(path: '/media', methods: ['GET'], name: 'media.list', acl: 'mediamanager:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('medien', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = MediaLibrary::definition();

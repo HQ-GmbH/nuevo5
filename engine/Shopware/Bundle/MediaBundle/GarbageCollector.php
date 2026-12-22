@@ -31,6 +31,7 @@ namespace Shopware\Bundle\MediaBundle;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Media\MediaReferenceScanner;
 use Shopware\Bundle\MediaBundle\Struct\MediaPosition;
 use Shopware\Models\Media\Album;
 
@@ -45,6 +46,8 @@ class GarbageCollector
 
     private MediaServiceInterface $mediaService;
 
+    private ?MediaReferenceScanner $scanner;
+
     /**
      * @var array{id: array<int>, path: array<string>}
      */
@@ -56,11 +59,12 @@ class GarbageCollector
     /**
      * @param MediaPosition[] $mediaPositions
      */
-    public function __construct(array $mediaPositions, Connection $dbConnection, MediaServiceInterface $mediaService)
+    public function __construct(array $mediaPositions, Connection $dbConnection, MediaServiceInterface $mediaService, ?MediaReferenceScanner $scanner = null)
     {
         $this->mediaPositions = $mediaPositions;
         $this->connection = $dbConnection;
         $this->mediaService = $mediaService;
+        $this->scanner = $scanner;
     }
 
     /**
@@ -75,6 +79,11 @@ class GarbageCollector
 
         foreach ($this->mediaPositions as $mediaPosition) {
             $this->find($mediaPosition);
+        }
+
+        // The positions are not complete, e.g. for tables of plugins: search the whole database as well
+        if ($this->scanner !== null) {
+            $this->collectReferences($this->scanner);
         }
 
         // Write media refs to used table
@@ -98,6 +107,39 @@ class GarbageCollector
             ->setParameter('trashAlbumId', Album::ALBUM_GARBAGE)
             ->executeQuery()
             ->fetchOne();
+    }
+
+    private function collectReferences(MediaReferenceScanner $scanner): void
+    {
+        $byStem = [];
+        $media = $this->connection->iterateAssociative(
+            'SELECT media.id, media.path FROM s_media media INNER JOIN s_media_album album ON album.id = media.albumID WHERE album.garbage_collectable = 1 AND album.id <> ?',
+            [Album::ALBUM_GARBAGE]
+        );
+        foreach ($media as $row) {
+            $stem = MediaReferenceScanner::stem((string) $row['path']);
+            if ($stem === null) {
+                // Cannot be found reliably in texts: counts as used
+                $this->addMediaByIdToUsedTable((int) $row['id']);
+            } else {
+                $byStem[$stem][] = (int) $row['id'];
+            }
+        }
+        foreach ($scanner->tables() as $table) {
+            $after = null;
+            do {
+                $found = $scanner->scan($table, array_values($this->mediaPositions), $after);
+                foreach ($found['ids'] as $id) {
+                    $this->addMediaByIdToUsedTable($id);
+                }
+                foreach ($found['stems'] as $stem) {
+                    foreach ($byStem[$stem] ?? [] as $id) {
+                        $this->addMediaByIdToUsedTable($id);
+                    }
+                }
+                $after = $found['next'];
+            } while ($after !== null);
+        }
     }
 
     private function createTempTable(): void
@@ -277,10 +319,11 @@ SQL;
 
         // Process ids
         if (!empty($this->queue['id'])) {
-            $ids = array_keys(array_flip($this->queue['id']));
-            $this->connection->executeQuery(
-                sprintf('INSERT INTO s_media_used (mediaId) VALUES (%s)', implode('),(', $ids))
-            );
+            foreach (array_chunk(array_keys(array_flip($this->queue['id'])), 5000) as $ids) {
+                $this->connection->executeStatement(
+                    sprintf('INSERT INTO s_media_used (mediaId) VALUES (%s)', implode('),(', $ids))
+                );
+            }
         }
     }
 

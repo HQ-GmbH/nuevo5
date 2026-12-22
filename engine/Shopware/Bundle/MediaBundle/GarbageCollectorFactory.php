@@ -31,7 +31,14 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Enlight_Event_Exception;
+use Nuevo5\Components\Media\MediaReferenceScanner;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface;
+use Shopware\Bundle\ContentTypeBundle\Field\AceEditor;
+use Shopware\Bundle\ContentTypeBundle\Field\MediaField;
+use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
+use Shopware\Bundle\ContentTypeBundle\Field\TextAreaField;
+use Shopware\Bundle\ContentTypeBundle\Field\TinymceField;
+use Shopware\Bundle\ContentTypeBundle\Services\TypeProvider;
 use Shopware\Bundle\MediaBundle\Struct\MediaPosition;
 
 class GarbageCollectorFactory
@@ -51,8 +58,19 @@ class GarbageCollectorFactory
      */
     private $mediaService;
 
-    public function __construct(Enlight_Event_EventManager $events, Connection $connection, MediaServiceInterface $mediaService)
-    {
+    private ?MediaReferenceScanner $scanner;
+
+    private ?TypeProvider $contentTypes;
+
+    public function __construct(
+        Enlight_Event_EventManager $events,
+        Connection $connection,
+        MediaServiceInterface $mediaService,
+        ?MediaReferenceScanner $scanner = null,
+        ?TypeProvider $contentTypes = null
+    ) {
+        $this->scanner = $scanner;
+        $this->contentTypes = $contentTypes;
         $this->connection = $connection;
         $this->events = $events;
         $this->mediaService = $mediaService;
@@ -67,7 +85,7 @@ class GarbageCollectorFactory
     {
         $mediaPositions = $this->getMediaPositions();
 
-        return new GarbageCollector($mediaPositions, $this->connection, $this->mediaService);
+        return new GarbageCollector($mediaPositions, $this->connection, $this->mediaService, $this->scanner);
     }
 
     /**
@@ -109,6 +127,18 @@ class GarbageCollectorFactory
             new MediaPosition('s_cms_support', 'text2', 'path', MediaPosition::PARSE_HTML),
             new MediaPosition('s_core_config_mails', 'contentHTML', 'path', MediaPosition::PARSE_HTML),
             new MediaPosition('s_core_config_values', 'value', 'path', MediaPosition::PARSE_SERIALIZE),
+            // Added by nuevo5: without them the clean-up took media that were used only there
+            new MediaPosition('s_article_configurator_options', 'media_id'),
+            new MediaPosition('s_article_configurator_groups', 'description', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_articles_supplier', 'description', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_blog', 'description', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_blog', 'short_description', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_campaigns_banner', 'image', 'path'),
+            new MediaPosition('s_categories', 'cmstext', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_core_paymentmeans', 'additionaldescription', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_core_snippets', 'value', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_core_translations', 'objectdata', 'path', MediaPosition::PARSE_HTML),
+            new MediaPosition('s_premium_dispatch', 'description', 'path', MediaPosition::PARSE_HTML),
         ];
     }
 
@@ -122,7 +152,8 @@ class GarbageCollectorFactory
         $mediaPositions = new ArrayCollection(
             array_merge(
                 $this->getDefaultMediaPositions(),
-                $this->getAttributeMediaPositions()
+                $this->getAttributeMediaPositions(),
+                $this->getContentTypeMediaPositions()
             )
         );
 
@@ -132,6 +163,39 @@ class GarbageCollectorFactory
         );
 
         return $mediaPositions->toArray();
+    }
+
+    /**
+     * Fields of content types (tables s_custom_*) that select media or contain texts
+     *
+     * @return MediaPosition[]
+     */
+    private function getContentTypeMediaPositions(): array
+    {
+        $positions = [];
+        $types = $this->contentTypes !== null ? $this->contentTypes->getTypes() : [];
+        if ($types === []) {
+            return $positions;
+        }
+        // A type of a plugin has no table before it is synchronized
+        $tables = array_map('strtolower', $this->connection->fetchFirstColumn("SHOW TABLES LIKE 's\\_custom\\_%'"));
+        foreach ($types as $type) {
+            if (!\in_array(strtolower($type->getTableName()), $tables, true)) {
+                continue;
+            }
+            foreach ($type->getFields() as $field) {
+                $fieldType = $field->getType();
+                if ($fieldType instanceof MediaField) {
+                    $positions[] = new MediaPosition($type->getTableName(), $field->getName());
+                } elseif ($fieldType instanceof MediaGrid) {
+                    $positions[] = new MediaPosition($type->getTableName(), $field->getName(), 'id', MediaPosition::PARSE_PIPES);
+                } elseif ($fieldType instanceof TinymceField || $fieldType instanceof TextAreaField || $fieldType instanceof AceEditor) {
+                    $positions[] = new MediaPosition($type->getTableName(), $field->getName(), 'path', MediaPosition::PARSE_HTML);
+                }
+            }
+        }
+
+        return $positions;
     }
 
     /**

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
@@ -104,13 +107,19 @@ class MediaReplaceService implements MediaReplaceServiceInterface
         } else {
             $pathInfo = pathinfo($media->getPath());
             $newFileName = sprintf('%s/%s.%s', $pathInfo['dirname'] ?? '', $pathInfo['filename'], $newExtension);
-            $this->mediaService->delete($media->getPath());
+            // First the new file: if writing fails, the old one is still there
             $this->mediaService->write($newFileName, $fileContent);
+            $this->mediaService->delete($media->getPath());
             $this->modelManager->getConnection()->update('s_articles_img', [
                 'extension' => $newExtension,
             ], [
                 'media_id' => $media->getId(),
             ]);
+        }
+
+        if ($media->getType() === Media::TYPE_IMAGE) {
+            // Their names contain the old extension
+            $media->removeThumbnails();
         }
 
         $media->setExtension($this->getExtension($file));
@@ -124,8 +133,6 @@ class MediaReplaceService implements MediaReplaceServiceInterface
                 $media->setWidth($imageSize[0]);
                 $media->setHeight($imageSize[1]);
             }
-
-            $media->removeThumbnails();
 
             if ($newFileName) {
                 $media->setPath($newFileName);
