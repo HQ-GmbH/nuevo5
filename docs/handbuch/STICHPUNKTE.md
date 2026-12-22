@@ -1463,6 +1463,14 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - „Suche ohne Treffer“ kommt mit dem Plugin HQ Enterprise Suche: Begriffe, die im Zeitraum zuletzt gesucht wurden, je Shop. Die Anzahl umfasst alle Suchen seit Beginn der Aufzeichnung.
 - Rechte: `overview` / `read` für die Übersicht, `analytics` / `read` für alle Berichte. Exporte von Suchbegriffen werden protokolliert.
 
+### Newsletter abmelden
+
+<a id="newsletter-abmelden"></a>
+- Der Link „Vom Newsletter abmelden“ öffnet das Formular mit eingetragener Adresse. Erst das Absenden meldet ab, das Öffnen nie.
+- Mailprogramme können zusätzlich einen eigenen Knopf zum Abmelden zeigen; er wirkt sofort. Dafür braucht der Shop https, und dein Mailserver muss die Kopfzeilen `List-Unsubscribe` und `List-Unsubscribe-Post` mit DKIM unterschreiben. Frage dazu deinen E-Mail-Anbieter. Ob der Knopf erscheint, entscheidet das Mailprogramm.
+- Ein Passwortschutz vor dem Shop verhindert die Abmeldung per Knopf.
+- Testmails und Vorschau enthalten den Link ohne Adresse und keinen Knopf.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2820,6 +2828,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Version abfragen: Dienst `Nuevo5\Components\SearchServer\SearchServer`, `elasticsearchVersion()` zum Vergleichen, `version()` für Name und Nummer, `hasPlugin()` für Plugins des Servers. `info()` des Clients nicht selbst auswerten: OpenSearch 3 meldet „3.10.1“ und gälte als älter als Elasticsearch 7.
 - Aufrufe mit `type` oder `include_type_name` und Mappings mit einem Typnamen weist OpenSearch ab. Ohne sie funktionieren sie auch mit Elasticsearch 7.
 - Der Client bleibt `Elasticsearch\Client` 7.17.
+
+### Newsletter-Abmeldung in Themes und Plugins
+
+- Beim Umstieg prüfen: Überschreibt ein Theme `newsletter/index/footer.tpl`, die Textfassung `newsletter/alt/index.tpl` oder `frontend/newsletter/index.tpl`, funktioniert der Abmeldelink weiter, aber ohne eingetragene Adresse. Die neuen Variablen und Blöcke stehen in `docs/backend/newsletters.md`, Abschnitt „Für eigene Themes“.
+- `Shopware_Modules_Admin_Newsletter_Unsubscribe` meldet jede Abmeldung, auch die mit einem Klick im Mailprogramm. Dabei gibt es keine Sitzung. Hooks auf `sAdmin::sNewsletterSubscription()` laufen dort nicht.
+- Code 5 von `sNewsletterSubscription()` bedeutet ohne `sErrorFlag` weiter „abgemeldet“.
 
 ---
 

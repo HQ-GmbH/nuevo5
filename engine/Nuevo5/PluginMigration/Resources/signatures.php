@@ -2469,6 +2469,7 @@ return [
         'Shopware_Controllers_Backend_Widgets' => ['getUnverifiedRatingsAction' => '0 void'],
         'Shopware_Controllers_Frontend_Checkout' => ['isTaxFreeDelivery' => '1 bool'],
         'Shopware_Controllers_Frontend_Forms' => ['getErrorAria' => '1 string', 'getFieldErrors' => '0 array'],
+        'Shopware_Controllers_Frontend_Newsletter' => ['unsubscribeAction' => '0 void'],
         'Shopware_Controllers_Widgets_Index' => ['menuAction' => '0 void', 'preDispatch' => '0 void', 'refreshStatisticAction' => '0 void', 'shopMenuAction' => '0 void'],
         'Shopware_Controllers_Widgets_Listing' => ['preDispatch' => '0 void', 'productNavigationAction' => '0 void'],
         'Shopware_Plugins_Core_HttpCache_Bootstrap' => ['renderEsiTag' => '2 ?string'],
