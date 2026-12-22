@@ -97,7 +97,7 @@ function explain(error: unknown): string {
   if (error instanceof ApiError) {
     const code = String(error.problem.code ?? '');
     if (['too_slow', 'period_too_long', 'too_many_rows'].includes(code)) {
-      return t(`reports.error.${code}`, { max: new Intl.NumberFormat(locale.value).format(Number(error.problem.max ?? 0)) });
+      return t(`reports.error.${code}`, { max: new Intl.NumberFormat(locale.value).format(error.problem.max ?? 0) });
     }
     if (error.status === 403 || error.status === 404) {
       return t(error.status === 403 ? 'reports.error.forbidden' : 'reports.error.missing');
@@ -340,12 +340,12 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
             <v-select
               v-if="data.total > PAGE_SIZES[0]"
               :model-value="state.limit"
-              :items="[...PAGE_SIZES]"
+              :items="[...PAGE_SIZES] as number[]"
               :label="t('list.perPage')"
               density="compact"
               hide-details
               class="foot__size"
-              @update:model-value="go({ limit: $event, page: 1 })"
+              @update:model-value="go({ limit: $event ?? PAGE_SIZES[0], page: 1 })"
             />
             <template v-if="lastPage > 1">
               <v-btn variant="outlined" size="small" :prepend-icon="mdiChevronLeft" :disabled="state.page <= 1" @click="go({ page: state.page - 1 })">{{ t('list.previous') }}</v-btn>
