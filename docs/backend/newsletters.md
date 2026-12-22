@@ -22,6 +22,7 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 | `Nuevo5\AdminApi\Newsletter\NewsletterRuns` | Lauf der [Hintergrundverarbeitung](background-runs.md), Art `newsletters` (`s_nuevo5_newsletter_runs`) |
 | `/backend/newsletter/cron` | bisherige Cron-Adresse, funktioniert weiter |
 
+- Nach dem Versand sind alle Felder nur lesbar und so gekennzeichnet. Bedienbar bleibt allein „Im Newsletter-Archiv zeigen“.
 - Kein doppelter Versand: Vor jeder E-Mail wird die Adresse für diesen Newsletter eingetragen. Ein eindeutiger Schlüssel lässt nur einen Eintrag zu, und nur wer ihn anlegt, verschickt. Das gilt auch nach einem Abbruch, bei zwei Läufen und wenn mehrere Newsletter abwechselnd verschickt werden.
 - Bricht der Server genau zwischen Eintrag und Versand ab, ist offen, ob die E-Mail hinausging. Sie wird nicht wiederholt und zählt als „unklar“.
 - Eine gemeinsame Sperre (`ShopLock`, `nuevo5_newsletter_send`) sorgt dafür, dass Cron-Adresse und Hintergrundverarbeitung nacheinander arbeiten. Sie endet mit der Datenbankverbindung, ein abgebrochener Aufruf blockiert also nichts.

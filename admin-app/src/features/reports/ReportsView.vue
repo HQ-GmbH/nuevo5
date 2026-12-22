@@ -96,6 +96,7 @@ function target(name: string): RouteLocationRaw {
 <style scoped>
 .groups {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }

@@ -45,7 +45,22 @@ export function useShops(): { shops: Ref<Shop[]>; failed: Ref<boolean>; loaded: 
   return { shops, failed, loaded: computed(() => shops.value.length > 0), reload };
 }
 
-/** Shop with a language: "– Hauptshop Englisch (English)". */
-export function shopTitle(shop: Shop): string {
-  return `${shop.mainId === null ? '' : '– '}${shop.name} (${shop.localeName})`;
+/** "Hauptshop (Deutsch, Deutschland)", but "Deutsch" instead of "Deutsch (Deutsch, Deutschland)". */
+function named(shop: Shop, full: boolean): string {
+  const [language = '', region = ''] = shop.localeName.replace(/\)$/, '').split(' (');
+  const known = shop.name.toLowerCase().includes(language.toLowerCase());
+  const more = known ? (full ? region : '') : [language, region].filter((part) => part !== '').join(', ');
+
+  return more === '' ? shop.name : `${shop.name} (${more})`;
+}
+
+/**
+ * Shop with its language, unless the name says it already; language shops with a dash. Several shops of the same name
+ * ($list, by default all loaded ones) are told apart by the country, else by the number.
+ */
+export function shopTitle(shop: Shop, list: readonly Shop[] = shops.value): string {
+  const others = list.filter((item) => item.id !== shop.id);
+  const title = [named(shop, false), named(shop, true)].find((text, index) => !others.some((item) => named(item, index > 0) === text));
+
+  return `${shop.mainId === null ? '' : '– '}${title ?? `${named(shop, true)}, #${shop.id}`}`;
 }

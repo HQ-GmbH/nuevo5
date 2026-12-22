@@ -5,12 +5,13 @@ import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import { describe, expect, it } from 'vitest';
 import {
-  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath, MAX_SERIES, shares,
+  axisTicks, CHART_COLORS, CHART_COLORS_DARK, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath, MAX_SERIES, shares,
 } from '../src/charts';
 import DataChart from '../src/components/DataChart.vue';
 import ShareChart from '../src/components/ShareChart.vue';
 import { amountSeries } from '../src/features/customer-streams/customerStreams';
 import charts from '../src/i18n/charts';
+import { THEMES } from '../src/theme';
 
 function render(component: Component, props: Record<string, unknown>): Promise<string> {
   const app = createSSRApp({ render: () => h(component, props) });
@@ -20,13 +21,17 @@ function render(component: Component, props: Record<string, unknown>): Promise<s
   return renderToString(app);
 }
 
-/** Contrast to white after WCAG 2.1 */
-function contrast(color: string): number {
+/** Luminance after WCAG 2.1 */
+function luminance(color: string): number {
   const [r, g, b] = [1, 3, 5].map((start) => {
     const value = Number.parseInt(color.slice(start, start + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
-  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(first: string, second: string): number {
+  const [light = 0, dark = 0] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
 }
 
 describe('axis', () => {
@@ -81,11 +86,14 @@ describe('marks', () => {
   });
 
   it('distinguishes every series without colour and with enough contrast', () => {
-    for (const list of [CHART_COLORS, CHART_DASHES, CHART_PATTERNS, CHART_COLORS.map((_, slot) => markerPath(slot, 0, 0, 5))]) {
+    for (const list of [CHART_COLORS, CHART_COLORS_DARK, CHART_DASHES, CHART_PATTERNS, CHART_COLORS.map((_, slot) => markerPath(slot, 0, 0, 5))]) {
       expect(new Set(list).size).toBe(MAX_SERIES);
     }
-    for (const color of CHART_COLORS) {
-      expect(contrast(color), color).toBeGreaterThanOrEqual(3);
+    for (const [theme, colors] of [[THEMES.light, CHART_COLORS], [THEMES.dark, CHART_COLORS_DARK]] as const) {
+      for (const [slot, color] of colors.entries()) {
+        expect(contrast(color, String(theme.colors?.surface)), color).toBeGreaterThanOrEqual(3);
+        expect(theme.variables?.[`chart-${slot + 1}`]).toBe(color);
+      }
     }
   });
 

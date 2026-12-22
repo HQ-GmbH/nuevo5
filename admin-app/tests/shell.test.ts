@@ -135,6 +135,13 @@ describe('open records', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it('does not bring back empty pages for new records', () => {
+    sessionStorage.setItem('nuevo5.tabs.1', '[{"path":"/banners/new","title":"Neues Banner"},{"path":"/orders/5","title":"Bestellung 5"}]');
+    const store = useOpenTabsStore();
+    store.start(1);
+    expect(store.tabs).toEqual([{ path: '/orders/5', title: 'Bestellung 5' }]);
+  });
+
   it('drops the oldest one and anything foreign in the storage', () => {
     const store = useOpenTabsStore();
     store.start(1);
@@ -168,6 +175,25 @@ describe('open records', () => {
     await go({ name: 'customers', path: '/customers', params: {} }, 'Kunden');
     scope.stop();
     expect(store.tabs).toEqual([{ path: '/customers/5', title: 'Max Muster' }, { path: '/customers/6', title: 'Max Muster' }, { path: '/customers/7', title: 'Erika Muster' }]);
+  });
+
+  it('drops a page for a new record that is left without saving', async () => {
+    vi.stubGlobal('window', { history: { state: null } });
+    const store = useOpenTabsStore();
+    store.start(1);
+    const route = reactive({ name: 'banner-new', path: '/banners/new', params: {} as Record<string, string> });
+    const title = ref('');
+    const scope = effectScope();
+    scope.run(() => useRecordTabs(route, title, () => false, store));
+    title.value = 'Neues Banner';
+    await nextTick();
+    expect(store.tabs).toEqual([{ path: '/banners/new', title: 'Neues Banner' }]);
+    Object.assign(route, { name: 'banner', path: '/banners/5', params: { id: '5' } });
+    title.value = 'Sommer';
+    await nextTick();
+    await nextTick();
+    scope.stop();
+    expect(store.tabs).toEqual([{ path: '/banners/5', title: 'Sommer' }]);
   });
 
   it('counts pages of one record, not lists and classic modules', () => {

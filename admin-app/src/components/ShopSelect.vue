@@ -16,9 +16,13 @@ const props = defineProps<{
   readonly?: boolean;
   /** Offers "all shops" (value null), not with multiple */
   allowAll?: boolean;
+  /** Name of the value null if it does not mean all shops, e.g. "Standardshop" */
+  allLabel?: string;
   mainOnly?: boolean;
   excludeDefault?: boolean;
   multiple?: boolean;
+  /** Lower field, for toolbars */
+  compact?: boolean;
   /** Asked before the shop changes, e.g. confirmLeave of useUnsavedChanges; false keeps the shop */
   confirmChange?: () => Promise<boolean>;
 }>();
@@ -40,7 +44,7 @@ const items = computed(() => {
     }
   }
 
-  return props.allowAll && !props.multiple ? [{ value: null, title: t('shops.all') }, ...list] : list;
+  return props.allowAll && !props.multiple ? [{ value: null, title: props.allLabel ?? t('shops.all') }, ...list] : list;
 });
 const errors = computed(() => [...(props.errorMessages ?? []), ...(failed.value ? [t('shops.loadFailed')] : [])]);
 
@@ -65,6 +69,8 @@ async function change(next: number | number[] | null): Promise<void> {
     :chips="multiple"
     :loading="!loaded && !failed"
     :persistent-placeholder="allowAll"
+    :density="compact ? 'compact' : 'default'"
+    :hide-details="compact ? 'auto' : false"
     persistent-hint
     @update:model-value="change"
   >

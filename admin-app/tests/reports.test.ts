@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportColumn, ReportData } from '../src/api/types/reports';
 import {
-  calendarWeek, chartCategories, chartKey, drillsOf, exportPath, forOtherReport, keyFigures, readState, reportPath, valueText, webAddress, writeState,
+  calendarWeek, chartCategories, chartKey, drillsOf, exportPath, forOtherReport, hidesRates, isImplausible, keyFigures, readState, reportPath, valueText, webAddress, writeState,
 } from '../src/features/reports/reports';
 
 const today = new Date(2026, 11, 22);
@@ -57,6 +57,13 @@ describe('values', () => {
     expect(text(12.5, 'percent')).toBe('12,5 %');
     expect(text(0, 'integer')).toBe('0');
     expect(text(null, 'money')).toBe('–');
+  });
+
+  it('are missing if there are more orders than counted visitors, but only for rates per visitor', () => {
+    const rate = (name: string, value: number | null, type: ReportColumn['type'] = 'percent'): boolean => isImplausible({ name, type }, value);
+    expect([rate('conversion', 1200), rate('orderConversion3', 100.1), rate('conversion', 100), rate('conversion', null), rate('growth', 150), rate('conversion', 1200, 'integer')]).toEqual([true, true, false, false, false, false]);
+    const columns = [{ name: 'conversion', type: 'percent', label: '', help: null, shopId: null, sortable: true, article: null }] as ReportColumn[];
+    expect([hidesRates({ columns, rows: [{ conversion: 5 }], totals: { conversion: 101 } }), hidesRates({ columns, rows: [{ conversion: 5 }], totals: { conversion: 5 } })]).toEqual([true, false]);
   });
 
   it('counts weeks as ISO 8601', () => {

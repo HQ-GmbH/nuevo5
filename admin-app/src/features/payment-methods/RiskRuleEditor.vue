@@ -178,7 +178,7 @@ function errorsOf(index: number, part: 'first' | 'second'): { rule: string[]; va
     <p v-if="!readonly && !canDelete && rules.some((rule) => rule.id !== null)" class="text-body-2 mb-2">{{ t('risk.noDelete') }}</p>
 
     <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="submit(true)" />
-    <div v-if="!readonly" class="d-flex flex-wrap ga-2">
+    <div v-if="!readonly" class="save-row d-flex flex-wrap ga-2">
       <v-btn variant="tonal" :prepend-icon="mdiPlus" @click="add">{{ t('risk.add') }}</v-btn>
       <v-btn color="primary" variant="flat" :loading="saving" :disabled="!dirty" @click="submit()">{{ t('risk.save') }}</v-btn>
     </div>

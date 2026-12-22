@@ -212,7 +212,7 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <div class="d-flex ga-2">
+    <div class="save-row d-flex ga-2">
       <v-btn v-if="canSave" type="submit" color="primary" :loading="saving">{{ t('hqSearch.save') }}</v-btn>
       <v-btn :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }" variant="text">{{ t('hqSearch.cancel') }}</v-btn>
     </div>

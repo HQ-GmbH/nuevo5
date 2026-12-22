@@ -33,7 +33,7 @@ describe('plugin migration', () => {
 
   it('maps outcomes to colours and accepts only ZIP files', () => {
     expect(outcomeColor('blocked')).toBe('error');
-    expect(outcomeColor(null)).toBe('grey');
+    expect(outcomeColor(null)).toBe('secondary');
     expect(isZipFile({ name: 'Plugin.ZIP' })).toBe(true);
     expect(isZipFile({ name: 'plugin.tar.gz' })).toBe(false);
   });

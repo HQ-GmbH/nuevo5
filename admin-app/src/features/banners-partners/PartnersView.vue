@@ -66,7 +66,7 @@ function row(item: Record<string, unknown>): PartnerListItem {
     </template>
     <template #item.trackingCode="{ item }"><code>{{ row(item).trackingCode }}</code></template>
     <template #item.active="{ item }">
-      <v-chip size="small" variant="tonal" :color="row(item).active ? 'success' : 'grey'">{{ t(row(item).active ? 'partners.active' : 'partners.inactive') }}</v-chip>
+      <v-chip size="small" variant="tonal" :color="row(item).active ? 'success' : 'secondary'">{{ t(row(item).active ? 'partners.active' : 'partners.inactive') }}</v-chip>
     </template>
   </ResourceList>
   <p class="text-body-2 text-medium-emphasis mt-3">{{ t('partners.statistic.basis') }}</p>

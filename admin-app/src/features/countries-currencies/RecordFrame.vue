@@ -42,7 +42,9 @@ const { t } = useI18n();
     <form @submit.prevent="page.save()">
       <slot />
       <SaveMessages :message="page.message.value" :conflict="page.conflict.value" @reload="page.reload()" @force="page.save(true)" />
-      <v-btn v-if="page.canSave.value" type="submit" color="primary" variant="flat" :loading="page.saving.value" :disabled="!page.dirty.value">{{ t('baseData.save') }}</v-btn>
+      <div v-if="page.canSave.value" class="save-row">
+        <v-btn type="submit" color="primary" variant="flat" :loading="page.saving.value" :disabled="!page.dirty.value">{{ t('baseData.save') }}</v-btn>
+      </div>
     </form>
     <slot name="after" />
   </template>

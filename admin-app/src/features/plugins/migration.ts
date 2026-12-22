@@ -17,7 +17,7 @@ export function outcomeColor(outcome: MigrationOutcome | null): string {
     case 'works':
       return 'success';
     default:
-      return 'grey';
+      return 'secondary';
   }
 }
 

@@ -21,7 +21,7 @@ import { useShops } from '../../composables/useShops';
 import { isoDate } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import {
-  chartCategories, chartKey, drillsOf, exportPath, forOtherReport, isNumber, keyFigures, PAGE_SIZES, readState, type ReportState, reportPath, valueText, webAddress, writeState,
+  chartCategories, chartKey, drillsOf, exportPath, forOtherReport, hidesRates, isImplausible, isNumber, keyFigures, PAGE_SIZES, readState, type ReportState, reportPath, valueText, webAddress, writeState,
 } from './reports';
 
 const props = defineProps<{
@@ -135,7 +135,7 @@ function apply(): void {
   }
 }
 
-const text = (value: ReportRow[string] | undefined, column: Pick<ReportColumn, 'type'>): string => valueText(value, column.type, data.value?.currency ?? '', locale.value, t);
+const text = (value: ReportRow[string] | undefined, column: Pick<ReportColumn, 'name' | 'type'>): string => valueText(isImplausible(column, value) ? null : value, column.type, data.value?.currency ?? '', locale.value, t);
 
 // Key figures
 const figures = computed(() => (data.value === null ? [] : keyFigures(data.value).map((column) => ({ ...column, text: text(data.value?.totals[column.name], column) }))));
@@ -144,6 +144,9 @@ const figures = computed(() => (data.value === null ? [] : keyFigures(data.value
 const activeMeasure = computed(() => chart.value?.measures[measure.value] ?? null);
 const measures = computed(() => chart.value?.measures.map((item, index) => ({ value: index, title: item.label })) ?? []);
 const categories = computed(() => (chart.value === null ? [] : chartCategories(chart.value.categories, chart.value.categoryType, locale.value, t)));
+const series = computed(() => activeMeasure.value?.series.map((item) => ({
+  key: item.name, name: item.label, values: item.values.map((value) => (isImplausible({ name: item.name, type: activeMeasure.value?.valueType ?? 'decimal' }, value) ? null : value)),
+})) ?? []);
 const chartFormat = (value: number): string => valueText(value, activeMeasure.value?.valueType ?? 'decimal', data.value?.currency ?? '', locale.value, t);
 const items = computed(() => activeMeasure.value?.shares.map((item, index) => ({ key: String(index), label: item.label ?? t('charts.others'), value: item.value })) ?? []);
 
@@ -160,7 +163,7 @@ const lastPage = computed(() => Math.max(1, Math.ceil((data.value?.total ?? 0) /
 const rangeText = computed(() => {
   const total = data.value?.total ?? 0;
   const first = (state.value.page - 1) * state.value.limit;
-  return { from: total === 0 ? 0 : first + 1, to: Math.min(total, first + state.value.limit), total };
+  return { from: first + 1, to: Math.min(total, first + state.value.limit), total };
 });
 const explained = computed(() => data.value?.columns.filter((column) => column.help !== null && column.shopId === null) ?? []);
 function sort(next: ReadonlyArray<{ key: string; order?: boolean | 'asc' | 'desc' }>): void {
@@ -238,7 +241,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
           <InfoHint :id="`${id}-period`" :label="t('reports.period')" :text="t('reports.periodHint')" />
         </div>
         <div v-if="shops.length > 1 && data?.report.shops !== false" class="filters__field filters__field--grow">
-          <ShopSelect :model-value="draft.shops" multiple :label="t('reports.shops')" :aria-describedby="`${id}-shops`" @update:model-value="draft.shops = [$event ?? []].flat()" />
+          <ShopSelect :model-value="draft.shops" multiple compact :label="t('reports.shops')" :aria-describedby="`${id}-shops`" @update:model-value="draft.shops = [$event ?? []].flat()" />
           <InfoHint :id="`${id}-shops`" :label="t('reports.shops')" :text="t('reports.shopsHint')" />
         </div>
         <div v-if="data?.report.amounts" class="filters__field">
@@ -279,6 +282,8 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
       </dl>
     </section>
 
+    <v-alert v-if="hidesRates(data)" type="info" variant="tonal" density="compact" class="mb-4">{{ t('reports.rateHidden') }}</v-alert>
+
     <v-card v-if="chart && activeMeasure" class="mb-4">
       <v-card-title tag="h2">{{ activeMeasure.label }}</v-card-title>
       <v-card-text>
@@ -299,7 +304,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
           :type="chart.type"
           :categories="categories"
           :category-title="chart.categoryLabel"
-          :series="activeMeasure.series.map((item) => ({ key: item.name, name: item.label, values: item.values }))"
+          :series="series"
           :format="chartFormat"
           :whole="activeMeasure.valueType === 'integer'"
         />
@@ -310,6 +315,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
       <v-card-title tag="h2">{{ t('reports.table') }}</v-card-title>
       <v-data-table-server
         class="table"
+        :class="{ 'table--empty': data.rows.length === 0 }"
         :headers="headers"
         :items="data.rows"
         :items-length="data.total"
@@ -324,7 +330,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
         hover
         @update:sort-by="sort"
       >
-        <template #no-data>{{ t('reports.empty') }}</template>
+        <template #no-data><span role="status">{{ t('reports.empty') }}</span></template>
         <template v-for="column in data.columns" :key="column.name" #[`item.${column.name}`]="{ item }">
           <router-link v-if="column.article && item[column.article] && session.can('article', 'read')" :to="{ name: 'article', params: { id: String(item[column.article]) } }">{{ text(item[column.name], column) }}</router-link>
           <a v-else-if="column.type === 'url' && webAddress(item[column.name])" :href="webAddress(item[column.name]) ?? undefined" target="_blank" rel="noopener noreferrer" class="address">{{ item[column.name] }}<span class="d-sr-only"> {{ t('reports.newWindow') }}</span></a>
@@ -336,7 +342,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
           </span>
         </template>
         <template #bottom>
-          <div class="foot">
+          <div v-if="data.total > 0" class="foot">
             <span role="status">{{ t('list.range', rangeText) }}</span>
             <v-spacer />
             <v-select
@@ -378,12 +384,15 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
+}
+.filters > .v-btn {
+  --v-btn-height: 40px;
 }
 .filters__field {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 4px;
 }
 .filters__field--grow {
@@ -396,6 +405,24 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
 }
 .filters__amount {
   min-width: 140px;
+}
+@media (max-width: 759.98px) {
+  /* one field below the other, the info symbols in one column */
+  .filters__field {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .filters__field > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .filters > .v-btn {
+    --v-btn-height: 48px;
+    flex: 1 1 100%;
+  }
+  .table--empty :deep(thead:has(.v-data-table__td-sort-select)) {
+    display: none;
+  }
 }
 .figures {
   display: grid;

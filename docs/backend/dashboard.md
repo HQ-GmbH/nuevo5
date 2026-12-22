@@ -98,8 +98,9 @@ Eine Kachel mit Zeilen und Link: `custom/project/HQGmbHEnterpriseSearch/AdminApi
 | Klassisches Backend | Neues Backend |
 |---|---|
 | Umsatz heute und gestern | Kachel; Konversionsrate und Besucherdiagramm stehen in den Auswertungen |
+| Neue Kunden | „Neue Kundenkonten“: alle Anmeldungen des Tages, wie die gleichnamige Spalte der Übersicht. „Neukunden“ der Auswertungen sind davon nur die, die am selben Tag bestellt haben |
 | Besucher online | Kachel, in der Standardauswahl ausgeblendet; Kunden ebenfalls nur der letzten drei Minuten |
-| Letzte Bestellungen | Kachel mit drei statt 20 Bestellungen, Link zur Liste |
+| Letzte Bestellungen | Kachel mit drei statt 20 Bestellungen, Link zur Liste; am Handy ohne Shop |
 | Notizzettel | Kachel, dieselbe Notiz |
 | Händler-Freischaltung | Aufgabe und Bearbeitung in der Kundenliste |
 | Bewertungen freischalten | Aufgabe und Kachel, Bearbeitung im Modul Bewertungen |

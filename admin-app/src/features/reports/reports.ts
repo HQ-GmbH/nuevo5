@@ -154,6 +154,18 @@ export function valueText(value: ReportValue | undefined, type: ReportValueType,
   }
 }
 
+/** Orders per visitor: more than 100 % only means that visits are missing from the count, e.g. blocked or imported. */
+const VISITOR_RATE = /^(conversion|orderConversion|basketVisitConversion)\d*$/;
+
+export function isImplausible(column: Pick<ReportColumn, 'name' | 'type'>, value: ReportValue | undefined): boolean {
+  return column.type === 'percent' && VISITOR_RATE.test(column.name) && Number(value ?? 0) > 100;
+}
+
+/** Whether the page has to explain a missing rate. */
+export function hidesRates(data: Pick<ReportData, 'columns' | 'rows' | 'totals'>): boolean {
+  return data.columns.some((column) => [data.totals, ...data.rows].some((row) => isImplausible(column, row[column.name])));
+}
+
 /** Short text for the axis, undefined if the full one is short enough. */
 function shortText(value: string | number, type: ReportValueType, locale: string, t: Translate): string | undefined {
   const text = String(value);

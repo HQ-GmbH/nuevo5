@@ -179,7 +179,9 @@ onMounted(async () => {
     <v-form v-if="config.fields.length > 0" @submit.prevent="save">
       <ConfigForm v-model="values" :fields="config.fields" :errors="errors" :reset="reset" @toggle-reset="toggleReset" />
       <p class="text-body-2 mb-4">{{ t('form.requiredNote') }}</p>
-      <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('pluginConfig.save') }}</v-btn>
+      <div class="save-row">
+        <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('pluginConfig.save') }}</v-btn>
+      </div>
     </v-form>
   </template>
 </template>

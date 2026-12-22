@@ -344,7 +344,7 @@ watch(() => props.id, (id) => {
     :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
   >
     <template v-if="data" #status>
-      <v-chip size="small" variant="tonal" :color="data.active ? 'success' : 'grey'">{{ t(data.active ? 'productExports.active' : 'productExports.inactive') }}</v-chip>
+      <v-chip size="small" variant="tonal" :color="data.active ? 'success' : 'secondary'">{{ t(data.active ? 'productExports.active' : 'productExports.inactive') }}</v-chip>
     </template>
     <template #actions>
       <v-btn variant="text" :to="{ name: 'product-exports' }">{{ t('productExports.backToList') }}</v-btn>
@@ -434,7 +434,7 @@ watch(() => props.id, (id) => {
       <v-card-title tag="h2">{{ t('productExports.section.shop') }}</v-card-title>
       <v-card-text>
         <ExportField v-slot="{ label }" name="shopId">
-          <ShopSelect v-model="edit.shopId" allow-all :label="label" :hint="edit.shopId === null ? t('productExports.shopNone') : undefined" :readonly="readonly" :error-messages="errorsOf('shopId')" />
+          <ShopSelect v-model="edit.shopId" allow-all :all-label="t('productExports.defaultShop')" :label="label" :hint="edit.shopId === null ? t('productExports.shopNone') : undefined" :readonly="readonly" :error-messages="errorsOf('shopId')" />
         </ExportField>
         <ExportField v-slot="{ label }" name="customerGroupId">
           <EntityField v-model="edit.customerGroupId" type="customer-group" :label="label" :readonly="readonly" :error-messages="errorsOf('customerGroupId')" />

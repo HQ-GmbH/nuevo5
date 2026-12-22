@@ -167,7 +167,9 @@ onMounted(load);
       </template>
       <v-checkbox v-if="canSave && area === 'performance'" v-model="refreshPages" :label="t('settings.refresh')" :hint="t('settings.refreshHint')" persistent-hint class="mb-4" />
       <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(true)" />
-      <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('settings.save') : t('settings.unchanged') }}</v-btn>
+      <div v-if="canSave" class="save-row">
+        <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('settings.save') : t('settings.unchanged') }}</v-btn>
+      </div>
     </v-form>
   </template>
 </template>

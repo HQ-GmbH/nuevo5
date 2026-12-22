@@ -7,7 +7,7 @@ import { changedFields, type RecordBody, textOf } from './bodies';
 
 export const LIMITS = { description: 60, link: 255 } as const;
 
-export const STATUS_COLORS: Record<BannerStatus, string> = { active: 'success', planned: 'info', expired: 'grey' };
+export const STATUS_COLORS: Record<BannerStatus, string> = { active: 'success', planned: 'info', expired: 'secondary' };
 
 /** Album "Banner" of the media manager, whose pictures get the sizes the shop shows */
 export const BANNER_ALBUM = -2;

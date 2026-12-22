@@ -80,9 +80,9 @@ function intervalName(seconds: number): string {
       <router-link :to="{ name: 'product-export', params: { id: String(row(item).id) } }" class="row-link" @click.stop>{{ row(item).name || row(item).fileName }}</router-link>
     </template>
     <template #item.active="{ item }">
-      <v-chip size="small" variant="tonal" :color="row(item).active ? 'success' : 'grey'">{{ t(row(item).active ? 'productExports.active' : 'productExports.inactive') }}</v-chip>
+      <v-chip size="small" variant="tonal" :color="row(item).active ? 'success' : 'secondary'">{{ t(row(item).active ? 'productExports.active' : 'productExports.inactive') }}</v-chip>
     </template>
-    <template #item.formatId="{ item }">{{ formatName(row(item).formatId) }}</template>
+    <template #item.formatId="{ item }"><span class="text-no-wrap">{{ formatName(row(item).formatId) }}</span></template>
     <template #item.interval="{ item }">{{ intervalName(row(item).interval) }}</template>
     <template #item.shopName="{ item }">{{ row(item).shopId === null ? t('productExports.defaultShop') : row(item).shopName ?? t('productExports.shopGone') }}</template>
     <template #item.lastExport="{ item }">{{ row(item).lastExport === null ? t('productExports.never') : formatDateTime(row(item).lastExport, locale) }}</template>

@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   /** Last day that can be chosen, "YYYY-MM-DD" */
   max?: string;
   clearable?: boolean;
-  /** Lower inputs, for toolbars */
+  /** Lower inputs in one row, for toolbars; the quick choice then has the name of the range */
   compact?: boolean;
 }>(), { presets: () => [...DATE_PRESETS], clearable: true });
 const value = defineModel<DateRangeValue>({ required: true });
@@ -38,6 +38,8 @@ const problem = computed(() => rangeProblem(input.value, props.max ?? null));
 const errors = computed(() => [...(props.errorMessages ?? []), ...(problem.value ? [t(`dateRange.${problem.value}`)] : [])]);
 const preset = computed(() => matchingPreset(input.value, props.presets));
 const presetItems = computed(() => props.presets.map((name) => ({ value: name, title: t(`dateRange.preset.${name}`) })));
+/** A name above the fields would push them out of the row of a toolbar */
+const labelInside = computed(() => props.compact && props.presets.length > 0);
 const isEmpty = computed(() => input.value.from === null && input.value.to === null);
 
 function set(next: DateRangeValue): void {
@@ -59,14 +61,14 @@ function choose(name: DatePreset | null): void {
 </script>
 
 <template>
-  <div class="date-range" role="group" :aria-labelledby="label ? `${id}-label` : undefined" :aria-describedby="`${id}-messages`">
-    <span v-if="label" :id="`${id}-label`" class="date-range__label text-body-2 text-medium-emphasis">{{ label }}</span>
+  <div class="date-range" :class="{ 'date-range--compact': labelInside }" role="group" :aria-labelledby="label && !labelInside ? `${id}-label` : undefined" :aria-label="labelInside ? label : undefined" :aria-describedby="`${id}-messages`">
+    <span v-if="label && !labelInside" :id="`${id}-label`" class="date-range__label text-body-2 text-medium-emphasis">{{ label }}</span>
     <div class="date-range__inputs">
       <v-select
         v-if="presets.length > 0"
         :model-value="preset"
         :items="presetItems"
-        :label="t('dateRange.presets')"
+        :label="labelInside && label ? label : t('dateRange.presets')"
         :placeholder="isEmpty ? undefined : t('dateRange.own')"
         :disabled="disabled"
         :readonly="readonly"
@@ -134,5 +136,14 @@ function choose(name: DatePreset | null): void {
 .date-range__day {
   flex: 1 1 150px;
   max-width: 200px;
+}
+@media (max-width: 759.98px) {
+  .date-range__preset {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .date-range__day {
+    max-width: none;
+  }
 }
 </style>

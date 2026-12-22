@@ -41,6 +41,7 @@ Das klassische Modul bleibt unverändert. Der Vergleich beider Module zeigt Unte
 | Verkaufte Artikel: Artikelnummer | die einer beliebigen verkauften Variante | die der Hauptvariante |
 | Ø Bestellwert und Besucher je Bestellung im gesamten Zeitraum der Übersicht | Durchschnitt der Tageswerte | Gesamtumsatz bzw. alle Besucher geteilt durch alle Bestellungen |
 | Quoten ohne Besucher oder Bestellungen | 0 | „–“, weil es nichts zu vergleichen gibt |
+| Bestellungen je Besucher über 100 % | wird angezeigt, z. B. 1.200 % | „–“ mit Hinweis, im Diagramm eine Lücke: Dann fehlen Besuche in der Zählung. API und Export liefern den errechneten Wert |
 | Seiten und Suchbegriffe einer Website | gesamter Bestand | gewählter Zeitraum |
 
 Unverändert: Bestellungen mit Status „Abgebrochen“ (−1) und „Storniert / Abgelehnt“ (4) zählen nicht; Umsatz sind Rechnungsbeträge mit Versandkosten, geteilt durch den Währungsfaktor der Bestellung; Artikelumsätze enthalten keine Versandkosten, Gutscheine und Rabatte.

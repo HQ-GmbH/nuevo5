@@ -110,7 +110,7 @@ export default {
   },
   favorites: {
     title: 'Favoriten auswählen',
-    intro: 'Favoriten stehen unter „Heute“. Du siehst nur Deine eigenen.',
+    intro: 'Favoriten stehen unter „Heute“. Du siehst nur deine eigenen.',
     search: 'Seite suchen',
     limit: 'Mehr als {n} Favoriten gehen nicht.',
     chosen: '{n} ausgewählt',
@@ -119,9 +119,9 @@ export default {
   },
   errorPage: {
     code: 'Fehler {status}',
-    title: { 403: 'Dafür fehlt Dir das Recht', 404: 'Diese Seite gibt es nicht', 500: 'Die Seite konnte nicht geöffnet werden' },
+    title: { 403: 'Dafür fehlt dir das Recht', 404: 'Diese Seite gibt es nicht', 500: 'Die Seite konnte nicht geöffnet werden' },
     text: {
-      403: 'Deine Rolle darf diese Seite nicht öffnen. Wende Dich an Deinen Administrator.',
+      403: 'Deine Rolle darf diese Seite nicht öffnen. Wende dich an deinen Administrator.',
       404: 'Vielleicht ist die Adresse falsch geschrieben oder die Seite ist umgezogen. Suche sie nach ihrem Namen, auch nach dem bisherigen.',
       500: 'Lade die Seite neu. Hilft das nicht, stehen Einzelheiten im Log des Shops.',
     },
@@ -143,7 +143,7 @@ export default {
     loadFailed: 'Die Liste konnte nicht geladen werden.',
     retry: 'Erneut versuchen',
     forbidden: 'Dir fehlt das Recht, diese Liste zu sehen.',
-    forbiddenRight: 'Nötiges Recht: {right}. Wende Dich an Deinen Administrator.',
+    forbiddenRight: 'Nötiges Recht: {right}. Wende dich an deinen Administrator.',
     empty: 'Keine Einträge gefunden.',
     noMatches: 'Keine Treffer. Ändere die Suche oder setze die Filter zurück.',
     loading: 'Wird geladen …',
@@ -175,7 +175,7 @@ export default {
     columns: 'Spalten und Sortierung',
     term: 'Suchbegriff „{term}“ mitspeichern',
     termHint: 'Suchbegriffe können Namen von Kunden enthalten.',
-    private: 'Die Ansicht siehst nur Du.',
+    private: 'Die Ansicht siehst nur du.',
     favorite: 'Unter „Heute“ als Favorit anzeigen',
     delete: 'Ansicht löschen',
     deleteTitle: 'Ansicht „{name}“ löschen?',

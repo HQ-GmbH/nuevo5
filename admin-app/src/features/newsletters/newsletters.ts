@@ -5,7 +5,7 @@ import type { Newsletter, NewsletterFields, NewsletterSelection, NewsletterStatu
 
 export const LIMITS = { subject: 100, headline: 255, address: 255, content: 1_000_000 } as const;
 
-export const STATUS_COLORS: Record<NewsletterStatus, string> = { draft: 'grey', paused: 'warning', scheduled: 'info', sending: 'info', sent: 'success' };
+export const STATUS_COLORS: Record<NewsletterStatus, string> = { draft: 'secondary', paused: 'warning', scheduled: 'info', sending: 'info', sent: 'success' };
 
 /** Placeholders to insert, with the key of their text */
 export const PLACEHOLDERS = [

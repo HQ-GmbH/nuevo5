@@ -296,7 +296,9 @@ async function moved(): Promise<void> {
       </v-card>
 
       <SaveMessages :message="saver.message.value" :conflict="saver.conflict.value" @reload="() => { saver.clear(); void load(); }" @force="saver.save(body, true)" />
-      <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('groupForm.save') }}</v-btn>
+      <div v-if="canSave" class="save-row">
+        <v-btn type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('groupForm.save') }}</v-btn>
+      </div>
     </form>
 
     <v-card v-if="group" variant="outlined" class="mt-6">

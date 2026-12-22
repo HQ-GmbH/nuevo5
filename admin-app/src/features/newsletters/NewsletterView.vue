@@ -312,7 +312,7 @@ const { remove, busy, error: deleteError } = useDelete({
         </v-list>
       </v-menu>
       <v-btn v-if="canWrite" variant="text" :prepend-icon="mdiEmailFastOutline" :disabled="loading || loadError !== null" @click="testMail = true">{{ t('newsletters.testMail.title') }}</v-btn>
-      <v-btn v-if="canWrite && !released" :color="dirty ? 'primary' : undefined" :variant="dirty ? 'flat' : 'tonal'" :loading="saving" :disabled="(!dirty && !isNew) || loading || loadError !== null" @click="submit()">{{ t('newsletters.save') }}</v-btn>
+      <v-btn v-if="canWrite && !released" color="primary" variant="flat" :loading="saving" :disabled="(!dirty && !isNew) || loading || loadError !== null" @click="submit()">{{ t('newsletters.save') }}</v-btn>
     </template>
   </PageHeader>
 
@@ -434,8 +434,8 @@ const { remove, busy, error: deleteError } = useDelete({
             <v-select v-model="edit.templateId" :items="templates" :label="t('newsletters.field.template')" aria-describedby="newsletter-template" :error-messages="fieldErrors('templateId')" />
             <InfoHint id="newsletter-template" :label="t('newsletters.field.template')" :text="t('newsletters.hint.template')" />
           </div>
-          <v-switch v-model="edit.plainText" color="primary" :label="t('newsletters.field.plainText')" :hint="t('newsletters.hint.plainText')" persistent-hint class="mb-2" :error-messages="fieldErrors('plainText')" />
-          <v-switch v-model="edit.published" color="primary" :readonly="!canWrite || released" :label="t('newsletters.field.published')" :hint="t('newsletters.hint.published')" persistent-hint :error-messages="fieldErrors('published')" />
+          <v-switch v-model="edit.plainText" color="primary" :disabled="locked" :label="t('newsletters.field.plainText')" :hint="t('newsletters.hint.plainText')" persistent-hint class="mb-2" :error-messages="fieldErrors('plainText')" />
+          <v-switch v-model="edit.published" color="primary" :disabled="!canWrite || released" :label="t('newsletters.field.published')" :hint="t('newsletters.hint.published')" persistent-hint :error-messages="fieldErrors('published')" />
         </v-card-text>
       </v-card>
     </v-form>

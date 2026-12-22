@@ -70,12 +70,12 @@ describe('tiles', () => {
     const data = { currency: 'EUR', shops: 2, today: day, yesterday: { ...day, turnover: 0 } };
     const html = await render(SalesTile, { data });
     expect(html).toContain('1.235 €');
-    expect(html).toContain('<th scope="row" class="font-weight-regular">Neukunden</th>');
+    expect(html).toContain('<th scope="row" class="font-weight-regular">Neue Kundenkonten</th>');
     expect(html).toContain('Alle Shops zusammen');
     xs.value = true;
     const band = await render(SalesTile, { data });
     expect(band).toContain('Umsatz heute');
-    expect(band).not.toContain('Neukunden');
+    expect(band).not.toContain('Kundenkonten');
   });
 
   it('shows lists as text', async () => {

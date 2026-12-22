@@ -75,7 +75,8 @@ export const useOpenTabsStore = defineStore('openTabs', () => {
     key = own;
     forget(own);
     try {
-      tabs.value = parseTabs(sessionStorage.getItem(own));
+      // the input of a new record did not survive the reload; the page on screen adds itself again
+      tabs.value = parseTabs(sessionStorage.getItem(own)).filter((tab) => !tab.path.endsWith('/new'));
     } catch {
       tabs.value = [];
     }

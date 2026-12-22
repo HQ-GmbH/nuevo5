@@ -13,7 +13,7 @@ const id = `product-export-${props.name}-hint`;
 </script>
 
 <template>
-  <div class="d-flex align-start ga-1 mb-3">
+  <div class="d-flex align-start ga-1 mb-4">
     <div class="field"><slot :label="t(`productExports.field.${name}`)" :hint-id="id" /></div>
     <InfoHint :id="id" :label="t(`productExports.field.${name}`)" :text="t(`productExports.help.${name}`)" />
   </div>

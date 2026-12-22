@@ -172,7 +172,7 @@ async function resumeRun(): Promise<void> {
     >
       <template #item.code="{ item }"><code>{{ row(item).code }}</code></template>
       <template #item.state="{ item }">
-        <v-chip size="small" variant="tonal" :color="row(item).state === 'free' ? 'success' : row(item).state === 'reserved' ? 'info' : 'grey'">{{ t(`vouchers.codes.state.${row(item).state}`) }}</v-chip>
+        <v-chip size="small" variant="tonal" :color="row(item).state === 'free' ? 'success' : row(item).state === 'reserved' ? 'info' : 'secondary'">{{ t(`vouchers.codes.state.${row(item).state}`) }}</v-chip>
         <v-chip v-if="row(item).inCart && row(item).state !== 'redeemed'" size="small" variant="tonal" class="ms-1">{{ t('vouchers.codes.cart') }}</v-chip>
       </template>
       <template #item.customerNumber="{ item }">

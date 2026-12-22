@@ -3,6 +3,7 @@
 // Light or dark (docs/backend/shell.md). The choice belongs to the user (setting "nuevo5.shell") and is copied into the
 // browser, so that the sign-in and the first paint already have it.
 import type { ThemeDefinition } from 'vuetify';
+import { CHART_COLORS, CHART_COLORS_DARK, chartVariables } from './charts';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
@@ -25,8 +26,8 @@ export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
       muted: '#4A5A58', selection: '#E3EFED', 'on-selection': '#0F2524', bar: '#0F2524', 'on-bar': '#FFFFFF',
     },
     variables: {
-      'border-color': '#DCE4E2', 'border-opacity': 1, 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.76,
-      'theme-kbd': '#F4F7F6', 'theme-on-kbd': '#0F2524', 'theme-code': '#F4F7F6', 'theme-on-code': '#0F2524',
+      'border-color': '#DCE4E2', 'border-opacity': 1, 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.76, 'disabled-opacity': 0.62,
+      'theme-kbd': '#F4F7F6', 'theme-on-kbd': '#0F2524', 'theme-code': '#F4F7F6', 'theme-on-code': '#0F2524', ...chartVariables(CHART_COLORS),
     },
   },
   dark: {
@@ -39,8 +40,8 @@ export const THEMES: Readonly<Record<'light' | 'dark', ThemeDefinition>> = {
       muted: '#A9BAB7', selection: '#1D4441', 'on-selection': '#F2F6F5', bar: '#0A1918', 'on-bar': '#FFFFFF',
     },
     variables: {
-      'border-color': '#2A4644', 'border-opacity': 1, 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.7,
-      'theme-kbd': '#16302F', 'theme-on-kbd': '#F2F6F5', 'theme-code': '#16302F', 'theme-on-code': '#F2F6F5',
+      'border-color': '#2A4644', 'border-opacity': 1, 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.7, 'disabled-opacity': 0.62,
+      'theme-kbd': '#16302F', 'theme-on-kbd': '#F2F6F5', 'theme-code': '#16302F', 'theme-on-code': '#F2F6F5', ...chartVariables(CHART_COLORS_DARK),
     },
   },
 };

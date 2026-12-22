@@ -314,8 +314,8 @@ const messages = computed(() => {
   <v-input :hint="messages" :error-messages="errorMessages" :disabled="disabled" persistent-hint class="html-editor">
     <div class="w-100">
       <div class="text-body-2 text-medium-emphasis mb-1">{{ label }}</div>
-      <div class="html-editor__frame" :class="{ 'html-editor__frame--error': (errorMessages ?? []).length > 0 }">
-        <div class="html-editor__toolbar d-flex flex-wrap ga-1 pa-1" role="toolbar" :aria-label="t('html.toolbar', { field: label })">
+      <div class="html-editor__frame" :class="{ 'html-editor__frame--error': (errorMessages ?? []).length > 0, 'html-editor__frame--readonly': disabled }">
+        <div v-if="!disabled" class="html-editor__toolbar d-flex flex-wrap ga-1 pa-1" role="toolbar" :aria-label="t('html.toolbar', { field: label })">
           <template v-if="!source && editor">
             <v-btn
               v-for="action in actions"
@@ -376,7 +376,7 @@ const messages = computed(() => {
             {{ t('form.htmlSource') }}
           </v-btn>
         </div>
-        <v-divider />
+        <v-divider v-if="!disabled" />
         <v-textarea
           v-if="source"
           ref="sourceField"
@@ -461,6 +461,9 @@ const messages = computed(() => {
 .html-editor__frame {
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 4px;
+}
+.html-editor__frame--readonly {
+  background: rgb(var(--v-theme-surface-light));
 }
 .html-editor__frame--error {
   border-color: rgb(var(--v-theme-error));

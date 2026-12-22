@@ -14,6 +14,7 @@ Seiten: `/product-exports` (Liste), `/product-exports/new`, `/product-exports/{i
 
 ## Was gleich bleiben muss
 
+- **Shop:** Ohne Angabe entsteht die Datei für den Standardshop, nicht für alle Shops; so steht es auch in Liste und Formular.
 - **Adresse:** Der Shop findet einen Export über Nummer und Schlüssel (`feedID`, `hash`). Speichern ändert beides nie, auch ein neuer Dateiname lässt hinterlegte Adressen weiter funktionieren.
 - **Vorlagen:** Der Server speichert Kopf, Artikel und Fuß unverändert, ohne Kürzen am Anfang oder Ende. Ein Eingabefeld im Browser macht aus jedem Zeilenumbruch `\n`. Deshalb sendet die Seite nur geänderte Vorlagen und setzt vorher die gespeicherten Zeilenumbrüche wieder ein (`restoreLineBreaks` in `productExports.ts`).
 - **Filter:** Eine Änderung enthält nur die geänderten Felder. Was fehlt, bleibt; nur eine ausdrücklich leere Liste leert eine Sperrliste.

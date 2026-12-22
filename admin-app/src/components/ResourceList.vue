@@ -644,10 +644,11 @@ onMounted(async () => {
 const PAGE_SIZES = [10, 25, 50, 100];
 const lastPage = computed(() => Math.max(1, Math.ceil(total.value / options.value.itemsPerPage)));
 const range = computed(() => ({
-  from: formatNumber(total.value === 0 ? 0 : (options.value.page - 1) * options.value.itemsPerPage + 1, 0, locale.value),
+  from: formatNumber((options.value.page - 1) * options.value.itemsPerPage + 1, 0, locale.value),
   to: formatNumber(Math.min(total.value, options.value.page * options.value.itemsPerPage), 0, locale.value),
   total: formatNumber(total.value, 0, locale.value),
 }));
+const nothing = computed(() => (showsAll.value ? props.emptyText ?? t('list.empty') : t('list.noMatches')));
 function goTo(next: number): void {
   update({ ...options.value, page: next });
 }
@@ -806,7 +807,7 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
   <v-data-table-server
     v-if="failure === null || items.length > 0"
     class="resource-list"
-    :class="{ 'resource-list--clickable': clickable }"
+    :class="{ 'resource-list--clickable': clickable, 'resource-list--empty': items.length === 0 }"
     :headers="headers"
     :items="items"
     :items-length="tableLength(total, counted, options.page, options.itemsPerPage)"
@@ -818,7 +819,7 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
     :select-all-label="t('list.selectAll')"
     :mobile-breakpoint="760"
     :item-value="itemKey"
-    :show-select="selectable"
+    :show-select="selectable && items.length > 0"
     :model-value="selected"
     :loading-text="t('list.loading')"
     density="compact"
@@ -831,11 +832,11 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
     <template #no-data>
       <div class="list-empty">
         <template v-if="showsAll">
-          <span>{{ emptyText ?? t('list.empty') }}</span>
+          <span>{{ nothing }}</span>
           <slot name="empty" />
         </template>
         <template v-else>
-          <span>{{ t('list.noMatches') }}</span>
+          <span>{{ nothing }}</span>
           <v-btn v-if="activeFilters.length > 0" variant="outlined" size="small" @click="resetFilters">{{ t('list.resetFilters') }}</v-btn>
         </template>
       </div>
@@ -848,8 +849,9 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
       </slot>
     </template>
     <template #bottom>
-      <div class="list-foot">
-        <span role="status">{{ t('list.range', range) }}</span>
+      <!-- without rows only for screen readers: the table says it already -->
+      <div class="list-foot" :class="{ 'd-sr-only': total === 0 }">
+        <span role="status">{{ total > 0 ? t('list.range', range) : loading ? '' : nothing }}</span>
         <v-spacer />
         <v-select
           v-if="total > PAGE_SIZES[0]!"
@@ -1024,6 +1026,10 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
 }
 .resource-list :deep(tr[data-selected]) {
   background: rgb(var(--v-theme-selection));
+}
+/* Phones: without rows there is nothing to sort */
+.resource-list--empty :deep(thead:has(.v-data-table__td-sort-select)) {
+  display: none;
 }
 /* Phones: every row is a card */
 .resource-list :deep(tbody > .v-data-table__tr--mobile) {

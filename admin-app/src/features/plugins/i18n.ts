@@ -83,7 +83,7 @@ const de = {
     namespace: 'Ordner des Plugins',
     finishInstall: 'Installation abschließen',
     confirmInstall: 'Die angepasste Kopie in diesen Shop kopieren, installieren und aktivieren? Dabei läuft der Code des Plugins. Nur in einem Testshop ausführen und vorher eine Sicherung anlegen. Ein vorhandenes Plugin gleichen Namens wird nicht überschrieben.',
-    installed: 'Plugin {name} installiert und aktiviert. Prüfen Sie den Shop; entfernen lässt es sich im Plugin-Manager.',
+    installed: 'Plugin {name} installiert und aktiviert. Prüfe den Shop; entfernen lässt es sich im Plugin-Manager.',
     installedTo: 'In den Shop kopiert nach {directory} am {date}.',
     activatedAt: ' Installiert und aktiviert am {date}.',
     notActivated: ' Noch nicht installiert und aktiviert; Meldung oben beachten und „Installation abschließen“ erneut versuchen oder das Plugin im Plugin-Manager prüfen.',
@@ -105,7 +105,7 @@ const de = {
     saved: 'Gespeichert.',
     invalid: 'Einige Werte sind ungültig. Es wurde nichts gespeichert.',
     discard: 'Ungespeicherte Änderungen verwerfen?',
-    forbidden: 'Ihre Rolle hat kein Recht für die Konfiguration (Recht „config“).',
+    forbidden: 'Deine Rolle hat kein Recht für die Konfiguration (Recht „config“).',
   },
 };
 

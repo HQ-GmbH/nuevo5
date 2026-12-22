@@ -33,6 +33,19 @@ export interface ChartDetail {
  */
 export const CHART_COLORS = ['#008C84', '#A32020', '#5B3FD0', '#2E7D0F', '#E0559B', '#8F6400', '#3B8BE8', '#D9601F'] as const;
 
+/** The same series on the dark ground of the design, where the colours above would be too dull. */
+export const CHART_COLORS_DARK = ['#4FD1C5', '#FF8A80', '#B5A3FF', '#8FD16A', '#F79ACB', '#E5B84B', '#7FB4FF', '#FF9E5E'] as const;
+
+/** Colour of a series in the current theme (theme.ts). */
+export function chartColor(slot: number): string {
+  return `rgb(var(--v-chart-${slot + 1}))`;
+}
+
+/** Colours of the series as variables of a theme. */
+export function chartVariables(colors: readonly string[]): Record<string, string> {
+  return Object.fromEntries(colors.map((color, slot) => [`chart-${slot + 1}`, color]));
+}
+
 /** Dashes of the lines (stroke-dasharray), one per colour. */
 export const CHART_DASHES = ['', '8 4', '2 4', '10 3 2 3', '5 3', '14 4', '2 2', '10 3 2 3 2 3'] as const;
 

@@ -122,6 +122,21 @@ describe('reports', () => {
     expect(html).toContain('<h1>Übersicht</h1>');
   });
 
+  it('explains a rate that cannot be right', async () => {
+    const rate = column({ name: 'conversion', type: 'percent', label: 'Bestellquote' });
+    answers(report({ columns: [column({ type: 'month' }), rate], rows: [{ name: '2026-12', conversion: 1200 }], totals: { conversion: 1200 }, chart: null, total: 1 }));
+    const html = await page('/reports/overview');
+    expect(html).not.toContain('1.200');
+    expect(html).toContain('mehr Bestellungen als gezählte Besucher');
+  });
+
+  it('counts nothing in an empty table', async () => {
+    answers(report({ rows: [], totals: {}, total: 0, chart: null }));
+    const html = await page('/reports/overview');
+    expect(html).toContain('In diesem Zeitraum gibt es keine Daten.');
+    expect(html).not.toMatch(/0 bis 0|1 bis 0/);
+  });
+
   it('links items, websites and further reports', async () => {
     const drill = { report: 'referrer-urls', label: 'Seiten', key: 'site', when: null };
     answers(report({

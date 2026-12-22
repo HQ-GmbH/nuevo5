@@ -48,7 +48,7 @@ Sendet der Server keine Rechte, ist das Ergebnis `true`. Es blendet nur Bedienel
 </PageHeader>
 ```
 
-Einzige `h1` der Seite. Auf Seiten eines Datensatzes bleibt der Kopf beim Scrollen stehen und zeigt „Ungespeicherte Änderungen“, sobald `useUnsavedChanges` sie meldet; auf dem Handy stehen die Aktionen unten. Die Seite muss dafür nichts angeben.
+Einzige `h1` der Seite. Auf Seiten eines Datensatzes bleibt der Kopf beim Scrollen stehen und zeigt „Ungespeicherte Änderungen“, sobald `useUnsavedChanges` sie meldet; auf dem Handy bleibt der erste gefüllte Knopf (`variant` `flat` oder `elevated`) unten stehen, die übrigen Aktionen stehen unter dem Titel. Die Seite muss dafür nichts angeben.
 
 ## ResourceList
 
@@ -71,6 +71,7 @@ Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen An
 
 - `filters`: Die Art der Eingabe folgt aus der Spalte des Schemas (Text, Ja/Nein, Auswahl aus `options`, Zeitraum, Zahl); mit `entity: 'shop'` wird ein Datensatz gewählt. Was das Schema nicht filtern kann, erscheint nicht. Ein Zeitraum schließt den letzten Tag ein. Zahlen lassen sich nur auf Gleichheit filtern.
 - `urlState`: Seite, Sortierung, Suche und Filter stehen in der Adresse, damit Neuladen und Lesezeichen funktionieren. Der Wert ist ein Vorsatz: `""` für die einzige Liste einer Seite, sonst z. B. `"orders"`. Der Eintrag im Verlauf wird ersetzt, nicht ergänzt; „Zurück“ verlässt also die Seite. Unpassende Werte in der Adresse werden übergangen. **Nicht verwenden**, wenn nach Namen, Mail-Adressen oder anderen personenbezogenen Daten gesucht wird: Adressen landen im Verlauf und in Logs.
+- Ohne Einträge zeigt die Liste nur den Hinweis: keine Fußzeile, keine Auswahlkästchen.
 - `hiddenColumns`: mit `column-chooser` Spalten, die ausgeblendet beginnen, bis der Benutzer selbst wählt.
 - `exportable`: Schaltfläche für den Export als CSV oder XLSX ([`list-exports.md`](list-exports.md)). Der Slot `export` ersetzt sie durch eine eigene. Filter, Suche und Sortierung ohne Seite liefert `currentQuery()` des Bausteins (`ref`).
 - `columnChooser`: ohne Angabe bei Listen ab fünf Spalten. Die Auswahl gehört zum Benutzer ([`user-settings.md`](user-settings.md)).
@@ -140,7 +141,7 @@ Wert: ID (`value-key="id"`, Standard) oder Nummer, mit `multiple` eine Liste. Ge
 <ShopSelect v-model="shopId" allow-all :confirm-change="confirmLeave" />
 ```
 
-`null` heißt „Alle Shops“ (nur mit `allow-all`). `main-only` und `exclude-default` schränken die Auswahl ein. `confirm-change` fragt vor dem Wechsel; bei `false` bleibt der Shop. Die Liste wird einmal je Sitzung geladen (`useShops()`).
+`null` heißt „Alle Shops“ (nur mit `allow-all`); bedeutet ein leerer Shop etwas anderes, nennt `all-label` das, z. B. „Standardshop“. `compact` ist die flache Form für Filterzeilen. `main-only` und `exclude-default` schränken die Auswahl ein. `confirm-change` fragt vor dem Wechsel; bei `false` bleibt der Shop. Die Liste wird einmal je Sitzung geladen (`useShops()`). `shopTitle(shop)` ist der Name für jede Anzeige: Die Sprache steht nur dabei, wenn sie nicht schon im Namen steckt.
 
 ## MediaField und MediaPicker
 
@@ -199,7 +200,7 @@ Schaltflächen für Anfang, oben, unten und Ende; Ziehen als Abkürzung für die
 <DateRange v-model="range" :label="t('orders.period')" :presets="['7d', '30d', 'month']" max="2026-12-31" />
 ```
 
-Wert: `{ from: 'JJJJ-MM-TT' | null, to: … }`, beide Tage eingeschlossen. Für Filter mit Uhrzeit `lt` auf `nextDay(range.to)` setzen (`format.ts`).
+Wert: `{ from: 'JJJJ-MM-TT' | null, to: … }`, beide Tage eingeschlossen. `compact` ist die Form für Filterzeilen, der Name steht dann im Feld der Schnellwahl. Für Filter mit Uhrzeit `lt` auf `nextDay(range.to)` setzen (`format.ts`).
 
 ## useSave und SaveMessages
 
