@@ -264,6 +264,8 @@ function update(name: string, value: FieldValue): void {
             {{ reset.has(field.name) ? t('form.keep') : t('form.reset') }}
           </v-btn>
         </div>
+        <!-- e.g. a preview of the value -->
+        <slot name="field-extra" :field="field" :value="values[field.name] ?? null" />
       </div>
     </div>
   </component>

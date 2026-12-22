@@ -77,6 +77,7 @@ const body = changedValues(answer.fields, values.value); // ohne ausgeblendete F
 - Gruppen (`groups`, `field.group`) lassen sich auf- und zuklappen; eine Gruppe mit einem Fehler öffnet sich. Felder ohne bekannte Gruppe stehen oben.
 - `initialEntities` und `initialMedia` (je Feldname) ersparen Anfragen, wenn die Seite die gewählten Datensätze schon kennt. Beide Feldarten laden sonst alle Bezeichnungen einer Seite gesammelt.
 - `translation: { type, recordId }` bietet bei übersetzbaren Feldern die Übersetzung an.
+- Slot `field-extra` (`field`, `value`) unter jedem Feld, z. B. für eine Vorschau des Werts.
 
 ### Abhängige Felder
 

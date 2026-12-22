@@ -1,7 +1,7 @@
 # Grundeinstellungen
 
 ## CHANGELOG: Hinzugefügt
-- **Grundeinstellungen im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Settings/`, `engine/Nuevo5/AdminApi/Controller/SettingsController.php`, `admin-app/src/features/settings/`, `docs/admin-api/settings.md`, `docs/backend/settings.md`; geändert `admin-app/src/modules.ts`, `admin-app/src/components/ConfigForm.vue`): alle Bereiche mit Suche, Formulare je Shop mit Gruppen, Erklärungen und Vorschauen, Admin-API unter `/v1/settings/forms`. Module und Plugins hängen eigene Seiten ein. Bereiche mit eigener Maske (z. B. Steuern, Länder) bleiben im klassischen Backend.
+- **Grundeinstellungen im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Settings/`, `engine/Nuevo5/AdminApi/Controller/SettingsController.php`, `admin-app/src/features/settings/`, `docs/admin-api/settings.md`, `docs/backend/settings.md`; geändert `admin-app/src/modules.ts`, `admin-app/src/api/client.ts`, `admin-app/src/components/ConfigForm.vue`): alle Bereiche mit Suche, Formulare je Shop mit Gruppen, Erklärungen und Vorschauen, Admin-API unter `/v1/settings/forms`. Module und Plugins hängen eigene Seiten ein. Bereiche mit eigener Maske (z. B. Steuern, Länder) bleiben im klassischen Backend.
   *New backend: settings of the shop (preview) with search, values per shop, explanations and previews; modules and plugins can add their own pages.*
 
 ## FEATURELISTE: Backend
