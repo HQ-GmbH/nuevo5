@@ -25,7 +25,7 @@ Die Datenbank enthält die E-Mails unverändert; nur so lassen sie sich erneut s
 ## Vergleich mit dem Ext-JS-Modul
 
 - Vorhanden: Liste, Detail, Vorschau, erneut senden, löschen, Einstellungen mit Arten, die nicht protokolliert werden.
-- Neu: Spalten für Vorlage und Bestellnummer, Filter nach Zeitraum, Vorlage und Shop, Export, Mehrfachauswahl zum Löschen, Schalter für das automatische Löschen (Cronjob `MailLogCleanup`) mit Zustand und letztem Lauf, Anzahl und ältester Eintrag.
+- Neu: Spalten für Vorlage und Bestellnummer, Filter nach Zeitraum, Empfänger und Shop (über die API auch nach Vorlage), Export, Mehrfachauswahl zum Löschen, Schalter für das automatische Löschen (Cronjob `MailLogCleanup`) mit Zustand und letztem Lauf, Anzahl und ältester Eintrag.
 - Anders: Der Filter nach Empfänger ist ein Textfeld statt einer Auswahlliste aller Adressen. Der Inhalt ist nicht durchsuchbar (siehe oben).
 - Neue Installationen löschen alte Einträge automatisch (365 Tage); in bestehenden Shops bleibt der Cronjob, wie er ist, und die Seite weist darauf hin.
 
