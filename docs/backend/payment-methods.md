@@ -34,7 +34,7 @@ Eine Regel sperrt eine Zahlungsart, wenn ihre Bedingung zutrifft; bei zwei Bedin
 
 - Der Katalog steht in `Nuevo5\AdminApi\Payment\RiskRuleCatalog`, Prüfung und Bedeutung der Werte in `RiskRuleValues`. Die Texte der Regeln des Shops stehen in `admin-app/src/features/payment-methods/i18n.ts`.
 - Unveränderte Bedingungen speichert das neue Backend nie neu, auch wenn es sie nicht kennt. Neue und geänderte müssen im Katalog stehen.
-- Hinweise an Regeln: Datensatz fehlt, Wert nicht lesbar, trifft auf alle zu, „ist nicht“ mit mehreren Ländern (trifft im Shop immer zu, deshalb lässt sich dort nur ein Land wählen) und Regel, die weder der Shop noch ein aktives Plugin kennt. Bei der letzten bricht der Bestellabschluss mit einem Fehler ab.
+- Hinweise an Regeln: Datensatz fehlt, Wert nicht lesbar, trifft auf alle zu und Regel, die weder der Shop noch ein aktives Plugin kennt. Die letzte überspringt der Bestellabschluss und schreibt einen Eintrag ins Systemprotokoll.
 - Suchtexte (`PREGSTREET`, `PREGBILLINGSTREET`, `LASTNAME`) sind reguläre Ausdrücke. Die Seite nimmt normale Begriffe an und wandelt sie um; „Als Muster eingeben“ zeigt den Ausdruck. Der Shop wandelt nur A–Z in Kleinbuchstaben um, deshalb schreibt die Seite Umlaute in beiden Formen (`(?:ä|Ä)`).
 - `ORDERPOSITIONSMORE` zählt die Positionen auch dann richtig, wenn der Warenkorb mit seinen Positionen übergeben wird (`sAdmin::sManageRisks()` mit eigenem Warenkorb). Bis 21.12.2026 traf die Regel in diesem Fall bei jedem gefüllten Warenkorb zu.
 

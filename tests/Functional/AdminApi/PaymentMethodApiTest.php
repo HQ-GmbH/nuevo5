@@ -144,7 +144,7 @@ class PaymentMethodApiTest extends TestCase
         $this->connection()->insert('s_core_rulesets', ['paymentID' => (int) $payment['id'], 'rule1' => 'N5GONE', 'value1' => ' a|b ', 'rule2' => 'LANDISNOT', 'value2' => 'DE|AT']);
         $this->connection()->insert('s_core_rulesets', ['paymentID' => (int) $payment['id'], 'rule1' => '', 'value1' => '', 'rule2' => 'DIFFER', 'value2' => '']);
         $set = $this->requestJson(200, 'GET', $path);
-        static::assertSame([[false, 'not_runnable'], [true, 'several_countries']], [[$set['rules'][0]['first']['known'], $set['rules'][0]['first']['issue']], [$set['rules'][0]['second']['known'], $set['rules'][0]['second']['issue']]]);
+        static::assertSame([[false, 'not_runnable'], [true, null]], [[$set['rules'][0]['first']['known'], $set['rules'][0]['first']['issue']], [$set['rules'][0]['second']['known'], $set['rules'][0]['second']['issue']]]);
         static::assertNull($set['rules'][1]['first']);
 
         $kept = array_map(static fn (array $rule): array => ['id' => $rule['id']] + array_map(

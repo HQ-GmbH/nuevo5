@@ -113,7 +113,15 @@ nginx -t -e "$work/error.log" -p "$work" -c "$work/nginx.conf" 2>&1 | grep -v "^
 nginx -e "$work/error.log" -p "$work" -c "$work/nginx.conf"
 PHP_FCGI_CHILDREN=2 "$PHP_CGI" -b "127.0.0.1:$fcgi" >/dev/null 2>&1 &
 cgi_pid=$!
-sleep 1
+# A busy machine can need longer than a second, wait until both answer
+for name in "php-cgi:$fcgi" "nginx:$port"; do
+    for _ in $(seq 100); do
+        (exec 3<>"/dev/tcp/127.0.0.1/${name#*:}") 2>/dev/null && continue 2
+        sleep 0.2
+    done
+    echo "${name%:*} does not answer on port ${name#*:}" >&2
+    exit 1
+done
 
 failed=0
 # expect <path> <status> [<body prefix>] [<header>]

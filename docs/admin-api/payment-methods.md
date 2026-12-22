@@ -81,8 +81,7 @@ Angemeldet, Recht `riskmanagement` / `read`. Eine zutreffende Regel sperrt die Z
 - `matches_all`: trifft auf alle zu, z. B. ein leerer Suchtext
 - `invalid`: Der Wert ist nicht lesbar
 - `missing`: Den Datensatz gibt es nicht mehr
-- `several_countries`: eine „ist nicht“-Regel mit mehreren Ländern, sie trifft im Shop immer zu
-- `not_runnable`: Weder der Shop noch ein aktives Plugin kennt die Regel, der Bestellabschluss bricht mit einem Fehler ab
+- `not_runnable`: Weder der Shop noch ein aktives Plugin kennt die Regel. Der Bestellabschluss überspringt sie und schreibt einen Eintrag ins Systemprotokoll
 
 `first` ist `null`, wenn die erste Bedingung fehlt; solche Regeln beachtet der Shop nicht.
 

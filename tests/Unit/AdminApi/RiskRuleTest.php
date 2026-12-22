@@ -97,7 +97,7 @@ class RiskRuleTest extends TestCase
         yield 'unknown customer group' => ['CUSTOMERGROUPIS', 'X', 'X', 'not_found'];
         yield 'several countries' => ['LANDIS', 'DE|AT', 'DE|AT', null];
         yield 'one country twice' => ['LANDIS', 'DE|DE', 'DE|DE', 'not_found'];
-        yield 'several countries with not' => ['LANDISNOT', 'DE|AT', 'DE|AT', 'not_found'];
+        yield 'several countries with not' => ['LANDISNOT', 'DE|AT', 'DE|AT', null];
         yield 'pattern' => ['LASTNAME', 'mustermann|muster', 'mustermann|muster', null];
         yield 'broken pattern' => ['LASTNAME', '(a', '(a', 'pattern'];
         yield 'slash' => ['PREGSTREET', 'a/b', 'a/b', 'pattern'];
@@ -125,7 +125,7 @@ class RiskRuleTest extends TestCase
         yield 'pattern for countries' => ['LANDIS', 'A.', null, null];
         yield 'unknown country' => ['LANDIS', 'DE|XX', null, 'missing'];
         yield 'every country' => ['BILLINGLANDIS', '', null, 'matches_all'];
-        yield 'not one of several' => ['LANDISNOT', 'DE|AT', 'Deutschland, Österreich', 'several_countries'];
+        yield 'not one of several' => ['LANDISNOT', 'DE|AT', 'Deutschland, Österreich', null];
         yield 'not one' => ['LANDISNOT', 'DE', 'Deutschland', null];
         yield 'broken country' => ['LANDIS', '(', null, 'invalid'];
         yield 'category' => ['ARTICLESFROM', '5', 'Schuhe', null];

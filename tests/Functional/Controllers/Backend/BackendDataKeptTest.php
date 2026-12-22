@@ -78,6 +78,29 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame([$target, $target], array_map(intval(...), $this->connection->fetchFirstColumn('SELECT main_id FROM s_core_shops WHERE id IN (?, ?) ORDER BY id', [$shop, $child])));
     }
 
+    public function testShopsInUseAreNotDeleted(): void
+    {
+        $shop = $this->insertShop('used', null);
+        $child = $this->insertShop('child', $shop);
+        $this->connection->insert('s_core_translations', ['objecttype' => 'article', 'objectdata' => 'a:0:{}', 'objectkey' => 1, 'objectlanguage' => (string) $child]);
+
+        static::assertSame($this->message('shop_in_use'), $this->deleteShop($shop), 'a language shop uses it');
+        static::assertSame($this->message('shop_default'), $this->deleteShop(1));
+        $this->connection->insert('s_order', [
+            'ordernumber' => 'n5-46', 'userID' => 1, 'language' => (string) $child, 'subshopID' => $child, 'invoice_amount_net' => 0, 'invoice_shipping_net' => 0,
+            'transactionID' => '', 'comment' => '', 'customercomment' => '', 'internalcomment' => '', 'net' => 0, 'taxfree' => 0, 'temporaryID' => '', 'referer' => '',
+            'trackingcode' => '', 'dispatchID' => 9, 'currency' => 'EUR', 'currencyFactor' => 1,
+        ]);
+        static::assertSame($this->message('shop_in_use'), $this->deleteShop($child), 'an order uses it');
+        static::assertSame(3, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_shops WHERE id IN (1, ?, ?)', [$shop, $child]));
+
+        $this->connection->delete('s_order', ['ordernumber' => 'n5-46']);
+        static::assertSame('', $this->deleteShop($child));
+        static::assertSame('', $this->deleteShop($shop));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_shops WHERE id IN (?, ?)', [$shop, $child]));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_translations WHERE objectlanguage = ?', [(string) $child]));
+    }
+
     public function testSavingATaxKeepsTheIdsOfItsRules(): void
     {
         $taxId = (int) $this->connection->fetchOne('SELECT id FROM s_core_tax ORDER BY id LIMIT 1');
@@ -172,6 +195,28 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
         $default = unserialize((string) $this->connection->fetchOne('SELECT value FROM s_core_config_elements WHERE id = ?', [$elementId]), ['allowed_classes' => false]);
         $controller->saveConfigData(['topSeller' => ['chartinterval' => $default]]);
         static::assertEquals([$otherShopId => '33'], $this->configValues($elementId));
+    }
+
+    private function message(string $name): string
+    {
+        $message = (string) $this->getContainer()->get('snippets')->getNamespace('backend/config/controller/main')->get('form/message/' . $name);
+        static::assertNotSame('', $message);
+
+        return $message;
+    }
+
+    /**
+     * @return string message, empty if the shop is deleted
+     */
+    private function deleteShop(int $id): string
+    {
+        $this->resetRequest()->resetResponse();
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $id]);
+        $this->dispatch('backend/Config/deleteValues?_repositoryClass=shop');
+        static::assertSame($this->View()->getAssign('message') === null, $this->View()->getAssign('success'));
+
+        return (string) $this->View()->getAssign('message');
     }
 
     private function insertShop(string $name, ?int $mainId): int
