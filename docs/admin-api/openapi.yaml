@@ -5029,7 +5029,7 @@ paths:
   /v1/content-types:
     get:
       tags: [content-types]
-      operationId: content-types.list
+      operationId: content_types.list
       summary: Content types
       description: >-
         Needs the privilege contenttypemanager/read. Own ones and those of plugins, sorted by name.
@@ -5043,7 +5043,7 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
     post:
       tags: [content-types]
-      operationId: content-types.create
+      operationId: content_types.create
       summary: Create a content type
       description: >-
         Needs the privilege contenttypemanager/edit. Creates the table of the entries, the menu entry, the privileges and the address of the overview.
@@ -5068,7 +5068,7 @@ paths:
   /v1/content-type-options:
     get:
       tags: [content-types]
-      operationId: content-types.options
+      operationId: content_types.options
       summary: Choices of the form
       description: >-
         Needs the privilege contenttypemanager/read. Kinds of input, menu entries a type can stand under, reserved names, usual settings.
@@ -5083,7 +5083,7 @@ paths:
   /v1/content-type-preview:
     post:
       tags: [content-types]
-      operationId: content-types.create.preview
+      operationId: content_types.create.preview
       summary: Preview of a new content type
       description: >-
         Needs the privilege contenttypemanager/edit. Checks the settings like creating it and changes nothing.
@@ -5107,7 +5107,7 @@ paths:
   /v1/content-types/{name}:
     get:
       tags: [content-types]
-      operationId: content-types.detail
+      operationId: content_types.detail
       summary: One content type
       description: >-
         Needs the privilege contenttypemanager/read. With the state of its table and its addresses in the shops.
@@ -5124,7 +5124,7 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
     put:
       tags: [content-types]
-      operationId: content-types.update
+      operationId: content_types.update
       summary: Change a content type
       description: >-
         Needs the privilege contenttypemanager/edit. Settings that are not sent stay; "fields" replaces the whole list. If stored values get lost, the
@@ -5152,7 +5152,7 @@ paths:
         '422': {$ref: '#/components/responses/Problem'}
     delete:
       tags: [content-types]
-      operationId: content-types.delete
+      operationId: content_types.delete
       summary: Delete a content type with all entries
       description: >-
         Needs the privilege contenttypemanager/delete. The password must be confirmed. 409 with code confirmation_required, plugin_type or in_use (other content
@@ -5178,7 +5178,7 @@ paths:
   /v1/content-types/{name}/change-preview:
     post:
       tags: [content-types]
-      operationId: content-types.update.preview
+      operationId: content_types.update.preview
       summary: What a change would do
       description: >-
         Needs the privilege contenttypemanager/edit. New, changed and dropped columns with the number of values that would get lost. Changes nothing.
@@ -5205,7 +5205,7 @@ paths:
   /v1/content-types/{name}/repair:
     post:
       tags: [content-types]
-      operationId: content-types.repair
+      operationId: content_types.repair
       summary: Bring the table in line with the definition
       description: >-
         Needs the privilege contenttypemanager/edit. For a table that is missing or differs, e.g. after an interrupted change. Also restores the menu entry and
@@ -5233,7 +5233,7 @@ paths:
   /v1/content-types/{name}/delete-preview:
     get:
       tags: [content-types]
-      operationId: content-types.delete.preview
+      operationId: content_types.delete.preview
       summary: What deleting would remove
       description: >-
         Needs the privilege contenttypemanager/delete. Number of entries and where the type is used.
@@ -16339,18 +16339,18 @@ components:
         name: {type: string, example: faq}
         label: {type: string}
         origin: {type: string, enum: [own, plugin]}
-        plugin: {type: [string, 'null'], description: Technical name of the plugin}
-        menuIcon: {type: string, description: CSS class of the Ext JS backend}
+        plugin: {type: [string, 'null'], description: 'Technical name of the plugin'}
+        menuIcon: {type: string, description: 'CSS class of the Ext JS backend'}
         showInFrontend: {type: boolean}
         fields: {type: integer}
         entries: {type: [integer, 'null'], description: 'null: the table is missing'}
         tableState: {type: string, enum: [ok, missing, differs]}
-        menuId: {type: [integer, 'null'], description: Menu entry of the entries}
+        menuId: {type: [integer, 'null'], description: 'Menu entry of the entries'}
     ContentTypeOption:
       type: object
       required: [value, label]
       properties:
-        value: {type: string, maxLength: 255, description: Stored with the entry}
+        value: {type: string, maxLength: 255, description: 'Stored with the entry'}
         label: {type: string, maxLength: 1000}
     ContentTypeField:
       type: object
@@ -16362,11 +16362,11 @@ components:
         required: {type: boolean}
         helpText: {type: string}
         supportText: {type: string}
-        showListing: {type: boolean, description: Column in the list of the entries; always false for links}
-        searchable: {type: boolean, description: Search in the list of the entries; always false for links}
+        showListing: {type: boolean, description: 'Column in the list of the entries; always false for links'}
+        searchable: {type: boolean, description: 'Search in the list of the entries; always false for links'}
         translatable: {type: boolean}
-        min: {type: [integer, 'null'], description: only for integer}
-        max: {type: [integer, 'null'], description: only for integer}
+        min: {type: [integer, 'null'], description: 'only for integer'}
+        max: {type: [integer, 'null'], description: 'only for integer'}
         options:
           type: array
           maxItems: 500
@@ -16376,14 +16376,14 @@ components:
       type: object
       properties:
         name: {type: string, maxLength: 50, description: 'Technical name, lower case letters, digits and "_"; required for a new type, fixed after creating', example: faq}
-        label: {type: string, maxLength: 100, description: Name in the menu and in the addresses}
+        label: {type: string, maxLength: 100, description: 'Name in the menu and in the addresses'}
         showInFrontend: {type: boolean}
         menuIcon: {type: string, maxLength: 255}
         menuPosition: {type: integer, minimum: -10000, maximum: 10000}
-        menuParent: {type: string, description: Controller of the menu entry above, example: Content}
+        menuParent: {type: string, description: 'Controller of the menu entry above', example: Content}
         titleField: {type: [string, 'null'], description: 'Name of a field; like descriptionField and imageField required if the shop shows the type'}
         descriptionField: {type: [string, 'null']}
-        imageField: {type: [string, 'null'], description: Name of a field for media}
+        imageField: {type: [string, 'null'], description: 'Name of a field for media'}
         metaTitleField: {type: [string, 'null'], description: 'null: the title'}
         metaDescriptionField: {type: [string, 'null'], description: 'null: the text'}
         urlTemplate: {type: string, maxLength: 1000, description: 'Smarty, with $type and $item'}
@@ -16399,9 +16399,9 @@ components:
         - type: object
           required: [changed]
           properties:
-            changed: {type: [string, 'null'], description: From reading the type}
-            force: {type: boolean, description: Overwrite a change of somebody else}
-            confirm: {type: [string, 'null'], description: Value of the preview, needed if values get lost}
+            changed: {type: [string, 'null'], description: 'From reading the type'}
+            force: {type: boolean, description: 'Overwrite a change of somebody else'}
+            confirm: {type: [string, 'null'], description: 'Value of the preview, needed if values get lost'}
     ContentTypeDetail:
       allOf:
         - {$ref: '#/components/schemas/ContentTypeInput'}
@@ -16469,7 +16469,7 @@ components:
               name: {type: string, example: product-grid}
               kind: {type: string, enum: [text, long, html, code, integer, boolean, date, choice, media, record, other], description: 'other: from a plugin'}
               target: {type: [string, 'null'], description: 'What the field links to: media, product, shop, content-type or plugin'}
-              contentType: {type: [string, 'null'], description: Technical name of the linked type}
+              contentType: {type: [string, 'null'], description: 'Technical name of the linked type'}
               contentTypeLabel: {type: [string, 'null']}
               multiple: {type: boolean}
         menuParents:
@@ -16507,7 +16507,7 @@ components:
               label: {type: string}
               type: {type: string}
               column: {type: string, example: VARCHAR(255)}
-              toFill: {type: integer, description: Entries that get an empty value although the field is required}
+              toFill: {type: integer, description: 'Entries that get an empty value although the field is required'}
         changed:
           type: array
           items:
@@ -16520,9 +16520,9 @@ components:
               type: {type: string}
               fromColumn: {type: string}
               column: {type: string}
-              values: {type: integer, description: Entries with a value}
-              lost: {type: integer, description: Values that do not fit and are emptied}
-              shortened: {type: integer, description: Values that lose a part}
+              values: {type: integer, description: 'Entries with a value'}
+              lost: {type: integer, description: 'Values that do not fit and are emptied'}
+              shortened: {type: integer, description: 'Values that lose a part'}
               toFill: {type: integer}
         removed:
           type: array
@@ -16534,7 +16534,7 @@ components:
               label: {type: string}
               type: {type: string}
               column: {type: string}
-              values: {type: integer, description: Values that get lost}
+              values: {type: integer, description: 'Values that get lost'}
         choices:
           type: array
           description: Stored values that are not in the list of choices any more; they stay
@@ -16552,7 +16552,7 @@ components:
                   properties:
                     value: {type: string}
                     count: {type: integer}
-        translations: {type: integer, description: Translated values that get lost, counted per entry and shop}
+        translations: {type: integer, description: 'Translated values that get lost, counted per entry and shop'}
         losesData: {type: boolean}
         confirm: {type: [string, 'null'], description: 'Send it with the change; it only counts for these numbers. null: nothing gets lost'}
     ContentTypePreview:
@@ -16561,7 +16561,7 @@ components:
         - type: object
           required: [urlExample, warnings]
           properties:
-            urlExample: {type: [string, 'null'], description: Path of an entry in the shop}
+            urlExample: {type: [string, 'null'], description: 'Path of an entry in the shop'}
             warnings: {type: array, items: {type: string, enum: [same_address, address_taken]}, description: 'same_address: all entries would get the same address; address_taken: another page has the address of the overview'}
     ContentTypeDeletePreview:
       type: object

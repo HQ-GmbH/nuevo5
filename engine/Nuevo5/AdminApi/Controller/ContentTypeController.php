@@ -45,7 +45,7 @@ final class ContentTypeController
     /**
      * @return array{types: list<array<string, mixed>>}
      */
-    #[AdminRoute(path: '/content-types', methods: ['GET'], name: 'content-types.list', acl: 'contenttypemanager:read')]
+    #[AdminRoute(path: '/content-types', methods: ['GET'], name: 'content_types.list', acl: 'contenttypemanager:read')]
     public function list(Request $request, AdminApiContext $context): array
     {
         return ['types' => $this->types->all()];
@@ -56,7 +56,7 @@ final class ContentTypeController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-type-options', methods: ['GET'], name: 'content-types.options', acl: 'contenttypemanager:read')]
+    #[AdminRoute(path: '/content-type-options', methods: ['GET'], name: 'content_types.options', acl: 'contenttypemanager:read')]
     public function options(Request $request, AdminApiContext $context): array
     {
         return $this->types->options();
@@ -65,7 +65,7 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-types/{name}', methods: ['GET'], name: 'content-types.detail', acl: 'contenttypemanager:read', requirements: self::NAME)]
+    #[AdminRoute(path: '/content-types/{name}', methods: ['GET'], name: 'content_types.detail', acl: 'contenttypemanager:read', requirements: self::NAME)]
     public function detail(Request $request, AdminApiContext $context): array
     {
         return $this->types->detail(self::name($request), $request->getSchemeAndHttpHost());
@@ -74,13 +74,13 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-type-preview', methods: ['POST'], name: 'content-types.create.preview', acl: 'contenttypemanager:edit')]
+    #[AdminRoute(path: '/content-type-preview', methods: ['POST'], name: 'content_types.create.preview', acl: 'contenttypemanager:edit')]
     public function createPreview(Request $request, AdminApiContext $context): array
     {
         return $this->types->preview(null, self::settings(JsonBody::decode($request)));
     }
 
-    #[AdminRoute(path: '/content-types', methods: ['POST'], name: 'content-types.create', acl: 'contenttypemanager:edit')]
+    #[AdminRoute(path: '/content-types', methods: ['POST'], name: 'content_types.create', acl: 'contenttypemanager:edit')]
     public function create(Request $request, AdminApiContext $context): Response
     {
         $result = $this->types->create(self::settings(JsonBody::decode($request)));
@@ -91,7 +91,7 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-types/{name}/change-preview', methods: ['POST'], name: 'content-types.update.preview', acl: 'contenttypemanager:edit', requirements: self::NAME)]
+    #[AdminRoute(path: '/content-types/{name}/change-preview', methods: ['POST'], name: 'content_types.update.preview', acl: 'contenttypemanager:edit', requirements: self::NAME)]
     public function updatePreview(Request $request, AdminApiContext $context): array
     {
         return $this->types->preview(self::name($request), self::settings(JsonBody::decode($request)));
@@ -100,7 +100,7 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-types/{name}', methods: ['PUT'], name: 'content-types.update', acl: 'contenttypemanager:edit', requirements: self::NAME)]
+    #[AdminRoute(path: '/content-types/{name}', methods: ['PUT'], name: 'content_types.update', acl: 'contenttypemanager:edit', requirements: self::NAME)]
     public function update(Request $request, AdminApiContext $context): array
     {
         $body = JsonBody::decode($request);
@@ -113,7 +113,7 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-types/{name}/repair', methods: ['POST'], name: 'content-types.repair', acl: 'contenttypemanager:edit', requirements: self::NAME)]
+    #[AdminRoute(path: '/content-types/{name}/repair', methods: ['POST'], name: 'content_types.repair', acl: 'contenttypemanager:edit', requirements: self::NAME)]
     public function repair(Request $request, AdminApiContext $context): array
     {
         return $this->present($this->types->repair(self::name($request), self::confirmation(JsonBody::decode($request)), $context), $request);
@@ -122,7 +122,7 @@ final class ContentTypeController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/content-types/{name}/delete-preview', methods: ['GET'], name: 'content-types.delete.preview', acl: 'contenttypemanager:delete', requirements: self::NAME)]
+    #[AdminRoute(path: '/content-types/{name}/delete-preview', methods: ['GET'], name: 'content_types.delete.preview', acl: 'contenttypemanager:delete', requirements: self::NAME)]
     public function deletePreview(Request $request, AdminApiContext $context): array
     {
         return $this->types->deletePreview(self::name($request), $context);
@@ -131,7 +131,7 @@ final class ContentTypeController
     /**
      * @return array{notices: array<string, bool>}
      */
-    #[AdminRoute(path: '/content-types/{name}', methods: ['DELETE'], name: 'content-types.delete', acl: 'contenttypemanager:delete', requirements: self::NAME, query: ['confirm'])]
+    #[AdminRoute(path: '/content-types/{name}', methods: ['DELETE'], name: 'content_types.delete', acl: 'contenttypemanager:delete', requirements: self::NAME, query: ['confirm'])]
     public function delete(Request $request, AdminApiContext $context): array
     {
         return ['notices' => $this->types->delete(self::name($request), QueryValue::text($request, 'confirm', self::CONFIRM_LENGTH), $context)];

@@ -20,14 +20,14 @@ declare(strict_types=1);
  * Admin API, module "content-types": every route with its method, path and privilege (tests/Unit/AdminApi/RoutingTest.php).
  */
 return [
-    'content-types.list' => ['GET /v1/content-types', 'contenttypemanager:read'],
-    'content-types.options' => ['GET /v1/content-type-options', 'contenttypemanager:read'],
-    'content-types.detail' => ['GET /v1/content-types/{name}', 'contenttypemanager:read'],
-    'content-types.create.preview' => ['POST /v1/content-type-preview', 'contenttypemanager:edit'],
-    'content-types.create' => ['POST /v1/content-types', 'contenttypemanager:edit'],
-    'content-types.update.preview' => ['POST /v1/content-types/{name}/change-preview', 'contenttypemanager:edit'],
-    'content-types.update' => ['PUT /v1/content-types/{name}', 'contenttypemanager:edit'],
-    'content-types.repair' => ['POST /v1/content-types/{name}/repair', 'contenttypemanager:edit'],
-    'content-types.delete.preview' => ['GET /v1/content-types/{name}/delete-preview', 'contenttypemanager:delete'],
-    'content-types.delete' => ['DELETE /v1/content-types/{name}', 'contenttypemanager:delete'],
+    'content_types.list' => ['GET /v1/content-types', 'contenttypemanager:read'],
+    'content_types.options' => ['GET /v1/content-type-options', 'contenttypemanager:read'],
+    'content_types.detail' => ['GET /v1/content-types/{name}', 'contenttypemanager:read'],
+    'content_types.create.preview' => ['POST /v1/content-type-preview', 'contenttypemanager:edit'],
+    'content_types.create' => ['POST /v1/content-types', 'contenttypemanager:edit'],
+    'content_types.update.preview' => ['POST /v1/content-types/{name}/change-preview', 'contenttypemanager:edit'],
+    'content_types.update' => ['PUT /v1/content-types/{name}', 'contenttypemanager:edit'],
+    'content_types.repair' => ['POST /v1/content-types/{name}/repair', 'contenttypemanager:edit'],
+    'content_types.delete.preview' => ['GET /v1/content-types/{name}/delete-preview', 'contenttypemanager:delete'],
+    'content_types.delete' => ['DELETE /v1/content-types/{name}', 'contenttypemanager:delete'],
 ];

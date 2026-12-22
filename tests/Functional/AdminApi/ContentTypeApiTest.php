@@ -116,7 +116,7 @@ class ContentTypeApiTest extends TestCase
         // A name can stand only once below a menu entry
         $menu = $this->connection()->fetchOne("SELECT c.name FROM s_core_menu c INNER JOIN s_core_menu p ON p.id = c.parent WHERE p.controller = 'Content' LIMIT 1");
         static::assertSame([['field' => 'label', 'code' => 'taken']], $this->requestJson(422, 'POST', '/v1/content-types', ['label' => $menu] + $this->body())['errors']);
-        static::assertFalse($this->hasTable('s_custom_' . self::NAME));
+        static::assertFalse($this->hasTable($this->table()));
     }
 
     public function testCreatePreviewAndCreate(): void
@@ -128,13 +128,13 @@ class ContentTypeApiTest extends TestCase
         static::assertNull($preview['confirm']);
         static::assertSame('n5test-fragen/frage', strtolower((string) $preview['urlExample']));
         static::assertSame([], $preview['warnings']);
-        static::assertFalse($this->hasTable('s_custom_' . self::NAME), 'A preview changes nothing');
+        static::assertFalse($this->hasTable($this->table()), 'A preview changes nothing');
         static::assertSame(['same_address'], $this->requestJson(200, 'POST', '/v1/content-type-preview', ['urlTemplate' => 'faq'] + $this->body())['warnings']);
 
         $created = $this->create();
         static::assertSame('own', $created['origin']);
         static::assertSame('CustomN5testfaq', $created['controller']);
-        static::assertSame(['name' => 's_custom_' . self::NAME, 'state' => 'ok', 'differences' => [], 'restorable' => false], $created['table']);
+        static::assertSame(['name' => $this->table(), 'state' => 'ok', 'differences' => [], 'restorable' => false], $created['table']);
         static::assertSame(0, $created['entries']);
         static::assertTrue($created['notices']['cachesCleared']);
         static::assertTrue($created['notices']['addressesWritten']);
@@ -161,24 +161,24 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $this->create();
-        $this->connection()->insert('s_custom_' . self::NAME, $this->entry());
-        $before = $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM s_custom_' . self::NAME);
+        $this->connection()->insert($this->table(), $this->entry());
+        $before = $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $this->table());
 
         $this->synchronize();
-        static::assertSame($before, $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM s_custom_' . self::NAME));
-        static::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_custom_' . self::NAME));
+        static::assertSame($before, $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $this->table()));
+        static::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ' . $this->table()));
 
         // And the synchronization of the core creates the same table: text columns need a length
-        $this->connection()->executeStatement('DROP TABLE s_custom_' . self::NAME);
+        $this->connection()->executeStatement('DROP TABLE ' . $this->table());
         $this->synchronize();
-        static::assertSame($before, $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM s_custom_' . self::NAME));
+        static::assertSame($before, $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $this->table()));
     }
 
     public function testChangeWithoutLossKeepsValues(): void
     {
         $this->changeTables();
         $created = $this->create();
-        $this->connection()->insert('s_custom_' . self::NAME, $this->entry());
+        $this->connection()->insert($this->table(), $this->entry());
 
         // Rights, texts and a menu entry somebody has switched off stay
         $this->connection()->update('s_core_menu', ['active' => 0], ['content_type' => self::NAME]);
@@ -208,7 +208,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $table = 's_custom_' . self::NAME;
+        $table = $this->table();
         $this->connection()->insert($table, $this->entry());
         $this->connection()->insert($table, ['question' => '15', 'answer' => null] + $this->entry());
         $this->connection()->insert('s_core_translations', ['objecttype' => $table, 'objectkey' => 1, 'objectlanguage' => '2', 'objectdata' => serialize(['answer' => 'Like this', 'question' => 'How?']), 'dirty' => 1]);
@@ -252,7 +252,7 @@ class ContentTypeApiTest extends TestCase
         $body = ['fields' => [...$created['fields'], ['name' => 'day', 'label' => 'Tag', 'type' => 'date', 'required' => true]], 'changed' => $created['changed']];
         $this->requestJson(200, 'POST', self::PATH . '/change-preview', $body);
 
-        $this->connection()->insert('s_custom_' . self::NAME, $this->entry());
+        $this->connection()->insert($this->table(), $this->entry());
         static::assertSame([['field' => 'fields.5.required', 'code' => 'entries_empty']], $this->requestJson(422, 'PUT', self::PATH, $body)['errors']);
         static::assertNotContains('day', $this->columnNames());
     }
@@ -261,7 +261,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $this->connection()->insert('s_custom_' . self::NAME, $this->entry());
+        $this->connection()->insert($this->table(), $this->entry());
         $fields = $created['fields'];
         $fields[4]['options'] = [['value' => 'Zahlung', 'label' => 'Zahlung']];
 
@@ -277,7 +277,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $table = 's_custom_' . self::NAME;
+        $table = $this->table();
         $this->connection()->insert($table, $this->entry());
         $columns = $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $table);
         // The last step drops "answer", which the index of a plugin needs together with a check
@@ -302,7 +302,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $this->create();
-        $table = 's_custom_' . self::NAME;
+        $table = $this->table();
         $this->connection()->insert($table, $this->entry());
 
         // As after a crash in the middle of a change
@@ -335,7 +335,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $table = 's_custom_' . self::NAME;
+        $table = $this->table();
         $this->connection()->insert($table, $this->entry());
         $this->connection()->insert('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'attr1', 'column_type' => 'single_selection', 'entity' => self::NAME, 'label' => 'Link', 'translatable' => 0, 'display_in_backend' => 0, 'position' => 0, 'custom' => 0]);
 
@@ -397,7 +397,7 @@ class ContentTypeApiTest extends TestCase
     public function testTableWithEntriesIsNotOverwritten(): void
     {
         $this->changeTables();
-        $table = 's_custom_' . self::NAME;
+        $table = $this->table();
         $this->connection()->executeStatement('CREATE TABLE ' . $table . ' (id INT PRIMARY KEY)');
         $this->connection()->executeStatement('INSERT INTO ' . $table . ' VALUES (1)');
         static::assertSame([['field' => 'name', 'code' => 'table_exists']], $this->requestJson(422, 'POST', '/v1/content-types', $this->body())['errors']);
@@ -406,6 +406,14 @@ class ContentTypeApiTest extends TestCase
         static::assertSame('ok', $this->create()['table']['state']);
         static::assertTrue(ShopLock::acquire($this->connection(), 'content_types', 0), 'The lock is free again');
         ShopLock::release($this->connection(), 'content_types');
+    }
+
+    /**
+     * Not a constant: PHPStan would look for the table in the database.
+     */
+    private function table(): string
+    {
+        return TypeSchema::table(self::NAME);
     }
 
     /**
@@ -470,7 +478,7 @@ class ContentTypeApiTest extends TestCase
      */
     private function row(array $columns): array
     {
-        $row = $this->connection()->fetchAssociative('SELECT ' . implode(', ', $columns) . ' FROM s_custom_' . self::NAME . ' ORDER BY id LIMIT 1');
+        $row = $this->connection()->fetchAssociative('SELECT ' . implode(', ', $columns) . ' FROM ' . $this->table() . ' ORDER BY id LIMIT 1');
         static::assertIsArray($row);
 
         return $row;
@@ -481,7 +489,7 @@ class ContentTypeApiTest extends TestCase
      */
     private function column(string $name): array
     {
-        $row = $this->connection()->fetchAssociative('SELECT COLUMN_TYPE AS type, IS_NULLABLE AS nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', ['s_custom_' . self::NAME, $name]);
+        $row = $this->connection()->fetchAssociative('SELECT COLUMN_TYPE AS type, IS_NULLABLE AS nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$this->table(), $name]);
         static::assertIsArray($row);
 
         return [(string) $row['type'], (string) $row['nullable']];
@@ -492,7 +500,7 @@ class ContentTypeApiTest extends TestCase
      */
     private function columnNames(): array
     {
-        return array_map(strval(...), $this->connection()->fetchFirstColumn('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION', ['s_custom_' . self::NAME]));
+        return array_map(strval(...), $this->connection()->fetchFirstColumn('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION', [$this->table()]));
     }
 
     private function hasTable(string $table): bool

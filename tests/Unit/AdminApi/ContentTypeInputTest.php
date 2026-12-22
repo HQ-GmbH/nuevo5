@@ -124,9 +124,9 @@ class ContentTypeInputTest extends TestCase
         $type = TypeDefinition::read('recipe', $config);
         static::assertSame(['title', 'time', 'old'], array_column($type['fields'], 'name'));
 
-        $type['fields'][0]['label'] = 'Name';
-        unset($type['fields'][2]);
-        $type['fields'] = array_values($type['fields']);
+        [$title, $time] = $type['fields'];
+        $title['label'] = 'Name';
+        $type['fields'] = [$title, $time];
         $written = TypeDefinition::write($type, $config);
 
         static::assertSame(['a' => 1], $written['custom']);

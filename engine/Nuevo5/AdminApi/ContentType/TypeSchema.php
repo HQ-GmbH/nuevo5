@@ -323,7 +323,9 @@ final class TypeSchema
             // Left over from a type of this name that was deleted before
             $this->dropDeleted($type);
         }
-        $change->undo(fn () => $this->bringBack($type));
+        $change->undo(function () use ($type): void {
+            $this->bringBack($type);
+        });
         $this->connection->executeStatement(sprintf('RENAME TABLE %s TO %s', self::quote($table), self::quote($deleted)));
     }
 
@@ -415,7 +417,7 @@ final class TypeSchema
     }
 
     /**
-     * @param array{type: string, length: int|null} $column
+     * @param array{type: string, length: int|null, ...} $column
      */
     private function matches(array $column, FieldType $type): bool
     {
@@ -431,7 +433,7 @@ final class TypeSchema
     /**
      * What a column holds, judged by its type only. A column that fits the wanted field holds its values.
      *
-     * @param array{type: string, length: int|null} $column
+     * @param array{type: string, length: int|null, ...} $column
      */
     private function typeOfColumn(array $column, ?FieldType $wanted): FieldType
     {
