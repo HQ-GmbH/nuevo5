@@ -42,6 +42,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Form\BackendUserInput"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

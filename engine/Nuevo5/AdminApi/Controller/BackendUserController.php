@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\BackendUserInput;
 use Nuevo5\AdminApi\Form\ChangeGuard;
@@ -40,6 +41,7 @@ use Nuevo5\Components\Acl\BackendAccess;
 use SensitiveParameter;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Password\Manager;
+use Shopware\Models\Blog\Blog;
 use Shopware\Models\User\Role;
 use Shopware\Models\User\User;
 use Symfony\Component\HttpFoundation\Request;
@@ -71,6 +73,7 @@ final class BackendUserController
         private readonly BackendUserInput $input,
         private readonly AttributeForm $attributeForm,
         private readonly UsageCheck $usages,
+        private readonly ContentRefresh $refresh,
     ) {
     }
 
@@ -289,15 +292,16 @@ final class BackendUserController
     {
         $id = (int) $request->attributes->get('id');
         $force = QueryValue::flag($request, 'force') ?? false;
-        $this->guard->change($context, fn (AccessActor $actor) => $this->remove($id, $force, $actor, $context));
+        $this->refreshBlog($this->guard->change($context, fn (AccessActor $actor): array => $this->remove($id, $force, $actor, $context)));
 
         return ResponseFactory::noContent();
     }
 
     /**
-     * Deletes several users one by one. Those that cannot be deleted stay and are reported with the reason.
+     * Deletes several users one by one. Those that cannot be deleted stay and are reported with the reason, with code
+     * "in_use" also with the usages.
      *
-     * @return array{deleted: list<int>, refused: list<array{id: int, code: string}>}
+     * @return array{deleted: list<int>, failed: list<array<string, mixed>>}
      */
     #[AdminRoute(path: '/users/delete', methods: ['POST'], name: 'users.delete_many', acl: 'usermanager:delete')]
     public function deleteMany(Request $request, AdminApiContext $context): array
@@ -312,36 +316,60 @@ final class BackendUserController
         if (!\is_bool($force)) {
             throw ProblemException::badRequest('"force" must be true or false.');
         }
-        $result = ['deleted' => [], 'refused' => []];
+        $result = ['deleted' => [], 'failed' => []];
+        $blogCategories = [];
         foreach (array_values(array_unique($ids)) as $id) {
             try {
-                $this->guard->change($context, fn (AccessActor $actor) => $this->remove($id, $force, $actor, $context));
+                array_push($blogCategories, ...$this->guard->change($context, fn (AccessActor $actor): array => $this->remove($id, $force, $actor, $context)));
                 $result['deleted'][] = $id;
             } catch (ProblemException $problem) {
-                $code = $problem->toArray()['code'] ?? ($problem->getStatus() === 404 ? 'not_found' : null);
+                $details = $problem->toArray();
+                $code = $details['code'] ?? ($problem->getStatus() === 404 ? 'not_found' : null);
                 // Without confirmed password nothing is deleted at all
                 if (!\is_string($code) || $code === 'password_required' || $code === 'session_required') {
                     throw $problem;
                 }
-                $result['refused'][] = ['id' => $id, 'code' => $code];
+                $result['failed'][] = ['id' => $id, 'code' => $code] + array_intersect_key($details, ['forceable' => true, 'suggestion' => true, 'usages' => true]);
             }
         }
+        $this->refreshBlog($blogCategories);
 
         return $result;
     }
 
-    private function remove(int $id, bool $force, AccessActor $actor, AdminApiContext $context): void
+    /**
+     * @return list<int> categories of the blog articles that lost their author
+     */
+    private function remove(int $id, bool $force, AccessActor $actor, AdminApiContext $context): array
     {
         $user = $this->manageable($id, $actor);
         if ($id === $actor->userId) {
             throw self::conflict('own_account', 'You cannot delete your own account.');
         }
         $this->usages->assertDeletable('user', $id, $force, $context);
-        $this->connection->executeStatement('UPDATE s_blog SET author_id = NULL WHERE author_id = ?', [$id]);
+        $categories = [];
+        foreach ($this->models->getRepository(Blog::class)->findBy(['authorId' => $id]) as $article) {
+            $article->setAuthor(null);
+            $categories[] = (int) $article->getCategoryId();
+        }
         $this->connection->executeStatement('DELETE FROM s_core_widget_views WHERE auth_id = ?', [$id]);
         $this->connection->executeStatement('DELETE FROM s_core_auth_config WHERE user_id = ?', [$id]);
         $this->models->remove($user);
         $this->models->flush();
+
+        return $categories;
+    }
+
+    /**
+     * The cached pages of the blog show the name of the author.
+     *
+     * @param list<int> $categories
+     */
+    private function refreshBlog(array $categories): void
+    {
+        foreach (array_unique($categories) as $categoryId) {
+            $this->refresh->category($categoryId);
+        }
     }
 
     private function setApiKey(int $id, #[SensitiveParameter] ?string $key, AdminApiContext $context): void

@@ -376,7 +376,7 @@ class User extends Resource
             throw new ApiException\CustomValidationException('A name is required');
         }
 
-        if (!isset($data['localeId'])) {
+        if (!isset($data['localeId']) && !$user->getLocaleId()) {
             $data['localeId'] = 2; // en_GB
         }
 
@@ -385,8 +385,18 @@ class User extends Resource
         $defaultEncoderName = $passwordEncoderRegistry->getDefaultPasswordEncoderName();
         $encoder = $passwordEncoderRegistry->getEncoderByName($defaultEncoderName);
 
-        $data['password'] = $encoder->encodePassword($data['password']);
-        $data['encoder'] = $encoder->getName();
+        unset($data['encoder']);
+        if (!empty($data['password'])) {
+            $data['password'] = $encoder->encodePassword($data['password']);
+            $data['encoder'] = $encoder->getName();
+        } elseif ($user->getPassword()) {
+            // Without a new password the stored one stays
+            unset($data['password']);
+        } else {
+            // A new user without password can only use the API key
+            $data['password'] = $encoder->encodePassword(bin2hex(random_bytes(32)));
+            $data['encoder'] = $encoder->getName();
+        }
 
         return $data;
     }

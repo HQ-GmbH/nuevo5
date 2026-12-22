@@ -29,7 +29,7 @@ const { t } = useI18n();
 const session = useSessionStore();
 const router = useRouter();
 const ask = useConfirm();
-const { areaLabel, rightLabel } = useRightNames();
+const { areaLabel, rightLabel, fullName } = useRightNames();
 
 interface Form { name: string; description: string; enabled: boolean; admin: boolean }
 
@@ -213,7 +213,15 @@ async function submit(force = false): Promise<void> {
 
 async function saveRights(force = false): Promise<void> {
   confirming.value = false;
-  if (await rightsSave.save({ resources: [...choice.value.resources], privileges: [...choice.value.privileges] }, force) && role.value?.own) {
+  if (!(await rightsSave.save({ resources: [...choice.value.resources], privileges: [...choice.value.privileges] }, force))) {
+    return;
+  }
+  // e.g. a role stored without a right that another one needs: the user has not seen these in the question before
+  const added = rights.value?.added ?? [];
+  if (added.length > 0) {
+    rightsMessage.value = { type: 'warning', text: t('access.editor.addedByServer', { list: added.map((id) => fullName(catalog.value, id)).join(', ') }) };
+  }
+  if (role.value?.own) {
     // menu and buttons follow the own rights
     await session.restore();
     await session.loadMenu().catch(() => undefined);

@@ -7864,7 +7864,7 @@ paths:
       operationId: users.delete_many
       summary: Delete several backend users
       description: >-
-        Needs the privilege usermanager/delete. Users that cannot be deleted stay and are listed in refused with the code of the reason (not_found, own_account, role_exceeds, last_admin, in_use). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
+        Needs the privilege usermanager/delete. Users that cannot be deleted stay and are listed in failed with the code of the reason (not_found, own_account, role_exceeds, last_admin, in_use; in_use also with forceable, suggestion and usages as for a single user). Needs a session and the confirmed password (403 with code password_required, see /v1/auth/confirm-password).
       security:
         - backendSession: []
       parameters:
@@ -7876,10 +7876,10 @@ paths:
             schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}, force: {type: boolean, description: 'Also delete users with blog articles, which lose their author'}}}
       responses:
         '200':
-          description: Deleted and refused users
+          description: Deleted users and those that stay
           content:
             application/json:
-              schema: {type: object, required: [deleted, refused], properties: {deleted: {type: array, items: {type: integer}}, refused: {type: array, items: {type: object, required: [id, code], properties: {id: {type: integer}, code: {type: string}}}}}}
+              schema: {type: object, required: [deleted, failed], properties: {deleted: {type: array, items: {type: integer}}, failed: {type: array, items: {type: object, required: [id, code], properties: {id: {type: integer}, code: {type: string}, forceable: {type: boolean}, suggestion: {type: [string, 'null']}, usages: {type: array, items: {$ref: '#/components/schemas/Usage'}}}}}}}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}

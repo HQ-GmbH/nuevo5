@@ -24,7 +24,7 @@ import { formatDateTime } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
 import PasswordFields from './PasswordFields.vue';
-import { accessProblemKey, changedInput, fieldErrorKeys, languageName } from './usersRoles';
+import { accessProblemKey, changedInput, fieldErrorKeys, languageName, passwordsDiffer } from './usersRoles';
 
 const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
@@ -189,7 +189,7 @@ async function submit(force = false): Promise<void> {
   if (creating.value && password.value === '') {
     missing.value.push({ field: 'password', code: 'required' });
   }
-  if (missing.value.length > 0 || password.value !== repeat.value) {
+  if (missing.value.length > 0 || passwordsDiffer(password.value, repeat.value)) {
     message.value = { type: 'error', text: t(missing.value.length > 0 ? 'save.invalid' : 'access.passwords.mismatch') };
     return;
   }

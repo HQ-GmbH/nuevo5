@@ -54,11 +54,11 @@ Recht `usermanager` / `update`. Antwort `204`.
 
 ## `DELETE /v1/users/{id}` – Benutzer löschen
 
-Recht `usermanager` / `delete`. Das eigene Konto kann nicht gelöscht werden (`409`, `own_account`). Blogartikel bleiben, verlieren aber ihren Autor; darauf weist `409` mit `code: in_use` hin, mit `?force=1` wird trotzdem gelöscht. Einstellungen der Startseite werden mitgelöscht. Vom Benutzer angelegte Zugangsschlüssel bleiben gültig und müssen bei Bedarf widerrufen werden.
+Recht `usermanager` / `delete`. Das eigene Konto kann nicht gelöscht werden (`409`, `own_account`). Blogartikel bleiben, verlieren aber ihren Autor; darauf weist `409` mit `code: in_use` hin, mit `?force=1` wird trotzdem gelöscht. Einstellungen der Startseite werden mitgelöscht. Vom Benutzer angelegte Zugangsschlüssel bleiben gültig und müssen bei Bedarf widerrufen werden. Zwischengespeicherte Blogseiten mit dem Namen werden erneuert.
 
 ## `POST /v1/users/delete` – mehrere Benutzer löschen
 
-Recht `usermanager` / `delete`. `{"ids": [1, 2], "force": false}`, höchstens 100. Antwort `{"deleted": [...], "refused": [{"id": 2, "code": "own_account"}]}`; Gründe: `not_found`, `own_account`, `role_exceeds`, `last_admin`, `in_use`.
+Recht `usermanager` / `delete`. `{"ids": [1, 2], "force": false}`, höchstens 100. Antwort `{"deleted": [...], "failed": [{"id": 2, "code": "own_account"}]}`; Gründe: `not_found`, `own_account`, `role_exceeds`, `last_admin`, `in_use` (dann auch `forceable`, `suggestion` und `usages` wie beim Löschen eines Benutzers).
 
 ## `GET /v1/roles` – Rollen
 

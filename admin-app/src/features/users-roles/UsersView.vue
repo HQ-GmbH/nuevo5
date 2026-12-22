@@ -73,7 +73,7 @@ function open(row: Record<string, unknown>): void {
   void router.push({ name: 'user', params: { id: String(user(row).id) } });
 }
 
-interface DeleteAnswer { deleted: number[]; refused: Array<{ id: number; code: string }> }
+interface DeleteAnswer { deleted: number[]; failed: Array<{ id: number; code: string }> }
 
 async function deleteSelected(): Promise<void> {
   const ids = selected.value.map(Number);
@@ -83,11 +83,11 @@ async function deleteSelected(): Promise<void> {
   deleting.value = true;
   message.value = null;
   try {
-    const { deleted, refused } = await session.api().post<DeleteAnswer>('/users/delete', { ids });
-    const reasons = refused.map(({ id, code }) => `${rows.get(id) ?? id} (${code === 'in_use' ? t('access.users.inUse') : t(codeKey(code) ?? 'save.refused')})`);
+    const { deleted, failed } = await session.api().post<DeleteAnswer>('/users/delete', { ids });
+    const reasons = failed.map(({ id, code }) => `${rows.get(id) ?? id} (${code === 'in_use' ? t('access.users.inUse') : t(codeKey(code) ?? 'save.refused')})`);
     message.value = {
-      type: refused.length > 0 ? 'warning' : 'success',
-      text: [deleted.length > 0 ? t('access.users.deleted', deleted.length) : '', refused.length > 0 ? t('access.users.refused', { list: reasons.join('; ') }) : ''].filter(Boolean).join(' '),
+      type: failed.length > 0 ? 'warning' : 'success',
+      text: [deleted.length > 0 ? t('access.users.deleted', deleted.length) : '', failed.length > 0 ? t('access.users.refused', { list: reasons.join('; ') }) : ''].filter(Boolean).join(' '),
     };
     selected.value = [];
     await list.value?.reload();
@@ -140,6 +140,7 @@ async function deleteSelected(): Promise<void> {
       <router-link :to="{ name: 'user', params: { id: String(user(item).id) } }" class="row-link" @click.stop>{{ user(item).username }}</router-link>
       <v-chip v-if="user(item).self" size="x-small" color="primary" variant="tonal" label class="ml-2">{{ t('access.users.self') }}</v-chip>
     </template>
+    <template #item.email="{ item }"><a :href="`mailto:${user(item).email}`" class="row-link font-weight-regular" @click.stop>{{ user(item).email }}</a></template>
     <template #item.role="{ item }">
       {{ user(item).role ?? '–' }}
       <v-chip v-if="user(item).administrator" size="x-small" color="warning" variant="tonal" label class="ml-1">{{ t('access.users.administrator') }}</v-chip>

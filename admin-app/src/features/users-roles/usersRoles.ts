@@ -67,6 +67,11 @@ export function passwordStrength(password: string, minLength: number, username =
   return password.length >= 12 || (password.length >= 10 && kinds >= 3) ? 2 : 1;
 }
 
+/** The repetition only counts for an entered password; its field is hidden without one */
+export function passwordsDiffer(password: string, repeat: string): boolean {
+  return password !== '' && password !== repeat;
+}
+
 /** Without characters that look alike (0/O, 1/l/I) */
 const PASSWORD_CHARACTERS = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789-_+=!?';
 

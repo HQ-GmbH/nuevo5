@@ -10,6 +10,10 @@
 - **Zugangsschlüssel** (2026-12-22; `engine/Nuevo5/AdminApi/Controller/IntegrationTokenController.php`): Anlegen verlangt das eigene Passwort und eine Rolle, deren Rechte man selbst hat. Skripte, die Schlüssel über eine Sitzung anlegen, müssen vorher `POST /v1/auth/confirm-password` aufrufen.
   *Creating access tokens needs the own password and a role whose rights the user has.*
 
+## CHANGELOG: Behoben
+- **REST-API für Benutzer** (2026-12-22; `engine/Shopware/Components/Api/Resource/User.php`): `PUT /api/users/{id}` ohne `password` machte das Passwort unbrauchbar, und ohne `localeId` stellte es die Sprache auf Englisch. Beide Werte bleiben jetzt erhalten.
+  *Updating a user through the REST API without password or language keeps both.*
+
 ## CHANGELOG: Sicherheit und Datenschutz
 - **Schutz vor Rechteausweitung und Aussperrung** (2026-12-22; neu `engine/Nuevo5/Components/Acl/{BackendAccess,LastAdministratorException}.php`; geändert `engine/Nuevo5/Components/Acl/RoleRights.php`, `engine/Shopware/Controllers/Backend/UserManager.php`, `engine/Shopware/Components/Api/Resource/User.php`): Niemand vergibt mehr Rechte, als er selbst hat. Ein aktiver Administrator bleibt immer übrig, auch bei gleichzeitigen Änderungen. Nach neuem Passwort, neuer Rolle oder neuem Status enden die betroffenen Sitzungen. Das gilt im neuen und im klassischen Backend und in der REST-API; diese zeigt Zugangsdaten von Benutzern mit mehr Rechten nicht mehr an.
   *Nobody can give more rights than they have, one active administrator always remains, and sessions end after a change of password, role or state, in both backends and the REST API.*

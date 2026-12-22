@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { RolePrivilege, RoleResource } from '../src/api/types/users-roles';
 import { add, AREAS, buildCatalog, changes, type Choice, groupAreas, has, isPowerful, notGrantable, readable, remove, sameChoice, setWhole, storedChoice } from '../src/features/users-roles/privileges';
 import texts from '../src/features/users-roles/i18nPrivileges';
-import { accessProblemKey, changedInput, fieldErrorKeys, languageName, passwordStrength, randomPassword, roleFilter } from '../src/features/users-roles/usersRoles';
+import { accessProblemKey, changedInput, fieldErrorKeys, languageName, passwordsDiffer, passwordStrength, randomPassword, roleFilter } from '../src/features/users-roles/usersRoles';
 
 const right = (id: number, name: string, more: Partial<RolePrivilege> = {}): RolePrivilege => ({ id, name, requires: [], granted: false, inherited: false, grantable: true, ...more });
 const area = (id: number, name: string, privileges: RolePrivilege[], more: Partial<RoleResource> = {}): RoleResource => ({ id, name, plugin: null, granted: false, inherited: false, grantable: true, privileges, ...more });
@@ -110,6 +110,13 @@ describe('users and passwords', () => {
     expect(passwordStrength('vogelhaus', 8)).toBe(1);
     expect(passwordStrength('vogelhausdach', 8)).toBe(2);
     expect(passwordStrength('vogel haus dach regen', 8)).toBe(3);
+  });
+
+  it('compares the repetition only with an entered password', () => {
+    expect(passwordsDiffer('geheim-1', 'geheim-2')).toBe(true);
+    expect(passwordsDiffer('geheim-1', 'geheim-1')).toBe(false);
+    // password cleared again: the field for the repetition is hidden and must not block saving
+    expect(passwordsDiffer('', 'geheim-1')).toBe(false);
   });
 
   it('suggests strong passwords', () => {

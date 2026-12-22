@@ -21,6 +21,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
+use Enlight_Event_EventArgs;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
@@ -147,7 +148,16 @@ class BackendUserApiTest extends TestCase
         $blogId = (int) $this->connection()->lastInsertId();
         $used = $this->requestJson(409, 'DELETE', '/v1/users/' . $id);
         static::assertSame(['in_use', true, 'blog-article'], [$used['code'], $used['forceable'], $used['usages'][0]['type']]);
+        $failed = $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [$id]])['failed'];
+        static::assertSame([$id, 'in_use', true, 'blog-article'], [$failed[0]['id'], $failed[0]['code'], $failed[0]['forceable'], $failed[0]['usages'][0]['type']]);
+        // The cached pages of the blog category show the name of the author
+        $cacheIds = [];
+        $listener = static function (Enlight_Event_EventArgs $args) use (&$cacheIds): void {
+            $cacheIds[] = $args->get('cacheId');
+        };
+        $this->getContainer()->get('events')->addListener('Shopware_Plugins_HttpCache_InvalidateCacheId', $listener);
         $this->requestJson(204, 'DELETE', '/v1/users/' . $id . '?force=1');
+        static::assertContains('c3', $cacheIds);
         static::assertNull($this->connection()->fetchOne('SELECT author_id FROM s_blog WHERE id = ?', [$blogId]));
         static::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_core_widget_views WHERE auth_id = ?', [$id]));
         static::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_core_auth_config WHERE user_id = ?', [$id]));
@@ -212,7 +222,7 @@ class BackendUserApiTest extends TestCase
         ] as [$method, $path, $body]) {
             static::assertSame('role_exceeds', $this->requestJson(403, $method, '/v1/users/' . $target . $path, $body)['code']);
         }
-        static::assertSame([['id' => $target, 'code' => 'role_exceeds']], $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [$target]])['refused']);
+        static::assertSame([['id' => $target, 'code' => 'role_exceeds']], $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [$target]])['failed']);
         static::assertSame($bigger, (int) $this->connection()->fetchOne('SELECT roleID FROM s_core_auth WHERE id = ?', [$target]));
         static::assertFalse($this->requestJson(200, 'GET', '/v1/users/' . $target)['editable']);
         $assignable = array_column($this->requestJson(200, 'GET', '/v1/users/form-options')['roles'], 'assignable', 'id');
@@ -258,7 +268,7 @@ class BackendUserApiTest extends TestCase
         ] as [$method, $path, $body]) {
             static::assertSame('last_admin', $this->requestJson(409, $method, $path, $body)['code'], $method);
         }
-        static::assertSame([['id' => $second, 'code' => 'last_admin']], $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [$second]])['refused']);
+        static::assertSame([['id' => $second, 'code' => 'last_admin']], $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [$second]])['failed']);
         static::assertSame([1, 1], array_map(intval(...), (array) $this->connection()->fetchNumeric('SELECT active, roleID FROM s_core_auth WHERE id = ?', [$second])));
 
         // A lock after failed sign-ins ends by itself, so a locked administrator counts
@@ -404,7 +414,7 @@ class BackendUserApiTest extends TestCase
         $this->confirmPassword();
         $answer = $this->requestJson(200, 'POST', '/v1/users/delete', ['ids' => [...$ids, $me, 999999999]]);
         static::assertSame($ids, $answer['deleted']);
-        static::assertSame([['id' => $me, 'code' => 'own_account'], ['id' => 999999999, 'code' => 'not_found']], $answer['refused']);
+        static::assertSame([['id' => $me, 'code' => 'own_account'], ['id' => 999999999, 'code' => 'not_found']], $answer['failed']);
         $this->requestJson(400, 'POST', '/v1/users/delete', ['ids' => []]);
     }
 
@@ -485,6 +495,11 @@ class BackendUserApiTest extends TestCase
         static::assertArrayNotHasKey('apiKey', $users[$admin]);
         static::assertArrayHasKey('apiKey', $users[$target]);
 
+        // Only the fields sent change: password and language stay, and with them the session
+        $login = 'SELECT password, encoder, localeID, sessionID FROM s_core_auth WHERE id = ?';
+        $before = $this->connection()->fetchAssociative($login, [$target]);
+        $resource->update($target, ['name' => 'n5 only the name', 'encoder' => 'md5']);
+        static::assertSame($before, $this->connection()->fetchAssociative($login, [$target]));
         $resource->update($target, ['active' => false]);
         static::assertNull($this->connection()->fetchOne('SELECT sessionID FROM s_core_auth WHERE id = ?', [$target]));
 

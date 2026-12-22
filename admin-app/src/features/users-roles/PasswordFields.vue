@@ -7,7 +7,7 @@
 import { mdiAutoFix, mdiEyeOffOutline, mdiEyeOutline } from '@mdi/js';
 import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { passwordStrength, randomPassword } from './usersRoles';
+import { passwordsDiffer, passwordStrength, randomPassword } from './usersRoles';
 
 const props = defineProps<{
   label: string;
@@ -27,7 +27,7 @@ const visible = ref(false);
 const left = ref(false);
 const strength = computed(() => passwordStrength(password.value, props.minLength, props.username));
 const COLORS = ['error', 'warning', 'success', 'success'];
-const mismatch = computed(() => password.value !== repeat.value && (left.value || repeat.value.length >= password.value.length));
+const mismatch = computed(() => passwordsDiffer(password.value, repeat.value) && (left.value || repeat.value.length >= password.value.length));
 
 function suggestPassword(): void {
   // a model has the new value only after the parent has passed it back
