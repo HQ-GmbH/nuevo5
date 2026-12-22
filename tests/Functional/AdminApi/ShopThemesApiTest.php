@@ -169,8 +169,8 @@ class ShopThemesApiTest extends TestCase
         $sets = $this->requestJson(200, 'GET', self::PATH . '/' . $this->themeId('Responsive') . '/config-sets')['data'];
         static::assertSame($config['hasConfigSets'], $sets !== []);
         foreach ($sets as $set) {
-            static::assertNotSame([], $set['values']);
-            static::assertNotSame([], $set['colors']);
+            static::assertNotSame([], $set['values'], (string) json_encode($set));
+            static::assertNotSame([], $set['colors'], (string) json_encode($set));
         }
     }
 
