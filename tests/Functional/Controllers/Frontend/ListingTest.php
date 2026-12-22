@@ -74,8 +74,6 @@ class ListingTest extends ControllerTestCase
     public function testPropertyWithSlider(): void
     {
         $connection = $this->getContainer()->get(Connection::class);
-        // Parameters left over from other tests would change the robots entry
-        $_GET = [];
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
         static::assertStringNotContainsString('name="propertyMin2"', $this->body(), 'off by default');
 
@@ -83,20 +81,21 @@ class ListingTest extends ControllerTestCase
         $connection->update('s_filter_options', ['slider' => 1, 'slider_unit' => 'Liter "x"', 'slider_digits' => 1], ['id' => 2]);
         $connection->executeStatement("UPDATE s_filter_values SET value = REPLACE(value, ' Liter', '') WHERE optionID = 2");
         $this->reset();
+        // The robots entry of an earlier page stays in the template engine
+        $this->Template()->clearAllAssign();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
         $body = $this->body();
         static::assertMatchesRegularExpression('/data-facet-name="propertyRange2".*?data-suffix="Liter &quot;x&quot;".*?data-range-step="0\.1"/s', $body);
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*disabled/', $body);
-        $config = $this->getContainer()->get(\Shopware_Components_Config::class);
-        static::assertStringNotContainsString('noindex', $body, 'DIAG ' . json_encode([$_GET, $config['sSEOQUERYBLACKLIST'], $config['sSEOVIEWPORTBLACKLIST'], $this->Request()->getQuery(), $this->Request()->getControllerName()]));
+        static::assertStringNotContainsString('noindex', $body);
 
         $this->reset();
+        $this->Template()->clearAllAssign();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14) . '&propertyMin2=0.6');
         $body = $this->body();
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*value="0\.6"\s*\/>/', $body);
         static::assertMatchesRegularExpression('/name="propertyMax2"[^>]*disabled/', $body);
         static::assertStringContainsString('noindex,follow', $body);
-        $_GET = [];
     }
 
     /**
