@@ -54,7 +54,8 @@ function usedKeys(files: readonly string[], sections: ReadonlySet<string>): { ke
     for (const [, key] of source.matchAll(/\bt\('([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g)) {
       keys.add(key ?? '');
     }
-    for (const [, section] of source.matchAll(/['`]([a-zA-Z]+)\.(?:[a-zA-Z]|\$\{)/g)) {
+    // fieldError(`attributes.${name}`): name of a field, not of a text
+    for (const [, section] of source.replace(/\bfieldErrors?\((['`]).*?\1/g, '').matchAll(/['`]([a-zA-Z]+)\.(?:[a-zA-Z]|\$\{)/g)) {
       if (section !== undefined && sections.has(section)) {
         used.set(section, file);
       }

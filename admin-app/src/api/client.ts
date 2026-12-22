@@ -52,6 +52,7 @@ const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  */
 export class AdminApiClient {
   private csrfToken: string | null = null;
+  private askPassword: (() => Promise<boolean>) | null = null;
 
   constructor(
     private readonly config: AdminConfig,
@@ -61,6 +62,15 @@ export class AdminApiClient {
 
   setCsrfToken(token: string | null): void {
     this.csrfToken = token;
+  }
+
+  /**
+   * Critical actions answer 403 with code "password_required" until the user has confirmed the own password. Then $ask
+   * opens the question; true: the request is sent once more. Without an answer the error has the code
+   * "password_cancelled".
+   */
+  setPasswordPrompt(ask: (() => Promise<boolean>) | null): void {
+    this.askPassword = ask;
   }
 
   get<T>(path: string): Promise<T> {
@@ -80,6 +90,21 @@ export class AdminApiClient {
   }
 
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    try {
+      return await this.send<T>(method, path, body);
+    } catch (error) {
+      if (this.askPassword === null || !(error instanceof ApiError) || error.status !== 403 || error.problem.code !== 'password_required') {
+        throw error;
+      }
+      if (!(await this.askPassword())) {
+        throw new ApiError({ ...error.problem, code: 'password_cancelled' });
+      }
+
+      return this.send<T>(method, path, body);
+    }
+  }
+
+  private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     // Files go as multipart/form-data; the browser sets the Content-Type with the boundary itself.
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;

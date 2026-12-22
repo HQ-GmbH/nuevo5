@@ -15,6 +15,7 @@ export default {
     menu: 'Hauptmenü',
     toggleMenu: 'Menü ein- oder ausblenden',
     logout: 'Abmelden',
+    profile: 'Mein Profil',
     language: 'Sprache',
     classicBackend: 'Klassisches Backend',
     classicBackendHint: 'Öffnet das klassische Backend in einem neuen Tab',

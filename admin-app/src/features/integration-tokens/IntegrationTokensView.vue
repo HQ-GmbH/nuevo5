@@ -30,10 +30,16 @@ const created = ref<CreatedIntegrationToken | null>(null);
 const copied = ref(false);
 const revoking = ref<IntegrationToken | null>(null);
 
-const roleItems = computed(() => roles.value.filter((role) => role.enabled).map((role) => ({ title: role.name, value: role.id })));
+const roleItems = computed(() => roles.value.filter((role) => role.enabled).map((role) => ({ title: role.name, value: role.id, props: { disabled: role.editable === false, subtitle: role.editable === false ? t('tokens.roleExceeds') : undefined } })));
 const selectedRoleIsAdmin = computed(() => roles.value.find((role) => role.id === roleId.value)?.admin === true);
 
 function message(error: unknown): string {
+  if (error instanceof ApiError && error.problem.code === 'password_cancelled') {
+    return t('save.passwordCancelled');
+  }
+  if (error instanceof ApiError && error.problem.code === 'role_exceeds') {
+    return t('tokens.roleExceeds');
+  }
   if (error instanceof ApiError && error.problem.status === 403) {
     return t('tokens.forbidden');
   }

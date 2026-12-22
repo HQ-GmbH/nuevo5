@@ -15,5 +15,5 @@ export default {
     de: { tokens: { nav: 'Zugangsschlüssel' } },
     en: { tokens: { nav: 'Access tokens' } },
   },
-  messages: [() => import('./i18n')],
+  messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

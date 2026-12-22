@@ -20,10 +20,15 @@ export interface SaveOptions<TAnswer> {
   changed: () => string | null;
   /** Takes over the answer, e.g. the new "changed" */
   done: (answer: TAnswer) => void;
+  /** Key of an own text for a problem, e.g. by its code; null: the general one */
+  problemKey?: (problem: Problem) => string | null;
 }
 
 /** Key of the text for a problem that is neither a conflict nor a field error. */
 export function problemKey(problem: Problem): string {
+  if (problem.code === 'password_cancelled') {
+    return 'save.passwordCancelled';
+  }
   switch (problem.status) {
     case 0:
       return 'save.offline';
@@ -91,7 +96,7 @@ export function useSave<TBody extends object, TAnswer extends { changed: string 
         conflict.value = true;
       } else {
         errors.value = problem.status === 422 ? problem.errors ?? [] : [];
-        message.value = { type: 'error', text: t(problemKey(problem)) };
+        message.value = { type: 'error', text: t(options.problemKey?.(problem) ?? problemKey(problem)) };
       }
 
       return false;

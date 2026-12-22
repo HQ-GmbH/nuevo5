@@ -27,4 +27,6 @@ export interface BackendRole {
   description: string;
   enabled: boolean;
   admin: boolean;
+  /** The signed-in user has all rights of the role and may use it; missing with an older server */
+  editable?: boolean;
 }

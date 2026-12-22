@@ -4,7 +4,7 @@
 // it is in use after all. Texts: i18n/shared.ts.
 import { ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type AdminApiClient, ApiError } from '../api/client';
+import { type AdminApiClient, ApiError, type Problem } from '../api/client';
 import type { Usage, UsagePreview, UsageSuggestion } from '../api/types/common';
 import { useSessionStore } from '../stores/session';
 import { useConfirm } from './confirm';
@@ -70,6 +70,8 @@ export interface DeleteOptions {
   /** Path of the DELETE route, e.g. (id) => `/manufacturers/${id}` */
   path: (id: number) => string;
   done: (id: number) => void;
+  /** Key of an own text for a problem, e.g. by its code; null: the general one */
+  problemKey?: (problem: Problem) => string | null;
 }
 
 /** To be called in setup(). remove() returns true if the record was deleted; $label names it in the question. */
@@ -109,7 +111,7 @@ export function useDelete(options: DeleteOptions): {
       if (!(e instanceof ApiError)) {
         throw e;
       }
-      error.value = t(problemKey(e.problem));
+      error.value = t(options.problemKey?.(e.problem) ?? problemKey(e.problem));
 
       return false;
     } finally {
