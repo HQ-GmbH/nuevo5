@@ -18,17 +18,17 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\_sql\migrations;
 
-use Migrations_Migration3197;
+use Migrations_Migration3199;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 
-class Migrations_Migration3197Test extends TestCase
+class Migrations_Migration3199Test extends TestCase
 {
     use ContainerTrait;
 
     public static function setUpBeforeClass(): void
     {
-        require_once __DIR__ . '/../../../../_sql/migrations/3197-shared-records-privileges.php';
+        require_once __DIR__ . '/../../../../_sql/migrations/3199-shared-records-privileges.php';
     }
 
     public function testNoRoleGotTheNewPrivilege(): void
@@ -42,7 +42,7 @@ class Migrations_Migration3197Test extends TestCase
     public function testListedPrivilegesNeedRead(): void
     {
         $connection = $this->getContainer()->get('dbal_connection');
-        foreach (Migrations_Migration3197::NEED_READ as $resource => $privileges) {
+        foreach (Migrations_Migration3199::NEED_READ as $resource => $privileges) {
             foreach ($privileges as $privilege) {
                 static::assertNotFalse($connection->fetchOne(
                     "SELECT 1 FROM s_core_acl_resources r

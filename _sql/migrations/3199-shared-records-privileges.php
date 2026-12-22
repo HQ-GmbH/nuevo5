@@ -24,7 +24,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * - Privileges that change something name "read" of their resource as required, where the entry was missing. The user
  *   manager then offers to grant both. Privileges already granted to a role stay as they are.
  */
-class Migrations_Migration3197 extends AbstractMigration
+class Migrations_Migration3199 extends AbstractMigration
 {
     /**
      * resource => privileges that need "read"
