@@ -56,6 +56,13 @@ class ContentTypeApiTest extends TestCase
         if ($this->demoUser === null) {
             return;
         }
+        // The container outlives the test; later tests must not find the types there
+        $provider = $this->getContainer()->get(TypeProvider::class);
+        foreach (array_keys($provider->getTypes()) as $type) {
+            if (str_starts_with((string) $type, 'n5test')) {
+                $provider->removeType((string) $type);
+            }
+        }
         $connection = $this->connection();
         $tables = $connection->fetchFirstColumn("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE 's\\_custom\\_n5test%' OR TABLE_NAME LIKE 'nuevo5\\_deleted\\_n5test%')");
         foreach ($tables as $table) {
