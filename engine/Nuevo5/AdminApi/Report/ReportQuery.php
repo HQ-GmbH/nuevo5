@@ -35,6 +35,7 @@ final class ReportQuery
      * @param string|null        $sort     name of the column, null for the order of the report
      * @param int                $offset   first row; only of interest for reports that read single pages
      * @param int                $limit    number of rows
+     * @param string|null        $search   text the rows have to contain, only for reports with {@see ReportInfo::$searchable}
      */
     public function __construct(
         public readonly DateTimeImmutable $from,
@@ -47,6 +48,7 @@ final class ReportQuery
         public readonly bool $descending = false,
         public readonly int $offset = 0,
         public readonly int $limit = 50,
+        public readonly ?string $search = null,
     ) {
     }
 

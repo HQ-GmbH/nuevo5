@@ -241,6 +241,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Newsletter | [`newsletters.md`](./newsletters.md) |
 | Produktexporte | [`product-exports.md`](./product-exports.md) |
 | Auswertungen und Übersicht | [`reports.md`](./reports.md) |
+| Abgebrochene Bestellungen | [`cancelled-orders.md`](./cancelled-orders.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
 
 <!-- Ende der Liste -->

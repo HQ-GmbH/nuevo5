@@ -30,8 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Batch processing of orders and cancelled orders (step C3b7) through the Admin API (docs/admin-api/orders.md):
- * status, documents and mail drafts per order, merged PDF, list and conversion of cancelled orders.
+ * Batch processing of orders (step C3b7) through the Admin API (docs/admin-api/orders.md):
+ * status, documents and mail drafts per order and merged PDF.
  */
 class OrderBatchApiTest extends TestCase
 {
@@ -162,45 +162,6 @@ class OrderBatchApiTest extends TestCase
         $response = $this->request('GET', '/v1/orders/documents/merged?orderIds=a&typeId=999999', $cookies);
         static::assertSame(422, $response->getStatusCode());
         static::assertSame([['field' => 'orderIds', 'code' => 'required'], ['field' => 'typeId', 'code' => 'option']], $this->decode($response)['errors']);
-    }
-
-    public function testCancelledListAndConvert(): void
-    {
-        $order = $this->insertOrder('A');
-        $cancelled = $this->insertOrder('C');
-        $this->connection->update('s_order', ['status' => -1], ['id' => $cancelled]);
-        // orders from the checkout have no addresses of their own
-        $this->connection->delete('s_order_billingaddress', ['orderID' => $cancelled]);
-        $this->connection->delete('s_order_shippingaddress', ['orderID' => $cancelled]);
-        $csrf = $this->login();
-        $cookies = $this->sessionCookie();
-        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
-
-        $list = $this->decode($this->request('GET', '/v1/orders/cancelled?filter[id]=' . $cancelled, $cookies));
-        static::assertSame(1, $list['meta']['total']);
-        static::assertSame($cancelled, $list['data'][0]['id']);
-        static::assertSame(1, $list['data'][0]['positions']);
-        static::assertSame(0, $this->decode($this->request('GET', '/v1/orders/cancelled?filter[id]=' . $order, $cookies))['meta']['total'], 'regular orders are not listed');
-
-        $path = '/v1/orders/cancelled/' . $cancelled . '/convert';
-        static::assertSame(403, $this->request('POST', $path, $cookies, [], [])->getStatusCode(), 'without CSRF token');
-        static::assertSame(404, $this->request('POST', '/v1/orders/cancelled/' . $order . '/convert', $cookies, $writing, [])->getStatusCode(), 'only cancelled orders');
-        $response = $this->request('POST', $path, $cookies, $writing, ['refreshInStock' => 'yes', 'x' => 1]);
-        static::assertSame(422, $response->getStatusCode());
-        static::assertSame([['field' => 'x', 'code' => 'unknown'], ['field' => 'refreshInStock', 'code' => 'type']], $this->decode($response)['errors']);
-
-        $response = $this->request('POST', $path, $cookies, $writing, []);
-        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
-        $result = $this->decode($response);
-        static::assertSame($cancelled, $result['id']);
-        $row = $this->connection->fetchAssociative('SELECT ordernumber, status FROM s_order WHERE id = ?', [$cancelled]);
-        static::assertIsArray($row);
-        static::assertSame($result['number'], (string) $row['ordernumber']);
-        static::assertSame(1, (int) $row['status']);
-        static::assertSame($result['number'], (string) $this->connection->fetchOne('SELECT ordernumber FROM s_order_details WHERE orderID = ?', [$cancelled]));
-        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_billingaddress WHERE orderID = ?', [$cancelled]));
-        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_shippingaddress WHERE orderID = ?', [$cancelled]));
-        static::assertSame(404, $this->request('POST', $path, $cookies, $writing, [])->getStatusCode(), 'converted only once');
     }
 
     private function typeId(string $key): int

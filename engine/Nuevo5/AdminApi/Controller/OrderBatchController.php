@@ -20,36 +20,21 @@ namespace Nuevo5\AdminApi\Controller;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
-use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
-use Nuevo5\AdminApi\Listing\ListColumn;
-use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Order\OrderBatchActions;
 use Nuevo5\AdminApi\Order\OrderBatchInput;
 use Nuevo5\AdminApi\Order\OrderBatchOperations;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Shopware\Components\Model\ModelManager;
-use Shopware\Components\NumberRangeIncrementerInterface;
-use Shopware\Models\Article\Detail as ProductVariant;
-use Shopware\Models\Country\Country;
-use Shopware\Models\Customer\Address;
-use Shopware\Models\Customer\Customer;
-use Shopware\Models\Order\Billing;
-use Shopware\Models\Order\Detail;
-use Shopware\Models\Order\Order;
-use Shopware\Models\Order\Shipping;
-use Shopware\Models\Order\Status;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Batch processing of orders and cancelled orders (step C3b7, docs/BACKEND-ARCHITEKTUR.md), as the batch window of the
- * order module (Shopware_Controllers_Backend_Order: batchProcess, mergeDocuments) and the conversion of the module for
- * cancelled orders (Shopware_Controllers_Backend_CanceledOrder: getOrder, convertOrder) of the Ext JS backend.
+ * Batch processing of orders (step C3b7, docs/BACKEND-ARCHITEKTUR.md), as the batch window of the order module of the
+ * Ext JS backend (Shopware_Controllers_Backend_Order: batchProcess, mergeDocuments).
  *
  * The batch works on a few orders per request, so the client shows the progress and can stop between requests.
  * Each order is processed on its own: an error of one order does not stop the others. Mails are drafted here and
@@ -57,12 +42,9 @@ use Throwable;
  * run in the background instead ({@see OrderBatchRunController}).
  *
  * Unlike the Ext JS backend: accounting documents (everything but delivery notes) are never created again over an
- * existing one (GoBD, see OrderDocuments); a cancellation takes the number of the newest invoice of the order. A
- * cancelled order is converted only if it is still cancelled, takes the next number of the order number range
- * atomically and keeps addresses it already has.
+ * existing one (GoBD, see OrderDocuments); a cancellation takes the number of the newest invoice of the order.
  *
- * Privileges: "order" "update" for the batch, "read" for the merged PDF, "canceledorder" "read" for the list of
- * cancelled orders and, together with "order" "update", for converting one.
+ * Privileges: "order" "update" for the batch, "read" for the merged PDF.
  */
 final class OrderBatchController
 {
@@ -76,17 +58,8 @@ final class OrderBatchController
      */
     public const MAX_MERGE = 200;
 
-    private const ID = ['id' => '[1-9][0-9]{0,9}'];
-
-    /**
-     * Status of a converted order, as in the Ext JS backend ("in progress").
-     */
-    private const CONVERTED_STATUS = 1;
-
     public function __construct(
         private readonly Connection $connection,
-        private readonly ModelManager $models,
-        private readonly NumberRangeIncrementerInterface $numbers,
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
         private readonly OrderBatchInput $input,
@@ -158,201 +131,6 @@ final class OrderBatchController
         }
 
         return OrderDocumentController::pdf($pdf, $type['key'] . '.pdf', $request->query->getBoolean('download'));
-    }
-
-    public static function cancelledDefinition(): ListDefinition
-    {
-        return new ListDefinition([
-            new ListColumn('id', 'o.id', ListColumn::TYPE_INTEGER),
-            new ListColumn('orderTime', 'o.ordertime', ListColumn::TYPE_DATETIME),
-            new ListColumn('invoiceAmount', 'o.invoice_amount', filterable: false),
-            new ListColumn('paymentId', 'o.paymentID', ListColumn::TYPE_INTEGER, sortable: false),
-            new ListColumn('payment', 'p.description', filterable: false, searchable: true),
-            new ListColumn('shopId', 'o.subshopID', ListColumn::TYPE_INTEGER, sortable: false),
-            new ListColumn('customerId', 'o.userID', ListColumn::TYPE_INTEGER, sortable: false),
-            new ListColumn('email', 'u.email', searchable: true),
-            new ListColumn('lastname', 'ua.lastname', searchable: true),
-            new ListColumn('firstname', 'ua.firstname', searchable: true),
-            new ListColumn('company', 'ua.company', searchable: true),
-        ], '-orderTime', 'o.id');
-    }
-
-    /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
-     */
-    #[AdminRoute(path: '/orders/cancelled/schema', methods: ['GET'], name: 'orders.cancelled.schema', acl: 'canceledorder:read')]
-    public function cancelledSchema(Request $request, AdminApiContext $context): array
-    {
-        return self::cancelledDefinition()->describe();
-    }
-
-    /**
-     * Orders that were not completed (status -1, from the checkout), as the tab "Orders" of the module for cancelled
-     * orders of the Ext JS backend. The customer is shown with the default billing address of the account, because
-     * such orders have no addresses of their own.
-     *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
-     */
-    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
-    #[ListExport('abgebrochene-bestellungen', personalData: true)]
-    public function cancelled(Request $request, AdminApiContext $context): array
-    {
-        $definition = self::cancelledDefinition();
-        $query = $definition->parse($request);
-        $builder = $this->connection->createQueryBuilder()
-            ->select(
-                'o.id',
-                'o.ordertime',
-                'o.invoice_amount',
-                'o.currency',
-                'o.paymentID',
-                'p.description AS payment_name',
-                'o.subshopID',
-                's.name AS shop_name',
-                'o.userID',
-                'u.id AS customer_exists',
-                'u.email',
-                'ua.company',
-                'ua.firstname',
-                'ua.lastname',
-                '(SELECT COUNT(*) FROM s_order_details od WHERE od.orderID = o.id) AS positions'
-            )
-            ->from('s_order', 'o')
-            ->leftJoin('o', 's_user', 'u', 'u.id = o.userID')
-            ->leftJoin('u', 's_user_addresses', 'ua', 'ua.id = u.default_billing_address_id')
-            ->leftJoin('o', 's_core_paymentmeans', 'p', 'p.id = o.paymentID')
-            ->leftJoin('o', 's_core_shops', 's', 's.id = o.subshopID')
-            ->where('o.status = -1');
-        $total = $definition->apply($builder, $query);
-
-        $labels = $this->labels->forUser($context);
-        $data = [];
-        $rows = $builder->executeQuery()->fetchAllAssociative();
-        foreach ($rows as $row) {
-            $paymentId = (int) $row['paymentID'];
-            $data[] = [
-                'id' => (int) $row['id'],
-                'orderTime' => \is_string($row['ordertime']) ? substr($row['ordertime'], 0, 19) : null,
-                'invoiceAmount' => round((float) $row['invoice_amount'], 2),
-                'currency' => (string) $row['currency'],
-                'payment' => $row['payment_name'] !== null ? ['id' => $paymentId, 'name' => $labels->name('config_payment', $paymentId, (string) $row['payment_name'])] : null,
-                'shop' => $row['shop_name'] !== null ? ['id' => (int) $row['subshopID'], 'name' => (string) $row['shop_name']] : null,
-                'customer' => $row['customer_exists'] === null ? null : [
-                    'id' => (int) $row['userID'],
-                    'email' => (string) $row['email'],
-                    'company' => $row['company'] === null || $row['company'] === '' ? null : (string) $row['company'],
-                    'firstname' => (string) $row['firstname'],
-                    'lastname' => (string) $row['lastname'],
-                ],
-                'positions' => (int) $row['positions'],
-            ];
-        }
-
-        return ListDefinition::result($data, $total, $query, $rows);
-    }
-
-    /**
-     * Converts a cancelled order into a regular order with the next order number and status "in progress", as
-     * convertOrder of the Ext JS backend: the addresses come from the customer account if the order has none.
-     * "refreshInStock": true takes the quantities from the stock; 409 with code "not_enough_stock" and the product
-     * numbers if a product on sale would drop below zero. 409 with code "customer_missing" without customer account or
-     * billing address.
-     *
-     * @return array{id: int, number: string}
-     */
-    #[AdminRoute(path: '/orders/cancelled/{id}/convert', methods: ['POST'], name: 'orders.cancelled.convert', acl: 'order:update', requirements: self::ID)]
-    public function convert(Request $request, AdminApiContext $context): array
-    {
-        if (!$context->isAllowed('canceledorder', 'read')) {
-            throw ProblemException::forbidden('Converting a cancelled order needs the privilege to read cancelled orders.');
-        }
-        $body = JsonBody::decode($request);
-        $errors = [];
-        foreach (array_keys($body) as $name) {
-            if ($name !== 'refreshInStock') {
-                $errors[] = ['field' => (string) $name, 'code' => 'unknown'];
-            }
-        }
-        $refresh = $body['refreshInStock'] ?? false;
-        if (!\is_bool($refresh)) {
-            $errors[] = ['field' => 'refreshInStock', 'code' => 'type'];
-        }
-        if ($errors !== []) {
-            throw ProblemException::invalidFields($errors);
-        }
-
-        $order = $this->models->find(Order::class, (int) $request->attributes->get('id'));
-        // only orders that are still cancelled; the Ext JS backend renumbered any order
-        if (!$order instanceof Order || $order->getOrderStatus()->getId() !== -1) {
-            throw ProblemException::notFound('Unknown cancelled order.');
-        }
-        $customer = $order->getCustomer();
-        $billing = $customer instanceof Customer ? $customer->getDefaultBillingAddress() : null;
-        if (!$customer instanceof Customer || !$billing instanceof Address) {
-            throw new ProblemException(409, 'Conflict', 'The order has no customer account with a billing address.', extensions: ['code' => 'customer_missing']);
-        }
-        $shipping = $customer->getDefaultShippingAddress() ?? $billing;
-        if (!$billing->getCountry() instanceof Country || !$shipping->getCountry() instanceof Country) {
-            throw new ProblemException(409, 'Conflict', 'The address of the customer account has no country.', extensions: ['code' => 'customer_missing']);
-        }
-
-        $stock = [];
-        if ($refresh === true) {
-            $missing = [];
-            foreach ($order->getDetails() as $detail) {
-                \assert($detail instanceof Detail);
-                $variant = $detail->getMode() === 0 ? $this->models->getRepository(ProductVariant::class)->findOneBy(['number' => $detail->getArticleNumber()]) : null;
-                if (!$variant instanceof ProductVariant) {
-                    continue;
-                }
-                $newStock = (int) $variant->getInStock() - (int) $detail->getQuantity();
-                if ($newStock < 0 && $variant->getLastStock()) {
-                    $missing[] = (string) $variant->getNumber();
-                }
-                $stock[] = [$variant, $newStock];
-            }
-            if ($missing !== []) {
-                throw new ProblemException(409, 'Conflict', 'Some products have not enough stock.', extensions: ['code' => 'not_enough_stock', 'numbers' => $missing]);
-            }
-        }
-
-        // next number of the order number range ("invoice"), taken atomically; the Ext JS backend read and wrote it
-        $number = (string) $this->numbers->increment('invoice');
-        $order->setNumber($number);
-        foreach ($order->getDetails() as $detail) {
-            \assert($detail instanceof Detail);
-            $detail->setNumber($number);
-        }
-        foreach ($stock as [$variant, $newStock]) {
-            $variant->setInStock($newStock);
-        }
-        // addresses only if the order has none; the Ext JS backend added them again
-        if (!$order->getBilling() instanceof Billing) {
-            $orderBilling = new Billing();
-            $this->copyAddress($billing, $orderBilling);
-            $orderBilling->setNumber((string) $customer->getNumber());
-            $orderBilling->setVatId((string) $billing->getVatId());
-            $orderBilling->setCustomer($customer);
-            $orderBilling->setOrder($order);
-            $this->models->persist($orderBilling);
-        }
-        if (!$order->getShipping() instanceof Shipping) {
-            $orderShipping = new Shipping();
-            $this->copyAddress($shipping, $orderShipping);
-            $orderShipping->setCustomer($customer);
-            $orderShipping->setOrder($order);
-            $this->models->persist($orderShipping);
-        }
-        $status = $this->models->find(Status::class, self::CONVERTED_STATUS);
-        if (!$status instanceof Status) {
-            throw ProblemException::notFound('The order status "in progress" does not exist.');
-        }
-        $order->setOrderStatus($status);
-        $this->models->flush();
-        $id = (int) $order->getId();
-        $this->models->clear();
-
-        return ['id' => $id, 'number' => $number];
     }
 
     /**
@@ -436,28 +214,5 @@ final class OrderBatchController
         $item['paymentStatus'] = OrderLabels::state($states['payment'], $paymentStatusId);
 
         return $item;
-    }
-
-    private function copyAddress(Address $address, Billing|Shipping $target): void
-    {
-        // the address tables of orders do not take null in most text columns
-        $target->setCompany((string) $address->getCompany());
-        $target->setDepartment((string) $address->getDepartment());
-        $target->setSalutation((string) $address->getSalutation());
-        $target->setTitle((string) $address->getTitle());
-        $target->setFirstName((string) $address->getFirstname());
-        $target->setLastName((string) $address->getLastname());
-        $target->setStreet((string) $address->getStreet());
-        $target->setAdditionalAddressLine1((string) $address->getAdditionalAddressLine1());
-        $target->setAdditionalAddressLine2((string) $address->getAdditionalAddressLine2());
-        $target->setZipCode((string) $address->getZipcode());
-        $target->setCity((string) $address->getCity());
-        $target->setPhone((string) $address->getPhone());
-        $country = $address->getCountry();
-        if (!$country instanceof Country) {
-            throw new ProblemException(409, 'Conflict', 'The address of the customer account has no country.', extensions: ['code' => 'customer_missing']);
-        }
-        $target->setCountry($country);
-        $target->setState($address->getState());
     }
 }

@@ -50,7 +50,7 @@ use Throwable;
  * The rights belong to the report, so the routes require a signed-in user and the controller checks the right of the
  * report before it reads anything.
  *
- * @phpstan-type Entry array{name: string, plugin: string|null, label: string, hint: string, note: string|null, group: string, shops: bool, amounts: bool, maxDays: int, listed: bool}
+ * @phpstan-type Entry array{name: string, plugin: string|null, label: string, hint: string, note: string|null, group: string, shops: bool, amounts: bool, maxDays: int, listed: bool, searchable: bool}
  */
 final class ReportController
 {
@@ -122,7 +122,7 @@ final class ReportController
      *
      * @return array{report: Entry, from: string, to: string, shops: list<int>, amount: string|null, currency: string, columns: list<array{name: string, type: string, label: string, help: string|null, shopId: int|null, sortable: bool, article: string|null}>, rows: list<object>, totals: object, sort: string|null, chart: array<string, mixed>|null, drills: list<array{report: string, label: string, key: string, when: string|null}>, path: list<array{parent: string, label: string}>, page: int, limit: int, total: int}
      */
-    #[AdminRoute(path: '/reports/{name}', methods: ['GET'], name: 'reports.read', acl: AdminRoute::ACL_AUTHENTICATED, requirements: self::NAME, query: ['from', 'to', 'shops', 'amount', 'parent', 'sort', 'page', 'limit', 'chart'])]
+    #[AdminRoute(path: '/reports/{name}', methods: ['GET'], name: 'reports.read', acl: AdminRoute::ACL_AUTHENTICATED, requirements: self::NAME, query: ['from', 'to', 'shops', 'amount', 'parent', 'q', 'sort', 'page', 'limit', 'chart'])]
     public function read(Request $request, AdminApiContext $context): array
     {
         $report = $this->report($request, $context);
@@ -156,7 +156,7 @@ final class ReportController
     /**
      * All rows of a report as a file. Exports of what visitors have typed in are logged, like those of customer data.
      */
-    #[AdminRoute(path: '/reports/{name}/export', methods: ['GET'], name: 'reports.export', acl: AdminRoute::ACL_AUTHENTICATED, requirements: self::NAME, query: ['from', 'to', 'shops', 'amount', 'parent', 'sort', 'format'])]
+    #[AdminRoute(path: '/reports/{name}/export', methods: ['GET'], name: 'reports.export', acl: AdminRoute::ACL_AUTHENTICATED, requirements: self::NAME, query: ['from', 'to', 'shops', 'amount', 'parent', 'q', 'sort', 'format'])]
     public function export(Request $request, AdminApiContext $context): BinaryFileResponse
     {
         $report = $this->report($request, $context);
@@ -183,7 +183,7 @@ final class ReportController
                 'format' => $format,
                 'total' => $total,
                 'fields' => json_encode(array_map(static fn (ReportColumn $column): array => ['name' => $column->name], $result->columns), \JSON_THROW_ON_ERROR),
-                'list_query' => http_build_query(['from' => 1, 'to' => 1, 'shops' => $query->shops !== [] ? 1 : '', 'parent' => $query->parent !== null ? 1 : '']),
+                'list_query' => http_build_query(['from' => 1, 'to' => 1, 'shops' => $query->shops !== [] ? 1 : '', 'parent' => $query->parent !== null ? 1 : '', 'q' => $query->search !== null ? 1 : '']),
             ], $context, $request);
         }
 
@@ -248,7 +248,8 @@ final class ReportController
             $sort !== null ? ltrim($sort, '-') : null,
             $sort !== null && str_starts_with($sort, '-'),
             $offset,
-            $limit
+            $limit,
+            $info->searchable ? QueryValue::text($request, 'q', 100) : null
         );
     }
 
@@ -314,6 +315,7 @@ final class ReportController
             'amounts' => $info->amounts,
             'maxDays' => $info->maxDays,
             'listed' => $info->listed,
+            'searchable' => $info->searchable,
         ];
     }
 }

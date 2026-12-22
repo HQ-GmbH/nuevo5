@@ -181,7 +181,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `newsletters` | Newsletter |
 | `product-exports` | Produktexporte |
 | `reports` | Auswertungen und Übersicht |
-| `cancelled-orders` | Abbruch-Analyse, Bankdaten der Bestellung |
+| `cancelled-orders` | Abbruch-Analyse ([`cancelled-orders.md`](cancelled-orders.md)), Bankdaten der Bestellung |
 | `dashboard` | Startseite, globale Suche |
 | `setup-checklist` | Einrichtungs-Checkliste, Update-Hinweis |
 | `emotions` | Einkaufswelten: Liste, Einstellungen, Templates |

@@ -179,20 +179,4 @@ Angemeldet, Recht `order` / `update`. Nur beendete Läufe (sonst `409` mit `code
 
 Angemeldet, Recht `order` / `read`. `orderIds` (durch Komma getrennt, höchstens 200) und `typeId`; mit `download=1` als Anhang. Die Dokumente der Art in der Reihenfolge der IDs, wie „Ein Dokument für alle“ im Stapelfenster des Ext-JS-Moduls (`mergeDocuments`). `404`, wenn keine der Bestellungen ein solches Dokument hat.
 
-## `GET /v1/orders/cancelled` – Abgebrochene Bestellungen
-
-Angemeldet, Recht `canceledorder` / `read` (Modul „Abbruch-Analyse“). Listenschema wie `GET /v1/orders` (`limit`, `page`, `sort`, `filter[…]`, `q`): Spalten `id`, `orderTime`, `invoiceAmount`, `paymentId`, `payment`, `shopId`, `customerId`, `email`, `lastname`, `firstname`, `company`; Suche in Zahlungsart, E-Mail-Adresse, Name und Firma. Bestellungen mit Status −1 aus dem Bestellabschluss; Name und Firma aus der Standard-Rechnungsadresse des Kundenkontos, weil solche Bestellungen keine eigenen Adressen haben. Antwort wie die Bestellliste, je Eintrag mit `positions` (Anzahl).
-
-## `GET /v1/orders/cancelled/schema` – Spalten der Liste abgebrochener Bestellungen
-
-Angemeldet, Recht `canceledorder` / `read`. Aufbau wie `GET /v1/orders/schema`.
-
-## `POST /v1/orders/cancelled/{id}/convert` – Abgebrochene Bestellung übernehmen
-
-Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `refreshInStock: true` (Lagerbestand um die Mengen verringern). Wie `convertOrder` des Ext-JS-Moduls: nächste Nummer des Nummernkreises „Bestellungen“, Status „In Bearbeitung (Wartet)“, Rechnungs- und Lieferadresse aus dem Kundenkonto. Antwort `id` und `number`.
-
-- Nur Bestellungen, die noch abgebrochen sind; sonst `404`. Das Ext-JS-Modul vergab jeder Bestellung eine neue Nummer.
-- Die Nummer wird atomar vergeben (`NumberRangeIncrementer`); das Ext-JS-Modul las und schrieb sie getrennt.
-- Adressen nur, wenn die Bestellung keine hat; das Ext-JS-Modul legte sie erneut an.
-- `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land; `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`).
-- Recht: Die Ext-JS-Aktion verlangte nur `canceledorder` / `read`; hier zusätzlich `order` / `update`, weil eine Bestellung entsteht.
+Abgebrochene Bestellungen (Status −1) haben ein eigenes Modul: [`cancelled-orders.md`](./cancelled-orders.md).

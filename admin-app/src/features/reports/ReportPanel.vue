@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // One report: period, shops and amounts, key figures, chart, table and export. Everything is made from the answer of the
 // server, so a report of a plugin needs no page of its own (docs/backend/reports.md). The choice is part of the address.
-import { mdiChevronLeft, mdiChevronRight, mdiDownload } from '@mdi/js';
+import { mdiChevronLeft, mdiChevronRight, mdiMagnify } from '@mdi/js';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
@@ -20,8 +20,9 @@ import ShopSelect from '../../components/ShopSelect.vue';
 import { useShops } from '../../composables/useShops';
 import { isoDate } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import ReportExport from './ReportExport.vue';
 import {
-  chartCategories, chartKey, drillsOf, exportPath, forOtherReport, isNumber, keyFigures, PAGE_SIZES, readState, type ReportState, reportPath, valueText, webAddress, writeState,
+  chartCategories, chartKey, drillsOf, exportPath, forOtherReport, isNumber, keyFigures, MAX_SEARCH, PAGE_SIZES, readState, type ReportState, reportPath, valueText, webAddress, writeState,
 } from './reports';
 
 const props = defineProps<{
@@ -32,6 +33,8 @@ const props = defineProps<{
   classicTo?: RouteLocationRaw | null;
   /** Names of the reports, for the way back from a report that was opened from a row */
   labels?: Readonly<Record<string, string>>;
+  /** Part of a page that has a head of its own, e.g. a tab */
+  embedded?: boolean;
 }>();
 
 const { t, locale } = useI18n();
@@ -51,7 +54,7 @@ const exportMessage = ref<{ type: 'success' | 'error'; text: string } | null>(nu
 
 const state = computed(() => readState(route.query));
 /** What is chosen but not yet shown */
-const draft = ref<Pick<ReportState, 'from' | 'to' | 'shops' | 'amount'>>({ from: '', to: '', shops: [], amount: 'gross' });
+const draft = ref<Pick<ReportState, 'from' | 'to' | 'shops' | 'amount' | 'search'>>({ from: '', to: '', shops: [], amount: 'gross', search: null });
 const range = computed({
   get: () => ({ from: draft.value.from, to: draft.value.to }) as { from: string | null; to: string | null },
   set: (value) => {
@@ -111,10 +114,10 @@ const shown = computed(() => JSON.stringify([route.name, writeState(state.value)
 const ownRoute = route.name;
 watch(shown, () => {
   // the address already belongs to the next page while this one is being left
-  if (route.name !== ownRoute || (typeof route.query.report === 'string' && route.query.report !== props.name)) {
+  if (route.name !== ownRoute || ((props.embedded || typeof route.query.report === 'string') && route.query.report !== props.name)) {
     return;
   }
-  draft.value = { from: state.value.from, to: state.value.to, shops: [...state.value.shops], amount: state.value.amount };
+  draft.value = { from: state.value.from, to: state.value.to, shops: [...state.value.shops], amount: state.value.amount, search: state.value.search };
   exportMessage.value = null;
   void load();
 }, { immediate: true });
@@ -126,6 +129,7 @@ function go(change: Partial<ReportState>): void {
   void router.push(location(props.name, { ...state.value, ...change }));
 }
 function apply(): void {
+  draft.value.search = draft.value.search?.trim() || null;
   const next = { ...state.value, ...draft.value, page: 1 };
   if (JSON.stringify(writeState(next)) === JSON.stringify(writeState(state.value))) {
     chartOf = null;
@@ -205,17 +209,9 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
 </script>
 
 <template>
-  <PageHeader :title="title ?? data?.report.label ?? labels?.[name] ?? t('reports.title')" :subtitle="subtitle ?? data?.report.hint" :classic-to="classicTo">
+  <PageHeader v-if="!embedded" :title="title ?? data?.report.label ?? labels?.[name] ?? t('reports.title')" :subtitle="subtitle ?? data?.report.hint" :classic-to="classicTo">
     <template #actions>
-      <v-menu>
-        <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" variant="outlined" :prepend-icon="mdiDownload" :loading="exporting" :disabled="data === null || data.total === 0">{{ t('reports.export') }}</v-btn>
-        </template>
-        <v-list>
-          <v-list-item :title="t('reports.exportCsv')" @click="download('csv')" />
-          <v-list-item :title="t('reports.exportXlsx')" @click="download('xlsx')" />
-        </v-list>
-      </v-menu>
+      <ReportExport :loading="exporting" :disabled="data === null || data.total === 0" @choose="download" />
     </template>
   </PageHeader>
   <v-alert v-if="exportMessage" :type="exportMessage.type" variant="tonal" density="compact" class="mb-4" :role="exportMessage.type === 'success' ? 'status' : 'alert'">{{ exportMessage.text }}</v-alert>
@@ -254,7 +250,23 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
           />
           <InfoHint :id="`${id}-amount`" :label="t('reports.amount')" :text="t('reports.amountHint')" />
         </div>
+        <v-text-field
+          v-if="data?.report.searchable"
+          v-model="draft.search"
+          type="search"
+          :label="t('reports.search')"
+          :prepend-inner-icon="mdiMagnify"
+          :maxlength="MAX_SEARCH"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="filters__search"
+        />
         <v-btn type="submit" color="primary" variant="flat" :loading="loading">{{ t('reports.apply') }}</v-btn>
+        <template v-if="embedded">
+          <v-spacer />
+          <ReportExport :loading="exporting" :disabled="data === null || data.total === 0" @choose="download" />
+        </template>
       </form>
     </v-card-text>
   </v-card>
@@ -396,6 +408,10 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
 }
 .filters__amount {
   min-width: 140px;
+}
+.filters__search {
+  flex: 0 1 260px;
+  min-width: 200px;
 }
 .figures {
   display: grid;

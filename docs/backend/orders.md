@@ -83,8 +83,7 @@ C3b7 (Stapelverarbeitung, abgebrochene Bestellungen) im Vergleich mit dem Ext-JS
 - Buchungsbelege werden auch im Stapel nicht neu erzeugt (GoBD, wie C3b6); das Ergebnis nennt sie als „vorhanden“. Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen. Lieferscheine nur mit „neu erzeugen“.
 - Stornorechnung im Stapel mit der Nummer der neuesten Rechnung jeder Bestellung; ohne Rechnung Fehler für diese Bestellung. Das Ext-JS-Modul fragte eine Nummer für alle Bestellungen ab.
 - Zusammengefasstes PDF über `GET /v1/orders/documents/merged` (FPDI wie `mergeDocuments`), nur für Bestellungen der Liste.
-- Abgebrochene Bestellungen (Status −1): neue Seite „Abgebrochene Bestellungen (Vorschau)“ mit Liste (Recht `canceledorder` `read`) und „In Bestellung umwandeln“, wie `convertOrder` des Moduls „Abbruch-Analyse“, mit Rückfrage zum Lagerbestand. Abweichungen: nur Bestellungen, die noch abgebrochen sind (das Ext-JS-Modul vergab jeder Bestellung eine neue Nummer); Bestellnummer atomar über den `NumberRangeIncrementer` (dort gelesen und getrennt geschrieben); Adressen nur, wenn die Bestellung keine hat (dort erneut angelegt); Recht `order` `update` zusätzlich zu `canceledorder` `read`.
-- Noch im klassischen Modul „Abbruch-Analyse“: Auswertungen (Statistik, Warenkörbe, Ausstiegsseiten), Gutschein und Rückfrage per Mail an den Kunden, Löschen abgebrochener Bestellungen.
+- Abgebrochene Bestellungen (Status −1): eigenes Modul, siehe [`cancelled-orders.md`](cancelled-orders.md).
 - Rechte: `order` `update` für den Stapel (wie `batchProcess`), `order` `read` für das zusammengefasste PDF.
 
 Stapel im Hintergrund (22.12.2026), über die gemeinsame [Hintergrundverarbeitung](background-runs.md):

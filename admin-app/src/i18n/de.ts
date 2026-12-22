@@ -17,7 +17,7 @@ export default {
     areas: { today: 'Heute', orders: 'Bestellungen', articles: 'Artikel', customers: 'Kunden', content: 'Inhalte', marketing: 'Marketing', reports: 'Auswertungen', settings: 'Einstellungen', more: 'Weitere' },
     short: {
       orders: 'Bestellungen, Widerrufe, DATEV', articles: 'Artikel, Kategorien, Bewertungen', customers: 'Kundenliste, Customer Streams', content: 'Shopseiten, Blog, Medien',
-      marketing: 'Einkaufswelten, Gutscheine', reports: 'Umsatz, Besucher, Abbrüche', settings: 'Shop, Verkauf, Plugins, System',
+      marketing: 'Einkaufswelten, Gutscheine', reports: 'Umsatz, Besucher, Suchbegriffe', settings: 'Shop, Verkauf, Plugins, System',
     },
     groups: { shop: 'Shop', sales: 'Verkauf', documents: 'Belege und E-Mails', access: 'Zugang', plugins: 'Plugins', system: 'System' },
     moreTitle: 'Weitere Bereiche',
@@ -34,7 +34,6 @@ export default {
     core: {
       payments: { label: 'Zahlungen', hint: 'Vorgänge der Zahlungsanbieter', was: 'Kunden' },
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
-      cancellations: { label: 'Abbruch-Analyse', hint: 'Wo Bestellungen abbrechen', was: 'Marketing' },
       settings: { label: 'Grundeinstellungen', hint: 'Steuern, Länder, Storefront' },
       updates: { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' },
     },

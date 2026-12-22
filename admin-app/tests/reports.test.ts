@@ -12,11 +12,11 @@ const text = (value: string | number | null, type: ReportColumn['type']): string
 
 describe('state of the address', () => {
   it('starts with the last 30 days', () => {
-    expect(readState({}, today)).toEqual({ from: '2026-11-23', to: '2026-12-22', shops: [], amount: 'gross', parent: null, back: null, sort: null, page: 1, limit: 25 });
+    expect(readState({}, today)).toEqual({ from: '2026-11-23', to: '2026-12-22', shops: [], amount: 'gross', parent: null, back: null, sort: null, search: null, page: 1, limit: 25 });
   });
 
   it('is read as it was written', () => {
-    const state = { from: '2026-01-01', to: '2026-02-01', shops: [1, 3], amount: 'net' as const, parent: '5', back: 'referrers', sort: '-turnover', page: 3, limit: 50 };
+    const state = { from: '2026-01-01', to: '2026-02-01', shops: [1, 3], amount: 'net' as const, parent: '5', back: 'referrers', sort: '-turnover', search: 'Tee 50%', page: 3, limit: 50 };
     expect(readState(writeState(state), today)).toEqual(state);
     expect(writeState(readState({}, today))).toEqual({ from: '2026-11-23', to: '2026-12-22' });
   });
@@ -27,8 +27,8 @@ describe('state of the address', () => {
   });
 
   it('keeps period and shops for another report', () => {
-    const state = { ...readState({ shops: '2' }, today), sort: 'name', page: 4 };
-    expect(forOtherReport(state, 'example.org', 'referrers')).toMatchObject({ from: state.from, shops: [2], sort: null, page: 1, parent: 'example.org', back: 'referrers' });
+    const state = { ...readState({ shops: '2' }, today), sort: 'name', search: 'x', page: 4 };
+    expect(forOtherReport(state, 'example.org', 'referrers')).toMatchObject({ from: state.from, shops: [2], sort: null, search: null, page: 1, parent: 'example.org', back: 'referrers' });
   });
 });
 
@@ -40,9 +40,16 @@ describe('requests', () => {
     expect(exportPath('month', state, 'xlsx')).toBe('/reports/month/export?from=2026-11-23&to=2026-12-22&amount=gross&shops%5B%5D=1&shops%5B%5D=2&parent=a%26b&format=xlsx');
   });
 
+  it('sends the search with the figures and the export', () => {
+    const searched = readState({ from: '2026-12-01', to: '2026-12-02', q: ' a&b ' }, today);
+    expect(reportPath('exit-pages', searched, true)).toBe('/reports/exit-pages?from=2026-12-01&to=2026-12-02&amount=gross&q=+a%26b+&page=1&limit=25&chart=1');
+    expect(exportPath('exit-pages', searched, 'csv')).toContain('q=+a%26b+');
+  });
+
   it('loads the chart again only for other figures', () => {
     expect(chartKey('month', { ...state, page: 5, sort: 'x', limit: 100 })).toBe(chartKey('month', state));
     expect(chartKey('month', { ...state, amount: 'net' })).not.toBe(chartKey('month', state));
+    expect(chartKey('month', { ...state, search: 'x' })).not.toBe(chartKey('month', state));
   });
 });
 

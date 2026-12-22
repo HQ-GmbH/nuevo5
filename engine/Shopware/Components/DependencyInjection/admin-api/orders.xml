@@ -82,8 +82,6 @@
 
         <service id="Nuevo5\AdminApi\Controller\OrderBatchController" class="Nuevo5\AdminApi\Controller\OrderBatchController">
             <argument type="service" id="dbal_connection"/>
-            <argument type="service" id="models"/>
-            <argument type="service" id="shopware.number_range_incrementer"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchInput"/>

@@ -8,6 +8,7 @@ import { formatDate, formatMoney, formatNumber, formatPercent } from '../../form
 
 export const OVERVIEW = 'daily';
 export const PAGE_SIZES = [25, 50, 100] as const;
+export const MAX_SEARCH = 100;
 
 export interface ReportState {
   from: string;
@@ -19,6 +20,8 @@ export interface ReportState {
   /** Report it was opened from */
   back: string | null;
   sort: string | null;
+  /** Text the rows contain, for reports that offer it */
+  search: string | null;
   page: number;
   limit: number;
 }
@@ -48,6 +51,7 @@ export function readState(query: Query, today: Date = new Date()): ReportState {
     parent: text('parent'),
     back: back !== null && NAME.test(back) ? back : null,
     sort: text('sort'),
+    search: text('q')?.slice(0, MAX_SEARCH) ?? null,
     page: whole(text('page')) || 1,
     limit: PAGE_SIZES.find((size) => size === limit) ?? PAGE_SIZES[0],
   };
@@ -63,19 +67,20 @@ export function writeState(state: ReportState): Record<string, string> {
     ...(state.parent !== null ? { parent: state.parent } : {}),
     ...(state.back !== null ? { back: state.back } : {}),
     ...(state.sort !== null ? { sort: state.sort } : {}),
+    ...(state.search !== null ? { q: state.search } : {}),
     ...(state.page > 1 ? { page: String(state.page) } : {}),
     ...(state.limit !== PAGE_SIZES[0] ? { limit: String(state.limit) } : {}),
   };
 }
 
-/** Period and shops stay when another report is opened, sorting and page belong to the old one. */
+/** Period and shops stay when another report is opened; sorting, search and page belong to the old one. */
 export function forOtherReport(state: ReportState, parent: string | null = null, back: string | null = null): ReportState {
-  return { ...state, parent, back, sort: null, page: 1 };
+  return { ...state, parent, back, sort: null, search: null, page: 1 };
 }
 
 /** What changes the chart: sorting and paging do not. */
 export function chartKey(name: string, state: ReportState): string {
-  return JSON.stringify([name, state.from, state.to, state.shops, state.amount, state.parent]);
+  return JSON.stringify([name, state.from, state.to, state.shops, state.amount, state.parent, state.search]);
 }
 
 function parameters(state: ReportState): URLSearchParams {
@@ -83,6 +88,9 @@ function parameters(state: ReportState): URLSearchParams {
   state.shops.forEach((id) => query.append('shops[]', String(id)));
   if (state.parent !== null) {
     query.set('parent', state.parent);
+  }
+  if (state.search !== null) {
+    query.set('q', state.search);
   }
   if (state.sort !== null) {
     query.set('sort', state.sort);
