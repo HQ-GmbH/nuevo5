@@ -221,7 +221,7 @@ class PropertyApiTest extends TestCase
         $ids = [$this->insertValue($group, 'S', 0), $this->insertValue($group, 'M', 0), $this->insertValue($group, 'L', 7)];
         $this->signIn();
         $list = $this->requestJson(200, 'GET', '/v1/property-values?filter[groupId]=' . $group);
-        static::assertSame([1, 2, 3], array_column($list['data'], 'place'));
+        static::assertSame(array_combine($ids, [1, 2, 3]), array_column($list['data'], 'place', 'id'));
         // The place belongs to the property, not to the page or the hits
         $list = $this->requestJson(200, 'GET', '/v1/property-values?filter[groupId]=' . $group . '&sort=-position&limit=1');
         static::assertSame([[$ids[2], 3]], array_map(static fn (array $row): array => [$row['id'], $row['place']], $list['data']));
