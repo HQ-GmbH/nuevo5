@@ -124,6 +124,12 @@ class sExport implements Enlight_Hook
     public $sSmarty;
 
     /**
+     * nuevo5: why the query of the articles failed in the last {@see executeExport()}, which then writes nothing after
+     * the header; null if it worked.
+     */
+    public ?Zend_Db_Exception $queryError = null;
+
+    /**
      * @var Repository|null
      */
     protected $mediaRepository;
@@ -249,8 +255,6 @@ class sExport implements Enlight_Hook
     {
         $hash = $this->db->quote($this->sHash);
 
-        $shopRepository = Shopware()->Models()->getRepository(Shop::class);
-
         $sql = "
             SELECT
                 id as feedID, s_export.*
@@ -263,12 +267,26 @@ class sExport implements Enlight_Hook
             AND
                 `active`=1
         ";
-        $this->sSettings = $this->db->fetchRow($sql);
+        $settings = $this->db->fetchRow($sql);
 
-        if (empty($this->sSettings)) {
+        if (empty($settings)) {
             header('HTTP/1.0 404 Not Found');
             exit('Item Export not found');
         }
+
+        $this->initSettingsOf($settings);
+    }
+
+    /**
+     * nuevo5: the second half of {@see sInitSettings()} for a given row of s_export, which may be inactive or not saved
+     * yet (preview in the backend). Registers the shop of the export.
+     *
+     * @param array<string, mixed> $settings
+     */
+    public function initSettingsOf(array $settings): void
+    {
+        $shopRepository = Shopware()->Models()->getRepository(Shop::class);
+        $this->sSettings = $settings;
 
         $this->sSettings['dec_separator'] = ',';
         switch ($this->sSettings['formatID']) {
@@ -1113,6 +1131,7 @@ class sExport implements Enlight_Hook
      */
     public function executeExport($handleResource)
     {
+        $this->queryError = null;
         fwrite($handleResource, $this->sSmarty->fetch('string:' . $this->sSettings['header'], $this->sFeedID));
 
         $context = $this->contextService->getShopContext();
@@ -1122,6 +1141,8 @@ class sExport implements Enlight_Hook
         try {
             $result = $this->db->query($sql);
         } catch (Zend_Db_Exception $e) {
+            $this->queryError = $e;
+
             return;
         }
 

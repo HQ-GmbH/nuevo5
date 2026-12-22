@@ -18,14 +18,10 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Shipping;
 
-use Doctrine\Common\EventManager;
-use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Enlight_Event_EventManager;
+use Nuevo5\AdminApi\Sql\SqlTrial;
 use Nuevo5\Components\Dbal\Connection;
-use PDO;
-use PDOException;
-use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware_Components_Config;
 use Throwable;
 
@@ -37,7 +33,8 @@ use Throwable;
  * names as the shop ({@see \sAdmin::sGetDispatchBasket()}, {@see \sAdmin::sGetPremiumDispatches()}) and a made-up basket
  * with one article. Nothing of the shop's data is part of the answer.
  *
- * @phpstan-type Problem array{code: string, term: string|null}
+ * @phpstan-import-type Problem from SqlTrial
+ *
  * @phpstan-type Sample array{customer: bool, applies?: bool, value?: float|null}
  * @phpstan-type Result array{problem: Problem|null, samples: list<Sample>, exportProblem: Problem|null}
  */
@@ -56,18 +53,6 @@ class SqlProbe
      * Columns of the basket that product exports do not have
      */
     private const NOT_IN_EXPORTS = ['amount_net', 'amount_display', 'length', 'height', 'width', 'basketStateId', 'sessionID'];
-
-    private const ERRORS = [
-        1064 => 'syntax', 1149 => 'syntax', 1054 => 'unknown_column', 1109 => 'unknown_table', 1146 => 'unknown_table', 1305 => 'unknown_function', 1630 => 'unknown_function',
-        1128 => 'unknown_function', 1052 => 'ambiguous', 1242 => 'several_rows', 1241 => 'several_columns', 1111 => 'aggregate', 1582 => 'parameters', 1583 => 'parameters',
-        1969 => 'timeout', 3024 => 'timeout', 1317 => 'timeout', 1205 => 'timeout', 1792 => 'not_allowed', 1142 => 'not_allowed', 1143 => 'not_allowed', 1044 => 'not_allowed',
-        1370 => 'not_allowed', 1227 => 'not_allowed',
-    ];
-
-    /**
-     * Errors whose message names a word of the statement
-     */
-    private const NAMED = [1054, 1109, 1146, 1305, 1630, 1128, 1052, 1582, 1583];
 
     /**
      * @param array<string, mixed> $dbConfig
@@ -171,11 +156,11 @@ class SqlProbe
         if ($problem !== null) {
             return ['problem' => $problem, 'samples' => [], 'exportProblem' => null];
         }
-        $connection = $this->connect();
+        $connection = SqlTrial::connect($this->dbConfig, self::TIME_LIMIT);
         try {
             return $trial($connection);
         } catch (Throwable $exception) {
-            return ['problem' => self::problem($exception) ?? throw $exception, 'samples' => [], 'exportProblem' => null];
+            return ['problem' => SqlTrial::problem($exception) ?? throw $exception, 'samples' => [], 'exportProblem' => null];
         } finally {
             $connection->close();
         }
@@ -194,7 +179,7 @@ class SqlProbe
             $columns[] = $connection->quote((string) $value) . ' as ' . $connection->quoteSingleIdentifier($name);
         }
 
-        return self::inTime(static fn (): mixed => $connection->fetchOne(
+        return SqlTrial::inTime(self::TIME_LIMIT, static fn (): mixed => $connection->fetchOne(
             'SELECT 1
              FROM (SELECT ' . implode(', ', $columns) . ') b
              LEFT JOIN s_premium_dispatch d ON d.id = :probedDispatch
@@ -240,7 +225,7 @@ class SqlProbe
             $row = null;
         }
         if ($calculation !== null) {
-            $row = self::inTime(static fn (): array|false => $builder->addSelect('(' . $calculation . ') as calculation_value_0')->executeQuery()->fetchAssociative());
+            $row = SqlTrial::inTime(self::TIME_LIMIT, static fn (): array|false => $builder->addSelect('(' . $calculation . ') as calculation_value_0')->executeQuery()->fetchAssociative());
         }
         $row ??= $builder->executeQuery()->fetchAssociative();
 
@@ -299,43 +284,6 @@ class SqlProbe
         return ['userId' => $customer['id'] ?? 0, 'billingAddressId' => $customer['billingAddressId'] ?? 0, 'shippingAddressId' => $customer['shippingAddressId'] ?? 0];
     }
 
-    private function connect(): Connection
-    {
-        // Never a shared connection: its limits would stay for the next request
-        $pdo = Db::createPDO(['pdoOptions' => [PDO::ATTR_PERSISTENT => false] + (\is_array($this->dbConfig['pdoOptions'] ?? null) ? $this->dbConfig['pdoOptions'] : [])] + $this->dbConfig);
-        $mariaDb = str_contains(strtolower((string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION)), 'mariadb');
-        $pdo->exec($mariaDb ? 'SET SESSION max_statement_time = ' . self::TIME_LIMIT : 'SET SESSION max_execution_time = ' . self::TIME_LIMIT * 1000);
-        $pdo->exec('SET SESSION lock_wait_timeout = 1');
-        $pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
-        $pdo->exec('START TRANSACTION READ ONLY');
-        $connection = Db::createDbalConnection($this->dbConfig, new Configuration(), new EventManager(), $pdo);
-        \assert($connection instanceof Connection);
-
-        return $connection;
-    }
-
-    /**
-     * MySQL does not always report the time limit: a subquery cut off early can count as an empty result.
-     *
-     * @template T
-     *
-     * @param callable(): T $query
-     *
-     * @return T
-     */
-    private static function inTime(callable $query): mixed
-    {
-        $start = hrtime(true);
-        $result = $query();
-        if (hrtime(true) - $start >= self::TIME_LIMIT * 1_000_000_000) {
-            $timeout = new PDOException('Time limit reached');
-            $timeout->errorInfo = ['HY000', 3024, 'Time limit reached'];
-            throw $timeout;
-        }
-
-        return $result;
-    }
-
     /**
      * @param callable(): mixed $work
      *
@@ -348,30 +296,7 @@ class SqlProbe
 
             return null;
         } catch (Throwable $exception) {
-            return self::problem($exception) ?? throw $exception;
+            return SqlTrial::problem($exception) ?? throw $exception;
         }
-    }
-
-    /**
-     * Code instead of the message of the database, which names tables and parts of the query.
-     *
-     * @return Problem|null null if it is no error of the database
-     */
-    private static function problem(Throwable $exception): ?array
-    {
-        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
-            if ($cause instanceof PDOException) {
-                $number = (int) ($cause->errorInfo[1] ?? 0);
-                $term = null;
-                if (\in_array($number, self::NAMED, true) && preg_match('/(?:[\'"`]|^FUNCTION )([^\'"`\s]{1,100})(?:[\'"`]| does not exist)/', (string) ($cause->errorInfo[2] ?? ''), $match) === 1) {
-                    // "database.table" and "database.function"
-                    $term = \in_array($number, [1146, 1305, 1630], true) ? substr((string) strrchr('.' . $match[1], '.'), 1) : $match[1];
-                }
-
-                return ['code' => self::ERRORS[$number] ?? 'other', 'term' => $term];
-            }
-        }
-
-        return null;
     }
 }
