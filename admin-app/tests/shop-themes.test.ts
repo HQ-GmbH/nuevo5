@@ -107,13 +107,15 @@ describe('themes', () => {
 
   it('has texts vue-i18n can read', () => {
     const errors: unknown[] = [];
-    const i18n = createI18n({ legacy: false, locale: 'de', messages: texts as never });
+    const { global } = createI18n({ legacy: false, locale: 'de', messages: texts as never });
+    // without the type of all keys
+    const i18n = global as unknown as { locale: { value: string }; t: (key: string, values?: object) => string };
     const walk = (value: unknown, path: string): void => {
       if (typeof value === 'string') {
         try {
           for (const locale of ['de', 'en']) {
-            i18n.global.locale.value = locale as never;
-            expect(i18n.global.t(path, { n: 2 }), path).not.toBe(path);
+            i18n.locale.value = locale;
+            expect(i18n.t(path, { n: 2 }), path).not.toBe(path);
           }
         } catch (error) {
           errors.push(`${path}: ${String(error)}`);
@@ -125,7 +127,7 @@ describe('themes', () => {
     walk(texts.de, '');
 
     expect(errors).toEqual([]);
-    expect(i18n.global.t('form.error.theme_style')).toContain('; { } `');
-    expect(i18n.global.t('form.error.theme_color')).toContain('@brand-primary');
+    expect(i18n.t('form.error.theme_style')).toContain('; { } `');
+    expect(i18n.t('form.error.theme_color')).toContain('@brand-primary');
   });
 });
