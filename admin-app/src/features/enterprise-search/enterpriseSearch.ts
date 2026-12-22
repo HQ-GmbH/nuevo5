@@ -20,7 +20,7 @@ export interface SearchOptions {
   queryTypes: QueryType[];
   phoneticTypes: string[];
   searchOperations: string[];
-  /** Text fields of the product mapping; null if Elasticsearch is not reachable */
+  /** Text fields of the product mapping; null if the search server is not reachable */
   searchFields: string[] | null;
   indexTypes: string[];
   privileges: Record<Privilege, boolean>;
@@ -92,7 +92,7 @@ export interface RelevanceEntry {
 
 export type RelevanceInput = Omit<RelevanceEntry, 'id'>;
 
-/** Score explanation of Elasticsearch, bounded by the server. */
+/** Score explanation of the search server, bounded by the server. */
 export interface ExplanationNode {
   value: number;
   description: string;
@@ -133,13 +133,14 @@ export interface SearchStatistic {
   suggestions: number;
 }
 
-export type StatusProblem = 'disabled' | 'client_missing' | 'unreachable' | 'phonetic_missing' | 'indices_missing';
+export type StatusProblem = 'disabled' | 'client_missing' | 'unreachable' | 'indices_missing';
 
 /** Answer of GET …/status. */
 export interface SearchStatus {
   elasticsearch: {
     enabled: boolean;
     reachable: boolean | null;
+    server: { name: string; version: string } | null;
     phoneticPlugin: boolean | null;
     missingIndices: string[] | null;
     problem: StatusProblem | null;
@@ -228,7 +229,7 @@ export function synonymErrorLine(field: string): number | null {
   return match ? Number.parseInt(match[1] ?? '0', 10) + 1 : null;
 }
 
-/** True if the server answered that Elasticsearch cannot be used (503, code "es_unavailable"). */
+/** True if the server answered that the search server cannot be used (503, code "es_unavailable"). */
 export function isSearchUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.problem.status === 503 && error.problem.code === 'es_unavailable';
 }

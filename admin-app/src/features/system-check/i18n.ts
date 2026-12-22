@@ -280,6 +280,17 @@ export default {
             closed: 'Ein Shop ist wegen Wartung gesperrt. | {count} Shops sind wegen Wartung gesperrt.',
           },
         },
+        'search-server': {
+          title: 'Suchserver',
+          meaning: 'Ist ein Suchserver eingerichtet, kommen Suche und Artikellisten von dort. Antwortet er nicht, finden Kunden keine Artikel.',
+          advice: 'Frag deinen Hoster. Empfohlen ist OpenSearch 3; nach einem Wechsel den Suchindex neu aufbauen. Soll der Shop ohne Suchserver laufen, setze in der Datei „config.php“ im Bereich „es“ den Wert „enabled“ auf „false“ und leere den Cache.',
+          finding: {
+            unreachable: 'Der Suchserver ist eingeschaltet, antwortet aber nicht.',
+            outdated: '{server} {version} funktioniert, bekommt aber keine Sicherheitsupdates mehr.',
+            untested: '{server} {version} ist mit diesem Shop nicht getestet.',
+            unsupported: '{server} {version} wird nicht unterstützt.',
+          },
+        },
         'plugin-migration': {
           title: 'Umstellung alter Plugins',
           meaning: 'Dieses Werkzeug passt alte Plugins an die aktuelle PHP-Version an. Es gehört nur in Testshops.',
@@ -877,6 +888,17 @@ export default {
           advice: 'Switch off the maintenance mode in the basic settings as soon as you are done.',
           finding: {
             closed: 'A shop is closed for maintenance. | {count} shops are closed for maintenance.',
+          },
+        },
+        'search-server': {
+          title: 'Search server',
+          meaning: 'If a search server is set up, the search and the listings come from it. If it does not answer, customers find no products.',
+          advice: 'Ask your hosting provider. OpenSearch 3 is recommended; rebuild the search index after a change. If the shop is to run without a search server, set "enabled" to "false" in the section "es" of the file "config.php" and clear the cache.',
+          finding: {
+            unreachable: 'The search server is switched on but does not answer.',
+            outdated: '{server} {version} works but no longer gets security updates.',
+            untested: '{server} {version} has not been tested with this shop.',
+            unsupported: '{server} {version} is not supported.',
           },
         },
         'plugin-migration': {

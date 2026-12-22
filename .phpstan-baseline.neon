@@ -6907,12 +6907,6 @@ parameters:
 			path: engine/Shopware/Bundle/ESIndexingBundle/Console/EvaluationHelperInterface.php
 
 		-
-			rawMessage: Variable $version is never read.
-			identifier: variable.unused
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/DependencyInjection/CompilerPass/VersionCompilerPass.php
-
-		-
 			rawMessage: 'Method Shopware\Bundle\ESIndexingBundle\DependencyInjection\Factory\ShopIndexerFactory::__construct() has parameter $indexer with no value type specified in iterable type Traversable.'
 			identifier: missingType.iterableValue
 			count: 1

@@ -54,7 +54,7 @@ class CustomerIndexingTest extends Enlight_Components_Test_TestCase
         $client = $this->getContainer()->get(Client::class);
 
         static::assertGreaterThanOrEqual(3, $client->count([
-            'index' => 'sw_shop_backend_index_customer',
+            'index' => $this->getContainer()->getParameter('shopware.es.prefix') . '_backend_index_customer',
         ]));
     }
 }

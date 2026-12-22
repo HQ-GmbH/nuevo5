@@ -119,9 +119,15 @@
             <argument type="service" id="pluginlogger" />
         </service>
         
+        <service id="h_q_gmb_h_enterprise_search.phonetic_support" class="HQGmbHEnterpriseSearch\Components\PhoneticSupport" public="true">
+            <argument type="service" id="Nuevo5\Components\SearchServer\SearchServer" />
+            <argument type="service" id="pluginlogger" />
+        </service>
+
         <service id="h_q_gmb_h_enterprise_search.settings.suffix_analyzer" class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\AnalyzerSettings" public="true">
             <argument type="service" id="h_q_gmb_h_enterprise_search.synonym_service" />
-            <argument type="service" id="shopware_elastic_search.client" />
+            <argument type="service" id="Nuevo5\Components\SearchServer\SearchServer" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.phonetic_support" />
             <tag name="shopware_elastic_search.settings" />
         </service>
         
@@ -136,6 +142,7 @@
         <service id="h_q_gmb_h_enterprise_search.es_indexing.field_mapping" class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\FieldMapping"
                  decorates="shopware_elastic_search.field_mapping">
             <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.field_mapping.inner" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.phonetic_support" />
         </service>
         
         <service id="h_q_gmb_h_enterprise_search.setting_provider" class="HQGmbHEnterpriseSearch\Components\SettingProvider" public="true">

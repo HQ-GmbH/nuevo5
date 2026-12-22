@@ -712,7 +712,11 @@ class Helper
     public function clearSearchIndex(): void
     {
         $client = $this->container->get('shopware_elastic_search.client');
-        $client->indices()->delete(['index' => '_all']);
+        // Only the indices of this shop: others may use the same search server
+        $prefix = $this->container->getParameter('shopware.es.prefix');
+        TestCase::assertIsString($prefix);
+        TestCase::assertNotSame('', $prefix);
+        $client->indices()->delete(['index' => $prefix . '*']);
     }
 
     /**

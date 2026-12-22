@@ -20,38 +20,46 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\DependencyInjection\CompilerPass;
 
+use Elasticsearch\Client;
 use Exception;
+use Nuevo5\Components\SearchServer\SearchServerVersion;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 
 class VersionCompilerPass implements CompilerPassInterface
 {
+    /**
+     * es.version of config.php, null if the version is taken from the server
+     */
+    public const CONFIGURED_VERSION = 'nuevo5.search_server.configured_version';
+
     public function process(ContainerBuilder $container): void
     {
+        $configured = $container->hasParameter('shopware.es.version') ? $container->getParameter('shopware.es.version') : null;
+        $configured = \is_scalar($configured) && (string) $configured !== '' ? (string) $configured : null;
+        $container->setParameter(self::CONFIGURED_VERSION, $configured);
+
         if (!$container->getParameter('shopware.es.enabled')) {
             $container->setParameter('shopware.es.version', '6');
 
             return;
         }
-
-        $client = $container->get(\Elasticsearch\Client::class);
-
-        $version = null;
+        if ($configured !== null) {
+            return;
+        }
 
         try {
-            $container->getParameter('shopware.es.version');
-        } catch (InvalidArgumentException $exception) {
-            try {
-                $info = $client->info();
-                $container->setParameter('shopware.es.version', $info['version']['number']);
-            } catch (Exception $e) {
-                $container->setParameter('shopware.es.version', '6');
-            }
+            $client = $container->get(Client::class);
+            $container->setParameter('shopware.es.version', SearchServerVersion::fromInfo((array) $client->info())->asElasticsearch());
+        } catch (Exception $e) {
+            $container->setParameter('shopware.es.version', '6');
         }
     }
 }

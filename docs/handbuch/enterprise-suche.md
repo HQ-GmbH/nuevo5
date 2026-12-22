@@ -6,7 +6,7 @@ Stand: 22.12.2026 · Diese Anleitung beschreibt das mitgelieferte Plugin „HQ E
 *English summary at the end.*
 
 > [!WARNING]
-> **Entwicklungsstand (18.12.2026):** Die Seiten im neuen Backend sind eine Vorschau. Das Plugin ist an nuevo5 angepasst und durch automatische Tests geprüft, aber noch nicht gegen einen echten Elasticsearch-Server in der CI. Vor dem Einsatz im Live-Shop bitte in einem Testshop prüfen.
+> **Entwicklungsstand (18.12.2026):** Die Seiten im neuen Backend sind eine Vorschau. Das Plugin ist an nuevo5 angepasst und durch automatische Tests geprüft, am 22.12.2026 außerdem mit einem echten OpenSearch 3.10.1 (nicht in der CI). Vor dem Einsatz im Live-Shop bitte in einem Testshop prüfen.
 
 ## Inhalt
 
@@ -26,7 +26,7 @@ Stand: 22.12.2026 · Diese Anleitung beschreibt das mitgelieferte Plugin „HQ E
 
 ## 1. Was das Plugin kann
 
-- Suche über Elasticsearch mit unscharfer Suche (Tippfehler), Präfix-Suche und phonetischer Suche (Kölner Phonetik, Soundex oder Metaphone).
+- Suche über OpenSearch oder Elasticsearch mit unscharfer Suche (Tippfehler) und Präfix-Suche.
 - Ajax-Suche im Kopf des Shops mit Artikeln, Suchvorschlägen, Kategorien, Herstellern, Inhaltsseiten, Blogartikeln und Einkaufswelten, auf Wunsch mit Filtern.
 - Synonymgruppen mit Gültigkeitszeitraum, Weiterleitung, Banner, Einkaufswelt oder Product Stream auf der Ergebnisseite.
 - Gewichtung der Suchfelder (Relevanz) und Boost für Topseller und Neuheiten.
@@ -36,28 +36,29 @@ Das Plugin liegt in `custom/project/HQGmbHEnterpriseSearch` und wird mit nuevo5 
 
 ## 2. Voraussetzungen
 
-- Elasticsearch 7 mit dem Plugin `analysis-phonetic` (`bin/elasticsearch-plugin install analysis-phonetic`, danach den Server neu starten).
-- Elasticsearch in der `config.php` von nuevo5 eingeschaltet:
+- OpenSearch 3 (empfohlen) oder Elasticsearch 7. Einrichten, absichern und umziehen: [`docs/backend/search-server.md`](../backend/search-server.md). Das Server-Plugin `analysis-phonetic` ist seit dem 22.12.2026 nicht mehr nötig.
+- Der Suchserver ist in der `config.php` von nuevo5 eingeschaltet:
 
   *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
   ```php
   'es' => [
       'enabled' => true,
-      'client' => ['hosts' => ['localhost:9200']],
+      'number_of_replicas' => 0, // nur ein Server
+      'client' => ['hosts' => ['127.0.0.1:9200']],
   ],
   ```
 
 - Für die Pflege im neuen Backend: eine Rolle mit Rechten auf die Ressource `hq_enterprise_search` (Abschnitt 3).
 
 > [!NOTE]
-> Bitte keine echten Zugangsdaten des Elasticsearch-Servers in Tickets, Issues oder Logauszüge kopieren.
+> Bitte keine echten Zugangsdaten des Suchservers in Tickets, Issues oder Logauszüge kopieren.
 
 ## 3. Installieren und aktivieren
 
 1. Im Backend **Einstellungen → Plugin-Manager** öffnen (im neuen Backend: **Plugins**).
 2. „HQ Enterprise Suche“ installieren. Dabei werden die Tabellen `s_plugin_hq_enterprise_search_*` angelegt, Standardwerte für Einstellungen und Relevanz gesetzt und vorhandene Suchstatistiken des Shops übernommen. War das Vorgänger-Plugin `HQGmbHEnhancedElastic` installiert, übernimmt die Installation dessen Einstellungen, Relevanz, Synonyme und Statistik.
-3. Aktivieren. Die Aktivierung prüft, ob Elasticsearch eingeschaltet und erreichbar ist und ob `analysis-phonetic` installiert ist. Fehlt etwas, bleibt das Plugin inaktiv und der Plugin-Manager zeigt den Grund, zum Beispiel „Elasticsearch ist nicht eingeschaltet …“.
+3. Aktivieren. Die Aktivierung prüft, ob der Suchserver eingeschaltet und erreichbar ist. Fehlt etwas, bleibt das Plugin inaktiv und der Plugin-Manager zeigt den Grund, zum Beispiel „Der Suchserver ist nicht eingeschaltet …“.
 4. Rechte vergeben: Unter **Einstellungen → Benutzerverwaltung** der Rolle die Ressource `hq_enterprise_search` mit den passenden Rechten geben (`read` ansehen, `create`, `update`, `delete` pflegen, `index` Index neu aufbauen). Administratoren haben alle Rechte.
 5. Cache leeren und den Index aufbauen (Abschnitt 4).
 
@@ -78,7 +79,7 @@ Vor dem Update bitte die Datenbank sichern und bei einem großen Suchprotokoll e
 
 Im neuen Backend unter **Enterprise Suche → Index**:
 
-- **Status** zeigt, ob Elasticsearch eingeschaltet und erreichbar ist, ob `analysis-phonetic` installiert ist, welche Indizes fehlen und wie viele Änderungen im Backlog offen sind.
+- **Status** zeigt, ob der Suchserver eingeschaltet und erreichbar ist, seinen Namen und seine Version, welche Indizes fehlen und wie viele Änderungen im Backlog offen sind.
 - **Index neu aufbauen** baut für jeden Shop alle Indizes neu (Artikel, Kategorien, Eigenschaften, Hersteller, Einkaufswelten, Inhaltsseiten, Blog) und schaltet danach um. Die Seite zeigt den Fortschritt; „Anhalten“ bricht nach dem laufenden Schritt ab.
 - **Backlog abgleichen** übernimmt Änderungen, die seit dem letzten Aufbau im Backend gemacht wurden.
 
@@ -95,7 +96,7 @@ Damit Änderungen an Artikeln, Kategorien, Herstellern, Einkaufswelten, Inhaltss
 */5 * * * * cd /pfad/zum/shop && bin/console sw:es:backlog:sync
 ```
 
-Synonyme, Relevanz und die phonetische Einstellung wirken erst nach einem Neuaufbau des Index.
+Synonyme und Relevanz wirken erst nach einem Neuaufbau des Index.
 
 ## 5. Einstellungen
 
@@ -107,7 +108,7 @@ Synonyme, Relevanz und die phonetische Einstellung wirken erst nach einem Neuauf
 | Gruppe | Einstellung | Wirkung |
 |---|---|---|
 | Allgemein | Standard-Relevanzen ersetzen | Ersetzt die Suchlogik des Shops vollständig durch die Relevanz-Einträge (Abschnitt 7). Kann je nach Ladereihenfolge andere Such-Plugins beeinflussen. |
-| | Phonetische Suche | Kölner Phonetik (Deutsch), Soundex oder Metaphone (Englisch). |
+| | Phonetische Suche | Derzeit ohne Wirkung: Die Suche fragt die phonetischen Felder nicht ab. Tippfehler und ähnliche Schreibweisen findet die unscharfe Suche. |
 | | Verknüpfung der Suchbegriffe | „Oder“: ein Begriff reicht; „Und“: alle Begriffe müssen vorkommen. |
 | | Ajax-Suche protokollieren | Speichert die Suchbegriffe für die Statistik (Abschnitt 9). |
 | | Boost für Topseller, Boost für Neuheiten | Hebt meistverkaufte bzw. neue Artikel an. |
@@ -128,7 +129,7 @@ Die Eingaben werden auf dem Server geprüft; fehlerhafte Felder sind markiert.
 
 Eine Gruppe enthält:
 
-- **Name**, **Aktiv** und **Synonyme** (ein Synonym pro Zeile, höchstens 1000; Kommas und „=>“ sind nicht erlaubt, weil sie im Synonymfilter von Elasticsearch eine eigene Bedeutung haben).
+- **Name**, **Aktiv** und **Synonyme** (ein Synonym pro Zeile, höchstens 1000; Kommas und „=>“ sind nicht erlaubt, weil sie im Synonymfilter des Suchservers eine eigene Bedeutung haben).
 - **Suchergebnisseite:** Weiterleitung auf eine Adresse (`https://…` oder ein Pfad im Shop wie `/sale/`), mit **Gültig ab** und **Gültig bis**; dazu Einkaufswelt, Product Stream, Banner (Bildpfad und Link), Überschrift und Beschreibung.
 - **Ajax-Suche:** Banner, Link, Überschrift und Beschreibung im Suchfenster.
 
@@ -138,7 +139,7 @@ Eine Gruppe enthält:
 
 **Enterprise Suche → Relevanz** legt fest, welche Felder des Artikelindex mit welchem Gewicht durchsucht werden. Jeder Eintrag hat:
 
-- **Feld**: ein Feld des Index, etwa `name`, `keywords`, `number`, `shortDescription`, `longDescription` oder `hq_es_categories` (Namen der Kategorien des Artikels). Die Auswahl kommt aus dem Index; ist Elasticsearch nicht erreichbar, lässt sich das Feld von Hand eintragen.
+- **Feld**: ein Feld des Index, etwa `name`, `keywords`, `number`, `shortDescription`, `longDescription` oder `hq_es_categories` (Namen der Kategorien des Artikels). Die Auswahl kommt aus dem Index; ist der Suchserver nicht erreichbar, lässt sich das Feld von Hand eintragen.
 - **Abfrageart**: Genau (match), Unscharf (fuzzy) oder Präfix (prefix).
 - **Gewichtung (Boost)**: höhere Werte heben Treffer in diesem Feld nach oben; 0 schaltet das Feld praktisch ab.
 - **Aktiv**.
@@ -147,7 +148,7 @@ Die Installation legt sinnvolle Standardwerte an, zum Beispiel „Artikel-Name-E
 
 ## 8. Vorschau
 
-**Enterprise Suche → Vorschau** sucht einen Begriff im gewählten Shop wie der Shop selbst und zeigt Artikelnummer, Name, Score und auf Wunsch die Erklärung von Elasticsearch, warum ein Artikel diesen Score hat. So lässt sich die Wirkung von Relevanz und Synonymen prüfen, ohne den Shop zu öffnen.
+**Enterprise Suche → Vorschau** sucht einen Begriff im gewählten Shop wie der Shop selbst und zeigt Artikelnummer, Name, Score und auf Wunsch die Erklärung des Suchservers, warum ein Artikel diesen Score hat. So lässt sich die Wirkung von Relevanz und Synonymen prüfen, ohne den Shop zu öffnen.
 
 ## 9. Statistik
 
@@ -180,10 +181,9 @@ Alle Texte sind Textbausteine in Deutsch und Englisch und lassen sich unter **Ei
 
 | Meldung oder Verhalten | Ursache und Abhilfe |
 |---|---|
-| Aktivierung bricht ab: „Elasticsearch ist nicht eingeschaltet“ | In der `config.php` unter `es` den Wert `enabled` auf `true` setzen, Cache leeren. |
-| „Der Elasticsearch-Server antwortet nicht“ | Adresse unter `es` → `client` → `hosts` und Firewall prüfen. |
-| „Auf dem Elasticsearch-Server fehlt das Plugin analysis-phonetic“ | Plugin auf dem Server installieren und den Server neu starten. |
-| „Es fehlen Elasticsearch-Indizes“ | Index neu aufbauen (Abschnitt 4). |
+| Aktivierung bricht ab: „Der Suchserver ist nicht eingeschaltet“ | In der `config.php` unter `es` den Wert `enabled` auf `true` setzen, Cache leeren. |
+| „Der Suchserver antwortet nicht“ | Adresse unter `es` → `client` → `hosts` und Firewall prüfen. |
+| „Es fehlen Indizes“ | Index neu aufbauen (Abschnitt 4). |
 | Änderungen an Artikeln erscheinen nicht in der Suche | Backlog abgleichen oder den Cronjob einrichten. |
 | Synonyme wirken nicht | Gruppe aktiv? Index neu aufgebaut? |
 | Seite im neuen Backend meldet „nicht installiert oder nicht aktiv“ | Plugin installieren und aktivieren, Cache leeren. |
@@ -201,4 +201,4 @@ Das klassische Ext-JS-Modul der Suche bleibt im Kompatibilitätsmodus erreichbar
 
 ## English summary
 
-“HQ Enterprise Search” is a free Elasticsearch search plugin bundled with nuevo5 in `custom/project`, inactive until the operator installs and activates it in the plugin manager. It needs Elasticsearch 7 with `analysis-phonetic` and `es.enabled` in `config.php`; activation reports a clear reason otherwise. Settings, synonym groups, field relevance, a search preview with score explanation, search statistics and index rebuild/backlog sync are maintained in the new backend (page “Enterprise search”, ACL resource `hq_enterprise_search`). Search terms are counted per shop since 1.8.0; the plugin update separates existing numbers. Keep the index current with `bin/console sw:es:backlog:sync` via cron. The storefront search box follows the WAI-ARIA combobox pattern with live result counts; all texts are snippets in German and English.
+“HQ Enterprise Search” is a free search plugin for OpenSearch and Elasticsearch bundled with nuevo5 in `custom/project`, inactive until the operator installs and activates it in the plugin manager. It needs OpenSearch 3 (recommended) or Elasticsearch 7 and `es.enabled` in `config.php`; activation reports a clear reason otherwise. Settings, synonym groups, field relevance, a search preview with score explanation, search statistics and index rebuild/backlog sync are maintained in the new backend (page “Enterprise search”, ACL resource `hq_enterprise_search`). Search terms are counted per shop since 1.8.0; the plugin update separates existing numbers. Keep the index current with `bin/console sw:es:backlog:sync` via cron. The storefront search box follows the WAI-ARIA combobox pattern with live result counts; all texts are snippets in German and English.

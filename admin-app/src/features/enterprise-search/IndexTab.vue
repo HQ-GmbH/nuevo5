@@ -3,7 +3,7 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// State of Elasticsearch and the long-running actions in steps (one request per step, progress shown here):
+// State of the search server and the long-running actions in steps (one request per step, progress shown here):
 // rebuild the index (one step per shop and index type, then remove old indices) and synchronise the backlog.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -146,6 +146,7 @@ onBeforeUnmount(() => {
             <tbody>
               <tr><th>{{ t('hqSearch.index.enabled') }}</th><td>{{ flag(status.elasticsearch.enabled) }}</td></tr>
               <tr><th>{{ t('hqSearch.index.reachable') }}</th><td>{{ flag(status.elasticsearch.reachable) }}</td></tr>
+              <tr><th>{{ t('hqSearch.index.server') }}</th><td>{{ status.elasticsearch.server ? `${status.elasticsearch.server.name} ${status.elasticsearch.server.version}` : t('hqSearch.index.unknown') }}</td></tr>
               <tr><th>{{ t('hqSearch.index.phonetic') }}</th><td>{{ flag(status.elasticsearch.phoneticPlugin) }}</td></tr>
               <tr>
                 <th>{{ t('hqSearch.index.missingIndices') }}</th>

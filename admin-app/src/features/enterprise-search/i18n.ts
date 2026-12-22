@@ -4,7 +4,7 @@
 
 const de = {
   title: 'Erweiterte Suche',
-  intro: 'Einstellungen, Synonyme und Relevanz der Elasticsearch-Suche (Plugin „HQ Enterprise Suche“).',
+  intro: 'Einstellungen, Synonyme und Relevanz der Suche mit OpenSearch oder Elasticsearch (Plugin „HQ Enterprise Suche“).',
   classic: 'Klassisches Modul öffnen',
   badge: 'Vorschau',
   shop: 'Shop',
@@ -35,7 +35,7 @@ const de = {
   error: {
     notInstalled: 'Das Plugin „HQ Enterprise Suche“ ist nicht installiert oder nicht aktiv.',
     forbidden: 'Dafür fehlt die Berechtigung (Ressource „hq_enterprise_search“).',
-    unavailable: 'Elasticsearch ist nicht nutzbar. Der Reiter „Index“ zeigt den Grund.',
+    unavailable: 'Der Suchserver ist nicht nutzbar. Der Reiter „Index“ zeigt den Grund.',
     failed: 'Die Aktion ist fehlgeschlagen. Einzelheiten stehen im Log des Shops.',
     generic: 'Es ist ein Fehler aufgetreten.',
     invalid: 'Bitte die markierten Felder prüfen.',
@@ -157,7 +157,7 @@ const de = {
     editTitle: 'Relevanz-Eintrag bearbeiten',
     deleteTitle: 'Eintrag löschen?',
     deleteText: '„{name}“ wird gelöscht.',
-    fieldsUnknown: 'Die Felder des Produktindex sind gerade nicht abrufbar (Elasticsearch nicht erreichbar); das Feld bitte von Hand eintragen.',
+    fieldsUnknown: 'Die Felder des Produktindex sind gerade nicht abrufbar (Suchserver nicht erreichbar); das Feld bitte von Hand eintragen.',
     queryTypes: {
       fuzzy: 'Unscharf (fuzzy)',
       prefix: 'Präfix (prefix)',
@@ -165,7 +165,7 @@ const de = {
     },
   },
   preview: {
-    intro: 'Zeigt, was die Suche des Shops für einen Begriff findet, mit Score und Erklärung von Elasticsearch.',
+    intro: 'Zeigt, was die Suche des Shops für einen Begriff findet, mit Score und Erklärung des Suchservers.',
     term: 'Suchbegriff',
     search: 'Suchen',
     number: 'Artikelnummer',
@@ -199,18 +199,18 @@ const de = {
   },
   index: {
     status: 'Status',
-    enabled: 'Elasticsearch eingeschaltet',
+    enabled: 'Suchserver eingeschaltet',
     reachable: 'Server erreichbar',
-    phonetic: 'Plugin analysis-phonetic',
+    server: 'Server',
+    phonetic: 'Zusatz analysis-phonetic (nicht nötig)',
     missingIndices: 'Fehlende Indizes',
     backlog: 'Offene Änderungen (Backlog)',
     unknown: 'unbekannt',
     ok: 'In Ordnung',
     problem: {
-      disabled: 'Elasticsearch ist in der config.php nicht eingeschaltet.',
-      client_missing: 'Der Elasticsearch-Client fehlt in dieser Installation.',
-      unreachable: 'Der Elasticsearch-Server ist nicht erreichbar.',
-      phonetic_missing: 'Auf dem Server fehlt das Plugin analysis-phonetic.',
+      disabled: 'Der Suchserver ist in der config.php nicht eingeschaltet.',
+      client_missing: 'Der Client für den Suchserver fehlt in dieser Installation.',
+      unreachable: 'Der Suchserver ist nicht erreichbar.',
       indices_missing: 'Es fehlen Indizes; bitte den Index neu aufbauen.',
     },
     actions: 'Aktionen',
@@ -231,7 +231,7 @@ const de = {
 
 const en: typeof de = {
   title: 'Enterprise search',
-  intro: 'Settings, synonyms and relevance of the Elasticsearch search (plugin "HQ Enterprise Search").',
+  intro: 'Settings, synonyms and relevance of the search with OpenSearch or Elasticsearch (plugin "HQ Enterprise Search").',
   classic: 'Open classic module',
   badge: 'Preview',
   shop: 'Shop',
@@ -262,7 +262,7 @@ const en: typeof de = {
   error: {
     notInstalled: 'The plugin "HQ Enterprise Search" is not installed or not active.',
     forbidden: 'You lack the privilege for this (resource "hq_enterprise_search").',
-    unavailable: 'Elasticsearch cannot be used. The tab "Index" shows why.',
+    unavailable: 'The search server cannot be used. The tab "Index" shows why.',
     failed: 'The action failed. Details are in the log of the shop.',
     generic: 'An error occurred.',
     invalid: 'Please check the marked fields.',
@@ -384,7 +384,7 @@ const en: typeof de = {
     editTitle: 'Edit relevance entry',
     deleteTitle: 'Delete entry?',
     deleteText: '"{name}" will be deleted.',
-    fieldsUnknown: 'The fields of the product index cannot be read right now (Elasticsearch not reachable); please type the field.',
+    fieldsUnknown: 'The fields of the product index cannot be read right now (search server not reachable); please type the field.',
     queryTypes: {
       fuzzy: 'Fuzzy',
       prefix: 'Prefix',
@@ -392,7 +392,7 @@ const en: typeof de = {
     },
   },
   preview: {
-    intro: 'Shows what the search of the shop finds for a term, with the score and explanation of Elasticsearch.',
+    intro: 'Shows what the search of the shop finds for a term, with the score and explanation of the search server.',
     term: 'Search term',
     search: 'Search',
     number: 'Product number',
@@ -426,18 +426,18 @@ const en: typeof de = {
   },
   index: {
     status: 'Status',
-    enabled: 'Elasticsearch enabled',
+    enabled: 'Search server enabled',
     reachable: 'Server reachable',
-    phonetic: 'Plugin analysis-phonetic',
+    server: 'Server',
+    phonetic: 'Add-on analysis-phonetic (not needed)',
     missingIndices: 'Missing indices',
     backlog: 'Pending changes (backlog)',
     unknown: 'unknown',
     ok: 'OK',
     problem: {
-      disabled: 'Elasticsearch is not enabled in config.php.',
-      client_missing: 'The Elasticsearch client is missing in this installation.',
-      unreachable: 'The Elasticsearch server is not reachable.',
-      phonetic_missing: 'The plugin analysis-phonetic is missing on the server.',
+      disabled: 'The search server is not enabled in config.php.',
+      client_missing: 'The client for the search server is missing in this installation.',
+      unreachable: 'The search server is not reachable.',
       indices_missing: 'Indices are missing; please rebuild the index.',
     },
     actions: 'Actions',

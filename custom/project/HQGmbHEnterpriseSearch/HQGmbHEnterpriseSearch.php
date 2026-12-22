@@ -31,7 +31,7 @@ use Shopware\Components\Plugin\Context\UninstallContext;
 use Shopware\Components\Plugin\Context\UpdateContext;
 
 /**
- * HQ Enterprise Search: Elasticsearch based search with synonyms, relevance settings, statistics and an ajax search.
+ * HQ Enterprise Search: search based on OpenSearch or Elasticsearch with synonyms, relevance settings, statistics and an ajax search.
  *
  * Bundled with nuevo5 in custom/project and inactive until the operator installs and activates it.
  * Services: Resources/services.xml (loaded by the plugin base class).
@@ -72,7 +72,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
     }
 
     /**
-     * Activation needs a reachable Elasticsearch server with the plugin "analysis-phonetic";
+     * Activation needs a reachable search server (OpenSearch or Elasticsearch);
      * otherwise the plugin stays inactive and the plugin manager shows the reason.
      */
     public function activate(ActivateContext $context) {

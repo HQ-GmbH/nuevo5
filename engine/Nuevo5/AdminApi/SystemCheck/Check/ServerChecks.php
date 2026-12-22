@@ -28,10 +28,13 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
+use Nuevo5\Components\SearchServer\SearchServer;
+use Nuevo5\Components\SearchServer\SearchServerVersion;
 use Shopware_Components_Check_Path;
+use Throwable;
 
 /**
- * PHP, database, caches, write permissions and disk space.
+ * PHP, database, caches, write permissions, disk space and search server.
  */
 final class ServerChecks implements SystemCheckProvider
 {
@@ -67,6 +70,7 @@ final class ServerChecks implements SystemCheckProvider
         private readonly SystemChecks $extensions,
         private readonly ProductionMode $productionMode,
         private readonly ShopSettings $settings,
+        private readonly SearchServer $searchServer,
         private readonly array $httpCache,
         private readonly array $template,
         private readonly array $pluginMigration,
@@ -112,6 +116,7 @@ final class ServerChecks implements SystemCheckProvider
         yield $this->web('paths-writable', $this->paths(...), listed: true);
         yield new ListCheck('disk-space', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->disks(...), listed: true);
         yield new ListCheck('maintenance-mode', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->maintenance(...), live: true, listed: true);
+        yield new ListCheck('search-server', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, fn (): iterable => self::searchServer($this->searchServer));
         yield $this->web('plugin-migration', fn (): iterable => self::flag(!empty($this->pluginMigration['enabled']), 'enabled'));
     }
 
@@ -157,6 +162,33 @@ final class ServerChecks implements SystemCheckProvider
                     params: ['megabytes' => (int) floor($bytes / 1048576)]
                 );
             }
+        }
+    }
+
+    /**
+     * @return iterable<CheckFinding>
+     */
+    public static function searchServer(SearchServer $searchServer): iterable
+    {
+        if (!$searchServer->isEnabled()) {
+            return;
+        }
+        try {
+            $version = $searchServer->version();
+        } catch (Throwable) {
+            yield CheckFinding::of('unreachable', Severity::Error);
+
+            return;
+        }
+        $support = $version->support();
+        if ($support !== SearchServerVersion::SUPPORT_RECOMMENDED) {
+            yield new CheckFinding(
+                // Marked as intended only for this server
+                mb_substr($support . ' ' . $version->name() . ' ' . $version->number, 0, Acknowledgements::MAX_REASON),
+                $support === SearchServerVersion::SUPPORT_NONE ? Severity::Warning : Severity::Hint,
+                $support,
+                params: ['server' => $version->name(), 'version' => $version->number]
+            );
         }
     }
 

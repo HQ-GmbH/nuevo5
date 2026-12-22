@@ -19,7 +19,8 @@ namespace HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle;
 use Shopware\Bundle\ESIndexingBundle\SettingsInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use HQGmbHEnterpriseSearch\Components\SynonymService;
-use Elasticsearch\Client;
+use HQGmbHEnterpriseSearch\Components\PhoneticSupport;
+use Nuevo5\Components\SearchServer\SearchServer;
 
 /**
  * Description of SuffixAnalyzerSetting
@@ -29,14 +30,17 @@ use Elasticsearch\Client;
 class AnalyzerSettings implements SettingsInterface {
 
     private $synonymService;
-    private $client;
+    private $searchServer;
+    private $phoneticSupport;
 
     public function __construct(
             SynonymService $synonymService,
-            Client $client
+            SearchServer $searchServer,
+            PhoneticSupport $phoneticSupport
     ) {
-        $this->client = $client;
         $this->synonymService = $synonymService;
+        $this->searchServer = $searchServer;
+        $this->phoneticSupport = $phoneticSupport;
     }
 
     public function get(Shop $shop) {
@@ -53,21 +57,6 @@ class AnalyzerSettings implements SettingsInterface {
                             'tokenizer' => 'standard',
                             'filter' => ['lowercase', 'reverse']
                         ],
-                        'koelnerphonetik_analyzer' => [
-                            'type' => 'custom',
-                            'tokenizer' => 'standard',
-                            'filter' => ['lowercase', 'phonetic_colone']
-                        ],
-                        'soundex_analyzer' => [
-                            'type' => 'custom',
-                            'tokenizer' => 'standard',
-                            'filter' => ['lowercase', 'soundex']
-                        ],
-                        'metaphone_analyzer' => [
-                            'type' => 'custom',
-                            'tokenizer' => 'standard',
-                            'filter' => ['lowercase', 'metaphone']
-                        ],
                         "synonym_analyzer" => [
                             'type' => 'custom',
                             "tokenizer" => "whitespace",
@@ -80,18 +69,6 @@ class AnalyzerSettings implements SettingsInterface {
                         ]
                     ],
                     'filter' => [
-                        'soundex' => [
-                            'type' => 'phonetic',
-                            'encoder' => 'soundex'
-                        ],
-                        'metaphone' => [
-                            'type' => 'phonetic',
-                            'encoder' => 'metaphone'
-                        ],
-                        'phonetic_colone' => [
-                            'type' => 'phonetic',
-                            'encoder' => 'koelnerphonetik'
-                        ],
                         "german_stop" => [
                             "type" => "stop",
                             "stopwords" => '_german_'
@@ -115,8 +92,18 @@ class AnalyzerSettings implements SettingsInterface {
                 ]
             ]
         ];
-        if (version_compare($this->client->info([])['version']['number'], '7', '>=')) {
+        if (version_compare($this->searchServer->elasticsearchVersion(), '7', '>=')) {
             $settings['settings']['index']['max_ngram_diff'] = 10;
+        }
+        if ($this->phoneticSupport->isAvailable()) {
+            foreach (['koelnerphonetik' => 'phonetic_colone', 'soundex' => 'soundex', 'metaphone' => 'metaphone'] as $encoder => $filter) {
+                $settings['settings']['analysis']['filter'][$filter] = ['type' => 'phonetic', 'encoder' => $encoder];
+                $settings['settings']['analysis']['analyzer'][$encoder . '_analyzer'] = [
+                    'type' => 'custom',
+                    'tokenizer' => 'standard',
+                    'filter' => ['lowercase', $filter]
+                ];
+            }
         }
         $synonyms = $this->getSynonyms($shop);
         if ($synonyms) {

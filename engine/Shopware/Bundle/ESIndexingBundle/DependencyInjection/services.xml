@@ -22,6 +22,12 @@
             <deprecated package="shopware/shopware" version="5.7.20">The "%service_id%" service is deprecated. Use "%alias_id%" instead</deprecated>
         </service>
 
+        <service id="Nuevo5\Components\SearchServer\SearchServer" class="Nuevo5\Components\SearchServer\SearchServer">
+            <argument type="service_closure" id="Elasticsearch\Client"/>
+            <argument>%shopware.es.enabled%</argument>
+            <argument>%nuevo5.search_server.configured_version%</argument>
+        </service>
+
         <service id="shopware_elastic_search.shop_indexer_factory"
                  class="Shopware\Bundle\ESIndexingBundle\DependencyInjection\Factory\ShopIndexerFactory">
             <argument type="tagged_iterator" tag="shopware_elastic_search.data_indexer"/>
