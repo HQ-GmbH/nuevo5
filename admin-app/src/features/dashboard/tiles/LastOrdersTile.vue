@@ -24,7 +24,7 @@ function time(value: string): string {
 </script>
 
 <template>
-  <p v-if="data.orders.length === 0">{{ t('dashboard.last.empty') }}</p>
+  <p v-if="data.orders.length === 0" class="my-0">{{ t('dashboard.last.empty') }}</p>
   <v-table v-else density="compact">
     <thead>
       <tr>
@@ -39,7 +39,7 @@ function time(value: string): string {
       <tr v-for="order in data.orders" :key="order.id">
         <td>{{ time(order.orderTime) }}</td>
         <td>
-          <router-link v-if="canOpen" :to="{ name: 'order', params: { id: String(order.id) } }">{{ order.number }}</router-link>
+          <router-link v-if="canOpen" :to="{ name: 'order', params: { id: String(order.id) } }" class="text-primary">{{ order.number }}</router-link>
           <template v-else>{{ order.number }}</template>
         </td>
         <td>{{ order.customer || '–' }}</td>

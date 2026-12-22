@@ -6,7 +6,7 @@
 // Global search over pages, functions, orders, articles, customers, settings and what plugins add. To be used through
 // globalSearch.ts, which loads the texts. Input with a list of suggestions (combobox): the focus stays in the input.
 import { mdiClose, mdiMagnify } from '@mdi/js';
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, type VNode, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
@@ -92,6 +92,11 @@ function kind(group: HitGroup): string {
   return answer.value.groups.some(({ name, plugin }) => name === group.name && plugin !== null) ? t('search.plugin') : t(`search.kind.${group.name}`);
 }
 const optionId = (hit: SearchHit): string => `${id}-${hit.key.replace(/\s/g, '_')}`;
+
+/** Vuetify would also give a "role" to the frame around the input, which has no other attributes of a combobox. */
+function markCombobox({ el }: VNode): void {
+  (el as HTMLElement | null)?.querySelector('input')?.setAttribute('role', 'combobox');
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let request = 0;
@@ -197,12 +202,12 @@ function onEnter(event: KeyboardEvent): void {
           autocomplete="off"
           autofocus
           hide-details
-          role="combobox"
           aria-autocomplete="list"
           aria-haspopup="listbox"
           :aria-expanded="hits.length > 0"
           :aria-controls="`${id}-list`"
           :aria-activedescendant="current ? optionId(current) : undefined"
+          @vue:mounted="markCombobox"
           @keydown.down.prevent="move(1)"
           @keydown.up.prevent="move(-1)"
           @keydown.enter="onEnter"
@@ -212,8 +217,8 @@ function onEnter(event: KeyboardEvent): void {
       <v-divider />
       <v-card-text class="results">
         <div class="d-sr-only" role="status">{{ status }}</div>
-        <p v-if="trimmed.length < MIN_LENGTH" class="text-medium-emphasis">{{ t('search.hint') }}</p>
-        <p v-else-if="hits.length === 0 && !loading && !answer.failed">{{ t('search.empty') }}</p>
+        <p v-if="trimmed.length < MIN_LENGTH" class="text-medium-emphasis my-0">{{ t('search.hint') }}</p>
+        <p v-else-if="hits.length === 0 && !loading && !answer.failed" class="my-0">{{ t('search.empty') }}</p>
         <v-alert v-if="answer.failed && trimmed.length >= MIN_LENGTH" type="warning" variant="tonal" density="compact" class="mb-2" role="alert">{{ t('search.unavailable') }}</v-alert>
         <div v-show="hits.length > 0" :id="`${id}-list`" ref="list" role="listbox" :aria-label="t('search.results')">
           <div v-for="group in groups.filter((entry) => entry.hits.length > 0)" :key="group.name" role="group" :aria-label="groupTitle(group)">
@@ -241,12 +246,12 @@ function onEnter(event: KeyboardEvent): void {
             </div>
           </div>
         </div>
-        <p v-for="group in groups.filter((entry) => entry.failed)" :key="`failed-${group.name}`" class="text-body-2 mt-2" role="alert">
+        <p v-for="group in groups.filter((entry) => entry.failed)" :key="`failed-${group.name}`" class="text-body-2 mt-2 mb-0" role="alert">
           {{ groupTitle(group) }}: {{ t('search.failed') }}
         </p>
       </v-card-text>
       <v-divider />
-      <p class="text-caption text-medium-emphasis pa-3">{{ t('search.footer') }}</p>
+      <p class="text-caption text-medium-emphasis pa-3 my-0">{{ t('search.footer') }}</p>
     </v-card>
   </v-dialog>
 </template>

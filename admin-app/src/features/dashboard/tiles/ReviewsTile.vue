@@ -12,17 +12,17 @@ const { t, locale } = useI18n();
 </script>
 
 <template>
-  <p v-if="data.reviews.length === 0">{{ t('dashboard.reviews.empty') }}</p>
+  <p v-if="data.reviews.length === 0" class="my-0">{{ t('dashboard.reviews.empty') }}</p>
   <template v-else>
-    <ul class="reviews">
+    <ul class="reviews my-0">
       <li v-for="review in data.reviews" :key="review.id" class="mb-2">
         <span class="font-weight-medium">{{ review.headline || review.article }}</span>
-        <p class="text-body-2 text-medium-emphasis">
+        <p class="text-body-2 text-medium-emphasis my-0">
           {{ t('dashboard.reviews.line', { article: review.article, points: formatNumber(review.points, undefined, locale), author: review.author || '–', date: formatDate(review.date, locale) }) }}
         </p>
       </li>
     </ul>
-    <p v-if="data.total > data.reviews.length" class="text-caption text-medium-emphasis">
+    <p v-if="data.total > data.reviews.length" class="text-caption text-medium-emphasis my-0">
       {{ t('dashboard.reviews.more', { shown: data.reviews.length, total: formatNumber(data.total, 0, locale) }) }}
     </p>
   </template>

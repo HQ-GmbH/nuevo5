@@ -46,15 +46,15 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
 </script>
 
 <template>
-  <p v-if="rows.length === 0">{{ t('dashboard.task.none') }}</p>
-  <ul v-else class="tasks">
+  <p v-if="rows.length === 0" class="my-0">{{ t('dashboard.task.none') }}</p>
+  <ul v-else class="tasks my-0">
     <li v-for="row in rows" :key="row.name" class="task">
       <span class="task__count">{{ row.failed ? '–' : row.count }}</span>
       <div class="task__text">
         <!-- On phones the whole row leads to the task (::after covers it), the button is left out -->
         <component :is="row.to ? 'router-link' : 'span'" :to="row.to ?? undefined" class="task__title">{{ row.title }}</component>
         <v-chip v-if="row.plugin" size="x-small" label class="ms-2" :title="row.plugin">{{ t('dashboard.plugin') }}</v-chip>
-        <p class="text-body-2 text-medium-emphasis">{{ row.hint }}</p>
+        <p class="text-body-2 text-medium-emphasis my-0">{{ row.hint }}</p>
       </div>
       <v-btn v-if="row.to" :to="row.to" variant="tonal" size="small" class="task__action">{{ row.action }}</v-btn>
     </li>

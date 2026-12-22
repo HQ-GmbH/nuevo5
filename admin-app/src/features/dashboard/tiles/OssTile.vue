@@ -17,8 +17,8 @@ const bar = computed(() => t('datev.oss.bar', { current: euro(props.data.oss.cur
 </script>
 
 <template>
-  <p class="mb-2">{{ status }}</p>
+  <p class="mb-2 mt-0">{{ status }}</p>
   <v-progress-linear :model-value="Math.min(100, data.oss.percent)" :color="ossColor(data.oss.status)" height="8" rounded :aria-label="bar" />
-  <p class="text-body-2 mt-2">{{ bar }}</p>
-  <p class="text-body-2 text-medium-emphasis">{{ t('datev.oss.previousYear', { amount: euro(data.oss.previousYearCents) }) }}</p>
+  <p class="text-body-2 mt-2 mb-0">{{ bar }}</p>
+  <p class="text-body-2 text-medium-emphasis my-0">{{ t('datev.oss.previousYear', { amount: euro(data.oss.previousYearCents) }) }}</p>
 </template>

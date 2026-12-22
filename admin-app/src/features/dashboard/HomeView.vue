@@ -75,14 +75,14 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   <header class="d-flex flex-wrap align-end ga-2 mb-4">
     <div class="flex-grow-1">
       <h1>{{ t('dashboard.title') }}</h1>
-      <p class="text-body-2 text-medium-emphasis">{{ today }}</p>
+      <p class="text-body-2 text-medium-emphasis my-0">{{ today }}</p>
     </div>
     <v-btn variant="tonal" :prepend-icon="mdiTuneVariant" :to="{ name: 'home-settings' }">{{ t('dashboard.customize') }}</v-btn>
   </header>
 
   <v-alert v-if="oss" :type="ossColor(oss.status)" variant="tonal" class="mb-4" role="status">
     {{ t('datev.oss.homeHint', { text: t(`datev.oss.status.${oss.status}`, { percent: oss.percent }) }) }} {{ t('datev.oss.action') }}
-    <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link>
+    <router-link :to="{ name: 'datev-export' }" class="text-primary">{{ t('datev.toExport') }}</router-link>
   </v-alert>
 
   <v-alert v-if="error" type="error" variant="tonal" role="alert">
@@ -90,8 +90,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
     <v-btn size="small" variant="text" @click="load">{{ t('dashboard.retry') }}</v-btn>
   </v-alert>
   <v-progress-linear v-else-if="tiles === null" indeterminate :aria-label="t('dashboard.loading')" />
-  <p v-else-if="tiles.length === 0">{{ t('dashboard.noRights') }}</p>
-  <p v-else-if="shown.length === 0">{{ t('dashboard.allHidden') }}</p>
+  <p v-else-if="tiles.length === 0" class="my-0">{{ t('dashboard.noRights') }}</p>
+  <p v-else-if="shown.length === 0" class="my-0">{{ t('dashboard.allHidden') }}</p>
   <div v-else class="tiles">
     <DashboardTile v-for="tile in shown" :key="tile.name" :tile="tile" :refresh="refresh" :class="{ 'tiles__wide': tile.wide }" />
   </div>

@@ -12,8 +12,8 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <p v-if="!data.rows?.length">{{ data.empty ?? t('dashboard.empty') }}</p>
-  <dl v-else class="rows">
+  <p v-if="!data.rows?.length" class="my-0">{{ data.empty ?? t('dashboard.empty') }}</p>
+  <dl v-else class="rows my-0">
     <div v-for="(row, index) in data.rows" :key="index" class="rows__row">
       <dt>{{ row.label }}</dt>
       <dd>{{ row.value }}</dd>

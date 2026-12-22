@@ -114,7 +114,7 @@ async function save(): Promise<void> {
     {{ t(loadError) }}
     <v-btn size="small" variant="text" @click="load">{{ t('dashboard.retry') }}</v-btn>
   </v-alert>
-  <p v-else-if="tiles.length === 0">{{ t('dashboard.noRights') }}</p>
+  <p v-else-if="tiles.length === 0" class="my-0">{{ t('dashboard.noRights') }}</p>
   <div v-else class="columns">
     <v-card variant="outlined" tag="section">
       <v-card-title tag="h2">{{ t('dashboard.settings.tiles') }}</v-card-title>
@@ -133,14 +133,14 @@ async function save(): Promise<void> {
             <v-chip v-if="item.plugin !== null" size="x-small" label class="ms-2">{{ t('dashboard.plugin') }}</v-chip>
           </template>
         </SortableList>
-        <p class="text-body-2 text-medium-emphasis mt-3">{{ t('dashboard.settings.rights') }}</p>
+        <p class="text-body-2 text-medium-emphasis mt-3 mb-0">{{ t('dashboard.settings.rights') }}</p>
       </v-card-text>
     </v-card>
     <v-card variant="outlined" tag="section">
       <v-card-title tag="h2">{{ t('dashboard.settings.preview') }}</v-card-title>
       <v-card-text>
-        <p v-if="shown.length === 0">{{ t('dashboard.settings.none') }}</p>
-        <ol v-else class="preview">
+        <p v-if="shown.length === 0" class="my-0">{{ t('dashboard.settings.none') }}</p>
+        <ol v-else class="preview my-0">
           <li v-for="tile in shown" :key="tile.name" :class="{ 'preview__wide': tile.wide }">{{ label(tile) }}</li>
         </ol>
       </v-card-text>

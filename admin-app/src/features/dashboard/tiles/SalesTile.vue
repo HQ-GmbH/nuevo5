@@ -22,13 +22,13 @@ const rows = computed(() => (['turnover', 'orders', 'newCustomers', 'visitors'] 
 </script>
 
 <template>
-  <dl v-if="xs" class="band">
+  <dl v-if="xs" class="band my-0">
     <div v-for="row in rows.slice(0, 2)" :key="row.key">
       <dt class="text-body-2 text-medium-emphasis">{{ t(`dashboard.sales.${row.key}Today`) }}</dt>
       <dd>{{ row.today }}</dd>
     </div>
   </dl>
-  <v-table v-else density="compact">
+  <v-table v-else density="compact" class="figures">
     <thead>
       <tr>
         <th scope="col"><span class="d-sr-only">{{ t('dashboard.sales.figure') }}</span></th>
@@ -44,10 +44,14 @@ const rows = computed(() => (['turnover', 'orders', 'newCustomers', 'visitors'] 
       </tr>
     </tbody>
   </v-table>
-  <p v-if="data.shops > 1" class="text-caption text-medium-emphasis mt-2">{{ t('dashboard.sales.allShops', { currency: data.currency }) }}</p>
+  <p v-if="data.shops > 1" class="text-caption text-medium-emphasis mt-2 mb-0">{{ t('dashboard.sales.allShops', { currency: data.currency }) }}</p>
 </template>
 
 <style scoped>
+/* Narrow tile: three columns without scrolling sideways */
+.figures :is(th, td) {
+  padding-inline: 8px;
+}
 .band {
   display: grid;
   grid-template-columns: 1fr 1fr;

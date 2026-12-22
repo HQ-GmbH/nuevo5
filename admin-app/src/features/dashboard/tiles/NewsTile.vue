@@ -15,12 +15,12 @@ const items = computed(() => props.data.items.map((item) => ({ ...item, href: we
 </script>
 
 <template>
-  <p v-if="items.length === 0">{{ t('dashboard.news.empty') }}</p>
-  <ul v-else class="news">
+  <p v-if="items.length === 0" class="my-0">{{ t('dashboard.news.empty') }}</p>
+  <ul v-else class="news my-0">
     <li v-for="(item, index) in items" :key="index" class="mb-2">
-      <a v-if="item.href" :href="item.href" target="_blank" rel="noopener noreferrer">{{ item.title }}<span class="d-sr-only"> {{ t('dashboard.news.newTab') }}</span></a>
+      <a v-if="item.href" :href="item.href" target="_blank" rel="noopener noreferrer" class="text-primary">{{ item.title }}<span class="d-sr-only"> {{ t('dashboard.news.newTab') }}</span></a>
       <template v-else>{{ item.title }}</template>
-      <p v-if="item.date" class="text-caption text-medium-emphasis">{{ formatDate(item.date, locale) }}</p>
+      <p v-if="item.date" class="text-caption text-medium-emphasis my-0">{{ formatDate(item.date, locale) }}</p>
     </li>
   </ul>
 </template>

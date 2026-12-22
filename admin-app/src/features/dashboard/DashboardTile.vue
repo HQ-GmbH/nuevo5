@@ -91,11 +91,11 @@ watch(() => props.refresh, () => {
       <h2 :id="id">{{ heading }}</h2>
       <v-chip v-if="tile.plugin !== null" size="x-small" label :title="tile.plugin">{{ t('dashboard.plugin') }}</v-chip>
       <v-spacer />
-      <router-link v-if="link" :to="link.to" class="text-body-2">{{ link.label }}</router-link>
+      <router-link v-if="link" :to="link.to" class="text-body-2 text-primary">{{ link.label }}</router-link>
     </div>
     <v-card-text>
       <div v-if="error" role="alert">
-        <p>{{ t(error) }}</p>
+        <p class="my-0">{{ t(error) }}</p>
         <v-btn size="small" variant="tonal" class="mt-2" :aria-label="t('dashboard.retryTile', { name: heading })" @click="load">{{ t('dashboard.retry') }}</v-btn>
       </div>
       <v-progress-linear v-else-if="data === null" indeterminate :aria-label="t('dashboard.loadingTile', { name: heading })" />

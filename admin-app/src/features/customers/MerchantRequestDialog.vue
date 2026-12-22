@@ -104,10 +104,10 @@ async function send(): Promise<void> {
         <v-progress-linear v-if="loading" indeterminate :aria-label="t('merchantRequest.loading')" />
         <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ t(error) }}</v-alert>
         <template v-if="customer">
-          <p class="mb-3">
+          <p class="mb-3 mt-0">
             {{ t(accept ? 'merchantRequest.acceptText' : 'merchantRequest.rejectText', { name: customer.company ? `${customer.company}, ${customer.name}` : customer.name, group }) }}
           </p>
-          <p class="mb-3 text-body-2">{{ t('merchantRequest.recipient', { email: customer.email }) }}</p>
+          <p class="mb-3 text-body-2 mt-0">{{ t('merchantRequest.recipient', { email: customer.email }) }}</p>
           <v-alert v-if="customer.mail.subject === '' && customer.mail.content === ''" type="info" variant="tonal" density="compact" class="mb-3">{{ t('merchantRequest.noTemplate') }}</v-alert>
           <v-text-field v-for="field in FIELDS" :key="field" v-model="mail[field]" :label="t(`merchantRequest.${field}`)" :error-messages="fieldErrors(field)" :type="field === 'fromMail' ? 'email' : 'text'" maxlength="255" />
           <v-textarea v-model="mail.content" :label="t('merchantRequest.content')" :error-messages="fieldErrors('content')" rows="10" auto-grow />
