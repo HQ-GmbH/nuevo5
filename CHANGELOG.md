@@ -987,6 +987,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
 
 ### Behoben
+- **Unbekannte Unterseiten antworten wieder mit 404** (2026-12-22; `engine/Library/Enlight/Controller/Action.php`): Adressen mit einer unbekannten Aktion, etwa unter `/blog/` oder `/media/`, endeten mit Status 503 und einem Eintrag im Fehlerprotokoll.
+  *Addresses with an unknown action answer 404 again instead of 503.*
 - **REST-API für Benutzer** (2026-12-22; `engine/Shopware/Components/Api/Resource/User.php`): `PUT /api/users/{id}` ohne `password` machte das Passwort unbrauchbar, und ohne `localeId` stellte es die Sprache auf Englisch. Beide Werte bleiben jetzt erhalten.
   *Updating a user through the REST API without password or language keeps both.*
 - **Mehrere Shops auf einem Datenbankserver blockieren sich nicht mehr** (2026-12-22; neu `engine/Nuevo5/Components/Dbal/ShopLock.php`; geändert `engine/Nuevo5/AdminApi/Runs/BackgroundRuns.php`, `Article/MassEditRuns.php`, `Article/MassEditRunCleaner.php`, `ImportExport/RunStore.php`, `ListExport/ListExportStore.php`, `Order/OrderBatchRuns.php`, `Order/OrderDocuments.php`, `engine/Nuevo5/Components/Datev/DatevRuns.php`): Sperren für Hintergrundläufe, Exporte, Stapel, Belege und DATEV gelten nur noch für die eigene Datenbank.
