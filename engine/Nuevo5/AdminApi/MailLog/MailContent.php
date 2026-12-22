@@ -81,10 +81,13 @@ final class MailContent
             }
         }
 
-        // Without it the parser writes every special character as an entity
+        // As a node: the whole document would be written with an entity for every special character
         $document->encoding = 'UTF-8';
+        $body = $document->documentElement !== null ? (string) $document->saveHTML($document->documentElement) : '';
+        // Browsers lay out a mail without its doctype differently
+        $doctype = preg_match('/^\s*(<!doctype\s[^<>]*>)/i', $html, $match) === 1 ? $match[1] . "\n" : '';
 
-        return mb_scrub((string) $document->saveHTML(), 'UTF-8');
+        return mb_scrub($doctype . $body, 'UTF-8');
     }
 
     /**
