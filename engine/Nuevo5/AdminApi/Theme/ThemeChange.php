@@ -49,7 +49,7 @@ class ThemeChange
 
     /**
      * @param Closure(): list<int> $change saves; returns the main shops whose theme has to be compiled
-     * @param bool                 $caches false: nothing changes for visitors, the caches stay
+     * @param bool                 $caches false: the caches stay unless a design was compiled
      *
      * @return array{compiledShopIds: list<int>, cachesCleared: bool}
      */
@@ -72,10 +72,13 @@ class ThemeChange
             throw $exception;
         }
 
-        return ['compiledShopIds' => $shopIds, 'cachesCleared' => !$caches || $this->clearCaches()];
+        return ['compiledShopIds' => $shopIds, 'cachesCleared' => (!$caches && $shopIds === []) || $this->clearCaches()];
     }
 
-    private function clearCaches(): bool
+    /**
+     * Pages and templates made with the former design; false: the user has to clear the caches.
+     */
+    public function clearCaches(): bool
     {
         $result = $this->caches->clear(self::CACHES);
 

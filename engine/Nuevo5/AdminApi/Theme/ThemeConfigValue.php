@@ -276,6 +276,10 @@ final class ThemeConfigValue
      */
     private static function text(mixed $value, int $max, array $attributes): array
     {
+        // Ready-made sets of a theme may contain numbers, e.g. a font size
+        if (\is_int($value) || \is_float($value)) {
+            $value = (string) $value;
+        }
         if (!\is_string($value)) {
             return [null, 'type'];
         }

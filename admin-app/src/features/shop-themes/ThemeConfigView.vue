@@ -140,14 +140,12 @@ watch(changes, (values, before) => {
   }
   clearTimeout(timer);
   const turn = ++checks;
-  if (Object.keys(values).length === 0) {
+  const relevant = Object.fromEntries(Object.entries(values).filter(([name]) => fields.value.find((field) => field.name === name)?.type === 'color'));
+  if (Object.keys(relevant).length === 0) {
+    // Other fields may still be changed, but the colours are the saved ones again
     if (data.value !== null) {
       colors.value = { colors: data.value.colors, contrast: data.value.contrast };
     }
-    return;
-  }
-  const relevant = Object.fromEntries(Object.entries(values).filter(([name]) => fields.value.find((field) => field.name === name)?.type === 'color'));
-  if (Object.keys(relevant).length === 0) {
     return;
   }
   timer = setTimeout(async () => {
@@ -234,16 +232,16 @@ function sectionOf(item: ThemeTab, index: number): string | null {
   <template v-if="data">
     <v-alert v-if="data.usage !== 'active'" type="info" variant="tonal" density="compact" class="mb-4">{{ t(`themes.config.usage.${data.usage}`) }}</v-alert>
 
-    <v-tabs v-model="tab" show-arrows class="mb-4">
-      <v-tab v-for="item in tabs" :key="item.name" :value="item.name">
+    <v-tabs v-model="tab" show-arrows class="mb-4" :aria-label="t('themes.config.title')">
+      <v-tab v-for="(item, index) in tabs" :id="`theme-tab-${index}`" :key="item.name" :value="item.name" :aria-controls="`theme-panel-${index}`">
         {{ item.title ?? t('themes.config.general') }}
         <v-chip v-if="tabErrors(item) > 0" color="error" size="x-small" class="ml-2">{{ t('themes.config.errors', tabErrors(item)) }}</v-chip>
       </v-tab>
-      <v-tab v-if="data.info !== null" :value="INFO">{{ t('themes.config.info') }}</v-tab>
+      <v-tab v-if="data.info !== null" id="theme-tab-info" :value="INFO" aria-controls="theme-panel-info">{{ t('themes.config.info') }}</v-tab>
     </v-tabs>
 
     <v-form :disabled="saving" @submit.prevent="submit()">
-      <div v-for="item in tabs" v-show="tab === item.name" :key="item.name">
+      <div v-for="(item, position) in tabs" v-show="tab === item.name" :id="`theme-panel-${position}`" :key="item.name" role="tabpanel" :aria-labelledby="`theme-tab-${position}`">
         <v-card v-if="item.groups.some((group) => group.fields.some((field) => field.type === 'color'))" tag="section" class="mb-4">
           <v-card-title tag="h2">{{ t('themes.sketch.title') }}</v-card-title>
           <v-card-text class="d-flex flex-wrap ga-6">
@@ -277,7 +275,9 @@ function sectionOf(item: ThemeTab, index: number): string | null {
       </div>
       <button type="submit" class="d-none" tabindex="-1" aria-hidden="true" />
     </v-form>
-    <SandboxPreview v-if="data.info !== null && tab === INFO" :key="locale" :html="data.info" :title="t('themes.config.info')" :devices="false" />
+    <div v-if="data.info !== null" v-show="tab === INFO" id="theme-panel-info" role="tabpanel" aria-labelledby="theme-tab-info">
+      <SandboxPreview v-if="tab === INFO" :key="locale" :html="data.info" :title="t('themes.config.info')" :devices="false" />
+    </div>
 
     <ThemeConfigSetDialog v-model:open="setsOpen" :theme-id="data.id" :fields="fields" :values="edit" @chosen="applySet" />
   </template>

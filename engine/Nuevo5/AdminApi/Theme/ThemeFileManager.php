@@ -86,10 +86,6 @@ class ThemeFileManager
     public function refresh(): void
     {
         $this->locked(function (): void {
-            $missing = $this->catalog->missingInUse();
-            if ($missing !== []) {
-                throw ThemeProblem::conflict('theme_missing', 'The files of a theme in use are missing. Reading the themes in would delete its settings.', ['themes' => $missing]);
-            }
             $this->change->run(function (): array {
                 $this->synchronize();
 
@@ -199,6 +195,10 @@ class ThemeFileManager
                             }
                         }
                         $this->filesystem->remove($work);
+                        if ($existing !== null) {
+                            // Visitors may have opened pages with the new templates in the meantime
+                            $this->change->clearCaches();
+                        }
                     }
                 );
             } finally {
@@ -337,6 +337,10 @@ class ThemeFileManager
     {
         // The configurator compares with the loaded settings, so they must be those of the database
         $this->models->clear();
+        $missing = $this->catalog->missingInUse();
+        if ($missing !== []) {
+            throw ThemeProblem::conflict('theme_missing', 'The files of a theme in use are missing. Reading the themes in would delete its settings.', ['themes' => $missing]);
+        }
         try {
             $this->installer->synchronize();
         } catch (Throwable $exception) {

@@ -57,6 +57,8 @@ class ShopThemeFilesTest extends TestCase
 
     private Connection $connection;
 
+    private ?string $pluginDirectory = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -166,7 +168,12 @@ class ShopThemeFilesTest extends TestCase
         $warmUp = static::createStub(ThemeWarmUp::class);
         $warmUp->method('compile')->willThrowException(new RuntimeException('variable @x is undefined in ' . $this->root() . '/themes/a.less'));
 
+        $marker = $this->templateCacheFile();
+
         $problem = $this->problem(422, fn () => $this->manager($warmUp)->upload($this->zip(['frontend/a.tpl' => 'two']), true));
+
+        // Templates compiled from the new files would otherwise be newer than the former ones
+        static::assertFileDoesNotExist($marker);
 
         static::assertSame('compile_failed', $problem['code']);
         static::assertSame('variable @x is undefined in themes/a.less', $problem['reason']);
@@ -205,6 +212,57 @@ class ShopThemeFilesTest extends TestCase
         static::assertSame('upload_disabled', $this->problem(409, fn () => $manager->create($this->values()))['code']);
     }
 
+    public function testAThemeInUseWhoseFilesAreMissingKeepsItsSettings(): void
+    {
+        $manager = $this->manager();
+        $id = $manager->upload($this->zip(), false)['id'];
+        $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
+        $this->connection->executeStatement('UPDATE s_core_shops SET template_id = ? WHERE id = ?', [$id, $shopId]);
+        rename($this->path(), $this->directory . '/away');
+        $gone = $this->key;
+
+        $this->key .= 'b';
+        foreach ([fn () => $manager->create($this->values()), fn () => $manager->upload($this->zip(), false)] as $action) {
+            $problem = $this->problem(409, $action);
+            static::assertSame('theme_missing', $problem['code']);
+            static::assertSame([$gone], $problem['themes']);
+            static::assertDirectoryDoesNotExist($this->path());
+        }
+        static::assertSame($id, $this->themeId($gone));
+        $this->assertClean();
+
+        // Uploading the missing theme brings it back; its pages in the caches are from before
+        $this->key = $gone;
+        $marker = $this->templateCacheFile();
+        $result = $manager->upload($this->zip(), false);
+        static::assertSame($id, $result['id']);
+        static::assertSame([$shopId], $result['compiledShopIds']);
+        static::assertFileDoesNotExist($marker);
+    }
+
+    public function testNamesNewThemesOfPlugins(): void
+    {
+        $this->connection->insert('s_core_plugins', [
+            'namespace' => 'ShopwarePlugins', 'name' => 'N5ThemePlugin', 'label' => 'N5ThemePlugin', 'source' => '', 'active' => 1,
+            'added' => '2026-01-01', 'installation_date' => '2026-01-01', 'version' => '1.0.0', 'capability_update' => 1, 'capability_install' => 1, 'capability_enable' => 1,
+        ]);
+        $this->pluginDirectory = $this->directory . '/plugins';
+        $folder = $this->pluginDirectory . '/N5ThemePlugin/Resources/Themes/Frontend/' . $this->key;
+        mkdir($folder, 0777, true);
+        file_put_contents($folder . '/Theme.php', $this->source('', 'Bare'));
+        static::assertSame([$this->key], $this->catalog()->unregistered());
+
+        $this->manager()->refresh();
+
+        static::assertSame([], $this->catalog()->unregistered());
+        static::assertSame('N5ThemePlugin', $this->catalog()->theme($this->themeId($this->key))['plugin']);
+
+        $this->connection->executeStatement('UPDATE s_core_plugins SET active = 0 WHERE name = ?', ['N5ThemePlugin']);
+        $this->connection->executeStatement('DELETE FROM s_core_templates WHERE template = ?', [$this->key]);
+        $this->getContainer()->get('models')->clear();
+        static::assertSame([], $this->catalog()->unregistered());
+    }
+
     public function testNewDirectoriesAreReadInOnRequest(): void
     {
         mkdir($this->path());
@@ -215,6 +273,18 @@ class ShopThemeFilesTest extends TestCase
 
         static::assertSame([], $this->catalog()->unregistered());
         static::assertGreaterThan(0, $this->themeId($this->key));
+    }
+
+    private function templateCacheFile(): string
+    {
+        $template = $this->getContainer()->getParameter('shopware.template');
+        static::assertIsArray($template);
+        $directory = rtrim((string) $template['compileDir'], '/');
+        (new Filesystem())->mkdir($directory);
+        $file = $directory . '/' . $this->key . '.php';
+        file_put_contents($file, '');
+
+        return $file;
     }
 
     private function assertClean(): void
@@ -292,7 +362,7 @@ class ShopThemeFilesTest extends TestCase
 
         return new PathResolver(
             $container->getParameter('shopware.app.rootDir'),
-            $container->getParameter('shopware.plugin_directories'),
+            ($this->pluginDirectory !== null ? ['ShopwarePlugins' => $this->pluginDirectory] : []) + $container->getParameter('shopware.plugin_directories'),
             $this->directory,
             $this->directory,
             $container->get('shopware.release')

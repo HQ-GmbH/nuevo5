@@ -179,11 +179,6 @@ class ShopThemesApiTest extends TestCase
     {
         $this->signIn();
         $key = $this->defaultShop()['themeId'] === $this->themeId('Nuevo5') ? 'Responsive' : 'Nuevo5';
-        // Without a theme that extends it, saving Responsive would still concern a shop with Nuevo5
-        if ($key === 'Responsive') {
-            $this->connection()->executeStatement('UPDATE s_core_shops SET template_id = ? WHERE template_id = ?', [$this->themeId('Bare'), $this->themeId('Nuevo5')]);
-            $this->getContainer()->get('models')->clear();
-        }
         $path = $this->configPath($key);
         $config = $this->requestJson(200, 'GET', $path);
         static::assertSame('none', $config['usage']);
@@ -200,6 +195,26 @@ class ShopThemesApiTest extends TestCase
         $reset = $this->requestJson(200, 'PUT', $path, ['values' => ['brand-primary' => null, 'font-size-base' => null], 'changed' => $saved['changed']]);
         static::assertNull($reset['values']['brand-primary']);
         static::assertSame($config['changed'], $reset['changed']);
+    }
+
+    public function testSettingsOfAParentOnlyApplyWhereTheThemeHasNoneOfItsOwn(): void
+    {
+        $this->signIn();
+        $shopId = $this->defaultShop()['id'];
+        $this->connection()->executeStatement('UPDATE s_core_shops SET template_id = ? WHERE id = ?', [$this->themeId('Nuevo5'), $shopId]);
+        $this->getContainer()->get('models')->clear();
+        $path = $this->configPath('Responsive') . '?shopId=' . $shopId;
+        $config = $this->requestJson(200, 'GET', $path);
+        static::assertSame('none', $config['usage'], 'Nuevo5 has all settings of Responsive itself');
+        $saved = $this->requestJson(200, 'PUT', $path, ['values' => ['brand-primary' => '#123456'], 'changed' => $config['changed']]);
+        static::assertSame([], $saved['compiledShopIds']);
+
+        $this->connection()->executeStatement('DELETE FROM s_core_templates_config_elements WHERE template_id = ? AND name = ?', [$this->themeId('Nuevo5'), 'brand-primary']);
+        $this->getContainer()->get('models')->clear();
+
+        static::assertSame('inherited', $this->requestJson(200, 'GET', $path)['usage']);
+        $saved = $this->requestJson(200, 'PUT', $path, ['values' => ['brand-primary' => '#654321'], 'changed' => $saved['changed']]);
+        static::assertSame([$shopId], $saved['compiledShopIds']);
     }
 
     public function testInvalidValuesAreNamedPerField(): void

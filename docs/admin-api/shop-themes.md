@@ -20,7 +20,7 @@ Ein Theme bestimmt das Aussehen eines Shops. Jeder Hauptshop hat ein Theme, Spra
 
 ## `GET /v1/shop-themes` – Themes und Shops
 
-Angemeldet, Recht `theme` / `read`. Ändert nichts. `data` sind die Themes, `shops` die Hauptshops mit ihrem Theme (`themeId`) und dem Theme der Belege (`documentThemeId`). `unregistered` nennt Theme-Ordner, die der Shop noch nicht eingelesen hat. `filesBlocked` erklärt, warum sich keine Themes anlegen oder hochladen lassen: `disabled` (in `config.php` abgeschaltet), `not_writable` (Ordner für den Webserver schreibgeschützt), sonst `null`.
+Angemeldet, Recht `theme` / `read`. Ändert nichts. `data` sind die Themes, `shops` die Hauptshops mit ihrem Theme (`themeId`) und dem Theme der Belege (`documentThemeId`). `unregistered` nennt Theme-Ordner, die der Shop noch nicht eingelesen hat, auch aus aktiven Plugins. `filesBlocked` erklärt, warum sich keine Themes anlegen oder hochladen lassen: `disabled` (in `config.php` abgeschaltet), `not_writable` (Ordner für den Webserver schreibgeschützt), sonst `null`.
 
 Je Theme: `bundled` (Bestandteil von nuevo5), `plugin` (gehört zu einem Plugin), `available: false` (Dateien fehlen), `usedBy` (Shops, `kind`: `storefront` oder `documents`), `childNames` (Themes, die davon erben), `deletable`.
 
@@ -59,7 +59,7 @@ Angemeldet mit Sitzung, Recht `theme` / `preview`; zusätzlich `X-CSRF-Token`. A
 
 Angemeldet, Recht `theme` / `configureTheme`. `?shopId=…`: Hauptshop, ohne Angabe der Standardshop.
 
-- `usage`: `active` (Theme des Shops), `inherited` (das Theme des Shops erbt davon), `none` (Speichern ändert für Besucher nichts).
+- `usage`: `active` (Theme des Shops), `inherited` (das Theme des Shops erbt davon und hat nicht alle Einstellungen selbst), `none` (Speichern ändert für Besucher nichts).
 - `tabs`: Reiter mit Gruppen (`section` ist eine Zwischenüberschrift über mehreren Gruppen) und Feldern. Feldarten: `text`, `textarea`, `html`, `checkbox`, `number`, `length` (Größe mit `unit`), `date`, `color`, `media`, `select`.
 - `values`: gespeicherter Wert je Einstellung, `null` steht für den Standardwert (`default` des Felds).
 - `colors`: Farbe je Einstellung, auch für berechnete Werte wie `darken(@brand-primary, 8%)`.

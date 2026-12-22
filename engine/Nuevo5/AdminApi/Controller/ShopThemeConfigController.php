@@ -122,7 +122,7 @@ final class ShopThemeConfigController
             'shopId' => $shopId,
             'usage' => match (true) {
                 $shop->getTemplate()?->getId() === $id => 'active',
-                \in_array($shopId, $this->catalog->shopsShowing($id), true) => 'inherited',
+                $this->catalog->settingsApply($id, $shopId) => 'inherited',
                 default => 'none',
             },
         ] + $this->form->read($template, $shop, $locale instanceof Locale ? (string) $locale->getLocale() : '')

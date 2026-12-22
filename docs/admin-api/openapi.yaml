@@ -20570,7 +20570,7 @@ components:
       properties:
         data: {type: array, items: {$ref: '#/components/schemas/ShopTheme'}}
         shops: {type: array, items: {$ref: '#/components/schemas/ShopThemeShop'}, description: 'main shops; language shops have the theme of their main shop'}
-        unregistered: {type: array, items: {type: string}, description: theme directories that are not read in yet}
+        unregistered: {type: array, items: {type: string}, description: 'theme directories that are not read in yet, also of active plugins'}
         filesBlocked: {type: [string, 'null'], enum: [disabled, not_writable, null], description: why no theme can be created or uploaded}
     ShopThemeCreate:
       type: object
@@ -20682,7 +20682,7 @@ components:
         key: {type: string}
         name: {type: string}
         shopId: {type: integer}
-        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it; none: saving changes nothing visitors see'}
+        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
         tabs:
           type: array
           items: {$ref: '#/components/schemas/ShopThemeConfigTab'}
@@ -20703,7 +20703,7 @@ components:
         key: {type: string}
         name: {type: string}
         shopId: {type: integer}
-        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it; none: saving changes nothing visitors see'}
+        usage: {type: string, enum: [active, inherited, none], description: 'active: theme of the shop; inherited: the theme of the shop extends it and lacks some of its settings; none: saving changes nothing visitors see'}
         tabs:
           type: array
           items: {$ref: '#/components/schemas/ShopThemeConfigTab'}

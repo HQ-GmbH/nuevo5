@@ -131,7 +131,7 @@ const de = {
       intro: 'Farben, Schriften, Logos und Verhalten des Themes. Jeder Shop hat eigene Einstellungen.',
       shopHint: 'Die Einstellungen gelten nur für diesen Shop und seine Sprachshops.',
       usage: {
-        inherited: 'Der Shop zeigt ein Theme, das auf diesem aufbaut. Einstellungen gelten dort, solange es keine eigenen Werte hat.',
+        inherited: 'Der Shop zeigt ein Theme, das auf diesem aufbaut. Von hier wirken nur Einstellungen, die jenes Theme nicht selbst hat.',
         none: 'Der Shop zeigt gerade ein anderes Theme. Du kannst hier alles vorbereiten, Besucher sehen davon noch nichts.',
       },
       compiled: 'Der Shop zeigt den neuen Stand.',
@@ -368,7 +368,7 @@ const en: typeof de = {
       intro: 'Colours, fonts, logos and behaviour of the theme. Every shop has settings of its own.',
       shopHint: 'The settings apply only to this shop and its language shops.',
       usage: {
-        inherited: 'The shop shows a theme based on this one. Settings apply there as long as it has no values of its own.',
+        inherited: 'The shop shows a theme based on this one. From here, only settings take effect that the other theme does not have itself.',
         none: 'The shop currently shows another theme. You can prepare everything here, visitors do not see it yet.',
       },
       compiled: 'The shop shows the new state.',

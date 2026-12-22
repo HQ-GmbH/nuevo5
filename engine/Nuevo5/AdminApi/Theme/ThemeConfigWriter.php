@@ -63,7 +63,7 @@ class ThemeConfigWriter
             }
             $this->service->saveConfig($template, $values);
 
-            return $this->form->changed($themeId, $shopId) !== $before && \in_array($shopId, $this->catalog->shopsShowing($themeId), true) ? [$shopId] : [];
+            return $this->form->changed($themeId, $shopId) !== $before && $this->catalog->settingsApply($themeId, $shopId) ? [$shopId] : [];
         });
     }
 

@@ -20,7 +20,7 @@ Grundlage sind die Dienste des Kerns (`theme_installer`, `theme_service`, `theme
 
 ## Erst erzeugen, dann umschalten
 
-`ThemeChange::run()` ändert die Datenbank in einer Transaktion und erzeugt darin das Design der betroffenen Shops. Gelingt das nicht, wird alles zurückgenommen: Zuweisung, Einstellungen und Dateien sind wie vorher, der Zeitstempel des Designs auch, und die Meldung nennt den Grund. Erst nach dem Speichern werden Konfigurations-, Template- und HTTP-Cache geleert. Erzeugt wird nur, wenn ein aktiver Shop das Theme oder eines zeigt, das davon erbt.
+`ThemeChange::run()` ändert die Datenbank in einer Transaktion und erzeugt darin das Design der betroffenen Shops. Gelingt das nicht, wird alles zurückgenommen: Zuweisung, Einstellungen und Dateien sind wie vorher, der Zeitstempel des Designs auch, und die Meldung nennt den Grund. Erst nach dem Speichern werden Konfigurations-, Template- und HTTP-Cache geleert. Erzeugt wird nur, wenn ein aktiver Shop das Theme oder eines zeigt, das davon erbt. Beim Speichern von Einstellungen zählt ein erbendes Theme nur, wenn es nicht alle Einstellungen selbst hat (`ThemeCatalog::settingsApply()`): Mit `$inheritanceConfig = true` hat es sie, dann gelten nur seine Werte.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
@@ -43,7 +43,7 @@ $result = $this->themeChange->run(function () use ($shopId): array {
 
 ## Unterschiede zum klassischen Modul
 
-- Die Liste ändert nichts mehr. Neue Ordner nennt sie, eingelesen wird mit „Neu einlesen“. Fehlen die Dateien eines benutzten Themes, wird das Einlesen abgelehnt; seine Einstellungen gingen sonst verloren.
+- Die Liste ändert nichts mehr. Neue Ordner nennt sie, auch die aktiver Plugins; eingelesen wird mit „Neu einlesen“. Fehlen die Dateien eines benutzten Themes, werden Einlesen, Anlegen und Hochladen abgelehnt; seine Einstellungen gingen sonst verloren. Das fehlende Theme selbst lässt sich hochladen.
 - Löschen entfernt auch den Ordner. Mitgelieferte Themes, Themes aus Plugins, benutzte und solche, von denen andere erben, sind geschützt. Textbausteine des Themes bleiben.
 - Hochladen ersetzt ein vorhandenes Theme nur nach Rückfrage.
 - Farben mit zu geringem Kontrast sind vor dem Speichern zu sehen (`Nuevo5\Components\Theme\ContrastCheck`).

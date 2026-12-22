@@ -18,7 +18,9 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Theme;
 
 use DirectoryIterator;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Form\ChangeGuard;
@@ -26,6 +28,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Theme\PathResolver;
 use Shopware\Components\Theme\Service;
+use Shopware\Models\Plugin\Plugin;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 use Throwable;
@@ -150,29 +153,31 @@ class ThemeCatalog
     }
 
     /**
-     * Directories with a Theme.php the shop does not know yet.
+     * Directories with a Theme.php the shop does not know yet, also those of active plugins: installing a plugin does
+     * not read its themes in.
      *
      * @return list<string>
      */
     public function unregistered(): array
     {
-        $directory = $this->paths->getFrontendThemeDirectory();
-        if (!is_dir($directory)) {
-            return [];
-        }
         $known = array_map('strtolower', array_map('strval', $this->connection->fetchFirstColumn('SELECT template FROM s_core_templates')));
         $names = [];
-        foreach (new DirectoryIterator($directory) as $entry) {
-            $name = $entry->getFilename();
-            if (!$entry->isDot() && $entry->isDir() && !str_starts_with($name, '.')
-                && is_file($entry->getPathname() . '/Theme.php') && !\in_array(strtolower($name), $known, true)
-            ) {
-                $names[] = $name;
+        foreach ([$this->paths->getFrontendThemeDirectory(), ...$this->pluginDirectories()] as $directory) {
+            if (!is_dir($directory)) {
+                continue;
+            }
+            foreach (new DirectoryIterator($directory) as $entry) {
+                $name = $entry->getFilename();
+                if (!$entry->isDot() && $entry->isDir() && !str_starts_with($name, '.')
+                    && is_file($entry->getPathname() . '/Theme.php') && !\in_array(strtolower($name), $known, true)
+                ) {
+                    $names[] = $name;
+                }
             }
         }
         sort($names);
 
-        return $names;
+        return array_values(array_unique($names));
     }
 
     public function template(int $id): Template
@@ -244,26 +249,29 @@ class ThemeCatalog
      */
     public function shopsShowing(int $themeId): array
     {
-        $parents = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT id, parent_id FROM s_core_templates') as $row) {
-            $parents[(int) $row['id']] = $row['parent_id'] !== null ? (int) $row['parent_id'] : null;
-        }
-        $shopIds = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT id, template_id FROM s_core_shops WHERE active = 1 AND main_id IS NULL AND template_id IS NOT NULL ORDER BY `default` DESC, position, id') as $shop) {
-            $current = (int) $shop['template_id'];
-            for ($depth = 0; $depth <= \count($parents); ++$depth) {
-                if ($current === $themeId) {
-                    $shopIds[] = (int) $shop['id'];
-                    break;
-                }
-                $current = $parents[$current] ?? null;
-                if ($current === null) {
-                    break;
-                }
-            }
+        return array_keys($this->themesBetween($themeId));
+    }
+
+    /**
+     * Whether visitors of the active main shop see settings of the theme. A theme that extends another one normally has
+     * all settings of its parent itself, and then only its own values count (Inheritance::buildConfig()).
+     */
+    public function settingsApply(int $themeId, int $shopId): bool
+    {
+        $between = $this->themesBetween($themeId)[$shopId] ?? null;
+        if ($between === null || $between === []) {
+            return $between === [];
         }
 
-        return $shopIds;
+        return $this->connection->fetchOne(
+            'SELECT 1
+               FROM s_core_templates_config_elements e
+              WHERE e.template_id = ?
+                AND NOT EXISTS (SELECT 1 FROM s_core_templates_config_elements o WHERE o.template_id IN (?) AND o.name = e.name)
+              LIMIT 1',
+            [$themeId, $between],
+            [ParameterType::INTEGER, ArrayParameterType::INTEGER]
+        ) !== false;
     }
 
     /**
@@ -288,6 +296,55 @@ class ThemeCatalog
     public static function isBundled(string $key): bool
     {
         return \in_array(strtolower($key), array_map('strtolower', self::BUNDLED), true);
+    }
+
+    /**
+     * For the active main shops that show the theme or one that extends it: the themes in front of it, first the one of
+     * the shop.
+     *
+     * @return array<int, list<int>> by the id of the shop
+     */
+    private function themesBetween(int $themeId): array
+    {
+        $parents = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, parent_id FROM s_core_templates') as $row) {
+            $parents[(int) $row['id']] = $row['parent_id'] !== null ? (int) $row['parent_id'] : null;
+        }
+        $shops = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, template_id FROM s_core_shops WHERE active = 1 AND main_id IS NULL AND template_id IS NOT NULL ORDER BY `default` DESC, position, id') as $shop) {
+            $between = [];
+            for ($current = (int) $shop['template_id']; $current !== null && !\in_array($current, $between, true); $current = $parents[$current] ?? null) {
+                if ($current === $themeId) {
+                    $shops[(int) $shop['id']] = $between;
+                    break;
+                }
+                $between[] = $current;
+            }
+        }
+
+        return $shops;
+    }
+
+    /**
+     * Where the installer looks for themes of plugins.
+     *
+     * @return list<string>
+     */
+    private function pluginDirectories(): array
+    {
+        $directories = [];
+        foreach ($this->models->getRepository(Plugin::class)->findBy(['active' => true]) as $plugin) {
+            if ($plugin->getInstalled() === null) {
+                continue;
+            }
+            try {
+                $directories[] = $this->paths->getPluginPath($plugin) . '/Themes/Frontend';
+            } catch (Throwable) {
+                // A plugin without files has no themes
+            }
+        }
+
+        return $directories;
     }
 
     /**

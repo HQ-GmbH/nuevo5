@@ -63,6 +63,8 @@ class ThemeConfigValueTest extends TestCase
         yield 'text' => ['theme-text-field', '', '"Open Sans", serif', '"Open Sans", serif', null];
         yield 'font with semicolon' => ['theme-text-field', 'Arial;', 'Georgia, serif;', 'Georgia, serif', null];
         yield 'font like the default' => ['theme-text-field', 'Arial;', 'Arial', 'Arial;', null];
+        yield 'number of a ready-made set' => ['theme-text-field', '14', 16, '16', null];
+        yield 'number as text like the default' => ['theme-text-field', 14, 14, 14, null];
         yield 'opacity' => ['theme-color-picker', '0.7', '0.5', 0.5, null];
         yield 'opacity like the default' => ['theme-color-picker', '0.7', 0.7, '0.7', null];
         yield 'colour as opacity' => ['theme-color-picker', '0.7', '#FFF', null, 'type'];

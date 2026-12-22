@@ -164,6 +164,13 @@ describe('settings of a theme', () => {
     expect(post).toHaveBeenCalledWith('/shop-themes/24/config/check?shopId=1', { values: { text: '#EEEEEE' } });
     state().edit.text = null;
     await vi.waitFor(() => expect(state().colors.colors.text).toBe('#111111'));
+
+    // also while another field stays changed
+    state().edit.text = '#EEEEEE';
+    await vi.waitFor(() => expect(state().colors.colors.text).toBe('#EEEEEE'), { timeout: 3000 });
+    state().edit.note = 'new';
+    state().edit.text = null;
+    await vi.waitFor(() => expect(state().colors.colors.text).toBe('#111111'));
     expect(put).not.toHaveBeenCalled();
   });
 });
