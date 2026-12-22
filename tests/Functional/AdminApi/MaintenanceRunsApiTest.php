@@ -155,6 +155,9 @@ class MaintenanceRunsApiTest extends TestCase
     public function testSeoUrls(): void
     {
         $connection = $this->connection();
+        // The demo data also have addresses of articles that are not in the shop any more
+        $delete = "DELETE FROM s_core_rewrite_urls WHERE org_path LIKE 'sViewport=detail&sArticle=%' OR org_path LIKE 'sViewport=cat&sCategory=%'";
+        $connection->executeStatement($delete);
         $this->getContainer()->get('seoindex')->registerShop(1);
         $modules = $this->getContainer()->get('modules');
         $modules->Categories()->baseId = 3;
@@ -166,7 +169,7 @@ class MaintenanceRunsApiTest extends TestCase
         $expected = $connection->fetchAllKeyValue($select);
         static::assertNotSame([], $expected);
 
-        $connection->executeStatement("DELETE FROM s_core_rewrite_urls WHERE org_path LIKE 'sViewport=detail&sArticle=%' OR org_path LIKE 'sViewport=cat&sCategory=%'");
+        $connection->executeStatement($delete);
         $connection->executeStatement("INSERT INTO s_core_rewrite_urls (org_path, path, main, subshopID) VALUES ('sViewport=detail&sArticle=99999999', 'n5-left-over', 1, 1)");
         $notified = [];
         $this->getContainer()->get('events')->addListener('Shopware_CronJob_RefreshSeoIndex_CreateRewriteTable', static function ($arguments) use (&$notified): void {
@@ -177,7 +180,7 @@ class MaintenanceRunsApiTest extends TestCase
         $run = $this->finish(MaintenanceKind::SEO, 1);
         static::assertSame($run['total'], $run['done']);
         static::assertSame([1], $notified, 'plugins write their own URLs');
-        static::assertSame([], array_diff_assoc($expected, $connection->fetchAllKeyValue($select)));
+        static::assertSame($expected, $connection->fetchAllKeyValue($select));
         static::assertFalse($connection->fetchOne("SELECT 1 FROM s_core_rewrite_urls WHERE path = 'n5-left-over'"));
         $overview = array_column($this->requestJson(200, 'GET', self::RUNS)['data'], null, 'kind');
         static::assertNotNull($overview['seo']['lastUpdate']);
