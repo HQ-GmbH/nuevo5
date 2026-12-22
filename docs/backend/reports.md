@@ -14,6 +14,7 @@ Modul `reports` des neuen Backends (22.12.2026). Es übernimmt die klassischen M
 - Vorgabe sind die letzten 30 Tage. Berichte je Tag zeigen höchstens 731 Tage, die übrigen 3.660.
 - Jede Abfrage hat eine Zeitgrenze von 20 Sekunden. Danach erklärt die Seite, dass ein kürzerer Zeitraum hilft.
 - Die Abfragen vergleichen den Zeitraum direkt mit der Spalte und nutzen so den Index auf der Bestellzeit. Migration 3223 ergänzt Indizes für Suchbegriffe, Artikelaufrufe und verweisende Seiten.
+- Gemessen am 22.12.2026 mit MariaDB, 200.000 Bestellungen mit je zwei Positionen in zwei Jahren und zwei gewählten Shops: jeder Bericht unter 4 Sekunden, am längsten „Umsatz nach Kategorie“ mit 3,9 Sekunden. Nicht gemessen: Artikelaufrufe, MySQL und größere Bestände.
 - Sehr lange Berichte (verkaufte Artikel, Artikelaufrufe, Suchbegriffe, Seiten einer Website) liest die Datenbank seitenweise.
 
 ## Warum Zahlen vom klassischen Modul abweichen

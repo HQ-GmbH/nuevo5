@@ -88,7 +88,7 @@ class ReportTest extends TestCase
             (new ReportRunner($limit))->load(self::report('month', [['order', 'read']]), self::query('2026-01-01', '2026-01-02'));
             static::fail('The report must be stopped.');
         } catch (ProblemException $exception) {
-            static::assertSame([503, 'too_slow'], [$exception->getStatus(), $exception->getExtensions()['code'] ?? null]);
+            static::assertSame([503, 'too_slow'], [$exception->getStatus(), $exception->toArray()['code'] ?? null]);
         }
     }
 
