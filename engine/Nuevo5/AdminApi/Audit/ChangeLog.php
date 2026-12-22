@@ -46,7 +46,7 @@ class ChangeLog
     /**
      * Routes that write a more detailed entry themselves.
      */
-    private const OWN_ENTRY = '/^(?:list_exports\.\w+|articles\.preview|customers\.login_as|mail_templates\.test_mail|number_ranges\.number|logs\.backend\.delete)$/';
+    private const OWN_ENTRY = '/^(?:list_exports\.\w+|articles\.preview|customers\.login_as|mail_templates\.test_mail|number_ranges\.number|logs\.backend\.delete|system_checks\.cron_alert\.test_mail)$/';
 
     /**
      * Fields of the protocol, not of the record.

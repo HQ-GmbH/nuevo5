@@ -1,0 +1,66 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\SystemCheck;
+
+use LogicException;
+use Nuevo5\AdminApi\Http\ProblemException;
+
+/**
+ * All checks by their key, in the order of the page.
+ */
+class SystemCheckRegistry
+{
+    /**
+     * @var array<string, SystemCheck>|null
+     */
+    private ?array $checks = null;
+
+    /**
+     * @param iterable<SystemCheckProvider> $providers
+     */
+    public function __construct(private readonly iterable $providers)
+    {
+    }
+
+    /**
+     * @return array<string, SystemCheck>
+     */
+    public function all(): array
+    {
+        if ($this->checks === null) {
+            $checks = $owners = [];
+            foreach ($this->providers as $provider) {
+                foreach ($provider->checks() as $check) {
+                    if (isset($checks[$check->key])) {
+                        throw new LogicException(sprintf('System check "%s" exists twice: %s and %s.', $check->key, $owners[$check->key], $provider::class));
+                    }
+                    $checks[$check->key] = $check;
+                    $owners[$check->key] = $provider::class;
+                }
+            }
+            $this->checks = $checks;
+        }
+
+        return $this->checks;
+    }
+
+    public function get(string $key): SystemCheck
+    {
+        return $this->all()[$key] ?? throw ProblemException::notFound('Unknown system check.');
+    }
+}

@@ -247,6 +247,7 @@ class Enlight_Components_Cron_Manager
             $job->setAction('Shopware_CronJob_' . $action);
         }
         $tracking = $this->adapter instanceof RunTracking ? $this->adapter : null;
+        $dataBefore = $job->getData();
 
         try {
             $this->adapter->startJob($job);
@@ -268,6 +269,9 @@ class Enlight_Components_Cron_Manager
             if ($jobArgs !== null) {
                 $job->setData($jobArgs->getReturn());
                 $this->adapter->updateJob($job);
+            } elseif (\is_array($dataBefore) && isset($dataBefore['error']) && $job->getData() === $dataBefore) {
+                // The job succeeded without a result: the error of an earlier run is outdated
+                $job->setData(null);
             }
 
             $this->endJob($job);

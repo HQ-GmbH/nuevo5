@@ -320,6 +320,9 @@
         <service id="Nuevo5\Commands\WebserverCheckCommand" class="Nuevo5\Commands\WebserverCheckCommand" public="true">
             <tag name="console.command" command="nuevo5:webserver:check"/>
         </service>
+        <service id="Nuevo5\Commands\CronCheckCommand" class="Nuevo5\Commands\CronCheckCommand" public="true">
+            <tag name="console.command" command="nuevo5:cron:check"/>
+        </service>
         <service id="Nuevo5\Commands\DatevCleanupCommand" class="Nuevo5\Commands\DatevCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:datev:cleanup"/>
         </service>

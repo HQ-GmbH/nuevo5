@@ -54,6 +54,7 @@
         <import resource="admin-api/shop-themes.xml"/>
         <import resource="admin-api/forms.xml"/>
         <import resource="admin-api/system-info.xml"/>
+        <import resource="admin-api/system-check.xml"/>
         <import resource="admin-api/mail-templates.xml"/>
         <import resource="admin-api/mail-log-reviews.xml"/>
         <import resource="admin-api/blog.xml"/>

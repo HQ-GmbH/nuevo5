@@ -1,0 +1,108 @@
+# Modul „Systemprüfung“
+
+Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-api/system-check.md). Das klassische Backend hat dafür nichts; die Systeminfo bleibt für die technischen Einzelheiten.
+
+## Aufbau
+
+| Klasse in `Nuevo5\AdminApi\SystemCheck` | Aufgabe |
+|---|---|
+| `SystemCheck`, `ListCheck`, `SqlCheck` | eine Prüfung: Schlüssel, Bereich, Rechte; Funde aus PHP oder aus einer Abfrage |
+| `Check\*Checks` | die Prüfungen selbst, je Bereich ein `SystemCheckProvider` |
+| `SystemCheckRegistry` | sammelt die Dienste mit dem Tag `nuevo5.system_check_provider` |
+| `SystemCheckRunner` | führt aus, sperrt je Prüfung (`ShopLock`), speichert in `s_nuevo5_system_check_results` |
+| `Acknowledgements` | als gewollt gekennzeichnete Funde (`s_nuevo5_system_check_acknowledgements`) |
+| `SystemCheckOverview` | Ampel, Rechte, Sicht des Benutzers |
+| `Cron\CronWatch` | erkennt stehende Cronjobs, ohne Datenbankzugriff testbar (`find()`) |
+| `Cron\CronAlert`, `CronAlertMailer`, `CronAlertSettings` | E-Mail-Warnung |
+
+## Neue Prüfung
+
+1. In der passenden Klasse unter `Check/` eine Prüfung liefern. Der Schlüssel besteht aus Kleinbuchstaben, Ziffern und Bindestrichen, weil er Teil einer Adresse ist.
+2. Schwere wählen: `Error` nur, wenn Kunden etwas nicht können, Daten verloren gehen oder Fremde eindringen könnten; `Warning`, wenn es jemand ansehen sollte; `Hint` ist Geschmackssache und färbt die Ampel nicht.
+3. `reason` eines Fundes so wählen, dass er sich ändert, wenn sich die Lage ändert. Eine Kennzeichnung gilt nur für genau diesen Grund.
+4. In `params` stehen nur Zahlen, Namen von Einstellungen und kurze Codes, nie Pfade außerhalb des Shops oder Zugangsdaten.
+5. Texte in `admin-app/src/features/system-check/i18n.ts`: Titel, Bedeutung, Rat und je Code ein Satz, in beiden Sprachen. Der Test `systemChecks.test.ts` vergleicht die Schlüssel mit dem Quelltext und beide Sprachen miteinander.
+6. SQL: `entity_id` und `reason` zurückgeben, jedes Paar einmal. Mit `EXPLAIN` und großem Bestand messen; über 5 Sekunden nur mit `onDemand: true`.
+
+`webOnly` gilt für Werte, die auf der Konsole andere sind (z. B. OPcache); der nächtliche Lauf lässt sie aus.
+
+## Anschluss für Plugins
+
+Der Container sammelt bereits alle Dienste mit dem Tag `nuevo5.system_check_provider`. Der Vertrag ist noch intern (`@internal`): Texte, Verweise und Rechte für Prüfungen von Plugins sowie Bibliotheksliste und Supportende-Daten folgen.
+
+## Rechte
+
+| Recht | Erlaubt |
+|---|---|
+| `systeminfo` / `read` | Ampel, Server, Shopdaten (dazu das Leserecht des Bereichs, z. B. `article` / `read`) |
+| `systeminfo` / `security` | Einzelheiten der Sicherheitsprüfungen |
+| `systeminfo` / `update` | Funde als gewollt kennzeichnen |
+| `systeminfo` / `heartbeat` | nur der Endpunkt für Überwachungsdienste |
+| `config` / `read`, `update` | Cronjobs und E-Mail-Warnung |
+
+Rollen mit Vollzugriff haben die neuen Rechte sofort, andere Rollen müssen sie bekommen. Der Test der gesperrten Pfade in der Systeminfo (altes und neues Backend) verlangt weiter nur `read`.
+
+## Regeln der Datenprüfungen
+
+Geprüft werden nur aktive Artikel und Varianten.
+
+| Schlüssel | Fund |
+|---|---|
+| `article-main-variant` | Hauptvariante fehlt, gehört einem anderen Artikel, hat keine Attribute (alles Fehler: Der Shop liest beides mit `INNER JOIN`) oder ist inaktiv |
+| `article-tax` | Steuersatz gibt es nicht |
+| `article-price` | kein Preis über 0 ab Menge 1 für `EK`; andere Gruppen nur, wenn dort 0 steht, weil sie ohne eigenen Preis den von `EK` bekommen |
+| `article-price-steps` | Lücke, Überschneidung oder kein offenes Ende. Artikel mit aktiver Preisgruppe zählen nicht |
+| `article-not-in-shop` | in keiner Kategorie eines aktiven Shops |
+| `article-image-missing`, `article-image-broken` | kein Bild; Bild ohne Medium; kein Vorschaubild |
+| `article-base-price` | Inhalt ohne Bezugsmenge oder ohne Einheit. Inhalt 1 zählt nicht, das ist der Vorgabewert |
+| `article-purchase-limits` | Höchstmenge unter der Mindestmenge |
+| `article-gpsr` | Zahl aus der GPSR-Übersicht, nur wenn die Anzeige eingeschaltet ist |
+| `category-index` | `CategoryCheck` der Wartungsläufe |
+| `category-empty` | aktiv, ohne Artikel und ohne eigenen Inhalt |
+| `stream-references` | Product Streams, deren Regeln auf Gelöschtes zeigen |
+| `shipping-incomplete`, `country-without-shipping`, `payment-unusable` | was an der Kasse nie erscheint. Auf- und Abschläge zählen nicht als Versandart; die Länderliste zählt sie mit |
+| `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |
+| `customer-records` | Kundengruppe oder Standardadresse fehlt |
+
+Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Preisen, 300.000 Kunden und 5.000 Kategorien:
+
+| Abfrage | Sekunden |
+|---|---|
+| `article-price-steps` (nur nachts und einzeln) | 5,8 |
+| `category-index` (nur nachts und einzeln) | 5,7 |
+| `article-price` | 2,8 |
+| `customer-records` | 1,5 |
+| `article-image-broken` | 1,4 |
+| alle übrigen | unter 1 |
+
+`STRAIGHT_JOIN` in zwei Preisabfragen ist Absicht: Der Optimierer beginnt sonst mit den Artikeln und braucht für die Preise länger.
+
+## E-Mail-Warnung
+
+Ab Werk aus. Ein Lauf vergleicht die Cronjobs mit den gemerkten Problemen (`s_nuevo5_cron_alert_problems`).
+
+| Problem | Bedeutung | Gemeldet |
+|---|---|---|
+| `cron` | nichts startet mehr, obwohl Cronjobs länger als die Schwelle fällig sind | nach 10 Minuten Bestätigung |
+| `long` | ein Cronjob arbeitet seit mehr als 6 Stunden | sofort |
+| `starving` | andere starten, einige nie | nach der Schwelle |
+| `stuck`, `disabled`, `failed` | abgebrochen, vom Shop abgeschaltet, mit Fehler beendet | nach der Schwelle |
+| `background` | Hintergrundverarbeitung fehlt oder läuft nicht | nach der Schwelle |
+
+- Eine E-Mail für alle Probleme zusammen, höchstens eine pro Stunde. Danach bis zu drei Erinnerungen im Abstand von 24 Stunden und eine Entwarnung, wenn alles wieder läuft.
+- Was beim Einschalten schon besteht, wird erst nach 24 Stunden als Erinnerung gemeldet.
+- Als gewollt gekennzeichnete Cronjobs ändern die Ampel und den Endpunkt `heartbeat`, nicht die E-Mail-Warnung.
+- Kopien: Beim Speichern merkt sich der Shop die Domain des Hauptshops. Weicht sie ab, verschickt er nichts.
+- Lehnt der Mailserver ab, folgen Versuche nach 15 Minuten, einer und je sechs Stunden.
+- Die E-Mail nennt Namen der Cronjobs, nie Fehlertexte: Darin können personenbezogene Daten stehen.
+
+`bin/console nuevo5:cron:check` prüft einmal, mit `--notify` samt Warnung. Rückgabe: 0 in Ordnung, 1 Probleme, 2 Prüfung nicht möglich.
+
+## Cronjobs
+
+| Aktion | Zeit | Aufgabe |
+|---|---|---|
+| `Shopware_CronJob_Nuevo5CronWatch` | alle 15 Minuten | Aufsicht und E-Mail-Warnung |
+| `Shopware_CronJob_Nuevo5SystemChecks` | täglich 3:30 Uhr | alle Prüfungen außer `webOnly` und `live` |
+
+Steht der Aufruf der Cronjobs, kann der erste nichts melden. Dafür gibt es den Konsolenbefehl und den Endpunkt `heartbeat`.

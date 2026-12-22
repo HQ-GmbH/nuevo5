@@ -44,7 +44,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class Application extends BaseApplication
 {
-    private const IMPORTANT_COMMANDS = ['sw:migration:migrate', 'sw:cache:clear'];
+    private const IMPORTANT_COMMANDS = ['sw:migration:migrate', 'sw:cache:clear', 'nuevo5:cron:check'];
 
     private Kernel $kernel;
 
