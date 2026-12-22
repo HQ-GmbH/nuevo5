@@ -105,6 +105,10 @@ class BannerApiTest extends TestCase
         $this->connection->update('s_emarketing_banners', ['img' => 'media/image/n5-gone.jpg', 'link_target' => '', 'categoryID' => 987654], ['id' => $id]);
         $answer = $this->requestJson(200, 'PUT', '/v1/banners/' . $id, ['changed' => null, 'force' => true, 'description' => 'N5 Alt', 'image' => 'media/image/n5-gone.jpg', 'categoryId' => 987654, 'linkTarget' => '']);
         static::assertSame(['N5 Alt', 'missing', null], [$answer['description'], $answer['imageProblem'], $answer['imageMedium']]);
+        // The classic module accepts vector graphics, but they never have thumbnails
+        $this->insertMedium('n5-vector', 'VECTOR', 'svg', -2);
+        $this->connection->update('s_emarketing_banners', ['img' => 'media/vector/n5-vector.svg'], ['id' => $id]);
+        static::assertSame('no_thumbnails', $this->requestJson(200, 'GET', '/v1/banners/' . $id)['imageProblem']);
         // An album without thumbnails
         $this->connection->update('s_media', ['albumID' => -10], ['path' => self::IMAGE]);
         $this->connection->update('s_media_album_settings', ['create_thumbnails' => 0], ['albumID' => -10]);

@@ -132,6 +132,12 @@ async function load(): Promise<void> {
 
 const hasStatistic = computed(() => !isNew.value && session.can('partner', 'statistic'));
 const tab = ref(route.query.tab === 'statistic' ? 'statistic' : 'partner');
+// The fields with the errors are on the first tab
+watch(errors, (list) => {
+  if (list.length > 0) {
+    tab.value = 'partner';
+  }
+});
 // After creating, the address changes to the new record, which is there already
 watch(() => props.id, (id, before) => {
   if (before !== undefined) {
@@ -188,79 +194,82 @@ const { remove, busy, error: deleteError } = useDelete({
   </v-tabs>
 
   <!-- stays in the page beside the statistic: its input is not saved yet -->
-  <v-form v-if="(isNew && !loading) || data" v-show="!hasStatistic || tab === 'partner'" id="partner-form" :readonly="readonly" @submit.prevent>
-    <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('partners.readOnly') }}</v-alert>
+  <div v-show="!hasStatistic || tab === 'partner'" id="partner-form" :role="data && hasStatistic ? 'tabpanel' : undefined" :aria-labelledby="data && hasStatistic ? 'partner-tab-partner' : undefined">
+    <v-form v-if="(isNew && !loading) || data" :readonly="readonly" @submit.prevent>
+      <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('partners.readOnly') }}</v-alert>
 
-    <v-card v-if="data && data.trackingCode" tag="section" class="mb-4">
-      <v-card-title tag="h2">{{ t('partners.link.title') }}</v-card-title>
-      <v-card-text>
-        <p>{{ t('partners.link.text') }}</p>
-        <v-alert v-if="!data.active" type="warning" variant="tonal" density="compact" class="my-3">{{ t('partners.link.inactive') }}</v-alert>
-        <p v-if="data.links.length === 0" class="mb-0">{{ t('partners.link.none') }}</p>
-        <ul class="links">
-          <li v-for="link in data.links" :key="link.shopId" class="mt-3">
-            <span class="d-block text-body-2 text-medium-emphasis">{{ link.shop }}</span>
-            <code class="url">{{ link.url }}</code>
-            <v-btn size="small" variant="text" :prepend-icon="mdiContentCopy" :aria-label="t('partners.link.copyFor', { shop: link.shop })" @click="copyLink(link.shopId, link.url)">{{ t(copied === link.shopId ? 'partners.link.copied' : 'partners.link.copy') }}</v-btn>
-            <v-btn size="small" variant="text" :prepend-icon="mdiOpenInNew" :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="t('partners.link.openFor', { shop: link.shop })">{{ t('partners.link.open') }}</v-btn>
-          </li>
-        </ul>
-        <p class="d-sr-only" role="status">{{ copied !== null ? t('partners.link.copied') : '' }}</p>
-      </v-card-text>
-    </v-card>
+      <v-card v-if="data && data.trackingCode" tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('partners.link.title') }}</v-card-title>
+        <v-card-text>
+          <p>{{ t('partners.link.text') }}</p>
+          <v-alert v-if="!data.active" type="warning" variant="tonal" density="compact" class="my-3">{{ t('partners.link.inactive') }}</v-alert>
+          <p v-if="data.links.length === 0" class="mb-0">{{ t('partners.link.none') }}</p>
+          <ul class="links">
+            <li v-for="link in data.links" :key="link.shopId" class="mt-3">
+              <span class="d-block text-body-2 text-medium-emphasis">{{ link.shop }}</span>
+              <code class="url">{{ link.url }}</code>
+              <v-btn size="small" variant="text" :prepend-icon="mdiContentCopy" :aria-label="t('partners.link.copyFor', { shop: link.shop })" @click="copyLink(link.shopId, link.url)">{{ t(copied === link.shopId ? 'partners.link.copied' : 'partners.link.copy') }}</v-btn>
+              <v-btn size="small" variant="text" :prepend-icon="mdiOpenInNew" :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="t('partners.link.openFor', { shop: link.shop })">{{ t('partners.link.open') }}</v-btn>
+            </li>
+          </ul>
+          <p class="d-sr-only" role="status">{{ copied !== null ? t('partners.link.copied') : '' }}</p>
+        </v-card-text>
+      </v-card>
 
-    <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2">{{ t('partners.group.base') }}</v-card-title>
-      <v-card-text>
-        <p v-if="data?.date">{{ t('partners.since', { date: formatDate(data.date, locale) }) }}</p>
-        <v-text-field v-model="edit.company" required aria-required="true" :maxlength="LIMITS.company" :label="`${t('partners.field.company')} *`" :error-messages="fieldErrors('company')" />
-        <HintField v-slot="{ describedBy }" :label="t('partners.field.trackingCode')" :text="t('partners.field.trackingCodeHint')">
-          <v-text-field v-model="edit.trackingCode" required aria-required="true" autocomplete="off" spellcheck="false" :aria-describedby="describedBy" :maxlength="LIMITS.trackingCode" :label="`${t('partners.field.trackingCode')} *`" :error-messages="codeErrors" />
-        </HintField>
-        <v-alert v-if="data && data.orderCount > 0 && edit.trackingCode !== stored.trackingCode" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('partners.codeChange.text', { n: formatNumber(data.orderCount, 0, locale) }, data.orderCount) }}</v-alert>
-        <HintField v-slot="{ describedBy }" :label="t('partners.active')" :text="t('partners.field.activeHint')">
-          <v-switch v-model="edit.active" color="primary" :aria-describedby="describedBy" :label="t('partners.active')" :error-messages="fieldErrors('active')" />
-        </HintField>
-      </v-card-text>
-    </v-card>
+      <v-card tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('partners.group.base') }}</v-card-title>
+        <v-card-text>
+          <p v-if="data?.date">{{ t('partners.since', { date: formatDate(data.date, locale) }) }}</p>
+          <v-text-field v-model="edit.company" required aria-required="true" :maxlength="LIMITS.company" :label="`${t('partners.field.company')} *`" :error-messages="fieldErrors('company')" />
+          <HintField v-slot="{ describedBy }" :label="t('partners.field.trackingCode')" :text="t('partners.field.trackingCodeHint')">
+            <v-text-field v-model="edit.trackingCode" required aria-required="true" autocomplete="off" spellcheck="false" :aria-describedby="describedBy" :maxlength="LIMITS.trackingCode" :label="`${t('partners.field.trackingCode')} *`" :error-messages="codeErrors" />
+          </HintField>
+          <v-alert v-if="data && data.orderCount > 0 && edit.trackingCode !== stored.trackingCode" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('partners.codeChange.text', { n: formatNumber(data.orderCount, 0, locale) }, data.orderCount) }}</v-alert>
+          <HintField v-slot="{ describedBy }" :label="t('partners.active')" :text="t('partners.field.activeHint')">
+            <v-switch v-model="edit.active" color="primary" :aria-describedby="describedBy" :label="t('partners.active')" :error-messages="fieldErrors('active')" />
+          </HintField>
+        </v-card-text>
+      </v-card>
 
-    <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2">{{ t('partners.group.commission') }}</v-card-title>
-      <v-card-text>
-        <HintField v-slot="{ describedBy }" class="short" :label="t('partners.field.percent')" :text="t('partners.field.percentHint')">
-          <v-text-field v-model="edit.percent" inputmode="decimal" maxlength="6" suffix="%" :aria-describedby="describedBy" :label="t('partners.field.percent')" :error-messages="fieldErrors('percent')" />
-        </HintField>
-        <v-alert v-if="data && data.orderCount > 0 && edit.percent !== stored.percent" type="info" variant="tonal" density="compact" class="mb-4" role="status">{{ t('partners.statistic.rate') }}</v-alert>
-        <HintField v-slot="{ describedBy }" class="short" :label="t('partners.field.cookieLifeTime')" :text="t('partners.field.cookieLifeTimeHint')">
-          <v-select v-model="edit.cookieLifeTime" :items="cookieItems" :aria-describedby="describedBy" :label="t('partners.field.cookieLifeTime')" :error-messages="fieldErrors('cookieLifeTime')" />
-        </HintField>
-        <EntityField v-model="edit.customerId" type="customer" :label="t('partners.field.customer')" :hint="t('partners.field.customerHint')" :readonly="readonly" :error-messages="fieldErrors('customerId')" />
-      </v-card-text>
-    </v-card>
+      <v-card tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('partners.group.commission') }}</v-card-title>
+        <v-card-text>
+          <HintField v-slot="{ describedBy }" class="short" :label="t('partners.field.percent')" :text="t('partners.field.percentHint')">
+            <v-text-field v-model="edit.percent" inputmode="decimal" maxlength="6" suffix="%" :aria-describedby="describedBy" :label="t('partners.field.percent')" :error-messages="fieldErrors('percent')" />
+          </HintField>
+          <v-alert v-if="data && data.orderCount > 0 && edit.percent !== stored.percent" type="info" variant="tonal" density="compact" class="mb-4" role="status">{{ t('partners.statistic.rate') }}</v-alert>
+          <HintField v-slot="{ describedBy }" class="short" :label="t('partners.field.cookieLifeTime')" :text="t('partners.field.cookieLifeTimeHint')">
+            <v-select v-model="edit.cookieLifeTime" :items="cookieItems" :aria-describedby="describedBy" :label="t('partners.field.cookieLifeTime')" :error-messages="fieldErrors('cookieLifeTime')" />
+          </HintField>
+          <EntityField v-model="edit.customerId" type="customer" :label="t('partners.field.customer')" :hint="t('partners.field.customerHint')" :readonly="readonly" :error-messages="fieldErrors('customerId')" />
+        </v-card-text>
+      </v-card>
 
-    <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2">{{ t('partners.group.contact') }}</v-card-title>
-      <v-card-text>
-        <p>{{ t('partners.field.contactIntro') }}</p>
-        <v-row>
-          <v-col v-for="field in (['contact', 'street', 'zipCode', 'city', 'country', 'phone', 'fax', 'email', 'web'] as const)" :key="field" cols="12" md="6">
-            <v-text-field v-model="edit[field]" :type="field === 'email' ? 'email' : 'text'" autocomplete="off" :maxlength="LIMITS[field]" :label="t(`partners.field.${field}`)" :error-messages="fieldErrors(field)" />
-          </v-col>
-        </v-row>
-        <v-textarea v-model="edit.profile" rows="3" auto-grow :maxlength="LIMITS.profile" :label="t('partners.field.profile')" :hint="t('partners.field.profileHint')" persistent-hint :error-messages="fieldErrors('profile')" />
-      </v-card-text>
-    </v-card>
+      <v-card tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('partners.group.contact') }}</v-card-title>
+        <v-card-text>
+          <p>{{ t('partners.field.contactIntro') }}</p>
+          <v-row>
+            <v-col v-for="field in (['contact', 'street', 'zipCode', 'city', 'country', 'phone', 'fax', 'email', 'web'] as const)" :key="field" cols="12" md="6">
+              <v-text-field v-model="edit[field]" :type="field === 'email' ? 'email' : 'text'" autocomplete="off" :maxlength="LIMITS[field]" :label="t(`partners.field.${field}`)" :error-messages="fieldErrors(field)" />
+            </v-col>
+          </v-row>
+          <v-textarea v-model="edit.profile" rows="3" auto-grow :maxlength="LIMITS.profile" :label="t('partners.field.profile')" :hint="t('partners.field.profileHint')" persistent-hint :error-messages="fieldErrors('profile')" />
+        </v-card-text>
+      </v-card>
 
-    <v-card tag="section" class="mb-4">
-      <v-card-title tag="h2">{{ t('partners.group.attributes') }}</v-card-title>
-      <v-card-text>
-        <AttributeForm v-model="edit.attributes" table="s_emarketing_partner_attributes" :errors="attributeErrors" :readonly="readonly" @loaded="fieldsLoaded" />
-      </v-card-text>
-    </v-card>
-  </v-form>
-  <section v-if="data && hasStatistic && tab === 'statistic'" id="partner-statistic" role="tabpanel" aria-labelledby="partner-tab-statistic">
-    <PartnerStatistic :partner-id="data.id" />
-  </section>
+      <v-card tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('partners.group.attributes') }}</v-card-title>
+        <v-card-text>
+          <AttributeForm v-model="edit.attributes" table="s_emarketing_partner_attributes" :errors="attributeErrors" :readonly="readonly" @loaded="fieldsLoaded" />
+        </v-card-text>
+      </v-card>
+    </v-form>
+  </div>
+  <div v-if="data && hasStatistic" v-show="tab === 'statistic'" id="partner-statistic" role="tabpanel" aria-labelledby="partner-tab-statistic">
+    <!-- code and rate change the numbers: ask for them again after saving -->
+    <PartnerStatistic v-if="tab === 'statistic'" :key="`${data.trackingCode}|${data.percent}`" :partner-id="data.id" />
+  </div>
 </template>
 
 <style scoped>

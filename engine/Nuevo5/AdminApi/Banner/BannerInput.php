@@ -114,7 +114,8 @@ final class BannerInput
             return ArticleCrossSellingInput::isWebLink($link);
         }
 
-        // Two slashes or backslashes at the beginning would lead to another server
-        return preg_match('~^//|[\s\\\\]~u', $link) === 0;
+        // Two slashes or backslashes at the beginning would lead to another server. An address without https:// would
+        // become a page of the shop that does not exist.
+        return preg_match('~^//|^www\.|[\s\\\\]~iu', $link) === 0;
     }
 }

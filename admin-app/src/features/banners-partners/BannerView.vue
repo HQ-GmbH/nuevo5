@@ -186,7 +186,8 @@ const { remove, busy, error: deleteError } = useDelete({
       <v-card-title tag="h2">{{ t('banners.group.place') }}</v-card-title>
       <v-card-text>
         <EntityField v-model="edit.categoryId" type="category" :label="`${t('banners.field.category')} *`" :hint="t('banners.field.categoryHint')" :readonly="readonly" :error-messages="fieldErrors('categoryId')" />
-        <v-btn v-if="!readonly" variant="text" :prepend-icon="mdiFileTreeOutline" @click="treeOpen = true">{{ t('banners.tree.open') }}</v-btn>
+        <!-- the search needs no right of its own, the tree does -->
+        <v-btn v-if="!readonly && session.can('category', 'read')" variant="text" :prepend-icon="mdiFileTreeOutline" @click="treeOpen = true">{{ t('banners.tree.open') }}</v-btn>
         <CategoryTreeDialog v-model="treeOpen" @picked="(id) => (edit.categoryId = id)" />
       </v-card-text>
     </v-card>

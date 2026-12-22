@@ -76,10 +76,10 @@ class BannerPartnerInputTest extends TestCase
 
     public function testLinks(): void
     {
-        foreach (['https://example.com/a?b=c', 'HTTP://example.com', '/sale/', 'sale/shoes', 'shopware.php?sViewport=cat&sCategory=5', '#'] as $link) {
+        foreach (['https://example.com/a?b=c', 'HTTP://example.com', '/sale/', '/www.html', 'sale/shoes', 'shopware.php?sViewport=cat&sCategory=5', '#'] as $link) {
             static::assertTrue(BannerInput::isLink($link), $link);
         }
-        foreach (['ftp://example.com', 'mailto:a@example.com', 'https:', '//example.com', '/\\example.com', '/a b'] as $link) {
+        foreach (['ftp://example.com', 'mailto:a@example.com', 'https:', '//example.com', 'www.example.com', 'WWW.example.com/sale', '/\\example.com', '/a b'] as $link) {
             static::assertFalse(BannerInput::isLink($link), $link);
         }
     }

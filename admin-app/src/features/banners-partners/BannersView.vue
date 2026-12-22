@@ -45,7 +45,7 @@ const filters = computed(() => [
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
 const deleting = ref(false);
-const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
+const messages = ref<Array<{ type: 'success' | 'error'; text: string }>>([]);
 
 function row(item: Record<string, unknown>): BannerListItem {
   return item as unknown as BannerListItem;
@@ -53,7 +53,7 @@ function row(item: Record<string, unknown>): BannerListItem {
 
 async function deleteSelected(): Promise<void> {
   const ids = selected.value.map(Number);
-  message.value = null;
+  messages.value = [];
   if (!(await ask({ title: t('banners.confirm.title', ids.length), text: t('banners.deleteText'), confirmLabel: t('banners.delete'), danger: true }))) {
     return;
   }
@@ -61,13 +61,17 @@ async function deleteSelected(): Promise<void> {
   const answers: BannerDeleteResult[] = [];
   try {
     await sendParts(chunks(ids), (part) => session.api().post<BannerDeleteResult>('/banners/delete', { ids: part }), answers);
-    message.value = { type: 'success', text: t('banners.deleted', answers.flatMap((answer) => answer.deleted).length) };
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    message.value = { type: 'error', text: t(problemKey(error.problem)) };
+    messages.value.push({ type: 'error', text: t(problemKey(error.problem)) });
   } finally {
+    // An error ends it, but the banners of the parts before are gone
+    const deleted = answers.flatMap((answer) => answer.deleted).length;
+    if (deleted > 0 || messages.value.length === 0) {
+      messages.value.unshift({ type: 'success', text: t('banners.deleted', deleted) });
+    }
     deleting.value = false;
     selected.value = [];
     await list.value?.reload();
@@ -86,7 +90,7 @@ async function deleteSelected(): Promise<void> {
     </template>
   </PageHeader>
 
-  <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'success' ? 'status' : 'alert'">{{ message.text }}</v-alert>
+  <v-alert v-for="message in messages" :key="message.text" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'success' ? 'status' : 'alert'">{{ message.text }}</v-alert>
 
   <ResourceList
     ref="list"

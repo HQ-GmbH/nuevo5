@@ -14,7 +14,7 @@ Seiten: `/banners`, `/banners/new` (mit `?copy=<id>` als Kopie, mit `?category=<
 ## Banner im Shop
 
 - Der Shop zeigt das Banner auf der Seite der Kategorie selbst, bei der Hauptkategorie auf der Startseite, bei Blogkategorien im Blog. Bei mehreren aktiven Bannern wählt er zufällig eines.
-- Er gibt nur Vorschaubilder aus. Fehlen sie, bleibt der Platz leer; `imageProblem` nennt den Grund.
+- Er gibt nur Vorschaubilder aus. Fehlen sie, bleibt der Platz leer; `imageProblem` nennt den Grund. Das gilt auch für SVG-Dateien: Das klassische Modul nimmt sie an, der Shop zeigt sie aber nicht. Die neue Seite lehnt sie deshalb ab.
 - Klicks laufen über den Shop und werden immer gezählt. Einblendungen zählt er nur beim Erzeugen der Seite, nicht bei Seiten aus dem HTTP-Cache. Deshalb gibt es keine Klickrate.
 - Speichern und Löschen erneuern die Seiten der bisherigen und der neuen Kategorie im HTTP-Cache. Der Zeitraum selbst löst nichts aus: Mit eingeschaltetem HTTP-Cache erscheint oder verschwindet ein Banner erst, wenn die Seite dort abläuft.
 

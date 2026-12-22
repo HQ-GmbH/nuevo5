@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Media\MediaLibrary;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Shopware\Models\Media\Media;
 
 /**
  * Reads a banner in the form of the API.
@@ -71,7 +72,7 @@ class BannerDetails
         return ['id' => $id] + $fields + [
             'status' => (string) $row['status'],
             'imageMedium' => $medium,
-            'imageProblem' => $medium === null ? 'missing' : ($this->hasThumbnails($medium['albumId']) ? null : 'no_thumbnails'),
+            'imageProblem' => $medium === null ? 'missing' : ($medium['type'] === Media::TYPE_IMAGE && $this->hasThumbnails($medium['albumId']) ? null : 'no_thumbnails'),
             'otherBanners' => (int) $row['others'],
             'attributes' => (object) $this->attributes->values(self::ATTRIBUTES, $id, $this->attributeFields($context)),
             'changed' => $this->fingerprint($row),
@@ -131,7 +132,8 @@ class BannerDetails
     }
 
     /**
-     * The shop shows only thumbnails of a banner. Albums without a setting of their own follow the one above them.
+     * The shop shows only thumbnails of a banner; there are none of vector graphics (SVG). Albums without
+     * a setting of their own follow the one above them.
      */
     private function hasThumbnails(?int $albumId): bool
     {

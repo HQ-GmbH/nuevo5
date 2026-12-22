@@ -37,7 +37,9 @@ watch([() => props.bannerId, range], async () => {
     if (!(problem instanceof ApiError)) {
       throw problem;
     }
-    error.value = t(problem.status === 400 ? 'banners.statistic.range' : problemKey(problem.problem));
+    if (asked === JSON.stringify([props.bannerId, range.value])) {
+      error.value = t(problem.status === 400 ? 'banners.statistic.range' : problemKey(problem.problem));
+    }
   }
 }, { immediate: true, deep: true });
 </script>

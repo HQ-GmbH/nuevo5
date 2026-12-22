@@ -14,7 +14,7 @@ Recht `banner` / `read`.
 
 ## `GET /v1/banners/{id}` – Banner
 
-Recht `banner` / `read`. Alle Felder aus der Tabelle unten, dazu `status`, `imageMedium`, `imageProblem` (`missing`: Bild fehlt, `no_thumbnails`: das Album erzeugt keine Vorschaubilder; in beiden Fällen zeigt der Shop nichts), `otherBanners` (weitere Banner der Kategorie) und `changed`. `404` bei unbekannter ID.
+Recht `banner` / `read`. Alle Felder aus der Tabelle unten, dazu `status`, `imageMedium`, `imageProblem` (`missing`: Bild fehlt, `no_thumbnails`: keine Vorschaubilder, weil das Album keine erzeugt oder das Bild eine Vektorgrafik (SVG) ist; in beiden Fällen zeigt der Shop nichts), `otherBanners` (weitere Banner der Kategorie) und `changed`. `404` bei unbekannter ID.
 
 ## `POST /v1/banners` – Banner anlegen
 
@@ -25,7 +25,7 @@ Recht `banner` / `create`. Pflicht sind `description`, `categoryId` und `image`.
 | `description` | bis 60 Zeichen; der Shop gibt sie als Alternativtext aus |
 | `categoryId` | vorhandene Kategorie, auch Hauptkategorie (Startseite) oder Blog |
 | `image` | Pfad eines Bildes der Medienverwaltung; `not_found`, `not_image` |
-| `link` | bis 255 Zeichen: Adresse mit `http` oder `https` oder Pfad im Shop, sonst `invalid`; `null` ohne Link |
+| `link` | bis 255 Zeichen: Adresse mit `http` oder `https` oder Pfad im Shop, sonst `invalid` (auch `www.` ohne `https://`); `null` ohne Link |
 | `linkTarget` | `_parent` (selbes Fenster, Standard) oder `_blank` (neues Fenster) |
 | `validFrom`, `validTo` | `YYYY-MM-DD hh:mm:ss` oder `null`; `before_start`, wenn das Ende nicht nach dem Anfang liegt |
 | `attributes` | Freitextfelder wie `GET /v1/attributes/s_emarketing_banners_attributes` |
