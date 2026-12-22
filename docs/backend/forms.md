@@ -12,7 +12,7 @@ Seiten: `/forms` (Liste mit Suche, Filtern, Export, Mehrfachlöschen), `/forms/n
 - Statt Semikolons gibt es eigene Eingaben für mehrere Antworten und für zwei Felder nebeneinander. Den technischen Namen bildet die Oberfläche aus der Bezeichnung; unter „Erweitert“ lässt er sich ändern.
 - Feldtypen: zusätzlich „Eine Antwort zum Ankreuzen“ (`radio`) und „Datum“ (`date`), die der Shop schon kannte. Das Datum zeigte der Shop bisher nicht an, jetzt mit dem Datumsfeld des Browsers; unmögliche Daten lehnt er ab. Nicht angeboten wird `file`, weil der Shop die Datei nicht mitsendet; gespeicherte Felder dieser und fremder Typen bleiben, wie sie sind.
 - Eine Kopie bekommt die Übersetzungen von Formular, Feldern und Freitextfeldern; nur den Namen nicht. Löschen entfernt die Übersetzungen der Felder.
-- Die SEO-URL entsteht beim Speichern.
+- Die SEO-URL entsteht beim Speichern, sobald das Formular aktiv ist. Inaktive Formulare bekommen keine, auch nicht beim Neuaufbau aller SEO-URLs; sonst nähme ein neues Formular einem aktiven mit gleichem Namen die Adresse weg.
 
 ## E-Mail und Platzhalter
 

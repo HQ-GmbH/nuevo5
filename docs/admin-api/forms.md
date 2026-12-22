@@ -39,7 +39,7 @@ Angemeldet, Recht `form` / `createupdate`; mit Sitzung zusätzlich `X-CSRF-Token
 | `attributes` | Freitextfelder wie `GET /v1/attributes/s_cms_support_attributes` |
 | `fields` | wahlweise bis zu 100 Felder für den Anfang; Fehler heißen z. B. `fields.0.name` |
 
-Antwort `201` wie `GET`, `422` mit `errors`. Die SEO-URL entsteht sofort.
+Antwort `201` wie `GET`, `422` mit `errors`. Die SEO-URL entsteht, sobald das Formular aktiv ist.
 
 ## `PUT /v1/forms/{id}` – Formular ändern
 

@@ -189,11 +189,33 @@ class ShopFormApiTest extends TestCase
         $this->requestJson(404, 'POST', '/v1/forms/987654321/duplicate', ['name' => 'x']);
     }
 
+    /**
+     * Neither when it is saved nor when the core writes all URLs.
+     */
+    public function testAnInactiveFormDoesNotTakeTheAddressOfAnother(): void
+    {
+        $this->signIn();
+        $form = $this->create();
+        $this->requestJson(200, 'PUT', '/v1/forms/' . $form['id'], ['changed' => $form['changed'], 'active' => true]);
+        $addresses = fn (): array => $this->connection->fetchAllAssociative('SELECT subshopID, path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 ORDER BY subshopID', ['sViewport=forms&sFid=' . $form['id']]);
+        $before = $addresses();
+        static::assertNotSame([], $before);
+
+        $same = $this->create();
+        static::assertSame($form['name'], $same['name']);
+        static::assertSame($before, $addresses());
+        $table = $this->getContainer()->get('modules')->getModule('RewriteTable');
+        $table->baseSetup();
+        $table->sCreateRewriteTableContent();
+        static::assertSame($before, $addresses());
+    }
+
     public function testDeletingWarnsAboutLinks(): void
     {
         $this->signIn();
         $form = $this->create();
         $id = (int) $form['id'];
+        $this->requestJson(200, 'PUT', '/v1/forms/' . $id, ['changed' => $form['changed'], 'active' => true]);
         $free = (int) $this->create()['id'];
         foreach ([$id, $id . '1'] as $target) {
             $this->connection->insert('s_core_snippets', ['namespace' => 'n5/test', 'shopID' => 1, 'localeID' => 1, 'name' => 'n5' . $target, 'value' => '<a href="{url controller=forms sFid=' . $target . '}">x</a>', 'created' => '2026-01-01', 'updated' => '2026-01-01']);
@@ -201,7 +223,7 @@ class ShopFormApiTest extends TestCase
         $page = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_cms_static');
         $this->connection->update('s_cms_static', ['link' => 'shopware.php?sViewport=forms&sFid=' . $id], ['id' => $page]);
         // Another page leads there by the SEO address
-        $address = $this->connection->fetchOne("SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1", ['sViewport=forms&sFid=' . $id]);
+        $address = $this->connection->fetchOne('SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1', ['sViewport=forms&sFid=' . $id]);
         static::assertIsString($address);
         $this->connection->update('s_cms_static', ['link' => '/' . $address], ['id' => (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_cms_static')]);
         $element = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'inquiryid'");

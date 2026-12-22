@@ -7,6 +7,8 @@
 ## CHANGELOG: Behoben
 - **Datumsfelder in Formularen** (2026-12-22; `engine/Shopware/Controllers/Frontend/Forms.php`): Der Shop zeigte für Felder vom Typ `date` nur die Bezeichnung und las die Eingabe unter dem falschen Namen. Jetzt erscheint das Datumsfeld des Browsers, und die Eingabe wird geprüft; ein unmögliches Datum wie der 30. Februar ist ein Fehler und wird nicht mehr in ein anderes umgerechnet.
   *Date fields in forms: the shop showed only the label and read the input under the wrong name; it now shows the date input of the browser and checks the value; an impossible date is an error and no longer becomes another one.*
+- **SEO-URLs inaktiver Formulare** (2026-12-22; `engine/Shopware/Core/sRewriteTable.php`, `engine/Nuevo5/AdminApi/Cache/SeoUrls.php`): Ein inaktives Formular nimmt einem aktiven mit gleichem Namen nicht mehr die Adresse weg.
+  *SEO URLs of inactive forms: an inactive form no longer takes the address of an active one with the same name.*
 - **Vorgabe bei „Text ohne Webadressen“** (2026-12-22; `engine/Shopware/Controllers/Frontend/Forms.php`): Felder vom Typ `nourl` zeigen die gepflegte Vorgabe und behandeln Eingaben wie normale Textfelder.
   *Preset of “text without web addresses”: fields of the type `nourl` show their preset and treat input like normal text fields.*
 

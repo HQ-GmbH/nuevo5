@@ -201,6 +201,8 @@ final class SeoUrls
             ->getListQueryBuilder([], [])
             ->andWhere('(form.shopIds LIKE :shopId OR form.shopIds IS NULL)')
             ->andWhere('form.id = :formId')
+            // An inactive form of the same name would take the address of the one in use
+            ->andWhere('form.active = 1')
             ->setParameter('shopId', '%|' . $shop->getId() . '|%')
             ->setParameter('formId', $id)
             ->getQuery()
