@@ -29,6 +29,7 @@ use Pimple\Container as PimpleContainer;
 use Shopware\Components\Theme\Installer;
 use Shopware\Recovery\Common\SystemLocker;
 use Shopware\Recovery\Common\Utils as CommonUtils;
+use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\DependencyInjection\Container;
 use Shopware\Recovery\Update\PluginCheck;
 use Shopware\Recovery\Update\Utils;
@@ -60,6 +61,22 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
         $updateConfig = json_decode($file, true);
         $container->setParameter('update.config', $updateConfig);
         $lang = substr($updateConfig['locale'], 0, 2);
+
+        // nuevo5: an update from the new backend can only be continued by the browser that started it
+        $guard = new AccessGuard(\is_array($updateConfig) ? $updateConfig : ['accessHash' => '']);
+        if ($guard->isActive()) {
+            $code = $_POST[AccessGuard::FIELD] ?? null;
+            if ($code !== null && $guard->isAllowed($code)) {
+                setcookie(AccessGuard::COOKIE, $code, [
+                    'path' => $baseUrl,
+                    'secure' => $app->request()->getScheme() === 'https',
+                    'httponly' => true,
+                    'samesite' => 'Strict',
+                ]);
+            } elseif (!$guard->isAllowed($_COOKIE[AccessGuard::COOKIE] ?? null)) {
+                $app->halt(403, (string) file_get_contents(__DIR__ . '/../access-denied.html'));
+            }
+        }
     }
 
     session_set_cookie_params(7200, $baseUrl);
@@ -199,12 +216,14 @@ $app->map('/done', function () use ($app, $container) {
 })->via('GET', 'POST')->name('done');
 
 $app->get('/redirect/:target', function ($target) use ($app) {
+    $updateConfig = json_decode((string) file_get_contents(UPDATE_META_FILE), true);
+    $returnPath = AccessGuard::returnPath(\is_array($updateConfig) ? $updateConfig : []);
     unlink(UPDATE_META_FILE);
 
     $url = str_replace('/index.php', '', $app->request()->getRootUri());
     $url = str_replace('/recovery/update', '/', $url);
     if ($target === 'backend') {
-        $url .= 'backend';
+        $url .= $returnPath ?? 'backend';
     }
 
     session_destroy();

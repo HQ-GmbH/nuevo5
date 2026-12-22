@@ -35,17 +35,10 @@ use ShopwarePlugins\SwagUpdate\Components\Checks\PHPVersionCheck;
 use ShopwarePlugins\SwagUpdate\Components\Checks\RegexCheck;
 use ShopwarePlugins\SwagUpdate\Components\Checks\WritableCheck;
 use ShopwarePlugins\SwagUpdate\Components\Exception\ExtensionMissingException;
-use ShopwarePlugins\SwagUpdate\Components\ExtJsResultMapper;
 use ShopwarePlugins\SwagUpdate\Components\FileSystem as SwagUpdateFileSystem;
 use ShopwarePlugins\SwagUpdate\Components\PluginCheck;
-use ShopwarePlugins\SwagUpdate\Components\Steps\DownloadStep;
-use ShopwarePlugins\SwagUpdate\Components\Steps\ErrorResult;
-use ShopwarePlugins\SwagUpdate\Components\Steps\FinishResult;
-use ShopwarePlugins\SwagUpdate\Components\Steps\UnpackStep;
-use ShopwarePlugins\SwagUpdate\Components\Steps\ValidResult;
 use ShopwarePlugins\SwagUpdate\Components\Struct\Version;
 use ShopwarePlugins\SwagUpdate\Components\Validation;
-use Symfony\Component\Filesystem\Filesystem;
 
 class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backend_ExtJs implements CSRFWhitelistAware
 {
@@ -231,43 +224,14 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
     }
 
     /**
+     * nuevo5: packages of this module have no signature, so it does not install anything any more. The new backend
+     * does (docs/backend/software-updates.md), and the updater can still be started by hand.
+     *
      * @return void
      */
     public function startUpdateAction()
     {
-        $clientIp = $this->Request()->getClientIp();
-        $base = $this->Request()->getBaseUrl();
-        $user = Shopware()->Container()->get('auth')->getIdentity();
-
-        $locale = $user->locale;
-
-        $payload = [
-            'clientIp' => $clientIp,
-            'locale' => $locale->getLocale(),
-        ];
-
-        $version = $this->getCachedVersion();
-        if (!$version instanceof Version) {
-            throw new Exception('Could not get version');
-        }
-
-        $payload['version'] = $version->version;
-
-        $session = Shopware()->BackendSession();
-        if ($session->offsetExists('update_ftp')) {
-            $payload['ftp_credentials'] = $session->offsetGet('update_ftp');
-        }
-
-        $payload = json_encode($payload);
-
-        $projectDir = $this->container->getParameter('shopware.app.rootDir');
-        $updateFilePath = $projectDir . 'files/update/update.json';
-
-        if (!file_put_contents($updateFilePath, $payload)) {
-            throw new Exception(sprintf('Could not write file %s', $updateFilePath));
-        }
-
-        $this->redirect($base . '/recovery/update/index.php');
+        $this->refuse();
     }
 
     /**
@@ -275,26 +239,7 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
      */
     public function downloadAction()
     {
-        $offset = (int) $this->Request()->get('offset', 0);
-
-        $version = $this->getCachedVersion();
-        if (!$version instanceof Version) {
-            $this->View()->assign('message', 'Could not get version information');
-            $this->View()->assign('success', false);
-
-            return;
-        }
-
-        try {
-            $destination = $this->createDestinationFromVersion($version);
-            $downloadStep = new DownloadStep($version, $destination);
-            $result = $downloadStep->run($offset);
-            $this->view->assign($this->mapResult($result));
-        } catch (Exception $e) {
-            $this->Response()->setStatusCode(500);
-            $this->View()->assign('message', $e->getMessage());
-            $this->View()->assign('success', false);
-        }
+        $this->refuse();
     }
 
     /**
@@ -302,45 +247,7 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
      */
     public function unpackAction()
     {
-        try {
-            $version = $this->getCachedVersion();
-        } catch (Exception $e) {
-            $this->View()->assign([
-                'success' => false,
-                'data' => [],
-                'message' => $e->getMessage(),
-            ]);
-
-            return;
-        }
-
-        if (!$version instanceof Version) {
-            $this->View()->assign('message', 'Could not get version information');
-            $this->View()->assign('success', false);
-
-            return;
-        }
-        $source = $this->createDestinationFromVersion($version);
-
-        $fs = new Filesystem();
-
-        $updateDir = Shopware()->DocPath() . 'files/update/';
-        $fileDir = Shopware()->DocPath() . 'files/update/files';
-
-        $unpackStep = new UnpackStep($source, $fileDir);
-
-        $offset = (int) $this->Request()->get('offset', 0);
-        if ($offset === 0) {
-            $fs->remove($updateDir);
-        }
-
-        $result = $unpackStep->run($offset);
-
-        $this->view->assign($this->mapResult($result));
-        if ($result instanceof FinishResult) {
-            $fs->rename($fileDir . '/update-assets/', $updateDir . '/update-assets/');
-            $this->replaceRecoveryFiles($fileDir);
-        }
+        $this->refuse();
     }
 
     /**
@@ -356,24 +263,6 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
     }
 
     /**
-     * @param string $path the path of the directory to be iterated over
-     *
-     * @return RecursiveIteratorIterator<RecursiveDirectoryIterator>
-     */
-    protected function createRecursiveFileIterator($path)
-    {
-        $directoryIterator = new RecursiveDirectoryIterator(
-            $path,
-            RecursiveDirectoryIterator::SKIP_DOTS
-        );
-
-        return new RecursiveIteratorIterator(
-            $directoryIterator,
-            RecursiveIteratorIterator::LEAVES_ONLY
-        );
-    }
-
-    /**
      * {@inheritdoc}
      */
     protected function initAcl()
@@ -383,25 +272,13 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
         $this->addAclPermissions('update', ['startUpdate', 'download', 'unpack']);
     }
 
-    private function replaceRecoveryFiles(string $fileDir): void
+    private function refuse(): void
     {
-        $recoveryDir = $fileDir . '/recovery';
-        if (!is_dir($recoveryDir)) {
-            return;
-        }
-
-        $iterator = $this->createRecursiveFileIterator($recoveryDir);
-
-        $fs = new Filesystem();
-
-        foreach ($iterator as $file) {
-            $sourceFile = $file->getPathname();
-            $destinationFile = Shopware()->DocPath() . str_replace($fileDir, '', $file->getPathname());
-
-            $destinationDirectory = \dirname($destinationFile);
-            $fs->mkdir($destinationDirectory);
-            $fs->rename($sourceFile, $destinationFile, true);
-        }
+        $this->Response()->setStatusCode(403);
+        $this->View()->assign([
+            'success' => false,
+            'message' => $this->get('snippets')->getNamespace('backend/swag_update/main')->get('nuevo5/signed_updates_only'),
+        ]);
     }
 
     private function getShopwareVersion(): string
@@ -437,32 +314,6 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
         $cache->save($result, self::CACHE_KEY, [], 60);
 
         return $result;
-    }
-
-    /**
-     * @return string path to update file
-     */
-    private function createDestinationFromVersion(Version $version): string
-    {
-        $filename = 'update_' . $version->sha1 . '.zip';
-
-        $rootDir = $this->container->getParameter('shopware.app.rootDir');
-
-        return $rootDir . $filename;
-    }
-
-    /**
-     * Map result object to extjs array format
-     *
-     * @param ValidResult|FinishResult|ErrorResult $result
-     *
-     * @return array<string, bool|int|string>
-     */
-    private function mapResult($result): array
-    {
-        $mapper = new ExtJsResultMapper();
-
-        return $mapper->toExtJs($result);
     }
 
     private function getUserLanguage(stdClass $user): string
