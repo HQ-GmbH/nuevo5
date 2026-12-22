@@ -10,5 +10,63 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\ContentType\FieldTypes" class="Nuevo5\AdminApi\ContentType\FieldTypes">
+            <argument>%shopware.bundle.content_type.field_alias%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeStore" class="Nuevo5\AdminApi\ContentType\TypeStore">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeSchema" class="Nuevo5\AdminApi\ContentType\TypeSchema">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeRegistration" class="Nuevo5\AdminApi\ContentType\TypeRegistration">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\EntryTranslations" class="Nuevo5\AdminApi\ContentType\EntryTranslations">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeUsages" class="Nuevo5\AdminApi\ContentType\TypeUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeRegistration"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeAddresses" class="Nuevo5\AdminApi\ContentType\TypeAddresses">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.slug"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeSchema"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\FieldTypes"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentType\TypeManager" class="Nuevo5\AdminApi\ContentType\TypeManager">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\FieldTypes"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeSchema"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeRegistration"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\EntryTranslations"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeAddresses"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeUsages"/>
+            <argument type="service" id="Shopware\Bundle\ContentTypeBundle\Services\TypeProvider"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\SeoUrls"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.bundle.content_type.field_alias%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ContentTypeController" class="Nuevo5\AdminApi\Controller\ContentTypeController">
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeManager"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

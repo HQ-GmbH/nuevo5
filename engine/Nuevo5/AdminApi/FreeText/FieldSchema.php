@@ -20,15 +20,12 @@ namespace Nuevo5\AdminApi\FreeText;
 
 use Closure;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Exception\DriverException;
-use Nuevo5\AdminApi\Http\ProblemException;
-use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\AdminApi\Schema\SchemaChange;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\SchemaOperatorInterface;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface;
 use Shopware\Components\Model\ModelManager;
-use Throwable;
 
 /**
  * Changes the columns of a free text field and its settings (s_attribute_configuration) together.
@@ -42,18 +39,7 @@ final class FieldSchema
 {
     private const LOCK = 'free_text_fields';
 
-    /**
-     * ALTER TABLE waits for running transactions, and all later queries wait behind it. After these seconds it gives up
-     * instead of blocking the shop.
-     */
-    private const LOCK_WAIT = 10;
-
-    private const ERROR_LOCK_WAIT = 1205;
-
-    /**
-     * @var list<Closure(): void>
-     */
-    private array $undo = [];
+    private readonly SchemaChange $change;
 
     private int $backups = 0;
 
@@ -63,8 +49,14 @@ final class FieldSchema
         private readonly SchemaOperatorInterface $schemaOperator,
         private readonly TypeMappingInterface $typeMapping,
         private readonly ModelManager $models,
-        private readonly LoggerInterface $logger,
+        LoggerInterface $logger,
     ) {
+        $this->change = new SchemaChange($connection, $logger, self::LOCK, function (): void {
+            // A failed flush() closes the entity manager; the steps back need the state of the database only
+            if ($this->models->isOpen()) {
+                $this->models->clear();
+            }
+        });
     }
 
     /**
@@ -78,30 +70,7 @@ final class FieldSchema
      */
     public function run(Closure $work): mixed
     {
-        // Closing the browser must not stop the work between two tables
-        ignore_user_abort(true);
-        @set_time_limit(0);
-        if (!ShopLock::acquire($this->connection, self::LOCK, 5)) {
-            throw self::busy();
-        }
-        $wait = (int) $this->connection->fetchOne('SELECT @@SESSION.lock_wait_timeout');
-        $this->undo = [];
-        try {
-            $this->connection->executeStatement('SET SESSION lock_wait_timeout = ' . self::LOCK_WAIT);
-
-            return $work();
-        } catch (ProblemException $exception) {
-            $this->takeBack();
-            throw $exception;
-        } catch (Throwable $exception) {
-            $this->takeBack();
-            $this->logger->error('Changing a free text field failed.', ['exception' => $exception]);
-            throw self::problem($exception);
-        } finally {
-            $this->undo = [];
-            $this->connection->executeStatement('SET SESSION lock_wait_timeout = ' . max(1, $wait));
-            ShopLock::release($this->connection, self::LOCK);
-        }
+        return $this->change->run($work);
     }
 
     /**
@@ -109,12 +78,12 @@ final class FieldSchema
      */
     public function create(string $table, string $column, string $type, array $settings, bool|float|int|string|null $default): void
     {
-        $this->undo[] = function () use ($table, $column): void {
+        $this->change->undo(function () use ($table, $column): void {
             if ($this->hasColumn($table, $column)) {
                 $this->schemaOperator->dropColumn($table, $column);
             }
             $this->connection->delete('s_attribute_configuration', ['table_name' => $table, 'column_name' => $column]);
-        };
+        });
         $this->crudService->update($table, $column, $type, $settings, null, false, self::storable($default));
     }
 
@@ -134,9 +103,9 @@ final class FieldSchema
         $this->crudService->update($table, $column, $type, $settings, $newColumn, false, self::storable($default));
         $after = $this->columnDefinition($table, $newColumn);
         if ($after !== $before || $newColumn !== $column) {
-            $this->undo[] = function () use ($table, $column, $newColumn, $before): void {
+            $this->change->undo(function () use ($table, $column, $newColumn, $before): void {
                 $this->alter($table, $newColumn, $column, $before);
-            };
+            });
         }
         // CrudService compares defaults loosely: for it, 0 and "no default" are the same
         if (\in_array($type, FieldInput::TYPES_WITH_DEFAULT, true) && ($after['default'] === null) !== ($default === null)) {
@@ -227,47 +196,10 @@ final class FieldSchema
         return \is_bool($default) ? (int) $default : $default;
     }
 
-    private static function busy(): ProblemException
-    {
-        return new ProblemException(409, 'Conflict', 'The table is in use at the moment. Nothing was changed; try again in a moment.', 'about:blank', [], null, ['code' => 'table_busy']);
-    }
-
-    private static function problem(Throwable $exception): ProblemException
-    {
-        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
-            if ($cause instanceof DriverException && $cause->getCode() === self::ERROR_LOCK_WAIT) {
-                return self::busy();
-            }
-        }
-
-        return new ProblemException(409, 'Conflict', 'The database refused the change. The reason is in the log of the shop.', 'about:blank', [], $exception, ['code' => 'schema_failed']);
-    }
-
-    private function takeBack(): void
-    {
-        if ($this->undo === []) {
-            return;
-        }
-        // A failed flush() closes the entity manager; the steps below need the state of the database only
-        if ($this->models->isOpen()) {
-            $this->models->clear();
-        }
-        foreach (array_reverse($this->undo) as $step) {
-            try {
-                $step();
-            } catch (Throwable $exception) {
-                $this->logger->critical('Taking back a change of a free text field failed.', ['exception' => $exception]);
-            }
-        }
-        if ($this->models->isOpen()) {
-            $this->models->clear();
-        }
-    }
-
     private function backupSettings(string $table, string $column, string $newColumn): void
     {
         $row = $this->connection->fetchAssociative('SELECT * FROM s_attribute_configuration WHERE table_name = ? AND column_name = ?', [$table, $column]);
-        $this->undo[] = function () use ($table, $newColumn, $row): void {
+        $this->change->undo(function () use ($table, $newColumn, $row): void {
             if ($row === false) {
                 $this->connection->delete('s_attribute_configuration', ['table_name' => $table, 'column_name' => $newColumn]);
 
@@ -275,7 +207,7 @@ final class FieldSchema
             }
             $columns = array_map(fn (string $name): string => $this->quote($name) . ' = ?', array_keys($row));
             $this->connection->executeStatement(sprintf('UPDATE s_attribute_configuration SET %s WHERE id = ?', implode(', ', $columns)), [...array_values($row), $row['id']]);
-        };
+        });
     }
 
     /**
@@ -295,14 +227,14 @@ final class FieldSchema
         $this->connection->executeStatement('DROP TEMPORARY TABLE IF EXISTS ' . $backup);
         $this->connection->executeStatement(sprintf('CREATE TEMPORARY TABLE %s (id INT UNSIGNED NOT NULL PRIMARY KEY, old_value %s NULL)', $backup, $before['type']));
         $this->connection->executeStatement(sprintf('INSERT INTO %s (id, old_value) SELECT id, %s FROM %s WHERE %s', $backup, $quotedColumn, $quotedTable, $condition));
-        $this->undo[] = function () use ($quotedTable, $quotedColumn, $backup): void {
+        $this->change->undo(function () use ($quotedTable, $quotedColumn, $backup): void {
             $this->connection->executeStatement(sprintf('UPDATE %s t INNER JOIN %s b ON b.id = t.id SET t.%s = b.old_value', $quotedTable, $backup, $quotedColumn));
-        };
+        });
 
         if (!$before['nullable']) {
-            $this->undo[] = function () use ($table, $column, $before): void {
+            $this->change->undo(function () use ($table, $column, $before): void {
                 $this->alter($table, $column, $column, $before);
-            };
+            });
             $this->alter($table, $column, $column, ['nullable' => true] + $before);
         }
         $this->connection->executeStatement(sprintf('UPDATE %s SET %s = %s WHERE %s', $quotedTable, $quotedColumn, FieldConversion::on($preparation['value'], $quotedColumn), $condition));

@@ -255,6 +255,7 @@ const de = {
       field_locked: 'Dieses Feld gehört einem Plugin oder dem Shop und lässt sich nicht ändern.',
       table_busy: 'Die Tabelle wird gerade benutzt. Es wurde nichts geändert, bitte gleich noch einmal versuchen.',
       schema_failed: 'Die Datenbank hat die Änderung abgelehnt. Einzelheiten stehen im Log des Shops.',
+      undo_failed: 'Die Änderung ist gescheitert und ließ sich nicht ganz zurücknehmen. Öffne das Feld neu und prüfe, was gespeichert ist; Einzelheiten stehen im Log des Shops.',
       confirmation_required: 'Inzwischen sind andere Werte betroffen. Bitte prüfe die neuen Zahlen und speichere noch einmal.',
     },
     notice: {
@@ -517,6 +518,7 @@ const en: typeof de = {
       field_locked: 'This field belongs to a plugin or to the shop and cannot be changed.',
       table_busy: 'The table is in use at the moment. Nothing was changed, please try again shortly.',
       schema_failed: 'The database refused the change. Details are in the log of the shop.',
+      undo_failed: 'The change failed and could not be taken back completely. Open the field again and check what is stored; details are in the log of the shop.',
       confirmation_required: 'Other values are affected now. Please check the new numbers and save again.',
     },
     notice: {

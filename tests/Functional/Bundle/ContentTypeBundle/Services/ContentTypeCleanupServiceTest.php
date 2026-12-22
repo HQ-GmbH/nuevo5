@@ -56,4 +56,18 @@ class ContentTypeCleanupServiceTest extends TestCase
 
         static::assertFalse((bool) Shopware()->Models()->getConnection()->fetchOne('SELECT 1 FROM s_core_acl_resources WHERE name = "customfoo"'));
     }
+
+    public function testAddressesOfOverviewAndEntriesAreRemoved(): void
+    {
+        $connection = Shopware()->Container()->get('dbal_connection');
+        $connection->executeStatement("DELETE FROM s_core_rewrite_urls WHERE org_path LIKE 'sViewport=custom%'");
+        $paths = ['sViewport=customn5_foo&sAction=index', 'sViewport=customn5_foo&sAction=detail&id=1', 'sViewport=customn5xfoo&sAction=index', 'sViewport=customn5_foobar&sAction=index'];
+        foreach ($paths as $index => $path) {
+            $connection->insert('s_core_rewrite_urls', ['org_path' => $path, 'path' => 'n5test-' . $index, 'main' => 1, 'subshopID' => 1]);
+        }
+
+        Shopware()->Container()->get(ContentTypeCleanupServiceInterface::class)->deleteContentType('n5_foo');
+
+        static::assertSame(\array_slice($paths, 2), $connection->fetchFirstColumn("SELECT org_path FROM s_core_rewrite_urls WHERE org_path LIKE 'sViewport=custom%' ORDER BY id"));
+    }
 }

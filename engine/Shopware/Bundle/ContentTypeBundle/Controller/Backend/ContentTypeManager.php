@@ -137,6 +137,10 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
     public function createAction(Request $request): void
     {
         $type = $this->convertExtJsToStruct($request->request->all());
+        if ($this->isPluginType($type->getInternalName())) {
+            // A second definition with this name would replace the one of the plugin
+            return;
+        }
 
         $this->getModelManager()->getConnection()->insert('s_content_types', [
             'internalName' => $type->getInternalName(),
@@ -157,6 +161,9 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
     public function updateAction(Request $request): void
     {
         $type = $this->convertExtJsToStruct($request->request->all());
+        if ($this->isPluginType($type->getInternalName())) {
+            return;
+        }
 
         $this->getModelManager()->getConnection()->update('s_content_types', [
             'name' => $type->getName(),
@@ -178,6 +185,9 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
 
     public function deleteAction(string $id): void
     {
+        if ($this->isPluginType($id)) {
+            return;
+        }
         $this->typeProvider->removeType($id);
 
         $this->getModelManager()->getConnection()->delete('s_content_types', [
@@ -207,6 +217,20 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
         $this->addAclPermission('update', 'edit', 'Insufficient permissions');
         $this->addAclPermission('delete', 'delete', 'Insufficient permissions');
         $this->addAclPermission('fields', 'read', 'Insufficient permissions');
+    }
+
+    /**
+     * Types of plugins come from their contenttypes.xml. The module only shows them, so does the server.
+     */
+    private function isPluginType(string $name): bool
+    {
+        $source = $this->getModelManager()->getConnection()->fetchOne('SELECT source FROM s_content_types WHERE internalName = ? AND source IS NOT NULL AND source <> \'\' LIMIT 1', [$name]);
+        if ($source === false) {
+            return false;
+        }
+        $this->View()->assign(['success' => false, 'message' => sprintf('The content type "%s" belongs to the plugin "%s" and cannot be changed here.', $name, $source)]);
+
+        return true;
     }
 
     /**

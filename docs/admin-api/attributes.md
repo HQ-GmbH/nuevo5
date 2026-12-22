@@ -28,6 +28,7 @@ Alle Änderungen laufen nacheinander. Antworten `409` mit `code`:
 | `field_locked` | Das Feld gehört einem Plugin oder dem Shop. |
 | `table_busy` | Die Tabelle war länger als 10 Sekunden belegt. Es wurde nichts geändert. |
 | `schema_failed` | Die Datenbank hat die Änderung abgelehnt, der Grund steht im Log. Schon geänderte Tabellen wurden zurückgesetzt; nur beim Löschen kann eine zweite Tabelle das Feld schon verloren haben, dann erneut löschen. |
+| `undo_failed` | Die Änderung ist gescheitert und ließ sich nicht ganz zurücknehmen. Feld neu laden und prüfen, Grund im Log. |
 | `changed` | Das Feld wurde inzwischen geändert (siehe README). |
 
 `notices` in den Antworten: `modelsGenerated` `false` heißt, dass die Modelle nicht geschrieben werden konnten (Dateirechte, siehe Log). `searchIndexRebuild` `true` heißt, dass Elasticsearch einen neuen Index braucht (`sw:es:index:populate` bzw. `sw:es:backend:index:populate`).

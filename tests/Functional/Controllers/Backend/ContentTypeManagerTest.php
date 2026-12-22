@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
+use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
@@ -74,6 +75,37 @@ class ContentTypeManagerTest extends TestCase
             'Pro',
             2,
         ];
+    }
+
+    /**
+     * The module only shows the content types of plugins, and the server does not change them either.
+     */
+    #[DataProvider('changes')]
+    public function testTypeOfAPluginStays(string $action): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_content_types', ['internalName' => 'n5testplugin', 'name' => 'N5test', 'source' => 'N5TestPlugin', 'config' => '{}']);
+        $rows = $connection->fetchAllAssociative("SELECT * FROM s_content_types WHERE internalName = 'n5testplugin'");
+
+        $request = new Enlight_Controller_Request_RequestHttp();
+        $request->request->replace(['internalName' => 'n5testplugin', 'name' => 'Taken over', 'fields' => [['name' => 'question', 'label' => 'Frage', 'type' => 'text']]]);
+        $controller = $this->getController();
+        match ($action) {
+            'create' => $controller->createAction($request),
+            'update' => $controller->updateAction($request),
+            default => $controller->deleteAction('n5testplugin'),
+        };
+
+        static::assertFalse($controller->View()->getAssign('success'));
+        static::assertStringContainsString('N5TestPlugin', (string) $controller->View()->getAssign('message'));
+        static::assertSame($rows, $connection->fetchAllAssociative("SELECT * FROM s_content_types WHERE internalName = 'n5testplugin'"));
+    }
+
+    public static function changes(): Generator
+    {
+        yield 'A new type of the same name' => ['create'];
+        yield 'Changing' => ['update'];
+        yield 'Deleting' => ['delete'];
     }
 
     private function getController(): ContentTypeManager
