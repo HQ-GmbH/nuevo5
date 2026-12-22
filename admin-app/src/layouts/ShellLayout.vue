@@ -252,7 +252,7 @@ async function logout(): Promise<void> {
   <ShellHeader
     :mobile="mobile"
     :narrow="overlay"
-    :title="title"
+    :title="route.name === 'home' ? '' : title"
     :back="recordPage ? listRoute : null"
     :creatable="creatable"
     :can-clear-caches="canClearCaches"

@@ -48,7 +48,8 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
 <template>
   <p v-if="rows.length === 0" class="my-0">{{ t('dashboard.task.none') }}</p>
   <ul v-else class="tasks my-0">
-    <li v-for="row in rows" :key="row.name" class="task">
+    <!-- the first task stands out as the next one -->
+    <li v-for="(row, index) in rows" :key="row.name" class="task" :class="{ 'task--next': index === 0 }">
       <span class="task__count">{{ row.failed ? '–' : row.count }}</span>
       <div class="task__text">
         <!-- On phones the whole row leads to the task (::after covers it), the button is left out -->
@@ -56,7 +57,7 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
         <v-chip v-if="row.plugin" size="x-small" label class="ms-2" :title="row.plugin">{{ t('dashboard.plugin') }}</v-chip>
         <p class="text-body-2 text-medium-emphasis my-0">{{ row.hint }}</p>
       </div>
-      <v-btn v-if="row.to" :to="row.to" variant="tonal" size="small" class="task__action">{{ row.action }}</v-btn>
+      <v-btn v-if="row.to" :to="row.to" :variant="index === 0 ? 'flat' : 'text'" color="primary" size="small" class="task__action">{{ row.action }}</v-btn>
     </li>
   </ul>
 </template>
@@ -75,6 +76,13 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
 }
 .task + .task {
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.task--next {
+  margin: 0 -12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-selection));
+  color: rgb(var(--v-theme-on-selection));
 }
 .task__count {
   min-width: 3rem;

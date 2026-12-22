@@ -99,7 +99,7 @@ async function save(): Promise<void> {
 <template>
   <PageHeader :title="t('dashboard.customize')" :subtitle="t('dashboard.settings.intro')">
     <template #actions>
-      <v-btn variant="text" :to="{ name: 'home' }">{{ t('dashboard.settings.toHome') }}</v-btn>
+      <v-btn variant="text" :to="{ name: 'home' }" :active="false">{{ t('dashboard.settings.toHome') }}</v-btn>
       <v-btn variant="text" :prepend-icon="mdiRestore" :disabled="loading || loadError !== null" @click="reset">{{ t('dashboard.settings.reset') }}</v-btn>
       <v-btn color="primary" variant="flat" :loading="saving" :disabled="loading || loadError !== null || !dirty" @click="save">{{ t('dashboard.settings.save') }}</v-btn>
     </template>

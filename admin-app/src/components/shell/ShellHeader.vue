@@ -17,6 +17,7 @@ defineProps<{
   mobile: boolean;
   /** Between phone and desktop: buttons without text where it does not fit */
   narrow: boolean;
+  /** Shown on phones; empty: the brand instead, as on the start page */
   title: string;
   /** Page of a single record: the way back instead of the brand (phones) */
   back: RouteLocationRaw | null;

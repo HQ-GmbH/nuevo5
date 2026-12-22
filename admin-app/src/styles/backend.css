@@ -124,6 +124,11 @@ body {
   font-weight: 400;
 }
 
+/* Cards: quiet frame; Vuetify takes the colour of the text for "outlined" */
+.v-card--variant-outlined {
+  border-color: rgb(var(--v-border-color));
+}
+
 /* Fields: frame with enough contrast, corners of 4 px */
 .v-field--variant-outlined {
   --v-field-border-opacity: 0.76;
