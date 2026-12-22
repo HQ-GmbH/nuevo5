@@ -23,6 +23,7 @@ export default {
     help: 'Help',
     morePages: 'More pages',
     previewPage: '{label} (preview)',
+    clearCaches: 'Clear cache (Ctrl+Alt+X)',
     account: 'Account: {name}',
     locales: { de: 'Deutsch', en: 'English' },
   },
