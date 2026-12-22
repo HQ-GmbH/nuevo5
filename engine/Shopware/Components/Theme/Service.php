@@ -348,38 +348,38 @@ class Service
     {
         foreach ($container['elements'] as &$element) {
             $element['fieldLabel'] = $this->convertSnippet(
-                $element['fieldLabel'],
+                $element['fieldLabel'] ?? null,
                 $namespace
             );
 
             $element['supportText'] = $this->convertSnippet(
-                $element['supportText'],
+                $element['supportText'] ?? null,
                 $namespace
             );
 
             $element['help'] = $this->convertSnippet(
-                $element['help'],
+                $element['help'] ?? null,
                 $namespace
             );
 
             $element['defaultValue'] = $this->convertSnippet(
-                $element['defaultValue'],
+                $element['defaultValue'] ?? null,
                 $namespace
             );
 
             if ($element['attributes']) {
                 $element['attributes']['supportText'] = $this->convertSnippet(
-                    $element['attributes']['supportText'],
+                    $element['attributes']['supportText'] ?? null,
                     $namespace
                 );
 
                 $element['attributes']['helpText'] = $this->convertSnippet(
-                    $element['attributes']['helpText'],
+                    $element['attributes']['helpText'] ?? null,
                     $namespace
                 );
 
                 $element['attributes']['boxLabel'] = $this->convertSnippet(
-                    $element['attributes']['boxLabel'],
+                    $element['attributes']['boxLabel'] ?? null,
                     $namespace
                 );
             }

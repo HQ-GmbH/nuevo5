@@ -99,10 +99,10 @@ onBeforeUnmount(() => {
         <p v-if="translated" class="text-body-2 mb-2">{{ t('forms.preview.translated', { fields: translated }) }}</p>
         <template v-if="tab === 'form'">
           <p v-if="!preview.themeStyles" class="text-body-2 mb-2">{{ t('forms.preview.noTheme') }}</p>
-          <SandboxPreview :html="preview.html" :title="t('forms.preview.form')" :height="640" />
+          <SandboxPreview :html="preview.html" :title="t('forms.preview.form')" :height="640" shop-assets />
         </template>
         <template v-else-if="tab === 'sent'">
-          <SandboxPreview v-if="preview.confirmationHtml" :html="preview.confirmationHtml" :title="t('forms.preview.sent')" :height="240" />
+          <SandboxPreview v-if="preview.confirmationHtml" :html="preview.confirmationHtml" :title="t('forms.preview.sent')" :height="240" shop-assets />
           <p v-else>{{ t('forms.preview.nothingSent') }}</p>
         </template>
         <template v-else>

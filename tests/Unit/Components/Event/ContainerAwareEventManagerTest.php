@@ -160,6 +160,17 @@ class ContainerAwareEventManagerTest extends TestCase
         static::assertCount(1, $this->eventManager->getListeners('onEvent'));
     }
 
+    /**
+     * nuevo5: some services cannot be created in every request, their events must be listed all the same.
+     */
+    public function testEventNamesCreateNoService(): void
+    {
+        $this->eventManager->addListenerService('Shop_Event', ['service.missing', 'onEvent']);
+        $this->eventManager->addListener('Other_Event', static fn (): bool => true);
+
+        static::assertSame(['other_event' => 'Other_Event', 'shop_event' => 'shop_event'], $this->eventManager->getEventNames());
+    }
+
     public function testRemoveAfterDispatch(): void
     {
         $eventArgs = new Enlight_Event_EventArgs(['some' => 'args']);

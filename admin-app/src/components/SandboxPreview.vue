@@ -19,6 +19,11 @@ const props = withDefaults(defineProps<{
   height?: number;
   /** Offers the width of a phone */
   devices?: boolean;
+  /**
+   * HTML rendered by the shop itself with a theme: its fonts load only if the frame keeps the origin of the shop.
+   * Scripts, forms and links stay forbidden. Not for HTML from outside, e.g. mails.
+   */
+  shopAssets?: boolean;
 }>(), { height: 480, devices: true });
 const { t } = useI18n();
 
@@ -38,7 +43,7 @@ const external = computed(() => hasExternalContent(props.html, window.location.o
     </div>
     <p v-if="external" class="text-body-2 mb-2">{{ t('preview.external') }}</p>
     <div class="sandbox-preview__stage">
-      <iframe sandbox="" referrerpolicy="no-referrer" :srcdoc="content" :title="title" class="sandbox-preview__frame" :class="{ 'sandbox-preview__frame--mobile': devices && device === 'mobile' }" :style="{ height: `${height}px` }" />
+      <iframe :sandbox="shopAssets ? 'allow-same-origin' : ''" referrerpolicy="no-referrer" :srcdoc="content" :title="title" class="sandbox-preview__frame" :class="{ 'sandbox-preview__frame--mobile': devices && device === 'mobile' }" :style="{ height: `${height}px` }" />
     </div>
   </div>
 </template>

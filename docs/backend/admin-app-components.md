@@ -267,6 +267,8 @@ Tab rückt ein, Umschalt+Tab rückt aus. Damit die Tastatur nicht gefangen ist, 
 
 Zeigt HTML, dem die Seite nicht vertrauen darf, in einem `<iframe sandbox>` ohne Erlaubnisse: keine Skripte, keine Formulare, kein Zugriff auf das Backend, Links öffnen nichts. Die Content-Security-Policy der Seite gilt auch darin; `<style>` der Vorschau bekommt den Nonce der Seite. Bilder anderer Server erscheinen nicht, ein Hinweis sagt es. HTML nie mit `v-html` anzeigen.
 
+`shop-assets` nur für HTML, das der Shop selbst mit einem Theme erzeugt (z. B. die Formular-Vorschau): Der Rahmen behält den Ursprung des Shops, sonst lädt der Browser die Schriften des Themes nicht. Skripte, Formulare und Links bleiben gesperrt. Nicht für E-Mails und andere Inhalte von außen.
+
 ## format.ts
 
 ```ts

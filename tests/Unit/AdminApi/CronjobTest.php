@@ -17,16 +17,41 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Controller\CronjobController;
+use Nuevo5\AdminApi\Cronjob\CronjobEvents;
 use Nuevo5\AdminApi\Cronjob\CronjobRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\ContainerAwareEventManager;
+use Symfony\Component\DependencyInjection\Container;
 
 /**
  * State of a cron job and the time a job gets to run with the next call of the cron.
  */
 class CronjobTest extends TestCase
 {
+    /**
+     * Services of plugins register their events in lower case, and not every service can be created during a request.
+     */
+    public function testEventsOfServicesKeepTheNameTheCronManagerNeeds(): void
+    {
+        $events = new ContainerAwareEventManager(new Container());
+        $events->addListenerService('Shopware_CronJob_MyJob', ['service.missing', 'run']);
+        $events->addListenerService('Shopware_CronJob_Finished_MyJob', ['service.missing', 'run']);
+        $events->addListenerService('Other_Event', ['service.missing', 'run']);
+        $connection = static::createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $known = (new CronjobEvents($connection, $events))->known();
+
+        static::assertSame(['shopware_cronjob_myjob'], array_keys($known));
+        $name = $known['shopware_cronjob_myjob']['event'];
+        static::assertSame('Shopware_CronJob_myjob', $name);
+        // Stored as it is, the manager calls exactly this event
+        static::assertSame($name, CronjobRepository::event($name));
+        static::assertTrue((new CronjobEvents($connection, $events))->isHandled('MyJob'));
+    }
+
     /**
      * @param array<string, mixed> $row
      */

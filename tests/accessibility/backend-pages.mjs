@@ -49,9 +49,9 @@ export function pageMatcher(pages) {
     return (address) => router.resolve(address).name;
 }
 
-/** Address for a path without a record: an id that does not exist; null if the parameter is not a number. */
+/** Address for a path without a record: an id or a name that does not exist; null if the parameter allows neither. */
 export function placeholderAddress(path) {
-    const address = path.replaceAll(/:\w+\(\\d\+\)/g, '999999999');
+    const address = path.replaceAll(/:\w+\(((?:\[[^\]]*\]|[^()[\]])+)\)/g, (parameter, pattern) => ['999999999', 'nuevo5-not-there'].find((value) => new RegExp(`^(?:${pattern})$`).test(value)) ?? parameter);
     return address.includes(':') ? null : address;
 }
 

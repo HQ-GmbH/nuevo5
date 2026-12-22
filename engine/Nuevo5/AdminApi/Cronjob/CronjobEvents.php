@@ -19,7 +19,6 @@ namespace Nuevo5\AdminApi\Cronjob;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
-use Enlight_Event_Handler;
 
 /**
  * Which cron job events the shop and the active plugins handle. A job without a handler runs without doing anything.
@@ -53,10 +52,11 @@ class CronjobEvents
         foreach ($rows as $row) {
             $known[strtolower((string) $row['subscribe'])] = ['event' => (string) $row['subscribe'], 'plugin' => (string) $row['label']];
         }
-        foreach ($this->events->getAllListeners() as $event => $listeners) {
-            $listener = reset($listeners);
-            if ($listener instanceof Enlight_Event_Handler && stripos((string) $event, CronjobRepository::EVENT_PREFIX) === 0) {
-                $known[strtolower((string) $event)] ??= ['event' => (string) $listener->getName(), 'plugin' => null];
+        // Only the names: some listener services cannot be created during a request of the Admin API
+        foreach ($this->events->getEventNames() as $key => $event) {
+            if (stripos($event, CronjobRepository::EVENT_PREFIX) === 0) {
+                // The cron manager looks for the prefix in this spelling, the name may come in lower case
+                $known[$key] ??= ['event' => CronjobRepository::EVENT_PREFIX . substr($event, \strlen(CronjobRepository::EVENT_PREFIX)), 'plugin' => null];
             }
         }
 

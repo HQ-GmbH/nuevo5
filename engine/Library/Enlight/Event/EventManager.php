@@ -15,6 +15,9 @@
  * @category   Enlight
  * @copyright  Copyright (c) 2011, shopware AG (http://www.shopware.de)
  * @license    http://enlight.de/license     New BSD License
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -53,6 +56,24 @@ class Enlight_Event_EventManager extends Enlight_Class
     public function getAllListeners()
     {
         return $this->listeners;
+    }
+
+    /**
+     * nuevo5: names of all events with a listener, by lower case name. Creates no listener service, unlike getAllListeners().
+     *
+     * @return array<string, string>
+     */
+    public function getEventNames(): array
+    {
+        $names = [];
+        foreach ($this->listeners as $key => $listeners) {
+            $listener = reset($listeners);
+            if ($listener instanceof Enlight_Event_Handler) {
+                $names[(string) $key] = (string) $listener->getName();
+            }
+        }
+
+        return $names;
     }
 
     /**
