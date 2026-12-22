@@ -28,7 +28,7 @@ function setLocale(value: Locale): void {
 <template>
   <v-menu v-model="open" :close-on-content-click="false" location="bottom end">
     <template #activator="{ props: activator }">
-      <button v-bind="activator" type="button" class="account" :aria-label="t('shell.account', { name })" :title="name" aria-haspopup="true">
+      <button v-bind="activator" type="button" class="account" :aria-label="`${initials(name)}, ${t('shell.account', { name })}`" :title="name" aria-haspopup="true">
         <span class="account__initials" aria-hidden="true">{{ initials(name) }}</span>
       </button>
     </template>
