@@ -111,6 +111,11 @@ class SharedListsApiTest extends TestCase
         $resolved = $this->call(200, 'GET', '/v1/media/resolve?paths[]=' . urlencode($medium['file']) . '&paths[]=media/image/fehlt.png&paths[]=' . urlencode('https://example.com/a.png'));
         static::assertSame([$medium['file'], $medium['mediaId']], [$resolved['data'][0]['key'], $resolved['data'][0]['media']['mediaId']]);
         static::assertSame(['media/image/fehlt.png', 'https://example.com/a.png'], $resolved['missing']);
+        // The same path on another server is another file, the address on this server is the medium
+        $foreign = ['https://fremd.example/' . $medium['file'], '//fremd.example/' . $medium['file'], 'https:/fremd.example/' . $medium['file']];
+        $answer = $this->call(200, 'GET', '/v1/media/resolve?' . http_build_query(['paths' => [...$foreign, $medium['url']]]));
+        static::assertSame($foreign, $answer['missing']);
+        static::assertSame([$medium['mediaId']], array_column(array_column($answer['data'], 'media'), 'mediaId'));
         static::assertSame([987654], $this->call(200, 'GET', '/v1/media/resolve?ids[]=' . $medium['mediaId'] . '&ids[]=987654')['missing']);
         $this->call(400, 'GET', '/v1/media/resolve');
 

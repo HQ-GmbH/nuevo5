@@ -52,6 +52,8 @@ class SharedRecordTypesTest extends TestCase
         static::assertSame(['a', 'b', 'c'], array_keys($registry->all()));
         static::assertSame('c', $registry->get('c')?->name());
         static::assertNull($registry->get('d'));
+        // A table type has a class of nuevo5, so its provider names the plugin
+        static::assertSame([$provider::class, null, null], [$registry->plugin('a'), $registry->plugin('c'), $registry->plugin('d')]);
     }
 
     public function testWrongEntityTypes(): void

@@ -196,7 +196,7 @@ class TranslationApiTest extends TestCase
             'values.imagePath' => 'not_found',
             'values.description' => 'unknown',
             'attributes.nix' => 'unknown',
-        ], array_replace(array_column($errors, 'code', 'field'), ['values.streamId' => 'not_found']));
+        ], array_column($errors, 'code', 'field'));
         static::assertSame(422, $this->send('PUT', $path, ['changed' => $changed, 'values' => ['a']])->getStatusCode());
         $this->call(404, 'GET', '/v1/translations/category/987654');
         $this->call(404, 'GET', '/v1/translations/nix/1');

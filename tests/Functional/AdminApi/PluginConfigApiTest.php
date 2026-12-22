@@ -162,6 +162,11 @@ class PluginConfigApiTest extends TestCase
             ['field' => 'banner', 'code' => 'not_found'],
             ['field' => 'nope', 'code' => 'unknown'],
         ], $this->decode($response)['errors']);
+
+        // A file of another server is not ours, even if we have one with the same path
+        $file = (string) $this->connection->fetchOne("SELECT path FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 1");
+        $response = $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['values' => ['banner' => 'https://fremd.example/' . $file]]);
+        static::assertSame([['field' => 'banner', 'code' => 'invalid']], $this->decode($response)['errors'] ?? null);
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE p.name = ?', [self::PLUGIN]));
 
         static::assertSame(403, $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, [], ['values' => ['timeout' => 5]])->getStatusCode(), 'CSRF token required');

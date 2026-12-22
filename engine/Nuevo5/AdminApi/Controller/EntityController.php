@@ -69,7 +69,7 @@ final class EntityController
                     'keys' => $type->keys(),
                     'filters' => $type->filters(),
                     'tree' => $name === 'category',
-                    'plugin' => self::plugin($type),
+                    'plugin' => $this->types->plugin($name),
                 ];
             }
         }
@@ -187,15 +187,5 @@ final class EntityController
         $this->snippets->setLocale($locale);
 
         return $locale->getLocale();
-    }
-
-    /**
-     * Name of the plugin a type comes from: the first part of the class name.
-     */
-    private static function plugin(EntityType $type): ?string
-    {
-        $namespace = explode('\\', $type::class)[0];
-
-        return \in_array($namespace, ['Nuevo5', 'Shopware'], true) ? null : $namespace;
     }
 }

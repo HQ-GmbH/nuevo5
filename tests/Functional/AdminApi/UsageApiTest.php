@@ -101,6 +101,32 @@ class UsageApiTest extends TestCase
         $check->assertDeletable('property-value', $value, true);
     }
 
+    public function testAbandonedBasketsDoNotBlockATaxRate(): void
+    {
+        $this->connection->insert('s_core_tax', ['tax' => '3.50', 'description' => 'Probe']);
+        $tax = (int) $this->connection->lastInsertId();
+        $position = $this->connection->fetchAssociative('SELECT d.id, d.orderID FROM s_order_details d INNER JOIN s_order o ON o.id = d.orderID WHERE o.status <> -1 LIMIT 1');
+        static::assertIsArray($position);
+        $this->connection->update('s_order_details', ['taxID' => $tax], ['id' => (int) $position['id']]);
+        $check = $this->getContainer()->get(UsageCheck::class);
+        static::assertSame([['order', 1]], array_map(static fn (array $usage): array => [$usage['type'], $usage['count']], $check->describe('tax', [$tax], null)[$tax]['usages']));
+
+        $this->connection->update('s_order', ['status' => -1], ['id' => (int) $position['orderID']]);
+        static::assertSame([], $check->describe('tax', [$tax], null)[$tax]['usages']);
+    }
+
+    public function testStreamOfASubcategoryBlocksTheCategoryAbove(): void
+    {
+        $child = $this->connection->fetchAssociative('SELECT id, parent FROM s_categories WHERE parent > 1 ORDER BY id LIMIT 1');
+        static::assertIsArray($child);
+        $this->connection->executeStatement('DELETE FROM s_product_streams');
+        $this->connection->insert('s_product_streams', ['name' => 'Nach Kategorie', 'type' => 1, 'conditions' => (string) json_encode(['Shopware\\Bundle\\SearchBundle\\Condition\\CategoryCondition' => ['categoryIds' => [(int) $child['id']]]])]);
+        $described = $this->getContainer()->get(UsageCheck::class)->describe('category', [(int) $child['parent'], (int) $child['id']], null);
+        foreach ($described as $id => $record) {
+            static::assertSame([1, 'blocks'], array_values(array_intersect_key(array_column($record['usages'], null, 'type')['product-stream'] ?? [], ['count' => 0, 'effect' => 0])), 'category ' . $id);
+        }
+    }
+
     public function testMediaInAllKindsOfPlaces(): void
     {
         $this->connection->insert('s_media', ['albumID' => -10, 'name' => 'f3_probe', 'description' => '', 'path' => 'media/image/f3_probe.png', 'type' => 'IMAGE', 'extension' => 'png', 'userID' => 1, 'created' => '2026-01-01', 'file_size' => 1]);
@@ -114,11 +140,16 @@ class UsageApiTest extends TestCase
         $supplier = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles_supplier');
         $this->connection->update('s_articles_supplier', ['img' => 'media/image/f3_probe.png'], ['id' => $supplier]);
 
+        $setting = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_core_config_elements');
+        $this->connection->delete('s_core_config_values', ['element_id' => $setting, 'shop_id' => 1]);
+        $this->connection->insert('s_core_config_values', ['element_id' => $setting, 'shop_id' => 1, 'value' => serialize('media/image/f3_probe.png')]);
+
         $this->loginAsAdministrator();
         $answer = $this->call(200, 'GET', '/v1/usages/media?ids[]=' . $id . '&ids[]=' . $similar);
         $usages = array_column($answer['data'][0]['usages'], null, 'type');
         static::assertSame(2, $usages['article']['count'], 'an article counts once');
         static::assertSame([[$supplier], 'resets'], [array_column($usages['manufacturer']['examples'], 'id'), $usages['manufacturer']['effect']]);
+        static::assertSame(['type' => 'setting', 'count' => 1, 'effect' => 'resets', 'examples' => []], $usages['setting'], 'no name of a table as text');
         static::assertTrue($answer['data'][0]['forceable']);
         static::assertSame([], $answer['data'][1]['usages'], '"_" is no wildcard');
     }

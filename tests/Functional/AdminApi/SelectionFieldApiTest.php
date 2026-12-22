@@ -69,6 +69,20 @@ class SelectionFieldApiTest extends TestCase
         static::assertSame($customer, $this->save($id, 200, ['attr20' => $customer])['attributes']['attr20']);
     }
 
+    public function testAttributesOfAnAddressTheOrderDoesNotHave(): void
+    {
+        $this->connection->insert('s_attribute_configuration', ['table_name' => 's_order_shippingaddress_attributes', 'column_name' => 'text1', 'column_type' => 'single_selection', 'entity' => 'Shopware\\Models\\Media\\Media', 'position' => 1, 'translatable' => 0, 'display_in_backend' => 1, 'custom' => 0, 'label' => 'text1']);
+        $order = (int) $this->connection->fetchOne("SELECT MAX(id) FROM s_order WHERE ordernumber IS NOT NULL AND ordernumber <> '0' AND status <> -1");
+        $this->connection->delete('s_order_shippingaddress', ['orderID' => $order]);
+        $media = (int) $this->connection->fetchOne("SELECT MIN(id) FROM s_media WHERE type = 'IMAGE'");
+        $country = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_core_countries WHERE force_state_in_registration = 0');
+        $address = ['salutation' => 'mr', 'firstname' => 'Max', 'lastname' => 'Muster', 'street' => 'Weg 3', 'zipcode' => '04109', 'city' => 'Leipzig', 'countryId' => $country];
+        $this->loginAsAdministrator();
+        $changed = $this->call(200, 'GET', '/v1/orders/' . $order)['changed'];
+        $errors = $this->call(422, 'PUT', '/v1/orders/' . $order, ['changed' => $changed, 'shippingAddress' => $address + ['attributes' => ['text1' => $media]]])['errors'];
+        static::assertSame([['field' => 'shippingAddress', 'code' => 'missing']], $errors);
+    }
+
     public function testPersistOfAnEmptyListIsNull(): void
     {
         static::assertNull(AttributeForm::toDatabase([]));

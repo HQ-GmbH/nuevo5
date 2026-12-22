@@ -169,24 +169,20 @@ final class TranslationStore
     }
 
     /**
-     * Locks the row until the end of the transaction; a missing row is created, so that two users cannot both start
-     * from nothing.
+     * Locks the row until the end of the transaction. A missing row is created first: two users who both looked for
+     * it before would block each other when they create it, and one of them would get a database error.
      *
      * @return array<array-key, mixed>
      */
     private function lock(string $objectType, int $key, int $shopId): array
     {
-        $row = $this->row($objectType, $key, $shopId, true);
-        if ($row === null) {
-            $this->connection->executeStatement(
-                'INSERT INTO s_core_translations (objecttype, objectdata, objectkey, objectlanguage) VALUES (?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE id = id',
-                [$objectType, serialize([]), $key, (string) $shopId]
-            );
-            $row = $this->row($objectType, $key, $shopId, true) ?? [];
-        }
+        $this->connection->executeStatement(
+            'INSERT INTO s_core_translations (objecttype, objectdata, objectkey, objectlanguage) VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE id = id',
+            [$objectType, serialize([]), $key, (string) $shopId]
+        );
 
-        return $row;
+        return $this->row($objectType, $key, $shopId, true) ?? [];
     }
 
     /**

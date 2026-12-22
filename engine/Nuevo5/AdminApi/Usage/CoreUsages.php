@@ -69,7 +69,7 @@ final class CoreUsages
                 self::inUse('article', 'JOIN s_articles u ON u.taxID = r.id', reassign: true),
                 self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.tax_calculation = r.id', reassign: true),
                 self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.taxconfig = CAST(r.id AS CHAR)', reassign: true),
-                self::inUse('order', 'JOIN s_order_details u ON u.taxID = r.id', 'u.orderID'),
+                self::inUse('order', 'JOIN s_order_details d ON d.taxID = r.id JOIN s_order u ON u.id = d.orderID AND u.status <> -1'),
                 self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.groupID = r.id'),
             ]],
             'country' => ['s_core_countries', [

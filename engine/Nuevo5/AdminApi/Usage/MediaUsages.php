@@ -33,8 +33,8 @@ use Shopware\Bundle\MediaBundle\Struct\MediaPosition;
 final class MediaUsages implements UsageProvider
 {
     /**
-     * Type of the using record, its id in the table and an optional join. Media of positions without an entry are
-     * counted by row under the name of the table.
+     * Type of the using record, its id in the table and an optional join. Positions of plugins have no
+     * entry: their media are counted by row under the name of the table.
      */
     private const OWNERS = [
         's_articles_img' => ['article', 'COALESCE(NULLIF(u.articleID, 0), v.articleID)', 'LEFT JOIN s_articles_details v ON v.id = u.article_detail_id'],
@@ -55,6 +55,33 @@ final class MediaUsages implements UsageProvider
         's_core_documents_box' => ['document-type', 'u.documentID', ''],
         's_cms_static' => ['shop-page', 'u.id', ''],
         's_cms_support' => ['form', 'u.id', ''],
+        's_campaigns_html' => ['newsletter', 'c.promotionID', 'JOIN s_campaigns_containers c ON c.id = u.parentID'],
+        's_core_config_values' => ['setting', 'u.id', ''],
+        's_core_templates_config_values' => ['theme-setting', 'u.id', ''],
+        's_billing_template' => ['document-template', 'u.ID', ''],
+        's_cms_static_attributes' => ['shop-page', 'u.cmsstaticid', ''],
+        's_cms_support_attributes' => ['form', 'u.cmssupportid', ''],
+        's_core_countries_attributes' => ['country', 'u.countryid', ''],
+        's_core_countries_states_attributes' => ['country-state', 'u.stateid', ''],
+        's_core_customergroups_attributes' => ['customer-group', 'u.customergroupid', ''],
+        's_core_paymentmeans_attributes' => ['payment-method', 'u.paymentmeanid', ''],
+        's_core_shops_attributes' => ['shop', 'u.shopid', ''],
+        's_core_auth_attributes' => ['user', 'u.authid', ''],
+        's_customer_streams_attributes' => ['customer-stream', 'u.streamid', ''],
+        's_emarketing_banners_attributes' => ['banner', 'u.bannerid', ''],
+        's_emarketing_partner_attributes' => ['partner', 'u.partnerid', ''],
+        's_emarketing_vouchers_attributes' => ['voucher', 'u.voucherid', ''],
+        's_emotion_attributes' => ['emotion', 'u.emotionid', ''],
+        's_export_attributes' => ['product-export', 'u.exportid', ''],
+        's_filter_attributes' => ['property-set', 'u.filterid', ''],
+        's_filter_options_attributes' => ['property-group', 'u.optionid', ''],
+        's_filter_values_attributes' => ['property-value', 'u.valueid', ''],
+        's_media_attributes' => ['media', 'u.mediaid', ''],
+        's_order_attributes' => ['order', 'u.orderid', ''],
+        's_order_details_attributes' => ['order-position', 'u.detailid', ''],
+        's_premium_dispatch_attributes' => ['shipping-method', 'u.dispatchid', ''],
+        's_product_streams_attributes' => ['product-stream', 'u.streamid', ''],
+        's_user_attributes' => ['customer', 'u.userid', ''],
     ];
 
     public function __construct(private readonly Connection $connection, private readonly GarbageCollectorFactory $positions)

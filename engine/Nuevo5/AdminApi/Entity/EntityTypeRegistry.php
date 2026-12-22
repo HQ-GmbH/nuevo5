@@ -34,6 +34,11 @@ final class EntityTypeRegistry
     private ?array $types = null;
 
     /**
+     * @var array<string, class-string> class that brings the type: the type itself or its provider
+     */
+    private array $sources = [];
+
+    /**
      * @param iterable<EntityType>         $tagged
      * @param iterable<EntityTypeProvider> $providers
      */
@@ -77,12 +82,26 @@ final class EntityTypeRegistry
         }
         ksort($types);
 
+        $this->sources = $sources;
+
         return $this->types = $types;
     }
 
     public function get(string $name): ?EntityType
     {
         return $this->all()[$name] ?? null;
+    }
+
+    /**
+     * Name of the plugin a type comes from (first part of the class name of the type or its provider), null for types
+     * of nuevo5.
+     */
+    public function plugin(string $name): ?string
+    {
+        $this->all();
+        $namespace = explode('\\', $this->sources[$name] ?? '')[0];
+
+        return \in_array($namespace, ['', 'Nuevo5', 'Shopware'], true) ? null : $namespace;
     }
 
     /**

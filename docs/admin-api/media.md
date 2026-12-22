@@ -20,7 +20,7 @@ curl -b cookies.txt 'https://shop.example/admin-api/v1/media?filter[type][eq]=IM
 
 ## `GET /v1/media/resolve` – Medien zu gespeicherten Werten
 
-Angemeldet, Recht `mediamanager` / `read`. Genau eines von beiden: `ids[]` (1 bis 100) oder `paths[]` (1 bis 20 Pfade zu je höchstens 500 Zeichen). Antwort: `data` mit `key` (der angefragte Wert) und `media`, dazu `missing` mit den Werten ohne Medium. Pfade werden nur mit der Datenbank verglichen, nie mit dem Dateisystem; Adressen anderer Server stehen in `missing`.
+Angemeldet, Recht `mediamanager` / `read`. Genau eines von beiden: `ids[]` (1 bis 100) oder `paths[]` (1 bis 20 Pfade zu je höchstens 500 Zeichen). Antwort: `data` mit `key` (der angefragte Wert) und `media`, dazu `missing` mit den Werten ohne Medium. Pfade werden nur mit der Datenbank verglichen, nie mit dem Dateisystem; Adressen anderer Server stehen in `missing`, auch wenn es hier eine Datei mit demselben Pfad gibt.
 
 ## `GET /v1/media/albums` – Albumbaum
 

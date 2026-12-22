@@ -132,7 +132,8 @@ final class AttributeForm
      * that are not described (unknown, unsupported type) are refused.
      *
      * Fields that select records: the records must exist and the user must be allowed to select them. Values the
-     * record already contains stay valid, for that the caller names the record ($table, $foreignKey).
+     * record already contains stay valid, for that the caller names the record ($table, $foreignKey; 0: there
+     * is none, as for an order without a delivery address).
      *
      * @param list<array<string, mixed>> $fields
      *
@@ -169,7 +170,7 @@ final class AttributeForm
             $result = FieldValidator::validate($field, $value, false);
             $error = $result['error'] ?? null;
             if ($field['type'] === ConfigFieldMapper::TYPE_MEDIA || $field['type'] === ConfigFieldMapper::TYPE_ENTITY) {
-                $stored = $table !== null && $foreignKey !== null ? $this->values($table, $foreignKey, [$field])[$name] : null;
+                $stored = $table !== null && $foreignKey !== null && $foreignKey > 0 ? $this->values($table, $foreignKey, [$field])[$name] : null;
                 if ($value === $stored) {
                     // Not changed, so the column keeps what it has
                     continue;

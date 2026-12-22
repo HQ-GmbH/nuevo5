@@ -18,10 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Usage;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * Product streams that select articles by a record: the ids are in the stored conditions of the stream.
+ * Product streams that select articles by a record: the ids are in the stored conditions of the stream. A category
+ * counts with all categories below it, because deleting a category deletes its subtree.
  */
 final class StreamConditionUsages implements UsageProvider
 {
@@ -43,17 +45,47 @@ final class StreamConditionUsages implements UsageProvider
     public function usages(array $ids): array
     {
         [$class, $property] = self::CONDITIONS[$this->recordType];
+        $records = $this->records($ids);
         $streams = [];
         $rows = $this->connection->fetchAllAssociative('SELECT id, conditions FROM s_product_streams WHERE conditions LIKE ? ORDER BY id', ['%' . $class . '%']);
         foreach ($rows as $row) {
-            foreach (array_intersect($ids, self::find(json_decode((string) $row['conditions'], true), $class, $property)) as $id) {
-                $streams[$id][] = (int) $row['id'];
+            $selected = self::find(json_decode((string) $row['conditions'], true), $class, $property);
+            foreach ($records as $id => $deleted) {
+                if (array_intersect($deleted, $selected) !== []) {
+                    $streams[$id][] = (int) $row['id'];
+                }
             }
         }
 
         return array_map(static fn (array $found): array => [
             new Usage('product-stream', \count($found), Usage::EFFECT_BLOCKS, \array_slice($found, 0, Usage::MAX_EXAMPLES), null, Usage::SUGGEST_REASSIGN),
         ], $streams);
+    }
+
+    /**
+     * Records that are gone when the record is deleted: itself, and for a category the categories below it.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, non-empty-list<int>> by id
+     */
+    private function records(array $ids): array
+    {
+        $records = [];
+        foreach ($ids as $id) {
+            $records[$id] = [$id];
+        }
+        if ($this->recordType === 'category' && $ids !== []) {
+            foreach ($this->connection->fetchAllAssociative(
+                "SELECT r.id AS record, c.id AS child FROM s_categories r JOIN s_categories c ON c.path LIKE CONCAT('%|', r.id, '|%') WHERE r.id IN (?)",
+                [$ids],
+                [ArrayParameterType::INTEGER]
+            ) as $row) {
+                $records[(int) $row['record']][] = (int) $row['child'];
+            }
+        }
+
+        return $records;
     }
 
     /**

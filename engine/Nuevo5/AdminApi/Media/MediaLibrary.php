@@ -167,7 +167,8 @@ final class MediaLibrary
     }
 
     /**
-     * Media by their stored path or address; only s_media is read, never the file system.
+     * Media by their stored path or by their address on this server; addresses of other servers are not found. Only
+     * s_media is searched, never the file system.
      *
      * @param list<string> $paths
      *
@@ -193,8 +194,14 @@ final class MediaLibrary
         }
         $media = [];
         foreach ($normalized as $path => $stored) {
-            if (isset($rows[$stored])) {
-                $media[(string) $path] = $this->present($rows[$stored]);
+            if (!isset($rows[$stored])) {
+                continue;
+            }
+            $medium = $this->present($rows[$stored]);
+            // normalize() drops the server of an address, so a file of another server would become ours
+            $server = self::server((string) $path);
+            if ($server === null || $server === self::server((string) $medium['url'])) {
+                $media[(string) $path] = $medium;
             }
         }
 
@@ -380,6 +387,14 @@ final class MediaLibrary
 
         return $this->byIds([$mediaId])[$mediaId]
             ?? throw new ProblemException(500, 'Internal Server Error', 'The file could not be stored.');
+    }
+
+    /**
+     * Server of an address in lower case, with the port; null for a path.
+     */
+    private static function server(string $address): ?string
+    {
+        return preg_match('~^(?:[a-z][a-z0-9+.-]*:/*|//)([^/?#]*)~i', trim($address), $match) === 1 ? strtolower($match[1]) : null;
     }
 
     /**
