@@ -176,8 +176,7 @@ class AnalyzeCommand extends ShopwareCommand implements CompletionAwareInterface
 
         $analyzed = $client->indices()->analyze([
             'index' => $index->getName(),
-            'analyzer' => $analyzer,
-            'text' => $query,
+            'body' => ['analyzer' => $analyzer, 'text' => $query],
         ]);
 
         $tokens = $analyzed['tokens'];

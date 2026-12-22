@@ -21,7 +21,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Throwable;
 
 /**
- * Checks whether the Elasticsearch server can be used by the Enterprise Search.
+ * Checks whether the search server (OpenSearch or Elasticsearch) can be used by the Enterprise Search.
  *
  * check() runs once per request (the result is kept), because the storefront calls it on every search.
  */
@@ -56,61 +56,36 @@ class CheckElasticsearch
     }
 
     /**
-     * Returns a German message for the operator if Elasticsearch cannot be used, otherwise null.
+     * Returns a German message for the operator if the search server cannot be used, otherwise null.
      *
      * @param bool $requireIndices also require the indices of the shop (not before the first indexing)
      */
     public function findProblem(bool $requireIndices): ?string
     {
         if (!$this->container->hasParameter('shopware.es.enabled') || !$this->container->getParameter('shopware.es.enabled')) {
-            return 'Elasticsearch ist nicht eingeschaltet. Bitte in der config.php unter "es" den Wert "enabled" auf true setzen und die Verbindung eintragen.';
+            return 'Der Suchserver ist nicht eingeschaltet. Bitte in der config.php unter "es" den Wert "enabled" auf true setzen und die Verbindung eintragen.';
         }
         if (!$this->container->has('shopware_elastic_search.client')) {
-            return 'Der Elasticsearch-Client von nuevo5 ist nicht verfügbar.';
+            return 'Der Client für den Suchserver ist nicht verfügbar.';
         }
 
         try {
             $client = $this->container->get('shopware_elastic_search.client');
             if (!$client->ping()) {
-                return 'Der Elasticsearch-Server antwortet nicht. Bitte Adresse und Erreichbarkeit prüfen (config.php, "es" → "client" → "hosts").';
-            }
-
-            $plugins = $client->cat()->plugins(['format' => 'json']);
-            if (!self::hasPhoneticPlugin($plugins)) {
-                return 'Auf dem Elasticsearch-Server fehlt das Plugin "analysis-phonetic". Bitte installieren (bin/elasticsearch-plugin install analysis-phonetic) und den Server neu starten.';
+                return 'Der Suchserver antwortet nicht. Bitte Adresse und Erreichbarkeit prüfen (config.php, "es" → "client" → "hosts").';
             }
 
             if ($requireIndices) {
                 $missing = self::findMissingIndices($client->cat()->indices(['format' => 'json']));
                 if ($missing !== []) {
-                    return 'Es fehlen Elasticsearch-Indizes für: ' . implode(', ', $missing) . '. Bitte die Daten neu indizieren (bin/console sw:es:index:populate).';
+                    return 'Es fehlen Indizes für: ' . implode(', ', $missing) . '. Bitte die Daten neu indizieren (bin/console sw:es:index:populate).';
                 }
             }
         } catch (Throwable $exception) {
-            return 'Der Elasticsearch-Server ist nicht erreichbar: ' . $exception->getMessage();
+            return 'Der Suchserver ist nicht erreichbar: ' . $exception->getMessage();
         }
 
         return null;
-    }
-
-    /**
-     * @param mixed $plugins response of the _cat/plugins API (JSON format) or the text format of older versions
-     */
-    public static function hasPhoneticPlugin($plugins): bool
-    {
-        if (\is_string($plugins)) {
-            return str_contains($plugins, 'analysis-phonetic');
-        }
-        if (!\is_array($plugins)) {
-            return false;
-        }
-        foreach ($plugins as $plugin) {
-            if (\is_array($plugin) && ($plugin['component'] ?? null) === 'analysis-phonetic') {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

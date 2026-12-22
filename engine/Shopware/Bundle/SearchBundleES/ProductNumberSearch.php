@@ -21,6 +21,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES;
@@ -128,9 +131,22 @@ class ProductNumberSearch implements ProductNumberSearchInterface
             $search->setSize($criteria->getLimit());
         }
 
-        $search->addSort(new FieldSort('id', 'asc'));
+        $this->addLastSorting($criteria, $search);
 
         return $search;
+    }
+
+    /**
+     * Decides between products the sortings treat alike, so that every page has each product once. As in the database
+     * search it is the id of the variant: expanded variants share the id of the product. Without a sorting the product
+     * comes first, because the sitemap continues after the last id it has seen (LastProductIdCondition).
+     */
+    private function addLastSorting(Criteria $criteria, EsSearch $search): void
+    {
+        if ($criteria->getSortings() === []) {
+            $search->addSort(new FieldSort('id', 'asc'));
+        }
+        $search->addSort(new FieldSort('variantId', 'asc'));
     }
 
     /**

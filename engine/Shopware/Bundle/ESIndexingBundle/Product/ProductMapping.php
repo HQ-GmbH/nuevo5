@@ -209,6 +209,8 @@ class ProductMapping implements MappingInterface
                 'manualSorting' => $this->getManualMapping(),
                 // The subfield is what Elasticsearch creates itself when products reach an index without this mapping
                 'manufacturerSortName' => array_merge($this->textMapping->getKeywordField(), ['fields' => ['keyword' => $this->textMapping->getKeywordField()]]),
+                // The subfield only exists with this mapping: an older index is sorted by "number.raw"
+                'numberSortName' => array_merge($this->textMapping->getKeywordField(), ['fields' => ['sort' => $this->textMapping->getKeywordField()]]),
                 'deliveryTime' => [
                     'properties' => [
                         'sortKey' => TypeMappingInterface::MAPPING_LONG_FIELD,

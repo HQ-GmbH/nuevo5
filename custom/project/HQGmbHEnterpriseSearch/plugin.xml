@@ -110,7 +110,7 @@
         <changes lang="en">Maintenance in the new backend through the Admin API; new ACL resource hq_enterprise_search</changes>
     </changelog>
     <changelog version="1.8.0">
-        <changes lang="de">Suchstatistik je Shop: Suchbegriffe werden je Shop gezählt, das Update teilt vorhandene Zahlen auf; Filter für Shop und Zeitraum, Export</changes>
-        <changes lang="en">Search statistics per shop: search terms are counted per shop, the update separates existing numbers; filters for shop and period, export</changes>
+        <changes lang="de">Suchstatistik je Shop: Suchbegriffe werden je Shop gezählt, das Update teilt vorhandene Zahlen auf; Filter für Shop und Zeitraum, Export. OpenSearch 3 als Suchserver, analysis-phonetic nicht mehr nötig</changes>
+        <changes lang="en">Search statistics per shop: search terms are counted per shop, the update separates existing numbers; filters for shop and period, export. OpenSearch 3 as search server, analysis-phonetic no longer needed</changes>
     </changelog>
 </plugin>

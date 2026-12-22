@@ -537,6 +537,7 @@ return [
         'Nuevo5\Components\PropertySlider\PropertySliderFacets',
         'Nuevo5\Components\PropertySlider\PropertySliders',
         'Nuevo5\Components\Review\ReviewVerification',
+        'Nuevo5\Components\SearchServer\SearchServer',
         'Nuevo5\Components\Webserver\WebserverProtectionCheck',
         'Nuevo5\Components\Withdrawal\WithdrawalService',
         'Nuevo5\Controllers\Frontend\WithdrawalController',

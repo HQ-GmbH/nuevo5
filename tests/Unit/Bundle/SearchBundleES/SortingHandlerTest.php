@@ -18,20 +18,28 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundleES;
 
+use Elasticsearch\Client;
 use Nuevo5\Components\DeliveryTime\DeliveryTimeKey;
 use ONGR\ElasticsearchDSL\Search;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\ESIndexingBundle\IndexFactoryInterface;
+use Shopware\Bundle\ESIndexingBundle\Struct\ShopIndex;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Sorting\DeliveryTimeSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ProductNumberSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
+use Shopware\Bundle\SearchBundleES\HandlerRegistry;
+use Shopware\Bundle\SearchBundleES\ProductNumberSearch;
 use Shopware\Bundle\SearchBundleES\SortingHandler\DeliveryTimeSortingHandler;
 use Shopware\Bundle\SearchBundleES\SortingHandler\ManufacturerSortingHandler;
+use Shopware\Bundle\SearchBundleES\SortingHandler\ProductNumberSortingHandler;
+use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 /**
- * Requests of the sortings by manufacturer and delivery time. The script itself needs a running Elasticsearch.
+ * Requests of the sortings by manufacturer, delivery time and number and the order of products they treat alike. The script itself needs a running Elasticsearch.
  */
 class SortingHandlerTest extends TestCase
 {
@@ -64,6 +72,50 @@ class SortingHandlerTest extends TestCase
                 'none' => DeliveryTimeKey::NONE,
             ], $sort[0]['_script']['script']['params']);
         }
+    }
+
+    public function testProductNumber(): void
+    {
+        static::assertSame([
+            ['numberSortName.sort' => ['unmapped_type' => 'keyword', 'missing' => '_last', 'order' => 'desc']],
+            ['number.raw' => ['order' => 'desc']],
+        ], $this->sort(new ProductNumberSortingHandler(), new ProductNumberSorting(SortingInterface::SORT_DESC)));
+    }
+
+    /**
+     * The id of the variant decides as in the database; without a sorting the sitemap needs the products by their id.
+     */
+    public function testLastSorting(): void
+    {
+        $variant = ['variantId' => ['order' => 'asc']];
+        $sorted = (new Criteria())->addSorting(new ManufacturerSorting());
+        static::assertSame($variant, \array_slice($this->request($sorted), -1)[0]);
+        static::assertNotContains(['id' => ['order' => 'asc']], $this->request($sorted));
+        static::assertSame([['id' => ['order' => 'asc']], $variant], $this->request(new Criteria()));
+    }
+
+    /**
+     * @return list<array<string, mixed>> sort of the request sent to the search server
+     */
+    private function request(Criteria $criteria): array
+    {
+        $sort = [];
+        $client = static::createStub(Client::class);
+        $client->method('search')->willReturnCallback(static function (array $request) use (&$sort): array {
+            $sort = $request['body']['sort'];
+
+            return ['hits' => ['total' => 0, 'hits' => []]];
+        });
+        $indices = static::createStub(IndexFactoryInterface::class);
+        $indices->method('createShopIndex')->willReturn(new ShopIndex('index', new Shop(), 'product'));
+        $handlers = static::createStub(HandlerRegistry::class);
+        $handlers->method('getHandler')->willReturn(new ManufacturerSortingHandler());
+        $handlers->method('getHandlers')->willReturn([]);
+        $context = static::createStub(ShopContextInterface::class);
+        $context->method('getShop')->willReturn(new Shop());
+        (new ProductNumberSearch($client, $indices, $handlers))->search($criteria, $context);
+
+        return $sort;
     }
 
     /**

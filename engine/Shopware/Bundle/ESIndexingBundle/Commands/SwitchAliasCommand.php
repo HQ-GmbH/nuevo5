@@ -124,9 +124,12 @@ class SwitchAliasCommand extends ShopwareCommand implements CompletionAwareInter
             ['add' => ['index' => $indexName, 'alias' => $index->getName()]],
         ];
 
-        $current = $client->indices()->getAlias(['name' => $index->getName()]);
-        $current = array_keys($current);
-        foreach ($current as $value) {
+        $current = [];
+        if ($client->indices()->existsAlias(['name' => $index->getName()])) {
+            $current = array_keys($client->indices()->getAlias(['name' => $index->getName()]));
+        }
+        // Removed after it was added, the index already in use would leave the shop without an alias
+        foreach (array_diff($current, [$indexName]) as $value) {
             $actions[] = ['remove' => ['index' => $value, 'alias' => $index->getName()]];
         }
         $client->indices()->updateAliases(['body' => ['actions' => $actions]]);

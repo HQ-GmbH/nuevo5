@@ -722,6 +722,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Grenzen: Die Suche liest wie in 1.6.2 nur die Einstellungen des Shops mit ID 1. Gegen einen echten Elasticsearch-Server und mit Bildschirmlesern nicht in der CI geprüft (zu verifizieren im Testshop). Der Preis-Schieberegler im Suchfenster ist nicht per Tastatur bedienbar.
 - Handbuch: [`enterprise-suche.md`](enterprise-suche.md).
 - Statistik (seit Version 1.8.0, 22.12.2026): je Shop und Suchbegriff eine Zeile, Filter für Shop, „Ohne Treffer“ und Zeitraum der letzten Suche, Export mit Protokoll. Bestehende Installationen brauchen das Update des Plugins im Plugin-Manager; Einzelheiten in [`enterprise-suche.md`](enterprise-suche.md), Abschnitt 3.
+- Seit 22.12.2026 läuft sie mit OpenSearch 3 oder Elasticsearch 7. Das Server-Plugin `analysis-phonetic` ist nicht mehr nötig. Die Einstellung „Phonetische Suche“ hat derzeit keine Wirkung; ähnliche Schreibweisen findet die unscharfe Suche.
 <a id="barrierefreiheit-der-storefront"></a>
 
 ### Barrierefreiheit der Storefront
@@ -1219,6 +1220,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Export der Kommentare: ohne E-Mail-Adressen, mit Rückfrage wegen der Namen.
 - Emojis: in der Beschreibung möglich, in Titel, Kurzbeschreibung und Tags nicht.
 - Rechte: Ressource `blog` mit `read`, `create`, `update`, `delete` und `comments`. Ohne `comments` sieht eine Rolle nur die Zahl der offenen Kommentare.
+- Sichtbarkeit: Der Shop zeigt einen Artikel, wenn er aktiv ist, sein Anzeigedatum erreicht ist und seine Kategorie für Shop und Kundengruppe freigegeben ist. Das gilt für Liste, Artikelseite, Kommentare, Einkaufswelten, Suche und Sitemap. Vorher ist auch die direkte Adresse nicht erreichbar.
 
 ### Einträge der Inhaltstypen im neuen Backend (Vorschau)
 
@@ -1383,6 +1385,15 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Was: Programme anderer Projekte im Shop mit Version und Lizenz, dazu das Ende der Sicherheitsupdates für PHP und Datenbank. Wo: „Systeminfo“ > „Bibliotheken“.
 - Die Termine gehören zur Shopversion und nennen ihren Stand. Hoster liefern manchmal länger Updates: nachfragen.
 - Rechte: Ressource `systeminfo`: `read`.
+
+### Suchserver
+
+<a id="suchserver"></a>
+- Was: OpenSearch 3 ist der empfohlene Suchserver für Suche und Artikellisten. Er ist freiwillig; ohne ihn sucht der Shop in der Datenbank. Elasticsearch 7 funktioniert weiter, bekommt aber keine Sicherheitsupdates mehr.
+- Einrichten: Server nur auf `127.0.0.1` hören lassen, mindestens 1 GB Speicher geben, in `config.php` unter `es` einschalten, bei nur einem Server `number_of_replicas` auf 0. Danach Cache leeren und `bin/console sw:es:index:populate`. Schritt für Schritt: `docs/backend/search-server.md`.
+- Der Suchserver darf nie aus dem Internet erreichbar sein.
+- Umzug von Elasticsearch: Adresse ändern, Cache leeren, Index neu aufbauen. Der Index entsteht immer aus der Datenbank, es ist nichts zu übertragen.
+- Die Systemprüfung meldet im Bereich „Server“, wenn der Suchserver nicht antwortet oder seine Version veraltet ist.
 
 ---
 
@@ -2735,6 +2746,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Klassen: `Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting` und `DeliveryTimeSorting`, Richtung wie bei den anderen Sortierungen.
 - Reihenfolge der Lieferzeit im Einzelnen: `docs/backend/search-settings.md`, Abschnitt „Sortierung nach Lieferzeit“.
 - Plugins, die `Shopware\Bundle\ESIndexingBundle\Product\ProductProvider` ersetzen: Das neue letzte Argument des Konstruktors ist optional. Ohne es fehlen die Felder `manufacturerSortName` und `deliveryTime` im Index, und die beiden Kriterien ordnen nichts.
+
+### Suchserver
+
+- Version abfragen: Dienst `Nuevo5\Components\SearchServer\SearchServer`, `elasticsearchVersion()` zum Vergleichen, `version()` für Name und Nummer, `hasPlugin()` für Plugins des Servers. `info()` des Clients nicht selbst auswerten: OpenSearch 3 meldet „3.10.1“ und gälte als älter als Elasticsearch 7.
+- Aufrufe mit `type` oder `include_type_name` und Mappings mit einem Typnamen weist OpenSearch ab. Ohne sie funktionieren sie auch mit Elasticsearch 7.
+- Der Client bleibt `Elasticsearch\Client` 7.17.
 
 ---
 

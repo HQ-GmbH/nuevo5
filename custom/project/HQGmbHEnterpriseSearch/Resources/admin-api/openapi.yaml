@@ -513,11 +513,11 @@ paths:
     get:
       tags: [hq-enterprise-search]
       operationId: plugin.hq_enterprise_search.status
-      summary: State of Elasticsearch and of the backlog
+      summary: State of the search server and of the backlog
       description: >-
-        Needs hq_enterprise_search/read. Never fails because of Elasticsearch: problems are reported as codes
-        (disabled, client_missing, unreachable, phonetic_missing, indices_missing), without server addresses or messages
-        of the client. backlog.pending counts changes not yet synchronised into the index.
+        Needs hq_enterprise_search/read. Never fails because of the search server (OpenSearch or Elasticsearch): problems are reported as codes
+        (disabled, client_missing, unreachable, indices_missing), without server addresses or messages of the client.
+        Without the server plugin analysis-phonetic (phoneticPlugin false) the index has no phonetic fields. backlog.pending counts changes not yet synchronised into the index.
       responses:
         '200':
           description: Status
@@ -531,9 +531,10 @@ paths:
                     properties:
                       enabled: {type: boolean}
                       reachable: {type: [boolean, 'null']}
+                      server: {type: [object, 'null'], required: [name, version], properties: {name: {type: string, enum: [OpenSearch, Elasticsearch]}, version: {type: string}}}
                       phoneticPlugin: {type: [boolean, 'null']}
                       missingIndices: {type: [array, 'null'], items: {type: string}}
-                      problem: {type: [string, 'null'], enum: [disabled, client_missing, unreachable, phonetic_missing, indices_missing, null]}
+                      problem: {type: [string, 'null'], enum: [disabled, client_missing, unreachable, indices_missing, null]}
                   backlog:
                     type: object
                     properties:

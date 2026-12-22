@@ -43,6 +43,7 @@
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemInfo\SupportEnd"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings"/>
+            <argument type="service" id="Nuevo5\Components\SearchServer\SearchServer"/>
             <argument>%shopware.httpcache%</argument>
             <argument>%shopware.template%</argument>
             <argument>%shopware.plugin_migration%</argument>

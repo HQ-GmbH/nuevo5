@@ -24,7 +24,7 @@ use Nuevo5\Components\DeliveryTime\DeliveryTimeKey;
 use Transliterator;
 
 /**
- * Values of the index that only exist for the sortings by delivery time and manufacturer.
+ * Values of the index that only exist for the sortings by delivery time, manufacturer and number.
  */
 class ProductSortingLoader
 {
@@ -65,6 +65,19 @@ class ProductSortingLoader
      * Name without upper case and accents, to sort like the collation of the database; null without a name.
      */
     public function getManufacturerSortName(?string $name): ?string
+    {
+        return $this->getSortName($name);
+    }
+
+    /**
+     * As getManufacturerSortName(): the database does not distinguish "sw-1" and "SW-1" either.
+     */
+    public function getNumberSortName(?string $number): ?string
+    {
+        return $this->getSortName($number);
+    }
+
+    private function getSortName(?string $name): ?string
     {
         $name = trim((string) $name);
         if ($name === '') {

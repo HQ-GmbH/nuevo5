@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\SortingHandler;
@@ -51,11 +54,17 @@ class ProductNumberSortingHandler implements HandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addSort($this->getSorting($criteriaPart));
+        if ($criteriaPart instanceof ProductNumberSorting) {
+            $this->addSorting($criteriaPart, $search);
+        }
     }
 
-    private function getSorting(ProductNumberSorting $criteriaPart): FieldSort
+    private function addSorting(ProductNumberSorting $sorting, Search $search): void
     {
-        return new FieldSort('number', strtolower($criteriaPart->getDirection()));
+        $direction = strtolower($sorting->getDirection());
+        // Not "number" itself, which is a text: "A-1" would be sorted by one of its words
+        $search->addSort(new FieldSort('numberSortName.sort', $direction, ['unmapped_type' => 'keyword', 'missing' => '_last']));
+        // Decides in an index built before the field existed, there with upper case before lower case
+        $search->addSort(new FieldSort('number.raw', $direction));
     }
 }

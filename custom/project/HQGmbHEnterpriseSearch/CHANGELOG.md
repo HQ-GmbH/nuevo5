@@ -8,9 +8,11 @@
 - „Meinten Sie“-Vorschläge aus der Statistik kommen aus demselben Shop.
 - `getSearchesWithoutResults()` neu geschrieben, zusätzlich mit Zeitraum.
 ### Added
+- OpenSearch 3 als Suchserver; die Seite „Index“ zeigt Name und Version des Servers.
 - Statistik im neuen Backend: Filter für Shop und letzte Suche, Export; im klassischen Backend Spalte „Shop“.
 - Kachel „Suche ohne Treffer“ für die Startseite des neuen Backends (`AdminApi/Dashboard/EmptySearchesTile.php`).
 ### Changed (Admin-API)
+- Das Server-Plugin `analysis-phonetic` ist nicht mehr nötig. Ohne es entsteht der Index ohne die phonetischen Felder, die keine Suche abfragt. Der Status meldet dafür kein Problem mehr (`phonetic_missing` entfällt) und nennt den Server (`server`).
 - Admin-API: Die Endpunkte deklarieren ihre Query-Parameter (`query` in `#[AdminRoute]`); unbekannte Parameter beantwortet nuevo5 mit 400.
 ### Fixed
 - Statistik im klassischen Backend: Suchbegriffe mit Sonderzeichen werden richtig angezeigt und verlinkt.

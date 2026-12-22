@@ -20,6 +20,7 @@ use Shopware\Bundle\ESIndexingBundle\FieldMappingInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use HQGmbHEnterpriseSearch\Components\PhoneticHelper;
+use HQGmbHEnterpriseSearch\Components\PhoneticSupport;
 
 /**
  * Description of FieldMapping
@@ -29,9 +30,11 @@ use HQGmbHEnterpriseSearch\Components\PhoneticHelper;
 class FieldMapping implements FieldMappingInterface {
 
     private $decorated;
+    private $phoneticSupport;
 
-    public function __construct(FieldMappingInterface $decorated) {
+    public function __construct(FieldMappingInterface $decorated, PhoneticSupport $phoneticSupport) {
         $this->decorated = $decorated;
+        $this->phoneticSupport = $phoneticSupport;
     }
 
     public function getLanguageField(Shop $shop) {
@@ -45,21 +48,16 @@ class FieldMapping implements FieldMappingInterface {
             'type' => 'text',
             'analyzer' => 'autocomplete_analyzer',
         ];
-        $mapping['fields'][PhoneticHelper::PHONETIC_FIELD_KOELNER] = [
-            'type' => 'text',
-            'fielddata' => true,
-            'analyzer' => 'koelnerphonetik_analyzer'
-        ];
-        $mapping['fields'][PhoneticHelper::PHONETIC_FIELD_SOUNDEX] = [
-            'type' => 'text',
-            'fielddata' => true,
-            'analyzer' => 'soundex_analyzer'
-        ];
-        $mapping['fields'][PhoneticHelper::PHONETIC_FIELD_METAPHONE] = [
-            'type' => 'text',
-            'fielddata' => true,
-            'analyzer' => 'metaphone_analyzer'
-        ];
+        if ($this->phoneticSupport->isAvailable()) {
+            $phoneticFields = [
+                PhoneticHelper::PHONETIC_FIELD_KOELNER => 'koelnerphonetik_analyzer',
+                PhoneticHelper::PHONETIC_FIELD_SOUNDEX => 'soundex_analyzer',
+                PhoneticHelper::PHONETIC_FIELD_METAPHONE => 'metaphone_analyzer',
+            ];
+            foreach ($phoneticFields as $field => $analyzer) {
+                $mapping['fields'][$field] = ['type' => 'text', 'fielddata' => true, 'analyzer' => $analyzer];
+            }
+        }
         $mapping['fields']['synonym_analyzer'] = [
             'type' => 'text',
             'fielddata' => true,

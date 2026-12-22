@@ -19,13 +19,15 @@ declare(strict_types=1);
 namespace HQGmbHEnterpriseSearch\AdminApi;
 
 use HQGmbHEnterpriseSearch\Components\CheckElasticsearch;
+use HQGmbHEnterpriseSearch\Components\PhoneticSupport;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\SearchServer\SearchServer;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Throwable;
 
 /**
- * State of the Elasticsearch server for the Admin API, based on Components/CheckElasticsearch.
+ * State of the search server (OpenSearch or Elasticsearch) for the Admin API, based on Components/CheckElasticsearch.
  *
  * Problems are reported as codes, not as the operator messages of CheckElasticsearch: those can contain the
  * message of a client exception (host names, addresses), which an API answer must not show.
@@ -35,19 +37,19 @@ final class ElasticsearchGate
     public const PROBLEM_DISABLED = 'disabled';
     public const PROBLEM_CLIENT_MISSING = 'client_missing';
     public const PROBLEM_UNREACHABLE = 'unreachable';
-    public const PROBLEM_PHONETIC_MISSING = 'phonetic_missing';
     public const PROBLEM_INDICES_MISSING = 'indices_missing';
 
     public function __construct(
         private readonly ContainerInterface $container,
         private readonly CheckElasticsearch $check,
+        private readonly SearchServer $searchServer,
         private readonly LoggerInterface $logger,
     ) {
     }
 
     /**
-     * Throws 503 (problem+json, code "es_unavailable") unless the server can be used: switched on, reachable and with
-     * the plugin "analysis-phonetic" (CheckElasticsearch::findProblem() without the indices, as on activation).
+     * Throws 503 (problem+json, code "es_unavailable") unless the server can be used: switched on and reachable
+     * (CheckElasticsearch::findProblem() without the indices, as on activation).
      */
     public function requireUsable(): void
     {
@@ -66,11 +68,11 @@ final class ElasticsearchGate
     }
 
     /**
-     * @return array{enabled: bool, reachable: bool|null, phoneticPlugin: bool|null, missingIndices: list<string>|null, problem: string|null}
+     * @return array{enabled: bool, reachable: bool|null, server: array{name: string, version: string}|null, phoneticPlugin: bool|null, missingIndices: list<string>|null, problem: string|null}
      */
     public function status(): array
     {
-        $status = ['enabled' => false, 'reachable' => null, 'phoneticPlugin' => null, 'missingIndices' => null, 'problem' => null];
+        $status = ['enabled' => false, 'reachable' => null, 'server' => null, 'phoneticPlugin' => null, 'missingIndices' => null, 'problem' => null];
 
         if (!$this->container->hasParameter('shopware.es.enabled') || !$this->container->getParameter('shopware.es.enabled')) {
             $status['problem'] = self::PROBLEM_DISABLED;
@@ -93,7 +95,9 @@ final class ElasticsearchGate
                 return $status;
             }
             $status['reachable'] = true;
-            $status['phoneticPlugin'] = CheckElasticsearch::hasPhoneticPlugin($client->cat()->plugins(['format' => 'json']));
+            $server = $this->searchServer->version();
+            $status['server'] = ['name' => $server->name(), 'version' => $server->number];
+            $status['phoneticPlugin'] = $this->searchServer->hasPlugin(PhoneticSupport::PLUGIN);
             $status['missingIndices'] = array_values(CheckElasticsearch::findMissingIndices($client->cat()->indices(['format' => 'json'])));
         } catch (Throwable $exception) {
             $this->logger->warning('HQ Enterprise Search: Elasticsearch status failed', ['exception' => $exception]);
@@ -103,9 +107,7 @@ final class ElasticsearchGate
             return $status;
         }
 
-        if ($status['phoneticPlugin'] === false) {
-            $status['problem'] = self::PROBLEM_PHONETIC_MISSING;
-        } elseif ($status['missingIndices'] !== []) {
+        if ($status['missingIndices'] !== []) {
             $status['problem'] = self::PROBLEM_INDICES_MISSING;
         }
 
