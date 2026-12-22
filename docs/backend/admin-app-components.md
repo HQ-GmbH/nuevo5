@@ -11,6 +11,7 @@ Bausteine unter `admin-app/src/`, die Seiten mehrerer Module nutzen. Eine Seite 
 | Übersetzen | [`TranslationButton.vue`, `TranslationDialog.vue`](#translationbutton-und-translationdialog) |
 | Baum, Reihenfolge | [`TreeView.vue`](#treeview), [`SortableList.vue`](#sortablelist) |
 | Zeitraum | [`DateRange.vue`](#daterange) |
+| Artikel nach Bedingungen wählen | [`ProductConditionEditor.vue`](./product-streams.md#bedingungseditor-in-anderen-modulen) |
 | Speichern, Löschen, Verlassen | [`useSave`](#usesave-und-savemessages), [`useDelete`, `ConfirmDialog.vue`](#usedelete-und-confirmdialog), [`useUnsavedChanges`](#useunsavedchanges) |
 | Lauf im Hintergrund | [`RunProgress.vue`](#runprogress) |
 | HTML, Vorlagen, Vorschau | [`HtmlEditor.vue`](#htmleditor), [`CodeField.vue`](#codefield), [`SandboxPreview.vue`](#sandboxpreview) |

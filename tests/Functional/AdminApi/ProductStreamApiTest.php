@@ -78,7 +78,7 @@ class ProductStreamApiTest extends TestCase
         $manufacturer = $this->manufacturer();
         $stream = $this->createStream(['conditions' => [['type' => 'manufacturer', 'manufacturerIds' => [$manufacturer]], ['type' => 'price', 'minPrice' => 5]]]);
         static::assertSame(['condition', $sorting], [$stream['type'], $stream['sortingId']]);
-        static::assertSame(['type' => 'price', 'minPrice' => 5, 'maxPrice' => null], $stream['conditions'][1]);
+        static::assertSame(['type' => 'price', 'minPrice' => 5.0, 'maxPrice' => null], $stream['conditions'][1]);
         $row = $this->stored($stream['id']);
         static::assertSame([C\ManufacturerCondition::class => ['manufacturerIds' => [$manufacturer]], C\PriceCondition::class => ['minPrice' => 5, 'maxPrice' => null]], json_decode((string) $row['conditions'], true));
         static::assertSame($this->connection->fetchOne('SELECT sortings FROM s_search_custom_sorting WHERE id = ?', [$sorting]), $row['sorting']);

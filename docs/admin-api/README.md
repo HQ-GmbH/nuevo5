@@ -205,6 +205,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Medien | [`media.md`](./media.md) |
 | Kategorien | [`categories.md`](./categories.md) |
 | Shops | [`shops.md`](./shops.md) |
+| Product Streams | [`product-streams.md`](./product-streams.md) |
 
 <!-- Ende der Liste -->
 

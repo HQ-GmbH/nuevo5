@@ -98,7 +98,7 @@ function setRange(bound: 'min' | 'max', value: unknown): void {
 }
 function setList(values: unknown[]): void {
   const list = values.map((value) => String(value).trim()).filter((value) => value !== '');
-  set({ value: [...new Set(field.value?.input === 'number' ? list.map(Number).filter(Number.isFinite) : list)] });
+  set({ value: [...new Set<string | number>(field.value?.input === 'number' ? list.map(Number).filter(Number.isFinite) : list)] });
 }
 </script>
 
