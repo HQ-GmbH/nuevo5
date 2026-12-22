@@ -24,7 +24,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * "last_id" is the last category or article done. "background" and "background_error" as in migration 3181.
  * Finished runs are deleted after 30 days. No personal data.
  */
-class Migrations_Migration3201 extends AbstractMigration
+class Migrations_Migration3202 extends AbstractMigration
 {
     public function up($modus)
     {

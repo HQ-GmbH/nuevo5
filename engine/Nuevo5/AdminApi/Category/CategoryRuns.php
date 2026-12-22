@@ -33,7 +33,7 @@ use Nuevo5\AdminApi\Runs\RunProgressProvider;
  * cache and SEO URLs of a category and everything below it, and the articles a first subcategory takes over.
  *
  * Small branches are finished within the request, larger ones by the background worker (table
- * s_nuevo5_category_runs, migration 3201). A run only carries out what was permitted when it was created, so it goes
+ * s_nuevo5_category_runs, migration 3202). A run only carries out what was permitted when it was created, so it goes
  * on even if the user is locked in the meantime; otherwise the tree would stay half finished. Each step can be
  * repeated, also after an abort.
  */
