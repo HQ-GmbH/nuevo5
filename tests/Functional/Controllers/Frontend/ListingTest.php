@@ -74,6 +74,8 @@ class ListingTest extends ControllerTestCase
     public function testPropertyWithSlider(): void
     {
         $connection = $this->getContainer()->get(Connection::class);
+        // Parameters left over from other tests would change the robots entry
+        $_GET = [];
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
         static::assertStringNotContainsString('name="propertyMin2"', (string) $this->Response()->getBody(), 'off by default');
 
@@ -93,6 +95,7 @@ class ListingTest extends ControllerTestCase
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*value="0\.6"\s*\/>/', $body);
         static::assertMatchesRegularExpression('/name="propertyMax2"[^>]*disabled/', $body);
         static::assertStringContainsString('noindex,follow', $body);
+        $_GET = [];
     }
 
     /**
