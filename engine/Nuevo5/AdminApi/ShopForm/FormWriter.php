@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\ShopForm;
 
-use DateTime;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
@@ -387,7 +386,6 @@ final class FormWriter
         $field = new Field();
         self::applyField($field, $values + ['name' => '', 'label' => '', 'typ' => 'text', 'class' => '', 'value' => '', 'note' => '', 'error_msg' => '', 'required' => 0]);
         $field->setPosition($position);
-        $field->setAdded(new DateTime());
 
         return $field;
     }

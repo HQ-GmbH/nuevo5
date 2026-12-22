@@ -171,7 +171,8 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
             // Without "Submit" the shop checks the input and shows the form again, but sends nothing
             foreach (['2026-03-05' => false, 'tomorrow' => true] as $date => $error) {
                 $this->reset();
-                $this->Request()->setMethod('POST')->setPost(['n5date' => $date]);
+                $this->Request()->setMethod('POST');
+                $this->Request()->setPost(['n5date' => $date]);
                 $this->dispatch('/partnerformular');
                 $body = (string) $this->Response()->getBody();
                 static::assertStringContainsString('id="n5date"', $body);
