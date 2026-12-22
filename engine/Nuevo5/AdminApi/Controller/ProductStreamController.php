@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
@@ -33,6 +34,7 @@ use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\ProductStream\ProductConditionCatalog;
 use Nuevo5\AdminApi\ProductStream\ProductConditionPreview;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Usage\CoreUsages;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
@@ -98,7 +100,7 @@ final class ProductStreamController
             ]),
             new ListColumn('sorting', 'cs.label'),
             new ListColumn('productCount', '(SELECT COUNT(*) FROM s_product_streams_selection sel WHERE sel.stream_id = ps.id)', ListColumn::TYPE_INTEGER, filterable: false),
-            new ListColumn('categoryCount', '(SELECT COUNT(*) FROM s_categories c WHERE c.stream_id = ps.id)', ListColumn::TYPE_INTEGER, filterable: false),
+            new ListColumn('categoryCount', '(SELECT COUNT(*) FROM (' . CoreUsages::STREAM_CATEGORIES . ') c WHERE c.stream_id = ps.id)', ListColumn::TYPE_INTEGER, filterable: false),
         ], 'name', 'ps.id');
     }
 
@@ -140,7 +142,7 @@ final class ProductStreamController
         $rows = $builder->executeQuery()->fetchAllAssociative();
         $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
         $products = $this->counts('SELECT stream_id, COUNT(*) FROM s_product_streams_selection WHERE stream_id IN (?) GROUP BY stream_id', $ids);
-        $categories = $this->counts('SELECT stream_id, COUNT(*) FROM s_categories WHERE stream_id IN (?) GROUP BY stream_id', $ids);
+        $categories = $this->counts('SELECT stream_id, COUNT(*) FROM (' . CoreUsages::STREAM_CATEGORIES . ') c WHERE stream_id IN (?) GROUP BY stream_id', $ids);
 
         return ListDefinition::result(array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
@@ -235,7 +237,7 @@ final class ProductStreamController
 
             return ($data['fields']['name'] ?? $row['name']) !== $row['name'];
         });
-        $this->refreshPages($this->pages($id), $renamed);
+        $this->refreshPages($id, $this->pages($id), $renamed);
 
         return $this->load($id, $context);
     }
@@ -252,16 +254,21 @@ final class ProductStreamController
         if (!\in_array($force, ['0', '1'], true)) {
             throw ProblemException::badRequest('"force" must be 0 or 1.');
         }
-        $pages = $this->transaction(function () use ($id, $force, $context): array {
-            $this->row($id, true);
-            $this->usages->assertDeletable('product-stream', $id, $force === '1', $context);
-            $pages = $this->pages($id);
-            $this->models->remove($this->model($id));
-            $this->models->flush();
+        try {
+            $pages = $this->transaction(function () use ($id, $force, $context): array {
+                $this->row($id, true);
+                $this->usages->assertDeletable('product-stream', $id, $force === '1', $context);
+                $pages = $this->pages($id);
+                $this->models->remove($this->model($id));
+                $this->models->flush();
 
-            return $pages;
-        });
-        $this->refreshPages($pages, true);
+                return $pages;
+            });
+        } catch (ForeignKeyConstraintViolationException $exception) {
+            // Tables of plugins the usage check does not know, e.g. the synonym groups of the search
+            throw new ProblemException(409, 'Conflict', 'A plugin still uses the stream.', 'about:blank', [], $exception, ['code' => 'in_use']);
+        }
+        $this->refreshPages($id, $pages, true);
 
         return ResponseFactory::noContent();
     }
@@ -428,7 +435,7 @@ final class ProductStreamController
 
             return $added;
         });
-        $this->refreshPages($this->pages($id), false);
+        $this->refreshPages($id, $this->pages($id), false);
 
         return ['added' => $added];
     }
@@ -445,7 +452,7 @@ final class ProductStreamController
         if ($deleted === 0) {
             throw ProblemException::notFound('The article is not in this stream.');
         }
-        $this->refreshPages($this->pages($id), false);
+        $this->refreshPages($id, $this->pages($id), false);
 
         return ResponseFactory::noContent();
     }
@@ -747,19 +754,21 @@ final class ProductStreamController
         $ids = fn (string $sql): array => array_values(array_map('intval', $this->connection->fetchFirstColumn($sql, [$id])));
 
         return [
-            'categories' => $ids('SELECT id FROM s_categories WHERE stream_id = ?'),
+            'categories' => $ids('SELECT id FROM (' . CoreUsages::STREAM_CATEGORIES . ') c WHERE stream_id = ?'),
             'emotions' => $ids("SELECT DISTINCT v.emotionID FROM s_library_component_field f INNER JOIN s_emotion_element_value v ON v.fieldID = f.id WHERE f.name IN ('article_slider_stream', 'sideview_stream_selection') AND v.value = CAST(? AS CHAR)"),
             'articles' => $ids('SELECT article_id FROM s_product_streams_articles WHERE stream_id = ?'),
         ];
     }
 
     /**
-     * Article pages show only the name of the stream and load its articles separately, so they change only with it.
+     * Article pages show only the name of the stream and load its articles separately (cache id of the stream), so they
+     * change only with it.
      *
      * @param array{categories: list<int>, emotions: list<int>, articles: list<int>} $pages
      */
-    private function refreshPages(array $pages, bool $renamed): void
+    private function refreshPages(int $id, array $pages, bool $renamed): void
     {
+        $this->refresh->productStream($id);
         array_map($this->refresh->category(...), $pages['categories']);
         array_map($this->refresh->emotion(...), $pages['emotions']);
         if ($renamed) {

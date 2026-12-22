@@ -25,9 +25,9 @@ Liste (`/product-streams`), neuer Stream (`/product-streams/new`) und Detailseit
 - Freitextfelder: Der Vergleich richtet sich nach der Art des Felds (Text, Zahl, Datum, Ja/Nein, Auswahl, Datensatz).
 - Ein Stream nach Bedingungen braucht mindestens eine Bedingung, auf dem Server geprüft.
 - Vorschau: folgt der Eingabe, auch ungespeichert, für Shop, Währung und Kundengruppe.
-- Löschen nennt vorher die Verwendungen und fragt nach.
+- Löschen nennt vorher die Verwendungen und fragt nach. Es zählen auch Kategorien, die den Stream nur in einer Übersetzung nutzen. Verweist eine Plugin-Tabelle auf den Stream, antwortet die API mit `409`.
 - Gleichzeitige Änderungen werden erkannt (`409`).
-- Nach dem Speichern erneuert der Shop die betroffenen Seiten im HTTP-Cache.
+- Nach dem Speichern erneuert der Shop die betroffenen Seiten im HTTP-Cache, auch die Slider, die die Artikel des Streams nachladen (Cache-ID `ps<ID>`).
 - Sortierung: Auswahl aus den angelegten Sortierungen. Ältere Streams mit eigener Sortierung behalten sie, bis jemand eine auswählt. Von Hand sortierte Listen gehören zu einer Kategorie und stehen nicht zur Auswahl.
 - Duplizieren kopiert Übersetzungen von Name und Beschreibung nicht, wie bisher.
 

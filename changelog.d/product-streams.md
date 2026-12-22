@@ -7,6 +7,10 @@
 ## CHANGELOG: Behoben
 - **Product Streams im Ext-JS-Backend: mehrere Bedingungen auf Freitextfelder** (2026-12-22; `themes/Backend/ExtJs/backend/product_stream/view/condition_list/condition/attribute.js`): Gespeicherte Bedingungen auf verschiedene Freitextfelder fallen beim Öffnen und Speichern nicht mehr auf eine zusammen.
   *Classic backend: several stored free text conditions of a product stream are no longer merged into one.*
+- **Product Streams: Slider im HTTP-Cache** (2026-12-22; `engine/Shopware/Plugins/Default/Core/HttpCache/CacheIdCollector.php`, `engine/Nuevo5/AdminApi/Cache/ContentRefresh.php`): Nach dem Ändern eines Streams im neuen Backend zeigen auch Slider auf Artikelseiten und in Einkaufswelten sofort die neuen Artikel, nicht erst nach Ablauf des Caches.
+  *Sliders of a product stream are renewed in the HTTP cache after a change in the new backend.*
+- **Löschprüfung: Product Streams in übersetzten Kategorien** (2026-12-22; `engine/Nuevo5/AdminApi/Usage/CoreUsages.php`): Die Prüfung findet auch Kategorien, die einen Stream nur in einer Übersetzung nutzen.
+  *The check before deleting also finds categories that use a product stream only in a translation.*
 
 ## FEATURELISTE: Backend
 | Product Streams im neuen Backend: Liste, Bedingungen mit Vorschau, Auswahl von Hand, Duplizieren, Freitextfelder, Übersetzungen | umgesetzt | Betreiber | 2026-12-22 | [Product Streams](docs/handbuch/STICHPUNKTE.md#product-streams) |

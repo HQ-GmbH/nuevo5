@@ -29,6 +29,15 @@ use InvalidArgumentException;
 final class CoreUsages
 {
     /**
+     * Categories (id) with their product streams (stream_id). The translation of a category can name another stream
+     * for a language ("streamId" in the serialized data, as a number or as text).
+     */
+    public const STREAM_CATEGORIES = 'SELECT id, stream_id FROM s_categories WHERE stream_id IS NOT NULL'
+        . ' UNION SELECT c.id, s.id FROM s_core_translations t JOIN s_categories c ON c.id = CAST(t.objectkey AS UNSIGNED)'
+        . " JOIN s_product_streams s ON t.objectdata LIKE CONCAT('%s:8:\"streamId\";i:', s.id, ';%')"
+        . " OR t.objectdata LIKE CONCAT('%s:8:\"streamId\";s:', CHAR_LENGTH(s.id), ':\"', s.id, '\";%') WHERE t.objecttype = 'category'";
+
+    /**
      * A category with all categories below it, because deleting a category deletes its subtree
      */
     private const SUBTREE = "JOIN s_categories c ON c.id = r.id OR c.path LIKE CONCAT('%|', r.id, '|%') ";
@@ -103,7 +112,7 @@ final class CoreUsages
                 self::inUse('order', 'JOIN s_order u ON u.dispatchID = r.id AND u.status <> -1', deactivate: true),
             ]],
             'product-stream' => ['s_product_streams', [
-                self::inUse('category', 'JOIN s_categories u ON u.stream_id = r.id', reassign: true),
+                self::inUse('category', 'JOIN (' . self::STREAM_CATEGORIES . ') u ON u.stream_id = r.id', reassign: true),
                 self::inUse('emotion', "JOIN s_library_component_field f ON f.name IN ('article_slider_stream', 'sideview_stream_selection') JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value = CAST(r.id AS CHAR)", 'u.emotionID', reassign: true),
                 self::removed('article', 'JOIN s_product_streams_articles u ON u.stream_id = r.id', 'u.article_id'),
             ]],

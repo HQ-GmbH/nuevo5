@@ -172,7 +172,9 @@ paths:
       summary: Delete a product stream
       description: >-
         Needs the privilege productstream/delete. 409 with code "in_use" and the usages if categories, shopping worlds or
-        articles use it. force=1 removes the assignments to articles; categories and shopping worlds always prevent it.
+        articles use it. force=1 removes the assignments to articles; categories (also
+        with the stream only in a translation) and shopping worlds always prevent it. Without usages: a table of a plugin
+        refers to the stream.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -315,7 +317,7 @@ components:
         type: {type: string, enum: [condition, selection], description: 'condition: articles found by conditions; selection: articles chosen by hand'}
         sorting: {type: [string, 'null'], description: 'name of the sorting; null: the stream has an old sorting of its own'}
         productCount: {type: [integer, 'null'], description: 'only for the type selection'}
-        categoryCount: {type: integer, description: 'categories that show the stream'}
+        categoryCount: {type: integer, description: 'categories that show the stream, also only in a translation'}
     ProductStream:
       type: object
       required: [id, changed, name, description, type, sortingId, conditions, unsupportedConditions, attributes]

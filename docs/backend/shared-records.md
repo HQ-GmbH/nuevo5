@@ -80,7 +80,7 @@ Medien prüft der Dienst über die Fundstellen des Aufräumdienstes, einschließ
 
 ## HTTP-Cache und SEO-Adressen
 
-`Nuevo5\AdminApi\Cache\ContentRefresh` nach dem Commit aufrufen, statt den ganzen Cache zu leeren: `article()`, `category()`, `emotion()`, `shopPage()`, `form()` für einzelne Seiten, `articles()` (über 100 Artikel der ganze HTTP-Cache), `everything()` nach Änderungen, die alle Seiten betreffen, und `seo($kind, $id, $shopId)` für eine einzelne SEO-Adresse (`manufacturer`, `category`, `blog-article`, `shop-page`, `form`, `emotion`, `content-type-<name>`). Mit einer Shop-ID auch für die Shops, die auf diesen Shop zurückfallen. Ein Fehler beim Auffrischen macht das Speichern nicht rückgängig, er steht im Log.
+`Nuevo5\AdminApi\Cache\ContentRefresh` nach dem Commit aufrufen, statt den ganzen Cache zu leeren: `article()`, `category()`, `emotion()`, `shopPage()`, `form()` für einzelne Seiten, `productStream()` für Slider und Listen, die die Artikel eines Product Streams selbst nachladen, `articles()` (über 100 Artikel der ganze HTTP-Cache), `everything()` nach Änderungen, die alle Seiten betreffen, und `seo($kind, $id, $shopId)` für eine einzelne SEO-Adresse (`manufacturer`, `category`, `blog-article`, `shop-page`, `form`, `emotion`, `content-type-<name>`). Mit einer Shop-ID auch für die Shops, die auf diesen Shop zurückfallen. Ein Fehler beim Auffrischen macht das Speichern nicht rückgängig, er steht im Log.
 
 `seo('category', …)` schreibt nur die Kategorie selbst. Nach dem Umbenennen oder Verschieben einer Kategorie mit Unterkategorien müssen deren Adressen ebenfalls neu geschrieben werden.
 

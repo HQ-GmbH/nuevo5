@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { ProductAttributeOption, ProductCondition, ProductConditionType, ProductStream } from '../src/api/types/product-streams';
 import productConditionTexts from '../src/i18n/productConditions';
 import {
-  addableTypes, changeAttribute, CONDITION_GROUPS, conditionErrors, entityOf, entityValue, newCondition, operatorsFor, rangeOf, unsupportedName,
+  addableTypes, apiDateTime, changeAttribute, CONDITION_GROUPS, conditionErrors, entityOf, entityValue, newCondition, numbersOf, operatorsFor, rangeOf, unsupportedName,
 } from '../src/productConditions';
-import { attributeDefaults, defaultSorting, streamBody, streamState } from '../src/features/product-streams/productStreams';
+import { attributeDefaults, defaultSorting, previewStateOf, streamBody, streamState } from '../src/features/product-streams/productStreams';
 
 const PRICE: ProductConditionType = { type: 'price', parameters: { minPrice: 'amount', maxPrice: 'amount' }, repeatedBy: null };
 const PROPERTY: ProductConditionType = { type: 'property', parameters: { groupId: 'group', valueIds: 'ids' }, repeatedBy: 'groupId' };
@@ -22,6 +22,17 @@ describe('article conditions', () => {
       expect(Object.keys(texts.productConditions.help).sort()).toEqual([...types].sort());
       expect(Object.keys(texts.productConditions.group).sort()).toEqual(CONDITION_GROUPS.map((group) => group.key).sort());
     }
+  });
+
+  it('takes numbers with a decimal comma and times with or without seconds', () => {
+    expect(numbersOf(['1,5', '2.5', 'x', '3'])).toEqual([1.5, 2.5, 3]);
+    expect([apiDateTime('2026-01-05T08:30'), apiDateTime('2026-01-05T08:30:15'), apiDateTime('')]).toEqual(['2026-01-05 08:30:00', '2026-01-05 08:30:15', '']);
+  });
+
+  it('tells why there is no preview', () => {
+    expect(previewStateOf({ status: 422, errors: [{ field: 'shopId', code: 'option' }] })).toBe('shop');
+    expect(previewStateOf({ status: 422, errors: [{ field: 'conditions.0.minPrice', code: 'required' }] })).toBe('incomplete');
+    expect(previewStateOf({ status: 500 })).toBe('failed');
   });
 
   it('offers types once, unless they can be repeated, and unknown types last', () => {

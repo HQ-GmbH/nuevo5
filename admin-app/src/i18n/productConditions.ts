@@ -46,7 +46,7 @@ const de = {
     },
     help: {
       price: 'Es zählt der günstigste Preis des Artikels in der Kundengruppe des Besuchers.',
-      hasPseudoPrice: 'Artikel mit einem Streichpreis, der über dem Verkaufspreis liegt.',
+      hasPseudoPrice: 'Artikel, bei denen ein Streichpreis eingetragen ist. Es genügt, wenn eine Variante passt.',
       manufacturer: 'Artikel eines der gewählten Hersteller.',
       category: 'Artikel aus einer der gewählten Kategorien, auch aus ihren Unterkategorien.',
       property: 'Artikel mit einem der gewählten Werte, z. B. Farbe rot oder blau. Für weitere Eigenschaften die Bedingung noch einmal hinzufügen.',
@@ -168,7 +168,7 @@ const en: typeof de = {
     },
     help: {
       price: 'The cheapest price of the article in the visitor’s customer group counts.',
-      hasPseudoPrice: 'Articles with a strike price above the selling price.',
+      hasPseudoPrice: 'Articles that have a strike price. It is enough if one variant matches.',
       manufacturer: 'Articles of one of the chosen manufacturers.',
       category: 'Articles in one of the chosen categories or their subcategories.',
       property: 'Articles with one of the chosen values, e.g. colour red or blue. Add the condition again for further properties.',

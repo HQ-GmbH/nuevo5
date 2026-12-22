@@ -111,9 +111,10 @@ class ContentRefreshTest extends TestCase
         $refresh->shopPage(4);
         $refresh->form(5);
         $refresh->articles([6, 7, 7]);
-        static::assertSame(['a1', 'c2', 'e3', 's4', 'f5', 'a6', 'a7'], $cacheIds);
+        $refresh->productStream(8);
+        static::assertSame(['a1', 'c2', 'e3', 's4', 'f5', 'a6', 'a7', 'ps8'], $cacheIds);
         $refresh->articles(range(1, 101));
-        static::assertSame([7, 1], [\count($cacheIds), $cleared], 'many articles clear the whole cache once');
+        static::assertSame([8, 1], [\count($cacheIds), $cleared], 'many articles clear the whole cache once');
 
         $refresh->seo('nix', 1);
         static::assertCount(1, $logger->entries, 'an error is logged, not thrown');

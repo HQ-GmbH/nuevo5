@@ -311,7 +311,7 @@ final class ProductConditions
 
     /**
      * The search drops a condition without a value silently, so a value is always needed. An empty text is one only
-     * for "is" and "is not".
+     * for "is" and "is not", and only in a text field.
      *
      * @param array<string, mixed> $condition
      */
@@ -321,11 +321,14 @@ final class ProductConditions
         if ($value === null || $value === [] || ($value === '' && $operator !== '=' && $operator !== '!=')) {
             return 'required';
         }
+        $type = $this->attributeColumns[strtolower(\is_string($condition['field'] ?? null) ? $condition['field'] : '')] ?? 'string';
+        if ($value === '' && \in_array($type, ['integer', 'float', 'boolean', 'date', 'datetime'], true)) {
+            return 'required';
+        }
         $code = ConditionValues::attributeValue($operator, $value);
         if ($code !== null || \in_array($operator, self::TEXT_OPERATORS, true)) {
             return $code;
         }
-        $type = $this->attributeColumns[strtolower(\is_string($condition['field'] ?? null) ? $condition['field'] : '')] ?? 'string';
         $values = array_filter(\is_array($value) ? $value : [$value], static fn (mixed $item): bool => $item !== null);
         foreach ($values as $item) {
             $valid = match ($type) {

@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Product streams: edit state of the detail page and what is sent when saving.
+import type { Problem } from '../../api/client';
 import type { AttributeField, FieldValue } from '../../api/types/common';
 import type { ProductCondition, ProductStream, ProductStreamFormOptions, ProductStreamType } from '../../api/types/product-streams';
 
@@ -42,6 +43,17 @@ export function streamBody(original: StreamEdit, edited: StreamEdit, type: Produ
   }
 
   return type !== null ? { type, ...body } : body;
+}
+
+export type PreviewState = 'idle' | 'incomplete' | 'shop' | 'failed';
+
+/** Why there is no preview: conditions not filled in yet, a shop that is not active, or an error. */
+export function previewStateOf(problem: Pick<Problem, 'status' | 'errors'>): PreviewState {
+  if (problem.status !== 422) {
+    return 'failed';
+  }
+
+  return (problem.errors ?? []).some((error) => error.field === 'shopId') ? 'shop' : 'incomplete';
 }
 
 /** Start values of the free text fields of a new stream. */

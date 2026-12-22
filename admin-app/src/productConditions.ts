@@ -78,6 +78,16 @@ export function entityValue(field: ProductAttributeOption, record: number | stri
   return record === null ? '' : field.multiple ? `|${record}|` : String(record);
 }
 
+/** Numbers of a list the user types, also with a decimal comma. */
+export function numbersOf(values: readonly string[]): number[] {
+  return values.map((value) => Number(value.replace(',', '.'))).filter(Number.isFinite);
+}
+
+/** Date and time of the browser input ("2026-01-05T08:30", some browsers with seconds) for the API. */
+export function apiDateTime(text: string): string {
+  return text === '' ? '' : `${text.replace('T', ' ')}:00`.slice(0, 19);
+}
+
 /** Errors of the condition at $index by parameter, from fields such as "conditions.2.minPrice". */
 export function conditionErrors(errors: readonly FieldError[], index: number, field = 'conditions'): Record<string, string> {
   const prefix = `${field}.${index}.`;

@@ -110,6 +110,7 @@ class ProductConditionsTest extends TestCase
             ['type' => 'property', 'groupId' => 2, 'valueIds' => [2]],
             ['type' => 'sales', 'minSales' => 2],
             ['type' => 'sales', 'minSales' => 3],
+            ['type' => 'productAttribute', 'field' => 'at', 'operator' => '=', 'value' => ''],
         ]);
 
         static::assertSame([
@@ -129,6 +130,7 @@ class ProductConditionsTest extends TestCase
             ['field' => 'conditions.13.value', 'code' => 'type'],
             ['field' => 'conditions.15.field', 'code' => 'duplicate'],
             ['field' => 'conditions.19.type', 'code' => 'duplicate'],
+            ['field' => 'conditions.20.value', 'code' => 'required'],
         ], $result['errors']);
         static::assertSame(['productAttribute', 'property', 'property', 'sales'], array_column($result['conditions'], 'type'));
     }

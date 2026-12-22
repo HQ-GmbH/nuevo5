@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n';
 import type { ProductAttributeOption, ProductCondition, ProductConditionType } from '../api/types/product-streams';
 import { numberOrNull, OPERATOR_KEYS, valueForOperator } from '../conditionValues';
 import { formatNumber } from '../format';
-import { changeAttribute, entityOf, entityValue, operatorsFor, rangeOf } from '../productConditions';
+import { apiDateTime, changeAttribute, entityOf, entityValue, numbersOf, operatorsFor, rangeOf } from '../productConditions';
 import EntityField from './EntityField.vue';
 
 const props = defineProps<{
@@ -86,7 +86,7 @@ function typed(value: unknown): unknown {
   if (field.value?.input === 'number') {
     return numberOrNull(text);
   }
-  return field.value?.input === 'datetime' && text !== '' ? `${text.replace('T', ' ')}:00` : text;
+  return field.value?.input === 'datetime' ? apiDateTime(text) : text;
 }
 function range(bound: 'min' | 'max'): unknown {
   const value = condition.value.value;
@@ -98,7 +98,7 @@ function setRange(bound: 'min' | 'max', value: unknown): void {
 }
 function setList(values: unknown[]): void {
   const list = values.map((value) => String(value).trim()).filter((value) => value !== '');
-  set({ value: [...new Set<string | number>(field.value?.input === 'number' ? list.map(Number).filter(Number.isFinite) : list)] });
+  set({ value: [...new Set<string | number>(field.value?.input === 'number' ? numbersOf(list) : list)] });
 }
 </script>
 
@@ -231,6 +231,8 @@ function setList(values: unknown[]): void {
           item-value="value"
           :multiple="isList"
           :label="t(isList ? 'productConditions.values' : 'productConditions.value')"
+          :hint="condition.value === '' ? t('productConditions.emptyValue') : undefined"
+          persistent-hint
           :readonly="readonly"
           :error-messages="error('value')"
           @update:model-value="set({ value: $event })"
@@ -241,6 +243,7 @@ function setList(values: unknown[]): void {
           :type="field.entity.type"
           :value-key="field.entity.key"
           :label="t('productConditions.value')"
+          :hint="condition.value === '' && !field.multiple ? t('productConditions.emptyValue') : undefined"
           :readonly="readonly"
           :error-messages="error('value')"
           @update:model-value="set({ value: entityValue(field, $event as number | string | null) })"

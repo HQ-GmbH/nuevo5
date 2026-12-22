@@ -18,6 +18,10 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\AbstractException;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -261,6 +265,66 @@ class ProductStreamApiTest extends TestCase
         static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_product_streams_articles WHERE stream_id = ?', [$stream['id']]));
     }
 
+    /**
+     * A category can have another stream in one language only.
+     */
+    public function testCategoryWithTheStreamInATranslation(): void
+    {
+        $this->signIn();
+        $categoryId = (int) $this->connection->fetchOne('SELECT id FROM s_categories WHERE parent IS NOT NULL ORDER BY id DESC LIMIT 1');
+        $stream = $this->createStream([]);
+        $path = '/v1/product-streams/' . $stream['id'];
+        $this->connection->delete('s_core_translations', ['objecttype' => 'category', 'objectkey' => $categoryId]);
+        foreach ([(int) $stream['id'], (string) $stream['id']] as $language => $streamId) {
+            $this->connection->insert('s_core_translations', [
+                'objecttype' => 'category', 'objectkey' => $categoryId, 'objectlanguage' => '90' . $language, 'dirty' => 1,
+                'objectdata' => serialize(['description' => 'Sale', 'streamId' => $streamId]),
+            ]);
+            $blocked = $this->requestJson(409, 'DELETE', $path . '?force=1');
+            static::assertSame([false, 'category', 1], [$blocked['forceable'], $blocked['usages'][0]['type'], $blocked['usages'][0]['count']]);
+            static::assertSame(1, $this->requestJson(200, 'GET', '/v1/product-streams?sort=-categoryCount&q=' . $stream['name'])['data'][0]['categoryCount']);
+            $cacheIds = $this->cacheIds(fn () => $this->requestJson(200, 'PUT', $path, ['changed' => null, 'force' => true, 'description' => 'v' . $language]));
+            static::assertEqualsCanonicalizing(['ps' . $stream['id'], 'c' . $categoryId], $cacheIds);
+            $this->connection->delete('s_core_translations', ['objecttype' => 'category', 'objectkey' => $categoryId]);
+        }
+        $this->requestJson(204, 'DELETE', $path);
+    }
+
+    public function testRenewsTheCacheWhenArticlesChange(): void
+    {
+        $this->signIn();
+        $articleId = (int) $this->connection->fetchOne('SELECT id FROM s_articles WHERE main_detail_id IS NOT NULL LIMIT 1');
+        $stream = $this->createStream(['type' => 'selection']);
+        $path = '/v1/product-streams/' . $stream['id'];
+        $this->connection->insert('s_product_streams_articles', ['stream_id' => (int) $stream['id'], 'article_id' => $articleId]);
+        $only = ['ps' . $stream['id']];
+        static::assertSame($only, $this->cacheIds(fn () => $this->requestJson(200, 'POST', $path . '/products', ['articleIds' => [$articleId]])));
+        static::assertSame($only, $this->cacheIds(fn () => $this->requestJson(204, 'DELETE', $path . '/products/' . $articleId)));
+        // Article pages show the name
+        static::assertSame([...$only, 'a' . $articleId], $this->cacheIds(fn () => $this->requestJson(200, 'PUT', $path, ['changed' => null, 'force' => true, 'name' => $stream['name'] . 'x'])));
+    }
+
+    public function testReferenceOfAPluginPreventsDeleting(): void
+    {
+        $this->signIn();
+        $stream = $this->createStream([]);
+        $listener = new class() {
+            public function preRemove(): void
+            {
+                throw new ForeignKeyConstraintViolationException(new class('foreign key') extends AbstractException {}, null);
+            }
+        };
+        $events = $this->getContainer()->get('models')->getEventManager();
+        $events->addEventListener(['preRemove'], $listener);
+        try {
+            $problem = $this->requestJson(409, 'DELETE', '/v1/product-streams/' . $stream['id']);
+        } finally {
+            $events->removeEventListener(['preRemove'], $listener);
+        }
+        static::assertSame('in_use', $problem['code']);
+        $this->requestJson(200, 'GET', '/v1/product-streams/' . $stream['id']);
+    }
+
     public function testFreeTextFields(): void
     {
         $this->signIn();
@@ -281,6 +345,30 @@ class ProductStreamApiTest extends TestCase
         $data += ['type' => 'condition', 'name' => 'n5' . bin2hex(random_bytes(5)), 'sortingId' => $this->requestJson(200, 'GET', '/v1/product-streams/form-options')['sortings'][0]['id']];
 
         return $this->requestJson(201, 'POST', '/v1/product-streams', $data + ($data['type'] === 'condition' ? ['conditions' => [['type' => 'closeout']]] : []));
+    }
+
+    /**
+     * Cache ids the shop renews during a request.
+     *
+     * @param callable(): mixed $request
+     *
+     * @return list<string>
+     */
+    private function cacheIds(callable $request): array
+    {
+        $cacheIds = [];
+        $listener = static function (Enlight_Event_EventArgs $args) use (&$cacheIds): void {
+            $cacheIds[] = (string) $args->get('cacheId');
+        };
+        $events = $this->getContainer()->get('events');
+        $events->addListener('Shopware_Plugins_HttpCache_InvalidateCacheId', $listener);
+        try {
+            $request();
+        } finally {
+            $events->removeListener(new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_InvalidateCacheId', $listener));
+        }
+
+        return $cacheIds;
     }
 
     /**

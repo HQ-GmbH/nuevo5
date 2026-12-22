@@ -13,6 +13,7 @@ import ShopSelect from '../../components/ShopSelect.vue';
 import { useShops } from '../../composables/useShops';
 import { formatMoney, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { type PreviewState, previewStateOf } from './productStreams';
 
 const props = defineProps<{
   conditions: ProductCondition[];
@@ -32,7 +33,7 @@ const currencyId = ref<number | null>(props.options.currencies[0]?.id ?? null);
 const customerGroupKey = ref<string | null>(props.options.customerGroups[0]?.key ?? null);
 const page = ref(1);
 const result = ref<ProductStreamPreview | null>(null);
-const state = ref<'idle' | 'incomplete' | 'failed'>('idle');
+const state = ref<PreviewState>('idle');
 const loading = ref(false);
 const pages = computed(() => Math.max(1, Math.ceil((result.value?.total ?? 0) / LIMIT)));
 
@@ -70,7 +71,7 @@ async function load(): Promise<void> {
   } catch (error) {
     if (current === request) {
       result.value = null;
-      state.value = error instanceof ApiError && error.status === 422 ? 'incomplete' : 'failed';
+      state.value = error instanceof ApiError ? previewStateOf(error.problem) : 'failed';
     }
   } finally {
     if (current === request) {
@@ -106,6 +107,7 @@ function show(next: number): void {
   <div class="preview-progress"><v-progress-linear v-if="loading" indeterminate height="3" /></div>
   <div role="status">
     <p v-if="state === 'incomplete'" class="text-body-medium mt-0 text-medium-emphasis">{{ t('productStreams.previewIncomplete') }}</p>
+    <v-alert v-else-if="state === 'shop'" type="info" variant="tonal" density="compact">{{ t('productStreams.previewShop') }}</v-alert>
     <v-alert v-else-if="state === 'failed'" type="warning" variant="tonal" density="compact">
       {{ t('productStreams.previewFailed') }}
       <v-btn size="small" variant="text" @click="load">{{ t('productStreams.retry') }}</v-btn>
