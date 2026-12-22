@@ -1276,7 +1276,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
         $order = iterator_to_array($this->getModelManager()->createPaginator($query));
 
-        $order = $translationComponent->translateOrders(array_map($this->withoutDispatchSql(...), $order));
+        $order = array_map($this->withoutDispatchSql(...), $translationComponent->translateOrders($order));
 
         $this->View()->assign([
             'success' => true,
