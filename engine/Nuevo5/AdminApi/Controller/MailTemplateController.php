@@ -331,7 +331,7 @@ final class MailTemplateController
             $id = (int) $mail->getId();
             if ($stored !== null && isset($values['name']) && $values['name'] !== $stored['name']) {
                 // Cron jobs know the template by its name only
-                $this->connection->update('s_crontab', ['inform_template' => $values['name']], ['inform_template' => $stored['name']]);
+                $this->connection->update('s_crontab', ['inform_template' => (string) $values['name']], ['inform_template' => $stored['name']]);
             }
             if ($attributes['values'] !== []) {
                 $this->attributes->persist(self::ATTRIBUTES, $id, $attributes['values']);
