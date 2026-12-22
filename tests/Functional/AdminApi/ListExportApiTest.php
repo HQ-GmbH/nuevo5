@@ -138,7 +138,7 @@ class ListExportApiTest extends TestCase
         $article = (int) $this->connection->fetchOne('SELECT id FROM s_articles ORDER BY id LIMIT 1');
         $runs = $this->getContainer()->get(ListExportRuns::class);
         $exported = 0;
-        foreach (['/customers', '/orders', '/orders/cancelled', '/customer-streams', '/plugins', '/legal/gpsr/articles', '/articles', '/articles/' . $article . '/variants'] as $list) {
+        foreach (['/media', '/customers', '/orders', '/orders/cancelled', '/customer-streams', '/plugins', '/legal/gpsr/articles', '/articles', '/articles/' . $article . '/variants'] as $list) {
             $response = $this->request('POST', '/v1/list-exports', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['list' => $list, 'format' => 'xlsx']);
             if ($response->getStatusCode() === 409) {
                 static::assertSame('no_rows', $this->decode($response)['code'], $list);
