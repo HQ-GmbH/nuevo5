@@ -17,12 +17,15 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\SystemInfo\FileIntegrity;
+use Nuevo5\AdminApi\SystemInfo\LibraryList;
 use Nuevo5\AdminApi\SystemInfo\PhpInformation;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
+use Nuevo5\AdminApi\SystemInfo\SupportEnd;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use Shopware\Bundle\MediaBundle\OptimizerServiceInterface;
 use Shopware\Components\Check\MySQLVersionExtractor;
@@ -41,6 +44,8 @@ final class SystemInfoController
         private readonly WebserverProtectionCheck $webserver,
         private readonly FileIntegrity $integrity,
         private readonly PhpInformation $php,
+        private readonly LibraryList $libraries,
+        private readonly SupportEnd $support,
         private readonly OptimizerServiceInterface $optimizers,
         private readonly Shopware_Components_Config $config,
         private readonly string $rootDir,
@@ -123,6 +128,18 @@ final class SystemInfoController
                 'installed' => $row['installation_date'] !== null,
             ], $plugins),
         ];
+    }
+
+    /**
+     * Libraries of other projects with version and licence, and how long PHP and the database get security updates.
+     * Everything comes from files of the shop, nothing is asked on the internet.
+     *
+     * @return array{support: array{asOf: string, products: list<array<string, mixed>>}, data: list<array<string, mixed>>, missing: list<string>}
+     */
+    #[AdminRoute(path: '/system/libraries', methods: ['GET'], name: 'system.libraries', acl: 'systeminfo:read')]
+    public function libraries(Request $request, AdminApiContext $context): array
+    {
+        return ['support' => $this->support->describe(new DateTimeImmutable())] + $this->libraries->read();
     }
 
     /**

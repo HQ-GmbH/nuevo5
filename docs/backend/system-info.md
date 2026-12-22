@@ -59,3 +59,15 @@ Ein Cronjob ohne Endzeit läuft oder hängt. Früher war das nicht zu unterschei
 | Cronjobs bearbeiten | dazu Zustand, Freigeben mit Prüfung, Ausführen beim nächsten Aufruf, Einrichtungshilfe |
 
 Das unveränderte Original einer Protokolldatei gibt es nur auf dem Server oder im klassischen Modul.
+
+## Bibliotheken und Supportende
+
+`Nuevo5\AdminApi\SystemInfo\LibraryList` liest nur ausgelieferte Dateien:
+
+| Gruppe | Quelle |
+|---|---|
+| PHP | `sbom/composer.cdx.json`, verglichen mit dem, was Composer installiert hat |
+| Neues Backend | `web/admin/THIRD-PARTY-LICENSES.txt`, entsteht beim Bauen |
+| fest eingebaut | Tabellen mit den Spalten „Komponente“ und „Lizenz“ in `THIRD-PARTY-NOTICES.md` |
+
+`Nuevo5\AdminApi\SystemInfo\SupportEnd` enthält je Version von PHP, MySQL und MariaDB den letzten Tag mit Sicherheitsupdates des Herstellers und den Stand (`AS_OF`). Vor jedem Release anhand der Angaben der Hersteller durchsehen und `AS_OF` anpassen, auch wenn sich nichts geändert hat. Nach 550 Tagen weist die Systemprüfung darauf hin, dass die Angaben veraltet sein können. Unbekannte Versionen ergeben „keine Angabe“, nie einen Fehler.

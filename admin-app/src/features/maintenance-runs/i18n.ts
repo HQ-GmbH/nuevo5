@@ -85,6 +85,13 @@ export default {
           confirm: 'Der Lauf löscht keine Zuordnungen und baut die Listen der Kategorien neu auf. Sie bleiben währenddessen gefüllt. Am Ende leert er die fertigen Seiten.',
           start: 'Reparatur starten',
         },
+        'image-files': {
+          title: 'Fehlende Bilddateien suchen',
+          text: 'Sieht für jedes Artikelbild nach, ob es die Datei noch gibt. Das Ergebnis steht unter „Fehlende Bilder“ in der Systemprüfung.',
+          when: 'Sinnvoll nach einem Umzug oder Import, oder wenn im Shop Bilder leer bleiben.',
+          confirm: 'Der Lauf sieht nur nach und ändert keine Bilder. Bei sehr vielen Bildern dauert er eine Weile.',
+          start: 'Suche starten',
+        },
       },
       lastUpdate: 'Zuletzt berechnet: {date}',
       startTitle: '{name}: Lauf starten?',
@@ -133,6 +140,7 @@ export default {
         refresh: 'fertige Seiten leeren',
         orphans: 'Zuordnungen ins Leere löschen',
         index: 'überzählige Einträge entfernen',
+        images: 'Bilddateien',
       },
       page: {
         category: 'Kategorien',
@@ -271,6 +279,13 @@ export default {
           confirm: 'The run deletes no assignments and rebuilds the lists of the categories. They stay filled in the meantime. At the end it clears the finished pages.',
           start: 'Start repair',
         },
+        'image-files': {
+          title: 'Look for missing picture files',
+          text: 'Checks for every product picture whether its file still exists. The result is under "Missing pictures" in the system check.',
+          when: 'Useful after a move or an import, or if pictures stay empty in the shop.',
+          confirm: 'The run only looks and changes no pictures. It takes a while if there are very many.',
+          start: 'Start the search',
+        },
       },
       lastUpdate: 'Last calculated: {date}',
       startTitle: '{name}: start the run?',
@@ -319,6 +334,7 @@ export default {
         refresh: 'clearing finished pages',
         orphans: 'deleting assignments that lead nowhere',
         index: 'removing superfluous entries',
+        images: 'picture files',
       },
       page: {
         category: 'Categories',

@@ -28,6 +28,12 @@
             <argument>%kernel.environment%</argument>
         </service>
 
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings" class="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDependencies"/>
+        </service>
+
         <!-- The order of the providers is the order of the page -->
         <service id="Nuevo5\AdminApi\SystemCheck\Check\ServerChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ServerChecks">
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
@@ -35,6 +41,8 @@
             <argument type="service" id="Nuevo5\AdminApi\Performance\SystemChecks"/>
             <argument type="service" id="Nuevo5\AdminApi\Performance\ProductionMode"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\SupportEnd"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings"/>
             <argument>%shopware.httpcache%</argument>
             <argument>%shopware.template%</argument>
             <argument>%shopware.plugin_migration%</argument>
@@ -58,6 +66,7 @@
         <service id="Nuevo5\AdminApi\SystemCheck\Check\ArticleChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ArticleChecks">
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
             <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ImageCheck\MissingImages"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 

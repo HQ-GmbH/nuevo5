@@ -226,6 +226,8 @@ Je Modul eine Seite mit allen Endpunkten:
 | Formulare | [`forms.md`](./forms.md) |
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | Systemprüfung | [`system-check.md`](./system-check.md) |
+| Fehlende Bilder | [`missing-images.md`](./missing-images.md) |
+| Nicht gefundene Seiten | [`not-found-pages.md`](./not-found-pages.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | E-Mail-Protokoll | [`mail-log.md`](./mail-log.md) |
 | Bewertungen | [`reviews.md`](./reviews.md) |

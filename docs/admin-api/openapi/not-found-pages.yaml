@@ -1,0 +1,209 @@
+# nuevo5 Admin API – OpenAPI description, module "not-found-pages"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: not-found-pages
+    description: Pages visitors did not find, and redirects for them
+paths:
+  /v1/not-found-pages:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.list
+      summary: Addresses as a list (list schema, see /v1/not-found-pages/schema)
+      description: >-
+        Needs the privilege systeminfo/read. Search (q) in address and referring page.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of addresses
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/NotFoundPage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [not-found-pages]
+      operationId: not_found_pages.clear
+      summary: Delete all entries without a redirect
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/schema:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/overview:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.overview
+      summary: Whether addresses are collected, and how many there are
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/settings:
+    put:
+      tags: [not-found-pages]
+      operationId: not_found_pages.update_settings
+      summary: Switch the collection on or off and change how long entries are kept
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [active, retentionDays], properties: {active: {type: boolean}, retentionDays: {type: integer, minimum: 1, maximum: 365}, changed: {type: string}, force: {type: boolean}}}
+      responses:
+        '200':
+          description: The overview with the saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/delete:
+    post:
+      tags: [not-found-pages]
+      operationId: not_found_pages.delete_many
+      summary: Delete several entries
+      description: >-
+        Needs the privilege systeminfo/update. Redirects stay.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/{id}/redirect:
+    put:
+      tags: [not-found-pages]
+      operationId: not_found_pages.redirect
+      summary: Redirect the address permanently (301) to a page of the same shop
+      description: >-
+        Needs the privilege systeminfo/update. 409 with code incomplete if a part of the address was removed or it has parameters, taken if it belongs to an existing record. 422 for targetId with code not_found or no_address (the page has no SEO URL in this shop).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [type, targetId], properties: {type: {type: string, enum: [article, category, manufacturer, shop-page]}, targetId: {type: integer, minimum: 1}}}
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [not-found-pages]
+      operationId: not_found_pages.redirect.delete
+      summary: Remove the redirect
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The entry without its redirect
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    NotFoundOverview:
+      type: object
+      required: [active, retentionDays, entries, maxEntries, changed]
+      properties:
+        active: {type: boolean}
+        retentionDays: {type: integer, description: days after the last visit}
+        entries: {type: integer}
+        maxEntries: {type: integer, description: no new addresses beyond}
+        changed: {type: string}
+    NotFoundPage:
+      type: object
+      required: [id, path, hits, firstSeenAt, lastSeenAt, referer, shopId, shop, redirected, redirectable, redirect]
+      properties:
+        id: {type: integer}
+        path: {type: string, description: "Address in the shop; *** stands for a part that was removed"}
+        hits: {type: integer, description: at least so many visits}
+        firstSeenAt: {type: string, format: date-time}
+        lastSeenAt: {type: string, format: date-time}
+        referer: {type: [string, 'null'], description: Page with the link}
+        shopId: {type: integer}
+        shop: {type: [string, 'null']}
+        redirected: {type: boolean}
+        redirectable: {type: boolean}
+        redirect:
+          oneOf:
+            - {$ref: '#/components/schemas/NotFoundRedirect'}
+            - {type: 'null'}
+    NotFoundRedirect:
+      type: object
+      required: [type, id, label, path, active]
+      properties:
+        type: {type: string, enum: [article, category, manufacturer, shop-page]}
+        id: {type: integer}
+        label: {type: [string, 'null'], description: Null if the record was deleted}
+        path: {type: [string, 'null'], description: current address of the target}
+        active: {type: boolean, description: false if the shop has given up the redirect}

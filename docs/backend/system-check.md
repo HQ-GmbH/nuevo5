@@ -28,7 +28,7 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 
 ## Anschluss für Plugins
 
-Der Container sammelt bereits alle Dienste mit dem Tag `nuevo5.system_check_provider`. Der Vertrag ist noch intern (`@internal`): Texte, Verweise und Rechte für Prüfungen von Plugins sowie Bibliotheksliste und Supportende-Daten folgen.
+Der Container sammelt bereits alle Dienste mit dem Tag `nuevo5.system_check_provider`. Der Vertrag ist noch intern (`@internal`): Texte, Verweise und Rechte für Prüfungen von Plugins folgen.
 
 ## Rechte
 
@@ -54,6 +54,8 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `article-price-steps` | Lücke, Überschneidung oder kein offenes Ende. Artikel mit aktiver Preisgruppe zählen nicht |
 | `article-not-in-shop` | in keiner Kategorie eines aktiven Shops |
 | `article-image-missing`, `article-image-broken` | kein Bild; Bild ohne Medium; kein Vorschaubild |
+| `article-variant-image` | Variante ohne eigenes Bild, obwohl andere des Artikels eines haben (Hinweis), siehe [`missing-images.md`](./missing-images.md) |
+| `article-image-file` | Datei fehlte beim letzten Wartungslauf `image-files`, oder er lief noch nie |
 | `article-base-price` | Inhalt ohne Bezugsmenge oder ohne Einheit. Inhalt 1 zählt nicht, das ist der Vorgabewert |
 | `article-purchase-limits` | Höchstmenge unter der Mindestmenge |
 | `article-gpsr` | Zahl aus der GPSR-Übersicht, nur wenn die Anzeige eingeschaltet ist |
@@ -76,6 +78,11 @@ Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Prei
 | alle übrigen | unter 1 |
 
 `STRAIGHT_JOIN` in zwei Preisabfragen ist Absicht: Der Optimierer beginnt sonst mit den Artikeln und braucht für die Preise länger.
+
+## Server: Supportende und Plugins
+
+- `support-php`, `support-database`: Ende der Sicherheitsupdates laut mitgelieferten Angaben mit Stand, siehe [`system-info.md`](./system-info.md#bibliotheken-und-supportende). Beendet ist eine Warnung, kein Fehler: Hoster und Linux-Systeme liefern oft länger. Ab 180 Tagen vorher ein Hinweis.
+- `plugins`: Dateien fehlen, benötigte Plugins fehlen, sind aus oder haben eine unpassende Version, Update nicht ausgeführt, abgesicherter Modus. Gelesen werden Datenbank und `plugin.xml`, kein Code des Plugins läuft. Braucht zusätzlich `pluginmanager` / `read`.
 
 ## E-Mail-Warnung
 

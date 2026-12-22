@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
 /** Schema MaintenanceKind. */
-export type MaintenanceKind = 'seo' | 'sitemap' | 'topseller' | 'similar-shown' | 'also-bought' | 'http-warmup' | 'theme-warmup' | 'categories';
+export type MaintenanceKind = 'seo' | 'sitemap' | 'topseller' | 'similar-shown' | 'also-bought' | 'http-warmup' | 'theme-warmup' | 'categories' | 'image-files';
 
 /** Schema MaintenanceRun. */
 export interface MaintenanceRun {

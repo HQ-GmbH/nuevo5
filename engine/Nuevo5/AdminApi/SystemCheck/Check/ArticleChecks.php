@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\SystemCheck\Check;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Article\ArticleFilterFields;
+use Nuevo5\AdminApi\ImageCheck\MissingImages;
 use Nuevo5\AdminApi\SystemCheck\Acknowledgements;
 use Nuevo5\AdminApi\SystemCheck\CheckFinding;
 use Nuevo5\AdminApi\SystemCheck\ListCheck;
@@ -104,6 +105,15 @@ final class ArticleChecks implements SystemCheckProvider
         FROM s_articles a JOIN s_articles_img i ON i.articleID = a.id AND i.parent_id IS NULL
         WHERE a.active = 1 GROUP BY a.id HAVING SUM(i.main = 1) = 0";
 
+    /**
+     * Only if other variants of the article have a picture of their own: many articles have the same picture for all
+     * variants on purpose. The page "missing-images" lists every variant without one.
+     */
+    private const VARIANT_IMAGE = "SELECT d.id AS entity_id, 'missing' AS reason
+        FROM s_articles a JOIN s_articles_details d ON d.articleID = a.id AND d.active = 1
+        WHERE a.active = 1 AND a.configurator_set_id IS NOT NULL
+            AND " . MissingImages::OTHERS_HAVE_IMAGE . ' AND NOT ' . MissingImages::VARIANT_HAS_IMAGE;
+
     private const BASE_PRICE = "SELECT d.id AS entity_id, IF(COALESCE(d.referenceunit, 0) = 0, 'no_reference', 'no_unit') AS reason
         FROM s_articles_details d
         JOIN s_articles a ON a.id = d.articleID AND a.active = 1
@@ -118,6 +128,7 @@ final class ArticleChecks implements SystemCheckProvider
     public function __construct(
         private readonly Acknowledgements $acknowledgements,
         private readonly Connection $connection,
+        private readonly MissingImages $images,
     ) {
     }
 
@@ -143,6 +154,16 @@ final class ArticleChecks implements SystemCheckProvider
             'media' => [Severity::Warning, RecordLabels::ARTICLE],
             'cover' => [Severity::Warning, RecordLabels::ARTICLE],
         ]);
+        yield $this->sql('article-variant-image', self::VARIANT_IMAGE, ['missing' => [Severity::Hint, RecordLabels::VARIANT]]);
+        yield new ListCheck('article-image-file', SystemCheck::GROUP_DATA, self::RIGHTS, $this->acknowledgements, function (): iterable {
+            if ($this->images->searchedAt() === null) {
+                yield CheckFinding::of('never_searched', Severity::Unknown);
+            }
+            $count = $this->images->countLostFiles();
+            if ($count > 0) {
+                yield CheckFinding::of('missing', Severity::Warning, count: $count);
+            }
+        });
         yield $this->sql('article-base-price', self::BASE_PRICE, [
             'no_reference' => [Severity::Warning, RecordLabels::VARIANT],
             'no_unit' => [Severity::Warning, RecordLabels::VARIANT],

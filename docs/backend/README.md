@@ -166,6 +166,8 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `forms` | Formulare |
 | `system-info` | Systeminfo, Protokolle, Cronjobs |
 | `system-check` | Systemprüfung: Ampel, Prüfungen, Warnung bei stehenden Cronjobs |
+| `not-found-pages` | Nicht gefundene Seiten und Weiterleitungen |
+| `missing-images` | Varianten ohne Bild, Bilder ohne Datei |
 | `mail-templates` | E-Mail-Vorlagen |
 | `mail-log` | E-Mail-Protokoll |
 | `reviews` | Bewertungen |

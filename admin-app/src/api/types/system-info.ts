@@ -56,6 +56,19 @@ export interface SystemVersions {
   plugins: Array<{ name: string; label: string; namespace: string; source: string; version: string; active: boolean; installed: boolean }>;
 }
 
+/** Answer of GET /v1/system/libraries. */
+export interface SystemLibraries {
+  support: {
+    asOf: string;
+    products: Array<{ product: 'php' | 'mysql' | 'mariadb'; version: string; until: string | null; state: 'supported' | 'soon' | 'ended' | 'unknown' }>;
+  };
+  data: Array<{ group: LibraryGroup; name: string; version: string | null; license: string | null; installed: string | null; state: 'ok' | 'different' | 'missing' | 'additional' }>;
+  /** Groups whose list is not part of this installation */
+  missing: LibraryGroup[];
+}
+
+export type LibraryGroup = 'php' | 'backend' | 'embedded';
+
 export interface SystemOptimizer {
   name: string;
   mimeTypes: string[];

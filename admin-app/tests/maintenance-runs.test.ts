@@ -73,7 +73,7 @@ describe('maintenance runs', () => {
   });
 
   it('covers all kinds of the API', () => {
-    const all: Record<MaintenanceKind, true> = { seo: true, sitemap: true, topseller: true, 'similar-shown': true, 'also-bought': true, 'http-warmup': true, 'theme-warmup': true, categories: true };
+    const all: Record<MaintenanceKind, true> = { seo: true, sitemap: true, topseller: true, 'similar-shown': true, 'also-bought': true, 'http-warmup': true, 'theme-warmup': true, categories: true, 'image-files': true };
     expect(kinds.filter((kind) => kind !== 'search').sort()).toEqual(Object.keys(all).sort());
   });
 

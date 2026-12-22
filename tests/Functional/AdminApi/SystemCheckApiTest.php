@@ -153,6 +153,15 @@ class SystemCheckApiTest extends TestCase
 
             return $id;
         }, static fn (self $test, int $id) => $test->connection->update('s_articles_img', ['main' => 1], ['articleID' => $id])];
+        yield 'variant without the picture others have' => ['article-variant-image', 'missing', 'missing', static function (self $test): int {
+            $article = $test->article();
+            $test->connection->update('s_articles', ['configurator_set_id' => 1], ['id' => $article['id']]);
+            $other = $test->insert('s_articles_details', ['articleID' => $article['id'], 'ordernumber' => 'n5-' . bin2hex(random_bytes(6)), 'kind' => 2, 'active' => 1]);
+            $image = $test->insert('s_articles_img', ['articleID' => $article['id'], 'main' => 1, 'media_id' => $test->mediaId()]);
+            $test->insert('s_articles_img', ['articleID' => null, 'parent_id' => $image, 'article_detail_id' => $other, 'main' => 1]);
+
+            return $article['variant'];
+        }, static fn (self $test, int $id) => $test->connection->executeStatement('UPDATE s_articles_img c JOIN s_articles_img p ON p.id = c.parent_id JOIN s_articles_details d ON d.articleID = p.articleID SET c.article_detail_id = d.id WHERE d.id = ?', [$id])];
         foreach (['no_reference' => ['purchaseunit' => '0.5', 'referenceunit' => null, 'unitID' => 1], 'no_unit' => ['purchaseunit' => '0.5', 'referenceunit' => '1', 'unitID' => null]] as $reason => $values) {
             yield 'base price: ' . $reason => ['article-base-price', $reason, $reason, static function (self $test) use ($values): int {
                 $id = $test->article()['variant'];

@@ -33,6 +33,10 @@ Vergleicht die Dateien mit den Prüfsummen des Veröffentlichungspakets. `availa
 
 `base` ist die Version, auf der der Shop beruht, `revision` der Stand des Pakets oder `null`. Dazu PHP, Datenbank und alle Plugins.
 
+## `GET /v1/system/libraries` – Bibliotheken
+
+Angemeldet, Recht `systeminfo` / `read`. `data` nennt je Bibliothek `group` (`php`, `backend`, `embedded`), `name`, `version`, `license`, bei `php` zusätzlich `installed` und in `state` den Vergleich mit der Auslieferung (`ok`, `different`, `missing`, `additional`). `missing` nennt Gruppen, deren Liste in dieser Installation fehlt. `support` enthält für PHP und Datenbank das Ende der Sicherheitsupdates des Herstellers (`until`, `state`) und den Stand der Angaben (`asOf`). Alles stammt aus Dateien des Shops, nichts aus dem Internet.
+
 ## `GET /v1/system/optimizers` – Bildoptimierung
 
 Programme, die hochgeladene Bilder verkleinern, mit Bildarten und `runnable`.

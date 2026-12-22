@@ -100,6 +100,10 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: missing-images
+    description: Variants without a picture and pictures without a file
+  - name: not-found-pages
+    description: Pages visitors did not find, and redirects for them
   - name: payment-methods
     description: Payment methods of the checkout
   - name: risk-rules
@@ -11156,6 +11160,263 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/overview:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.overview
+      summary: When the files were looked for last, and the latest run
+      description: >-
+        Needs the privilege article/read. Start a run with POST /v1/maintenance-runs and the kind image-files.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {type: object, required: [kind, lastUpdate, run], properties: {kind: {type: string, enum: [image-files]}, lastUpdate: {type: [string, 'null'], format: date-time}, run: {oneOf: [{$ref: '#/components/schemas/MaintenanceRun'}, {type: 'null'}]}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/variants:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.variants
+      summary: Active variants without a picture of their own (list schema, see /v1/missing-images/variants/schema)
+      description: >-
+        Needs the privilege article/read. Search (q) in number and article. manufacturerId can be used as a filter.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/VariantWithoutImage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/variants/schema:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.variants.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege article/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/originals:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.originals
+      summary: Pictures of articles without a medium or without a file (list schema, see /v1/missing-images/originals/schema)
+      description: >-
+        Needs the privilege article/read. Search (q) in article, number and file.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ImageWithoutFile'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/originals/schema:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.originals.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege article/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.list
+      summary: Addresses as a list (list schema, see /v1/not-found-pages/schema)
+      description: >-
+        Needs the privilege systeminfo/read. Search (q) in address and referring page.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of addresses
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/NotFoundPage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [not-found-pages]
+      operationId: not_found_pages.clear
+      summary: Delete all entries without a redirect
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/schema:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/overview:
+    get:
+      tags: [not-found-pages]
+      operationId: not_found_pages.overview
+      summary: Whether addresses are collected, and how many there are
+      description: >-
+        Needs the privilege systeminfo/read.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/settings:
+    put:
+      tags: [not-found-pages]
+      operationId: not_found_pages.update_settings
+      summary: Switch the collection on or off and change how long entries are kept
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [active, retentionDays], properties: {active: {type: boolean}, retentionDays: {type: integer, minimum: 1, maximum: 365}, changed: {type: string}, force: {type: boolean}}}
+      responses:
+        '200':
+          description: The overview with the saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/delete:
+    post:
+      tags: [not-found-pages]
+      operationId: not_found_pages.delete_many
+      summary: Delete several entries
+      description: >-
+        Needs the privilege systeminfo/update. Redirects stay.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema: {type: object, required: [deleted], properties: {deleted: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/not-found-pages/{id}/redirect:
+    put:
+      tags: [not-found-pages]
+      operationId: not_found_pages.redirect
+      summary: Redirect the address permanently (301) to a page of the same shop
+      description: >-
+        Needs the privilege systeminfo/update. 409 with code incomplete if a part of the address was removed or it has parameters, taken if it belongs to an existing record. 422 for targetId with code not_found or no_address (the page has no SEO URL in this shop).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [type, targetId], properties: {type: {type: string, enum: [article, category, manufacturer, shop-page]}, targetId: {type: integer, minimum: 1}}}
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [not-found-pages]
+      operationId: not_found_pages.redirect.delete
+      summary: Remove the redirect
+      description: >-
+        Needs the privilege systeminfo/update.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The entry without its redirect
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotFoundPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -17565,6 +17826,22 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/libraries:
+    get:
+      tags: [system]
+      operationId: system.libraries
+      summary: Libraries of other projects, and how long PHP and the database get updates
+      description: >-
+        Needs the privilege systeminfo/read. Read from files of the release; nothing is asked on the internet.
+      responses:
+        '200':
+          description: Libraries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemLibraries'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/system/webserver/check:
     post:
       tags: [system]
@@ -23028,7 +23305,7 @@ components:
               medium: {type: [object, 'null'], description: 'File of the media manager as in GET /v1/media, null if it no longer exists'}
     MaintenanceKind:
       type: string
-      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories]
+      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories, image-files]
       description: >-
         seo: SEO URLs; sitemap; topseller; similar-shown: "customers also viewed"; also-bought: "customers also bought";
         http-warmup: calls the pages so that they are in the HTTP cache; theme-warmup: compiles CSS and JavaScript;
@@ -23413,6 +23690,66 @@ components:
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/ArticleMedia'}
+    VariantWithoutImage:
+      type: object
+      required: [id, articleId, article, variant, number, manufacturer, articleImage, othersHaveImage]
+      properties:
+        id: {type: integer, description: id of the variant}
+        articleId: {type: integer}
+        article: {type: string}
+        variant: {type: [string, 'null'], description: options of the variant}
+        number: {type: string}
+        manufacturer: {type: [string, 'null']}
+        articleImage: {type: boolean, description: the shop shows a picture of the article instead}
+        othersHaveImage: {type: boolean, description: other variants of the article have a picture of their own}
+    ImageWithoutFile:
+      type: object
+      required: [id, articleId, article, number, active, cover, path, reason]
+      properties:
+        id: {type: integer}
+        articleId: {type: integer}
+        article: {type: string}
+        number: {type: [string, 'null']}
+        active: {type: boolean, description: whether the article is active}
+        cover: {type: boolean, description: preview picture of the article}
+        path: {type: [string, 'null']}
+        reason: {type: string, enum: [no_record, no_file], description: 'no_record: the medium was deleted; no_file: only its file is gone'}
+    NotFoundOverview:
+      type: object
+      required: [active, retentionDays, entries, maxEntries, changed]
+      properties:
+        active: {type: boolean}
+        retentionDays: {type: integer, description: days after the last visit}
+        entries: {type: integer}
+        maxEntries: {type: integer, description: no new addresses beyond}
+        changed: {type: string}
+    NotFoundPage:
+      type: object
+      required: [id, path, hits, firstSeenAt, lastSeenAt, referer, shopId, shop, redirected, redirectable, redirect]
+      properties:
+        id: {type: integer}
+        path: {type: string, description: "Address in the shop; *** stands for a part that was removed"}
+        hits: {type: integer, description: at least so many visits}
+        firstSeenAt: {type: string, format: date-time}
+        lastSeenAt: {type: string, format: date-time}
+        referer: {type: [string, 'null'], description: Page with the link}
+        shopId: {type: integer}
+        shop: {type: [string, 'null']}
+        redirected: {type: boolean}
+        redirectable: {type: boolean}
+        redirect:
+          oneOf:
+            - {$ref: '#/components/schemas/NotFoundRedirect'}
+            - {type: 'null'}
+    NotFoundRedirect:
+      type: object
+      required: [type, id, label, path, active]
+      properties:
+        type: {type: string, enum: [article, category, manufacturer, shop-page]}
+        id: {type: integer}
+        label: {type: [string, 'null'], description: Null if the record was deleted}
+        path: {type: [string, 'null'], description: current address of the target}
+        active: {type: boolean, description: false if the shop has given up the redirect}
     OrderListItem:
       type: object
       required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]
@@ -26043,6 +26380,41 @@ components:
               jobName: {type: [string, 'null']}
               firstSeenAt: {type: [string, 'null'], format: date-time}
               notifiedAt: {type: [string, 'null'], format: date-time}
+    SystemLibraries:
+      type: object
+      required: [support, data, missing]
+      properties:
+        support:
+          type: object
+          required: [asOf, products]
+          properties:
+            asOf: {type: string, format: date, description: day on which the dates were looked through}
+            products:
+              type: array
+              items:
+                type: object
+                required: [product, version, until, state]
+                properties:
+                  product: {type: string, enum: [php, mysql, mariadb]}
+                  version: {type: string}
+                  until: {type: [string, 'null'], format: date, description: last day with security updates of the maker}
+                  state: {type: string, enum: [supported, soon, ended, unknown]}
+        data:
+          type: array
+          items:
+            type: object
+            required: [group, name, version, license, installed, state]
+            properties:
+              group: {type: string, enum: [php, backend, embedded]}
+              name: {type: string}
+              version: {type: [string, 'null'], description: version of the release}
+              license: {type: [string, 'null']}
+              installed: {type: [string, 'null'], description: installed version; only for the group php}
+              state: {type: string, enum: [ok, different, missing, additional]}
+        missing:
+          type: array
+          description: groups whose list is not part of this installation
+          items: {type: string, enum: [php, backend, embedded]}
     SystemRequirements:
       type: object
       required: [summary, checks, time]
