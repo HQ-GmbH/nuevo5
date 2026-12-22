@@ -125,7 +125,7 @@ final class CategoryController
                 throw ProblemException::invalidFields($checked['errors']);
             }
 
-            return $checked;
+            return ['values' => $checked['values'], 'attributes' => $checked['attributes']];
         });
 
         return $this->load($id, $context, $request);
