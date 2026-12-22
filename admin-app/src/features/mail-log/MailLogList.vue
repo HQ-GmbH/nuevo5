@@ -26,6 +26,7 @@ const names = useTemplateNames();
 const columns = computed(() => [
   { key: 'sentAt', title: t('mailLog.column.sentAt'), format: 'datetime' as const },
   { key: 'subject', title: t('mailLog.column.subject') },
+  { key: 'sender', title: t('mailLog.column.sender') },
   { key: 'recipients', title: t('mailLog.column.recipients') },
   { key: 'template', title: t('mailLog.column.template') },
   ...(session.can('order', 'read') ? [{ key: 'orderNumber', title: t('mailLog.column.order') }] : []),
@@ -33,7 +34,10 @@ const columns = computed(() => [
 ]);
 const filters = computed(() => [
   { key: 'sentAt', title: t('mailLog.column.sentAt') },
+  { key: 'subject', title: t('mailLog.filter.subject') },
+  { key: 'sender', title: t('mailLog.filter.sender') },
   { key: 'recipient', title: t('mailLog.filter.recipient') },
+  ...(session.can('order', 'read') ? [{ key: 'orderNumber', title: t('mailLog.filter.order') }] : []),
   { key: 'shopId', title: t('mailLog.column.shop'), entity: 'shop' },
 ]);
 

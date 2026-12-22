@@ -109,8 +109,8 @@ function sent(recipients: string[]): void {
       <v-card-text>
         <dl class="mail-head">
           <dt>{{ t('mailLog.column.sentAt') }}</dt><dd>{{ formatDateTime(data.sentAt, locale) }}</dd>
-          <dt>{{ t('mailLog.column.sender') }}</dt><dd>{{ data.sender || t('mailLog.noSender') }}</dd>
-          <dt>{{ t('mailLog.column.recipients') }}</dt><dd>{{ data.recipients.join(', ') }}</dd>
+          <dt>{{ t('mailLog.column.sender') }}</dt><dd><a v-if="data.sender" :href="`mailto:${data.sender}`">{{ data.sender }}</a><template v-else>{{ t('mailLog.noSender') }}</template></dd>
+          <dt>{{ t('mailLog.column.recipients') }}</dt><dd><template v-for="(address, index) in data.recipients" :key="address">{{ index > 0 ? ', ' : '' }}<a :href="`mailto:${address}`">{{ address }}</a></template></dd>
           <template v-if="data.template">
             <dt>{{ t('mailLog.column.template') }}</dt>
             <dd>
