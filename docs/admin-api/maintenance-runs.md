@@ -19,7 +19,7 @@ Lesen: Recht `performance` / `read`. Starten, anhalten, fortsetzen, abbrechen: `
 
 ## `GET /v1/maintenance-runs` – Übersicht
 
-Angemeldet, Recht `performance` / `read`. `data` nennt je Art `lastUpdate` (letzte Berechnung, auch durch den Cronjob; `null`: nie oder nicht bekannt) und `run`, den neuesten Lauf. `search` nennt den Stand des Suchindex und die Nummer eines offenen Laufs (`runId`).
+Angemeldet, Recht `performance` / `read`. `data` nennt je Art `lastUpdate` (letzte Berechnung, auch durch den Cronjob; bei `seo`, `topseller` und `similar-shown` die Zeit des ältesten Werts; `null`: nie oder nicht bekannt) und `run`, den neuesten Lauf. `search` nennt den Stand des Suchindex und die Nummer eines offenen Laufs (`runId`).
 
 ## `POST /v1/maintenance-runs` – Lauf starten
 
@@ -44,6 +44,7 @@ Angemeldet, Recht `performance` / `read`. `status`: `open`, `done` oder `cancell
 
 | Wert | Bedeutung |
 |---|---|
+| `shop_address` | für den Shop ist keine gültige Adresse hinterlegt |
 | `shop_unreachable` | der Server erreicht den Shop nicht über dessen Adresse (Firewall, DNS) |
 | `shop_certificate` | das HTTPS-Zertifikat ist für den Server ungültig |
 | `shop_password` | Passwortschutz oder verweigerter Zugriff (`401`, `403`) |
@@ -67,7 +68,7 @@ Wie Anhalten. Erledigtes bleibt, der Lauf lässt sich nicht mehr fortsetzen.
 
 ## `GET /v1/maintenance-runs/category-check` – Kategorien prüfen
 
-Angemeldet, Recht `performance` / `read`. Ändert nichts; bei vielen Artikeln dauert die Prüfung einige Sekunden. `orphans`: Zuordnungen ohne Artikel oder Kategorie, die die Reparatur löscht, mit den ersten 20 als Beispiel. `index`: fehlende und überzählige Einträge, die sie neu aufbaut. `withoutParent`: Kategorien, deren Oberkategorie es nicht mehr gibt; sie werden nur gemeldet.
+Angemeldet, Recht `performance` / `read`. Ändert nichts; bei vielen Artikeln dauert die Prüfung einige Sekunden. `orphans`: Zuordnungen ohne Artikel oder Kategorie, die die Reparatur löscht, mit den ersten 20 als Beispiel. `index`: fehlende (`missing`) und überzählige (`superfluous`) Einträge, auch in den Kategorien darüber, und Kategorien mit falschem Pfad (`paths`); beides baut sie neu auf. `withoutParent`: Kategorien, deren Oberkategorie es nicht mehr gibt; die Reparatur kann sie nicht einordnen.
 
 ## `GET /v1/maintenance-runs/page-kinds` – Arten von Seiten
 

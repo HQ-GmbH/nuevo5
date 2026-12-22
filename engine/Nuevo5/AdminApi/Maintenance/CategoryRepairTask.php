@@ -28,7 +28,7 @@ use Nuevo5\AdminApi\Category\CategoryPaths;
  * and rebuilds paths and shown articles category by category. The listings stay filled all the time; the classic
  * module empties the whole index first.
  */
-class CategoryRepairTask implements MaintenanceTask
+class CategoryRepairTask implements MaintenanceTask, MaintenanceCleanup
 {
     private const ORPHANS = 'orphans';
     private const INDEX = 'index';
@@ -77,6 +77,11 @@ class CategoryRepairTask implements MaintenanceTask
         };
     }
 
+    public function cleanUp(): void
+    {
+        $this->caches->clear([CacheCleaner::HTTP]);
+    }
+
     /**
      * @param callable(): list<int> $find
      * @param bool                  $report whether the number is shown; entries of the index are no data of the user
@@ -108,7 +113,7 @@ class CategoryRepairTask implements MaintenanceTask
 
     private function refresh(): MaintenanceStep
     {
-        $this->caches->clear([CacheCleaner::HTTP]);
+        PageCache::clear($this->caches);
 
         return MaintenanceStep::complete();
     }

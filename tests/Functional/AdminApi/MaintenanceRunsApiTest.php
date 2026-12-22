@@ -27,9 +27,15 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Maintenance\MaintenanceCleanup;
+use Nuevo5\AdminApi\Maintenance\MaintenanceJob;
 use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
 use Nuevo5\AdminApi\Maintenance\MaintenanceRuns;
 use Nuevo5\AdminApi\Maintenance\MaintenanceShops;
+use Nuevo5\AdminApi\Maintenance\MaintenanceStage;
+use Nuevo5\AdminApi\Maintenance\MaintenanceStep;
+use Nuevo5\AdminApi\Maintenance\MaintenanceTask;
+use Nuevo5\AdminApi\Maintenance\PageCache;
 use Nuevo5\AdminApi\Maintenance\PageRequests;
 use Nuevo5\AdminApi\Maintenance\PageWarmUpTask;
 use Nuevo5\AdminApi\Maintenance\SitemapTask;
@@ -274,6 +280,130 @@ class MaintenanceRunsApiTest extends TestCase
         static::assertSame(1, $after['orphans']['total']);
         static::assertSame(0, $after['index']['missing']);
         static::assertNotFalse($connection->fetchOne('SELECT 1 FROM s_articles_categories_ro WHERE articleID = ? AND categoryID = ? AND parentCategoryID = ?', [$articleId, $categoryId, $categoryId]));
+    }
+
+    /**
+     * An article missing only above its category and a wrong path are errors as well.
+     */
+    public function testTheCheckFindsWrongListsAboveTheCategory(): void
+    {
+        $connection = $this->connection();
+        $shown = $connection->fetchAssociative(
+            'SELECT ro.id, ro.articleID, ro.parentCategoryID, ro.categoryID, c.path
+               FROM s_articles_categories_ro ro
+               JOIN s_articles_categories ac ON ac.articleID = ro.articleID AND ac.categoryID = ro.parentCategoryID
+               JOIN s_articles a ON a.id = ro.articleID
+               JOIN s_categories c ON c.id = ro.parentCategoryID
+              WHERE ro.categoryID <> ro.parentCategoryID ORDER BY ro.id LIMIT 1'
+        );
+        static::assertIsArray($shown);
+        $elsewhere = $connection->fetchOne('SELECT id FROM s_categories WHERE parent IS NOT NULL AND id <> ? AND ? NOT LIKE CONCAT(\'%|\', id, \'|%\') ORDER BY id LIMIT 1', [$shown['parentCategoryID'], $shown['path']]);
+        static::assertNotFalse($elsewhere);
+        $this->signIn();
+        $before = $this->requestJson(200, 'GET', self::RUNS . '/category-check')['index'];
+
+        $connection->executeStatement('DELETE FROM s_articles_categories_ro WHERE id = ?', [$shown['id']]);
+        $connection->insert('s_articles_categories_ro', ['articleID' => $shown['articleID'], 'categoryID' => $elsewhere, 'parentCategoryID' => $shown['parentCategoryID']]);
+        $connection->executeStatement("UPDATE s_categories SET path = '|99999999|' WHERE id = ?", [$shown['parentCategoryID']]);
+        $check = $this->requestJson(200, 'GET', self::RUNS . '/category-check');
+        static::assertSame([$before['missing'] + 1, $before['superfluous'] + 1, $before['paths'] + 1], [$check['index']['missing'], $check['index']['superfluous'], $check['index']['paths']]);
+
+        $run = $this->requestJson(202, 'POST', self::RUNS, ['kind' => 'categories', 'orphans' => $check['orphans']['total']]);
+        $this->work($run['id']);
+        static::assertSame(['missing' => 0, 'superfluous' => 0, 'paths' => 0], $this->requestJson(200, 'GET', self::RUNS . '/category-check')['index']);
+        static::assertSame($shown['path'], $connection->fetchOne('SELECT path FROM s_categories WHERE id = ?', [$shown['parentCategoryID']]));
+    }
+
+    /**
+     * Orders and visits write single new values; they are no new calculation.
+     */
+    public function testLastUpdateIsTheOldestValue(): void
+    {
+        $connection = $this->connection();
+        $articles = $connection->fetchFirstColumn('SELECT id FROM s_articles ORDER BY id LIMIT 2');
+        $connection->executeStatement('DELETE FROM s_articles_top_seller_ro');
+        $connection->executeStatement('DELETE FROM s_articles_similar_shown_ro');
+        foreach (['2026-01-02 03:04:05', '2026-12-01 00:00:00'] as $index => $time) {
+            $connection->insert('s_articles_top_seller_ro', ['article_id' => $articles[$index], 'sales' => 1, 'last_cleared' => $time]);
+            $connection->insert('s_articles_similar_shown_ro', ['article_id' => $articles[$index], 'related_article_id' => $articles[1 - $index], 'viewed' => 1, 'init_date' => $time]);
+        }
+        $this->signIn();
+        $dates = array_column($this->requestJson(200, 'GET', self::RUNS)['data'], 'lastUpdate', 'kind');
+        static::assertSame(['2026-01-02 03:04:05', '2026-01-02 03:04:05'], [$dates['topseller'], $dates['similar-shown']]);
+    }
+
+    public function testACancelledRunCleansUp(): void
+    {
+        $task = new class() implements MaintenanceTask, MaintenanceCleanup {
+            public int $cleaned = 0;
+
+            /**
+             * @var (callable(): void)|null
+             */
+            public $during;
+
+            public function supports(string $kind): bool
+            {
+                return true;
+            }
+
+            public function stages(MaintenanceJob $job): array
+            {
+                return [new MaintenanceStage('a', 1), new MaintenanceStage('b', 1), new MaintenanceStage('c', 1)];
+            }
+
+            public function work(MaintenanceJob $job, MaintenanceStage $stage, int $position): MaintenanceStep
+            {
+                if ($this->during !== null) {
+                    ($this->during)();
+                }
+
+                return MaintenanceStep::complete();
+            }
+
+            public function cleanUp(): void
+            {
+                ++$this->cleaned;
+            }
+        };
+        $runs = new MaintenanceRuns($this->connection(), [$task]);
+        $id = $runs->create(MaintenanceKind::THEME);
+        $runs->workStep($id, MaintenanceRuns::OPEN);
+        $runs->cancel($id);
+        static::assertSame(0, $task->cleaned, 'nothing was done yet');
+
+        $id = $runs->create(MaintenanceKind::THEME);
+        $runs->workStep($id, MaintenanceRuns::OPEN);
+        $runs->workStep($id, MaintenanceRuns::OPEN);
+        $runs->cancel($id);
+        $runs->cancel($id);
+        static::assertSame(1, $task->cleaned);
+
+        // Cancelled while the first step is at work
+        $id = $runs->create(MaintenanceKind::THEME);
+        $runs->workStep($id, MaintenanceRuns::OPEN);
+        $task->during = static fn () => $runs->cancel($id);
+        $runs->workStep($id, MaintenanceRuns::OPEN);
+        static::assertSame([2, MaintenanceRuns::CANCELLED], [$task->cleaned, $runs->runStatus($id)]);
+    }
+
+    public function testTheCacheCountsAsClearedOnlyIfItIs(): void
+    {
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $lock = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
+        $lock->execute(['admin_api_clear_caches']);
+        static::assertSame(1, (int) $lock->fetchColumn());
+        try {
+            PageCache::clear($this->caches());
+            static::fail('The step must be repeated');
+        } catch (ProblemException $exception) {
+            static::assertSame('busy', $exception->toArray()['code'] ?? null);
+        } finally {
+            $other->query('SELECT RELEASE_ALL_LOCKS()');
+        }
+        PageCache::clear($this->caches());
     }
 
     public function testKindsOfPages(): void

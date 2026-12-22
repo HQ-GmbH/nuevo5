@@ -27,7 +27,7 @@ use Throwable;
 /**
  * Compiles the themes, one shop per step. A theme with an error does not hold up the others.
  */
-class ThemeWarmUpTask implements MaintenanceTask
+class ThemeWarmUpTask implements MaintenanceTask, MaintenanceCleanup
 {
     private const THEME = 'theme';
     private const REFRESH = 'refresh';
@@ -61,7 +61,7 @@ class ThemeWarmUpTask implements MaintenanceTask
     public function work(MaintenanceJob $job, MaintenanceStage $stage, int $position): MaintenanceStep
     {
         if ($stage->name === self::REFRESH) {
-            $this->caches->clear([CacheCleaner::HTTP]);
+            PageCache::clear($this->caches);
 
             return MaintenanceStep::complete();
         }
@@ -77,5 +77,10 @@ class ThemeWarmUpTask implements MaintenanceTask
         }
 
         return MaintenanceStep::complete();
+    }
+
+    public function cleanUp(): void
+    {
+        $this->caches->clear([CacheCleaner::HTTP]);
     }
 }

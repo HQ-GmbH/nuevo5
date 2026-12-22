@@ -61,6 +61,9 @@ class PageRequests
     public function check(string $url, array $hosts, ?int $languageShopId): void
     {
         $result = $this->send([$url], $hosts, $languageShopId, 1);
+        if ($result['sent'] === 0) {
+            throw self::stopped('shop_address');
+        }
         if ($result['reasons'] !== []) {
             throw self::stopped($result['reasons'][0]);
         }

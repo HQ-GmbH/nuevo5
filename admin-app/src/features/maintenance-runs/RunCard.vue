@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // One kind of maintenance run: what it is good for, its progress with pause and cancel, its last result. The slot
 // takes the choices of a kind, shown while no run is open.
-import { computed, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { Run } from '../../api/types/common';
@@ -48,6 +48,19 @@ const working = computed(() => progress.value?.run?.background ?? run.value?.bac
 const result = computed(() => outcome(run.value));
 const allowed = computed(() => session.canAny(startRights(props.kind)));
 const withShop = computed(() => PER_SHOP.includes(props.kind) && shops.value.filter((shop) => shop.active && (props.kind !== 'theme-warmup' || shop.mainId === null)).length > 1);
+
+/** Start, end and cancellation replace the buttons: the keyboard focus stays in the card. */
+watch(open, () => {
+  const title = typeof document === 'undefined' ? null : document.getElementById(titleId);
+  const card = title?.closest('.card');
+  if (title && card?.contains(document.activeElement)) {
+    void nextTick(() => {
+      if (!card.contains(document.activeElement)) {
+        title.focus({ preventScroll: true });
+      }
+    });
+  }
+}, { flush: 'pre' });
 
 function shopName(id: number): string {
   const shop = shops.value.find((entry) => entry.id === id);
@@ -106,7 +119,7 @@ async function cancel(): Promise<void> {
 
 <template>
   <v-card tag="section" :aria-labelledby="titleId" class="card">
-    <v-card-title :id="titleId" tag="h3" class="text-wrap">{{ t(`maintenance.kind.${kind}.title`) }}</v-card-title>
+    <v-card-title :id="titleId" tag="h3" tabindex="-1" class="text-wrap">{{ t(`maintenance.kind.${kind}.title`) }}</v-card-title>
     <v-card-text>
       <p class="mb-1">{{ t(`maintenance.kind.${kind}.text`) }}</p>
       <p class="text-medium-emphasis mb-3">{{ t(`maintenance.kind.${kind}.when`) }}</p>
@@ -122,9 +135,9 @@ async function cancel(): Promise<void> {
           </template>
         </RunProgress>
         <div v-if="allowed" class="d-flex flex-wrap ga-2 mt-3">
-          <v-btn v-if="working" variant="tonal" :loading="sending" @click="change('pause')">{{ t('maintenance.pause') }}</v-btn>
-          <v-btn v-else variant="flat" color="primary" :loading="sending" @click="change('resume')">{{ t('maintenance.resume') }}</v-btn>
-          <v-btn variant="text" :disabled="sending" @click="cancel">{{ t('maintenance.cancel') }}</v-btn>
+          <!-- one button for both, so that it keeps the keyboard focus -->
+          <v-btn :variant="working ? 'tonal' : 'flat'" :color="working ? undefined : 'primary'" :loading="sending" @click="change(working ? 'pause' : 'resume')">{{ t(working ? 'maintenance.pause' : 'maintenance.resume') }}</v-btn>
+          <v-btn variant="text" :readonly="sending" @click="cancel">{{ t('maintenance.cancel') }}</v-btn>
         </div>
       </template>
 

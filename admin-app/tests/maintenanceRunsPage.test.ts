@@ -61,7 +61,7 @@ const entry = (value: MaintenanceRun | null, kind = 'topseller'): MaintenanceEnt
 const check: CategoryCheck = {
   categories: 5, assignments: 40,
   orphans: { total: 3, articleMissing: 2, categoryMissing: 1, examples: [{ articleId: 77, article: null, categoryId: 4, category: 'Schuhe' }] },
-  index: { missing: 0, superfluous: 0 }, withoutParent: { total: 0, examples: [] },
+  index: { missing: 0, superfluous: 0, paths: 0 }, withoutParent: { total: 0, examples: [] },
 };
 const get = vi.fn();
 const post = vi.fn();
@@ -129,7 +129,7 @@ describe('card of a maintenance run', () => {
 describe('repair of the categories', () => {
   it('names what is deleted before it can start, and checks again if that changed', async () => {
     const props = reactive({ entry: entry(null, 'categories') });
-    const card = mount<{ load: () => Promise<void>; check: CategoryCheck | null; question: ConfirmQuestion; refused: (code?: string) => void; changed: (run: MaintenanceRun | null) => void }>(CategoriesCard, props);
+    const card = mount<{ load: () => Promise<void>; check: CategoryCheck | null; clean: boolean; question: ConfirmQuestion; refused: (code?: string) => void; changed: (run: MaintenanceRun | null) => void }>(CategoriesCard, props);
     expect(card.check).toBeNull();
     await card.load();
     await nextTick();
@@ -140,6 +140,13 @@ describe('repair of the categories', () => {
     expect(get.mock.calls.filter(([path]) => String(path).endsWith('category-check'))).toHaveLength(1);
     card.refused('changed');
     expect(get.mock.calls.filter(([path]) => String(path).endsWith('category-check'))).toHaveLength(2);
+
+    // Wrong lists or paths alone need the repair as well
+    const healthy = { ...check, orphans: { total: 0, articleMissing: 0, categoryMissing: 0, examples: [] } };
+    card.check = healthy;
+    expect(card.clean).toBe(true);
+    card.check = { ...healthy, index: { missing: 0, superfluous: 0, paths: 1 } };
+    expect(card.clean).toBe(false);
 
     // After the start the old result says nothing any more
     await nextTick();

@@ -17272,7 +17272,7 @@ components:
         shopId: {type: [integer, 'null'], description: 'null: all active shops'}
         status: {type: string, enum: [open, done, cancelled]}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
         done: {type: integer, description: records worked on}
         total: {type: [integer, 'null'], description: 'null until the first step has counted the records'}
         stage:
@@ -17316,7 +17316,7 @@ components:
             additionalProperties: false
             properties:
               kind: {$ref: '#/components/schemas/MaintenanceKind'}
-              lastUpdate: {type: [string, 'null'], description: 'when the data were calculated last, also by the cron job; null: never or not known'}
+              lastUpdate: {type: [string, 'null'], description: 'when the data were calculated, also by the cron job; seo, topseller, similar-shown: time of the oldest value; null: never or not known'}
               run:
                 description: latest run of the kind
                 oneOf:
@@ -17360,14 +17360,15 @@ components:
         index:
           type: object
           description: index of the articles shown in the categories; the repair rebuilds it
-          required: [missing, superfluous]
+          required: [missing, superfluous, paths]
           additionalProperties: false
           properties:
-            missing: {type: integer}
+            missing: {type: integer, description: entries missing in a category or a category above it}
             superfluous: {type: integer}
+            paths: {type: integer, description: categories whose stored path does not match their parents}
         withoutParent:
           type: object
-          description: categories whose parent does not exist any more; only reported
+          description: categories whose parent does not exist any more; the repair cannot place them
           required: [total, examples]
           additionalProperties: false
           properties:

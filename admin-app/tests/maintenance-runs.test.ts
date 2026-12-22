@@ -32,7 +32,7 @@ describe('maintenance runs', () => {
   });
 
   it('explains why a run stopped', () => {
-    for (const code of ['shop_unreachable', 'shop_certificate', 'shop_password', 'shop_maintenance', 'shop_redirect', 'shop_error', 'sitemap_locked']) {
+    for (const code of ['shop_address', 'shop_unreachable', 'shop_certificate', 'shop_password', 'shop_maintenance', 'shop_redirect', 'shop_error', 'sitemap_locked']) {
       expect(backgroundRuns.de.backgroundRuns.errors).toHaveProperty(code);
       expect(backgroundRuns.en.backgroundRuns.errors).toHaveProperty(code);
     }

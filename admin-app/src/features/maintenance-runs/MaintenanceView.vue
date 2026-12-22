@@ -69,7 +69,7 @@ function changed(kind: MaintenanceKind, run: MaintenanceRun | null): void {
   <div v-if="overview" class="page">
     <v-alert type="info" color="primary" variant="tonal" class="mb-6">{{ t('maintenance.intro') }}</v-alert>
     <section v-for="group in GROUPS" :key="group.name" class="mb-8" :aria-labelledby="`maintenance-${group.name}`">
-      <h2 :id="`maintenance-${group.name}`" class="text-h6 mb-1">{{ t(`maintenance.group.${group.name}`) }}</h2>
+      <h2 :id="`maintenance-${group.name}`" class="text-title-large mb-1">{{ t(`maintenance.group.${group.name}`) }}</h2>
       <p class="mb-3 text-medium-emphasis">{{ t(`maintenance.group.${group.name}Text`) }}</p>
       <template v-for="kind in group.kinds" :key="kind">
         <SearchCard v-if="kind === 'search'" :last-update="overview.search.lastUpdate" :run-id="overview.search.runId" class="mb-4" @changed="load" />

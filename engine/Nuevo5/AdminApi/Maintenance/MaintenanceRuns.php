@@ -111,10 +111,14 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
      */
     public function cancel(int $runId): void
     {
-        $this->connection->executeStatement(
+        $cancelled = $this->connection->executeStatement(
             'UPDATE ' . self::TABLE . ' SET status = ?, background = 0, background_error = NULL, finished_at = ? WHERE id = ? AND status = ?',
             [self::CANCELLED, self::now(), $runId, self::OPEN]
         );
+        $run = $cancelled > 0 ? $this->find($runId) : null;
+        if ($run !== null && ((int) $run['stage_index'] > 0 || (int) $run['stage_done'] > 0)) {
+            $this->cleanUp((string) $run['kind']);
+        }
     }
 
     /**
@@ -203,6 +207,10 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
             }
             $step = $task->work($job, $stage, (int) $run['stage_position']);
             $this->save($run, $stage, $step, \count($stages));
+            if ($this->runStatus($runId) === self::CANCELLED) {
+                // Cancelled during the step: its result came after the clean-up
+                $this->cleanUp($kind);
+            }
 
             // A stage may end without a record, e.g. if some were deleted since the plan
             return max(1, $step->done);
@@ -286,6 +294,14 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
             }
         }
         throw new LogicException(sprintf('No task for the maintenance run "%s".', $kind));
+    }
+
+    private function cleanUp(string $kind): void
+    {
+        $task = $this->task($kind);
+        if ($task instanceof MaintenanceCleanup) {
+            $task->cleanUp();
+        }
     }
 
     /**

@@ -115,7 +115,7 @@ class PageWarmUpTask implements MaintenanceTask
     public function work(MaintenanceJob $job, MaintenanceStage $stage, int $position): MaintenanceStep
     {
         if ($stage->name === self::CLEAR) {
-            $this->caches->clear([CacheCleaner::HTTP]);
+            PageCache::clear($this->caches);
 
             return MaintenanceStep::complete();
         }

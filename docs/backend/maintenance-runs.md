@@ -19,6 +19,8 @@ Der Suchindex behält seinen eigenen Lauf, siehe [`search-settings.md`](./search
 - Der Plan entsteht im ersten Schritt. Danach merkt sich der Lauf Abschnitt und Position und setzt nach einem Abbruch dort fort. Ein Schritt muss deshalb wiederholbar sein.
 - Beendete Läufe werden nach 30 Tagen gelöscht, sobald ein neuer entsteht.
 
+- Wird ein Lauf abgebrochen, der schon gearbeitet hat, ruft `MaintenanceRuns` bei Aufgaben mit `MaintenanceCleanup` `cleanUp()` auf: Theme-Warmup und Kategoriereparatur leeren dann den HTTP-Cache, den sonst ihr letzter Abschnitt leert.
+
 ## Neue Art ergänzen
 
 1. Konstante in `MaintenanceKind` (`ALL`, bei Bedarf `PER_SHOP` und `rights()`).
@@ -76,7 +78,7 @@ $this->cacheCleaner->clear([CacheCleaner::HTTP]);
 
 ## Kategorien reparieren
 
-Die Oberfläche zeigt vorher, was gelöscht würde, und sendet diese Zahl mit. Der Lauf löscht nur Zuordnungen, die es bei der Bestätigung schon gab. Der Index wird Kategorie für Kategorie abgeglichen und nie als Ganzes geleert; Kategorieseiten zeigen währenddessen ihre Artikel.
+Die Oberfläche zeigt vorher, was gelöscht würde, und sendet diese Zahl mit. Der Lauf löscht nur Zuordnungen, die es bei der Bestätigung schon gab. Der Index wird Kategorie für Kategorie abgeglichen und nie als Ganzes geleert; Kategorieseiten zeigen währenddessen ihre Artikel. Die Prüfung vergleicht Index und Pfade mit den Oberkategorien, wie `CategoryPaths::repair()` sie schreibt. Eine Kategorie, deren Oberkategorie fehlt, bleibt ohne Platz im Baum: Ihr Pfad wird leer.
 
 ## Ereignisse
 

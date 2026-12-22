@@ -20,7 +20,7 @@ const checking = ref(false);
 const failed = ref(false);
 
 const number = (value: number): string => formatNumber(value, 0, locale.value);
-const clean = computed(() => check.value !== null && check.value.orphans.total === 0 && check.value.index.missing === 0 && check.value.index.superfluous === 0);
+const clean = computed(() => check.value !== null && check.value.orphans.total === 0 && check.value.index.missing === 0 && check.value.index.superfluous === 0 && check.value.index.paths === 0 && check.value.withoutParent.total === 0);
 const question = computed(() => {
   const count = check.value?.orphans.total ?? 0;
   return count > 0
@@ -84,7 +84,7 @@ function refused(code: string | undefined): void {
         </v-table>
       </template>
       <h4 class="text-subtitle-1 mt-3">{{ t('maintenance.categories.indexTitle') }}</h4>
-      <p>{{ t('maintenance.categories.indexText', { missing: number(check.index.missing), superfluous: number(check.index.superfluous) }) }}</p>
+      <p>{{ t('maintenance.categories.indexText', { missing: number(check.index.missing), superfluous: number(check.index.superfluous), paths: number(check.index.paths) }) }}</p>
       <v-alert v-if="check.withoutParent.total > 0" type="warning" variant="tonal" density="compact" class="mt-3">
         {{ t('maintenance.categories.withoutParent', { count: number(check.withoutParent.total), names: check.withoutParent.examples.map((category) => `${category.name} (${category.id})`).join(', ') }) }}
       </v-alert>

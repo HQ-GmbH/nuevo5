@@ -38,8 +38,9 @@ class MaintenanceStatus
             MaintenanceKind::SEO => $this->setting('routerlastupdate', false),
             MaintenanceKind::SEARCH => $this->setting('fuzzysearchlastupdate', true),
             MaintenanceKind::SITEMAP => $this->setting('sitemapLastRefresh', true),
-            MaintenanceKind::TOPSELLER => self::time($this->connection->fetchOne('SELECT MAX(last_cleared) FROM s_articles_top_seller_ro')),
-            MaintenanceKind::SIMILAR => self::time($this->connection->fetchOne('SELECT MAX(init_date) FROM s_articles_similar_shown_ro')),
+            // The oldest value: every order and every visit write single new ones
+            MaintenanceKind::TOPSELLER => self::time($this->connection->fetchOne('SELECT MIN(t.last_cleared) FROM s_articles_top_seller_ro t JOIN s_articles a ON a.id = t.article_id')),
+            MaintenanceKind::SIMILAR => self::time($this->connection->fetchOne('SELECT MIN(init_date) FROM s_articles_similar_shown_ro')),
             default => null,
         };
     }

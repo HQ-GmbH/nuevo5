@@ -53,7 +53,7 @@ export interface CategoryCheck {
     categoryMissing: number;
     examples: Array<{ articleId: number; article: string | null; categoryId: number; category: string | null }>;
   };
-  index: { missing: number; superfluous: number };
+  index: { missing: number; superfluous: number; paths: number };
   withoutParent: { total: number; examples: Array<{ id: number; name: string }> };
 }
 

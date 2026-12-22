@@ -68,6 +68,13 @@ class PageRequestsTest extends TestCase
         static::assertSame([], $this->sent);
     }
 
+    public function testAShopWithoutAnAddressIsNotReached(): void
+    {
+        $requests = $this->requests([]);
+        static::assertSame('shop_address', $this->code(static fn () => $requests->check('http:///', self::HOSTS, null)));
+        static::assertSame([], $this->sent);
+    }
+
     public function testFollowsRedirectsOnlyToOwnHosts(): void
     {
         $requests = $this->requests([new Response(301, ['Location' => 'https://www.shop.example/']), new Response(200)]);

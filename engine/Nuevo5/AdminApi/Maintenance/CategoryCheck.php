@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Maintenance;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Category\CategoryPaths;
 
 /**
  * What the repair of the categories would find and delete. Changes nothing.
@@ -47,7 +48,7 @@ class CategoryCheck
     }
 
     /**
-     * @return array{categories: int, assignments: int, orphans: array{total: int, articleMissing: int, categoryMissing: int, examples: list<array{articleId: int, article: string|null, categoryId: int, category: string|null}>}, index: array{missing: int, superfluous: int}, withoutParent: array{total: int, examples: list<array{id: int, name: string}>}}
+     * @return array{categories: int, assignments: int, orphans: array{total: int, articleMissing: int, categoryMissing: int, examples: list<array{articleId: int, article: string|null, categoryId: int, category: string|null}>}, index: array{missing: int, superfluous: int, paths: int}, withoutParent: array{total: int, examples: list<array{id: int, name: string}>}}
      */
     public function report(): array
     {
@@ -69,16 +70,7 @@ class CategoryCheck
                     'SELECT ac.articleID, a.name AS article, ac.categoryID, c.description AS category ' . self::ORPHANS . ' ORDER BY ac.id LIMIT ' . self::EXAMPLES
                 )),
             ],
-            'index' => [
-                'missing' => $this->count(
-                    'SELECT COUNT(*) FROM s_articles_categories ac
-                       JOIN s_articles a ON a.id = ac.articleID
-                       JOIN s_categories c ON c.id = ac.categoryID AND c.parent IS NOT NULL
-                       LEFT JOIN s_articles_categories_ro ro ON ro.articleID = ac.articleID AND ro.categoryID = ac.categoryID AND ro.parentCategoryID = ac.categoryID
-                      WHERE ro.id IS NULL'
-                ),
-                'superfluous' => $this->superfluous(),
-            ],
+            'index' => $this->index(),
             'withoutParent' => [
                 'total' => $this->count('SELECT COUNT(*) ' . self::WITHOUT_PARENT),
                 'examples' => array_map(
@@ -116,6 +108,82 @@ class CategoryCheck
     public function superfluousIds(int $limit): array
     {
         return array_map('intval', $this->connection->fetchFirstColumn('SELECT ro.id ' . self::SUPERFLUOUS . ' LIMIT ' . $limit));
+    }
+
+    /**
+     * Compares the index and the stored paths with the parents of the categories, as {@see CategoryPaths::repair()}
+     * writes them: an article is shown in its category and in all categories above.
+     *
+     * @return array{missing: int, superfluous: int, paths: int}
+     */
+    private function index(): array
+    {
+        $parents = [];
+        $stored = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, parent, path FROM s_categories WHERE parent IS NOT NULL') as $row) {
+            $parents[(int) $row['id']] = (int) $row['parent'];
+            $stored[(int) $row['id']] = (string) $row['path'];
+        }
+        $chains = [];
+        $paths = 0;
+        foreach ($stored as $id => $path) {
+            $above = self::above($id, $parents);
+            $chains[$id] = [$id, ...$above];
+            $expected = CategoryPaths::path($above);
+            // A path that is too long stays as it is
+            $paths += $expected !== $path && \strlen($expected) <= CategoryPaths::MAX_PATH ? 1 : 0;
+        }
+
+        $shown = [];
+        $superfluous = $this->superfluous();
+        foreach ($this->connection->fetchAllAssociative(
+            'SELECT ro.parentCategoryID, ro.categoryID, COUNT(*) AS entries
+               FROM s_articles_categories_ro ro
+               JOIN s_articles_categories ac ON ac.articleID = ro.articleID AND ac.categoryID = ro.parentCategoryID
+               JOIN s_articles a ON a.id = ro.articleID
+               JOIN s_categories c ON c.id = ro.categoryID
+              GROUP BY ro.parentCategoryID, ro.categoryID'
+        ) as $row) {
+            [$assigned, $category, $entries] = [(int) $row['parentCategoryID'], (int) $row['categoryID'], (int) $row['entries']];
+            $shown[$assigned][$category] = $entries;
+            if (isset($chains[$assigned]) && !\in_array($category, $chains[$assigned], true)) {
+                $superfluous += $entries;
+            }
+        }
+
+        $missing = 0;
+        foreach ($this->connection->fetchAllAssociative(
+            'SELECT ac.categoryID, COUNT(*) AS articles
+               FROM s_articles_categories ac
+               JOIN s_articles a ON a.id = ac.articleID
+              GROUP BY ac.categoryID'
+        ) as $row) {
+            $assigned = (int) $row['categoryID'];
+            foreach ($chains[$assigned] ?? [] as $category) {
+                $missing += max(0, (int) $row['articles'] - ($shown[$assigned][$category] ?? 0));
+            }
+        }
+
+        return ['missing' => $missing, 'superfluous' => $superfluous, 'paths' => $paths];
+    }
+
+    /**
+     * As {@see CategoryPaths::ancestors()}, without a query per category.
+     *
+     * @param array<int, int> $parents without the root
+     *
+     * @return list<int> nearest first
+     */
+    private static function above(int $id, array $parents): array
+    {
+        $above = [];
+        $parent = $parents[$id] ?? 0;
+        while (isset($parents[$parent]) && $parent !== $id && !\in_array($parent, $above, true)) {
+            $above[] = $parent;
+            $parent = $parents[$parent];
+        }
+
+        return $above;
     }
 
     private function count(string $sql): int
