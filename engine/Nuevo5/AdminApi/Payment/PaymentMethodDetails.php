@@ -30,16 +30,17 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
  * @phpstan-import-type Surcharge from CountrySurcharges
  *
  * @phpstan-type Stored array{name: string, description: string, additionalDescription: string, active: bool, position: int, esdActive: bool, mobileInactive: bool, surcharge: float, debitPercent: float, countryIds: list<int>, shopIds: list<int>, countrySurcharges: list<Surcharge>, class: string, template: string, table: string, embedIFrame: string}
- * @phpstan-type Row array{pluginID: int|null, plugin: string|null, source: int|null, action: string|null, surchargestring: string}
+ * @phpstan-type Row array{pluginID: int|null, plugin: string|null, owner: 'core'|'own'|'plugin', action: string|null, surchargestring: string}
  */
 class PaymentMethodDetails
 {
     public const ATTRIBUTES = 's_core_paymentmeans_attributes';
 
     /**
-     * Whose payment method it is, for the alias p: added by a plugin, by an administrator or part of nuevo5
+     * Whose payment method it is, for the alias p: added by a plugin, by an administrator or part of nuevo5. New shops
+     * have "sepa" with source 1, although it is part of nuevo5 and the shop looks it up by this name.
      */
-    public const OWNER = "(CASE WHEN p.pluginID IS NOT NULL THEN 'plugin' WHEN p.source = 1 THEN 'own' ELSE 'core' END)";
+    public const OWNER = "(CASE WHEN p.pluginID IS NOT NULL THEN 'plugin' WHEN p.source = 1 AND p.name <> 'sepa' THEN 'own' ELSE 'core' END)";
 
     /**
      * Active shipping methods the payment method p is chosen for. Without one it cannot be used for an order.
@@ -64,14 +65,10 @@ class PaymentMethodDetails
     {
         ['fields' => $fields, 'row' => $row] = $this->stored($id);
         $attributes = $this->attributeValues($id, $context);
-        $plugin = $row['pluginID'] !== null;
+        $plugin = $row['owner'] === 'plugin';
 
         return ['id' => $id] + $fields + [
-            'owner' => match (true) {
-                $plugin => 'plugin',
-                $row['source'] === 1 => 'own',
-                default => 'core',
-            },
+            'owner' => $row['owner'],
             'plugin' => $row['plugin'],
             'action' => (string) $row['action'],
             'lockedFields' => $plugin ? PaymentMethodInput::TECHNICAL : [],
@@ -99,7 +96,7 @@ class PaymentMethodDetails
         if ($lock && $this->connection->fetchOne('SELECT 1 FROM s_core_paymentmeans WHERE id = ? FOR UPDATE', [$id]) === false) {
             throw ProblemException::notFound('Unknown payment method.');
         }
-        $row = $this->connection->fetchAssociative('SELECT p.*, c.label AS plugin FROM s_core_paymentmeans p LEFT JOIN s_core_plugins c ON c.id = p.pluginID WHERE p.id = ?', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT p.*, c.label AS plugin, ' . self::OWNER . ' AS owner FROM s_core_paymentmeans p LEFT JOIN s_core_plugins c ON c.id = p.pluginID WHERE p.id = ?', [$id]);
         if ($row === false) {
             throw ProblemException::notFound('Unknown payment method.');
         }
@@ -127,7 +124,11 @@ class PaymentMethodDetails
             'row' => [
                 'pluginID' => $row['pluginID'] !== null ? (int) $row['pluginID'] : null,
                 'plugin' => $row['plugin'] !== null ? (string) $row['plugin'] : null,
-                'source' => $row['source'] !== null ? (int) $row['source'] : null,
+                'owner' => match ($row['owner']) {
+                    'plugin' => 'plugin',
+                    'own' => 'own',
+                    default => 'core',
+                },
                 'action' => $row['action'] !== null ? (string) $row['action'] : null,
                 'surchargestring' => (string) $row['surchargestring'],
             ],
@@ -141,7 +142,7 @@ class PaymentMethodDetails
      */
     public static function deletable(array $row): bool
     {
-        return $row['pluginID'] === null && $row['source'] === 1;
+        return $row['owner'] === 'own';
     }
 
     /**

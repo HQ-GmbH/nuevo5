@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n';
 import type { EntityItem } from '../../api/types/common';
 import type { RiskRuleCatalog, RiskValueKind } from '../../api/types/payment-methods';
 import EntityField from '../../components/EntityField.vue';
-import { attributeValue, type ConditionEdit, countryCodes, newCondition, optionsOf, patternToTerms, ruleLabel, type SentenceTexts, termsToPattern } from './riskRules';
+import { attributeValue, choiceItems, type ConditionEdit, countryCodes, newCondition, optionsOf, patternToTerms, ruleLabel, type SentenceTexts, termsToPattern } from './riskRules';
 
 const props = defineProps<{
   catalog: RiskRuleCatalog;
@@ -48,12 +48,10 @@ function setValue(value: string | null, label: string | null = null): void {
   edit.value = { ...edit.value, value: value ?? '', label, issue: null, touched: true };
 }
 
-/** Entries to choose from, with the stored one if it is gone */
 function choices(selected: string[]): Array<{ value: string; title: string }> {
   const options = (kind.value === null ? null : optionsOf(kind.value, props.catalog)) ?? [];
-  const items = options.map((option) => ({ value: option.value, title: option.label }));
 
-  return [...items, ...selected.filter((value) => value !== '' && !items.some((item) => item.value === value)).map((value) => ({ value, title: t('risk.value.missing', { value }) }))];
+  return choiceItems(options, selected, edit.value.label, (value) => t('risk.value.missing', { value }));
 }
 
 const countries = computed(() => countryCodes(edit.value.value));

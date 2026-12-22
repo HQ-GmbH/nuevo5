@@ -299,6 +299,7 @@ const { remove, busy, error: deleteError } = useDelete({
             <ShopSelect v-model="edit.shopIds" multiple :label="t('payment.field.shopIds')" :readonly="readonly" :error-messages="fieldErrors('shopIds')" />
             <v-alert v-if="missing.shops" type="warning" variant="tonal" density="compact" class="mt-2" role="status">{{ t('payment.field.chooseShop') }}</v-alert>
           </template>
+          <p class="text-body-2 mt-4">{{ t('payment.field.scopeNote') }}</p>
         </v-card-text>
       </v-card>
 
@@ -362,6 +363,7 @@ const { remove, busy, error: deleteError } = useDelete({
             <p class="mb-4">{{ t(fromPlugin ? 'payment.field.technicalPlugin' : 'payment.field.technicalIntro') }}</p>
             <v-text-field v-model="edit.position" inputmode="numeric" maxlength="7" class="short mb-4" :label="t('payment.field.position')" :hint="t('payment.field.positionHint')" persistent-hint :error-messages="fieldErrors('position')" />
             <v-text-field v-for="name in (['class', 'template', 'table', 'embedIFrame'] as const)" :key="name" v-model="edit[name]" autocomplete="off" spellcheck="false" :maxlength="name === 'table' ? LIMITS.table : LIMITS.name" :disabled="fromPlugin" class="mb-4" :label="t(`payment.field.${name}`)" :hint="t(`payment.field.${name}Hint`)" persistent-hint :error-messages="fieldErrors(name)" />
+            <v-text-field v-if="data?.action" :model-value="data.action" disabled :label="t('payment.field.action')" :hint="t('payment.field.actionHint')" persistent-hint />
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>

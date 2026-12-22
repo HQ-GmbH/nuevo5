@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RiskCondition, RiskRule, RiskRuleCatalog, RiskRuleSet } from '../src/api/types/payment-methods';
 import texts from '../src/features/payment-methods/i18n';
-import { attributeValue, conditionText, countryCodes, newCondition, patternToTerms, rulesBody, ruleState, ruleText, type SentenceTexts, termsToPattern } from '../src/features/payment-methods/riskRules';
+import { attributeValue, choiceItems, conditionText, countryCodes, newCondition, patternToTerms, rulesBody, ruleState, ruleText, type SentenceTexts, termsToPattern } from '../src/features/payment-methods/riskRules';
 
 const rule = (name: string, kind: RiskRule['kind'], extra: Partial<RiskRule> = {}): RiskRule => ({ name, kind, group: 'order', label: null, sentence: null, ...extra });
 const CATALOG: RiskRuleCatalog = {
@@ -81,6 +81,15 @@ describe('values', () => {
     for (const pattern of ['^pack', 'a.b', 'a||b', '(a|b)', 'a\\d']) {
       expect(patternToTerms(pattern), pattern).toBeNull();
     }
+  });
+
+  it('names stored values that are no option', () => {
+    const euro = [{ value: 'EUR', label: 'Euro' }];
+    const titles = (selected: string[], label: string | null): string[] => choiceItems(euro, selected, label, (value) => `${value}?`).map((item) => item.title);
+    expect(titles(['EUR'], 'Euro')).toEqual(['Euro']);
+    expect(titles(['eur'], 'Euro')).toEqual(['Euro', 'Euro']);
+    expect(titles(['XXX'], null)).toEqual(['Euro', 'XXX?']);
+    expect(titles([''], null)).toEqual(['Euro']);
   });
 
   it('reads country codes and free text fields', () => {

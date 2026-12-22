@@ -29,5 +29,6 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Ris
       <v-btn v-if="session.can('payment', 'read')" variant="text" :to="{ name: 'payment-method', params: { id: props.id } }">{{ t('risk.toPayment') }}</v-btn>
     </template>
   </PageHeader>
+  <h2 v-if="payment" class="text-subtitle-1 mb-2">{{ t('risk.heading') }}</h2>
   <RiskRuleEditor :key="props.id" :payment-id="Number(props.id)" @loaded="(set) => { payment = set.payment; }" />
 </template>

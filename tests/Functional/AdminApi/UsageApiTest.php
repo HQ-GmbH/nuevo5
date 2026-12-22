@@ -127,6 +127,31 @@ class UsageApiTest extends TestCase
         }
     }
 
+    /**
+     * Without its last shop a payment method is offered in all of them, and risk rules name shops and categories by ID.
+     */
+    public function testPaymentMethodsAndRiskRulesKeepShopsAndCategories(): void
+    {
+        $effects = fn (string $type, int $id): array => array_column($this->getContainer()->get(UsageCheck::class)->describe($type, [$id], null)[$id]['usages'], 'effect', 'type');
+        $category = $this->connection->fetchAssociative('SELECT id, parent FROM s_categories WHERE parent > 1 ORDER BY id LIMIT 1');
+        static::assertIsArray($category);
+        $this->connection->executeStatement('DELETE FROM s_core_rulesets');
+        $this->connection->executeStatement('DELETE FROM s_core_paymentmeans_subshops');
+        static::assertArrayNotHasKey('payment-method', $effects('shop', 1));
+        static::assertArrayNotHasKey('risk-rule', $effects('shop', 1));
+        static::assertArrayNotHasKey('risk-rule', $effects('category', (int) $category['parent']));
+
+        $payment = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_core_paymentmeans');
+        $this->connection->insert('s_core_paymentmeans_subshops', ['paymentID' => $payment, 'subshopID' => 1]);
+        $this->connection->insert('s_core_rulesets', ['paymentID' => $payment, 'rule1' => 'ARTICLESFROM', 'value1' => (string) $category['id'], 'rule2' => 'SUBSHOPNOT', 'value2' => '1']);
+        static::assertSame(['blocks', 'blocks'], [$effects('shop', 1)['payment-method'], $effects('shop', 1)['risk-rule']]);
+        static::assertSame('blocks', $effects('category', (int) $category['id'])['risk-rule']);
+        static::assertSame('blocks', $effects('category', (int) $category['parent'])['risk-rule']);
+
+        $this->connection->insert('s_core_paymentmeans_subshops', ['paymentID' => $payment, 'subshopID' => (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_core_shops WHERE id <> 1')]);
+        static::assertSame('removes', $effects('shop', 1)['payment-method']);
+    }
+
     public function testMediaInAllKindsOfPlaces(): void
     {
         $this->connection->insert('s_media', ['albumID' => -10, 'name' => 'f3_probe', 'description' => '', 'path' => 'media/image/f3_probe.png', 'type' => 'IMAGE', 'extension' => 'png', 'userID' => 1, 'created' => '2026-01-01', 'file_size' => 1]);

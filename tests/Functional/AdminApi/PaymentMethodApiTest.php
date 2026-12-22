@@ -89,6 +89,13 @@ class PaymentMethodApiTest extends TestCase
         static::assertSame('DE:5,50;zz:1', $this->connection()->fetchOne('SELECT surchargestring FROM s_core_paymentmeans WHERE id = ?', [$payment['id']]));
         static::assertSame('protected', $this->requestJson(409, 'DELETE', $path . '?force=1')['code']);
         static::assertSame('protected', $this->requestJson(409, 'DELETE', '/v1/payment-methods/' . $this->connection()->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'invoice'") . '?force=1')['code']);
+
+        // New shops have "sepa" with the mark of payment methods of administrators
+        $this->connection()->update('s_core_paymentmeans', ['source' => 1], ['name' => 'sepa']);
+        $sepa = $this->requestJson(200, 'GET', '/v1/payment-methods?q=sepa&filter[owner]=core')['data'][0];
+        $sepa = $this->requestJson(200, 'GET', '/v1/payment-methods/' . $sepa['id']);
+        static::assertSame(['sepa', 'core', false], [$sepa['name'], $sepa['owner'], $sepa['deletable']]);
+        static::assertSame('protected', $this->requestJson(409, 'DELETE', '/v1/payment-methods/' . $sepa['id'] . '?force=1')['code']);
     }
 
     public function testUsagesAndList(): void

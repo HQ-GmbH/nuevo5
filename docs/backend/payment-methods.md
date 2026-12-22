@@ -14,7 +14,8 @@ Seiten: `/payment-methods` (Liste), `/payment-methods/new`, `/payment-methods/{i
 - Eine Zahlungsart ohne Land gilt in allen Ländern, ohne Shop in allen Shops. Die Seite zeigt das als Wahl („In allen Ländern“ oder „Nur in ausgewählten Ländern“, bei Shops ebenso). Wird die letzte Zuordnung entfernt, fragt sie nach (`confirm_changes`), weil die Zahlungsart danach an mehr Stellen gilt.
 - Der Aufschlag je Land ist ein Betrag in der Standardwährung. Das klassische Modul beschriftet ihn mit „%“; gerechnet hat der Shop immer mit einem Betrag.
 - Das klassische Modul verwirft beim Speichern Aufschläge für Länder, die nicht zugeordnet sind. Das neue Backend behält sie und kennzeichnet sie.
-- Zahlungsarten von Plugins: Technischer Name, Klasse, Template, Tabelle und iFrame gehören dem Plugin und sind gesperrt, Löschen ist nicht möglich. Mitgelieferte Zahlungsarten lassen sich wie bisher nur abschalten.
+- Zahlungsarten von Plugins: Technischer Name, Klasse, Template, Tabelle und iFrame gehören dem Plugin und sind gesperrt, Löschen ist nicht möglich. Mitgelieferte Zahlungsarten lassen sich nur abschalten. Das gilt auch für „sepa“, das neue Shops mit `source = 1` anlegen: Das klassische Modul löscht es, das neue Backend nicht, weil der Shop es über den Namen sucht.
+- Ein Shop lässt sich nicht löschen, solange er bei einer Zahlungsart als einziger gewählt ist (sie gälte sonst überall) oder eine Risikoregel ihn nennt; ebenso Kategorien in Risikoregeln (`CoreUsages`).
 - Der Tabellenname wird im Shop Teil einer Datenbankabfrage. Neue Werte dürfen deshalb nur Buchstaben, Ziffern und `_` enthalten. Alte Werte bleiben unverändert speicherbar.
 - Löschen entfernt auch Risikoregeln, Zuordnungen zu Versandarten, Übersetzungen und gespeicherte Zahlungsdaten der Kunden. Bestellungen, Kunden, Customer Streams, aktive Produktexporte (`shippingcost`) und die Einstellung „Fallback-Zahlungsart“ verhindern es.
 
@@ -22,6 +23,8 @@ Seiten: `/payment-methods` (Liste), `/payment-methods/new`, `/payment-methods/{i
 
 - Eine Zahlungsart braucht mindestens eine aktive Versandart, bei der sie ausgewählt ist, sonst lässt sich damit nicht bestellen. Die Seite weist darauf hin.
 - Bleibt keine Zahlungsart übrig, nimmt der Shop die Fallback-Zahlungsart (`paymentdefault`), auch wenn sie abgeschaltet, eingeschränkt oder durch eine Regel gesperrt ist. Die Seite nennt die betroffenen Shops.
+- Passt zu Lieferland und Shop keine einzige Zahlungsart, nimmt der Shop alle als Ausgangsmenge (`sAdmin::sGetPaymentMeans()`); aktive erscheinen dann trotz ihrer Länder und Shops. Die Seite sagt das unter „Wo gilt sie?“.
+- Feste Aufschläge stehen in den Versandkosten, Prozente als eigene Position im Warenkorb. `s_premium_dispatch.surcharge_calculation` der Versandart ändert das oder schaltet Aufschläge ab. Ein fester Nachlass senkt die Versandkosten höchstens auf 0.
 - Die Reihenfolge ist `position`, bei gleicher Position der technische Name.
 - Zahlungsarten erscheinen nur auf Seiten, die der HTTP-Cache nicht speichert (Kasse, Konto, Registrierung). Speichern leert deshalb keinen Cache.
 

@@ -1,7 +1,7 @@
 # Zahlungsarten und Risikomanagement
 
 ## CHANGELOG: Hinzugefügt
-- **Zahlungsarten und Risikomanagement im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Payment/`, `engine/Nuevo5/AdminApi/Controller/PaymentMethodController.php`, `RiskRuleController.php`, `admin-app/src/features/payment-methods/`, `docs/admin-api/payment-methods.md`, `docs/backend/payment-methods.md`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/payment-methods.xml`, `engine/Nuevo5/AdminApi/Usage/StreamConditionUsages.php`): Zahlungsarten mit Liste, Export, Reihenfolge, Vorschau und klarer Wahl zwischen „überall“ und ausgewählten Ländern oder Shops; Rückfrage, wenn die letzte Zuordnung entfernt wird. Risikoregeln stehen als Sätze da („Zahlungsart sperren, wenn …“), Regeln von Plugins bleiben erhalten und lassen sich über den Service-Tag `nuevo5.admin_api.risk_rule_provider` beschreiben. Die klassischen Module bleiben nutzbar.
+- **Zahlungsarten und Risikomanagement im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/Payment/`, `engine/Nuevo5/AdminApi/Controller/PaymentMethodController.php`, `RiskRuleController.php`, `admin-app/src/features/payment-methods/`, `docs/admin-api/payment-methods.md`, `docs/backend/payment-methods.md`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/payment-methods.xml`, `engine/Nuevo5/AdminApi/Usage/CoreUsages.php`, `engine/Nuevo5/AdminApi/Usage/StreamConditionUsages.php`): Zahlungsarten mit Liste, Export, Reihenfolge, Vorschau und klarer Wahl zwischen „überall“ und ausgewählten Ländern oder Shops; Rückfrage, wenn die letzte Zuordnung entfernt wird. Risikoregeln stehen als Sätze da („Zahlungsart sperren, wenn …“), Regeln von Plugins bleiben erhalten und lassen sich über den Service-Tag `nuevo5.admin_api.risk_rule_provider` beschreiben. Shops und Kategorien, die eine Risikoregel nennt, und der einzige Shop einer Zahlungsart lassen sich nicht löschen. Die klassischen Module bleiben nutzbar.
   *New backend: payment methods with order, preview and a question before the last country or shop is removed; risk rules as readable sentences, extensible by plugins.*
 
 ## CHANGELOG: Behoben
@@ -17,7 +17,8 @@
 - Wo: Menü „Zahlungsarten“ und „Riskmanagement“ unter „Einstellungen“; die klassischen Module erreichst du über den Link oben auf der Seite.
 - Länder und Shops: „In allen Ländern“ gilt, solange kein Land ausgewählt ist, bei Shops ebenso. Beim Entfernen der letzten Zuordnung fragt das Backend nach. Soll niemand mehr so zahlen, die Zahlungsart deaktivieren.
 - Versandarten: Eine Zahlungsart muss bei mindestens einer aktiven Versandart ausgewählt sein, sonst kann niemand damit bestellen. Die Seite weist darauf hin.
-- Aufschläge: fester Betrag, Prozent vom Warenkorb und Betrag je Lieferland. Ein Minus davor ist ein Nachlass. Die Beträge stehen in der Standardwährung.
+- Passt zu einem Land und Shop gar keine Zahlungsart, bietet der Shop dort alle aktiven an.
+- Aufschläge: fester Betrag und Betrag je Lieferland (in den Versandkosten), Prozent vom Warenkorb (eigene Position). Die Versandart kann das unter „Zahlungsart-Aufschlag“ ändern oder abschalten. Ein Minus davor ist ein Nachlass. Die Beträge stehen in der Standardwährung.
 - Reihenfolge: „Reihenfolge ändern“ über der Liste, Einträge ziehen oder mit den Pfeilen verschieben.
 - E-Rechnung: „E-Rechnung: Zahlungsart (BT-81)“ steht auf der Seite der Zahlungsart unter „Freitextfelder“.
 - Risikoregeln: „Zahlungsart sperren, wenn …“. Eine zutreffende Regel genügt; bei zwei Bedingungen in einer Regel müssen beide zutreffen. Beispiel: Rechnung sperren, wenn der Kunde neu ist und der Warenwert mindestens 200 € beträgt.

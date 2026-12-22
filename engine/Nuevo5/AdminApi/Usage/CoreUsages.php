@@ -47,6 +47,11 @@ final class CoreUsages
      */
     private const ONLY_COUNTRY = 'SELECT paymentID, MIN(countryID) AS countryID FROM s_core_paymentmeans_countries GROUP BY paymentID HAVING COUNT(DISTINCT countryID) = 1';
 
+    /**
+     * Payment methods with a single shop
+     */
+    private const ONLY_SHOP = 'SELECT paymentID, MIN(subshopID) AS subshopID FROM s_core_paymentmeans_subshops GROUP BY paymentID HAVING COUNT(DISTINCT subshopID) = 1';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -65,6 +70,7 @@ final class CoreUsages
                 self::inUse('shop', self::SUBTREE . 'JOIN s_core_shops u ON u.category_id = c.id', reassign: true),
                 self::inUse('blog-article', self::SUBTREE . 'JOIN s_blog u ON u.category_id = c.id', reassign: true),
                 self::inUse('product-export', self::SUBTREE . 'JOIN s_export u ON u.categoryID = c.id', reassign: true),
+                self::inUse('risk-rule', self::SUBTREE . "JOIN s_core_rulesets u ON (u.rule1 = 'ARTICLESFROM' AND u.value1 = CAST(c.id AS CHAR)) OR (u.rule2 = 'ARTICLESFROM' AND u.value2 = CAST(c.id AS CHAR))", reassign: true),
                 self::removed('category', "JOIN s_categories u ON u.path LIKE CONCAT('%|', r.id, '|%')"),
                 self::removed('article', self::SUBTREE . 'JOIN s_articles_categories u ON u.categoryID = c.id', 'u.articleID'),
                 self::removed('banner', self::SUBTREE . 'JOIN s_emarketing_banners u ON u.categoryID = c.id'),
@@ -165,7 +171,10 @@ final class CoreUsages
                 self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.multishopID = r.id', reassign: true),
                 self::inUse('product-export', 'JOIN s_export u ON u.languageID = r.id OR u.multishopID = r.id', reassign: true),
                 self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id', 'u.emotion_id'),
-                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id', 'u.paymentID'),
+                self::inUse('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value1 = CAST(r.id AS CHAR)) OR (u.rule2 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value2 = CAST(r.id AS CHAR))", reassign: true),
+                // A payment method without any shop is offered in all of them, so the last one must not be taken away
+                self::inUse('payment-method', 'JOIN (' . self::ONLY_SHOP . ') u ON u.subshopID = r.id', 'u.paymentID', reassign: true),
+                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP . ') o WHERE o.paymentID = u.paymentID)', 'u.paymentID'),
                 self::removed('translation', 'JOIN s_core_translations u ON u.objectlanguage = CAST(r.id AS CHAR)'),
             ]],
             default => throw new InvalidArgumentException(sprintf('No usages are defined for "%s".', $recordType)),

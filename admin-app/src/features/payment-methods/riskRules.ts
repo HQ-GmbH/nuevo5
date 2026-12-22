@@ -66,6 +66,19 @@ export function optionsOf(kind: RiskValueKind, catalog: RiskRuleCatalog): RiskOp
   }
 }
 
+/**
+ * Entries to choose from, with the stored ones that are no option. The server has a label for a value it can read in
+ * another way, e.g. "eur" or "DE|AT"; without it the record is gone.
+ */
+export function choiceItems(options: RiskOption[], selected: string[], label: string | null, missing: (value: string) => string): Array<{ value: string; title: string }> {
+  const others = selected.filter((value) => value !== '' && !options.some((option) => option.value === value));
+
+  return [
+    ...options.map((option) => ({ value: option.value, title: option.label })),
+    ...others.map((value) => ({ value, title: (selected.length === 1 ? label : null) ?? missing(value) })),
+  ];
+}
+
 /** Codes of "DE|AT"; null for another pattern, which cannot be shown as a choice. */
 export function countryCodes(value: string): string[] | null {
   return value === '' ? [] : /^[A-Z]{2}(\|[A-Z]{2})*$/.test(value) ? value.split('|') : null;
