@@ -38,7 +38,7 @@ const columns = computed(() => [
 ]);
 const filters = computed(() => [
   { key: 'active', title: t('baseData.active'), type: 'boolean' as const },
-  { key: 'allowShipping', title: t('countries.allowShipping'), type: 'boolean' as const },
+  { key: 'allowShipping', title: t('countries.shipping'), type: 'boolean' as const },
   { key: 'areaId', title: t('countries.area'), type: 'entity' as const, entity: 'country-area' },
 ]);
 

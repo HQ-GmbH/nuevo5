@@ -63,7 +63,7 @@ const typeNames = (range: MissingRange): string => range.documentTypes.map((type
 
   <ResourceList resource="/number-ranges" item-key="id" :columns="columns" :search-label="t('numberRanges.search')" url-state="" exportable :empty-text="t('numberRanges.empty')">
     <template #item.description="{ item }">
-      <router-link :to="{ name: 'number-range', params: { id: item.id } }" class="row-link">{{ item.description || item.name }}</router-link>
+      <router-link :to="{ name: 'number-range', params: { id: item.id } }">{{ item.description || item.name }}</router-link>
     </template>
     <template #item.kind="{ item }">{{ rangePurpose(item, t) }}</template>
     <!-- Without thousands separators, as printed on invoices -->

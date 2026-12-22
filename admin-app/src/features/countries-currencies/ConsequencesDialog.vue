@@ -13,6 +13,8 @@ import type { ConsequencesQuestion } from './record';
 
 const props = defineProps<{ question: ConsequencesQuestion | null }>();
 const { t } = useI18n();
+/** Their only example is the code of the country itself */
+const ABOUT_THE_RECORD = ['seller_country', 'leaves_eu', 'joins_eu'];
 const id = useId();
 const open = computed(() => props.question !== null);
 returnFocus(open);
@@ -43,7 +45,7 @@ function answer(confirmed: boolean): void {
           <ul class="ms-6">
             <li v-for="item in items" :key="item.type" class="mt-1">
               {{ t(`baseData.consequences.type.${item.type}`, item.count) }}
-              <template v-if="item.examples.length > 0">{{ t('baseData.consequences.examples', { names: item.examples.join(', ') }) }}</template>
+              <template v-if="item.examples.length > 0 && !ABOUT_THE_RECORD.includes(item.type)">{{ t('baseData.consequences.examples', { names: item.examples.join(', ') }) }}</template>
             </li>
           </ul>
         </section>

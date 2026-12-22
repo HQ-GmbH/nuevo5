@@ -46,7 +46,7 @@ const columns = computed(() => [
     :empty-text="t('countryAreas.empty')"
   >
     <template #item.name="{ item }">
-      <router-link :to="{ name: 'country-area', params: { id: item.id } }" class="row-link">{{ zoneName(item.name) }}</router-link>
+      <router-link :to="{ name: 'country-area', params: { id: item.id } }">{{ zoneName(item.name) }}</router-link>
     </template>
     <template #item.active="{ item }">{{ t(item.active ? 'baseData.yes' : 'baseData.no') }}</template>
     <template #item.countryCount="{ item }">{{ t('countryAreas.countryCount', { active: item.activeCountryCount, total: item.countryCount }) }}</template>

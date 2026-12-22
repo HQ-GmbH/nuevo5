@@ -24,11 +24,14 @@ const page = useRecord<NumberRange>({
   list: 'number-ranges',
   type: 'number-range',
   fill: (next) => {
-    edit.value = { name: next?.name ?? given('name'), description: next?.description ?? given('description'), number: next?.number ?? 0 };
+    edit.value = { name: next?.name ?? '', description: next?.description ?? '', number: next?.number ?? 0 };
   },
   body: () => ({ ...edit.value, number: toNumber(edit.value.number) }),
 });
 const { errors } = page;
+// After the empty state is remembered, so that a suggestion can be saved at once
+edit.value.name = given('name');
+edit.value.description = given('description');
 const next = computed(() => {
   const number = toNumber(edit.value.number);
 
@@ -40,7 +43,7 @@ const next = computed(() => {
   <RecordFrame :title="t('numberRanges.create')" :existing="false" :page="page" :back="{ name: 'number-ranges' }" :back-label="t('numberRanges.back')" :delete-label="null">
     <v-card variant="outlined" class="mb-4">
       <v-card-text>
-        <p>{{ t('numberRanges.createText') }}</p>
+        <p v-if="given('name') === ''">{{ t('numberRanges.createText') }}</p>
         <v-text-field v-model="edit.description" class="range-field mb-3" :label="`${t('numberRanges.description')} *`" :hint="t('numberRanges.descriptionHint')" persistent-hint maxlength="255" :error-messages="errors('description')" />
         <v-text-field v-model="edit.name" class="range-field mb-3" :label="`${t('numberRanges.name')} *`" :hint="t('numberRanges.nameHint')" persistent-hint maxlength="25" autocapitalize="none" :error-messages="errors('name')" />
         <v-text-field v-model="edit.number" class="range-field" type="number" min="0" step="1" :label="`${t('numberRanges.newNumber')} *`" :hint="t('numberRanges.startHint')" persistent-hint :error-messages="errors('number')" />

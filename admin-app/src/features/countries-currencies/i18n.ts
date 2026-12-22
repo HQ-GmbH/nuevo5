@@ -198,6 +198,7 @@ const de = {
     shopList: 'Diese Shops bieten sie an: {names}',
     baseTitle: 'Name und Zeichen',
     factorTitle: 'Umrechnung',
+    exampleColumn: 'Beispielpreis',
     example: 'Ein Artikel für {from} kostet im Shop {to}.',
     exampleMissing: 'Trage Zeichen und Kurs ein, dann siehst du hier einen Beispielpreis.',
     rateHint: 'Der neue Kurs gilt sofort für alle Preise in dieser Währung. Nutzt dein Shop Elasticsearch oder OpenSearch, baue danach den Suchindex neu auf.',
@@ -247,7 +248,6 @@ const de = {
     articleCount: 'Kein Artikel verwendet diese Einheit. | Ein Artikel verwendet diese Einheit. | {count} Artikel verwenden diese Einheit.',
     example: 'So steht es am Artikel: Inhalt: {content} {name} ({price} / 1 {name})',
     baseTitle: 'Einheit',
-    attributesHint: 'Der Name lässt sich übersetzen, wenn dein Shop mehrere Sprachen hat.',
   },
   numberRanges: {
     title: 'Nummernkreise',
@@ -286,7 +286,6 @@ const de = {
     setText: 'Trage die zuletzt vergebene Nummer ein. Soll die nächste Nummer 5001 sein, trägst du 5000 ein.',
     newNumber: 'Zuletzt vergebene Nummer',
     nextWillBe: 'Die nächste Nummer ist {next}.',
-    checking: 'Wird geprüft',
     checkFailed: 'Der Wert konnte nicht geprüft werden.',
     result: {
       refused: 'Nicht möglich: Es gibt schon einen Beleg mit einer höheren Nummer. Rechnungen, Gutschriften und andere aufzubewahrende Belege brauchen eindeutige Nummern. Der kleinste mögliche Wert ist {highest}. | Nicht möglich: Es gibt schon {n} Belege mit höheren Nummern. Rechnungen, Gutschriften und andere aufzubewahrende Belege brauchen eindeutige Nummern. Der kleinste mögliche Wert ist {highest}.',
@@ -500,6 +499,7 @@ const en: typeof de = {
     shopList: 'These shops offer it: {names}',
     baseTitle: 'Name and symbol',
     factorTitle: 'Conversion',
+    exampleColumn: 'Example price',
     example: 'A product for {from} costs {to} in the shop.',
     exampleMissing: 'Enter symbol and rate to see an example price here.',
     rateHint: 'The new rate applies at once to all prices in this currency. If your shop uses Elasticsearch or OpenSearch, rebuild the search index afterwards.',
@@ -549,7 +549,6 @@ const en: typeof de = {
     articleCount: 'No product uses this unit. | One product uses this unit. | {count} products use this unit.',
     example: 'On the product: Content: {content} {name} ({price} / 1 {name})',
     baseTitle: 'Unit',
-    attributesHint: 'The name can be translated if your shop has several languages.',
   },
   numberRanges: {
     title: 'Number ranges',
@@ -588,7 +587,6 @@ const en: typeof de = {
     setText: 'Enter the last number given. If the next number should be 5001, enter 5000.',
     newNumber: 'Last number given',
     nextWillBe: 'The next number is {next}.',
-    checking: 'Checking',
     checkFailed: 'The value could not be checked.',
     result: {
       refused: 'Not possible: there is already a document with a higher number. Invoices, credit notes and other documents that must be kept need unique numbers. The smallest possible value is {highest}. | Not possible: there are already {n} documents with higher numbers. Invoices, credit notes and other documents that must be kept need unique numbers. The smallest possible value is {highest}.',

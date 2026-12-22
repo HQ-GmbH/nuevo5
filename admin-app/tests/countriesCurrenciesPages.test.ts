@@ -119,3 +119,12 @@ describe('a country', () => {
     page.close();
   });
 });
+
+describe('a number range that documents miss', () => {
+  it('can be created at once with the suggested name', async () => {
+    const page = await open('/number-ranges/new?name=doc_3&description=Storno', { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn() });
+    expect(page.state().edit).toEqual({ name: 'doc_3', description: 'Storno', number: 0 });
+    expect(page.state().page.dirty.value).toBe(true);
+    page.close();
+  });
+});

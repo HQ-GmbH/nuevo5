@@ -21,7 +21,7 @@ const columns = computed(() => [
   { key: 'name', title: t('currencies.name'), link: (item: CurrencyListItem) => ({ name: 'currency', params: { id: item.id } }) },
   { key: 'code', title: t('currencies.code') },
   { key: 'factor', title: t('currencies.factor'), align: 'end' as const },
-  { key: 'symbol', title: t('baseData.preview'), align: 'end' as const, exportColumns: [{ key: 'symbol', title: t('currencies.symbol') }] },
+  { key: 'symbol', title: t('currencies.exampleColumn'), align: 'end' as const, exportColumns: [{ key: 'symbol', title: t('currencies.symbol') }] },
   { key: 'standard', title: t('currencies.standard') },
   { key: 'shopCount', title: t('currencies.shops'), format: 'number' as const },
   { key: 'position', title: t('baseData.position'), format: 'number' as const },
