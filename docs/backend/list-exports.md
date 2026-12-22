@@ -12,7 +12,7 @@ An die Methode, die die Liste mit einer `ListDefinition` beantwortet, neben `#[A
 public function list(Request $request, AdminApiContext $context): array
 ```
 
-- Erster Wert: Anfang des Dateinamens. `personalData: true`, sobald Zeilen Angaben zu Personen enthalten; dann wird jeder Abruf protokolliert. `acl` nennt ein weiteres nötiges Recht, sonst genügt das der Liste.
+- Erster Wert: Anfang des Dateinamens. `personalData: true`, sobald Zeilen Angaben zu Personen enthalten; dann wird jeder Abruf protokolliert. `acl` nennt ein weiteres nötiges Recht, sonst genügt das der Liste. Steht das Recht erst mit der Adresse fest, nimmt `acl` deren Parameter auf: `custom{name}:read` wird für `/content-entries/faq` zu `customfaq:read`.
 - Die Methode darf nur `Request` und `AdminApiContext` erwarten, muss `ListDefinition::result()` mit den Zeilen der Abfrage zurückgeben (Blättern mit `after`) und für die Sprache den Kontext verwenden, nicht die Sitzung: Im Hintergrund gibt es keine.
 - `ListExportTest::testEveryListHasAnExport` schlägt fehl, wenn einer Liste das Attribut fehlt.
 

@@ -227,6 +227,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Systeminfo, Protokolle, Cronjobs | [`system-info.md`](./system-info.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
+| Inhaltstypen (Einträge) | [`content-entries.md`](./content-entries.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
 <!-- Ende der Liste -->

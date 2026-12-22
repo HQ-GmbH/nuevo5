@@ -54,7 +54,7 @@ final class MenuController
 
         /** @var list<array<string, mixed>> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT m.id, m.parent, m.name, m.onclick, m.class, m.controller, m.action, m.shortcut
+            'SELECT m.id, m.parent, m.name, m.onclick, m.class, m.controller, m.action, m.shortcut, m.content_type
              FROM s_core_menu m
              LEFT JOIN s_core_plugins p ON p.id = m.pluginID
              WHERE m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
@@ -102,6 +102,8 @@ final class MenuController
                 'controller' => $controller !== '' ? $controller : null,
                 'action' => $action !== '' ? $action : null,
                 'shortcut' => $row['shortcut'] !== null ? (string) $row['shortcut'] : null,
+                // Technical name of the content type whose entries the menu entry opens
+                'contentType' => $row['content_type'] !== null && $row['content_type'] !== '' ? (string) $row['content_type'] : null,
                 'target' => 'legacy',
                 'hasLegacyHandler' => !empty($row['onclick']),
                 'children' => $children,

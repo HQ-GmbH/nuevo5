@@ -33,6 +33,7 @@ use Doctrine\DBAL\Query\Expression\CompositeExpression;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Exception;
 use Shopware\Bundle\ContentTypeBundle\Field\CheckboxField;
+use Shopware\Bundle\ContentTypeBundle\Field\ResolveableFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
 use Shopware\Bundle\ContentTypeBundle\Structs\Field;
 use Shopware\Bundle\ContentTypeBundle\Structs\SearchResult;
@@ -329,7 +330,10 @@ class Repository implements RepositoryInterface
                 continue;
             }
 
-            if (empty($data[$field->getName()])) {
+            $value = $data[$field->getName()] ?? null;
+            // 0 is a value of its own, only as the id of a record it means "none"
+            $isZero = \in_array($value, [0, 0.0, '0'], true) && !$field->getType() instanceof ResolveableFieldInterface;
+            if (empty($value) && !$isZero) {
                 throw new CustomValidationException(sprintf('Field %s is required', $field->getName()));
             }
         }

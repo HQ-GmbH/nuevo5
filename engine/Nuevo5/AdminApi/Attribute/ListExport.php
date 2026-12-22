@@ -34,7 +34,8 @@ final class ListExport
     /**
      * @param string      $fileName     beginning of the file name, e.g. "kunden" for "kunden-2026-12-21.csv"
      * @param bool        $personalData rows hold data of persons (names, addresses, e-mail addresses, orders)
-     * @param string|null $acl          privilege needed for the export in addition to that of the list
+     * @param string|null $acl          privilege needed for the export in addition to that of the list; may contain a
+     *                                  placeholder of the path, e.g. "custom{name}:read", filled in lower case
      */
     public function __construct(
         public readonly string $fileName,
@@ -44,7 +45,7 @@ final class ListExport
         if (preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $fileName) !== 1 || \strlen($fileName) > 60) {
             throw new InvalidArgumentException(\sprintf('List export "%s": the file name may contain a-z, 0-9 and "-" only.', $fileName));
         }
-        if ($acl !== null && preg_match('/^[a-z0-9_]+:[a-zA-Z0-9_]+$/', $acl) !== 1) {
+        if ($acl !== null && preg_match('/^(?:[a-z0-9_]+|\{[a-zA-Z]+\})+:[a-zA-Z0-9_]+$/D', $acl) !== 1) {
             throw new InvalidArgumentException(\sprintf('List export "%s": acl must be "resource:privilege".', $fileName));
         }
     }

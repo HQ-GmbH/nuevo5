@@ -140,16 +140,32 @@ final class TypeDefinition
     }
 
     /**
-     * @param array<array-key, mixed> $field
+     * Groups of the form of an entry with the names of their fields. A group without a label has the label "".
      *
-     * @return Field
+     * @param array<array-key, mixed> $config
+     *
+     * @return list<array{label: string, fields: list<string>}>
      */
-    private static function field(array $field): array
+    public static function sections(array $config): array
     {
-        $settings = \is_array($field['options'] ?? null) ? $field['options'] : [];
-        $number = static fn (string $key): ?int => is_numeric($settings[$key] ?? null) ? (int) $settings[$key] : null;
+        return array_map(static fn (array $group): array => [
+            'label' => self::string($group['label']),
+            'fields' => array_map(static fn (array $field): string => self::string($field['name'] ?? null), $group['fields']),
+        ], self::groups($config));
+    }
+
+    /**
+     * Choices of a field with a fixed list. [] also for the name of a store of the classic backend: only Ext JS knows its
+     * records.
+     *
+     * @param mixed ...$stores where a definition can have them; the first list counts
+     *
+     * @return list<Option>
+     */
+    public static function choices(mixed ...$stores): array
+    {
         $options = [];
-        $store = \is_array($settings['store'] ?? null) ? $settings['store'] : (\is_array($field['store'] ?? null) ? $field['store'] : []);
+        $store = array_values(array_filter($stores, is_array(...)))[0] ?? [];
         foreach ($store as $option) {
             if (\is_array($option) && \is_scalar($option['id'] ?? null)) {
                 $label = $option['name'] ?? null;
@@ -160,6 +176,19 @@ final class TypeDefinition
                 $options[] = ['value' => (string) $option['id'], 'label' => \is_scalar($label) ? (string) $label : (string) $option['id']];
             }
         }
+
+        return $options;
+    }
+
+    /**
+     * @param array<array-key, mixed> $field
+     *
+     * @return Field
+     */
+    private static function field(array $field): array
+    {
+        $settings = \is_array($field['options'] ?? null) ? $field['options'] : [];
+        $number = static fn (string $key): ?int => is_numeric($settings[$key] ?? null) ? (int) $settings[$key] : null;
 
         return [
             'name' => self::string($field['name'] ?? null),
@@ -173,7 +202,7 @@ final class TypeDefinition
             'translatable' => (bool) ($field['translatable'] ?? false),
             'min' => $number('minValue'),
             'max' => $number('maxValue'),
-            'options' => $options,
+            'options' => self::choices($settings['store'] ?? null, $field['store'] ?? null),
         ];
     }
 

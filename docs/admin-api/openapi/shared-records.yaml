@@ -231,6 +231,16 @@ components:
         type: {type: string, example: text}
         label: {type: [string, 'null'], description: 'null: the backend has its own text'}
         maxLength: {type: [integer, 'null']}
+        min: {type: [number, 'null']}
+        max: {type: [number, 'null']}
+        multiple: {type: boolean, description: 'true: the value is a list'}
+        maxItems: {type: integer}
+        options:
+          type: array
+          description: choices of a field of the type "select"
+          items: {type: object, required: [value, label], properties: {value: {type: [string, number, boolean]}, label: {type: string}}}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
     TranslationOverview:
       type: object
       required: [type, id, label, canSave, fields, attributes, shops]

@@ -11,6 +11,7 @@ Module und Plugins ergänzen eigene Typen über Dienst-Tags und ändern dafür k
 | `nuevo5.admin_api.translation_type` | `Nuevo5\AdminApi\Translation\TranslationType` | übersetzbare Felder |
 | `nuevo5.admin_api.translation_type_provider` | `Nuevo5\AdminApi\Translation\TranslationTypeProvider` | wie oben für mehrere Typen |
 | `nuevo5.admin_api.usage_provider` | `Nuevo5\AdminApi\Usage\UsageProvider` | Verwendung eines Datensatzes melden |
+| `nuevo5.admin_api.usage_provider_source` | `Nuevo5\AdminApi\Usage\UsageProviderSource` | wie oben für Typen, die erst zur Laufzeit feststehen |
 
 ## Rechte
 

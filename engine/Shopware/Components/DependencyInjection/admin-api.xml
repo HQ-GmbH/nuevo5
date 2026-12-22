@@ -58,7 +58,7 @@
         <import resource="admin-api/mail-log-reviews.xml"/>
         <import resource="admin-api/blog.xml"/>
         <import resource="admin-api/content-types.xml"/>
-        <import resource="admin-api/content-type-entries.xml"/>
+        <import resource="admin-api/content-entries.xml"/>
         <import resource="admin-api/banners-partners.xml"/>
         <import resource="admin-api/vouchers.xml"/>
         <import resource="admin-api/newsletters.xml"/>

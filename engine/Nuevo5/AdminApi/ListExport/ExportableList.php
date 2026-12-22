@@ -62,6 +62,11 @@ final class ExportableList
                 continue;
             }
             [$resource, $privilege] = explode(':', $acl, 2);
+            $resource = (string) preg_replace_callback(
+                '/\{(\w+)\}/',
+                fn (array $match): string => strtolower((string) ($this->attributes[$match[1]] ?? '')),
+                $resource
+            );
             if (!$context->isAllowed($resource, $privilege)) {
                 return false;
             }
