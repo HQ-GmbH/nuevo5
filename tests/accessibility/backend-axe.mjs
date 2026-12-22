@@ -145,6 +145,11 @@ async function check(page, entry, address, { note = '', mayBeMissing = false, si
             help: violation.help,
             nodes: violation.nodes.map((node) => ({ target: node.target.join(' '), html: node.html.slice(0, 300), summary: node.failureSummary ?? '' })),
         }));
+        // axe-core is also loaded into the sandboxed frames of the previews, which the browser reports. Only a preview
+        // that contains a script itself is a mistake.
+        if (!(await page.locator('iframe[srcdoc]').evaluateAll((frames) => frames.some((frame) => /<script|javascript:|\son[a-z]+\s*=/i.test(frame.srcdoc))))) {
+            current.errors = current.errors.filter((line) => !line.startsWith("console: Blocked script execution in 'about:srcdoc'"));
+        }
     } catch (error) {
         current.errors.push(error instanceof Error ? error.message.split('\n')[0] : String(error));
     }

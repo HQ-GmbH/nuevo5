@@ -293,10 +293,10 @@ final class FieldSchema
 
         $backup = $this->quote('nuevo5_free_text_backup_' . ++$this->backups);
         $this->connection->executeStatement('DROP TEMPORARY TABLE IF EXISTS ' . $backup);
-        $this->connection->executeStatement(sprintf('CREATE TEMPORARY TABLE %s (id INT UNSIGNED NOT NULL PRIMARY KEY, stored %s NULL)', $backup, $before['type']));
-        $this->connection->executeStatement(sprintf('INSERT INTO %s (id, stored) SELECT id, %s FROM %s WHERE %s', $backup, $quotedColumn, $quotedTable, $condition));
+        $this->connection->executeStatement(sprintf('CREATE TEMPORARY TABLE %s (id INT UNSIGNED NOT NULL PRIMARY KEY, old_value %s NULL)', $backup, $before['type']));
+        $this->connection->executeStatement(sprintf('INSERT INTO %s (id, old_value) SELECT id, %s FROM %s WHERE %s', $backup, $quotedColumn, $quotedTable, $condition));
         $this->undo[] = function () use ($quotedTable, $quotedColumn, $backup): void {
-            $this->connection->executeStatement(sprintf('UPDATE %s t INNER JOIN %s b ON b.id = t.id SET t.%s = b.stored', $quotedTable, $backup, $quotedColumn));
+            $this->connection->executeStatement(sprintf('UPDATE %s t INNER JOIN %s b ON b.id = t.id SET t.%s = b.old_value', $quotedTable, $backup, $quotedColumn));
         };
 
         if (!$before['nullable']) {
