@@ -181,6 +181,11 @@ components:
           items: {$ref: '#/components/schemas/Usage'}
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
+        templateErrors:
+          type: array
+          description: Only with code template_error, the texts of a mail template Smarty cannot process
+          items: {$ref: '#/components/schemas/TemplateError'}
+        retryAfter: {type: integer, description: 'Only with status 429, seconds until the next attempt'}
         unknownParameters:
           type: array
           description: 'Only with status 400 for query parameters the route does not know (e.g. "search" instead of "q")'
@@ -189,6 +194,15 @@ components:
           type: array
           description: Only together with unknownParameters, the query parameters of the route (may be empty)
           items: {type: string}
+    TemplateError:
+      type: object
+      description: Mistake in a Smarty text
+      required: [field, code, line, message]
+      properties:
+        field: {type: string, description: Empty if the mistake belongs to no single field}
+        code: {type: string, enum: [syntax, blocked, runtime], description: 'blocked: a function or tag that is not available; runtime: found while running the text'}
+        line: {type: [integer, 'null']}
+        message: {type: string}
     Usage:
       type: object
       description: Records of one type that use a record

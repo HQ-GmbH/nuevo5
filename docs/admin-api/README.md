@@ -207,6 +207,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Kategorien | [`categories.md`](./categories.md) |
 | Eigenschaften | [`properties.md`](./properties.md) |
 | Shops | [`shops.md`](./shops.md) |
+| E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 
 <!-- Ende der Liste -->
 

@@ -97,6 +97,7 @@ export default {
         'risk-rule': 'Risikoregeln',
         snippet: 'Textbausteine',
         translation: 'Übersetzungen',
+        'cron-job': 'Cronjobs',
       },
     },
     entity: {
@@ -455,6 +456,7 @@ export default {
         'risk-rule': 'Risk rules',
         snippet: 'Snippets',
         translation: 'Translations',
+        'cron-job': 'Cron jobs',
       },
     },
     entity: {

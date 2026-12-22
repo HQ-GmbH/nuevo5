@@ -1,0 +1,491 @@
+# nuevo5 Admin API – OpenAPI description, module "mail-templates"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: mail-templates
+    description: Mail templates with preview, test mail and attachments
+paths:
+  /v1/mail-templates:
+    get:
+      tags: [mail-templates]
+      operationId: mail_templates.list
+      summary: All mail templates
+      description: >-
+        Needs the privilege mail/read. Sorted by state and name, without pages. label is the name of the state or document type in
+        the language of the user, null for templates that are known by their name.
+      responses:
+        '200':
+          description: The templates
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/MailTemplateListItem'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.create
+      summary: Create an own mail template
+      description: >-
+        Needs the privilege mail/create. Required: name, subject. 409 with code template_error if Smarty cannot process a text,
+        unless ignoreTemplateErrors is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MailTemplateInput'}
+      responses:
+        '201':
+          description: The new template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/delete:
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.delete_many
+      summary: Delete several own mail templates
+      description: >-
+        Needs the privilege mail/delete. Every template is checked and deleted on its own; refused lists those that stay, with the
+        code not_deletable (template of the shop) or in_use (used by a cron job).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], additionalProperties: false, properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, refused]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  refused:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, code]
+                      properties: {id: {type: integer}, name: {type: string}, code: {type: string, example: in_use}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}:
+    get:
+      tags: [mail-templates]
+      operationId: mail_templates.detail
+      summary: One mail template
+      description: >-
+        Needs the privilege mail/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [mail-templates]
+      operationId: mail_templates.update
+      summary: Change a mail template
+      description: >-
+        Needs the privilege mail/update. Only the fields sent are changed. changed is required (value of the last read); 409 with
+        code changed if someone else saved in the meantime, unless force is true. 409 with code template_error if Smarty cannot
+        process a text, unless ignoreTemplateErrors is true. name only for own templates (group user).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/MailTemplateInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null']}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [mail-templates]
+      operationId: mail_templates.delete
+      summary: Delete an own mail template
+      description: >-
+        Needs the privilege mail/delete. 409 with code not_deletable for templates of the shop, with code in_use while a cron job
+        uses the template. Translations, attachments and free text fields are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: also with usages that do not block deleting (of plugins), schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/duplicate:
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.duplicate
+      summary: Copy a mail template
+      description: >-
+        Needs the privilege mail/create. The copy is an own template, also of a template of the shop, with attachments,
+        translations and free text fields. Send an empty object.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, maxProperties: 0}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/preview:
+    get:
+      tags: [mail-templates]
+      operationId: mail_templates.preview
+      summary: Preview of the stored template
+      description: >-
+        Needs the privilege mail/read. The mail is made with invented data, with the settings, the theme and the translation of the
+        shop (default: the default shop). A mistake in the template is reported in error, with status 200.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplatePreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.preview_draft
+      summary: Preview with texts that are not saved
+      description: >-
+        Needs the privilege mail/update. values replaces fields of the stored template; nothing is saved.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                shopId: {type: [integer, 'null'], minimum: 1}
+                values: {$ref: '#/components/schemas/MailTemplateValues'}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplatePreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/test-mail:
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.test_mail
+      summary: Send a test mail
+      description: >-
+        Needs the privilege mail/update. Sends the mail with invented data and the attachments of the shop to exactly one address,
+        with [Test] in front of the subject. At most 20 per user and hour, then 429 with Retry-After. 409 with code template_error
+        if the mail cannot be made, 502 with code send_failed if the mail server refuses it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipient]
+              additionalProperties: false
+              properties:
+                recipient: {type: string}
+                shopId: {type: [integer, 'null'], minimum: 1}
+                values: {$ref: '#/components/schemas/MailTemplateValues'}
+      responses:
+        '200':
+          description: Handed over to the mail server
+          content:
+            application/json:
+              schema: {type: object, required: [recipient, remaining], properties: {recipient: {type: string}, remaining: {type: integer, description: Test mails left within the hour}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/variables:
+    get:
+      tags: [mail-templates]
+      operationId: mail_templates.variables
+      summary: Variables of a mail template
+      description: >-
+        Needs the privilege mail/read. Variables with an invented example and the text to insert into the template.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The variables
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/MailTemplateVariable'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/attachments:
+    get:
+      tags: [mail-templates]
+      operationId: mail_templates.attachments
+      summary: Attachments of a mail template
+      description: >-
+        Needs the privilege mail/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The attachments
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplateAttachments'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.attachments_add
+      summary: Attach files of the media manager
+      description: >-
+        Needs the privilege mail/update. Files that are already attached for the same shop are left out.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mediaIds]
+              additionalProperties: false
+              properties:
+                mediaIds: {type: array, minItems: 1, maxItems: 20, items: {type: integer, minimum: 1}}
+                shopId: {type: [integer, 'null'], minimum: 1, description: 'null: mails of all shops'}
+      responses:
+        '200':
+          description: The attachments
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplateAttachments'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/attachments/{attachmentId}:
+    put:
+      tags: [mail-templates]
+      operationId: mail_templates.attachments_move
+      summary: Assign an attachment to one shop or to all
+      description: >-
+        Needs the privilege mail/update. 422 with duplicate if the file is already attached there.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: attachmentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [shopId], additionalProperties: false, properties: {shopId: {type: [integer, 'null'], minimum: 1}}}
+      responses:
+        '200':
+          description: The attachments
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplateAttachments'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/mail-templates/{id}/attachments/delete:
+    post:
+      tags: [mail-templates]
+      operationId: mail_templates.attachments_delete
+      summary: Remove attachments
+      description: >-
+        Needs the privilege mail/update. The files stay in the media manager. Ids of other templates are left out.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], additionalProperties: false, properties: {ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: The remaining attachments
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailTemplateAttachments'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    MailTemplateListItem:
+      type: object
+      required: [id, name, group, label, subject, isHtml, edited, attachments, deletable]
+      properties:
+        id: {type: integer}
+        name: {type: string, example: sORDER}
+        group: {type: string, enum: [orderStatus, paymentStatus, system, document, user]}
+        label: {type: [string, 'null']}
+        subject: {type: string}
+        isHtml: {type: boolean}
+        edited: {type: boolean, description: Changed or created in the backend}
+        attachments: {type: integer}
+        deletable: {type: boolean}
+    MailTemplateValues:
+      type: object
+      description: Texts of a mail, with Smarty
+      additionalProperties: false
+      properties:
+        fromMail: {type: [string, 'null'], maxLength: 255, description: An address or a text with variables}
+        fromName: {type: [string, 'null'], maxLength: 255}
+        subject: {type: string, maxLength: 255}
+        content: {type: [string, 'null'], description: Plain text}
+        contentHtml: {type: [string, 'null']}
+        isHtml: {type: boolean, description: 'false: only the plain text is sent'}
+    MailTemplateInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        fromMail: {type: [string, 'null'], maxLength: 255}
+        fromName: {type: [string, 'null'], maxLength: 255}
+        subject: {type: string, maxLength: 255}
+        content: {type: [string, 'null']}
+        contentHtml: {type: [string, 'null'], description: Required with isHtml}
+        isHtml: {type: boolean}
+        attributes: {type: object, additionalProperties: true, description: Free text fields (s_core_config_mails_attributes)}
+        ignoreTemplateErrors: {type: boolean, default: false}
+    MailTemplate:
+      type: object
+      required: [id, name, group, label, fromMail, fromName, subject, content, contentHtml, isHtml, edited, nameEditable, deletable, attributes, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        group: {type: string, enum: [orderStatus, paymentStatus, system, document, user]}
+        label: {type: [string, 'null']}
+        fromMail: {type: string}
+        fromName: {type: string}
+        subject: {type: string}
+        content: {type: string}
+        contentHtml: {type: string}
+        isHtml: {type: boolean}
+        edited: {type: boolean}
+        nameEditable: {type: boolean}
+        deletable: {type: boolean}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string, description: Opaque; send it back when saving}
+    MailTemplatePreview:
+      type: object
+      required: [shopId, subject, fromMail, fromName, text, html, hiddenSettings, translatedFields, error]
+      properties:
+        shopId: {type: integer}
+        subject: {type: [string, 'null']}
+        fromMail: {type: [string, 'null']}
+        fromName: {type: [string, 'null']}
+        text: {type: [string, 'null']}
+        html: {type: [string, 'null'], description: null for a mail without HTML}
+        hiddenSettings: {type: array, items: {type: string}, description: 'Settings the preview replaces by their name in square brackets'}
+        translatedFields: {type: array, items: {type: string}, description: Fields the translation of the shop was used for}
+        error:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/TemplateError'}
+    MailTemplateVariable:
+      type: object
+      required: [path, kind, example, insert, group]
+      properties:
+        path: {type: string, example: sOrder.ordernumber, description: '[] marks the entries of a list'}
+        kind: {type: string, enum: [value, list, setting]}
+        example: {type: string}
+        insert: {type: string, description: Text for the template}
+        group: {type: string}
+    MailTemplateAttachments:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, shopId, shop, medium]
+            properties:
+              id: {type: integer}
+              shopId: {type: [integer, 'null'], description: 'null: all shops'}
+              shop: {type: [string, 'null']}
+              medium: {type: [object, 'null'], description: 'File of the media manager as in GET /v1/media, null if it no longer exists'}

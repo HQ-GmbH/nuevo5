@@ -75,7 +75,7 @@ class UsageApiTest extends TestCase
         static::assertSame([], $hidden['examples']);
         static::assertGreaterThan(0, $hidden['count']);
         $this->call(403, 'GET', '/v1/usages/media?ids[]=1');
-        $this->call(404, 'GET', '/v1/usages/mail-template?ids[]=1');
+        $this->call(404, 'GET', '/v1/usages/unknown-type?ids[]=1');
         $this->call(400, 'GET', '/v1/usages/manufacturer');
     }
 

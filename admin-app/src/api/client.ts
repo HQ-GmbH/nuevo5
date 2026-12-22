@@ -24,6 +24,19 @@ export interface Problem {
   /** Only with code "in_use": deleting works with ?force=1 after a confirmation. */
   forceable?: boolean;
   suggestion?: UsageSuggestion;
+  /** Only with code "template_error" (mail templates): texts Smarty cannot process. */
+  templateErrors?: TemplateError[];
+  /** Only with code "rate_limit" (test mails): seconds until the next attempt. */
+  retryAfter?: number;
+}
+
+/** Mistake in a Smarty text: syntax, a function that is not available here ("blocked"), or found while running it. */
+export interface TemplateError {
+  /** Empty if the mistake belongs to no single field */
+  field: string;
+  code: 'syntax' | 'blocked' | 'runtime';
+  line: number | null;
+  message: string;
 }
 
 export interface FieldError {
