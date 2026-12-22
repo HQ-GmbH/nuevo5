@@ -201,17 +201,14 @@ async function save(force = false): Promise<boolean> {
   if (found === null) {
     return false;
   }
+  // The question is no error
+  saver.clear();
   const agreed = await new Promise<boolean>((resolve) => {
     question.value = { consequences: found, answer: resolve };
   });
   question.value = null;
-  if (!agreed) {
-    saver.clear();
 
-    return false;
-  }
-
-  return saver.save({ ...body.value, confirmed: true }, force);
+  return agreed && saver.save({ ...body.value, confirmed: true }, force);
 }
 
 function errors(field: string): string[] {

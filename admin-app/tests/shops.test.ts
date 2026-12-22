@@ -92,6 +92,7 @@ interface PageState {
   dirty: boolean;
   question: { consequences: ShopConsequence[]; answer: (confirmed: boolean) => void } | null;
   notices: string[];
+  saver: { message: { value: unknown } };
   save: () => Promise<boolean>;
   deactivate: () => Promise<void>;
 }
@@ -159,6 +160,7 @@ describe('the page of a shop', () => {
 
     const refused = page.state().deactivate();
     await vi.waitFor(() => expect(page.state().question).not.toBeNull());
+    expect(page.state().saver.message.value).toBeNull();
     page.state().question?.answer(false);
     await refused;
     expect(put).toHaveBeenCalledTimes(1);

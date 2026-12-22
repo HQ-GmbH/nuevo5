@@ -9,6 +9,10 @@
 ## CHANGELOG: Behoben
 - **Subshop wird Sprachshop** (2026-12-22; geändert `engine/Shopware/Controllers/Backend/Config.php`): Seine Sprachshops wechseln im klassischen Backend zum gewählten Hauptshop statt immer zum Shop mit der ID 1.
   *Language shops follow to the chosen main shop when their shop becomes a language shop.*
+- **Löschen eines Shops** (2026-12-22; geändert `engine/Nuevo5/AdminApi/Usage/CoreUsages.php`): Einkaufswelten einer Kategorie, die nur diesem Shop zugeordnet sind, verhindern das Löschen; ohne Zuordnung erschienen sie in allen Shops.
+  *Emotions assigned to one shop only keep the shop from being deleted.*
+- **Passwortabfrage im neuen Backend** (2026-12-22; geändert `admin-app/src/components/PasswordPrompt.vue`): Danach steht der Fokus wieder dort, wo er vorher war.
+  *The keyboard focus returns after the password prompt.*
 
 ## FEATURELISTE: Backend
 | Shops und Sprachshops im neuen Backend (Vorschau): Adressvorschau, Erkennung doppelter Adressen, erklärte Rückfragen mit Passwort, Löschen mit Verwendungsprüfung | in Arbeit | Betreiber | 2026-12-22 | [Shops und Sprachshops](docs/handbuch/STICHPUNKTE.md#shops-und-sprachshops) |
