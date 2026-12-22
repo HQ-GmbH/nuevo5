@@ -205,6 +205,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Medien | [`media.md`](./media.md) |
 | Hersteller und Prämienartikel | [`manufacturers.md`](./manufacturers.md) |
 | Kategorien | [`categories.md`](./categories.md) |
+| Eigenschaften | [`properties.md`](./properties.md) |
 | Shops | [`shops.md`](./shops.md) |
 
 <!-- Ende der Liste -->

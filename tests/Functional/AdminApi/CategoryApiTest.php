@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Category\CategoryLock;
 use Nuevo5\AdminApi\Category\CategoryPaths;
 use Nuevo5\AdminApi\Category\CategoryRuns;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -282,7 +283,7 @@ class CategoryApiTest extends TestCase
         $config = $this->getContainer()->getParameter('shopware.db');
         static::assertIsArray($config);
         $other = Db::createPDO($config);
-        $lock = $other->prepare('SELECT GET_LOCK(?, 0)');
+        $lock = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
         $lock->execute([CategoryLock::NAME]);
         static::assertSame(1, (int) $lock->fetchColumn());
         $lock->closeCursor();
@@ -294,7 +295,7 @@ class CategoryApiTest extends TestCase
         }
         static::assertSame(['|999|', 'open'], [$this->path($id), $runs->runStatus($runId)]);
 
-        $release = $other->prepare('SELECT RELEASE_LOCK(?)');
+        $release = $other->prepare('SELECT RELEASE_LOCK(' . \sprintf(ShopLock::NAME, '?') . ')');
         $release->execute([CategoryLock::NAME]);
         $release->closeCursor();
         $runs->workStep($runId, 'open');

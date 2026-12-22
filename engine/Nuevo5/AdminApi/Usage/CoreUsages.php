@@ -110,7 +110,7 @@ final class CoreUsages
                 self::removed('article', 'JOIN s_product_streams_articles u ON u.stream_id = r.id', 'u.article_id'),
             ]],
             'property-set' => ['s_filter', [
-                self::inUse('article', 'JOIN s_articles u ON u.filtergroupID = r.id', reassign: true),
+                self::reset('article', 'JOIN s_articles u ON u.filtergroupID = r.id'),
             ]],
             'property-group' => ['s_filter_options', [
                 self::removed('article', 'JOIN s_filter_values v ON v.optionID = r.id JOIN s_filter_articles u ON u.valueID = v.id', 'u.articleID'),
@@ -145,5 +145,10 @@ final class CoreUsages
     private static function removed(string $type, string $join, string $id = 'u.id'): UsageRule
     {
         return new UsageRule($type, Usage::EFFECT_REMOVES, $join, $id);
+    }
+
+    private static function reset(string $type, string $join, string $id = 'u.id'): UsageRule
+    {
+        return new UsageRule($type, Usage::EFFECT_RESETS, $join, $id);
     }
 }

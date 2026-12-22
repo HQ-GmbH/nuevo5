@@ -23,7 +23,8 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Product streams and customer streams that select by a record: the ids are in the stored conditions of the stream.
- * A category counts with all categories below it, because deleting a category deletes its subtree.
+ * A category counts with all categories below it, because deleting a category deletes its subtree, a property with its
+ * values.
  */
 final class StreamConditionUsages implements UsageProvider
 {
@@ -32,7 +33,11 @@ final class StreamConditionUsages implements UsageProvider
             'product-stream' => ['ManufacturerCondition', 'manufacturerIds'],
             'customer-stream' => ['(?:Not)?OrderedProductOfManufacturerCondition', 'manufacturerIds'],
         ],
-        'category' => ['product-stream' => ['CategoryCondition', 'categoryIds']],
+        'category' => [
+            'product-stream' => ['CategoryCondition', 'categoryIds'],
+            'customer-stream' => ['(?:Not)?OrderedProductOfCategoryCondition', 'categoryIds'],
+        ],
+        'property-group' => ['product-stream' => ['PropertyCondition', 'valueIds']],
         'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds']],
     ];
 
@@ -74,7 +79,8 @@ final class StreamConditionUsages implements UsageProvider
     }
 
     /**
-     * Records that are gone when the record is deleted: itself, and for a category the categories below it.
+     * Records that are gone when the record is deleted: itself, for a category the categories below it. The conditions
+     * name the values of a property, not the property.
      *
      * @param list<int> $ids
      *
@@ -82,6 +88,14 @@ final class StreamConditionUsages implements UsageProvider
      */
     private function records(array $ids): array
     {
+        if ($this->recordType === 'property-group') {
+            $values = [];
+            foreach ($ids !== [] ? $this->connection->fetchAllAssociative('SELECT id, optionID FROM s_filter_values WHERE optionID IN (?)', [$ids], [ArrayParameterType::INTEGER]) : [] as $row) {
+                $values[(int) $row['optionID']][] = (int) $row['id'];
+            }
+
+            return $values;
+        }
         $records = [];
         foreach ($ids as $id) {
             $records[$id] = [$id];

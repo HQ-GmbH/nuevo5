@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Category;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Dbal\ShopLock;
 
 /**
  * Only one process changes the category tree at a time: two moves could form a circle, and a run in the background
@@ -51,13 +52,13 @@ class CategoryLock
      */
     public function run(callable $work, int $seconds = self::SECONDS): mixed
     {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, ?)', [self::NAME, $seconds]) !== 1) {
+        if (!ShopLock::acquire($this->connection, self::NAME, $seconds)) {
             throw new ProblemException(409, 'Conflict', 'Somebody else changes the category tree at the moment.', extensions: ['code' => 'busy']);
         }
         try {
             return $work();
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::NAME]);
+            ShopLock::release($this->connection, self::NAME);
         }
     }
 }

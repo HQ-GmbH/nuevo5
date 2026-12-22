@@ -27,6 +27,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
 use Nuevo5\AdminApi\Runs\RunProgress;
 use Nuevo5\AdminApi\Runs\RunProgressProvider;
+use Nuevo5\Components\Dbal\ShopLock;
 
 /**
  * What follows a change of the category tree (docs/backend/categories.md): paths, articles shown, pages in the HTTP
@@ -186,7 +187,7 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
 
     public function workStep(int $runId, string $status): int
     {
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [self::LOCK_PREFIX . $runId]) !== 1) {
+        if (!ShopLock::acquire($this->connection, self::LOCK_PREFIX . $runId)) {
             throw new ProblemException(409, 'Conflict', 'Another process works on this run.', extensions: ['code' => 'busy']);
         }
         try {
@@ -197,7 +198,7 @@ class CategoryRuns implements OwnTableRunHandler, RunProgressProvider
 
             return $run['kind'] === self::KIND_ARTICLES ? $this->articleStep($run) : $this->branchStep($run);
         } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [self::LOCK_PREFIX . $runId]);
+            ShopLock::release($this->connection, self::LOCK_PREFIX . $runId);
         }
     }
 
