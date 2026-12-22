@@ -25,7 +25,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * are deleted with the file after a day. "background" and "background_error" as in migration 3181; the cron job
  * "Nuevo5BackgroundRuns" continues them.
  */
-class Migrations_Migration3197 extends AbstractMigration
+class Migrations_Migration3200 extends AbstractMigration
 {
     public function up($modus)
     {

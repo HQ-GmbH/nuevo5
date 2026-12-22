@@ -22,7 +22,7 @@ use Nuevo5\AdminApi\ListExport\ListExportStore;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 
-class Migrations_Migration3197Test extends TestCase
+class Migrations_Migration3200Test extends TestCase
 {
     use ContainerTrait;
 

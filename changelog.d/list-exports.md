@@ -1,7 +1,7 @@
 # Listenexport
 
 ## CHANGELOG: Hinzugefügt
-- **Neues Backend: Listen als CSV und XLSX exportieren** (2026-12-22; neu `engine/Nuevo5/AdminApi/ListExport/`, `engine/Nuevo5/AdminApi/Attribute/ListExport.php`, `engine/Nuevo5/AdminApi/Controller/ListExportController.php`, `_sql/migrations/3197-list-exports.php`, `admin-app/src/components/ListExportButton.vue`; geändert `engine/Nuevo5/AdminApi/Listing/`, Listen-Controller der Admin-API): gemeinsamer Export für jede Liste mit Listen-Schema unter `/v1/list-exports`, mit Filtern, Sortierung und Rechten der Liste. Schutz vor Formeln in Zellen, große Mengen im Hintergrund, Dateien werden nach einem Tag gelöscht. Der Abruf personenbezogener Daten wird im Log protokolliert. Die Schaltfläche ist noch in keine Seite eingesetzt.
+- **Neues Backend: Listen als CSV und XLSX exportieren** (2026-12-22; neu `engine/Nuevo5/AdminApi/ListExport/`, `engine/Nuevo5/AdminApi/Attribute/ListExport.php`, `engine/Nuevo5/AdminApi/Controller/ListExportController.php`, `_sql/migrations/3200-list-exports.php`, `admin-app/src/components/ListExportButton.vue`; geändert `engine/Nuevo5/AdminApi/Listing/`, Listen-Controller der Admin-API): gemeinsamer Export für jede Liste mit Listen-Schema unter `/v1/list-exports`, mit Filtern, Sortierung und Rechten der Liste. Schutz vor Formeln in Zellen, große Mengen im Hintergrund, Dateien werden nach einem Tag gelöscht. Der Abruf personenbezogener Daten wird im Log protokolliert. Die Schaltfläche ist noch in keine Seite eingesetzt.
   *New backend: export of every list as CSV and XLSX through the Admin API, with filters, sorting and privileges of the list.*
 
 ## CHANGELOG: Behoben
@@ -25,4 +25,4 @@
 ## HANDBUCH: Entwicklung und Betrieb
 ### Listenexport für eigene Listen
 - Attribut `#[ListExport('dateiname', personalData: …)]` an der Methode der Liste, Schaltfläche `ListExportButton.vue`: `docs/backend/list-exports.md`.
-- Dateien liegen unter `var/nuevo5/list-exports`, Einträge in `s_nuevo5_list_exports` (Migration 3197).
+- Dateien liegen unter `var/nuevo5/list-exports`, Einträge in `s_nuevo5_list_exports` (Migration 3200).

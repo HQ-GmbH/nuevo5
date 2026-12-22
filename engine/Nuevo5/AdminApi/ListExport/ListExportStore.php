@@ -22,7 +22,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 
 /**
- * Records of the list exports (s_nuevo5_list_exports, migration 3197). They belong to the user or access token that
+ * Records of the list exports (s_nuevo5_list_exports, migration 3200). They belong to the user or access token that
  * created them; filters may hold personal data (e.g. a name searched for), so they are deleted with the file.
  */
 class ListExportStore
