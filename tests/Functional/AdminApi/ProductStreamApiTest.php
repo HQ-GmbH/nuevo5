@@ -69,8 +69,11 @@ class ProductStreamApiTest extends TestCase
         $stream = $this->createStream(['sortingId' => $sorting['id'], 'conditions' => [['type' => 'price', 'minPrice' => 1]]]);
         $criteria = new Criteria();
         $this->getContainer()->get(Repository::class)->prepareCriteria($criteria, $stream['id']);
-        static::assertSame([DeliveryTimeSorting::class, ManufacturerSorting::class], array_map(get_class(...), array_values($criteria->getSortings())));
-        static::assertSame('DESC', array_values($criteria->getSortings())[1]->getDirection());
+        static::assertCount(2, $criteria->getSortings());
+        [$first, $second] = array_values($criteria->getSortings());
+        static::assertInstanceOf(DeliveryTimeSorting::class, $first);
+        static::assertInstanceOf(ManufacturerSorting::class, $second);
+        static::assertSame(['ASC', 'DESC'], [$first->getDirection(), $second->getDirection()]);
     }
 
     public function testCreateListAndChange(): void
