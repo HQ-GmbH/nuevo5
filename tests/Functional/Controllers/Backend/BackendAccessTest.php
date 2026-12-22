@@ -21,6 +21,7 @@ use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
 use Nuevo5\Components\Acl\ActionRules;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Shopware\Models\Customer\Customer;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -106,19 +107,22 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * The backend must not ask for something at its start that the server refuses to this user.
+     *
+     * @param array<string, list<string>> $privileges
      */
-    public function testStartAsksForPluginInformationOnlyWithTheRight(): void
+    #[TestWith([['overview' => ['read']], false])]
+    #[TestWith([['pluginmanager' => ['read']], true])]
+    public function testStartAsksForPluginInformationOnlyWithTheRight(array $privileges, bool $asks): void
     {
-        $request = 'me.getPluginInformation(function (data)';
-        $this->signInWithRole($this->createRole(['overview' => ['read']]));
-        $this->call('backend/base');
-        $script = (string) $this->Response()->getBody();
-        static::assertStringContainsString("Ext.define('Shopware.notification.SubscriptionWarning'", $script);
-        static::assertStringNotContainsString($request, $script);
+        $this->signInWithRole($this->createRole($privileges));
+        // The templates get to know the role when the service is created, as at the start of every request
+        $this->getContainer()->reset('auth');
+        $this->call('backend/base', ['file' => 'bootstrap']);
 
-        $this->signInWithRole($this->createRole(['pluginmanager' => ['read']]));
-        $this->call('backend/base');
-        static::assertStringContainsString($request, (string) $this->Response()->getBody());
+        $script = $this->Response()->getBody();
+        static::assertIsString($script);
+        static::assertStringContainsString("Ext.define('Shopware.notification.SubscriptionWarning'", $script);
+        static::assertSame($asks, str_contains($script, 'me.getPluginInformation(function (data)'));
     }
 
     public function testNoticeNeedsTheRight(): void
