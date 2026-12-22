@@ -245,7 +245,7 @@ Das neue Backend (`/admin/`) nutzt dieselben Namen wie bisher. Umgezogen ist, wa
 | Auswertungen › Übersicht, Statistiken / Diagramme, Abbruch-Analyse, E-Mail-Benachrichtigung | Marketing › Auswertungen |
 | Einstellungen › Shops | Einstellungen › Grundeinstellungen |
 | Einstellungen › Wartungsläufe | Einstellungen › Performance |
-| Einstellungen › Plugin anpassen | neu in nuevo5 |
+| Einstellungen › Plugin anpassen, Systemprüfung | neu in nuevo5 |
 | Einstellungen › Alle Einstellungen | Einstellungen › Grundeinstellungen; außerdem Zugangsschlüssel, Freitextfeld-Verwaltung und Inhaltstypen |
 | Kopfzeile, „Hilfe“ | ?-Menü mit Onlinehilfe, Feedback, Tastaturkürzeln und „Über nuevo5“ |
 | Kopfzeile, „Cache leeren“ | Einstellungen › Caches / Performance › Shopcache leeren |

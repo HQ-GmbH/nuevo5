@@ -98,11 +98,6 @@ describe('texts of the shell and the modules', () => {
       (await moduleTexts(module.name)).forEach((texts) => sectionsOf(texts.de).forEach((section) => allSections.add(section)));
     }
 
-    const own = [SHELL.de, ...MODULES.map((module) => module.navTexts?.de ?? {}), ...(await moduleTexts(name)).map((texts) => texts.de)];
-    // navTexts alone do not make a section available: they hold only the menu labels
-    const available = new Set([SHELL.de, ...(await moduleTexts(name)).map((texts) => texts.de)].flatMap(sectionsOf));
-    const known = new Set(own.flatMap((texts) => [...flatten(texts).keys()]));
-
     const declaration = `../src/features/${name}/module.ts`;
     // a module may also add tabs to the category page, with or without pages of its own
     const declarations = `${sources[declaration] ?? ''}${sources[`../src/features/${name}/categoryTabs.ts`] ?? ''}`;
@@ -111,6 +106,13 @@ describe('texts of the shell and the modules', () => {
     const files = reachable(pages);
     expect(files.length).toBeGreaterThan(pages.length - 1);
     const used = usedKeys(files, allSections);
+    // loadModuleMessages('x') loads the texts of another module when a component needs them
+    const onDemand = files.flatMap((file) => [...(sources[file] ?? '').matchAll(/\bloadModuleMessages\('([a-z0-9-]+)'\)/g)].map(([, module]) => module ?? ''));
+    const loaded = (await Promise.all([name, ...onDemand].map(moduleTexts))).flat().map((texts) => texts.de);
+    const own = [SHELL.de, ...MODULES.map((module) => module.navTexts?.de ?? {}), ...loaded];
+    // navTexts alone do not make a section available: they hold only the menu labels
+    const available = new Set([SHELL.de, ...loaded].flatMap(sectionsOf));
+    const known = new Set(own.flatMap((texts) => [...flatten(texts).keys()]));
     expect([...used.keys].filter((key) => !known.has(key))).toEqual([]);
     const navLabels = new Set(MODULES.flatMap((module) => [...flatten(module.navTexts?.de ?? {}).keys()]));
     const missing = [...used.sections].filter(([section]) => !available.has(section));

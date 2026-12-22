@@ -24,6 +24,7 @@
 - Kacheln wählen: „Startseite anpassen“, Kacheln an- und abhaken, mit den Pfeilen oder der Maus sortieren, speichern. Die Auswahl gilt nur für das eigene Benutzerkonto. „Auf Standard zurücksetzen“ stellt die ursprüngliche Auswahl her.
 - Umsatz: Bruttobeträge aller Shops, umgerechnet in die Standardwährung, ohne stornierte Bestellungen.
 - Notizzettel: dieselbe Notiz wie im klassischen Backend, nur für das eigene Konto sichtbar. Mit „Notiz speichern“ sichern.
+- Findet die Systemprüfung Fehler, stehen Cronjobs still oder ist der Shop geschlossen, erscheint das über den Kacheln mit Link zur Systemprüfung.
 - Zeigt eine Kachel einen Fehler, funktionieren die anderen weiter. „Erneut versuchen“ lädt nur diese Kachel.
 - Rechte: wie bei den bisherigen Widgets (Ressource `widgets`), für Aufgaben das Leserecht des jeweiligen Bereichs. Ohne Recht erscheint die Kachel nicht.
 

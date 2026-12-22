@@ -10,6 +10,8 @@ Modulname `dashboard`. Endpunkte: [`../admin-api/dashboard.md`](../admin-api/das
 - Ein Widerruf gilt als offen, solange die Bestellung weder storniert (Status 4) noch gutgeschrieben (Zahlungsstatus 20) ist. Ein eigener Bearbeitungsstand für Widerrufe fehlt in der Datenbank. Widerrufe ohne passende Bestellung zählen nicht mit.
 - Der Notizzettel nutzt die Tabelle des Widgets (`s_plugin_widgets_notes`). Vorhandene Notizen erscheinen ohne Übernahme, beide Backends zeigen denselben Text. Emojis lehnt der Server ab (`422`, `characters`), weil die Tabelle sie nicht speichern kann.
 - Hat jemand die Kachel „OSS-Lieferschwelle“ ausgeblendet, erscheint ab der Warnstufe trotzdem ein Hinweis über den Kacheln, wenn der DATEV-Export eingeschaltet ist.
+- Findet die [Systemprüfung](system-check.md) Fehler, stehen Cronjobs still oder ist der Shop geschlossen, steht das über den Kacheln, mit Link zur Systemprüfung (`SystemCheckHint.vue`, Recht `systeminfo`/`read`). Die Texte lädt der Hinweis erst bei Bedarf.
+- „Bewertungen freischalten“ öffnet die Ansicht „Noch nicht freigeschaltet“ (`/reviews?view=waiting`).
 
 ### Auswahl und Reihenfolge
 

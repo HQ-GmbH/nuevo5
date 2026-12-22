@@ -10,13 +10,13 @@
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Fehlende Bilder
-- Was: Varianten ohne eigenes Bild und Bilder, deren Datei verschwunden ist, mit Verweis zum Artikel und Export. Wo: „Systemprüfung“ > „Shopdaten“ > „Fehlende Bilder“.
+- Was: Varianten ohne eigenes Bild und Bilder, deren Datei verschwunden ist, mit Verweis zum Artikel und Export. Wo: „Systemprüfung“ > „Shopdaten“ > „Fehlende Bilder“ oder Strg+K „Fehlende Bilder“.
 - Varianten: Der Filter „Andere Varianten haben ein Bild“ zeigt, was wahrscheinlich vergessen wurde.
 - Dateien: „Suche starten“ sieht im Hintergrund nach und ändert nichts. Danach Bilder beim Artikel neu hochladen und erneut suchen.
 - Rechte: Ressource `article`: `read`; Suche starten: `performance`: `update`.
 
 ### Nicht gefundene Seiten
-- Was: Adressen, die Besucher vergeblich aufgerufen haben, mit Anzahl und Herkunft. Wo: „Systemprüfung“ > „Shopdaten“ > „Nicht gefundene Seiten“.
+- Was: Adressen, die Besucher vergeblich aufgerufen haben, mit Anzahl und Herkunft. Wo: „Systemprüfung“ > „Shopdaten“ > „Nicht gefundene Seiten“ oder „Einstellungen“ > „Alle Einstellungen“.
 - Ab Werk aus. Einschalten unter „Einstellungen“, dort auch die Frist zum Löschen (30 Tage).
 - „Weiterleiten“ schickt Besucher und Suchmaschinen dauerhaft zu Artikel, Kategorie, Hersteller oder Shopseite.
 - Datenschutz: keine IP-Adressen; E-Mail-Adressen, Suchbegriffe und Schlüssel werden entfernt. Namen mitten in einer Adresse erkennt der Shop nicht, solche Einträge löschen.
