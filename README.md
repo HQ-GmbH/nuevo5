@@ -81,6 +81,20 @@ Ob und unter welcher Lizenz Plugins weiterentwickelt oder veröffentlicht werden
 
 ---
 
+## Im Blickpunkt: Einkaufswelten, die sich selbst füllen / In focus: shopping worlds that fill themselves
+
+Du platzierst Banner, Texte und Videos, den Rest füllt der Shop: Alle freien Flächen einer Einkaufswelt zeigen automatisch passende Artikel aus Kategorien oder Product Streams. So entstehen Kategorieseiten, die gestaltet sind und trotzdem aktuell bleiben, ohne dass jemand Artikel von Hand einsetzt. **Shopware 5.7.20 bringt diese Funktion nicht mit.** Stand: in Arbeit, geplant für Release 1.
+
+* **Eigene Auswahl und Reihenfolge:** bis zu fünf Quellen nacheinander, Filter über Product Streams, Sortierung zum Beispiel nach Preis, Lagerbestand, Hersteller oder Lieferzeit.
+* **Passend für jedes Gerät:** Kachelgrößen für fünf Ansichten vom Smartphone bis zum großen Bildschirm.
+* **Kein Artikel doppelt:** auch nicht neben einem fest gesetzten.
+* **Weitere Artikel laden:** auf Wunsch per Schaltfläche, auch mit der Tastatur bedienbar.
+* **Bestehende Einkaufswelten bleiben unverändert,** bis die Funktion eingeschaltet wird.
+
+*You place banners, texts and videos, the shop does the rest: all free areas of a shopping world automatically show matching products from categories or product streams – with your own selection and order, tile sizes for five views, no duplicates and an optional “Load more” button. **Shopware 5.7.20 does not include this feature.** Existing shopping worlds stay unchanged until it is switched on. Status: in progress, planned for release 1.*
+
+---
+
 ## Pilotkunden gesucht / Looking for pilot users
 
 Du betreibst einen Shopware-5-Shop, betreust Shops als Agentur oder entwickelst Plugins? Dann erprobe nuevo5 als Pilot mit dem Release Candidate, der im ersten Quartal 2027 erscheint – kostenlos und mit Begleitung beim Umstieg. Einzelheiten und Anmeldung: [nuevo5.de/pilotkunden](https://www.nuevo5.de/pilotkunden/), für Agenturen [nuevo5.de/agenturen](https://www.nuevo5.de/agenturen/), für Plugin-Hersteller [nuevo5.de/plugin-hersteller](https://www.nuevo5.de/plugin-hersteller/). Fragen gern in der [Diskussion „Pilotkunden gesucht“](https://github.com/HQ-GmbH/nuevo5/discussions/168).
