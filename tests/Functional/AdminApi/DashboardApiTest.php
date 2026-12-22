@@ -18,15 +18,25 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Dashboard\BackendLink;
+use Nuevo5\AdminApi\Dashboard\DashboardRegistry;
+use Nuevo5\AdminApi\Dashboard\DashboardTask;
 use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
 use Nuevo5\AdminApi\Dashboard\QueryTooSlowException;
+use Nuevo5\AdminApi\Dashboard\TaskResult;
+use Nuevo5\AdminApi\Dashboard\Tile\TodoTile;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Withdrawal\WithdrawalInput;
 use Nuevo5\Components\Withdrawal\WithdrawalService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use RuntimeException;
 use Shopware\Tests\Functional\Components\Withdrawal\WithdrawalFixtureTrait;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use stdClass;
 
 /**
  * Start page: tiles by right, their figures compared with the lists they lead to, and the own note.
@@ -179,6 +189,51 @@ class DashboardApiTest extends TestCase
 
         $this->signInWithPrivileges(['widgets' => ['swag-notice-widget']]);
         static::assertSame('', $this->requestJson(200, 'GET', '/v1/dashboard/tiles/note')['data']['text']);
+    }
+
+    public function testFailingTaskDoesNotStopTheOthers(): void
+    {
+        $this->signIn();
+        $identity = $this->getContainer()->get('auth')->getIdentity();
+        static::assertInstanceOf(stdClass::class, $identity);
+        $context = new AdminApiContext($identity, null, $this->getContainer()->get('acl'));
+        $task = static fn (string $name, int $position, Closure $load): DashboardTask => new class($name, $position, $load) implements DashboardTask {
+            /**
+             * @param Closure(): TaskResult $load
+             */
+            public function __construct(private readonly string $name, private readonly int $position, private readonly Closure $load)
+            {
+            }
+
+            public function name(): string
+            {
+                return $this->name;
+            }
+
+            public function position(): int
+            {
+                return $this->position;
+            }
+
+            public function rights(): array
+            {
+                return [['order', 'read']];
+            }
+
+            public function load(AdminApiContext $context, string $language): TaskResult
+            {
+                return ($this->load)();
+            }
+        };
+        $registry = new DashboardRegistry([], [
+            $task('acme-broken', 1, static fn (): TaskResult => throw new RuntimeException('broken')),
+            $task('acme-works', 2, static fn (): TaskResult => new TaskResult(3, label: 'Prüfen', link: BackendLink::menu('Acme'))),
+        ], new NullLogger());
+
+        $tasks = (new TodoTile($registry, $this->getContainer()->get(QueryTimeLimit::class), new NullLogger()))->load($context, 'de')['tasks'];
+        static::assertSame([true, false], array_column($tasks, 'failed'));
+        static::assertSame([0, 3], array_column($tasks, 'count'));
+        static::assertSame('Acme', $tasks[1]['link']['controller'] ?? null);
     }
 
     public function testSlowQueryIsStopped(): void

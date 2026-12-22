@@ -69,7 +69,7 @@ class GlobalSearchApiTest extends TestCase
             $address = $this->connection->fetchAssociative('SELECT * FROM s_order_billingaddress ORDER BY id LIMIT 1');
             static::assertIsArray($address);
             unset($address['id']);
-            $this->insertWithdrawalRow($this->connection, 's_order_billingaddress', array_merge($address, ['orderID' => $orderId, 'company' => null, 'firstname' => 'Miriam', 'lastname' => $marker]));
+            $this->insertWithdrawalRow($this->connection, 's_order_billingaddress', array_merge($address, ['orderID' => $orderId, 'company' => '', 'firstname' => 'Miriam', 'lastname' => $marker]));
         }
         $this->signIn();
 
