@@ -66,7 +66,7 @@ final class SettingSchema
         }
 
         if (\is_array($value)) {
-            return $schema['type'] === 'object' ? self::checkObject($value, $schema, $field) : self::checkList($value, $schema, $field);
+            return $schema['type'] === 'object' ? self::checkObject($value, $schema, $field) : self::checkList(array_values($value), $schema, $field);
         }
         if (\is_string($value)) {
             if (mb_strlen($value) > ($schema['maxLength'] ?? 255)) {

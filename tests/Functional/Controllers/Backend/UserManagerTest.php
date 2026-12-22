@@ -209,7 +209,7 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
         static::assertGreaterThan(0, $user['id']);
         $connection = Shopware()->Container()->get(Connection::class);
-        $connection->insert('s_core_auth_config', ['user_id' => $user['id'], 'name' => 'nuevo5.shell', 'config' => '{}']);
+        $connection->insert('s_core_auth_config', ['user_id' => (int) $user['id'], 'name' => 'nuevo5.shell', 'config' => '{}']);
 
         $this->Request()->setParam('id', $user['id']);
         $this->dispatch('backend/UserManager/deleteUser');

@@ -30,6 +30,11 @@ body {
   line-height: 1.25rem;
 }
 
+/* Links in running text; without a rule they had the blue of the browser, unreadable on the dark background */
+:where(a:not([class*='v-'], [class*='text-'])) {
+  color: rgb(var(--v-theme-primary));
+}
+
 /* Headings: the level decides, not a class */
 :where(h1, h2, h3, h4) {
   margin: 0;
