@@ -104,7 +104,7 @@ describe('preview and errors', () => {
   it('has a text for each code and type in both languages', () => {
     for (const { searchSettings } of [texts.de, texts.en]) {
       expect(Object.keys(searchSettings.error)).toEqual(['html', 'template', 'parameter', 'reserved']);
-      for (const type of ['price', 'name', 'number', 'popularity', 'releaseDate', 'stock', 'manual']) {
+      for (const type of ['price', 'name', 'number', 'popularity', 'releaseDate', 'stock', 'manufacturer', 'deliveryTime', 'manual']) {
         expect(searchSettings.criterion).toHaveProperty(type);
         expect(searchSettings.directions).toHaveProperty(`${type}ASC`);
         expect(searchSettings.directions).toHaveProperty(`${type}DESC`);

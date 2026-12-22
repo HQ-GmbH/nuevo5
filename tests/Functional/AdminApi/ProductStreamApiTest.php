@@ -25,6 +25,8 @@ use Enlight_Event_Handler_Default;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Criteria;
+use Shopware\Bundle\SearchBundle\Sorting\DeliveryTimeSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
 use Shopware\Components\ProductStream\Repository;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
@@ -58,6 +60,20 @@ class ProductStreamApiTest extends TestCase
         $stream = $this->createStream(['type' => 'selection']);
         $this->requestJson(403, 'PUT', '/v1/product-streams/' . $stream['id'], []);
         $this->requestJson(403, 'POST', '/v1/product-streams/' . $stream['id'] . '/products', []);
+    }
+
+    public function testSortingByManufacturerAndDeliveryTime(): void
+    {
+        $this->signIn();
+        $sorting = $this->requestJson(201, 'POST', '/v1/search-sortings', ['label' => 'N5 delivery', 'criteria' => [['type' => 'deliveryTime', 'direction' => 'ASC'], ['type' => 'manufacturer', 'direction' => 'DESC']]]);
+        $stream = $this->createStream(['sortingId' => $sorting['id'], 'conditions' => [['type' => 'price', 'minPrice' => 1]]]);
+        $criteria = new Criteria();
+        $this->getContainer()->get(Repository::class)->prepareCriteria($criteria, $stream['id']);
+        static::assertCount(2, $criteria->getSortings());
+        [$first, $second] = array_values($criteria->getSortings());
+        static::assertInstanceOf(DeliveryTimeSorting::class, $first);
+        static::assertInstanceOf(ManufacturerSorting::class, $second);
+        static::assertSame(['ASC', 'DESC'], [$first->getDirection(), $second->getDirection()]);
     }
 
     public function testCreateListAndChange(): void

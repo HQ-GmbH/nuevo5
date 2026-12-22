@@ -104,6 +104,15 @@ class ProductMappingTest extends TestCase
         static::assertTrue($mapping['dynamic']);
     }
 
+    public function testManufacturerSortsByTheSubfieldOfTheDynamicMapping(): void
+    {
+        $productMapping = new ProductMapping($this->getIdentifierSelector(), static::createStub(FieldMapping::class), new TextMappingES6(), $this->getCrudService(), $this->getVariantHelper());
+        $properties = $productMapping->get(static::createStub(Shop::class))['properties'];
+
+        static::assertSame(['type' => 'keyword', 'fields' => ['keyword' => ['type' => 'keyword']]], $properties['manufacturerSortName']);
+        static::assertSame(['sortKey' => ['type' => 'long'], 'releaseDay' => ['type' => 'long']], $properties['deliveryTime']['properties']);
+    }
+
     public function getIdentifierSelector(): IdentifierSelector
     {
         $identifierSelector = $this->createMock(IdentifierSelector::class);
