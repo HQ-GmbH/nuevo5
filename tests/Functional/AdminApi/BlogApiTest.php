@@ -95,7 +95,7 @@ class BlogApiTest extends TestCase
         $changed = $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => $created['changed'], 'active' => true, 'mediaIds' => [$third, $first], 'tags' => ['Holz', 'Neu'], 'articleIds' => [$further], 'shopIds' => [1], 'authorId' => null]);
         static::assertSame([[$third, $first], $third, ['Holz', 'Neu'], [$further], [1], null], [$changed['mediaIds'], $changed['previewMediaId'], $changed['tags'], $changed['articleIds'], $changed['shopIds'], $changed['authorId']]);
         static::assertSame(['|1|', null], array_values($this->connection->fetchAssociative('SELECT shop_ids, author_id FROM s_blog WHERE id = ?', [$id]) ?: []));
-        static::assertSame([$third, $first], array_column($changed['media'], 'mediaId'));
+        static::assertEqualsCanonicalizing([$third, $first], array_column($changed['media'], 'mediaId'));
         // The SEO URL exists without the cron job
         static::assertSame([[1, true]], array_map(static fn (array $address): array => [$address['shopId'], $address['seo']], $changed['addresses']));
         static::assertStringContainsStringIgnoringCase('n5-beitrag', $changed['addresses'][0]['url']);

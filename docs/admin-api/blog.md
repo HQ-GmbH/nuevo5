@@ -18,7 +18,7 @@ Angemeldet, Recht `blog` / `read`. `categories` (Blogkategorien und die Kategori
 
 ## `GET /v1/blog/articles/{id}` – Blogartikel
 
-Angemeldet, Recht `blog` / `read`. Felder wie in der Liste, dazu `categoryActive`, `shortDescription`, `description` (HTML wie gespeichert), `template`, `metaTitle`, `metaKeywords`, `metaDescription`, `tags`, `mediaIds` (Bilder in der Reihenfolge des Shops) mit `media` (Angaben der Medienverwaltung zu vorhandenen Dateien), `previewMediaId` (das Bild für Listen), `articleIds`, `attributes` (Freitextfelder), `addresses` (Adresse je Shop, der den Artikel zeigt; leer, solange ihn niemand sehen kann) und `changed`. `404` bei unbekannter ID.
+Angemeldet, Recht `blog` / `read`. Felder wie in der Liste, dazu `categoryActive`, `shortDescription`, `description` (HTML wie gespeichert), `template`, `metaTitle`, `metaKeywords`, `metaDescription`, `tags`, `mediaIds` (Bilder in der Reihenfolge des Shops) mit `media` (Angaben der Medienverwaltung zu vorhandenen Dateien, ohne feste Reihenfolge), `previewMediaId` (das Bild für Listen), `articleIds`, `attributes` (Freitextfelder), `addresses` (Adresse je Shop, der den Artikel zeigt; leer, solange ihn niemand sehen kann) und `changed`. `404` bei unbekannter ID.
 
 ## `POST /v1/blog/articles` – Blogartikel anlegen
 

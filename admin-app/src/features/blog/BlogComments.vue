@@ -189,6 +189,8 @@ async function removeOpen(): Promise<void> {
     <v-card v-if="comment">
       <v-card-title id="blog-comment-title" tag="h2" class="comment-text">{{ comment.headline || t('blog.comments.one') }}</v-card-title>
       <v-card-text>
+        <!-- the message of the page stands behind the dialog -->
+        <v-alert v-if="message?.type === 'error'" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ message.text }}</v-alert>
         <SaveMessages :message="saveMessage" :conflict="conflict" @reload="show(comment.id)" @force="store(undefined, true)" />
         <dl class="comment-facts mb-4">
           <dt>{{ t('blog.comments.status') }}</dt><dd>{{ t(comment.active ? 'blog.comments.isApproved' : 'blog.comments.isOpen') }}</dd>
