@@ -38,7 +38,6 @@ export default {
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
       banners: { label: 'Banner', hint: 'Werbeflächen in Kategorien' },
       newsletter: { label: 'Newsletter', hint: 'Empfänger, Inhalte, Versand' },
-      exports: { label: 'Produktexporte', hint: 'Daten für Preisportale' },
       partners: { label: 'Partnerprogramm', hint: 'Partnerlinks und Provisionen' },
       overview: { label: 'Übersicht', hint: 'Umsatz und Besucher je Tag', was: 'Marketing' },
       analytics: { label: 'Statistiken / Diagramme', hint: 'Umsatz nach Artikel, Land und mehr', was: 'Marketing' },
