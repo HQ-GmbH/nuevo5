@@ -35,8 +35,8 @@ Die Zahlen sind Mindestwerte: Seiten aus dem HTTP-Cache erreichen PHP nicht. Erf
 
 Der Kern bewahrt frühere SEO-URLs als Zeilen mit `main = 0` auf und leitet sie mit 301 auf die aktuelle Adresse des Datensatzes. Eine Weiterleitung ist eine solche Zeile, deshalb bleibt sie richtig, wenn sich die Adresse des Ziels ändert. Freie Ziele, etwa andere Domains, gibt es bewusst nicht.
 
-- Das Ziel braucht eine SEO-URL im selben Shop.
-- Adressen vorhandener Datensätze sind geschützt, auch wenn diese nur inaktiv sind.
+- Das Ziel muss eingeschaltet sein und braucht eine SEO-URL im selben Shop.
+- Adressen vorhandener Datensätze sind geschützt, auch frühere und auch wenn der Datensatz nur inaktiv ist. Adressen gelöschter Artikel, Kategorien, Hersteller, Shopseiten, Blogartikel, Einkaufswelten und Formulare sind frei.
 - Frühere Adressen wirken im Kern auch in anderen Shops, solange dort nichts Eigenes unter der Adresse liegt.
 - Bekommt ein Datensatz später genau diese Adresse, gewinnt er. Die Liste zeigt die Weiterleitung dann als nicht mehr wirksam.
 - Die Seite „nicht gefunden“ im HTTP-Cache trägt eine Kennung und wird beim Anlegen entfernt, wenn der Shop den Cache automatisch leert. Sonst wirkt die Weiterleitung nach Ablauf des Caches.

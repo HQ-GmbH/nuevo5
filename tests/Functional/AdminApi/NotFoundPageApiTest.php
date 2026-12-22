@@ -20,8 +20,10 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Enlight_Event_EventArgs;
 use Nuevo5\AdminApi\NotFound\NotFoundAddress;
 use Nuevo5\AdminApi\NotFound\NotFoundLog;
+use Nuevo5\AdminApi\NotFound\NotFoundSubscriber;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\Matchers\RewriteMatcher;
@@ -63,6 +65,8 @@ class NotFoundPageApiTest extends TestCase
         static::assertSame([['/n5-alt', 2, '/von-hier', true], ['/n5-neu', 1, null, true]], array_map(static fn (array $row): array => [$row['path'], $row['hits'], $row['referer'], $row['redirectable']], $rows));
         static::assertSame([$now->format(\DATE_ATOM), $now->modify('+20 seconds')->format(\DATE_ATOM)], [$rows[0]['firstSeenAt'], $rows[0]['lastSeenAt']]);
         static::assertCount(1, $this->requestJson(200, 'GET', self::LIST . '?q=neu&filter[redirected]=0&filter[shopId]=1')['data']);
+        // As the list shows it
+        static::assertSame(['/n5-neu'], array_column($this->requestJson(200, 'GET', self::LIST . '?q=' . urlencode('/n5-neu'))['data'], 'path'));
         $this->requestJson(403, 'DELETE', self::LIST);
     }
 
@@ -111,9 +115,23 @@ class NotFoundPageApiTest extends TestCase
         $this->connection->delete('s_core_rewrite_urls', ['org_path' => 'sViewport=custom&sCustom=' . $pageId]);
         static::assertSame([['targetId', 'no_address']], $this->errors($path, ['type' => 'shop-page', 'targetId' => $pageId]));
 
+        $this->connection->update('s_cms_static', ['active' => 0], ['id' => $pageId]);
+        static::assertSame([['targetId', 'inactive']], $this->errors($path, ['type' => 'shop-page', 'targetId' => $pageId]));
+
+        $refreshed = [];
+        $this->getContainer()->get('events')->addListener('Shopware_Plugins_HttpCache_InvalidateCacheId', static function (Enlight_Event_EventArgs $args) use (&$refreshed): void {
+            $refreshed[] = $args->get('cacheId');
+        });
         $entry = $this->requestJson(200, 'PUT', $path, ['type' => 'article', 'targetId' => $articleId]);
+        // The page "not found" leaves the HTTP cache
+        static::assertContains(NotFoundSubscriber::cacheId((string) NotFoundAddress::of('/n5-alter-artikel')?->hash(1)), $refreshed);
         static::assertSame([true, 'article', $articleId, $target['path'], true], [$entry['redirected'], $entry['redirect']['type'], $entry['redirect']['id'], $entry['redirect']['path'], $entry['redirect']['active']]);
         static::assertSame([(string) $articleId, true], $this->route('/n5-alter-artikel'));
+
+        // Another target for the same address
+        $categoryId = (int) $this->connection->fetchOne("SELECT c.id FROM s_categories c JOIN s_core_rewrite_urls u ON u.org_path = CONCAT('sViewport=cat&sCategory=', c.id) WHERE u.subshopID = 1 AND u.main = 1 AND c.active = 1 AND c.blog = 0 LIMIT 1");
+        static::assertGreaterThan(0, $categoryId);
+        static::assertSame(['category', $categoryId, true], array_values(array_intersect_key($this->requestJson(200, 'PUT', $path, ['type' => 'category', 'targetId' => $categoryId])['redirect'], ['type' => 1, 'id' => 1, 'active' => 1])));
 
         // The clean-up keeps it, and so does deleting everything else
         $this->log()->cleanUp(1, new DateTimeImmutable('+1 year'));
@@ -139,6 +157,20 @@ class NotFoundPageApiTest extends TestCase
         static::assertSame('taken', $this->requestJson(409, 'PUT', self::LIST . '/' . $taken . '/redirect', $body)['code']);
         $incomplete = $this->visit('/n5/max@example.org');
         static::assertSame('incomplete', $this->requestJson(409, 'PUT', self::LIST . '/' . $incomplete . '/redirect', $body)['code']);
+
+        // Also a former address, which would be lost otherwise
+        $this->connection->insert('s_core_rewrite_urls', ['org_path' => $target['org_path'], 'path' => 'n5-frueher', 'main' => 0, 'subshopID' => 1]);
+        $former = $this->visit('/n5-frueher');
+        static::assertSame('taken', $this->requestJson(409, 'PUT', self::LIST . '/' . $former . '/redirect', $body)['code']);
+
+        // Shopping worlds have addresses, too; the one of a deleted world is free
+        $emotionId = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_emotion');
+        static::assertGreaterThan(0, $emotionId);
+        $this->connection->insert('s_core_rewrite_urls', ['org_path' => 'sViewport=campaign&emotionId=' . $emotionId, 'path' => 'n5-welt', 'main' => 1, 'subshopID' => 1]);
+        $world = $this->visit('/n5-welt');
+        static::assertSame('taken', $this->requestJson(409, 'PUT', self::LIST . '/' . $world . '/redirect', $body)['code']);
+        $this->connection->update('s_core_rewrite_urls', ['org_path' => 'sViewport=campaign&emotionId=99999999'], ['path' => 'n5-welt', 'subshopID' => 1]);
+        static::assertTrue($this->requestJson(200, 'PUT', self::LIST . '/' . $world . '/redirect', $body)['redirect']['active']);
 
         // The address of a deleted article is free
         $this->connection->insert('s_core_rewrite_urls', ['org_path' => 'sViewport=detail&sArticle=99999999', 'path' => 'n5-geloescht', 'main' => 1, 'subshopID' => 1]);

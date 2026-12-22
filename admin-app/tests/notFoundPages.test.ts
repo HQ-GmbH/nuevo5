@@ -22,8 +22,8 @@ describe('pages not found', () => {
   });
 
   it('has a text for every reason why an address cannot be redirected', () => {
-    const keys = [problem({ code: 'taken' }), problem({ code: 'incomplete' }), problem({ status: 422, errors: [{ field: 'targetId', code: 'no_address' }] as Problem['errors'] })].map(redirectProblem);
-    expect(keys).toEqual(['notFoundPages.redirect.taken', 'notFoundPages.redirect.incomplete', 'notFoundPages.redirect.noAddress']);
+    const keys = [problem({ code: 'taken' }), problem({ code: 'incomplete' }), problem({ status: 422, errors: [{ field: 'targetId', code: 'no_address' }] as Problem['errors'] }), problem({ status: 422, errors: [{ field: 'targetId', code: 'inactive' }] as Problem['errors'] })].map(redirectProblem);
+    expect(keys).toEqual(['notFoundPages.redirect.taken', 'notFoundPages.redirect.incomplete', 'notFoundPages.redirect.noAddress', 'notFoundPages.redirect.targetInactive']);
     for (const key of keys) {
       const name = (key ?? '').split('.').at(-1) ?? '';
       expect([texts.de, texts.en].every((language) => name in language.notFoundPages.redirect)).toBe(true);

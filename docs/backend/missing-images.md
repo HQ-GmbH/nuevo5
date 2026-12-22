@@ -21,9 +21,12 @@ Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten und 250.000 T
 
 | Aufruf | Sekunden |
 |---|---|
-| Liste der Varianten, auch gefiltert oder mit Suche | 3,5 bis 3,9 |
-| dieselbe Liste, nach Artikel sortiert | 4,1 |
+| Liste der Varianten, auch gefiltert (je Seite 0,1, der Rest zählt die Treffer) | 1,7 bis 1,8 |
+| dieselbe Liste mit Suche oder nach Artikel sortiert | 3,6 |
 | Bilder ohne Datei | 0,6 |
-| Prüfung `article-variant-image` | 1,7 |
+| Prüfung `article-variant-image` | 1,8 |
 
-Davon entfällt knapp die Hälfte auf das Zählen aller Treffer.
+Zwei Vorgaben an die Datenbank sind dafür nötig und dürfen nicht entfallen:
+
+- `STRAIGHT_JOIN` in den Bedingungen von `MissingImages`: Sie beginnen beim Index der Variante oder des Artikels. Sonst kann die Datenbank bei veralteten Statistiken für jede Variante mit allen Medien beginnen, das dauert Minuten.
+- `STRAIGHT_JOIN` in der Liste, solange sie nach Varianten geordnet ist und niemand sucht: Die Datenbank hört nach einer Seite auf, statt für jede Seite alles neu zu sortieren. Das macht vor allem den Export schnell.

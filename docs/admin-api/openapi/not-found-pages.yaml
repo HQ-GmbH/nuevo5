@@ -129,7 +129,7 @@ paths:
       operationId: not_found_pages.redirect
       summary: Redirect the address permanently (301) to a page of the same shop
       description: >-
-        Needs the privilege systeminfo/update. 409 with code incomplete if a part of the address was removed or it has parameters, taken if it belongs to an existing record. 422 for targetId with code not_found or no_address (the page has no SEO URL in this shop).
+        Needs the privilege systeminfo/update. 409 with code incomplete if a part of the address was removed or it has parameters, taken if it belongs to an existing record. 422 for targetId with code not_found, inactive (the target is switched off) or no_address (the page has no SEO URL in this shop).
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}

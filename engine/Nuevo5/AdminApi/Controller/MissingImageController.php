@@ -107,8 +107,11 @@ final class MissingImageController
     {
         $definition = self::variantsDefinition();
         $query = $definition->parse($request);
+        // In the order of the variants, the database can stop after one page. Otherwise it would read and sort all of
+        // them again for every page, which an export of a large shop asks for one after the other.
+        $inOrder = $query->search === null && $query->sort[0]['column']->name === 'id';
         $builder = $this->connection->createQueryBuilder()
-            ->select('d.id', 'd.ordernumber', 'd.additionaltext', 'a.id AS article_id', 'a.name', 's.name AS manufacturer')
+            ->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . 'd.id', 'd.ordernumber', 'd.additionaltext', 'a.id AS article_id', 'a.name', 's.name AS manufacturer')
             ->from('s_articles_details', 'd')
             ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID')
             ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')

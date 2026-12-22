@@ -25,6 +25,9 @@ use Nuevo5\AdminApi\Maintenance\MaintenanceRuns;
 /**
  * Pictures of articles that are missing (docs/backend/missing-images.md): variants without a picture of their own, and
  * pictures whose original file is gone. The files are looked for by a maintenance run ("image-files").
+ *
+ * STRAIGHT_JOIN: the conditions start at the index for the variant or the article. Left to itself, the database can
+ * begin with all media for every single variant if its statistics are old, which takes minutes in a large shop.
  */
 class MissingImages
 {
@@ -36,7 +39,7 @@ class MissingImages
     /**
      * Variant "d" has a picture: a row of its own below a picture of the article, as the shop reads it
      */
-    public const VARIANT_HAS_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img vc
+    public const VARIANT_HAS_IMAGE = '(EXISTS (SELECT STRAIGHT_JOIN 1 FROM s_articles_img vc
         JOIN s_articles_img vp ON vp.id = vc.parent_id
         JOIN s_media vm ON vm.id = vp.media_id
         WHERE vc.article_detail_id = d.id))';
@@ -44,7 +47,7 @@ class MissingImages
     /**
      * Article "a" has a picture for all variants: the shop shows it instead
      */
-    public const ARTICLE_HAS_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img ai
+    public const ARTICLE_HAS_IMAGE = '(EXISTS (SELECT STRAIGHT_JOIN 1 FROM s_articles_img ai
         JOIN s_media am ON am.id = ai.media_id
         LEFT JOIN s_articles_img ac ON ac.parent_id = ai.id
         WHERE ai.articleID = a.id AND ai.parent_id IS NULL AND ac.id IS NULL))';
@@ -52,7 +55,7 @@ class MissingImages
     /**
      * Other variants of article "a" have a picture of their own
      */
-    public const OTHERS_HAVE_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img oi
+    public const OTHERS_HAVE_IMAGE = '(EXISTS (SELECT STRAIGHT_JOIN 1 FROM s_articles_img oi
         JOIN s_articles_img oc ON oc.parent_id = oi.id
         JOIN s_media om ON om.id = oi.media_id
         WHERE oi.articleID = a.id AND oc.article_detail_id IS NOT NULL))';

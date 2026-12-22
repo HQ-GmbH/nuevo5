@@ -82,7 +82,7 @@ Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Prei
 ## Server: Supportende und Plugins
 
 - `support-php`, `support-database`: Ende der Sicherheitsupdates laut mitgelieferten Angaben mit Stand, siehe [`system-info.md`](./system-info.md#bibliotheken-und-supportende). Beendet ist eine Warnung, kein Fehler: Hoster und Linux-Systeme liefern oft länger. Ab 180 Tagen vorher ein Hinweis.
-- `plugins`: Dateien fehlen, benötigte Plugins fehlen, sind aus oder haben eine unpassende Version, Update nicht ausgeführt, abgesicherter Modus. Gelesen werden Datenbank und `plugin.xml`, kein Code des Plugins läuft. Braucht zusätzlich `pluginmanager` / `read`.
+- `plugins`: Dateien fehlen, benötigte Plugins fehlen, sind aus oder haben eine unpassende Version, Update nicht ausgeführt, abgesicherter Modus. Gelesen werden Datenbank und `plugin.xml`, kein Code des Plugins läuft. Als benötigtes Plugin zählt auch eines, das zum Shop selbst gehört. Braucht zusätzlich `pluginmanager` / `read`.
 
 ## E-Mail-Warnung
 

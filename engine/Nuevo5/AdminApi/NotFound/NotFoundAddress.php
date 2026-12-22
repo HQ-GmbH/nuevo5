@@ -48,7 +48,7 @@ final class NotFoundAddress
     /**
      * What follows one of these parts of the path is a value of a person or a key
      */
-    private const KEYS = '/^s?(?:e-?mail|mail|q|query|(?:ajax_)?search|suche|term|hash|token|key|code|session|session-?id|sid|password|passwort|user|userid|customer|kunde|name|firstname|lastname|phone|telefon|address|adresse|partner|voucher|coupon)$/iD';
+    private const KEYS = '/^s?(?:e-?mail|mail|q|query|(?:ajax_)?search|suche|term|hash|token|key|code|session|session-?id|sid|password|passwort|user|userid|customer|kunde|name|firstname|lastname|phone|telefon|address|adresse|partner|voucher|coupon|iban|(?:payer|payment|transaction|unique|order)-?id|order-?number|bestellnummer)$/iD';
 
     /**
      * Pages of a single visitor: only the name of the page is kept
@@ -75,7 +75,7 @@ final class NotFoundAddress
     }
 
     /**
-     * @param string                  $path  as in the request, without the address of the shop
+     * @param string                   $path  as in the request, without the address of the shop
      * @param array<int|string, mixed> $query
      *
      * @return self|null null: nothing worth keeping

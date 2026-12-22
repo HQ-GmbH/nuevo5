@@ -58,6 +58,11 @@ class MissingImageApiTest extends TestCase
         static::assertSame($variants, array_keys($all));
         static::assertSame([$articleId, false, false], [$all[$variants[0]]['articleId'], $all[$variants[0]]['articleImage'], $all[$variants[0]]['othersHaveImage']]);
 
+        // Page by page, without a search
+        $next = $this->requestJson(200, 'GET', self::LIST . '/variants?limit=1&sort=-id');
+        static::assertSame([$variants[1]], array_column($next['data'], 'id'));
+        static::assertSame([$variants[0]], array_column($this->requestJson(200, 'GET', self::LIST . '/variants?limit=1&sort=-id&after=' . $next['meta']['next'])['data'], 'id'));
+
         // A picture for all: still no own one, but the shop shows something
         $mediaId = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_media');
         $image = $this->image(['articleID' => $articleId, 'media_id' => $mediaId, 'main' => 1]);

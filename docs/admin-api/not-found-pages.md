@@ -25,8 +25,9 @@ Body: `type` (`article`, `category`, `manufacturer`, `shop-page`) und `targetId`
 | Antwort | Bedeutung |
 |---|---|
 | `409`, `code: incomplete` | ein Teil der Adresse wurde entfernt oder sie hat Parameter |
-| `409`, `code: taken` | die Adresse gehört zu einem vorhandenen Datensatz |
+| `409`, `code: taken` | die Adresse gehört zu einem vorhandenen Datensatz, auch als dessen frühere Adresse |
 | `422`, `targetId`: `not_found` | das Ziel gibt es nicht |
+| `422`, `targetId`: `inactive` | das Ziel ist ausgeschaltet |
 | `422`, `targetId`: `no_address` | das Ziel hat in diesem Shop keine SEO-URL |
 
 ## `DELETE /v1/not-found-pages/{id}/redirect` – Weiterleitung aufheben

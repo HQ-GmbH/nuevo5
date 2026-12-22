@@ -47,6 +47,15 @@ final class NotFoundRedirects
 
     private const BLOG_CATEGORY = 'sViewport=blog&sCategory=';
 
+    /**
+     * Records that have addresses but are no targets here: query with the id => table
+     */
+    private const OTHER_RECORDS = [
+        '/^sViewport=blog&sAction=detail&sCategory=\d+&blogArticle=(\d{1,10})$/D' => 's_blog',
+        '/^sViewport=campaign&emotionId=(\d{1,10})$/D' => 's_emotion',
+        '/^sViewport=forms&sFid=(\d{1,10})$/D' => 's_cms_support',
+    ];
+
     public function __construct(
         private readonly Connection $connection,
         private readonly Enlight_Event_EventManager $events,
@@ -63,8 +72,9 @@ final class NotFoundRedirects
     }
 
     /**
-     * 422 with a code for "targetId": "not_found", or "no_address" if the page has no address of its own in this shop.
-     * 409 with the code "taken" if the address belongs to a record that exists.
+     * 422 with a code for "targetId": "not_found", "inactive" if visitors would find nothing there either, or
+     * "no_address" if the page has no address of its own in this shop.
+     * 409 with the code "taken" if the address belongs to a record that exists, also as its former address.
      */
     public function create(int $entryId, string $type, int $targetId): void
     {
@@ -81,8 +91,10 @@ final class NotFoundRedirects
                 throw ProblemException::invalidFields([['field' => 'targetId', 'code' => 'no_address']]);
             }
             $present = $this->connection->fetchAssociative('SELECT id, org_path, main FROM s_core_rewrite_urls WHERE path = ? AND subshopID = ? FOR UPDATE', [$path, $shopId]);
-            // The address of a deleted record is free; that of an inactive one comes back with it
-            if ($present !== false && (int) $present['main'] === 1 && $this->exists((string) $present['org_path'])) {
+            // The address of a deleted record is free; that of an inactive one comes back with it. A redirect of this
+            // entry can get another target.
+            $own = $present !== false && (int) $present['main'] === 0 && $present['org_path'] === $entry['redirect_to'];
+            if ($present !== false && !$own && $this->exists((string) $present['org_path'])) {
                 throw new ProblemException(409, 'Conflict', 'The address belongs to a record that exists.', extensions: ['code' => 'taken']);
             }
             if ($present !== false) {
@@ -173,6 +185,10 @@ final class NotFoundRedirects
         if ($row === false) {
             throw ProblemException::invalidFields([['field' => 'targetId', 'code' => 'not_found']]);
         }
+        // Browsers remember a permanent redirect, even to a page that shows nothing
+        if (isset($row['active']) && (int) $row['active'] !== 1) {
+            throw ProblemException::invalidFields([['field' => 'targetId', 'code' => 'inactive']]);
+        }
 
         return ($type === 'category' && !empty($row['blog']) ? self::BLOG_CATEGORY : $query) . $id;
     }
@@ -202,6 +218,11 @@ final class NotFoundRedirects
      */
     private function exists(string $target): bool
     {
+        foreach (self::OTHER_RECORDS as $pattern => $table) {
+            if (preg_match($pattern, $target, $match) === 1) {
+                return $this->text(sprintf('SELECT id FROM `%s` WHERE id = ?', $table), [(int) $match[1]]) !== null;
+            }
+        }
         $record = self::record($target);
 
         return $record === null || $this->text(sprintf('SELECT id FROM `%s` WHERE id = ?', self::TARGETS[$record[0]][0]), [$record[1]]) !== null;

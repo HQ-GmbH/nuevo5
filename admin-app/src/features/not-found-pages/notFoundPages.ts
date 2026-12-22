@@ -29,5 +29,12 @@ export function redirectProblem(problem: Problem): string | null {
     return `notFoundPages.redirect.${problem.code}`;
   }
 
-  return problem.status === 422 && problem.errors?.some((error) => error.code === 'no_address') ? 'notFoundPages.redirect.noAddress' : null;
+  if (problem.status !== 422) {
+    return null;
+  }
+  if (problem.errors?.some((error) => error.code === 'inactive')) {
+    return 'notFoundPages.redirect.targetInactive';
+  }
+
+  return problem.errors?.some((error) => error.code === 'no_address') ? 'notFoundPages.redirect.noAddress' : null;
 }

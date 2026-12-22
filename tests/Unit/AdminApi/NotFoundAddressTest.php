@@ -55,6 +55,7 @@ class NotFoundAddressTest extends TestCase
         yield 'value behind a name' => ['seite/token/***/weiter', '/seite/token/abc/weiter'];
         yield 'search term' => ['search/***', '/search/geheim/mehr'];
         yield 'part of the account' => ['account/orders/***', '/account/orders/20001'];
+        yield 'return from a payment' => ['zahlung/payerid/***', '/zahlung/payerid/AB12CD34EF56G'];
         yield 'IPv4' => ['von/***', '/von/192.168.0.1'];
         yield 'phone number' => ['ruf/***', '/ruf/01701234567'];
         yield 'scanner' => [null, '/wp-login.php'];

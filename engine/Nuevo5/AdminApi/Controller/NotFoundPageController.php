@@ -57,7 +57,8 @@ final class NotFoundPageController
     public static function definition(): ListDefinition
     {
         return new ListDefinition([
-            new ListColumn('path', 'n.path', searchable: true, slowSort: true),
+            // As the list shows it, so that a copied address is found
+            new ListColumn('path', "CONCAT('/', n.path, IF(n.parameters = '', '', '?'), n.parameters)", searchable: true, slowSort: true),
             new ListColumn('hits', 'n.hits', ListColumn::TYPE_INTEGER, slowSort: true),
             new ListColumn('firstSeenAt', 'n.first_seen_at', ListColumn::TYPE_DATETIME),
             new ListColumn('lastSeenAt', 'n.last_seen_at', ListColumn::TYPE_DATETIME),

@@ -40,7 +40,8 @@ final class PluginDependencies
     {
         $result = [];
         foreach ($this->read($plugin) as $required) {
-            $other = $this->records->find($required['pluginName']);
+            // Also a plugin of the shop itself that cannot be switched on or off
+            $other = $this->records->find($required['pluginName'], false);
             $result[] = [
                 'name' => $required['pluginName'],
                 'label' => $other['label'] ?? null,

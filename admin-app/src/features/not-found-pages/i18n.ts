@@ -48,6 +48,7 @@ const de = {
       notPossible: 'nicht möglich, weil Angaben entfernt wurden',
       taken: 'Diese Adresse gehört noch zu einem Artikel oder einer anderen Seite, die nur ausgeschaltet ist. Schalte sie wieder ein oder lösche sie zuerst.',
       incomplete: 'Diese Adresse lässt sich nicht weiterleiten, weil aus Datenschutzgründen ein Teil entfernt wurde.',
+      targetInactive: 'Diese Seite ist ausgeschaltet, Besucher würden dort nichts finden. Schalte sie zuerst ein oder wähle eine andere Seite.',
       noAddress: 'Diese Seite hat in diesem Shop noch keine eigene Adresse. Schreibe zuerst die SEO-URLs unter „Wartungsläufe“ neu oder wähle eine andere Seite.',
     },
     settings: {
@@ -118,6 +119,7 @@ const en: typeof de = {
       notPossible: 'not possible because parts were removed',
       taken: 'This address still belongs to a product or another page that is only switched off. Switch it on again or delete it first.',
       incomplete: 'This address cannot be redirected because a part of it was removed for privacy reasons.',
+      targetInactive: 'This page is switched off, so visitors would find nothing there. Switch it on first, or choose another page.',
       noAddress: 'This page has no address of its own in this shop yet. Write the SEO URLs again under "Maintenance runs" first, or choose another page.',
     },
     settings: {
