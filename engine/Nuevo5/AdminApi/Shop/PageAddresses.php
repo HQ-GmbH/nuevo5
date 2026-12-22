@@ -20,7 +20,6 @@ namespace Nuevo5\AdminApi\Shop;
 use Doctrine\DBAL\Connection;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Shop\Shop;
-use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Addresses of a page of the shop (shop page, form) in the active shops.
@@ -35,10 +34,11 @@ final class PageAddresses
      * @param string    $target technical address in s_core_rewrite_urls, e.g. "sViewport=custom&sCustom=4"
      * @param string    $path   path without SEO URL, e.g. "custom/index/sCustom/4"
      * @param list<int> $only   shops the page is limited to; none: every shop
+     * @param string    $host   scheme and host of the backend, for shops without a host of their own
      *
      * @return list<array{shopId: int, shop: string, url: string, seo: bool}>
      */
-    public function find(string $target, string $path, array $only, Request $request): array
+    public function find(string $target, string $path, array $only, string $host): array
     {
         $paths = $this->connection->fetchAllKeyValue('SELECT subshopID, path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 ORDER BY id', [$target]);
         $repository = $this->models->getRepository(Shop::class);
@@ -48,8 +48,8 @@ final class PageAddresses
             if ($shop === null) {
                 continue;
             }
-            $host = (string) $shop->getHost();
-            $base = ($host !== '' ? ($shop->getSecure() ? 'https://' : 'http://') . $host : $request->getSchemeAndHttpHost())
+            $ownHost = (string) $shop->getHost();
+            $base = ($ownHost !== '' ? ($shop->getSecure() ? 'https://' : 'http://') . $ownHost : $host)
                 . rtrim((string) $shop->getBaseUrl(), '/');
             $seo = $paths[$shopId] ?? null;
             $addresses[] = [

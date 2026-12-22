@@ -126,7 +126,7 @@ final class FormReader
                 ...Placeholders::problems('emailTemplate', (string) $row['email_template'], $names),
             ],
             'addresses' => (int) $row['active'] !== 1 ? [] : (new PageAddresses($this->connection, $this->models))
-                ->find('sViewport=forms&sFid=' . $id, 'forms/index/sFid/' . $id, FormInput::shopIds($row['shop_ids']), $request),
+                ->find('sViewport=forms&sFid=' . $id, 'forms/index/sFid/' . $id, FormInput::shopIds($row['shop_ids']), $request->getSchemeAndHttpHost()),
             'changed' => $this->changed($row),
         ];
     }

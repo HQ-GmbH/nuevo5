@@ -199,6 +199,6 @@ final class PageReader
         $id = (int) $row['id'];
 
         return (new PageAddresses($this->connection, $this->models))
-            ->find('sViewport=custom&sCustom=' . $id, 'custom/index/sCustom/' . $id, PageInput::shopIds($row['shop_ids']), $request);
+            ->find('sViewport=custom&sCustom=' . $id, 'custom/index/sCustom/' . $id, PageInput::shopIds($row['shop_ids']), $request->getSchemeAndHttpHost());
     }
 }

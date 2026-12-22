@@ -67,7 +67,9 @@ final class ShopFormController
     #[ListExport('formulare', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
-        return $this->forms->list(FormReader::definition()->parse($request));
+        $definition = FormReader::definition();
+
+        return $this->forms->list($definition->parse($request));
     }
 
     /**
