@@ -130,6 +130,7 @@ final class PluginManagementController
             throw self::conflict('cannot_keep_data', 'This plugin cannot keep its data.');
         }
         $this->requireFiles($plugin);
+        $this->checkThemes($plugin['id']);
         $this->checkRequiredBy($plugin['name'], $body);
 
         return $this->actions->uninstall($plugin['name'], $body['keepData']);
@@ -276,6 +277,17 @@ final class PluginManagementController
     {
         if (!$supported) {
             throw self::conflict('not_supported', 'The plugin does not allow this action.');
+        }
+    }
+
+    /**
+     * The themes of a plugin go with it, so a shop would be left without a design.
+     */
+    private function checkThemes(int $pluginId): void
+    {
+        $uses = $this->records->themeUses($pluginId);
+        if ($uses['usedBy'] !== [] || $uses['childNames'] !== []) {
+            throw new ProblemException(409, 'Conflict', 'A shop or another theme uses a theme of this plugin. Choose another one first.', extensions: ['code' => 'theme_in_use'] + $uses);
         }
     }
 

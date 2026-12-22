@@ -183,6 +183,13 @@ components:
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
         plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
         reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
+        archive:
+          type: object
+          description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'
+          required: [reason, entry]
+          properties:
+            reason: {type: string, enum: [unreadable, too_many_entries, too_large, file_too_large, path, duplicate, encrypted, link, name_conflict, not_writable]}
+            entry: {type: [string, 'null'], description: The entry concerned}
         plugins:
           type: array
           description: Only with code required_by, the active plugins that need this one

@@ -4,7 +4,7 @@ Modul `plugin-management` der [Admin-API](./README.md). Anmeldung, Rechte und Fe
 
 Rechte wie im Ext-JS-Backend mit der Ressource `pluginmanager`: `read`, `install`, `update` und `upload`. Passwort bestätigen heißt: vorher [`POST /v1/auth/confirm-password`](./README.md), sonst `403` mit dem Code `password_required`. Aktionen mit Passwort sind mit einem Zugangstoken nicht möglich (`session_required`).
 
-Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst). Gemeinsame Fehler:
+Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst) und `themes`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. Gemeinsame Fehler:
 
 | Status, Code | Bedeutung |
 |---|---|
@@ -42,7 +42,7 @@ Angemeldet, Recht `pluginmanager` / `install`. Inhalt:
 - `keepData` (Pflicht): `true` behält Tabellen, Einstellungen und Texte des Plugins für eine spätere Installation, `false` löscht sie und verlangt das bestätigte Passwort.
 - `force`: trotzdem deinstallieren, wenn andere aktive Plugins dieses brauchen.
 
-`409` mit `not_installed`, `cannot_keep_data` (das Plugin kann seine Daten nicht behalten) oder `required_by` (mit `plugins`).
+`409` mit `not_installed`, `cannot_keep_data` (das Plugin kann seine Daten nicht behalten), `theme_in_use` oder `required_by` (mit `plugins`). `theme_in_use`: Ein Shop nutzt ein Theme des Plugins (`usedBy`) oder ein anderes Theme erbt davon (`childNames`); erst ein anderes zuweisen, `force` hilft hier nicht.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
@@ -76,7 +76,7 @@ Angemeldet, Recht `pluginmanager` / `install`. `{"enabled": true}` schaltet alle
 
 ## `GET /v1/plugin-uploads` – Upload möglich?
 
-Angemeldet, Recht `pluginmanager` / `read`. `enabled` (Schalter `plugin_management.upload` in `config.php`) und `maxBytes` (Grenze des Servers).
+Angemeldet, Recht `pluginmanager` / `read`. `enabled` (Schalter `nuevo5_code_upload` in `config.php`, gilt für Plugins und Themes in beiden Backends) und `maxBytes` (Grenze des Servers).
 
 ## `POST /v1/plugin-uploads` – ZIP-Datei prüfen
 
@@ -92,7 +92,21 @@ Angemeldet, Recht `pluginmanager` / `upload`, Passwort bestätigt. `multipart/fo
 | `syntax`, `syntax_foreign` | PHP-Syntax für die PHP-Version des Servers; in `vendor/` und Tests nur eine Warnung |
 | `newer_version`, `same_version`, `older_version` | Vergleich mit der installierten Version (`detail`) |
 
-`422` ohne Prüfergebnis: `not_zip`, `archive_invalid` (unzulässige Pfade, Verknüpfungen, verschlüsselte Einträge, zu groß), `not_one_folder`, `invalid_name`, `no_plugin`. `413` über der Grenze des Servers, `403` mit `upload_disabled`, wenn Uploads ausgeschaltet sind.
+`422` ohne Prüfergebnis: `not_zip`, `archive_invalid` (siehe unten), `not_one_folder`, `invalid_name`, `no_plugin`. `413` über der Grenze des Servers, `403` mit `upload_disabled`, wenn Uploads ausgeschaltet sind.
+
+### Archivprüfung
+
+Plugins, Themes und die Plugin-Umstellung prüfen ZIP-Dateien mit denselben Regeln. Wird eine abgelehnt, antwortet der Server mit `422` und `archive_invalid`; `archive.reason` nennt den Grund, `archive.entry` den Eintrag oder `null`:
+
+| `reason` | Bedeutung |
+|---|---|
+| `unreadable` | keine ZIP-Datei oder beschädigt |
+| `too_many_entries`, `too_large`, `file_too_large` | Grenzen überschritten: 20.000 Einträge, 256 MB insgesamt, 64 MB je Datei (Themes 10.000, 128 MB, 32 MB) |
+| `path`, `link`, `encrypted` | unzulässiger Pfad, Verknüpfung, verschlüsselter Eintrag |
+| `duplicate`, `name_conflict` | zwei Einträge mit gleichem Namen, auch bei anderer Groß- und Kleinschreibung; Datei und Ordner mit gleichem Namen |
+| `not_writable` | der Server konnte nicht entpacken |
+
+`__MACOSX`, `.DS_Store`, `Thumbs.db` und `desktop.ini` werden übergangen.
 
 ## `POST /v1/plugin-uploads/source` – Paket einer Paketquelle prüfen
 

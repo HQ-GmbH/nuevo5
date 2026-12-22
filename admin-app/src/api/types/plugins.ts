@@ -160,6 +160,8 @@ export interface PluginActionResult {
   active: boolean;
   message: string | null;
   caches: CacheName[];
+  /** Themes the plugin brings; null: none */
+  themes: 'registered' | 'after_activation' | 'failed' | null;
 }
 
 /** Answer of GET and PUT /v1/plugin-safe-mode; the last two only after a change. */

@@ -12323,7 +12323,7 @@ paths:
       summary: Uninstall a plugin with or without its data
       description: >-
         Needs the privilege pluginmanager/install; without keepData also the confirmed password (403 with code
-        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data or required_by (with "plugins").
+        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data, theme_in_use (a shop or another theme uses a theme of the plugin, with "usedBy" and "childNames"; not to be forced) or required_by (with "plugins").
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -12516,7 +12516,7 @@ paths:
       description: >-
         Needs the privilege pluginmanager/upload and the confirmed password (403 with code password_required; code
         upload_disabled if config.php switches uploads off). Nothing reaches the plugin directory yet. 422 with code not_zip,
-        archive_invalid, not_one_folder, invalid_name or no_plugin if the file is no plugin.
+        archive_invalid ("archive" names the reason), not_one_folder, invalid_name or no_plugin if the file is no plugin.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -14643,7 +14643,7 @@ paths:
   /v1/shipping-methods/batch-delete:
     post:
       tags: [shipping-methods]
-      operationId: shipping_methods.batch_delete
+      operationId: shipping_methods.delete_many
       summary: Delete several shipping methods, all or none
       description: >-
         Needs the privilege shipping/delete. 409 with code in_use as for a single one, 409 with code confirm_changes and
@@ -15273,7 +15273,7 @@ paths:
       operationId: shop_themes.upload
       summary: Upload a theme as ZIP file
       description: >-
-        Needs the privilege theme/uploadTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). The file is checked completely before anything is written: paths, symbolic links, number and size of the files, one folder with a Theme.php whose class and parent fit. A theme contains PHP code that runs in the shop. 422 with the reason as code: no_zip, zip_invalid, theme_no_folder, theme_empty, theme_several, theme_name, theme_no_class, theme_syntax, theme_class, theme_parent, theme_no_parent, theme_parent_missing, theme_error, compile_failed; "reason" has details. 409 with the code "theme_exists" and "replaceable"; 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory). If anything fails, the files used before stay.
+        Needs the privilege theme/uploadTheme. Needs the own password again (403 with the code password_required, then POST /v1/auth/confirm-password); not possible with an access token (code session_required). The file is checked completely before anything is written: paths, symbolic links, number and size of the files, one folder with a Theme.php whose class and parent fit. A theme contains PHP code that runs in the shop. 422 with the reason as code: no_zip, archive_invalid ("archive" names the reason), theme_no_folder, theme_empty, theme_several, theme_name, theme_no_class, theme_syntax, theme_class, theme_parent, theme_no_parent, theme_parent_missing, theme_error, compile_failed; "reason" has details. 409 with the code "theme_exists" and "replaceable"; 409 with the code "upload_disabled" (switched off in config.php) or "not_writable" (the web server may not write to the directory). If anything fails, the files used before stay.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -18433,6 +18433,13 @@ components:
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
         plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
         reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
+        archive:
+          type: object
+          description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'
+          required: [reason, entry]
+          properties:
+            reason: {type: string, enum: [unreadable, too_many_entries, too_large, file_too_large, path, duplicate, encrypted, link, name_conflict, not_writable]}
+            entry: {type: [string, 'null'], description: The entry concerned}
         plugins:
           type: array
           description: Only with code required_by, the active plugins that need this one
@@ -22595,13 +22602,14 @@ components:
         label: {type: string}
     PluginActionResult:
       type: object
-      required: [plugin, installed, active, message, caches]
+      required: [plugin, installed, active, message, caches, themes]
       properties:
         plugin: {type: string}
         installed: {type: boolean}
         active: {type: boolean}
         message: {type: [string, 'null'], description: message of the plugin as plain text}
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
+        themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable (then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]
@@ -22624,7 +22632,7 @@ components:
       type: object
       required: [enabled, maxBytes]
       properties:
-        enabled: {type: boolean, description: 'config.php, plugin_management.upload'}
+        enabled: {type: boolean, description: 'config.php, nuevo5_code_upload'}
         maxBytes: {type: integer}
     PluginUpload:
       type: object

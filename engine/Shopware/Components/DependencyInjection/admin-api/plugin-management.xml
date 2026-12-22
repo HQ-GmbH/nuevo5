@@ -39,6 +39,8 @@
             <argument type="service" id="service_container"/>
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service_closure" id="Nuevo5\AdminApi\Theme\ThemeFileManager"/>
             <argument type="service" id="corelogger"/>
         </service>
 

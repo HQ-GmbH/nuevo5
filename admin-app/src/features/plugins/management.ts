@@ -6,6 +6,7 @@ import { ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError, type Problem } from '../../api/client';
 import type { PluginActionResult, PluginDetails, PluginUpload } from '../../api/types/plugins';
+import { archiveProblem } from '../../archive';
 import { askToClearCaches } from '../../clearCaches';
 import { type ProblemText, problemKey } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
@@ -21,11 +22,13 @@ export interface PluginMessage {
   rescue?: string;
   /** Switching off does not help, but the emergency page does */
   rescuePage?: boolean;
+  /** Themes of the plugin: what the user should know about them, with a link to the theme manager */
+  themes?: 'registered' | 'after_activation' | 'failed';
 }
 
 /** Codes with an own text, see managementTexts.ts */
 const CODES = new Set([
-  'already_installed', 'archive_invalid', 'busy', 'cannot_keep_data', 'checks_failed', 'core_plugin', 'files_missing', 'installed', 'invalid_name', 'no_plugin',
+  'already_installed', 'busy', 'cannot_keep_data', 'checks_failed', 'core_plugin', 'files_missing', 'installed', 'invalid_name', 'no_plugin',
   'no_update', 'not_installed', 'not_one_folder', 'not_supported', 'not_writable', 'not_zip', 'other_plugin', 'plugin_failed', 'size', 'source_failed', 'upload_disabled', 'warnings',
 ]);
 
@@ -35,6 +38,15 @@ export function isAborted(problem: Problem): boolean {
 }
 
 export function pluginProblemText(problem: Problem): ProblemText {
+  const archive = archiveProblem(problem);
+  if (archive !== null) {
+    return archive;
+  }
+  if (problem.code === 'theme_in_use') {
+    const { usedBy, childNames } = problem as Problem & { usedBy?: Array<{ shopName: string }>; childNames?: string[] };
+
+    return ['pluginProblem.theme_in_use', { names: [...(usedBy ?? []).map((use) => use.shopName), ...(childNames ?? [])].join(', ') }];
+  }
   if (problem.code !== undefined && CODES.has(problem.code)) {
     return `pluginProblem.${problem.code}`;
   }
@@ -92,7 +104,7 @@ export function usePluginActions(): {
     message.value = {
       type: 'error',
       text: typeof key === 'string' ? t(key) : t(...key),
-      detail: problem.reason ?? (problem.code === 'archive_invalid' ? problem.detail : null),
+      detail: problem.reason ?? null,
       ...((isAborted(problem) || (switchingOff && problem.code === 'plugin_failed')) && name ? { rescue: name } : {}),
     };
   }
@@ -116,7 +128,14 @@ export function usePluginActions(): {
 
   /** Message of the plugin, new menu, question about the caches the plugin named. */
   async function finish(results: PluginActionResult[], text: string): Promise<void> {
-    message.value = { type: 'success', text, detail: results.map((result) => result.message).filter((part) => part !== null).join('\n\n') || null };
+    // The last action counts: installing alone says "after the activation"
+    const themes = results.at(-1)?.themes ?? undefined;
+    message.value = {
+      type: themes === 'failed' ? 'warning' : 'success',
+      text,
+      detail: results.map((result) => result.message).filter((part) => part !== null).join('\n\n') || null,
+      ...(themes ? { themes } : {}),
+    };
     await session.loadMenu().catch(() => undefined);
     const caches = [...new Set(results.flatMap((result) => result.caches))];
     if (caches.length > 0) {

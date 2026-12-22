@@ -40,6 +40,7 @@ use Nuevo5\AdminApi\Plugin\PluginUploads;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Dbal\ShopLock;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -88,6 +89,8 @@ class PluginManagementApiTest extends TestCase
     private AdminApiHandler $handler;
 
     private Connection $connection;
+
+    private int $themeRuns = 0;
 
     protected function setUp(): void
     {
@@ -199,6 +202,47 @@ class PluginManagementApiTest extends TestCase
         $this->signIn();
 
         static::assertSame('cannot_keep_data', $this->requestJson(409, 'POST', '/v1/plugins/' . self::PLUGIN . '/uninstall', ['keepData' => true])['code']);
+    }
+
+    public function testThemesOfAPluginAreReadInAsSoonAsItIsActive(): void
+    {
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+        static::assertNull($this->requestJson(200, 'POST', $path . '/install')['themes'], 'Plugin without themes');
+        $this->requestJson(200, 'POST', $path . '/uninstall', ['keepData' => true]);
+        $this->world->addPlugin('plugins/' . self::PLUGIN, ['Themes/Frontend/Demo/Theme.php' => '<?php']);
+
+        static::assertSame('after_activation', $this->requestJson(200, 'POST', $path . '/install')['themes']);
+        static::assertSame(0, $this->themeRuns);
+
+        $answer = $this->requestJson(200, 'POST', $path . '/activate');
+        static::assertSame('failed', $answer['themes'], 'A mistake in a theme does not undo the activation');
+        static::assertTrue($answer['active']);
+        static::assertSame(1, $this->themeRuns);
+        static::assertNull($this->requestJson(200, 'POST', $path . '/deactivate')['themes']);
+    }
+
+    public function testPluginWithAThemeInUseIsNotUninstalled(): void
+    {
+        $id = $this->markInstalled(self::PLUGIN, true);
+        $this->signIn();
+        $this->connection->insert('s_core_templates', ['template' => 'N5PluginTheme', 'name' => 'Plugin theme', 'esi' => 1, 'style_support' => 1, 'emotion' => 1, 'version' => 3, 'plugin_id' => $id]);
+        $themeId = (int) $this->connection->lastInsertId();
+        $shop = $this->connection->fetchAssociative('SELECT id, name, template_id FROM s_core_shops WHERE `default` = 1');
+        static::assertIsArray($shop);
+        $this->connection->update('s_core_shops', ['template_id' => $themeId], ['id' => $shop['id']]);
+        $path = '/v1/plugins/' . self::PLUGIN . '/uninstall';
+
+        $problem = $this->requestJson(409, 'POST', $path, ['keepData' => true, 'force' => true]);
+        static::assertSame('theme_in_use', $problem['code']);
+        static::assertSame([['shopName' => $shop['name']]], $problem['usedBy']);
+
+        $this->connection->update('s_core_shops', ['template_id' => $shop['template_id']], ['id' => $shop['id']]);
+        $this->connection->insert('s_core_templates', ['template' => 'N5ChildTheme', 'name' => 'Child', 'esi' => 1, 'style_support' => 1, 'emotion' => 1, 'version' => 3, 'parent_id' => $themeId]);
+        static::assertSame(['Child'], $this->requestJson(409, 'POST', $path, ['keepData' => true])['childNames']);
+
+        $this->connection->delete('s_core_templates', ['template' => 'N5ChildTheme']);
+        $this->requestJson(200, 'POST', $path, ['keepData' => true]);
     }
 
     public function testFailureOfAPluginIsExplained(): void
@@ -361,7 +405,7 @@ class PluginManagementApiTest extends TestCase
         $container->set(InstallerService::class, $installer);
         $container->set('models', $models);
         $records = new PluginRecords($this->connection);
-        $safeMode = new PluginSafeMode($records, new PluginActions($container, $this->connection, $records, new NullLogger()));
+        $safeMode = new PluginSafeMode($records, new PluginActions($container, $this->connection, $records, $this->world->directories(), static fn (): ThemeFileManager => throw new RuntimeException('Not needed'), new NullLogger()));
 
         static::assertCount(1, $safeMode->disable()['failed']);
         static::assertCount(1, $safeMode->state()['switchedOff']);
@@ -611,7 +655,10 @@ class PluginManagementApiTest extends TestCase
         $installerContainer = new Container();
         $installerContainer->set(InstallerService::class, $this->createInstaller());
         $installerContainer->set('models', $container->get(ModelManager::class));
-        $actions = new PluginActions($installerContainer, $this->connection, $records, $logger);
+        $actions = new PluginActions($installerContainer, $this->connection, $records, $directories, function (): ThemeFileManager {
+            ++$this->themeRuns;
+            throw new RuntimeException('Unreadable');
+        }, $logger);
         $sources = [$this->createPackageSource()];
         $licences = [new class() implements PluginLicenceProvider {
             public function licence(string $pluginName): PluginLicence

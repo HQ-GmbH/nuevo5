@@ -115,7 +115,7 @@ paths:
       summary: Uninstall a plugin with or without its data
       description: >-
         Needs the privilege pluginmanager/install; without keepData also the confirmed password (403 with code
-        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data or required_by (with "plugins").
+        password_required). 409 with code not_installed, not_supported, files_missing, cannot_keep_data, theme_in_use (a shop or another theme uses a theme of the plugin, with "usedBy" and "childNames"; not to be forced) or required_by (with "plugins").
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -308,7 +308,7 @@ paths:
       description: >-
         Needs the privilege pluginmanager/upload and the confirmed password (403 with code password_required; code
         upload_disabled if config.php switches uploads off). Nothing reaches the plugin directory yet. 422 with code not_zip,
-        archive_invalid, not_one_folder, invalid_name or no_plugin if the file is no plugin.
+        archive_invalid ("archive" names the reason), not_one_folder, invalid_name or no_plugin if the file is no plugin.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -602,13 +602,14 @@ components:
         label: {type: string}
     PluginActionResult:
       type: object
-      required: [plugin, installed, active, message, caches]
+      required: [plugin, installed, active, message, caches, themes]
       properties:
         plugin: {type: string}
         installed: {type: boolean}
         active: {type: boolean}
         message: {type: [string, 'null'], description: message of the plugin as plain text}
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
+        themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable (then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]
@@ -631,7 +632,7 @@ components:
       type: object
       required: [enabled, maxBytes]
       properties:
-        enabled: {type: boolean, description: 'config.php, plugin_management.upload'}
+        enabled: {type: boolean, description: 'config.php, nuevo5_code_upload'}
         maxBytes: {type: integer}
     PluginUpload:
       type: object

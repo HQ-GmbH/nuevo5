@@ -17,11 +17,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Plugin;
 
+use Closure;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DatabaseException;
 use Exception;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Dbal\ShopLock;
 use PDOException;
 use Psr\Log\LoggerInterface;
@@ -38,7 +40,9 @@ use Throwable;
  * the plugin: one action at a time, output is dropped, open transactions are closed, and if the plugin ends the
  * request itself, the client still gets an answer that names the plugin (code "plugin_aborted").
  *
- * @phpstan-type Result array{plugin: string, installed: bool, active: bool, message: string|null, caches: list<string>}
+ * @phpstan-import-type Record from PluginRecords
+ *
+ * @phpstan-type Result array{plugin: string, installed: bool, active: bool, message: string|null, caches: list<string>, themes: 'after_activation'|'failed'|'registered'|null}
  */
 final class PluginActions
 {
@@ -61,11 +65,15 @@ final class PluginActions
 
     /**
      * The installer is only created when an action needs it: it loads the plugins.
+     *
+     * @param Closure(): ThemeFileManager $themeFiles
      */
     public function __construct(
         private readonly ContainerInterface $container,
         private readonly Connection $connection,
         private readonly PluginRecords $records,
+        private readonly PluginDirectories $directories,
+        private readonly Closure $themeFiles,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -83,7 +91,7 @@ final class PluginActions
      */
     public function install(string $name): array
     {
-        return $this->run($name, fn (Plugin $plugin): InstallContext => $this->installer()->installPlugin($plugin));
+        return $this->run($name, fn (Plugin $plugin): InstallContext => $this->installer()->installPlugin($plugin), true);
     }
 
     /**
@@ -111,7 +119,7 @@ final class PluginActions
             $this->records->setSafeMode((int) $plugin->getId(), false);
 
             return $context;
-        });
+        }, true);
     }
 
     /**
@@ -141,6 +149,7 @@ final class PluginActions
                 'active' => false,
                 'message' => null,
                 'caches' => [CacheCleaner::CONFIG, CacheCleaner::TEMPLATE, CacheCleaner::HTTP, CacheCleaner::PROXY],
+                'themes' => null,
             ];
         });
     }
@@ -184,7 +193,7 @@ final class PluginActions
             $this->models()->flush();
 
             return $context;
-        });
+        }, true);
     }
 
     /**
@@ -263,12 +272,13 @@ final class PluginActions
 
     /**
      * @param callable(Plugin): InstallContext $action
+     * @param bool                             $themes whether the action can bring themes the shop does not know yet
      *
      * @return Result
      */
-    private function run(string $name, callable $action): array
+    private function run(string $name, callable $action, bool $themes = false): array
     {
-        return $this->guard($name, function () use ($name, $action): array {
+        return $this->guard($name, function () use ($name, $action, $themes): array {
             $context = $action($this->model($name));
             $record = $this->records->find($name);
 
@@ -281,8 +291,37 @@ final class PluginActions
                 'active' => $record['active'] ?? false,
                 'message' => PluginText::plain($scheduled['message'] ?? null, 5000),
                 'caches' => self::caches($scheduled['cache'] ?? []),
+                'themes' => $themes && $record !== null ? $this->registerThemes($record) : null,
             ];
         });
+    }
+
+    /**
+     * The shop only knows the themes of active plugins, and only after reading the theme directories. The action itself
+     * is done, so a mistake in a theme is reported, not thrown.
+     *
+     * @param Record $plugin
+     *
+     * @return 'after_activation'|'failed'|'registered'|null null: the plugin has no themes
+     */
+    private function registerThemes(array $plugin): ?string
+    {
+        $path = $this->directories->path($plugin['namespace'], $plugin['source'], $plugin['name']);
+        if ($path === null || (glob($path . '/Themes/Frontend/*/Theme.php') ?: []) === []) {
+            return null;
+        }
+        if (!$plugin['active']) {
+            return 'after_activation';
+        }
+        try {
+            ($this->themeFiles)()->refresh();
+
+            return 'registered';
+        } catch (Throwable $exception) {
+            $this->logger->warning('The themes of a plugin could not be read in.', ['plugin' => $plugin['name'], 'exception' => $exception]);
+
+            return 'failed';
+        }
     }
 
     /**

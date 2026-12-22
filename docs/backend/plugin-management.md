@@ -29,6 +29,8 @@ Alle in `engine/Nuevo5/AdminApi/Plugin/`, angemeldet in `DependencyInjection/adm
 - Beendet das Plugin die Anfrage (`exit`, schwerer Fehler), antwortet eine Shutdown-Funktion mit `500` / `plugin_aborted`. Die Oberfläche erklärt das und bietet an, das Plugin auszuschalten.
 - Scheitert eine Aktualisierung, ist das Plugin danach so aktiv wie vorher. Beendet es dabei die Anfrage, bleibt es aus.
 - Fehlen die Dateien eines aktiven Plugins, lässt es sich ohne seinen Code ausschalten.
+- Nach Installieren, Einschalten und Aktualisieren liest `ThemeFileManager::refresh()` die Themes eines aktiven Plugins ein. Der Shop kennt nur Themes aktiver Plugins; scheitert das Einlesen, gilt die Aktion trotzdem und die Oberfläche weist darauf hin (`themes`).
+- Deinstallieren ist gesperrt, solange ein Shop ein Theme des Plugins nutzt oder ein anderes Theme davon erbt (`theme_in_use`), denn die Themes gehen mit.
 - Caches leert der Server nicht selbst. `caches` nennt, was das Plugin verlangt; die Oberfläche fragt mit `askToClearCaches()`.
 
 „Neu installieren“ hat keinen eigenen Endpunkt. Die Oberfläche sendet Deinstallieren (mit Daten, wenn das Plugin sie behalten kann), Installieren und, wenn es vorher aktiv war, Aktivieren als einzelne Anfragen: So arbeitet jede mit einem frischen Container.
@@ -40,14 +42,16 @@ Alle in `engine/Nuevo5/AdminApi/Plugin/`, angemeldet in `DependencyInjection/adm
 3. `POST /plugin-uploads/{id}/apply` prüft noch einmal, legt vorhandene Dateien zur Seite und verschiebt den Ordner an seinen Platz. Mit Hinweisen (`warning`) nur mit `force`.
 4. `POST /plugins/refresh` nimmt das Plugin in die Liste auf; danach Installieren oder Aktualisieren.
 
-Nicht übernommene Uploads löscht der nächste Upload nach einer Stunde. Die Prüfung erkennt Fehler, keinen bösartigen Code. Abschalten in beiden Backends:
+Nicht übernommene Uploads löscht der nächste Upload nach einer Stunde. Die Prüfung erkennt Fehler, keinen bösartigen Code. Die Regeln für das Archiv teilen sich Plugins, Themes und Plugin-Umstellung (`SafeZipExtractor`); `ArchiveProblem` macht aus einer Ablehnung `archive_invalid` mit einem Grund, zu dem die Oberfläche einen Text hat (`archive.*` in `i18n/shared.ts`). Das klassische Backend hat keinen eigenen Upload mehr, sein Knopf „Plugin hochladen“ führt auf diese Seite.
+
+Ein Schalter für Plugins und Themes in beiden Backends:
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
 ```php
 // config.php
-'plugin_management' => [
-    'upload' => false,
+'nuevo5_code_upload' => [
+    'enabled' => false,
 ],
 ```
 
