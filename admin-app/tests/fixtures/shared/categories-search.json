@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": 14,
+      "name": "Sommer",
+      "path": [
+        "Deutsch",
+        "Kleidung"
+      ],
+      "pathIds": [
+        3,
+        8
+      ],
+      "active": true,
+      "blog": false,
+      "childCount": 0
+    }
+  ]
+}

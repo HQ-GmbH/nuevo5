@@ -4,17 +4,11 @@
 import type { FieldError } from '../../api/client';
 import type { AttributeField, ConfigField, FieldValue } from '../../api/types/common';
 import type { CustomerDetail, CustomerLoginLink, PaymentKind } from '../../api/types/customers';
+import * as shared from '../../format';
 
 /** A date without time ("2026-01-15") in the language of the user; "–" if there is none. */
 export function formatDate(value: string | null, locale: string): string {
-  const match = value === null ? null : /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (match === null) {
-    return '–';
-  }
-  // local date: new Date("2026-01-15") would be UTC and can show the previous day
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
+  return value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) ? shared.formatDate(value, locale) : '–';
 }
 
 /** Text filters of the filter panel, as in the Ext JS backend ("contains"). */
@@ -196,10 +190,7 @@ export function paymentChanges(
   return result;
 }
 
-/** Free text fields as fields of the generic form, with the values of the customer. */
-export function attributeFormFields(fields: readonly AttributeField[], values: Readonly<Record<string, FieldValue>>): ConfigField[] {
-  return fields.map((field) => ({ ...field, value: values[field.name] ?? (field.type === 'boolean' ? false : null), inherited: false }));
-}
+export { attributeFields as attributeFormFields } from '../../forms';
 
 /**
  * Field errors of a 422 answer, split by part of the form: "attributes.x" and "billingAddress.x" lose their
@@ -237,7 +228,7 @@ export function generatePassword(length: number, random: (array: Uint32Array<Arr
 
 /** Amount in the format of the language (without currency: the amounts are sums over orders of all currencies). */
 export function formatAmount(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return shared.formatNumber(value, 2, locale);
 }
 
 // Addresses (C3a3)
@@ -305,14 +296,7 @@ export function addressBody(address: AddressEdit, person: Partial<Pick<AddressEd
 
 /** Amount with currency code; without a valid code only the number. */
 export function formatMoney(value: number, currency: string, locale: string): string {
-  if (/^[A-Z]{3}$/.test(currency)) {
-    try {
-      return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
-    } catch {
-      // unknown code: plain number below
-    }
-  }
-  return formatAmount(value, locale);
+  return shared.formatMoney(value, currency, locale);
 }
 
 /** "2026-03" as short month and year in the language of the user, e.g. "März 26". */

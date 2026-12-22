@@ -25,6 +25,7 @@ import {
 import { attributeFormFields } from '../../customers/customers';
 import { changedValues, initialValues } from '../../../forms';
 import { listQuery } from '../../../lists';
+import { formatNumber } from '../../../format';
 import { useSessionStore } from '../../../stores/session';
 import ConfigForm from '../../../components/ConfigForm.vue';
 import ArticlePriceEditor from './ArticlePriceEditor.vue';
@@ -171,7 +172,7 @@ function fieldErrorText(code: string | undefined, prefix = 'article.error'): str
 }
 
 function formatAmount(value: number | null): string {
-  return value === null ? '–' : new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return formatNumber(value, 2, locale.value);
 }
 
 function applyConfigurator(data: ArticleConfigurator): void {

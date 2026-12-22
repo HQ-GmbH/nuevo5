@@ -18,6 +18,7 @@ import CustomerAddresses from './CustomerAddresses.vue';
 import CustomerOrders from './CustomerOrders.vue';
 import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, openShopAsCustomer, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from './customers';
 import { changedValues, initialValues } from '../../forms';
+import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
@@ -263,7 +264,7 @@ function addressLines(item: CustomerAddress): string[] {
 }
 
 function dateTime(value: string | null): string {
-  return value ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '–';
+  return formatDateTime(value, locale.value);
 }
 
 watch(() => props.id, (id, previous) => {

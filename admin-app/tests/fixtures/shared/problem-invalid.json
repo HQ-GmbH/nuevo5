@@ -1,0 +1,16 @@
+{
+  "type": "about:blank",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "Some values are not valid.",
+  "errors": [
+    {
+      "field": "name",
+      "code": "required"
+    },
+    {
+      "field": "positions.2.articleId",
+      "code": "not_found"
+    }
+  ]
+}

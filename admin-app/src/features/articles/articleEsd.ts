@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Downloads (ESD) with serial numbers and the sales statistic of the article page (C3c11).
 import type { CustomerSalesChart } from '../../api/types/customers';
+import { formatFileSize } from '../../format';
 
 export interface EsdVariant {
   id: number;
@@ -99,17 +100,7 @@ export function variantLabel(variant: EsdVariant): string {
 
 /** File size for people: 980 B, 1,5 KB, 12 MB. */
 export function formatSize(bytes: number | null, locale: string): string {
-  if (bytes === null) {
-    return '';
-  }
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)} ${units[unit]}`;
+  return bytes === null ? '' : formatFileSize(bytes, locale);
 }
 
 /** The statistic in the form of the sales chart of C3a4: amount gross or net, count = quantity sold. */

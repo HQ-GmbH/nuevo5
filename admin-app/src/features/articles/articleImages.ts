@@ -178,20 +178,7 @@ export function imagesSignature(images: ImageEdit[]): string {
   return JSON.stringify(imagesBody(images));
 }
 
-/**
- * Address of a stored file for an <img> of the new backend: below the installation (same origin, as the
- * Content-Security-Policy allows only img-src 'self'). Null for anything but a plain relative path.
- */
-export function mediaSrc(baseUrl: string, path: string | null): string | null {
-  if (path === null || !path.startsWith('media/')) {
-    return null;
-  }
-  const segments = path.split('/');
-  if (segments.some((segment) => segment === '' || segment === '.' || segment === '..' || segment.includes('\\'))) {
-    return null;
-  }
-  return `${baseUrl}/${segments.map(encodeURIComponent).join('/')}`;
-}
+export { mediaSrc } from '../../media';
 
 /** "Farbe: Rot und Größe: L" for a rule; option ids not in the configurator are shown as numbers. */
 export function ruleLabel(rule: number[], groups: ConfiguratorGroup[], and: string): string {

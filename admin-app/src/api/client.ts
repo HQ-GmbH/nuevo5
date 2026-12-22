@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { apiUrl, type AdminConfig } from '../config';
+import type { Usage, UsageSuggestion } from './types/common';
 
 /** Error answer of the Admin API (RFC 9457). */
 export interface Problem {
@@ -16,6 +17,13 @@ export interface Problem {
   numbers?: string[];
   /** Only with status 422: one entry per field (docs/admin-api/README.md, "Fehler"). */
   errors?: FieldError[];
+  /** Only with code "changed": current state of the record, to be compared, not shown. */
+  changed?: string | null;
+  /** Only with code "in_use": where the record is used (ConfirmDialog, useDelete). */
+  usages?: Usage[];
+  /** Only with code "in_use": deleting works with ?force=1 after a confirmation. */
+  forceable?: boolean;
+  suggestion?: UsageSuggestion;
 }
 
 export interface FieldError {

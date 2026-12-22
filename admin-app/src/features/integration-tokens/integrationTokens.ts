@@ -24,10 +24,4 @@ export function dateAfter(days: number, from: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function formatDateTime(value: string | null, locale: string): string {
-  if (value === null) {
-    return '–';
-  }
-
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-}
+export { formatDateTime } from '../../format';

@@ -10,6 +10,8 @@ export interface SessionData {
     locale: string | null;
     role: { id: number; name: string; admin: boolean } | null;
   };
+  /** Allowed rights by ACL resource, only for showing or hiding; missing with an older server (stores/session.ts, can()). */
+  privileges?: Record<string, string[]>;
   csrfToken: string;
   paths: { admin: string; adminApi: string; legacyBackend: string };
 }
@@ -41,9 +43,51 @@ export type FieldType =
   | 'date'
   | 'datetime'
   | 'time'
-  | 'interval';
+  | 'interval'
+  | 'media'
+  | 'entity';
 
 export type FieldValue = string | number | boolean | Array<string | number | boolean> | null;
+
+/** Condition on another field of the same form; all conditions of a list must be met. */
+export interface FieldCondition {
+  field: string;
+  op: 'eq' | 'ne' | 'in' | 'notEmpty';
+  value?: FieldValue;
+}
+
+/** Group of fields; fields without a group come before the groups. */
+export interface FieldGroup {
+  name: string;
+  label: string;
+  help: string | null;
+  collapsed: boolean;
+}
+
+/** Settings of a field of type "media". */
+export interface MediaFieldOptions {
+  accept: MediaAccept;
+  /** Album shown first, no restriction */
+  albumId: number | null;
+  /** What is stored: the ID or the path ("media/image/logo.png") */
+  store: 'id' | 'path';
+  /** An address can be typed (only with store "path") */
+  allowExternal: boolean;
+}
+
+export type MediaAccept = 'image' | 'video' | 'any';
+
+/** Settings of a field of type "entity". */
+export interface EntityFieldOptions {
+  /** Type of GET /v1/entities, e.g. "article" */
+  type: string;
+  /** What is stored: the ID or the number (order number, ISO code …) */
+  key: 'id' | 'number';
+  /** The order is part of the value */
+  sortable?: boolean;
+  /** Fixed filters of the search */
+  filter?: Record<string, string | number | boolean>;
+}
 
 /**
  * Field description of the Admin API (schema ConfigField). date values are 'YYYY-MM-DD', datetime values
@@ -67,6 +111,14 @@ export interface ConfigField {
   max?: number;
   multiple?: boolean;
   options?: Array<{ value: string | number | boolean; label: string }>;
+  media?: MediaFieldOptions;
+  entity?: EntityFieldOptions;
+  /** Most entries of a "media" or "entity" field with multiple, 100 if missing */
+  maxItems?: number;
+  /** Name of the group (FieldGroup) */
+  group?: string;
+  visibleWhen?: FieldCondition[];
+  requiredWhen?: FieldCondition[];
 }
 
 /** Free text field of GET /v1/attributes/{table} (schema AttributeField); values come with the records (C3). */
@@ -85,12 +137,14 @@ export interface AttributeFields {
 /** Column of a list (schema ListSchema). */
 export interface ListColumnSchema {
   name: string;
-  type: 'string' | 'integer' | 'boolean' | 'datetime';
+  type: 'string' | 'integer' | 'decimal' | 'boolean' | 'date' | 'datetime';
   sortable: boolean;
   /** Sortable without database index (free text fields): slow on large tables. */
   slowSort?: boolean;
   filters: string[];
   searchable: boolean;
+  /** Fixed list of values, offered as choice in the filter bar */
+  options?: Array<{ value: string | number | boolean; label: string }>;
 }
 
 /** Answer of GET /v1/<area>/schema. */
@@ -105,4 +159,151 @@ export interface ListPage<T> {
   data: T[];
   /** next: cursor for the parameter "after" (keyset pagination), null on the last page. */
   meta: { total: number; page: number; limit: number; next?: string | null };
+}
+
+/** Record of GET /v1/entities/{type}: only what a choice shows. */
+export interface EntityItem {
+  id: number;
+  /** What the field stores: the ID or the number */
+  value: number | string;
+  label: string;
+  description: string | null;
+  /** null: the type has no status */
+  active: boolean | null;
+  image: string | null;
+}
+
+/** File of the media manager (GET /v1/media). */
+export interface Medium {
+  mediaId: number;
+  name: string;
+  description: string;
+  extension: string;
+  type: string;
+  fileSize: number | null;
+  width: number | null;
+  height: number | null;
+  albumId: number | null;
+  album: string | null;
+  created: string | null;
+  url: string | null;
+  /** Real path, for showing the file; null if the files are not on this server */
+  path: string | null;
+  previewPath: string | null;
+  /** Stored path ("media/image/logo.png") */
+  file: string | null;
+}
+
+/** Album of GET /v1/media/albums, with its sub albums. */
+export interface MediaAlbum {
+  id: number;
+  name: string;
+  parentId: number | null;
+  position: number;
+  icon: string | null;
+  mediaCount: number;
+  trash: boolean;
+  children: MediaAlbum[];
+}
+
+/** Shop of GET /v1/shops. */
+export interface Shop {
+  id: number;
+  name: string;
+  default: boolean;
+  active: boolean;
+  /** null: main shop, else the language shop of this main shop */
+  mainId: number | null;
+  fallbackId: number | null;
+  locale: string;
+  localeName: string;
+  currency: string;
+  categoryId: number | null;
+  position: number;
+}
+
+/** Where a record is used (GET /v1/usages/{type} and 409 "in_use"). */
+export interface Usage {
+  type: string;
+  /** Only for types of plugins */
+  label?: string;
+  count: number;
+  /** blocks: cannot be deleted; removes: the link is deleted too; resets: set to the default or to nothing */
+  effect: 'blocks' | 'removes' | 'resets';
+  /** At most 5; empty if the user may not read the type */
+  examples: Array<{ id: number; label: string; description: string | null }>;
+}
+
+export type UsageSuggestion = 'deactivate' | 'reassign' | null;
+
+/** Answer of GET /v1/usages/{type}. */
+export interface UsagePreview {
+  data: Array<{ id: number; forceable: boolean; suggestion: UsageSuggestion; usages: Usage[] }>;
+  missing: number[];
+}
+
+/** State of a run (GET /v1/background-runs/{type}/{id}). */
+export interface Run {
+  type: string;
+  id: number;
+  status: string;
+  done: number;
+  /** null: not known yet */
+  total: number | null;
+  background: boolean;
+  backgroundError: string | null;
+  finished: boolean;
+  result: Record<string, unknown> | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/** Field of GET /v1/translations/{type}/{id}. */
+export interface TranslationFieldInfo {
+  name: string;
+  type: FieldType;
+  /** null: text "translation.field.<type>.<name>" */
+  label: string | null;
+  maxLength: number | null;
+  options?: Array<{ value: string | number | boolean; label: string }>;
+  media?: MediaFieldOptions;
+  entity?: EntityFieldOptions;
+  multiple?: boolean;
+}
+
+/** Answer of GET /v1/translations/{type}/{id}. */
+export interface TranslationOverview {
+  type: string;
+  id: number;
+  label: string;
+  canSave: boolean;
+  fields: TranslationFieldInfo[];
+  attributes: TranslationFieldInfo[];
+  shops: Array<{
+    id: number;
+    name: string;
+    locale: string;
+    mainId: number | null;
+    fallbackId: number | null;
+    fallbackName: string | null;
+    active: boolean;
+    translated: boolean;
+  }>;
+}
+
+export interface TranslatedValue {
+  original: FieldValue;
+  /** Translation of the fallback shop */
+  fallback: FieldValue;
+  /** Own translation of the shop, null if there is none */
+  value: FieldValue;
+}
+
+/** Answer of GET and PUT /v1/translations/{type}/{id}/{shopId}. */
+export interface TranslationData {
+  changed: string | null;
+  shopId: number;
+  values: Record<string, TranslatedValue>;
+  attributes: Record<string, TranslatedValue>;
+  canSave: boolean;
 }

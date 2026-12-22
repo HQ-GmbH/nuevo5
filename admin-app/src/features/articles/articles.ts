@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Articles (C3c1): helpers for the article list (article overview of the Ext JS backend).
+import { formatNumber } from '../../format';
 import type { ArticleListItem, CategoryOption } from '../../api/types/articles';
 
 /** Yes/no filters of the filter panel; null means "all". */
@@ -96,10 +97,7 @@ export function displayName(item: Pick<ArticleListItem, 'name' | 'additionalText
 
 /** Gross price of the customer group EK with two decimals and without currency, as in the Ext JS list; "–" without price. */
 export function formatPrice(value: number | null, locale: string): string {
-  if (value === null || !Number.isFinite(value)) {
-    return '–';
-  }
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return formatNumber(value, 2, locale);
 }
 
 /** Hints of the info column of the Ext JS list (keys of the texts under "articles."). */

@@ -9,6 +9,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { OrderWithdrawal } from '../../api/types/orders';
+import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { withdrawalExtent } from './withdrawals';
 
@@ -20,11 +21,7 @@ const items = ref<OrderWithdrawal[]>([]);
 const message = ref<string | null>(null);
 
 function formatTime(value: string | null): string {
-  if (value === null) {
-    return '–';
-  }
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'medium' }).format(date);
+  return formatDateTime(value, locale.value, 'medium');
 }
 
 onMounted(async () => {

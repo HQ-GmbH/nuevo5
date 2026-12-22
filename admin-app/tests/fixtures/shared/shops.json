@@ -1,0 +1,30 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Hauptshop",
+      "default": true,
+      "active": true,
+      "mainId": null,
+      "fallbackId": null,
+      "locale": "de_DE",
+      "localeName": "Deutsch (Deutschland)",
+      "currency": "EUR",
+      "categoryId": 3,
+      "position": 0
+    },
+    {
+      "id": 2,
+      "name": "Hauptshop Englisch",
+      "default": false,
+      "active": true,
+      "mainId": 1,
+      "fallbackId": 1,
+      "locale": "en_GB",
+      "localeName": "Englisch (Vereinigtes Königreich)",
+      "currency": "EUR",
+      "categoryId": 39,
+      "position": 1
+    }
+  ]
+}

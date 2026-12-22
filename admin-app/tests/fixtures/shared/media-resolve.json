@@ -1,0 +1,27 @@
+{
+  "data": [
+    {
+      "key": "media/image/strandtuch.jpg",
+      "media": {
+        "mediaId": 512,
+        "name": "strandtuch",
+        "description": "Strandtuch am Meer",
+        "extension": "jpg",
+        "type": "IMAGE",
+        "fileSize": 184320,
+        "width": 1200,
+        "height": 800,
+        "albumId": -1,
+        "album": "Artikel",
+        "created": "2026-12-21",
+        "url": "https://shop.example.com/media/image/strandtuch.jpg",
+        "path": "media/image/ab/cd/strandtuch.jpg",
+        "previewPath": "media/image/ef/01/strandtuch_140x140.jpg",
+        "file": "media/image/strandtuch.jpg"
+      }
+    }
+  ],
+  "missing": [
+    "media/image/alt.jpg"
+  ]
+}

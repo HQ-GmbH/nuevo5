@@ -20,6 +20,7 @@ import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
 import { activeFilterCount, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
+import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
@@ -130,12 +131,7 @@ function order(row: Record<string, unknown>): OrderListItem {
 }
 
 function formatTime(value: string | null): string {
-  if (value === null) {
-    return '';
-  }
-  const date = new Date(value.replace(' ', 'T'));
-
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return value === null ? '' : formatDateTime(value, locale.value);
 }
 
 </script>

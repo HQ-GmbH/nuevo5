@@ -62,9 +62,23 @@ export const useSessionStore = defineStore('session', () => {
     menu.value = (await api().get<{ items: MenuItem[] }>('/menu')).items;
   }
 
+  /**
+   * Whether the role has a right, only for showing or hiding actions: the API checks every request itself. True if the
+   * server does not send the rights yet.
+   */
+  function can(resource: string, privilege: string): boolean {
+    const privileges = session.value?.privileges;
+    return privileges === undefined || (Object.hasOwn(privileges, resource) && privileges[resource]!.includes(privilege));
+  }
+
+  /** One of the rights is enough. */
+  function canAny(rights: ReadonlyArray<readonly [string, string]>): boolean {
+    return rights.some(([resource, privilege]) => can(resource, privilege));
+  }
+
   function expired(): void {
     apply(null);
   }
 
-  return { session, menu, checked, isAuthenticated, use, api, restore, login, logout, loadMenu, expired };
+  return { session, menu, checked, isAuthenticated, use, api, restore, login, logout, loadMenu, expired, can, canAny };
 });

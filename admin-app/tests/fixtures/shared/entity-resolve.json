@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "id": 17,
+      "value": 17,
+      "label": "Strandtuch Ibiza",
+      "description": "SW10178 · Beispielhersteller",
+      "active": true,
+      "image": null
+    }
+  ],
+  "missing": [
+    4711
+  ]
+}

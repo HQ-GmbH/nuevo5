@@ -1,0 +1,30 @@
+{
+  "data": [
+    {
+      "id": 4,
+      "forceable": false,
+      "suggestion": "reassign",
+      "usages": [
+        {
+          "type": "article",
+          "count": 128,
+          "effect": "blocks",
+          "examples": [
+            {
+              "id": 17,
+              "label": "Strandtuch Ibiza",
+              "description": "SW10178"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "forceable": true,
+      "suggestion": null,
+      "usages": []
+    }
+  ],
+  "missing": []
+}

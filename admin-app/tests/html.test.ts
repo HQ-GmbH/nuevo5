@@ -13,8 +13,9 @@ describe('unsupportedMarkup', () => {
   });
 
   it('reports elements, attributes and comments the editor would drop', () => {
-    expect(unsupportedMarkup('<div class="box"><p style="color:red">x</p></div>')).toEqual(['<div>', 'style (p)']);
-    expect(unsupportedMarkup('<p class="a">x</p><img src="a.png">')).toEqual(['class (p)', '<img>']);
+    expect(unsupportedMarkup('<section class="box"><p style="color:red">x</p></section>')).toEqual(['<section>', 'style (p)']);
+    expect(unsupportedMarkup('<iframe src="/a"></iframe><img src="a.png" srcset="b.png">')).toEqual(['<iframe>', 'srcset (img)']);
+    expect(unsupportedMarkup('<table><caption>x</caption><thead><tr><td>a</td></tr></thead></table>')).toEqual(['<caption>', '<thead>']);
     expect(unsupportedMarkup('<script>alert(1)</script>')).toEqual(['<script>']);
     expect(unsupportedMarkup('<!-- Hinweis --><p>x</p>')).toEqual(['<!-- -->']);
     expect(unsupportedMarkup('<!DOCTYPE html><p>x</p>')).toEqual(['<!…>']);
@@ -23,7 +24,7 @@ describe('unsupportedMarkup', () => {
 
   it('treats a quoted ">" as part of the attribute', () => {
     expect(unsupportedMarkup('<a href="/x?a>b">x</a>')).toEqual(['href (a)']);
-    expect(unsupportedMarkup('<a title="a>b" href="/x">x</a>')).toEqual(['title (a)']);
+    expect(unsupportedMarkup('<a data-x="a>b" href="/x">x</a>')).toEqual(['data-x (a)']);
   });
 
   it('reports links the editor would not keep', () => {

@@ -15,6 +15,7 @@ import { ApiError } from '../../api/client';
 import type { OrderDocument, OrderMailDraft } from '../../api/types/orders';
 import { errorsByField } from '../../forms';
 import { mailBody, mailPreviewDocument } from './orders';
+import { formatDate } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{
@@ -148,9 +149,8 @@ async function send(): Promise<void> {
   }
 }
 
-function formatDate(value: string): string {
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(date);
+function formatDay(value: string): string {
+  return formatDate(value, locale.value);
 }
 </script>
 
@@ -230,7 +230,7 @@ function formatDate(value: string): string {
               :key="document.id"
               v-model="attachments"
               :value="document.id"
-              :label="t('orderMail.document', { type: document.type.name, number: document.number, date: formatDate(document.date) })"
+              :label="t('orderMail.document', { type: document.type.name, number: document.number, date: formatDay(document.date) })"
               density="compact"
               hide-details
             />

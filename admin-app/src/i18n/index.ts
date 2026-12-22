@@ -5,7 +5,7 @@ import de from './de';
 import en from './en';
 // de.ts and en.ts hold the texts of the shell and of shared components. The texts of a module are loaded with its pages
 // (loadModuleMessages(), called by the router), so they are not part of the initial bundle; only its menu labels are.
-import { type Messages, MODULES } from '../modules';
+import { type AdminModule, type Messages, MODULES } from '../modules';
 
 export type Locale = 'de' | 'en';
 
@@ -36,9 +36,20 @@ const loading = new Map<string, Promise<void>>();
 
 /** Loads the texts of a module (folder name) once and adds them to both languages. */
 export function loadModuleMessages(name: string): Promise<void> {
+  return loadOnce(name, MODULES.find((module) => module.name === name)?.messages ?? []);
+}
+
+/**
+ * Loads the texts of the shared components (shared.ts). Only for components that load a shared component on demand
+ * inside pages that do not know about it (ConfigForm, ResourceList); pages list the file in "messages" of their module.ts.
+ */
+export function loadSharedMessages(): Promise<void> {
+  return loadOnce('shared components', [() => import('./shared')]);
+}
+
+function loadOnce(name: string, files: NonNullable<AdminModule['messages']>): Promise<void> {
   let promise = loading.get(name);
   if (!promise) {
-    const files = MODULES.find((module) => module.name === name)?.messages ?? [];
     promise = Promise.all(files.map((load) => load())).then((parts) => {
       for (const { default: texts } of parts) {
         for (const locale of LOCALES) {
