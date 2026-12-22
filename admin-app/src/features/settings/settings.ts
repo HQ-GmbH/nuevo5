@@ -21,14 +21,15 @@ export function settingsRoute(form: string, modules: readonly AdminModule[] = MO
 /** Page that opens for an entry: the page of a module, the configuration of the plugin, else the generic form. */
 export function entryTarget(entry: Pick<SettingsEntry, 'name' | 'kind' | 'plugin'>, field: string | null = null, modules: readonly AdminModule[] = MODULES): RouteLocationRaw {
   const route = settingsRoute(entry.name, modules);
+  const query = field !== null ? { query: { field } } : {};
   if (route !== null) {
-    return { name: route };
+    return { name: route, ...query };
   }
   if (entry.kind === 'plugin' && entry.plugin !== null) {
     return { name: 'plugin-config', params: { name: entry.plugin } };
   }
 
-  return { name: 'settings-form', params: { name: entry.name }, ...(field !== null ? { query: { field } } : {}) };
+  return { name: 'settings-form', params: { name: entry.name }, ...query };
 }
 
 /** Questions to ask before these changes are saved. */

@@ -168,6 +168,11 @@ class SearchIndexer implements SearchIndexerInterface
 
                     // Go through every column of result
                     foreach ($fields as $fieldID => $field) {
+                        if ((string) $row[$field['fieldName']] === '') {
+                            // nuevo5: without splitting, an empty column would become an empty keyword of the article
+                            continue;
+                        }
+
                         $field_keywords = [$row[$field['fieldName']]];
 
                         if (!(bool) $field['doNotSplit']) {

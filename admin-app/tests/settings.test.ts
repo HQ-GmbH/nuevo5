@@ -15,6 +15,7 @@ describe('targets of the settings', () => {
   it('opens the page a module has declared', () => {
     expect(settingsRoute('Tax', modules)).toBe('taxes');
     expect(entryTarget({ name: 'Tax', kind: 'area', plugin: null }, null, modules)).toEqual({ name: 'taxes' });
+    expect(entryTarget({ name: 'Tax', kind: 'area', plugin: null }, 'rate', modules)).toEqual({ name: 'taxes', query: { field: 'rate' } });
   });
 
   it('opens the generic form or the configuration of a plugin otherwise', () => {

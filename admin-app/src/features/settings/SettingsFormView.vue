@@ -3,7 +3,8 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// One form of the settings, per shop. Areas without a page yet show the way in the classic backend.
+// One form of the settings, per shop. Areas without a page yet show the way in the classic backend. A module shows its form
+// on its own page with "embedded": without title, way back and forwarding to that page.
 import { mdiArrowLeft } from '@mdi/js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -27,7 +28,7 @@ import { confirmations, entryTarget, fallbackText, groupsWithOpenField, hiddenFi
 
 const DEFAULT_SHOP = 1;
 
-const props = defineProps<{ name: string }>();
+const props = defineProps<{ name: string; embedded?: boolean }>();
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -155,7 +156,7 @@ function toggleReset(name: string): void {
 }
 
 function open(): void {
-  const own = settingsRoute(props.name);
+  const own = props.embedded ? null : settingsRoute(props.name);
   if (own !== null) {
     void router.replace({ name: own });
     return;
@@ -179,10 +180,10 @@ onMounted(open);
 </script>
 
 <template>
-  <router-link :to="{ name: 'settings' }" class="back text-body-2">
+  <router-link v-if="!embedded" :to="{ name: 'settings' }" class="back text-body-2">
     <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('settings.back') }}
   </router-link>
-  <PageHeader :title="form?.label ?? t('settings.title')" :subtitle="form?.intro ?? undefined" :classic-to="classicTo" preview />
+  <PageHeader v-if="!embedded" :title="form?.label ?? t('settings.title')" :subtitle="form?.intro ?? undefined" :classic-to="classicTo" preview />
 
   <v-progress-linear v-if="loading" indeterminate class="mb-2" />
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">

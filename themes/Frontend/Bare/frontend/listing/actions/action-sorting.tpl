@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-22; see CHANGELOG.md and the Git history for details. *}
 {* Sorting filter which will be included in the "listing/listing_actions.tpl" *}
 {namespace name="frontend/listing/listing_actions"}
 
@@ -27,7 +29,7 @@
 
                     {foreach $sortings as $sorting}
                         {block name="frontend_listing_actions_sort_field_release"}
-                            <option value="{$sorting->getId()}"{if $sSort eq $sorting->getId()} selected="selected"{/if}>{$sorting->getLabel()}</option>
+                            <option value="{$sorting->getId()}"{if $sSort eq $sorting->getId()} selected="selected"{/if}>{$sorting->getLabel()|escape:'html':'UTF-8':false}</option>
                         {/block}
                     {/foreach}
 

@@ -130,6 +130,20 @@ final class TranslationStore
     }
 
     /**
+     * Removes the translations of a deleted record in all shops, also keys nobody knows here. Call it in the transaction
+     * that deletes the record.
+     */
+    public function remove(TranslationType $type, int $id): void
+    {
+        foreach ($this->translatedShops($type, $id) as $shopId) {
+            $stored = $this->read($type, $id, $shopId);
+            $columns = array_map(static fn (int|string $key): string => substr((string) $key, \strlen(self::ATTRIBUTE_PREFIX)), array_keys($stored['attributes']));
+            $this->save($type, $id, $shopId, array_fill_keys(array_keys($stored['values']), null), array_fill_keys($columns, null), static function (): void {
+            });
+        }
+    }
+
+    /**
      * Shops with a translation of the record.
      *
      * @return list<int>

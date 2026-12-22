@@ -10,5 +10,101 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\SearchSettings\ArticleFields" class="Nuevo5\AdminApi\SearchSettings\ArticleFields">
+            <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\CrudService"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionCatalog"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\FacetInput" class="Nuevo5\AdminApi\SearchSettings\FacetInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ArticleFields"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionCatalog"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\ListingElements" class="Nuevo5\AdminApi\SearchSettings\ListingElements">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Components\CacheManager"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\ListingPreview" class="Nuevo5\AdminApi\SearchSettings\ListingPreview">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="Shopware\Bundle\SearchBundle\ProductNumberSearchInterface"/>
+            <argument type="service" id="Shopware\Components\LogawareReflectionHelper"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\SearchTables" class="Nuevo5\AdminApi\SearchSettings\SearchTables">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ArticleFields"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\SearchIndexRuns" class="Nuevo5\AdminApi\SearchSettings\SearchIndexRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware_searchdbal.search_indexer"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\SearchSettingsPages" class="Nuevo5\AdminApi\SearchSettings\SearchSettingsPages">
+            <tag name="nuevo5.admin_api.settings_page_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SearchSettings\SearchFormTexts" class="Nuevo5\AdminApi\SearchSettings\SearchFormTexts">
+            <tag name="nuevo5.admin_api.settings_form"/>
+        </service>
+
+        <service id="nuevo5.admin_api.listing_usage.facet" class="Nuevo5\AdminApi\SearchSettings\ListingUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>facet</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.listing_usage.sorting" class="Nuevo5\AdminApi\SearchSettings\ListingUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>sorting</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.listing_usage.product-stream" class="Nuevo5\AdminApi\SearchSettings\ListingUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>product-stream</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SearchFieldController" class="Nuevo5\AdminApi\Controller\SearchFieldController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\SearchTables"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\SearchIndexRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument>%shopware.es.enabled%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SearchFacetController" class="Nuevo5\AdminApi\Controller\SearchFacetController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ListingElements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\FacetInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ArticleFields"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ListingPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SearchSortingController" class="Nuevo5\AdminApi\Controller\SearchSortingController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ListingElements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ArticleFields"/>
+            <argument type="service" id="Nuevo5\AdminApi\SearchSettings\ListingPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionPreview"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
