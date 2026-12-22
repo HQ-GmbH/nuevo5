@@ -1,0 +1,131 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+// Newsletters (docs/admin-api/newsletters.md)
+import type { TemplateError } from '../client';
+import type { Run } from './common';
+
+export type NewsletterStatus = 'draft' | 'paused' | 'scheduled' | 'sending' | 'sent';
+
+/** Row of GET /v1/newsletters. */
+export interface NewsletterListItem {
+  id: number;
+  subject: string;
+  status: NewsletterStatus;
+  createdOn: string | null;
+  scheduledAt: string | null;
+  shopId: number;
+  shop: string | null;
+  senderMail: string;
+  recipients: number;
+  read: number;
+  clicked: number;
+  orders: number;
+  revenue: number;
+  published: boolean;
+}
+
+export interface NewsletterDeliveryCounts {
+  sent: number;
+  failed: number;
+  skipped: number;
+  unclear: number;
+}
+
+/** Whom a newsletter goes to. */
+export interface NewsletterSelection {
+  customerGroups: string[];
+  recipientGroups: number[];
+  customerStreams: number[];
+}
+
+export interface NewsletterFields extends NewsletterSelection {
+  subject: string;
+  headline: string;
+  content: string;
+  senderMail: string;
+  senderName: string;
+  plainText: boolean;
+  published: boolean;
+  templateId: number;
+  shopId: number;
+  customerGroup: string;
+  scheduledAt: string | null;
+}
+
+/** Answer of GET, POST and PUT /v1/newsletters/{id}. */
+export interface Newsletter extends NewsletterFields {
+  id: number;
+  status: NewsletterStatus;
+  createdOn: string | null;
+  /** Kinds of further contents that are not edited here, e.g. "ctArticles" */
+  otherContents: string[];
+  run: Run | null;
+  statistics: {
+    recipients: number;
+    /** null: sent before the deliveries were recorded */
+    deliveries: NewsletterDeliveryCounts | null;
+    read: number;
+    clicked: number;
+    tracking: boolean;
+    orders: number;
+    revenue: number;
+  };
+  changed: string;
+}
+
+export interface NewsletterSender {
+  id: number;
+  email: string;
+  name: string;
+}
+
+export interface NewsletterGroup {
+  id: number;
+  name: string;
+  recipients: number;
+}
+
+/** GET /v1/newsletters/form-options */
+export interface NewsletterFormOptions {
+  templates: Array<{ id: number; name: string }>;
+  senders: NewsletterSender[];
+  customerGroups: Array<{ key: string; name: string }>;
+  recipientGroups: Array<{ id: number; name: string }>;
+  currency: string | null;
+  defaults: Partial<NewsletterFields>;
+  tracking: boolean;
+}
+
+/** POST /v1/newsletters/recipient-count */
+export interface NewsletterRecipientCount {
+  total: number;
+  unconfirmed: number;
+}
+
+/** POST /v1/newsletters/preview */
+export interface NewsletterPreview {
+  subject: string | null;
+  fromMail: string | null;
+  fromName: string | null;
+  text: string | null;
+  /** null for a newsletter without HTML */
+  html: string | null;
+  hiddenSettings: string[];
+  error: TemplateError | null;
+}
+
+/** Row of GET /v1/newsletters/recipients. */
+export interface NewsletterRecipient {
+  id: number;
+  email: string;
+  name: string | null;
+  isCustomer: boolean;
+  customerId: number | null;
+  groupId: number | null;
+  group: string | null;
+  confirmed: boolean;
+  confirmedAt: string | null;
+  addedAt: string | null;
+  lastNewsletterId: number | null;
+  lastNewsletter: string | null;
+}

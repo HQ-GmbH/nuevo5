@@ -31,6 +31,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Address;
 use Shopware\Models\Newsletter\Group;
@@ -247,6 +248,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
 
         $this->get('models')->remove($model);
         $this->get('models')->flush();
+        $this->get(NewsletterDeliveries::class)->forget((int) $id);
 
         $this->View()->assign([
             'success' => true,

@@ -229,6 +229,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
+| Newsletter | [`newsletters.md`](./newsletters.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
 
 <!-- Ende der Liste -->

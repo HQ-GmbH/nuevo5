@@ -120,8 +120,17 @@ export function unsupportedMarkup(html: string): string[] {
   if (/\{[^{}\s](?:[^{}]*[<>]|[^{}]*&(?!(?:#?\w+);))[^{}]*\}/.test(text)) {
     found.add('{…}');
   }
+  // the browser moves text between the rows and cells, e.g. {foreach}, in front of the table
+  if (/(?:<(?:table|tbody|tr)\b[^<>]*>|<\/(?:tbody|tr|td|th)\s*>)\s*[^<\s]/i.test(html)) {
+    found.add('{…} (table)');
+  }
 
   return [...found];
+}
+
+/** Undoes the escaping of the editor inside template tags: {if $a > 1 && $b} stays as it was typed. */
+export function plainTemplateTags(html: string): string {
+  return html.replace(/\{[^{}\s<>][^{}<>]*\}/g, (tag) => tag.replace(/&nbsp;|\u00a0/g, ' ').replace(/&gt;/g, '>').replace(/&lt;(?=[\s=])/g, '<').replace(/&amp;&amp;/g, '&&'));
 }
 
 /** Link targets the editor accepts: web, mail and phone links and paths within the shop. */

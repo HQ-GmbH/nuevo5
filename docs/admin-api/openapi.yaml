@@ -95,6 +95,8 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: newsletters
+    description: Newsletters with preview, test mail and release; recipients, groups and senders
   - name: payment-methods
     description: Payment methods of the checkout
   - name: risk-rules
@@ -10627,6 +10629,581 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.list
+      summary: Newsletters as a list (list schema, see /v1/newsletters/schema)
+      description: >-
+        Needs the privilege newslettermanager/read. Search (q) in subject and address of the sender. orders and revenue cannot be sorted or filtered by.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of newsletters
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/NewsletterSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [newsletters]
+      operationId: newsletters.create
+      summary: Create a newsletter
+      description: >-
+        Needs the privilege newslettermanager/write. Required are subject and senderMail; it starts as a draft. 409 with code template_error if a text cannot be processed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewsletterInput'}
+      responses:
+        '201':
+          description: The new newsletter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/schema:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege newslettermanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/form-options:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.form_options
+      summary: Records to choose from and values of a new newsletter
+      description: >-
+        Needs the privilege newslettermanager/read. tracking says whether opened newsletters and clicks are counted (basic setting nuevo5NewsletterTracking).
+      responses:
+        '200':
+          description: The options
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterFormOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/recipient-count:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.recipients.check
+      summary: Number of recipients of a selection
+      description: >-
+        Needs the privilege newslettermanager/read. Each address counts once. unconfirmed are addresses without a confirmation by e-mail (double opt-in).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [shopId], additionalProperties: false, properties: {shopId: {type: integer, minimum: 1}, customerGroups: {type: array, items: {type: string}}, recipientGroups: {type: array, items: {type: integer}}, customerStreams: {type: array, items: {type: integer}}}}
+      responses:
+        '200':
+          description: The numbers
+          content:
+            application/json:
+              schema: {type: object, required: [total, unconfirmed], properties: {total: {type: integer}, unconfirmed: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/preview:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.draft.preview
+      summary: Preview with values that are not saved
+      description: >-
+        Needs the privilege newslettermanager/write. values replaces fields of the stored newsletter id or, without id, of a new one. The recipient and the voucher code are invented; nothing is saved, sent or counted. A mistake in a text is reported in error, with status 200.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, properties: {id: {type: [integer, 'null'], minimum: 1}, values: {$ref: '#/components/schemas/NewsletterInput'}}}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/test-mail:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.test_mail
+      summary: Send a test mail
+      description: >-
+        Needs the privilege newslettermanager/write. Sends the newsletter to exactly one address, with [Test] in front of the subject and invented data as in the preview. At most 20 test mails per user and hour (together with those of the mail templates), then 429 with Retry-After. 409 with code template_error, 502 with code send_failed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [recipient], additionalProperties: false, properties: {recipient: {type: string}, id: {type: [integer, 'null'], minimum: 1}, values: {$ref: '#/components/schemas/NewsletterInput'}}}
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema: {type: object, required: [recipient, remaining], properties: {recipient: {type: string}, remaining: {type: integer, description: test mails left within the hour}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/recipients:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.recipients.list
+      summary: Recipients as a list
+      description: >-
+        Needs the privilege newslettermanager/read. Search (q) in the address.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of recipients
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/NewsletterRecipient'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [newsletters]
+      operationId: newsletters.recipients.create
+      summary: Add a recipient
+      description: >-
+        Needs the privilege newslettermanager/write. The entry is marked as not confirmed. 422 with code taken if the address is in the group already.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, groupId], additionalProperties: false, properties: {email: {type: string, maxLength: 90}, groupId: {type: integer, minimum: 1}}}
+      responses:
+        '201':
+          description: The new recipient
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterRecipient'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/recipients/schema:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.recipients.schema
+      summary: Columns of the recipients
+      description: >-
+        Needs the privilege newslettermanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/recipients/move:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.recipients.move
+      summary: Move recipients to another group
+      description: >-
+        Needs the privilege newslettermanager/write. Skipped are registered customers, who have no group, and addresses that are in the group already.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids, groupId], additionalProperties: false, properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}, groupId: {type: integer, minimum: 1}}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema: {type: object, required: [moved, skipped], properties: {moved: {type: array, items: {type: integer}}, skipped: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/recipients/delete:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.recipients.delete_many
+      summary: Remove recipients
+      description: >-
+        Needs the privilege newslettermanager/delete. Also removes the name and address given with the subscription. Accounts of customers stay.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema: {type: object, required: [deleted, notFound], properties: {deleted: {type: array, items: {type: integer}}, notFound: {type: array, items: {type: integer}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/groups:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.groups.list
+      summary: Groups of recipients
+      description: >-
+        Needs the privilege newslettermanager/read.
+      responses:
+        '200':
+          description: The groups
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {type: object, required: [id, name, recipients], properties: {id: {type: integer}, name: {type: string}, recipients: {type: integer}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [newsletters]
+      operationId: newsletters.groups.create
+      summary: Create a group
+      description: >-
+        Needs the privilege newslettermanager/write.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The new group
+          content:
+            application/json:
+              schema: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/groups/{id}:
+    put:
+      tags: [newsletters]
+      operationId: newsletters.groups.update
+      summary: Rename a group
+      description: >-
+        Needs the privilege newslettermanager/write.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '200':
+          description: The group
+          content:
+            application/json:
+              schema: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [newsletters]
+      operationId: newsletters.groups.delete
+      summary: Delete a group
+      description: >-
+        Needs the privilege newslettermanager/delete. 409 with code in_use while it has recipients, a newsletter that is not sent yet goes to it or it is the group for new subscriptions.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/senders:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.senders.list
+      summary: Senders to choose from
+      description: >-
+        Needs the privilege newslettermanager/read.
+      responses:
+        '200':
+          description: The senders
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/NewsletterSender'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [newsletters]
+      operationId: newsletters.senders.create
+      summary: Create a sender
+      description: >-
+        Needs the privilege newslettermanager/write.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, name], additionalProperties: false, properties: {email: {type: string, maxLength: 255}, name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The new sender
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterSender'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/senders/{id}:
+    put:
+      tags: [newsletters]
+      operationId: newsletters.senders.update
+      summary: Change a sender
+      description: >-
+        Needs the privilege newslettermanager/write. Newsletters keep the sender they were saved with.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email, name], additionalProperties: false, properties: {email: {type: string, maxLength: 255}, name: {type: string, maxLength: 255}}}
+      responses:
+        '200':
+          description: The sender
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterSender'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [newsletters]
+      operationId: newsletters.senders.delete
+      summary: Delete a sender
+      description: >-
+        Needs the privilege newslettermanager/delete. Newsletters keep the sender they were saved with.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/{id}:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.detail
+      summary: One newsletter
+      description: >-
+        Needs the privilege newslettermanager/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The newsletter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [newsletters]
+      operationId: newsletters.update
+      summary: Change a newsletter
+      description: >-
+        Needs the privilege newslettermanager/write. Only the fields sent are changed. 409 with code released while it is released, with code sent once it was sent (except published), with code template_error if a text cannot be processed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/NewsletterInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}, force: {type: boolean, default: false}}}]}
+      responses:
+        '200':
+          description: The changed newsletter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [newsletters]
+      operationId: newsletters.delete
+      summary: Delete a newsletter
+      description: >-
+        Needs the privilege newslettermanager/delete. 409 with code released while it is released. Its numbers are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/{id}/duplicate:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.duplicate
+      summary: Copy a newsletter
+      description: >-
+        Needs the privilege newslettermanager/write. The copy is a draft without a term, with the same contents and recipients.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/{id}/preview:
+    get:
+      tags: [newsletters]
+      operationId: newsletters.preview
+      summary: Preview of the stored newsletter
+      description: >-
+        Needs the privilege newslettermanager/read. As POST /v1/newsletters/preview.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NewsletterPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/{id}/release:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.release
+      summary: Release a newsletter for sending
+      description: >-
+        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required or inactive (shop) if it cannot be sent, 409 with code sent or template_error. For a released newsletter: goes on after an error.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [changed], additionalProperties: false, properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, default: false}}}
+      responses:
+        '200':
+          description: The released newsletter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/newsletters/{id}/withdraw:
+    post:
+      tags: [newsletters]
+      operationId: newsletters.withdraw
+      summary: Take the release back
+      description: >-
+        Needs the privilege newslettermanager/write. No further mail is sent. After the next release only those get it who have not got it yet. 409 with code sent.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The newsletter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Newsletter'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -22182,6 +22759,138 @@ components:
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/ArticleMedia'}
+    NewsletterSummary:
+      type: object
+      required: [id, subject, status, createdOn, scheduledAt, shopId, shop, senderMail, recipients, read, clicked, orders, revenue, published]
+      properties:
+        id: {type: integer}
+        subject: {type: string}
+        status: {type: string, enum: [draft, paused, scheduled, sending, sent], description: 'paused: withdrawn after some recipients had it already'}
+        createdOn: {type: [string, 'null'], format: date}
+        scheduledAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, null: at once'}
+        shopId: {type: integer}
+        shop: {type: [string, 'null']}
+        senderMail: {type: string}
+        recipients: {type: integer, description: number at the last release}
+        read: {type: integer}
+        clicked: {type: integer}
+        orders: {type: integer}
+        revenue: {type: number, description: 'net, without shipping, in the standard currency'}
+        published: {type: boolean}
+    NewsletterInput:
+      type: object
+      properties:
+        subject: {type: string, maxLength: 100, description: Smarty}
+        headline: {type: string, maxLength: 255, description: 'heading above the text, Smarty'}
+        content: {type: string, maxLength: 1000000, description: 'HTML with Smarty'}
+        senderMail: {type: string, maxLength: 255}
+        senderName: {type: string, maxLength: 255}
+        plainText: {type: boolean, default: false, description: without HTML}
+        published: {type: boolean, default: false, description: in the newsletter archive of the shop}
+        templateId: {type: integer, minimum: 1}
+        shopId: {type: integer, minimum: 1, description: 'shop whose addresses, texts and design are used; also limits customerGroups'}
+        customerGroup: {type: string, maxLength: 25, description: key of the customer group whose prices are shown}
+        scheduledAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM, null: at once after the release'}
+        customerGroups: {type: array, maxItems: 200, items: {type: string}, description: keys of customer groups}
+        recipientGroups: {type: array, maxItems: 200, items: {type: integer}}
+        customerStreams: {type: array, maxItems: 200, items: {type: integer}}
+        ignoreTemplateErrors: {type: boolean, default: false, description: 'only when saving: also with mistakes in the texts'}
+    Newsletter:
+      type: object
+      required: [id, subject, headline, content, senderMail, senderName, plainText, published, templateId, shopId, customerGroup, scheduledAt, customerGroups, recipientGroups, customerStreams, status, createdOn, otherContents, run, statistics, changed]
+      properties:
+        id: {type: integer}
+        subject: {type: string}
+        headline: {type: string}
+        content: {type: string}
+        senderMail: {type: string}
+        senderName: {type: string}
+        plainText: {type: boolean}
+        published: {type: boolean}
+        templateId: {type: integer}
+        shopId: {type: integer}
+        customerGroup: {type: string}
+        scheduledAt: {type: [string, 'null']}
+        customerGroups: {type: array, items: {type: string}}
+        recipientGroups: {type: array, items: {type: integer}}
+        customerStreams: {type: array, items: {type: integer}}
+        status: {type: string, enum: [draft, paused, scheduled, sending, sent], description: 'paused: withdrawn after some recipients had it already'}
+        createdOn: {type: [string, 'null'], format: date}
+        otherContents: {type: array, items: {type: string}, description: 'types of further contents, e.g. of plugins; they are sent but not changed here'}
+        run:
+          description: last sending in the background (type newsletters)
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/BackgroundRun'}
+        statistics:
+          type: object
+          required: [recipients, deliveries, read, clicked, tracking, orders, revenue]
+          properties:
+            recipients: {type: integer, description: number at the last release}
+            deliveries:
+              description: null for newsletters sent before the deliveries were recorded
+              oneOf:
+                - {type: 'null'}
+                - type: object
+                  required: [sent, failed, skipped, unclear]
+                  properties:
+                    sent: {type: integer}
+                    failed: {type: integer, description: refused by the mail server}
+                    skipped: {type: integer, description: invalid address or unsubscribed in the meantime}
+                    unclear: {type: integer, description: sending was interrupted at these addresses; not repeated}
+            read: {type: integer}
+            clicked: {type: integer}
+            tracking: {type: boolean, description: whether opened newsletters and clicks are counted}
+            orders: {type: integer}
+            revenue: {type: number}
+        changed: {type: string}
+    NewsletterFormOptions:
+      type: object
+      required: [templates, senders, customerGroups, recipientGroups, currency, defaults, tracking]
+      properties:
+        templates: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        senders: {type: array, items: {$ref: '#/components/schemas/NewsletterSender'}}
+        customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
+        recipientGroups: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        currency: {type: [string, 'null']}
+        defaults: {type: object, additionalProperties: true, description: values of a new newsletter}
+        tracking: {type: boolean}
+    NewsletterPreview:
+      type: object
+      required: [shopId, subject, fromMail, fromName, text, html, hiddenSettings, translatedFields, error]
+      properties:
+        shopId: {type: integer}
+        subject: {type: [string, 'null']}
+        fromMail: {type: [string, 'null']}
+        fromName: {type: [string, 'null']}
+        text: {type: [string, 'null']}
+        html: {type: [string, 'null'], description: null for a newsletter without HTML}
+        hiddenSettings: {type: array, items: {type: string}, description: Settings the preview replaces by their name in square brackets}
+        translatedFields: {type: array, items: {type: string}, description: always empty}
+        error:
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/TemplateError'}
+    NewsletterRecipient:
+      type: object
+      required: [id, email, name, isCustomer, customerId, groupId, group, confirmed, confirmedAt, addedAt, lastNewsletterId, lastNewsletter]
+      properties:
+        id: {type: integer}
+        email: {type: string}
+        name: {type: [string, 'null']}
+        isCustomer: {type: boolean, description: subscribed with a customer account; without a recipient group}
+        customerId: {type: [integer, 'null']}
+        groupId: {type: [integer, 'null']}
+        group: {type: [string, 'null']}
+        confirmed: {type: boolean, description: subscription confirmed by e-mail (double opt-in)}
+        confirmedAt: {type: [string, 'null']}
+        addedAt: {type: [string, 'null']}
+        lastNewsletterId: {type: [integer, 'null']}
+        lastNewsletter: {type: [string, 'null'], description: subject}
+    NewsletterSender:
+      type: object
+      required: [id, email, name]
+      properties: {id: {type: integer}, email: {type: string}, name: {type: string}}
     OrderListItem:
       type: object
       required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]

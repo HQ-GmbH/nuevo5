@@ -28417,12 +28417,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Newsletter.php
 
 		-
-			rawMessage: PHPDoc tag @var for variable $voucher has no value type specified in iterable type array.
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Newsletter.php
-
-		-
 			rawMessage: 'Parameter #1 $email of method Shopware_Controllers_Backend_Newsletter::getMailingUserByEmail() expects string, string|false|null given.'
 			identifier: argument.type
 			count: 1

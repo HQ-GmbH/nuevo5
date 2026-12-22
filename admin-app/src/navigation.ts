@@ -99,7 +99,6 @@ export const CORE_PLACES: readonly CorePlace[] = [
   { controller: 'Blog', action: 'Index', name: 'blog', area: 'content', order: 20 },
   { controller: 'Emotion', action: 'Index', name: 'emotions', area: 'marketing', order: 10 },
   { controller: 'Banner', action: 'Index', name: 'banners', area: 'marketing', order: 20 },
-  { controller: 'NewsletterManager', action: 'Index', name: 'newsletter', area: 'marketing', order: 50 },
   { controller: 'ProductFeed', action: 'Index', name: 'exports', area: 'marketing', order: 60 },
   { controller: 'Partner', action: 'Index', name: 'partners', area: 'marketing', order: 70 },
   { controller: 'Overview', action: 'Index', name: 'overview', area: 'reports', order: 10 },

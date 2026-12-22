@@ -118,6 +118,20 @@ function toggleSource(): void {
   source.value = !source.value;
 }
 
+const sourceField = ref<{ $el: HTMLElement } | null>(null);
+
+/** Puts a text, e.g. a placeholder, at the cursor. */
+function insert(text: string): void {
+  if (!source.value) {
+    editor.value?.chain().focus().insertContent({ type: 'text', text }).run();
+    return;
+  }
+  const field = sourceField.value?.$el.querySelector('textarea');
+  const at = field?.selectionStart ?? value.value.length;
+  value.value = value.value.slice(0, at) + text + value.value.slice(field?.selectionEnd ?? at);
+}
+defineExpose({ insert });
+
 type Action = { icon: string; label: string; active?: () => boolean; run: () => void };
 const actions = computed<Action[]>(() => {
   const chain = () => editor.value!.chain().focus();
@@ -365,6 +379,7 @@ const messages = computed(() => {
         <v-divider />
         <v-textarea
           v-if="source"
+          ref="sourceField"
           v-model="value"
           :aria-label="label"
           :maxlength="maxlength"
