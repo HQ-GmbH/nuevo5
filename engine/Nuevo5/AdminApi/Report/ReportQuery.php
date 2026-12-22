@@ -26,15 +26,15 @@ use DateTimeImmutable;
 final class ReportQuery
 {
     /**
-     * @param DateTimeImmutable     $from       first day, 0:00
-     * @param DateTimeImmutable     $until      day after the last one, 0:00: compare with "<"
-     * @param array<int, string>    $shops      chosen shops, id => name; empty for all shops
-     * @param bool                  $net        net instead of gross amounts
-     * @param string|null           $parent     value of the row the report was opened from ({@see ReportDrill})
-     * @param string                $language   "de" or "en"
-     * @param string|null           $sort       name of the column, null for the order of the report
-     * @param int                   $offset     first row; only of interest for reports that read single pages
-     * @param int                   $limit      number of rows
+     * @param DateTimeImmutable  $from     first day, 0:00
+     * @param DateTimeImmutable  $until    day after the last one, 0:00: compare with "<"
+     * @param array<int, string> $shops    chosen shops, id => name; empty for all shops
+     * @param bool               $net      net instead of gross amounts
+     * @param string|null        $parent   value of the row the report was opened from ({@see ReportDrill})
+     * @param string             $language "de" or "en"
+     * @param string|null        $sort     name of the column, null for the order of the report
+     * @param int                $offset   first row; only of interest for reports that read single pages
+     * @param int                $limit    number of rows
      */
     public function __construct(
         public readonly DateTimeImmutable $from,

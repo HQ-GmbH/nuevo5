@@ -20,4 +20,5 @@
 - Beträge: brutto oder netto, immer in der Standardwährung, ohne stornierte Bestellungen. Unter der Tabelle steht, was die Spalten bedeuten.
 - Abweichungen vom klassischen Modul sind gewollt: Gewählte Shops begrenzen alle Werte, Tage ohne Bestellung zählen mit 0, Neukunden zählen einmal, Artikelumsätze sind einheitlich brutto oder netto. Vollständige Liste: `docs/backend/reports.md`.
 - Dauert ein Bericht länger als 20 Sekunden, bricht er ab. Dann einen kürzeren Zeitraum wählen. Berichte je Tag zeigen höchstens zwei Jahre.
+- „Suche ohne Treffer“ kommt mit dem Plugin HQ Enterprise Suche: Begriffe, die im Zeitraum zuletzt gesucht wurden, je Shop. Die Anzahl umfasst alle Suchen seit Beginn der Aufzeichnung.
 - Rechte: `overview` / `read` für die Übersicht, `analytics` / `read` für alle Berichte. Exporte von Suchbegriffen werden protokolliert.

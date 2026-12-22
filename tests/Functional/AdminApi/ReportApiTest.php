@@ -310,7 +310,7 @@ class ReportApiTest extends TestCase
         $before = $logged();
         $file = $this->export('search-terms', 'csv');
         static::assertStringContainsString('n5r c', $file);
-        static::assertDoesNotMatchRegularExpression('/^\W*=1\+1/m', $file, 'A spreadsheet must not calculate what visitors typed in');
+        static::assertStringContainsString("\n'=1+1", $file, 'A spreadsheet must not calculate what visitors typed in');
         static::assertSame($before + 1, $logged());
         static::assertStringStartsWith('PK', $this->export('search-terms', 'xlsx'));
         $this->export('month', 'csv');

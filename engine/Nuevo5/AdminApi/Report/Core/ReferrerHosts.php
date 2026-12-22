@@ -34,7 +34,7 @@ class ReferrerHosts
      */
     public static function expression(string $column): string
     {
-        return "LOWER(SUBSTRING_INDEX(SUBSTRING_INDEX(" . $column . ", '/', 3), '/', -1))";
+        return 'LOWER(SUBSTRING_INDEX(SUBSTRING_INDEX(' . $column . ", '/', 3), '/', -1))";
     }
 
     /**

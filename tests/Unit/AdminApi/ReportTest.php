@@ -28,7 +28,6 @@ use Nuevo5\AdminApi\Report\Core\ReportTexts;
 use Nuevo5\AdminApi\Report\Report;
 use Nuevo5\AdminApi\Report\ReportChart;
 use Nuevo5\AdminApi\Report\ReportColumn;
-use Nuevo5\AdminApi\Report\ReportInfo;
 use Nuevo5\AdminApi\Report\ReportQuery;
 use Nuevo5\AdminApi\Report\ReportRegistry;
 use Nuevo5\AdminApi\Report\ReportResult;
@@ -158,33 +157,10 @@ class ReportTest extends TestCase
      */
     private static function report(string $name, array $rights): Report
     {
-        return new class($name, $rights) implements Report {
-            /**
-             * @param list<array{0: string, 1: string}> $rights
-             */
-            public function __construct(private readonly string $name, private readonly array $rights)
-            {
-            }
+        $report = static::createStub(Report::class);
+        $report->method('name')->willReturn($name);
+        $report->method('rights')->willReturn($rights);
 
-            public function name(): string
-            {
-                return $this->name;
-            }
-
-            public function rights(): array
-            {
-                return $this->rights;
-            }
-
-            public function info(string $language): ReportInfo
-            {
-                return new ReportInfo('Test', 'Test', 'acme');
-            }
-
-            public function load(ReportQuery $query): ReportResult
-            {
-                return ReportResult::all([], []);
-            }
-        };
+        return $report;
     }
 }

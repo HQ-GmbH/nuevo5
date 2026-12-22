@@ -33,7 +33,7 @@ final class ReportChart
     public const SHARES = 'shares';
 
     /**
-     * @param string                                          $category name of the column that names the rows
+     * @param string                                            $category name of the column that names the rows
      * @param list<array{label: string, columns: list<string>}> $measures the first one is shown at the beginning
      */
     public function __construct(

@@ -319,6 +319,7 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
         :loading-text="t('list.loading')"
         :mobile-breakpoint="760"
         density="compact"
+        must-sort
         hover
         @update:sort-by="sort"
       >
