@@ -37,7 +37,7 @@ const filters = computed(() => [
   { key: 'date', title: t('stockNotifications.column.date') },
   { key: 'shopId', title: t('stockNotifications.column.shop'), entity: 'shop' },
 ]);
-const operatorFilters = computed<Record<string, Record<string, string>>>(() => (props.article !== null ? { articleNumber: { eq: props.article } } : {}));
+const operatorFilters = computed((): Record<string, Record<string, string>> => (props.article !== null ? { articleNumber: { eq: props.article } } : {}));
 
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
