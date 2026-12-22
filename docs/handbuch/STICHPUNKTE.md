@@ -1043,7 +1043,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - E-Rechnung: „E-Rechnung: Zahlungsart (BT-81)“ steht auf der Seite der Zahlungsart unter „Freitextfelder“.
 - Risikoregeln: „Zahlungsart sperren, wenn …“. Eine zutreffende Regel genügt; bei zwei Bedingungen in einer Regel müssen beide zutreffen. Beispiel: Rechnung sperren, wenn der Kunde neu ist und der Warenwert mindestens 200 € beträgt.
 - Sperren alle Regeln jede Zahlungsart, bietet der Shop trotzdem die Fallback-Zahlungsart der Grundeinstellungen an. Die Seite nennt sie.
-- Regeln von Plugins, die das Backend nicht kennt, bleiben wirksam und unverändert. Kennt sie auch der Shop nicht mehr, warnt die Seite: Der Bestellabschluss bricht dann mit einem Fehler ab.
+- Regeln von Plugins, die das Backend nicht kennt, bleiben wirksam und unverändert. Kennt sie auch der Shop nicht mehr, warnt die Seite: Der Bestellabschluss überspringt sie dann und schreibt einen Eintrag ins Systemprotokoll. Sie sperrt die Zahlungsart also nicht.
 - Löschen: nur selbst angelegte Zahlungsarten ohne Bestellungen und Kunden. Mitgelieferte und Zahlungsarten von Plugins deaktivieren.
 - Rechte: `payment` mit `read`, `create`, `update`, `delete`; `riskmanagement` mit `read`, `save`, `delete` (Regeln entfernen).
 
@@ -1056,7 +1056,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Neue Domain: Vor dem Speichern den angebotenen Prüflink öffnen. Erscheint die Anmeldung des Backends ohne Warnung, zeigt die Domain auf diesen Server und das Zertifikat passt.
 - Vor Änderungen an Domain, Pfad, Verschlüsselung, weiteren Domains, Hauptshop oder Status zeigt das Backend, was danach gilt, und fragt das Passwort ab.
 - Doppelte Adressen lehnt das Backend ab und nennt den anderen Shop.
-- Löschen geht nur ohne Bestellungen, Kunden und Widerrufe. Sonst den Shop deaktivieren. Der Standardshop lässt sich weder löschen noch deaktivieren; zum vorübergehenden Schließen den Wartungsmodus nutzen.
+- Löschen geht nur ohne Bestellungen, Kunden, Widerrufe, Sprachshops und Inhalte, die nur diesem Shop zugeordnet sind, auch im klassischen Backend. Sonst den Shop deaktivieren. Einstellungen, Übersetzungen, Textbausteine und offene Artikel-Benachrichtigungen des Shops werden mitgelöscht. Der Standardshop lässt sich weder löschen noch deaktivieren; zum vorübergehenden Schließen den Wartungsmodus nutzen.
 - Nach einer neuen Adresse die SEO-URLs unter „Wartungsläufe“ neu erzeugen.
 
 ### Textbausteine im neuen Backend
@@ -1070,6 +1070,128 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Löschen: Nur für eigene Textbausteine und Reste entfernter Plugins sinnvoll. Löschst du einen mitgelieferten Text, bleibt seine Stelle im Shop meist leer, bis das nächste Update ihn wieder einspielt.
 - Mit einer Datei arbeiten: „Zum Übersetzen exportieren“, in Excel bearbeiten, „Importieren“. Vor dem Speichern zeigt eine Vorschau, was neu, geändert, unverändert oder abgelehnt ist. Exportiere vorher, denn ein Import lässt sich nicht zurücknehmen. Große Dateien brauchen den Cronjob der Hintergrundverarbeitung.
 - Rechte: `snippet` mit `read`, `create`, `update` und `delete`; der Import braucht `create` und `update`.
+
+### Inhaltstypen im neuen Backend (Vorschau)
+
+<a id="inhaltstypen-neues-backend"></a>
+- Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs, vorerst im klassischen Backend.
+- Anlegen: Name, Menüpunkt mit Symbol, dann die Felder. Rechts zeigt die Seite, wie das Formular aussieht. Der technische Name steht nach dem Anlegen fest.
+- Im Shop zeigen: braucht je ein Feld für Titel, Text und Bild. Die Seite zeigt eine Beispieladresse und warnt, wenn alle Einträge dieselbe bekämen. Ändert sich die Vorlage, bekommen vorhandene Einträge ihre neue Adresse beim Neuaufbau der SEO-URLs unter „Wartungsläufe“; die Seite verlinkt ihn.
+- Rechte: Benutzer ohne Administratorrechte sehen den neuen Menüpunkt erst, wenn ihre Rolle das Recht dafür hat.
+- Felder ändern: Vor dem Speichern steht, welche Spalten sich ändern und wie viele Werte verloren gehen. Dann sind Name des Typs und Passwort nötig; vorher die Datenbank sichern.
+- Löschen entfernt auch alle Einträge, Übersetzungen, Rechte und Adressen. Gesperrt, solange ein anderer Inhaltstyp darauf verweist.
+- Meldung „Die Tabelle passt nicht zum Inhaltstyp“: „Reparieren“ gleicht sie an und fragt, bevor Werte verloren gehen.
+- Meldung, dass der Cache nicht geleert wurde: erst Cache leeren, dann Plugins installieren.
+- Verweise auf den eigenen Inhaltstyp und gegenseitige Verweise sind möglich, z. B. „verwandte Fragen“. Ein Eintrag, der schon geladen wird, erscheint in der tieferen Ebene nicht noch einmal.
+- Menüsymbole eigener CSS-Klassen bleiben erhalten; das neue Backend zeigt dafür ein allgemeines Symbol.
+
+### PDF-Belege im neuen Backend
+
+<a id="backend-pdf-belege"></a>
+- Was: Aussehen und Texte von Rechnung, Lieferschein, Gutschrift, Stornorechnung und eigenen Belegarten.
+- Wo: Grundeinstellungen, Eintrag „PDF-Belege“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Bearbeiten: links den Bereich wählen, z. B. Logo oder Fußzeile. Rechts zeigt die Vorschau das Ergebnis, auch vor dem Speichern.
+- Vorschau: enthält erfundene Daten, verbraucht keine Belegnummer und speichert nichts. „Als PDF herunterladen“ zeigt den Beleg genau so, wie ihn der Shop erzeugt.
+- Vorhandene Belege ändern sich nie. Änderungen gelten für Belege, die danach entstehen.
+- Logo: Bild aus der Medienverwaltung mit Höhe in Millimetern. Bilder von fremden Servern fehlen in der PDF, solange der Server nicht in `pdf.allowedRemoteHosts` steht; die Seite weist darauf hin.
+- Platzhalter wie `{config name=bankAccount}` setzen Angaben aus den Grundeinstellungen ein.
+- Zusatzansicht: zeigt HTML und CSS des Bereichs.
+- Texte je Shop: oben einen anderen Shop wählen und „Eigener Text für diesen Shop“ einschalten. Ein leeres Feld zeigt den Text des Standardshops.
+- Übertragen: „Auf andere Belege übertragen“ ersetzt gewählte Bereiche in gewählten Belegarten, z. B. überall dieselbe Fußzeile.
+- Eigene Belegart: braucht meist einen eigenen Nummernkreis, damit in den Rechnungsnummern keine Lücken entstehen. Der technische Name lässt sich danach nicht mehr ändern.
+- Löschen: geht nur bei eigenen Belegarten, zu denen es keine Belege gibt.
+- Rechte: Ressource `config`.
+
+### Formulare im neuen Backend
+
+<a id="backend-formulare"></a>
+- Was: Formulare wie Kontakt, Rückgabe oder Partneranfrage. Der Shop sendet die Eingaben als E-Mail; gespeichert werden sie nicht.
+- Wo: Menüeintrag „Formulare“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Neues Formular: mit der Startvorlage „Kontaktformular“ oder leer. Es ist zuerst inaktiv, damit du es in Ruhe einrichten kannst.
+- Felder: Bezeichnung und Art der Eingabe wählen, mit den Pfeilen sortieren. Den technischen Namen vergibt das Backend.
+- E-Mail: Platzhalter wie `{sVars.email}` per Klick einfügen; beim Senden steht dort die Eingabe. Andere Smarty-Befehle und HTML funktionieren in dieser E-Mail nicht, das Backend weist auf solche Stellen hin.
+- Antwortadresse: Damit du direkt antworten kannst, braucht das Formular ein Feld der Art „E-Mail-Adresse“.
+- Anfrage zum Artikel: Das Formular für „Fragen zum Artikel?“ steht in den Grundeinstellungen („Anfrageformular“). Die Felder `sordernumber` und `inquiry` füllt der Shop dort von selbst.
+- In den Shop bringen: Die Adresse steht auf der Seite des Formulars. Für das Menü eine Shopseite mit diesem Linkziel anlegen.
+- Vorschau: zeigt Formular, Bestätigung und E-Mail je Shop mit seinen Übersetzungen, auch vor dem Speichern. Captcha und Datenschutzhinweis fehlen dort. Es wird keine E-Mail gesendet.
+- Rechte: Ressource `form` mit `read`, `createupdate` und `delete`.
+
+### Plugins verwalten im neuen Backend
+
+<a id="plugins-verwalten"></a>
+- Was: Plugins installieren, einschalten, aktualisieren und entfernen; neue Plugins als ZIP-Datei hochladen.
+- Wo: neues Backend → Einstellungen → „Plugin Manager (Vorschau)“. Der klassische Plugin-Manager bleibt erreichbar.
+- Neues Plugin: „Plugin hochladen“, ZIP-Datei wie vom Hersteller geliefert wählen, Ergebnis der Prüfung lesen, übernehmen, installieren, aktivieren. Beim Prüfen ändert sich am Shop noch nichts.
+- Nur Plugins aus vertrauenswürdiger Quelle hochladen: Ein Plugin hat Zugriff auf den ganzen Shop. Die Prüfung findet Fehler, keine bösen Absichten.
+- Neue Version: genauso hochladen, danach „Aktualisieren“. Vorher eine Datensicherung anlegen; zurück zur alten Version geht es sonst oft nicht.
+- Vorübergehend ausschalten: „Deaktivieren“. Einstellungen und Daten bleiben.
+- Deinstallieren: „Daten behalten“ hebt Einstellungen und Daten für später auf, „Daten löschen“ entfernt sie endgültig und verlangt das Passwort. Manche Plugins können ihre Daten nicht behalten; der Dialog sagt das vorher.
+- Dateien löschen: erst nach der Deinstallation möglich.
+- Abgesicherter Modus: schaltet alle zusätzlichen Plugins auf einmal aus und beim Beenden dieselben wieder ein. So zeigt sich, ob ein Plugin eine Störung verursacht. Auch Kunden merken das, etwa bei Zahlungsarten.
+- Nichts geht mehr: `/admin/plugin-rescue` öffnen (die Seite erscheint meist von selbst) und das zuletzt geänderte Plugin ausschalten. Hilft das nicht, „Dateien zurücknehmen“. Ohne Anmeldung auf dem Server im Ordner des Shops: `php bin/console nuevo5:plugin:rescue`.
+- Rechte: Ressource „pluginmanager“ mit den Rechten zum Ansehen, Installieren, Aktualisieren und Hochladen. Das Recht zum Hochladen ist so mächtig wie Administratorrechte; nur wenigen geben.
+- Hochladen ganz abschalten: in `config.php` `'nuevo5_code_upload' => ['enabled' => false]`. Gilt für Plugins und Themes in beiden Backends.
+- „Plugin hochladen“ im klassischen Plugin-Manager öffnet die neue Seite. Eventuell ist dort zuerst eine Anmeldung nötig; danach die Liste im klassischen Plugin-Manager neu laden.
+- Themes eines Plugins stehen nach dem Aktivieren im Theme-Manager. Deinstallieren geht erst, wenn kein Shop und kein anderes Theme sie mehr braucht.
+- Noch im klassischen Backend: Konfigurationsformulare mit eigenen Schaltflächen oder eigenem Code des Plugins.
+
+### Versandarten und Feiertage im neuen Backend
+
+- Wo: Menü „Versandkosten“ unter „Einstellungen“, darunter „Feiertage“; das klassische Modul erreichst du über den Link oben auf der Seite.
+- Länder und Zahlungsarten: Ohne Auswahl gilt eine Versandart nirgends. Bei Shop und Kundengruppe bedeutet keine Auswahl „für alle“.
+- Kosten: Jede Zeile gilt ab ihrem Wert und endet, wo die nächste beginnt. „Beispiel ausrechnen“ zeigt, was der Shop berechnet.
+- Arten: Standard (wählbar), Ausweich-Versandart (springt ein, wenn nichts passt, und ignoriert alle Bedingungen), Aufschlag, Abschlag (Beträge ohne Minus) und Aufschlag als eigene Position.
+- Fehlende Versandarten: Über der Liste steht, welche aktiven Lieferländer und Zahlungsarten keine Versandart haben. Vor dem Speichern oder Löschen fragt das Backend nach, wenn eine solche Lücke entsteht, auch wenn sie nur einzelne Shops oder Kundengruppen betrifft.
+- Wochentage: Die Seite nennt die Tage, an denen die Versandart gilt. Beginnt der Zeitraum später in der Woche, als er endet, zählen erster und letzter Tag nicht mit.
+- Aufschläge mit Wochentagen: Montag zählt jetzt als Montag. Prüfe bestehende Aufschläge, die auf Tage begrenzt sind.
+- Eigenes SQL: nur mit dem Recht `sql_rule`. „Ausprobieren“ zeigt das Ergebnis an einem Beispiel, ohne etwas zu speichern. Fehlerhaftes SQL lässt sich nicht speichern.
+- Feiertage: fester Tag im Jahr oder Abstand zu Ostersonntag. Bei welcher Versandart sie gelten, wählst du dort unter „Ausnahmen“. Fallen zwei Feiertage auf einen Tag, wähle beide.
+- Rechte: `shipping` mit `read`, `create`, `update`, `delete`, `sql_rule`.
+
+### Theme-Manager im neuen Backend
+
+- Was: Aussehen je Shop wählen und anpassen. Wo: Einstellungen > Theme-Manager.
+- „Vorschau“ zeigt das Theme nur dir in diesem Browser, „Verwenden“ allen Besuchern. Sprachshops haben das Theme ihres Hauptshops.
+- Nach „Verwenden“ und „Speichern“ erzeugt der Shop zuerst das neue Design. Gelingt das nicht, bleibt das bisherige aktiv und die Meldung nennt den Grund.
+- „Anpassen“: Farben, Schriften, Logos und Verhalten je Shop. Ist ein Text auf seinem Hintergrund schwer lesbar (WCAG 2.2 AA), steht ein Hinweis am Feld. „Vorlagen“ füllen mehrere Felder auf einmal.
+- Für andere Farben oder Logos braucht es kein eigenes Theme. „Neues Theme“ ist für eigene Vorlagen und Stile gedacht.
+- „Hochladen“ nimmt ein Theme als ZIP-Datei an und fragt nach deinem Passwort. Ein Theme enthält Programmcode: nur Dateien aus vertrauenswürdiger Quelle verwenden. Ein vorhandenes eigenes Theme wird nur nach Rückfrage ersetzt, seine Einstellungen bleiben.
+- „Löschen“ entfernt auch den Ordner auf dem Server. Mitgelieferte und benutzte Themes sind geschützt.
+- Rechte: `theme` mit `read`, `preview`, `changeTheme`, `configureTheme`, `configureSystem`, `createTheme` (auch löschen), `uploadTheme`.
+- Themes aus Plugins erscheinen, sobald das Plugin aktiv ist. Fehlt eines, hilft „Neu einlesen“.
+- Abschalten: `'nuevo5_code_upload' => ['enabled' => false]` in `config.php` sperrt Anlegen und Hochladen in beiden Backends, auch das Hochladen von Plugins.
+
+### Systeminfo
+
+- Was: prüft, ob Server und Installation in Ordnung sind. Wo: „Einstellungen“ > „Systeminfo“.
+- Oben stehen Fehler und Warnungen mit Erklärung. Fehler beheben, z. B. mit dem Hoster; Warnungen beobachten.
+- „Gesperrte Pfade prüfen“ testet, ob der Webserver interne Dateien ausliefert. Nach jedem Serverumzug ausführen.
+- „Verzeichnisse“: Kann der Shop irgendwo nicht schreiben, fehlen z. B. Bilder oder Belege.
+- „Dateien“: zeigt Dateien, die vom Original abweichen. Nach einem Einbruch oder bei seltsamem Verhalten prüfen.
+- Rechte: Ressource `systeminfo`: `read`.
+
+### Protokolle
+
+- Was: „Änderungen“ zeigt, wer im Backend was geändert hat. „Technische Meldungen“ zeigt Fehler des Shops. Wo: „Einstellungen“ > „Logfile“.
+- Änderungen nennen Datensatz und Feldnamen, nie die Werte.
+- Einträge gelöscht? Das Löschen steht selbst im Protokoll und lässt sich nicht löschen.
+- Aufbewahrung: 30 Tage, einstellbar unter „Grundeinstellungen“ > „Log“. Gelöscht wird nur, wenn das mitgelieferte Plugin „CronRefresh“ installiert und aktiv ist.
+- Technische Meldungen: Datei nach Tag wählen, nach Schwere filtern, suchen, herunterladen. Passwörter, Adressen und Kontonummern sind durch `***` ersetzt.
+- Vor dem Weitergeben trotzdem durchsehen: Ein Name mitten in einem Satz wird nicht erkannt.
+- Jedes Ansehen und Herunterladen steht unter „Änderungen“.
+- Rechte: Ressource `log`: `read`, `delete`, `system` (technische Meldungen).
+
+### Cronjobs
+
+- Was: Aufgaben, die der Shop regelmäßig von selbst erledigt, z. B. Aufräumen oder Suchindex. Wo: „Grundeinstellungen“ > „Cronjobs“.
+- Einrichten: Der Server muss den Shop jede Minute aufrufen. Die Seite zeigt den fertigen Befehl zum Kopieren und meldet, wenn der Aufruf ausbleibt.
+- Läuft die „Hintergrundverarbeitung“ nicht, bleiben Importe, Exporte und Massenänderungen stehen.
+- „Beim nächsten Aufruf ausführen“: startet einmal zusätzlich. Die regelmäßige Uhrzeit bleibt.
+- „Hängt“: Der letzte Lauf hat sich nicht abgemeldet, der Cronjob startet nicht mehr. „Freigeben“ löst das. Ist unklar, ob der Lauf noch arbeitet, warnt die Seite: Er könnte doppelt laufen.
+- Das Löschen von Gastkonten und abgebrochenen Bestellungen ist im Auslieferungszustand ausgeschaltet und startet erst nach dem Einschalten.
+- Fehlgeschlagen: Der Grund steht im Cronjob und oft genauer in den technischen Meldungen.
+- Löschen lassen sich nur eigene Cronjobs und Reste entfernter Plugins. Alles andere ausschalten.
+- Rechte: Ressource `config`: `read`, `create`, `update`, `delete`.
 
 ---
 
@@ -1983,19 +2105,21 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 <a id="plugin-konfiguration"></a>
 ### Plugin-Konfiguration im neuen Backend
 
-- Plugin-Liste: im neuen Backend unter „Plugins“ (Stand 17.12.2026, Schritt C2b), mit Suche nach Name, Bezeichnung und Hersteller, Filtern „Aktiv“, „Installiert“, „Konfiguration“ und Sortierung per Klick auf die Spaltenköpfe. Installieren, Aktivieren und Aktualisieren bleiben vorerst im Plugin-Manager des klassischen Backends.
+- Plugin-Liste: im neuen Backend unter „Plugins“ (Stand 17.12.2026, Schritt C2b), mit Suche nach Name, Bezeichnung und Hersteller, Filtern „Aktiv“, „Installiert“, „Konfiguration“ und Sortierung per Klick auf die Spaltenköpfe. Installieren, Aktualisieren und Entfernen: Abschnitt „Plugins verwalten im neuen Backend“ (seit 22.12.2026).
 - Was: Einstellungen installierter Plugins aus ihrer `config.xml` im neuen Backend unter „Plugin-Konfiguration“ (Stand 17.12.2026, Schritt C2a). Das Formular entsteht automatisch aus der Beschreibung des Plugins; Plugins brauchen dafür keinen eigenen Code.
 - Shops: Auswahl des Shops über dem Formular. Felder ohne eigenen Wert sind als „geerbt“ markiert; „Zurücksetzen“ entfernt den eigenen Wert des Shops. Einstellungen für alle Shops sind nur im Hauptshop änderbar.
 - Passwörter: werden nie angezeigt, auch nicht im Netzwerkverkehr. Leer lassen behält das gespeicherte Passwort.
 - Datum, Uhrzeit und Intervall (seit 17.12.2026): im neuen Backend bearbeitbar. Gespeichert wird genau wie im klassischen Backend: Datum als `2026-12-17T00:00:00`, Datum mit Uhrzeit als `2026-12-17T10:30:00` (Ortszeit des Browsers, ohne Zeitzone), Uhrzeit als `2008-01-01T10:30:00` (das Ext-JS-Zeitfeld rechnet vom 1.1.2008), Intervall in Sekunden. Plugins lesen also unverändert dieselben Werte. Intervall: Auswahl wie im klassischen Backend (2 Minuten bis 1 Woche) oder eigene Sekundenzahl. Fundstelle: `engine/Nuevo5/AdminApi/Form/ConfigValueFormat.php`.
 - HTML-Felder (seit 17.12.2026): Editor mit Symbolleiste (Fett, Kursiv, Unterstrichen, Durchgestrichen, Überschriften, Listen, Zitat, Link, Rückgängig) und Umschalter „HTML-Quelltext“. Gespeichert wird wie im klassischen Backend ungefiltert, was im Feld steht.
   - Der Editor selbst erzeugt kein Script, keine Styles und keine Event-Attribute (`onclick` usw.); Links nur zu Webadressen, `mailto:`, `tel:` und Pfaden im Shop. Im Quelltext kann weiterhin beliebiges HTML eingegeben werden; wer das Recht „config“ hat, kann also wie bisher auch Script in die Ausgabe des Plugins bringen.
-  - Enthält ein Wert Markup, das der Editor nicht kennt (z. B. `<div>`, `<span>`, `<img>`, `style`, `class`, Kommentare), öffnet das Feld im Quelltext und der Umschalter bleibt gesperrt. Ein Hinweis nennt das Markup. Grund: Der Editor würde es beim Speichern entfernen.
-  - Beim Speichern aus dem Editor wird das Markup vereinheitlicht, z. B. `<b>` zu `<strong>`, Text in Listenpunkten in `<p>`. Felder, die nicht geändert werden, bleiben unverändert.
+  - Bilder, Tabellen und Ausrichtung kann der Editor auch (seit 22.12.2026). Enthält ein Wert anderes Markup, das er nicht kennt (z. B. Kommentare oder weitere Styles), öffnet das Feld im Quelltext und der Umschalter bleibt gesperrt. Ein Hinweis nennt das Markup. Grund: Der Editor würde es beim Speichern entfernen.
+  - Beim Speichern aus dem Editor wird das Markup vereinheitlicht, z. B. `<b>` zu `<strong>`. Felder, die nicht geändert werden, bleiben unverändert.
   - Bibliothek: Tiptap 3 (MIT), lokal ausgeliefert, kein CDN. Fundstellen: `admin-app/src/components/HtmlEditor.vue`, `admin-app/src/html.ts`.
 - Nicht im neuen Backend: Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/plugin-config.md`.
+
+<a id="kunden-vorschau"></a>
 
 <a id="kunden-vorschau"></a>
 ### Kunden im neuen Backend (Vorschau)
@@ -2372,6 +2496,20 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Eigene Risikoregeln laufen weiter über `Shopware_Modules_Admin_Execute_Risk_Rule_sRisk<NAME>`. Mit dem Service-Tag `nuevo5.admin_api.risk_rule_provider` (`Nuevo5\AdminApi\Payment\RiskRuleProvider`) sind sie im neuen Backend wählbar, siehe `docs/backend/payment-methods.md`.
 
+### Plugins hochladen: was geprüft wird
+
+- Die ZIP-Datei enthält genau einen Ordner mit dem technischen Namen des Plugins. Verknüpfungen und Pfade nach außen werden abgelehnt.
+- Neues Format: Klasse `<Name>\<Name>` in `<Name>/<Name>.php`, dazu `plugin.xml` mit Version, Hersteller und Mindest-/Höchstversion. Altes Format: `Frontend|Backend|Core/<Name>/Bootstrap.php`.
+- PHP-Dateien müssen mit der PHP-Version des Servers lesbar sein. Fehler in `vendor` und ähnlichen Ordnern sind nur ein Hinweis.
+- Meldungen von `install()`, `update()` und den übrigen Methoden erscheinen als reiner Text; HTML wird entfernt. Fehler als Ausnahme mit verständlichem Text werfen, nicht mit `exit` enden.
+- Erweiterungspunkte für Paketquellen und Lizenzzustand: `docs/backend/plugin-management.md`.
+
+### Themes im neuen Backend
+
+- `Theme.php` braucht für den Upload einen festen Text in `$extend` und die Klasse `Shopware\Themes\<Ordner>\Theme`. Die ZIP-Datei enthält genau einen Ordner mit diesem Namen.
+- Alle Felder aus `createConfig()` erscheinen auch im neuen Backend. Erweiterungen des Ext-JS-Fensters gibt es nur im klassischen Modul.
+- Die Ereignisse `Shopware_Theme_Listing_Loaded`, `Shopware_Theme_Detail_Loaded` und `Shopware_Theme_Preview_Starts` werden in beiden Modulen ausgelöst.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -2597,3 +2735,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Endpunkte unter `/v1/snippets`, siehe `docs/admin-api/snippets.md`; Regeln beim Speichern: `docs/backend/snippets.md`.
 - „Technische Namen“ in der Liste zeigt Namespace und Name und erlaubt Umbenennen und Löschen ganzer Bereiche, zum Beispiel nach dem Entfernen eines Plugins.
 - Importe laufen als Art `snippet_import` der Hintergrundverarbeitung und nutzen deren vorhandene Tabellen, keine Migration nötig.
+
+### Versandarten: Admin-API
+
+- Endpunkte unter `/v1/shipping-methods` und `/v1/holidays`, siehe `docs/admin-api/shipping-methods.md`; Entscheidungen und Verhalten des Shops: `docs/backend/shipping-methods.md`.
+
+### Änderungen der Admin-API protokollieren
+
+- Jede erfolgreiche schreibende Anfrage steht automatisch im Backend-Protokoll. Plugins müssen nichts tun.
+- Eine Route, die nichts ändert, endet auf `.preview`, `.check`, `.analyze` oder `.step`; dann entsteht kein Eintrag. Löschende Routen enden auf `.delete`, `.delete_…` oder `_delete`, `.remove`, `.trash`, `.clear` oder `.revoke`.
+- Einzelheiten: `docs/backend/system-info.md`.
