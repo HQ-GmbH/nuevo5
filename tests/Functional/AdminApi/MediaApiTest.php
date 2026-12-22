@@ -376,6 +376,7 @@ class MediaApiTest extends TestCase
                 return $db->insert('s_core_config_values', ['element_id' => (int) $db->lastInsertId(), 'shop_id' => 1, 'value' => serialize((string) $id)]);
             },
             'free-text-selection' => static function (int $id) use ($db, $first): int|string {
+                $db->delete('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'attr2']);
                 $db->insert('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'attr2', 'column_type' => 'single_selection', 'position' => 0, 'translatable' => 0, 'display_in_backend' => 1, 'custom' => 0, 'entity' => Media::class]);
 
                 return $db->executeStatement('UPDATE s_articles_attributes SET attr2 = ? WHERE id = ?', [(string) $id, $first('s_articles_attributes')]);
