@@ -125,7 +125,7 @@ class ShippingTest extends ControllerTestCase
         $connection->executeStatement('UPDATE s_premium_dispatch SET bind_sql = ?, calculation_sql = ? WHERE id = 9', ['b.n5_hidden > 1', 'SUM(b.n5_hidden)']);
         $connection->executeStatement('UPDATE s_order SET dispatchID = 9 WHERE status <> -1');
         $this->signInWithRole($this->createRole(['order' => ['read', 'update'], 'customer' => ['read', 'detail']]));
-        $paths = ['Base/getDispatches', 'Order/loadStores', 'Order/getList', 'Order/createDocument?orderId=15', 'Customer/loadStores', 'EntitySearch/search?model=' . rawurlencode(Dispatch::class)];
+        $paths = ['Base/getDispatches', 'Order/loadStores?orderId=15', 'Order/getList', 'Order/createDocument?orderId=15', 'Customer/loadStores', 'EntitySearch/search?model=' . rawurlencode(Dispatch::class)];
         foreach ($paths as $path) {
             $this->resetWithRights();
             // Other tests may have taken the controller from the container and left it initialized; dispatch a fresh one.
@@ -134,9 +134,10 @@ class ShippingTest extends ControllerTestCase
                 $this->getContainer()->reset($serviceId);
             }
             $this->dispatch('backend/' . $path);
-            static::assertTrue($this->View()->getAssign('success'), $path);
+            static::assertTrue($this->View()->getAssign('success'), $path . ': ' . $this->View()->getAssign('message'));
             $answer = json_encode($this->View()->getAssign('data'), JSON_THROW_ON_ERROR);
-            static::assertStringContainsString('Standard Versand', $answer, $path);
+            // The shipping method is there; its name depends on the language
+            static::assertStringContainsString('"bindWeightTo":"1.000"', $answer, $path);
             static::assertStringNotContainsString('n5_hidden', $answer, $path);
         }
     }
