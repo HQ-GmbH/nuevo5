@@ -122,6 +122,12 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Systemprüfung: Listen der Varianten ohne Bild und der Bilder ohne Datei, nicht gefundene Seiten (404) mit Weiterleitung | umgesetzt | Betreiber | 2026-12-22 | [Nicht gefundene Seiten](docs/handbuch/STICHPUNKTE.md#nicht-gefundene-seiten) |
 | Systeminfo: verwendete Bibliotheken mit Version und Lizenz, Ende der Sicherheitsupdates von PHP und Datenbank | umgesetzt | Betreiber | 2026-12-22 | [Bibliotheken](docs/handbuch/STICHPUNKTE.md#bibliotheken-und-sicherheitsupdates) |
 | OpenSearch 3 als empfohlener Suchserver (Elasticsearch 7 weiter möglich), Hinweis zu Server und Version in der Systemprüfung | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-22 | [Suchserver](docs/handbuch/STICHPUNKTE.md#suchserver) |
+| Banner im neuen Backend: Kategorie, Zeitraum, Bild, Link, Einblendungen und Klicks | in Arbeit | Betreiber | 2026-12-22 | [Banner](docs/handbuch/STICHPUNKTE.md#banner) |
+| Partnerprogramm im neuen Backend: Tracking-Code, Provision, Statistik mit Diagramm und Export | in Arbeit | Betreiber | 2026-12-22 | [Partnerprogramm](docs/handbuch/STICHPUNKTE.md#partnerprogramm) |
+| Newsletter im neuen Backend mit Vorschau, Testmail, Versand im Hintergrund und Auswertung | in Arbeit | Betreiber | 2026-12-22 | [Newsletter](docs/handbuch/STICHPUNKTE.md#newsletter-backend) |
+| Warnung vor dem Einschalten, wenn der Server Plugins nicht vorab ausprobieren kann, mit Prüfung in der Systemprüfung | in Arbeit | Betreiber | 2026-12-22 | [Plugins verwalten](docs/handbuch/STICHPUNKTE.md#plugins-verwalten) |
+| Produktexporte im neuen Backend (Vorschau): Liste, Einstellungen, Filter, Vorlagen mit Vorschau, eigener Filter mit Probelauf, Erzeugen im Hintergrund, neue Adresse | in Arbeit | Betreiber | 2026-12-22 | [Produktexporte im neuen Backend](docs/handbuch/STICHPUNKTE.md#produktexporte-im-neuen-backend) |
+| Auswertungen im neuen Backend: Übersicht je Tag und 21 weitere Berichte mit Diagramm und Export | in Arbeit | Betreiber | 2026-12-22 | [Auswertungen](docs/handbuch/STICHPUNKTE.md#auswertungen) |
 
 ## PDF und Belege
 

@@ -541,8 +541,9 @@ final class CoreFormTexts
     private const OTHER = [
         'Newsletter' => [
             'fields' => [
-                'MailCampaignsPerCall' => ['options' => ['allowDecimals' => false], 'min' => 1, 'label' => ['E-Mails je Durchlauf', 'E-mails per run'], 'help' => ['So viele Newsletter verschickt der Cronjob auf einmal. Beachte die Grenzen deines E-Mail-Anbieters.', 'The cronjob sends this many newsletters at once. Mind the limits of your e-mail provider.']],
+                'MailCampaignsPerCall' => ['options' => ['allowDecimals' => false], 'min' => 1, 'label' => ['E-Mails je Durchlauf', 'E-mails per run'], 'help' => ['So viele Newsletter verschickt der Cronjob auf einmal, der Versand im Hintergrund höchstens so viele je Minute. Beachte die Grenzen deines E-Mail-Anbieters.', 'The cronjob sends this many newsletters at once, sending in the background at most this many per minute. Mind the limits of your e-mail provider.']],
                 'newsletterCaptcha' => ['label' => ['Schutz der Newsletter-Anmeldung', 'Protection of the newsletter subscription']],
+                'nuevo5NewsletterTracking' => ['label' => ['Öffnungen und Klicks zählen', 'Count opened newsletters and clicks'], 'help' => ['Zählt geöffnete Newsletter und Klicks auf Links und ordnet Bestellungen dem Newsletter zu.', 'Counts opened newsletters and clicks on links and assigns orders to the newsletter.'], 'confirm' => ['Für das Zählen kann eine Einwilligung der Empfänger nötig sein. Ob das bei dir so ist, musst du selbst rechtlich prüfen.', 'Counting may require the consent of the recipients. Whether it does in your case is for you to check legally.'], 'confirmValue' => true],
             ],
         ],
         'MultiEdit' => [

@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Shopware\Components\Privacy\IpAnonymizerInterface;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Tracking\ArticleImpression;
@@ -358,7 +359,7 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
         if ($partner !== null) {
             if (strpos($partner, 'sCampaign') === 0) {
                 $campaignID = (int) str_replace('sCampaign', '', $partner);
-                if (!empty($campaignID)) {
+                if (!empty($campaignID) && Shopware()->Container()->get(NewsletterTracking::class)->isEnabled()) {
                     Shopware()->Session()->set('sPartner', 'sCampaign' . $campaignID);
                     $sql = '
                         UPDATE s_campaigns_mailings

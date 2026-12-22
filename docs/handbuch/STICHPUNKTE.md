@@ -1146,6 +1146,10 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Noch im klassischen Backend: Konfigurationsformulare mit eigenen Schaltflächen oder eigenem Code des Plugins.
 - Probestart: Vor dem Aktivieren und Aktualisieren probiert der Shop das Plugin in einem eigenen Prozess aus; das dauert einige Sekunden. Startet er damit nicht, bleibt das Plugin ausgeschaltet, der Shop läuft weiter und du siehst die Fehlermeldung für den Hersteller.
 - „Der Server konnte das Plugin nicht vorab ausprobieren“: Der Webserver darf keine Prozesse starten oder findet das passende PHP nicht. Das Plugin ist dann trotzdem aktiv; Shop und Backend gleich prüfen. Abhilfe: in `config.php` unter `plugin_management` → `load_check` → `php_binary` den Pfad zu PHP angeben.
+- Kein Probestart möglich: Dann steht schon vor dem Aktivieren und Aktualisieren eine Warnung im Dialog, beim Hochladen auf der Seite. Einschalten geht trotzdem. Lege vorher eine Datensicherung an. Geht danach etwas nicht mehr, hilft der abgesicherte Modus auf der Seite „Plugins“ oder die Notfall-Seite `/admin/plugin-rescue`.
+- Grund nachsehen: Einstellungen → „Systemprüfung“ → „Plugins vorher ausprobieren“. „Probestart für Plugins“ probiert es auf Wunsch wirklich aus.
+- Viele Hoster sperren PHP-Funktionen wie `proc_open`, damit eingeschleuster Code keine Programme starten kann. Diese Sperre schützt den Shop. Lass sie nur aufheben, wenn dir der Probestart wichtiger ist.
+- Ohne Freigabe: das Plugin auf der Konsole einschalten, `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver. Dort sind Prozesse oft erlaubt. Ob es auf deinem Server so ist, zeigt vorher `php -r "var_dump(function_exists('proc_open'));"` mit `bool(true)`. Konnte die Konsole das Plugin nicht ausprobieren, sagt sie das nach dem Einschalten mit dem Grund.
 
 ### Versandarten und Feiertage im neuen Backend
 
@@ -1394,6 +1398,70 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Der Suchserver darf nie aus dem Internet erreichbar sein.
 - Umzug von Elasticsearch: Adresse ändern, Cache leeren, Index neu aufbauen. Der Index entsteht immer aus der Datenbank, es ist nichts zu übertragen.
 - Die Systemprüfung meldet im Bereich „Server“, wenn der Suchserver nicht antwortet oder seine Version veraltet ist.
+
+### Banner im neuen Backend
+
+<a id="banner"></a>
+- Was: ein Bild oben auf der Seite einer Kategorie, mit oder ohne Link. Wo: Marketing > Banner.
+- Startseite: die Hauptkategorie des Shops wählen. Unterkategorien brauchen eigene Banner.
+- Bild: am besten aus dem Album „Banner“. Der Shop zeigt nur Bilder, für die es Vorschaubilder gibt; fehlen sie, steht ein Hinweis auf der Seite.
+- Beschreibung: sagt, was das Bild zeigt. Sie ist der Text für Suchmaschinen und Screenreader.
+- Mehrere aktive Banner in einer Kategorie: Der Shop zeigt zufällig eines.
+- Zeitraum: mit Uhrzeit. Speichert der Shop fertige Seiten zwischen (HTTP-Cache), greifen Anfang und Ende erst nach Ablauf der Cache-Zeit.
+- Zahlen: Klicks zählen immer, Einblendungen nur, wenn der Shop die Seite neu erzeugt.
+- Rechte: `banner` mit `read`, `create`, `update`, `delete`.
+
+### Partnerprogramm im neuen Backend
+
+<a id="partnerprogramm"></a>
+- Was: Partner werben mit einem eigenen Link, der Shop rechnet ihre Provision aus. Auszahlen musst du sie selbst. Wo: Marketing > Partnerprogramm.
+- So geht es: Firma, Tracking-Code und Provision eintragen, speichern, den angezeigten Link kopieren und dem Partner schicken.
+- Tracking-Code: später möglichst nicht ändern. Bestellungen hängen am Code und zählen sonst nicht mehr für den Partner.
+- „Link gilt“: wie lange der Browser sich den Partner merkt. Das geschieht mit einem Cookie; erwähne ihn in der Datenschutzerklärung.
+- Kundenkonto: Damit sieht der Partner im Shop seine eigene Statistik.
+- Statistik: Netto-Umsatz ohne Versandkosten in der Währung des Hauptshops, ohne stornierte Bestellungen. Die Provision rechnet immer mit dem aktuellen Satz, auch für alte Bestellungen.
+- Aufhören: Partner auf inaktiv schalten statt löschen, dann bleibt die Statistik. Der Browser merkt sich den Link dann nicht mehr; Bestellungen im selben Besuch nach dem Klick auf den Link zählen weiter.
+- Rechte: `partner` mit `read`, `create`, `update`, `delete`, `statistic`. Kundennamen in der Statistik nur mit Leserecht für Kunden oder Bestellungen.
+
+### Newsletter im neuen Backend
+
+<a id="newsletter-backend"></a>
+- Wo: Marketing > Newsletter; dort auch „Empfänger“ und „Gruppen und Absender“.
+- Ablauf: Text schreiben, Empfänger wählen, Vorschau und Testmail prüfen, speichern, freigeben. Vor der Freigabe steht, wie viele Adressen den Newsletter erhalten.
+- Termin: Ohne Termin beginnt der Versand sofort nach der Freigabe, sonst zum gewählten Zeitpunkt.
+- Versand: Der Shop verschickt im Hintergrund, du kannst die Seite verlassen. Dafür muss der Cronjob des Shops laufen. Die bisherige Cron-Adresse für Newsletter funktioniert weiter.
+- Zurücknehmen: Es geht keine weitere E-Mail hinaus. Nach einer neuen Freigabe erhalten ihn nur die, die ihn noch nicht haben.
+- Niemand erhält einen Newsletter doppelt. Wurde der Versand unterbrochen, kann eine Adresse als „unklar“ zählen; sie wird nicht noch einmal angeschrieben.
+- Tempo: „E-Mails je Durchlauf“ in den Grundeinstellungen unter „Newsletter“ begrenzt den Versand, im Hintergrund je Minute. Beachte die Grenzen deines E-Mail-Anbieters.
+- Hält der Versand an, weil der Mailserver ablehnt, prüfe die E-Mail-Einstellungen und wähle „Versand fortsetzen“.
+- Empfänger: „Bestätigt“ heißt, dass die Anmeldung per E-Mail bestätigt wurde (Double-Opt-in). Von Hand hinzugefügte Adressen sind nicht bestätigt; du brauchst einen eigenen Nachweis der Einwilligung.
+- Öffnungen und Klicks: Schalter in den Grundeinstellungen unter „Newsletter“. Kläre vor dem Einschalten, ob du eine Einwilligung brauchst. Ohne das Zählen gibt es auch keinen Umsatz je Newsletter.
+- Rechte: `newslettermanager` mit `read`, `write`, `delete`.
+
+### Produktexporte im neuen Backend
+
+- Was: Artikellisten für Preisvergleiche, Suchmaschinen und Marktplätze anlegen, prüfen und erzeugen.
+- Wo: neues Backend, Marketing > Produktexporte. Das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
+- Adresse: Die Adresse für das Portal steht oben zum Kopieren. Sie bleibt beim Speichern gleich, auch mit einem neuen Dateinamen. Wer sie kennt, kann die Datei abrufen. „Neue Adresse vergeben“ (Menü „Mehr“) macht die alte sofort ungültig; die neue muss dann bei allen Portalen eingetragen werden.
+- Vorlagen: Kopf (einmal), Artikel (für jeden Artikel) und Fuß (einmal). „Variable einfügen“ setzt Artikeldaten ein, „Beispiel einsetzen“ hilft beim Start. Leerzeichen, Tabulatoren und Zeilenumbrüche bleiben genau erhalten.
+- Vorschau: zeigt bis zu zehn Artikel als Tabelle oder Text, auch ohne zu speichern. Bei einem Fehler nennt sie Abschnitt und Zeile. Sie warnt, wenn Zeilen unterschiedlich viele Spalten haben.
+- Fehler in Vorlagen: Ein aktiver Export lässt sich damit nicht speichern, ein inaktiver nach Rückfrage als Entwurf.
+- Datei erzeugen: läuft im Hintergrund (Cronjob „Hintergrundverarbeitung“). Bis die neue Datei fertig ist, bekommen die Portale die bisherige.
+- Eigener Filter (SQL): nur mit dem Sonderrecht `sqli` der Produktexporte. „Ausprobieren“ prüft ihn, ohne zu speichern. Alle anderen sehen nur, dass es einen gibt.
+- Kopieren: Die Kopie ist inaktiv und hat eine eigene Adresse.
+- Noch im klassischen Backend: einen Schlüssel für die Adresse selbst festlegen.
+
+### Auswertungen im neuen Backend
+
+<a id="auswertungen"></a>
+- Was: „Übersicht“ zeigt Umsatz, Bestellungen, Besucher und Neukunden je Tag. „Statistiken / Diagramme“ enthält alle weiteren Berichte: Umsatz nach Monat, Woche, Wochentag, Uhrzeit, Land, Zahlungsart, Versandart, Gerät, Kundengruppe, Kategorie, Hersteller, Partner und Herkunft, dazu verkaufte Artikel, Artikelaufrufe, Neu- und Stammkunden, Alter, Besucher, Bestellquoten und Suchbegriffe.
+- Wo: Hauptbereich „Auswertungen“ (bisher Marketing > Auswertungen).
+- So geht es: Zeitraum und Shops wählen, „Anzeigen“. Mehrere gewählte Shops stehen nebeneinander. Über „Kennzahl“ wechselt das Diagramm, „Als Tabelle anzeigen“ zeigt seine Werte. Spaltenüberschriften sortieren. „Exportieren“ liefert alle Zeilen als CSV- oder Excel-Datei.
+- Beträge: brutto oder netto, immer in der Standardwährung, ohne stornierte Bestellungen. Unter der Tabelle steht, was die Spalten bedeuten.
+- Abweichungen vom klassischen Modul sind gewollt: Gewählte Shops begrenzen alle Werte, Tage ohne Bestellung zählen mit 0, Neukunden zählen einmal, Artikelumsätze sind einheitlich brutto oder netto. Vollständige Liste: `docs/backend/reports.md`.
+- Dauert ein Bericht länger als 20 Sekunden, bricht er ab. Dann einen kürzeren Zeitraum wählen. Berichte je Tag zeigen höchstens zwei Jahre.
+- „Suche ohne Treffer“ kommt mit dem Plugin HQ Enterprise Suche: Begriffe, die im Zeitraum zuletzt gesucht wurden, je Shop. Die Anzahl umfasst alle Suchen seit Beginn der Aufzeichnung.
+- Rechte: `overview` / `read` für die Übersicht, `analytics` / `read` für alle Berichte. Exporte von Suchbegriffen werden protokolliert.
 
 ---
 
@@ -3004,3 +3072,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Menü, Suche und Rahmen erweitern: `docs/backend/shell.md`. Module nennen ihren Platz im Hauptmenü in `module.ts` (`navPages`); Einträge in `s_core_menu` bleiben, wie sie sind.
 - Persönliche Einstellungen eines Moduls: `docs/backend/user-settings.md`. Sie liegen in `s_core_auth_config` unter Namen mit `nuevo5.`.
+
+### Newsletter-Versand
+
+- Aufbau, Sperre, Zustelldaten und Hooks: `docs/backend/newsletters.md`; Endpunkte: `docs/admin-api/newsletters.md`.
+- Läufe der Art `newsletters` verarbeitet der Cronjob „Nuevo5BackgroundRuns“ oder `nuevo5:runs:work`.
