@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
+use Nuevo5\AdminApi\Translation\TranslationStore;
+
 /**
  * Checks of the translations of an article (step C3c10, docs/BACKEND-ARCHITEKTUR.md) and the merge with the stored
  * translation.
@@ -127,6 +129,10 @@ final class ArticleTranslationInput
                 $errors[] = ['field' => $prefix . $name, 'code' => 'too_long'];
                 continue;
             }
+            if (!TranslationStore::isStorable($value)) {
+                $errors[] = ['field' => $prefix . $name, 'code' => 'characters'];
+                continue;
+            }
             $values[$name] = self::clean($value);
         }
 
@@ -168,6 +174,10 @@ final class ArticleTranslationInput
             }
             if ($value !== null && mb_strlen($value) > self::NAME_LENGTH) {
                 $errors[] = ['field' => $field . '.value', 'code' => 'too_long'];
+                continue;
+            }
+            if (!TranslationStore::isStorable($value)) {
+                $errors[] = ['field' => $field . '.value', 'code' => 'characters'];
                 continue;
             }
             $values[$row['id']] = self::clean($value);

@@ -106,6 +106,7 @@ export default {
       duplicate: 'An entry is there twice.',
       too_many: 'Too many entries.',
       too_long: 'Too long.',
+      characters: 'Emojis and similar characters cannot be stored here.',
       taken: 'Already in use.',
       forbidden: 'You are not allowed to choose this entry.',
       readOnly: 'This field is read only.',

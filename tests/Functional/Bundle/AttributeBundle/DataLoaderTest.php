@@ -137,4 +137,15 @@ class DataLoaderTest extends \PHPUnit\Framework\TestCase
 
         $this->attributeLoader->loadTranslations('s_user_addresses_attributes', $input);
     }
+
+    public function testCopyingTranslationsTwiceKeepsOneRow(): void
+    {
+        $data = serialize(['__attribute_text1' => 'Übersetzt']);
+        $this->connection->insert('s_core_translations', ['objecttype' => 's_user_addresses_attributes', 'objectdata' => $data, 'objectkey' => 987001, 'objectlanguage' => '2']);
+
+        $this->attributePersister->cloneAttributeTranslations('s_user_addresses_attributes', 987001, 987002);
+        $this->attributePersister->cloneAttributeTranslations('s_user_addresses_attributes', 987001, 987002);
+
+        static::assertSame([$data], $this->connection->fetchFirstColumn("SELECT objectdata FROM s_core_translations WHERE objecttype = 's_user_addresses_attributes' AND objectkey = 987002"));
+    }
 }

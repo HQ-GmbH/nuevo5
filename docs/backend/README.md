@@ -128,7 +128,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `integration-tokens` | Zugangsschlüssel |
 | `gpsr` | Artikel mit fehlenden Herstellerangaben |
 | `plugin-migration` | Plugin-Migrationstool |
-| `attributes` | Feldbeschreibung und Formularteil der Freitextfelder |
+| `attributes` | Freitextfelder: Verwaltung, Feldbeschreibung und Formularteil |
 | `customers` | Kunden, Adressen, „Als Kunde einloggen“ |
 | `customer-streams` | Customer Streams |
 | `articles` | Artikelübersicht und Artikelseite |
@@ -159,7 +159,6 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `caches` | Caches, Performance-Einstellungen, Sitemap |
 | `maintenance-runs` | Wartungsläufe (SEO, Suche, Topseller, Warmup, Theme) |
 | `users-roles` | Benutzer, Rollen, Rechte |
-| `attribute-management` | Freitextfeld-Verwaltung |
 | `snippets` | Textbausteine |
 | `plugin-management` | Plugins installieren, aktualisieren, entfernen |
 | `shop-themes` | Theme-Manager |

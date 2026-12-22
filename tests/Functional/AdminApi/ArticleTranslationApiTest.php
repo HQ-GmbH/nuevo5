@@ -138,6 +138,15 @@ class ArticleTranslationApiTest extends TestCase
         static::assertNull($this->decode($response)['values']['metaTitle']['value']);
         static::assertSame('Sun hat', $this->decode($response)['values']['name']['value']);
 
+        // Emojis would make the stored translation unreadable
+        $emoji = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId, $cookies, $writing, [
+            'changed' => $this->decode($response)['changed'],
+            'values' => ['name' => "Sun \u{2600}\u{1F31E}"],
+            'links' => [['id' => $linkId, 'value' => "\u{1F4D8}"]],
+        ]);
+        static::assertSame(422, $emoji->getStatusCode());
+        static::assertSame(['values.name' => 'characters', 'links.0.value' => 'characters'], array_column($this->decode($emoji)['errors'], 'code', 'field'));
+
         // Stale "changed", default shop, unknown shop
         $stale = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId, $cookies, $writing, ['changed' => '2000-01-01 00:00:00', 'values' => ['name' => 'x']]);
         static::assertSame(409, $stale->getStatusCode());

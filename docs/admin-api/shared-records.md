@@ -107,7 +107,7 @@ Angemeldet, Schreibrecht des Typs; mit Sitzung zusätzlich `X-CSRF-Token`.
 - Nicht gesendete Felder bleiben, `null` oder `""` entfernt die Übersetzung eines Feldes. Gespeicherte Angaben, die der Endpunkt nicht kennt (z. B. von Plugins), bleiben unverändert.
 - `changed` ist Pflicht: der Wert der letzten Antwort, ohne Übersetzung `null`. Hat inzwischen jemand anders gespeichert, kommt `409` mit `code` `changed`; `"force": true` speichert trotzdem. Zahlungsarten, Versandarten, Länder und andere Typen, deren Übersetzungen gemeinsam in einem Datensatz liegen, stören sich nicht gegenseitig.
 - `409` mit `code` `unreadable`: Der gemeinsame Datensatz ist beschädigt und lässt sich nicht lesen. Er wird nicht überschrieben.
-- `422` nennt `values.<feld>` oder `attributes.<feld>` mit `unknown`, `type`, `too_long` oder `option`.
+- `422` nennt `values.<feld>` oder `attributes.<feld>` mit `unknown`, `type`, `too_long`, `option` oder `characters` (Zeichen wie Emojis, die die Tabelle nicht speichern kann).
 
 ## `GET /v1/usages/{type}` – Verwendung vor dem Löschen
 

@@ -167,7 +167,7 @@ Angemeldet, Recht `article` / `read` (C3c10). `shops`: alle Shops außer dem Sta
 
 ## `PUT /v1/articles/{id}/translations/{shopId}` – Übersetzung ändern
 
-Recht `article` / `save`, mit `changed` wie `PUT /v1/articles/{id}` (`409` mit `code` `changed`, außer mit `force`). `values` und `attributes` als Objekt (Feldname → Text), `links`, `downloads` und `images` (Bild-Titel) als Liste `[{"id": …, "value": …}]`. Nur gesendete Felder ändern sich; `null` oder `""` entfernt die Übersetzung eines Felds. Andere Inhalte der gespeicherten Übersetzung (zum Beispiel von Plugins) bleiben erhalten. Gespeichert über die Übersetzungskomponente des Kerns (wie das Übersetzungsfenster des klassischen Moduls, mit der Suchtabelle `s_articles_translations`); die Zeit der Änderung des Artikels wird gesetzt. Fehlercodes `unknown`, `type`, `too_long`, `not_found`. Antwort wie `GET`.
+Recht `article` / `save`, mit `changed` wie `PUT /v1/articles/{id}` (`409` mit `code` `changed`, außer mit `force`). `values` und `attributes` als Objekt (Feldname → Text), `links`, `downloads` und `images` (Bild-Titel) als Liste `[{"id": …, "value": …}]`. Nur gesendete Felder ändern sich; `null` oder `""` entfernt die Übersetzung eines Felds. Andere Inhalte der gespeicherten Übersetzung (zum Beispiel von Plugins) bleiben erhalten. Gespeichert über die Übersetzungskomponente des Kerns (wie das Übersetzungsfenster des klassischen Moduls, mit der Suchtabelle `s_articles_translations`); die Zeit der Änderung des Artikels wird gesetzt. Fehlercodes `unknown`, `type`, `too_long`, `characters` (Zeichen wie Emojis), `not_found`. Antwort wie `GET`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

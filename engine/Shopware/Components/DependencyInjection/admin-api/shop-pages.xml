@@ -51,5 +51,8 @@
             <argument type="service" id="Nuevo5\AdminApi\ShopPage\PageGroups"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+        <service id="Nuevo5\AdminApi\ShopPage\ShopPageSettingsPages" class="Nuevo5\AdminApi\ShopPage\ShopPageSettingsPages">
+            <tag name="nuevo5.admin_api.settings_page_provider"/>
+        </service>
     </services>
 </container>

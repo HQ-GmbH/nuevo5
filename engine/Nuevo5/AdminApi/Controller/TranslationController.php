@@ -210,6 +210,10 @@ final class TranslationController
                 $values[$key] = null;
                 continue;
             }
+            if (!TranslationStore::isStorable($value)) {
+                $errors[] = ['field' => $part . '.' . $name, 'code' => 'characters'];
+                continue;
+            }
             // An empty translation means "as the original", so a required field is not required here
             $result = FieldValidator::validate($field, $value, false);
             $current = self::value($field, $stored[$part === 'values' ? $key : TranslationStore::ATTRIBUTE_PREFIX . $name] ?? null);

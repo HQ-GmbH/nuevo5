@@ -139,18 +139,20 @@ class DataPersister implements DataPersisterInterface
      */
     private function saveTranslation($translation, $foreignKey)
     {
-        $query = $this->connection->createQueryBuilder();
-
         unset($translation['id']);
         $translation['objectkey'] = $foreignKey;
 
-        $query->insert('s_core_translations');
-        foreach ($translation as $key => $value) {
-            $query->setValue($key, ':' . $key);
-            $query->setParameter($key, $value);
-        }
-
-        $query->executeStatement();
+        // cloneAttribute() already copies the translations; whoever also calls cloneAttributeTranslations() must not
+        // fail with a duplicate key
+        $columns = array_map([$this->connection, 'quoteIdentifier'], array_keys($translation));
+        $this->connection->executeStatement(
+            sprintf(
+                'INSERT INTO s_core_translations (%s) VALUES (%s) ON DUPLICATE KEY UPDATE objectdata = VALUES(objectdata)',
+                implode(', ', $columns),
+                implode(', ', array_fill(0, \count($translation), '?'))
+            ),
+            array_values($translation)
+        );
     }
 
     /**

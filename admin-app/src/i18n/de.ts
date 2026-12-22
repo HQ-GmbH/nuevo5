@@ -106,6 +106,7 @@ export default {
       duplicate: 'Ein Eintrag ist doppelt.',
       too_many: 'Zu viele Einträge.',
       too_long: 'Zu lang.',
+      characters: 'Emojis und ähnliche Sonderzeichen lassen sich hier nicht speichern.',
       taken: 'Schon vergeben.',
       forbidden: 'Dir fehlt das Recht, diesen Eintrag zu wählen.',
       readOnly: 'Dieses Feld ist nur lesbar.',

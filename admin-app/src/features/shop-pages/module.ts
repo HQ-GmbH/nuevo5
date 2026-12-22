@@ -17,5 +17,8 @@ export default {
   classicPages: [
     { controller: 'Site', action: 'Index', route: 'shop-pages' },
   ],
+  settingsPages: [
+    { form: 'PageGroup', route: 'page-groups' },
+  ],
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

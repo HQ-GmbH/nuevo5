@@ -42,6 +42,25 @@ final class TranslationStore
     }
 
     /**
+     * False for text with characters above U+FFFF, e.g. emojis. The table has the character set "utf8" of MySQL: such
+     * a character would shorten the serialized row, so that all translations in it could not be read any more.
+     */
+    public static function isStorable(mixed $value): bool
+    {
+        if (\is_array($value)) {
+            foreach ($value as $key => $entry) {
+                if (!self::isStorable($key) || !self::isStorable($entry)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return !\is_string($value) || preg_match('/[\x{10000}-\x{10FFFF}]/u', $value) !== 1;
+    }
+
+    /**
      * Stored translation of the record by stored key, [] without one.
      *
      * @return array{values: array<array-key, mixed>, attributes: array<array-key, mixed>}

@@ -184,6 +184,19 @@ class TranslationApiTest extends TestCase
         $this->call(400, 'PUT', $path . self::SHOP, ['values' => ['metaTitle' => 'Other']]);
     }
 
+    /**
+     * The character set of the table cannot store emojis; the shortened row could not be read any more.
+     */
+    public function testEmojisAreRejected(): void
+    {
+        $this->loginAsAdministrator();
+        $path = '/v1/translations/category/' . (int) $this->anyRecord('category') . '/' . self::SHOP;
+        $before = $this->call(200, 'GET', $path);
+        $errors = $this->call(422, 'PUT', $path, ['changed' => $before['changed'], 'values' => ['name' => "Sale \u{1F525}", 'metaTitle' => 'Größe €']])['errors'];
+        static::assertSame(['values.name' => 'characters'], array_column($errors, 'code', 'field'));
+        static::assertSame($before, $this->call(200, 'GET', $path));
+    }
+
     public function testInvalidValues(): void
     {
         $this->loginAsAdministrator();
