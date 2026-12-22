@@ -205,6 +205,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Medien | [`media.md`](./media.md) |
 | Hersteller und Prämienartikel | [`manufacturers.md`](./manufacturers.md) |
 | Kategorien | [`categories.md`](./categories.md) |
+| Artikel, Listing und Duplizieren von Kategorien | [`category-articles.md`](./category-articles.md) |
 | Eigenschaften | [`properties.md`](./properties.md) |
 | Grundeinstellungen | [`settings.md`](./settings.md) |
 | Steuern, Kundengruppen, Preisgruppen | [`taxes-customer-groups.md`](./taxes-customer-groups.md) |

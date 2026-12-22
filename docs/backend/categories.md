@@ -1,11 +1,11 @@
 # Kategorien: Baum und Stammdaten
 
-Modul `categories` des neuen Backends (Vorschau), umgesetzt am 22.12.2026. Endpunkte: [`../admin-api/categories.md`](../admin-api/categories.md). Artikelzuordnung, Einstellungen der Liste, manuelle Sortierung und Duplizieren gehören zum Modul `category-articles`; bis dahin verweist die Seite auf das klassische Modul, das vollständig nutzbar bleibt.
+Modul `categories` des neuen Backends, umgesetzt am 22.12.2026. Endpunkte: [`../admin-api/categories.md`](../admin-api/categories.md). Artikelzuordnung, Einstellungen der Liste, manuelle Sortierung und Duplizieren gehören zum Modul [`category-articles`](./category-articles.md). Der Menüpunkt öffnet die neue Seite; das klassische Modul bleibt über den Link oben auf der Seite vollständig nutzbar.
 
 ## Seiten
 
 - **Baum** (`/categories`): suchen, anlegen, verschieben (Ziehen, Schaltflächen, Dialog „verschieben nach …“), löschen mit Folgen. Ein Wechsel der übergeordneten Kategorie wird vorher bestätigt, das Sortieren innerhalb der Ebene nicht.
-- **Kategorie** (`/categories/{id}`, `/categories/new?parent=…`): Stammdaten in Gruppen, daneben Überblick, Vorschau der Suche und Einkaufswelten.
+- **Kategorie** (`/categories/{id}`, `/categories/new?parent=…`): Stammdaten in Gruppen, daneben Überblick, Vorschau der Suche und Einkaufswelten. Eingaben bleiben beim Wechsel des Reiters erhalten.
 
 ### Weitere Reiter aus anderen Modulen
 
@@ -15,11 +15,16 @@ Ein Modul ergänzt die Kategorieseite mit `admin-app/src/features/<modul>/catego
 import type { CategoryTab } from '../categories/categoryTabs';
 
 export default [
-  { key: 'articles', title: 'categoryArticles.tab', order: 10, component: () => import('./CategoryArticles.vue') },
+  { key: 'articles', title: 'categoryArticles.tab.articles', order: 10, component: () => import('./CategoryArticlesTab.vue') },
 ] satisfies CategoryTab[];
 ```
 
-Die Komponente bekommt `category` und meldet mit `changed`, dass die Kategorie neu gelesen werden soll. Die Texte kommen aus der `module.ts` des Moduls. Blog-Kategorien zeigen den Reiter nur mit einer eigenen Funktion `visible`. Der Hinweis auf das klassische Modul verschwindet mit dem ersten Reiter.
+Die Komponente bekommt `category` und meldet zwei Ereignisse:
+
+- `changed`: Die Seite liest ihre Zahlen neu. Hat der Reiter die Kategorie selbst gespeichert, gibt er `{ from, to }` mit dem alten und neuen Zeitpunkt der Änderung an, sonst meldet das nächste Speichern der Stammdaten einen Konflikt.
+- `dirty`: Es gibt ungespeicherte Eingaben. Die Seite fragt vor dem Verlassen nach.
+
+Reiter bleiben im Speicher, während ein anderer offen ist (`KeepAlive`), und lesen ihre Daten deshalb in `onActivated()` neu. Die Komponente braucht genau ein Wurzelelement. Die Texte kommen aus der `module.ts` des Moduls. Blog-Kategorien zeigen den Reiter nur mit einer eigenen Funktion `visible`.
 
 ## Server
 
@@ -38,7 +43,7 @@ Die Komponente bekommt `category` und meldet mit `changed`, dass die Kategorie n
 - `CategoryLock` lässt immer nur eine Änderung am Baum zu, auch durch Läufe im Hintergrund: Sonst könnten zwei gleichzeitige Umzüge einen Kreis bilden, oder ein Lauf schriebe Pfade des alten Platzes.
 - Hält der Worker einen Lauf nach einem Fehler an, führt „Zuordnungen reparieren“ ihn fort: Die Übernahme von Artikeln läuft weiter, alles andere erledigt die Reparatur neu.
 - Vor dem Löschen werden die Pfade des Zweigs berichtigt, weil die Verwendungsprüfung nach Pfaden sucht. Ein falscher Pfad verdeckt so keine Hauptkategorie eines Shops.
-- `sorting_ids`, `facet_ids`, `hide_sortings` und `hidefilter` fasst das Modul nicht an.
+- `sorting_ids`, `facet_ids`, `hide_sortings` und `hidefilter` speichert das Modul `category-articles`.
 
 ## Unterschiede zum klassischen Modul
 

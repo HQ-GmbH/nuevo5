@@ -3,7 +3,7 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// What is worth knowing about a category beside its form: place, search result, shopping worlds, further functions.
+// What is worth knowing about a category beside its form: place, search result, shopping worlds.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Category } from '../../api/types/categories';
@@ -15,11 +15,9 @@ const props = defineProps<{
   /** null: a new category */
   category: Category | null;
   form: CategoryForm;
-  /** Other modules add tabs: the hint to the classic module is not needed any more */
-  extended: boolean;
 }>();
 const { t, locale } = useI18n();
-const { classicTo, emotionsTo } = useClassicCategories();
+const { emotionsTo } = useClassicCategories();
 
 const preview = computed(() => searchPreview(props.form, props.category?.links[0]?.url ?? null));
 const number = (value: number): string => formatNumber(value, undefined, locale.value);
@@ -35,7 +33,7 @@ const number = (value: number): string => formatNumber(value, undefined, locale.
     <v-card-text>
       <dl class="category-facts">
         <dt>{{ t('categories.subcategories') }}</dt>
-        <dd>{{ number(category.childCount) }}<template v-if="category.descendantCount > category.childCount"> {{ t('categories.allBelow', { count: number(category.descendantCount) }) }}</template></dd>
+        <dd>{{ number(category.childCount) }}<template v-if="category.descendantCount > category.childCount">{{ ' ' }}{{ t('categories.allBelow', { count: number(category.descendantCount) }) }}</template></dd>
         <dt>{{ t('categories.articles') }}</dt>
         <dd>{{ number(category.articleCount) }}</dd>
         <dt>{{ t('categories.changed') }}</dt>
@@ -69,14 +67,6 @@ const number = (value: number): string => formatNumber(value, undefined, locale.
         </ul>
       </template>
       <router-link v-if="emotionsTo" :to="emotionsTo" class="d-inline-block mt-2">{{ t('categories.emotions.open') }}</router-link>
-    </v-card-text>
-  </v-card>
-
-  <v-card v-if="category && !extended" variant="outlined" class="mb-4">
-    <v-card-title tag="h2" class="text-wrap">{{ t('categories.further.title') }}</v-card-title>
-    <v-card-text>
-      <p>{{ t('categories.further.text') }}</p>
-      <router-link v-if="classicTo" :to="classicTo" class="d-inline-block mt-2">{{ t('categories.further.open') }}</router-link>
     </v-card-text>
   </v-card>
 </template>

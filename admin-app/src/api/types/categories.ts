@@ -38,6 +38,8 @@ export interface Category extends CategoryValues {
   links: Array<{ shopId: number; shopName: string; url: string }>;
   /** Unfinished run (type "category_tree") */
   runId: number | null;
+  /** Unfinished run (type "category_copy") that creates this category */
+  copyRunId: number | null;
   attributes: Record<string, FieldValue>;
 }
 

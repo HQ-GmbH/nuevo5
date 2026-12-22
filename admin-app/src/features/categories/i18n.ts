@@ -147,11 +147,6 @@ export default {
         text: 'In dieser Kategorie werden gezeigt:',
         open: 'Einkaufswelten öffnen',
       },
-      further: {
-        title: 'Artikel und Sortierung',
-        text: 'Artikel zuordnen, Sortierungen und Filter der Liste festlegen, Artikel von Hand sortieren und Kategorien duplizieren geht vorerst im klassischen Modul.',
-        open: 'Klassisches Modul öffnen',
-      },
     },
   },
   en: {
@@ -297,11 +292,6 @@ export default {
         none: 'No shopping world is shown in this category.',
         text: 'Shown in this category:',
         open: 'Open shopping worlds',
-      },
-      further: {
-        title: 'Articles and sorting',
-        text: 'Assigning articles, sortings and filters of the list, sorting articles by hand and duplicating categories are still done in the classic module.',
-        open: 'Open classic module',
       },
     },
   },

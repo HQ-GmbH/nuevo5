@@ -7,7 +7,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { mdiDeleteOutline, mdiDotsVertical, mdiPencilOutline, mdiPlus } from '@mdi/js';
+import { mdiContentCopy, mdiDeleteOutline, mdiDotsVertical, mdiPencilOutline, mdiPlus } from '@mdi/js';
 import { ApiError } from '../../api/client';
 import type { Category, CategoryPosition } from '../../api/types/categories';
 import PageHeader from '../../components/PageHeader.vue';
@@ -18,6 +18,7 @@ import { useDelete } from '../../composables/useDelete';
 import { problemKey } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
 import { type CategoryNode, loadCategories, searchCategories, type TreeHit, type TreeMove } from '../../trees';
+import DuplicateCategory from '../category-articles/DuplicateCategory.vue';
 import { ROOT } from './categories';
 import { useClassicCategories } from './classicCategories';
 
@@ -33,6 +34,7 @@ const search = searchCategories(() => session.api());
 const tree = ref<{ reload: (parentId?: number | null) => Promise<void>; reveal: (ids: number[]) => Promise<void> } | null>(null);
 const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
 const runId = ref<number | null>(null);
+const duplicate = ref<{ open: (id: number) => Promise<void> } | null>(null);
 
 const canCreate = computed(() => session.can('category', 'create'));
 const canUpdate = computed(() => session.can('category', 'update'));
@@ -150,7 +152,7 @@ async function rebuild(): Promise<void> {
 </script>
 
 <template>
-  <PageHeader :title="t('categories.title')" :subtitle="t('categories.subtitle')" preview :classic-to="classicTo">
+  <PageHeader :title="t('categories.title')" :subtitle="t('categories.subtitle')" :classic-to="classicTo">
     <template #actions>
       <v-btn v-if="canCreate" color="primary" :prepend-icon="mdiPlus" :to="{ name: 'category-new' }">{{ t('categories.create') }}</v-btn>
       <v-menu v-if="canUpdate">
@@ -167,6 +169,8 @@ async function rebuild(): Promise<void> {
   <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" :role="message.type === 'error' ? 'alert' : 'status'">{{ message.text }}</v-alert>
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ deleteError }}</v-alert>
   <RunProgress run-type="category_tree" :run-id="runId" :title="t('categories.run')" :stopped-hint="canUpdate ? t('categories.rebuild.resume') : undefined" class="mb-4" />
+
+  <DuplicateCategory ref="duplicate" @done="tree?.reload()" />
 
   <v-card variant="outlined">
     <v-card-text>
@@ -191,6 +195,7 @@ async function rebuild(): Promise<void> {
           <template #actions="{ node }">
             <v-btn v-if="canCreate" :icon="mdiPlus" size="x-small" variant="text" :to="{ name: 'category-new', query: { parent: node.id } }" :aria-label="t('categories.createBelow', { name: node.name })" :title="t('categories.createBelow', { name: node.name })" />
             <v-btn :icon="mdiPencilOutline" size="x-small" variant="text" :to="{ name: 'category', params: { id: node.id } }" :aria-label="t('categories.edit', { name: node.name })" :title="t('categories.edit', { name: node.name })" />
+            <v-btn v-if="canCreate" :icon="mdiContentCopy" size="x-small" variant="text" :aria-label="t('categoryArticles.duplicate.one', { name: node.name })" :title="t('categoryArticles.duplicate.one', { name: node.name })" @click="duplicate?.open(node.id)" />
             <v-btn v-if="canDelete" :icon="mdiDeleteOutline" size="x-small" variant="text" :aria-label="t('categories.remove', { name: node.name })" :title="t('categories.remove', { name: node.name })" @click="remove(node.id, node.name)" />
           </template>
         </TreeView>

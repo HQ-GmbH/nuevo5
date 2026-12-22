@@ -104,7 +104,9 @@ describe('texts of the shell and the modules', () => {
     const known = new Set(own.flatMap((texts) => [...flatten(texts).keys()]));
 
     const declaration = `../src/features/${name}/module.ts`;
-    const pages = [...(sources[declaration] ?? '').matchAll(/component: \(\) => import\('(\.[^']+)'\)/g)].map(([, page]) => posix.join(posix.dirname(declaration), page ?? ''));
+    // a module may also add tabs to the category page, with or without pages of its own
+    const declarations = `${sources[declaration] ?? ''}${sources[`../src/features/${name}/categoryTabs.ts`] ?? ''}`;
+    const pages = [...declarations.matchAll(/component: \(\) => import\('(\.[^']+)'\)/g)].map(([, page]) => posix.join(posix.dirname(declaration), page ?? ''));
     expect(pages.length).toBeGreaterThan(0);
     const files = reachable(pages);
     expect(files.length).toBeGreaterThan(pages.length - 1);

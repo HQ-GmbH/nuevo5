@@ -42,7 +42,7 @@
             <tag name="nuevo5.background_run_handler"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Category\CategoryDetails" class="Nuevo5\AdminApi\Category\CategoryDetails">
+        <service id="Nuevo5\AdminApi\Category\CategoryDetails" class="Nuevo5\AdminApi\Category\CategoryDetails" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>

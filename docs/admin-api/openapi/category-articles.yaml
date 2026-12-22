@@ -1,0 +1,493 @@
+# nuevo5 Admin API – OpenAPI description, module "category-articles"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: category-articles
+    description: Articles, listing, manual sorting and duplicating of categories
+paths:
+  /v1/categories/{id}/articles:
+    get:
+      tags: [category-articles]
+      operationId: categories.articles
+      summary: Articles assigned to the category (list schema, see /v1/categories/{id}/articles/schema)
+      description: >-
+        Needs the privilege category/read. Only articles assigned to the category itself, not those of its subcategories. Search (q) in name, number and manufacturer.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [category-articles]
+      operationId: categories.articles.add
+      summary: Assign articles
+      description: >-
+        Needs the privilege category/update. Articles that are assigned already or do not exist are left out. 409 with code "has_subcategories", "stream" or "blog" if the category does not show assigned articles, "busy" if somebody else changes the tree.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryArticleIds'}
+      responses:
+        '200':
+          description: Number of articles assigned
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleCount'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/articles/schema:
+    get:
+      tags: [category-articles]
+      operationId: categories.articles.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege category/read.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/articles/remove:
+    post:
+      tags: [category-articles]
+      operationId: categories.articles.remove
+      summary: Remove articles from the category
+      description: >-
+        Needs the privilege category/update. The articles themselves stay. Positions set by hand are deleted where an article is no longer shown.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryArticleIds'}
+      responses:
+        '200':
+          description: Number of articles removed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleCount'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/available-articles:
+    get:
+      tags: [category-articles]
+      operationId: categories.available_articles
+      summary: Articles not assigned to the category (list schema)
+      description: >-
+        Needs the privilege category/read. For the choice of articles to assign.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/available-articles/schema:
+    get:
+      tags: [category-articles]
+      operationId: categories.available_articles.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege category/read.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/listing:
+    get:
+      tags: [category-articles]
+      operationId: categories.listing
+      summary: Sortings and filters of the listing
+      description: >-
+        Needs the privilege category/read.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+      responses:
+        '200':
+          description: The choice of the category and all sortings and filters
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryListing'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [category-articles]
+      operationId: categories.listing.update
+      summary: Choose sortings and filters
+      description: >-
+        Needs the privilege category/update. Only the fields sent are changed. changed is that of the category (GET /v1/categories/{id} or this route); if it is outdated, the answer is 409 with code "changed" unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryListingInput'}
+      responses:
+        '200':
+          description: The stored choice
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryListing'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/listing/copy:
+    post:
+      tags: [category-articles]
+      operationId: categories.listing.copy
+      summary: Give all subcategories the sortings or filters
+      description: >-
+        Needs the privilege category/update. Replaces the choice of all categories below by the stored one of this category.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [part], properties: {part: {type: string, enum: [sortings, filters]}}}
+      responses:
+        '200':
+          description: Number of categories changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleCount'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/manual-sorting:
+    get:
+      tags: [category-articles]
+      operationId: categories.manual_sorting
+      summary: Articles in the order set by hand
+      description: >-
+        Needs the privilege category/read. Active articles shown in the category, also through its subcategories: those with a position first, the others by the sorting sortingId.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+        - {name: sortingId, in: query, description: one of sortings; default is the first one, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: One page of the order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryManualSorting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [category-articles]
+      operationId: categories.manual_sorting.assign
+      summary: Set positions
+      description: >-
+        Needs the privilege category/update. Articles before the last position set get a fixed place as well, in the order of sortingId. 409 with code "no_sorting" if the category has no active sorting.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryPositionsInput'}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [category-articles]
+      operationId: categories.manual_sorting.reset
+      summary: Take away all positions
+      description: >-
+        Needs the privilege category/update.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Number of positions deleted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleCount'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/manual-sorting/release:
+    post:
+      tags: [category-articles]
+      operationId: categories.manual_sorting.release
+      summary: Take away the positions of articles
+      description: >-
+        Needs the privilege category/update.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryArticleIds'}
+      responses:
+        '200':
+          description: Number of positions deleted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryArticleCount'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/categories/{id}/duplicate:
+    post:
+      tags: [category-articles]
+      operationId: categories.duplicate
+      summary: Duplicate a category with everything below it
+      description: >-
+        Needs the privilege category/create. Copies settings, texts, free text fields, blocked customer groups and translations, on request the assigned articles. The copy stays inactive until it is complete. Large branches are finished in the background, see /v1/background-runs/category_copy/{runId}.
+      parameters:
+        - {$ref: '#/components/parameters/CategoryArticlesId'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryDuplicateInput'}
+      responses:
+        '201':
+          description: The copy is complete
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryDuplicate'}
+        '202':
+          description: The copy is finished in the background
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryDuplicate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    CategoryArticlesId: {name: id, in: path, required: true, description: 'the root of the tree (1) is no category', schema: {type: integer, minimum: 1}}
+  schemas:
+    CategoryArticleIds:
+      type: object
+      additionalProperties: false
+      required: [articleIds]
+      properties:
+        articleIds: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+    CategoryArticleCount:
+      type: object
+      required: [count]
+      properties:
+        count: {type: integer}
+    CategoryArticleList:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, number, supplier, supplierId, active, image]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              number: {type: string, description: order number of the main variant}
+              supplier: {type: [string, 'null']}
+              supplierId: {type: [integer, 'null']}
+              active: {type: boolean}
+              image: {type: [string, 'null'], description: path of the preview image}
+        meta: {$ref: '#/components/schemas/ListMeta'}
+    CategoryListingInput:
+      type: object
+      additionalProperties: false
+      required: [changed]
+      properties:
+        hideSortings: {type: boolean, description: the listing offers no choice of the sorting}
+        sortingIds: {type: array, maxItems: 200, items: {type: integer}, description: 'in this order, the first one is the default; empty: as the shop'}
+        hideFilter: {type: boolean, description: the listing shows no filters}
+        facetIds: {type: array, maxItems: 200, items: {type: integer}, description: 'in this order; empty: as the shop'}
+        changed: {type: [string, 'null'], description: value of the last read}
+        force: {type: boolean, default: false}
+    CategoryListing:
+      type: object
+      required: [id, hideSortings, sortingIds, hideFilter, facetIds, changed, subcategoryCount, sortings, defaultSortingIds, facets, defaultFacetIds]
+      properties:
+        id: {type: integer}
+        hideSortings: {type: boolean}
+        sortingIds: {type: array, items: {type: integer}, description: may contain ids that no longer exist}
+        hideFilter: {type: boolean}
+        facetIds: {type: array, items: {type: integer}, description: may contain ids that no longer exist}
+        changed: {type: [string, 'null']}
+        subcategoryCount: {type: integer, description: all categories below}
+        sortings:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, inCategories, manual]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean, description: the shop leaves out inactive ones}
+              inCategories: {type: boolean, description: part of the choice of the shop for categories}
+              manual: {type: boolean, description: goes by the positions set by hand}
+        defaultSortingIds: {type: array, items: {type: integer}, description: choice of the shop}
+        facets:
+          type: array
+          items:
+            type: object
+            required: [id, name, active, inCategories]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              inCategories: {type: boolean}
+        defaultFacetIds: {type: array, items: {type: integer}}
+    CategoryManualSorting:
+      type: object
+      required: [data, meta, sortings]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, description, image, price, place, position]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              description: {type: [string, 'null'], description: number and manufacturer}
+              image: {type: [string, 'null'], description: path of the preview image}
+              price: {type: [number, 'null'], description: 'gross price of the customer group EK, main variant'}
+              place: {type: integer, description: place in the list}
+              position: {type: [integer, 'null'], description: 'set by hand; null: by the sorting'}
+        meta:
+          type: object
+          required: [total, page, limit, sortingId, fixed, usedByDefault, offered]
+          properties:
+            total: {type: integer}
+            page: {type: integer}
+            limit: {type: integer}
+            sortingId: {type: [integer, 'null'], description: 'null: the category has no active sorting'}
+            fixed: {type: integer, description: articles with a position set by hand}
+            usedByDefault: {type: boolean, description: the default sorting of the category goes by the positions}
+            offered: {type: boolean, description: at least one sorting of the category goes by the positions}
+        sortings:
+          type: array
+          description: sortings that can order the articles without a position
+          items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+    CategoryPositionsInput:
+      type: object
+      additionalProperties: false
+      required: [sortingId, positions]
+      properties:
+        sortingId: {type: integer}
+        positions:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [articleId, position]
+            properties:
+              articleId: {type: integer, minimum: 1}
+              position: {type: integer, minimum: 1, description: at most the number of articles in the category}
+    CategoryDuplicateInput:
+      type: object
+      additionalProperties: false
+      required: [parentId]
+      properties:
+        parentId: {type: integer, minimum: 1, description: '1: top level'}
+        name: {type: string, maxLength: 255, description: 'default: the name of the category; no category in parentId may have it (code "taken")'}
+        active: {type: boolean, description: 'default: as the category'}
+        copyArticles: {type: boolean, default: true}
+        copyManualSorting: {type: boolean, default: false, description: only with copyArticles}
+    CategoryDuplicate:
+      type: object
+      required: [id, runId]
+      properties:
+        id: {type: integer, description: the copy}
+        runId: {type: [integer, 'null']}
