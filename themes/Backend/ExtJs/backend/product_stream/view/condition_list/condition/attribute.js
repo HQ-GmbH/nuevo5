@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    ProductStream
  * @subpackage Window
@@ -71,23 +74,26 @@ Ext.define('Shopware.apps.ProductStream.view.condition_list.condition.Attribute'
     },
 
     createField: function(attribute) {
+        // A stored condition names its column "field"; without it, several stored conditions would share one key
+        var column = attribute.column || attribute.field;
+
         switch (attribute.type) {
             case "date":
                 return Ext.create('Shopware.apps.ProductStream.view.condition_list.field.AttributeDate', {
-                    name: 'condition.' + this.getName() + '|' + attribute.column,
-                    attributeField: attribute.column,
+                    name: 'condition.' + this.getName() + '|' + column,
+                    attributeField: column,
                     type: attribute.type
                 });
             case "datetime":
                 return Ext.create('Shopware.apps.ProductStream.view.condition_list.field.AttributeDateTime', {
-                    name: 'condition.' + this.getName() + '|' + attribute.column,
-                    attributeField: attribute.column,
+                    name: 'condition.' + this.getName() + '|' + column,
+                    attributeField: column,
                     type: attribute.type
                 });
             default:
                 return Ext.create('Shopware.apps.ProductStream.view.condition_list.field.Attribute', {
-                    name: 'condition.' + this.getName() + '|' + attribute.column,
-                    attributeField: attribute.column,
+                    name: 'condition.' + this.getName() + '|' + column,
+                    attributeField: column,
                     type: attribute.type
                 });
         }

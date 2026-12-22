@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
-use DateTimeImmutable;
 use ReflectionClass;
 use Shopware\Bundle\CustomerSearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Condition\SearchTermCondition;
@@ -35,12 +34,9 @@ use stdClass;
 final class CustomerStreamConditions
 {
     public const MAX_CONDITIONS = 50;
-    public const MAX_VALUES = 500;
+    public const MAX_VALUES = ConditionValues::MAX_VALUES;
     public const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
     public const DEVICES = ['desktop', 'tablet', 'mobile'];
-
-    private const COMPARE = ['=', '!=', '<', '<=', '>', '>='];
-    private const ATTRIBUTE_OPERATORS = ['=', '!=', '<', '<=', '>', '>=', 'IN', 'NOT IN', 'BETWEEN', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS'];
 
     /**
      * type => [class, [parameter => kind]]. Kinds: ids (list of positive integers), strings (list of texts),
@@ -265,50 +261,41 @@ final class CustomerStreamConditions
     {
         switch ($kind) {
             case 'ids':
-                return self::isList($value) && array_filter($value, static fn (mixed $id): bool => !\is_int($id) || $id < 1) === [] ? null : ($value === [] ? 'required' : 'type');
+                return $value === null ? 'type' : ConditionValues::ids($value);
             case 'strings':
-                return self::isList($value) && array_filter($value, static fn (mixed $text): bool => !\is_string($text) || trim($text) === '' || mb_strlen($text) > 255) === [] ? null : ($value === [] ? 'required' : 'type');
+                return ConditionValues::isList($value) && array_filter($value, static fn (mixed $text): bool => !\is_string($text) || trim($text) === '' || mb_strlen($text) > 255) === [] ? null : ($value === [] ? 'required' : 'type');
             case 'weekdays':
             case 'devices':
                 $allowed = $kind === 'weekdays' ? self::WEEKDAYS : self::DEVICES;
 
-                return self::isList($value) && array_diff($value, $allowed) === [] ? null : ($value === [] ? 'required' : 'option');
+                return ConditionValues::isList($value) && array_diff($value, $allowed) === [] ? null : ($value === [] ? 'required' : 'option');
             case 'count':
                 return \is_int($value) && $value >= 0 && $value <= 1000000 ? null : ($value === null ? 'required' : 'type');
             case 'amount':
                 return (\is_int($value) || \is_float($value)) && $value >= 0 && $value < 1e12 ? null : ($value === null ? 'required' : 'type');
             case 'compare':
             case 'ageOperator':
-                $allowed = $kind === 'compare' ? self::COMPARE : [...self::COMPARE, 'BETWEEN'];
+                $allowed = $kind === 'compare' ? ConditionValues::COMPARE : [...ConditionValues::COMPARE, 'BETWEEN'];
 
                 return \is_string($value) && \in_array($value, $allowed, true) ? null : ($value === null ? 'required' : 'option');
             case 'ageValue':
                 if (($condition['operator'] ?? null) === 'BETWEEN') {
-                    return self::range($value, static fn (mixed $bound): bool => \is_int($bound) && $bound >= 0 && $bound <= 200);
+                    return ConditionValues::range($value, static fn (mixed $bound): bool => \is_int($bound) && $bound >= 0 && $bound <= 200);
                 }
 
                 return \is_int($value) && $value >= 0 && $value <= 200 ? null : ($value === null ? 'required' : 'type');
             case 'date':
-                $date = \is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
-
-                return $date !== false && $date->format('Y-m-d') === $value ? null : ($value === null ? 'required' : 'type');
+                return ConditionValues::isDate($value) ? null : ($value === null ? 'required' : 'type');
             case 'text':
-                return \is_string($value) && trim($value) !== '' ? (mb_strlen($value) <= 255 ? null : 'length') : ($value === null || $value === '' ? 'required' : 'type');
+                return ConditionValues::text($value);
             case 'accountMode':
                 return $value === 0 || $value === 1 ? null : ($value === null ? 'required' : 'option');
             case 'field':
                 return \is_string($value) && \in_array(strtolower($value), $this->attributeFields, true) ? null : ($value === null ? 'required' : 'option');
             case 'attributeOperator':
-                return \is_string($value) && \in_array($value, self::ATTRIBUTE_OPERATORS, true) ? null : ($value === null ? 'required' : 'option');
+                return \is_string($value) && \in_array($value, ConditionValues::ATTRIBUTE_OPERATORS, true) ? null : ($value === null ? 'required' : 'option');
             case 'attributeValue':
-                $scalar = static fn (mixed $item): bool => (\is_string($item) && mb_strlen($item) <= 255) || \is_int($item) || \is_float($item);
-
-                return match ($condition['operator'] ?? null) {
-                    'IN', 'NOT IN' => self::isList($value) && \count($value) <= self::MAX_VALUES && array_filter($value, static fn (mixed $item): bool => !$scalar($item)) === [] ? null : 'type',
-                    'BETWEEN' => self::range($value, $scalar),
-                    '=', '!=' => $value === null || $scalar($value) ? null : 'type',
-                    default => $scalar($value) ? null : ($value === null ? 'required' : 'type'),
-                };
+                return ConditionValues::attributeValue($condition['operator'] ?? null, $value);
         }
 
         return 'type';
@@ -352,33 +339,5 @@ final class CustomerStreamConditions
         }
 
         return $parameters;
-    }
-
-    private static function isList(mixed $value): bool
-    {
-        return \is_array($value) && $value !== [] && array_is_list($value) && \count($value) <= self::MAX_VALUES;
-    }
-
-    /**
-     * {min, max} with at least one bound, as the BETWEEN operator of the search needs it.
-     *
-     * @param callable(mixed): bool $valid
-     */
-    private static function range(mixed $value, callable $valid): ?string
-    {
-        if (!\is_array($value) || array_is_list($value) || array_diff(array_keys($value), ['min', 'max']) !== []) {
-            return 'type';
-        }
-        $bounds = array_filter($value, static fn (mixed $bound): bool => $bound !== null);
-        if ($bounds === []) {
-            return 'required';
-        }
-        foreach ($bounds as $bound) {
-            if (!$valid($bound)) {
-                return 'type';
-            }
-        }
-
-        return null;
     }
 }
