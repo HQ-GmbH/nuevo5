@@ -207,13 +207,13 @@ class SystemCheckTest extends TestCase
             file_put_contents($directory . '/' . $i . '.bak', '');
         }
         $files = new FileChecks($directory, 'production');
-        $marked = [];
+        $reasons = [];
         foreach ($files->leftovers() as $finding) {
             if ($finding->label < '125') {
-                $marked[0][$finding->reason] = true;
+                $reasons[$finding->reason] = true;
             }
         }
-        static::assertCount(25, $marked[0]);
+        static::assertCount(25, $reasons);
         $labels = static function (array $marked) use ($files): array {
             $acknowledgements = static::createStub(Acknowledgements::class);
             $acknowledgements->method('active')->willReturn($marked);
@@ -222,7 +222,7 @@ class SystemCheckTest extends TestCase
             return array_map(static fn (CheckFinding $finding): string => (string) $finding->label, $check->findings(new CheckContext(), 200));
         };
         static::assertCount(20, $labels([]));
-        static::assertSame(['125.bak', '126.bak', '127.bak', '128.bak', '129.bak'], $labels($marked));
+        static::assertSame(['125.bak', '126.bak', '127.bak', '128.bak', '129.bak'], $labels([0 => $reasons]));
     }
 
     public function testPermissions(): void
