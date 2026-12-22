@@ -148,9 +148,12 @@ final class ProductConditionCatalog
     public function toStored(array $conditions, array $unsupported = []): ?string
     {
         $groupIds = array_column($conditions, 'groupId');
-        $names = $groupIds === [] ? [] : $this->connection->fetchAllKeyValue('SELECT id, name FROM s_filter_options WHERE id IN (?)', [$groupIds], [ArrayParameterType::INTEGER]);
+        $names = [];
+        foreach ($groupIds === [] ? [] : $this->connection->fetchAllKeyValue('SELECT id, name FROM s_filter_options WHERE id IN (?)', [$groupIds], [ArrayParameterType::INTEGER]) as $id => $name) {
+            $names[(int) $id] = (string) $name;
+        }
 
-        return $this->conditions()->toStored($conditions, $unsupported, array_map(strval(...), $names));
+        return $this->conditions()->toStored($conditions, $unsupported, $names);
     }
 
     private function conditions(): ProductConditions

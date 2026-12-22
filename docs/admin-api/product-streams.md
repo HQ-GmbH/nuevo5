@@ -34,7 +34,7 @@ Angemeldet, Recht `productstream` / `update`; mit Sitzung zusätzlich `X-CSRF-To
 
 ## `DELETE /v1/product-streams/{id}` – Product Stream löschen
 
-Angemeldet, Recht `productstream` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Wird der Stream verwendet, kommt `409` mit `code: in_use` und den Verwendungen; mit `?force=1` wird er trotzdem gelöscht. Artikel und Kategorien bleiben bestehen. `204`, `404` bei unbekannter ID.
+Angemeldet, Recht `productstream` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Wird der Stream verwendet, kommt `409` mit `code: in_use`, den Verwendungen und `forceable`. Bei `forceable: true` (z. B. nur Cross-Selling) löscht `?force=1` ihn trotzdem; eine Kategorie muss vorher einen anderen Stream bekommen. Die Artikel bleiben bestehen. `204`, `404` bei unbekannter ID.
 
 ## `POST /v1/product-streams/{id}/duplicate` – Product Stream duplizieren
 

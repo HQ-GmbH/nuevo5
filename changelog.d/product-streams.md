@@ -19,5 +19,5 @@
 - Bedingungen: Ein Artikel muss alle erfüllen. Innerhalb einer Bedingung genügt ein Treffer, z. B. einer der gewählten Hersteller.
 - Vorschau: zeigt neben den Bedingungen, welche Artikel ein Besucher sehen würde, auch vor dem Speichern. Shop, Währung und Kundengruppe sind wählbar.
 - Von Hand: Artikel hinzufügen und entfernen gilt sofort.
-- Löschen: Das Backend zeigt vorher, wo der Stream verwendet wird.
+- Löschen: Das Backend zeigt vorher, wo der Stream verwendet wird. Nutzt ihn noch eine Kategorie, dort zuerst einen anderen Stream wählen.
 - Bedingungen aus Plugins bleiben erhalten, sind aber nur im Plugin oder klassischen Backend bearbeitbar.

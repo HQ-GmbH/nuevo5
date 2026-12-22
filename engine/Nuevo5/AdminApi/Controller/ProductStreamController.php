@@ -287,9 +287,14 @@ final class ProductStreamController
             $copy->setName($name);
             $copy->setDescription((string) $source->getDescription());
             $copy->setType($source->getType());
-            $copy->setConditions($source->getConditions());
             $copy->setSorting((string) $source->getSorting());
-            $copy->setSortingId($source->getSortingId());
+            // null is the start value of both
+            if ($source->getConditions() !== null) {
+                $copy->setConditions($source->getConditions());
+            }
+            if ($source->getSortingId() !== null) {
+                $copy->setSortingId($source->getSortingId());
+            }
             $this->models->persist($copy);
             $this->models->flush();
             $copyId = (int) $copy->getId();
@@ -560,8 +565,10 @@ final class ProductStreamController
         }
         if (\array_key_exists('description', $body)) {
             $description = $body['description'] ?? '';
-            if (!\is_string($description) || mb_strlen($description) > self::MAX_DESCRIPTION) {
-                $errors[] = ['field' => 'description', 'code' => \is_string($description) ? 'length' : 'type'];
+            if (!\is_string($description)) {
+                $errors[] = ['field' => 'description', 'code' => 'type'];
+            } elseif (mb_strlen($description) > self::MAX_DESCRIPTION) {
+                $errors[] = ['field' => 'description', 'code' => 'length'];
             } else {
                 $fields['description'] = trim($description);
             }

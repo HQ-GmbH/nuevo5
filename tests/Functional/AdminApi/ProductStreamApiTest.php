@@ -21,7 +21,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Criteria;
-use Shopware\Components\ProductStream\RepositoryInterface;
+use Shopware\Components\ProductStream\Repository;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -85,7 +85,7 @@ class ProductStreamApiTest extends TestCase
 
         // The shop reads what was stored
         $criteria = new Criteria();
-        $this->getContainer()->get(RepositoryInterface::class)->prepareCriteria($criteria, $stream['id']);
+        $this->getContainer()->get(Repository::class)->prepareCriteria($criteria, $stream['id']);
         static::assertTrue($criteria->hasCondition('manufacturer'));
         static::assertTrue($criteria->hasCondition('price'));
         static::assertNotEmpty($criteria->getSortings());
@@ -119,7 +119,7 @@ class ProductStreamApiTest extends TestCase
             C\ManufacturerCondition::class => ['manufacturerIds' => [$gone]],
         ];
         $sorting = '{"Shopware\\\\Bundle\\\\SearchBundle\\\\Sorting\\\\PriceSorting":{"direction":"ASC"}}';
-        $this->connection->update('s_product_streams', ['conditions' => (string) json_encode($stored), 'sorting' => $sorting, 'sorting_id' => null], ['id' => $stream['id']]);
+        $this->connection->update('s_product_streams', ['conditions' => (string) json_encode($stored), 'sorting' => $sorting, 'sorting_id' => null], ['id' => (int) $stream['id']]);
         $path = '/v1/product-streams/' . $stream['id'];
 
         $read = $this->requestJson(200, 'GET', $path);
@@ -167,7 +167,7 @@ class ProductStreamApiTest extends TestCase
 
         // Conditions of the stream the API does not know apply as well
         $stream = $this->createStream([]);
-        $this->connection->update('s_product_streams', ['conditions' => (string) json_encode([C\ProductIdCondition::class => ['productIds' => [$articleId]]])], ['id' => $stream['id']]);
+        $this->connection->update('s_product_streams', ['conditions' => (string) json_encode([C\ProductIdCondition::class => ['productIds' => [$articleId]]])], ['id' => (int) $stream['id']]);
         $withStream = ['streamId' => $stream['id'], 'conditions' => []] + $body;
         static::assertSame([$articleId], array_column($this->requestJson(200, 'POST', '/v1/product-streams/preview', $withStream)['items'], 'id'));
         static::assertGreaterThan(1, $this->requestJson(200, 'POST', '/v1/product-streams/preview', $withStream + ['unsupportedConditions' => []])['total']);
@@ -184,7 +184,8 @@ class ProductStreamApiTest extends TestCase
     {
         $this->signIn();
         $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
-        $value = (array) $this->connection->fetchAssociative('SELECT id, optionID FROM s_filter_values LIMIT 1');
+        $value = $this->connection->fetchAssociative('SELECT id, optionID FROM s_filter_values LIMIT 1');
+        static::assertIsArray($value);
         foreach ([
             ['type' => 'price', 'maxPrice' => 100],
             ['type' => 'hasPseudoPrice'],
@@ -247,12 +248,12 @@ class ProductStreamApiTest extends TestCase
         $path = '/v1/product-streams/' . $stream['id'];
         $categoryId = (int) $this->connection->fetchOne('SELECT id FROM s_categories WHERE parent IS NOT NULL ORDER BY id DESC LIMIT 1');
         $before = $this->connection->fetchOne('SELECT stream_id FROM s_categories WHERE id = ?', [$categoryId]);
-        $this->connection->update('s_categories', ['stream_id' => $stream['id']], ['id' => $categoryId]);
+        $this->connection->update('s_categories', ['stream_id' => (int) $stream['id']], ['id' => $categoryId]);
         $blocked = $this->requestJson(409, 'DELETE', $path . '?force=1');
         static::assertSame(['in_use', false, 'category'], [$blocked['code'], $blocked['forceable'], $blocked['usages'][0]['type']]);
 
-        $this->connection->update('s_categories', ['stream_id' => $before], ['id' => $categoryId]);
-        $this->connection->insert('s_product_streams_articles', ['stream_id' => $stream['id'], 'article_id' => (int) $this->connection->fetchOne('SELECT id FROM s_articles LIMIT 1')]);
+        $this->connection->update('s_categories', ['stream_id' => is_numeric($before) ? (int) $before : null], ['id' => $categoryId]);
+        $this->connection->insert('s_product_streams_articles', ['stream_id' => (int) $stream['id'], 'article_id' => (int) $this->connection->fetchOne('SELECT id FROM s_articles LIMIT 1')]);
         static::assertTrue($this->requestJson(409, 'DELETE', $path)['forceable']);
         $this->requestJson(400, 'DELETE', $path . '?force=yes');
         $this->requestJson(204, 'DELETE', $path . '?force=1');
@@ -287,7 +288,10 @@ class ProductStreamApiTest extends TestCase
      */
     private function stored(int $id): array
     {
-        return (array) $this->connection->fetchAssociative('SELECT conditions, sorting, sorting_id FROM s_product_streams WHERE id = ?', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT conditions, sorting, sorting_id FROM s_product_streams WHERE id = ?', [$id]);
+        static::assertIsArray($row);
+
+        return $row;
     }
 
     /**
