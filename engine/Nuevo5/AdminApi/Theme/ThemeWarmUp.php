@@ -28,6 +28,7 @@ use Shopware\Components\Theme\LessCompiler;
 use Shopware\Components\Theme\PathResolver;
 use Shopware\Components\Theme\TimestampPersistor;
 use Shopware\Models\Shop\Shop;
+use Throwable;
 
 /**
  * Compiles the CSS and JavaScript of the theme of a shop in advance (docs/backend/maintenance-runs.md), so that the
@@ -76,7 +77,7 @@ class ThemeWarmUp
 
     /**
      * @throws ThemeWarmUpBusyException another process compiles a theme
-     * @throws \Throwable               the theme has an error, e.g. in a LESS file; the message can contain paths of the server
+     * @throws Throwable                the theme has an error, e.g. in a LESS file; the message can contain paths of the server
      */
     public function compile(int $shopId): void
     {
@@ -112,7 +113,7 @@ class ThemeWarmUp
                     throw new RuntimeException(sprintf('The file %s was not written.', basename($file)));
                 }
             }
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             // After an error the compiler would carry this theme over into the next one
             $this->less->reset();
             foreach ([...$files, $this->paths->getTmpCssFilePath($shop, (string) $timestamp), $this->paths->getTmpJsFilePath($shop, (string) $timestamp)] as $file) {

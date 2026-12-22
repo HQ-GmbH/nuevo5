@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Enlight_Event_EventManager;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -44,6 +43,7 @@ use RuntimeException;
 use Shopware\Bundle\SitemapBundle\Exception\AlreadyLockedException;
 use Shopware\Bundle\SitemapBundle\SitemapExporterInterface;
 use Shopware\Bundle\SitemapBundle\SitemapLockInterface;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -119,7 +119,7 @@ class MaintenanceRunsApiTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>       $body
+     * @param array<string, mixed>                    $body
      * @param array<int, array{0: string, 1: string}> $errors
      */
     #[DataProvider('invalidInput')]
@@ -368,9 +368,13 @@ class MaintenanceRunsApiTest extends TestCase
 
     public function testRunAndCronJobDoNotWorkAtTheSameTime(): void
     {
-        $other = DriverManager::getConnection($this->connection()->getParams());
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
         $id = $this->runs()->create(MaintenanceKind::TOPSELLER);
-        static::assertTrue(ShopLock::acquire($other, MaintenanceKind::lock(MaintenanceKind::TOPSELLER)));
+        $lock = $other->prepare('SELECT GET_LOCK(' . \sprintf(ShopLock::NAME, '?') . ', 0)');
+        $lock->execute([MaintenanceKind::lock(MaintenanceKind::TOPSELLER)]);
+        static::assertSame(1, (int) $lock->fetchColumn());
         try {
             static::assertFalse(MaintenanceKind::whileFree($this->connection(), MaintenanceKind::TOPSELLER, static fn () => static::fail('The cron job must wait')));
             $this->runs()->workStep($id, MaintenanceRuns::OPEN);
@@ -378,7 +382,7 @@ class MaintenanceRunsApiTest extends TestCase
         } catch (ProblemException $exception) {
             static::assertSame('busy', $exception->toArray()['code'] ?? null);
         } finally {
-            $other->close();
+            $other->query('SELECT RELEASE_ALL_LOCKS()');
         }
     }
 

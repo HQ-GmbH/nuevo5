@@ -17,8 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Maintenance;
 
-use DateTimeImmutable;
 use DateTime;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use RuntimeException;
