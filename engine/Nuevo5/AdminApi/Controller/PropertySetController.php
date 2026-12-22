@@ -274,7 +274,7 @@ final class PropertySetController
         return $stored + [
             'articleCount' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles WHERE filtergroupID = ?', [$id]),
             'groups' => $this->groups($id),
-            'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $fields),
+            'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $fields),
             'changed' => $this->changed($stored, $context),
         ];
     }

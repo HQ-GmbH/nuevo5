@@ -280,7 +280,7 @@ final class PropertyGroupController
                 'SELECT s.id, s.name, s.sortmode FROM s_filter_relations r INNER JOIN s_filter s ON s.id = r.groupID WHERE r.optionID = ? ORDER BY s.position, s.name, s.id',
                 [$id]
             )),
-            'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $this->fields($context)),
+            'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $this->fields($context)),
             'changed' => $this->changed($stored, $context),
         ];
     }

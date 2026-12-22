@@ -101,7 +101,10 @@ onMounted(load);
 <template>
   <v-card :title="t('articleTabs.properties.title')" class="mb-4">
     <v-card-text>
-      <p class="text-body-2 mb-3">{{ t('articleTabs.properties.intro') }}</p>
+      <p class="text-body-2 mb-3">
+        {{ t('articleTabs.properties.intro') }}
+        <router-link v-if="session.can('property', 'read')" :to="{ name: 'property-sets' }">{{ t('articleTabs.properties.manage') }}</router-link>
+      </p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact">{{ t('articleTabs.common.loadFailed') }} {{ loadError }}</v-alert>
       <template v-else-if="stored">
         <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" role="status">{{ message.text }}</v-alert>

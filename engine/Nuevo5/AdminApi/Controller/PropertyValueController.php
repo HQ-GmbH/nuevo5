@@ -255,7 +255,7 @@ final class PropertyValueController
         $stored = self::record($rows[0]);
 
         return $this->present($rows)[0] + [
-            'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $this->fields($context)),
+            'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $this->fields($context)),
             'changed' => $this->changed($stored, $context),
         ];
     }

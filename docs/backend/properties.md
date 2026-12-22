@@ -28,8 +28,8 @@ Das klassische Modul nennt die drei Ebenen „Set“, „Gruppe“ und „Option
 | Gruppen einem Set zuordnen und sortieren | auf der Seite des Sets, gespeichert mit dem Set statt sofort |
 | Werte einer Gruppe | eigene Liste mit Seiten und Suche statt aller Werte auf einmal |
 | Bild eines Werts | auch beim Anlegen (dort wurde es dabei nicht übernommen) |
-| Reihenfolge der Werte | Ziehen oder Pfeiltasten bis 1000 Werte, alphabetisch oder als Zahl sortieren, einen Wert auf einen Platz schieben |
-| Neue Werte | am Ende der Reihenfolge (dort alle auf Position 0) |
+| Reihenfolge der Werte | ziehen oder mit Schaltflächen verschieben bis 200 Werte, alphabetisch oder als Zahl sortieren, bei mehr Werten einzelne auf einen Platz schieben |
+| Neue Werte | mehrere auf einmal (ein Wert je Zeile), am Ende der Reihenfolge (dort alle auf Position 0) |
 | Freitextfelder und Übersetzungen | wie dort |
 
 ## Entscheidungen
@@ -39,5 +39,6 @@ Das klassische Modul nennt die drei Ebenen „Set“, „Gruppe“ und „Option
 - **Doppelte Werte** werden mit einer Meldung am Feld abgelehnt. Verglichen wird in der Datenbank wie beim eindeutigen Schlüssel.
 - **Reihenfolge und Wert haben getrennte Prüfungen auf gleichzeitige Änderungen**, damit das Sortieren kein offenes Fenster eines Werts ungültig macht.
 - **Entfernte Eigenschaften:** Artikel behalten ihre Werte, wie im klassischen Modul. Kommt die Eigenschaft wieder in das Set, sind sie wieder da. Die Seite fragt nach, wenn Artikel des Sets Werte haben.
+- **Artikelseite:** Die Karte „Eigenschaften“ sagt jetzt ebenfalls „Set“ statt „Eigenschaftengruppe“ und verweist auf dieses Modul. Spaltennamen im Artikelimport bleiben, damit gespeicherte Vorlagen weiter passen.
 - **Suchindex:** `PropertyWriter` schreibt den Backlog selbst. Der Abonnent der Modelle speichert ihn erst am Ende der Dispatch-Schleife, die die Admin-API nicht durchläuft, und kennt weder Sets noch Zuordnungen und Reihenfolge.
 - **HTTP-Cache:** Änderungen an Sets und Eigenschaften erneuern alle Seiten, weil Filter in jeder Liste stehen können; Änderungen an einem Wert nur die Seiten seiner Artikel.
