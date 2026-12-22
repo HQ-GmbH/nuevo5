@@ -107,8 +107,8 @@ function leave(): void {
               <h3 class="text-subtitle-1">{{ plugin.label }}</h3>
               <p class="text-body-2">
                 {{ t(plugin.active ? 'plugins.active' : plugin.installed ? 'plugins.inactive' : 'plugins.notInstalled') }}
-                · {{ plugin.name }}<template v-if="plugin.version"> {{ plugin.version }}</template>
-                <template v-if="plugin.changedAt"> · {{ t('pluginRescue.changedAt', { date: formatDateTime(plugin.changedAt, locale) }) }}</template>
+                · {{ plugin.name }}<template v-if="plugin.version">{{ ' ' }}{{ plugin.version }}</template>
+                <template v-if="plugin.changedAt">{{ ' ' }}· {{ t('pluginRescue.changedAt', { date: formatDateTime(plugin.changedAt, locale) }) }}</template>
               </p>
               <div class="d-flex flex-wrap ga-2 mt-2">
                 <v-btn v-if="plugin.active" size="small" color="primary" variant="flat" :loading="busy === `deactivate-${plugin.name}`" :disabled="busy !== null" :aria-label="t('pluginRescue.switchOffName', { name: plugin.label })" @click="act(plugin, 'deactivate')">{{ t('pluginManage.action.deactivate') }}</v-btn>

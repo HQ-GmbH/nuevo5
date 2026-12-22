@@ -153,6 +153,7 @@ async function switchSafeMode(): Promise<void> {
     <template #item.installedAt="{ item }">{{ formatDateTime(plugin(item).installedAt, locale) }}</template>
     <template #item.hasConfig="{ item }">
       <router-link v-if="plugin(item).hasConfig && plugin(item).installed" :to="{ name: 'plugin-config', params: { name: plugin(item).name } }">{{ t('plugins.configure') }}</router-link>
+      <template v-else>–</template>
     </template>
   </ResourceList>
 
@@ -171,5 +172,8 @@ async function switchSafeMode(): Promise<void> {
 .views {
   flex-wrap: wrap;
   height: auto;
+}
+.views :deep(.v-btn) {
+  height: 40px;
 }
 </style>

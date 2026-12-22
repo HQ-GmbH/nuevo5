@@ -188,7 +188,7 @@ async function rescue(name: string): Promise<void> {
 
 <template>
   <PageHeader :title="plugin?.label ?? name" :subtitle="plugin?.author ? t('pluginManage.by', { author: plugin.author }) : undefined" preview>
-    <template v-if="plugin?.hasConfig && canConfigure" #actions>
+    <template v-if="plugin?.hasConfig && plugin.installed && canConfigure" #actions>
       <v-btn variant="tonal" color="primary" :to="{ name: 'plugin-config', params: { name } }">{{ t('plugins.configure') }}</v-btn>
     </template>
   </PageHeader>
@@ -230,7 +230,7 @@ async function rescue(name: string): Promise<void> {
           <template v-if="plugin.link"><dt>{{ t('pluginManage.website') }}</dt><dd><a :href="plugin.link" target="_blank" rel="noopener noreferrer">{{ plugin.link }}</a></dd></template>
           <template v-if="plugin.licence">
             <dt>{{ t('pluginManage.licence') }}</dt>
-            <dd>{{ t(`pluginManage.licenceState.${plugin.licence.state}`) }}<template v-if="plugin.licence.validUntil"> ({{ t('pluginManage.validUntil', { date: formatDate(plugin.licence.validUntil, locale) }) }})</template><template v-if="plugin.licence.note"> – {{ plugin.licence.note }}</template></dd>
+            <dd>{{ t(`pluginManage.licenceState.${plugin.licence.state}`) }}<template v-if="plugin.licence.validUntil">{{ ' ' }}({{ t('pluginManage.validUntil', { date: formatDate(plugin.licence.validUntil, locale) }) }})</template><template v-if="plugin.licence.note">{{ ' ' }}– {{ plugin.licence.note }}</template></dd>
           </template>
         </dl>
       </v-card-text>
@@ -243,7 +243,7 @@ async function rescue(name: string): Promise<void> {
           <h3 class="text-subtitle-1">{{ t('pluginManage.requires') }}</h3>
           <ul class="ms-5 mb-3">
             <li v-for="entry in plugin.requires" :key="entry.name">
-              {{ entry.label ?? entry.name }}<template v-if="entry.minVersion"> {{ t('pluginManage.fromVersion', { version: entry.minVersion }) }}</template><template v-if="entry.maxVersion"> {{ t('pluginManage.toVersion', { version: entry.maxVersion }) }}</template>:
+              {{ entry.label ?? entry.name }}<template v-if="entry.minVersion">{{ ' ' }}{{ t('pluginManage.fromVersion', { version: entry.minVersion }) }}</template><template v-if="entry.maxVersion">{{ ' ' }}{{ t('pluginManage.toVersion', { version: entry.maxVersion }) }}</template>:
               <strong>{{ t(entry.active ? 'plugins.active' : entry.installed ? 'plugins.inactive' : 'plugins.notInstalled') }}</strong>
             </li>
           </ul>

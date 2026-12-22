@@ -144,7 +144,7 @@ async function goOn(): Promise<void> {
       <v-card v-if="upload" tag="section" class="mb-4">
         <v-card-title tag="h2" class="text-wrap">{{ t('pluginUpload.result') }}</v-card-title>
         <v-card-text>
-          <p class="mb-1"><strong>{{ label }}</strong><template v-if="upload.version"> {{ upload.version }}</template><template v-if="upload.author"> · {{ upload.author }}</template></p>
+          <p class="mb-1"><strong>{{ label }}</strong><template v-if="upload.version">{{ ' ' }}{{ upload.version }}</template><template v-if="upload.author">{{ ' ' }}· {{ upload.author }}</template></p>
           <p class="mb-3">{{ t('pluginUpload.facts', { name: upload.plugin, count: upload.files }) }}</p>
           <v-alert :type="upload.result === 'ok' ? 'success' : upload.result" variant="tonal" density="compact" class="mb-3" role="status">{{ t(`pluginUpload.verdict.${upload.result}`) }}</v-alert>
           <ul class="checks">
@@ -185,5 +185,8 @@ async function goOn(): Promise<void> {
 .checks {
   list-style: none;
   padding: 0;
+}
+.checks p {
+  margin: 0;
 }
 </style>
