@@ -186,6 +186,10 @@ class DashboardApiTest extends TestCase
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_plugin_widgets_notes WHERE userID = ?', [$user]));
 
         $this->requestJson(422, 'PUT', '/v1/dashboard/note', ['text' => str_repeat('ä', 32768), 'changed' => $forced['changed']]);
+        $problem = $this->requestJson(422, 'PUT', '/v1/dashboard/note', ['text' => 'Paket 📦 packen', 'changed' => $forced['changed']]);
+        static::assertSame([['field' => 'text', 'code' => 'characters']], $problem['errors']);
+        static::assertSame('alt', $this->requestJson(200, 'GET', '/v1/dashboard/tiles/note')['data']['text']);
+        $this->requestJson(400, 'PUT', '/v1/dashboard/note', ['text' => 'ohne Stand']);
 
         $this->signInWithPrivileges(['widgets' => ['swag-notice-widget']]);
         static::assertSame('', $this->requestJson(200, 'GET', '/v1/dashboard/tiles/note')['data']['text']);

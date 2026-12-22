@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Dashboard;
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * All tiles and tasks. A plugin with a mistake loses its entry and is named in the log; the start page still works.
@@ -93,8 +94,8 @@ class DashboardRegistry
     {
         $found = [];
         foreach ($services as $service) {
-            $name = $service->name();
             try {
+                $name = $service->name();
                 if (preg_match(self::NAME, $name) !== 1) {
                     throw new LogicException('The name must be lower case letters, digits and hyphens.');
                 }
@@ -106,7 +107,7 @@ class DashboardRegistry
                 }
                 RegisteredRights::validate($service::class, $service->rights(), false);
                 $found[$name] = $service;
-            } catch (LogicException $exception) {
+            } catch (Throwable $exception) {
                 $this->logger->error('Start page: ' . $service::class . ' is left out. ' . $exception->getMessage());
             }
         }

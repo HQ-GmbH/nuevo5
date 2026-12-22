@@ -31,7 +31,7 @@ Antwort `{"name": …, "data": …}`. Jede Kachel ist eine eigene Anfrage mit Ze
 
 ## `PUT /v1/dashboard/note` – Eigene Notiz speichern
 
-Recht `widgets` / `swag-notice-widget`, nur mit Sitzung, mit `X-CSRF-Token`. Body `text`, `changed` (Wert des letzten Lesens) und bei Bedarf `force`. `409` mit `code: changed`, wenn die Notiz inzwischen geändert wurde, z. B. im klassischen Backend. `422` über 65.535 Bytes. Antwort wie `data` der Kachel `note`.
+Recht `widgets` / `swag-notice-widget`, nur mit Sitzung, mit `X-CSRF-Token`. Body `text`, `changed` (Wert des letzten Lesens) und bei Bedarf `force`. `409` mit `code: changed`, wenn die Notiz inzwischen geändert wurde, z. B. im klassischen Backend. `422` über 65.535 Bytes (`too_long`) und bei Emojis (`characters`). Antwort wie `data` der Kachel `note`.
 
 ## `GET /v1/search` – Globale Suche
 

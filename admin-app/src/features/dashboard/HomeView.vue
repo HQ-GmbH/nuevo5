@@ -74,7 +74,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 <template>
   <header class="d-flex flex-wrap align-end ga-2 mb-4">
     <div class="flex-grow-1">
-      <h1 class="text-h5">{{ t('dashboard.title') }}</h1>
+      <h1>{{ t('dashboard.title') }}</h1>
       <p class="text-body-2 text-medium-emphasis">{{ today }}</p>
     </div>
     <v-btn variant="tonal" :prepend-icon="mdiTuneVariant" :to="{ name: 'home-settings' }">{{ t('dashboard.customize') }}</v-btn>

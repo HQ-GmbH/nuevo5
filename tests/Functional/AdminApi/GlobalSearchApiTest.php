@@ -55,6 +55,7 @@ class GlobalSearchApiTest extends TestCase
         $this->signIn();
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/search')['groups']);
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/search?q=a')['groups']);
+        static::assertSame([], $this->requestJson(200, 'GET', '/v1/search?q=' . rawurlencode("\u{A0}\u{A0}\u{1F600}"))['groups'], 'Only spaces and emojis');
         $this->requestJson(400, 'GET', '/v1/search?q=' . str_repeat('a', 101));
         $this->requestJson(400, 'GET', '/v1/search?query=abc');
     }
@@ -93,6 +94,22 @@ class GlobalSearchApiTest extends TestCase
         foreach (['K' . $marker, $marker . '@ex', 'L' . $marker, 'Miriam L' . $marker, 'F' . $marker] as $term) {
             static::assertSame([1], array_column($this->search($term)['customers'], 'id'), $term);
         }
+    }
+
+    public function testManyAddressesOfOneCustomerDoNotHideTheOthers(): void
+    {
+        $company = 'Zz' . bin2hex(random_bytes(4));
+        $address = $this->connection->fetchAssociative('SELECT * FROM s_user_addresses WHERE user_id = 1 ORDER BY id LIMIT 1');
+        static::assertIsArray($address);
+        unset($address['id']);
+        $other = (int) $this->connection->fetchOne('SELECT id FROM s_user WHERE id <> 1 ORDER BY id LIMIT 1');
+        static::assertGreaterThan(0, $other);
+        foreach ([1, 1, 1, 1, 1, 1, $other] as $userId) {
+            $this->insertWithdrawalRow($this->connection, 's_user_addresses', array_merge($address, ['user_id' => $userId, 'company' => $company]));
+        }
+        $this->signIn();
+
+        static::assertSame([1, $other], array_column($this->search($company)['customers'], 'id'));
     }
 
     public function testArticlesByNumberAndWords(): void

@@ -28,6 +28,11 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
  */
 final class CustomerSearch implements SearchProvider
 {
+    /**
+     * Addresses read for a company; one customer may have many with the same name
+     */
+    private const ADDRESSES = 100;
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -57,7 +62,7 @@ final class CustomerSearch implements SearchProvider
                 ? ['SELECT id FROM s_user WHERE lastname LIKE ? ORDER BY lastname, id LIMIT ' . $limit, [$name['last']]]
                 : ['SELECT id FROM s_user WHERE lastname LIKE ? AND firstname LIKE ? ORDER BY lastname, id LIMIT ' . $limit, [$name['last'], $name['first']]];
         }
-        $queries[] = ['SELECT user_id FROM s_user_addresses WHERE company LIKE ? ORDER BY company, id LIMIT ' . $limit, [$prefix]];
+        $queries[] = ['SELECT user_id FROM s_user_addresses WHERE company LIKE ? ORDER BY company, id LIMIT ' . self::ADDRESSES, [$prefix]];
 
         $ids = [];
         foreach ($queries as [$sql, $parameters]) {

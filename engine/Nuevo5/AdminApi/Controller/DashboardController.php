@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Psr\Log\LoggerInterface;
 use Shopware\Models\Shop\Locale;
 use Symfony\Component\HttpFoundation\Request;
@@ -143,7 +144,7 @@ final class DashboardController
     {
         RegisteredRights::assert($context, $this->noteTile->rights());
         $userId = self::userId($context);
-        $body = ChangeGuard::check($this->note->read($userId)['changed'], JsonBody::decode($request), 'The note was changed in the meantime.');
+        $body = JsonBody::decode($request);
         $text = $body['text'] ?? null;
         if (!\is_string($text)) {
             throw ProblemException::invalidFields([['field' => 'text', 'code' => 'type']]);
@@ -151,8 +152,12 @@ final class DashboardController
         if (\strlen($text) > DashboardNote::MAX_BYTES) {
             throw ProblemException::invalidFields([['field' => 'text', 'code' => 'too_long']]);
         }
+        // The table has three bytes per character: MySQL would refuse the text or cut it off there
+        if (!TranslationStore::isStorable($text)) {
+            throw ProblemException::invalidFields([['field' => 'text', 'code' => 'characters']]);
+        }
 
-        return $this->note->write($userId, $text);
+        return $this->note->write($userId, $text, static fn (string $stored): array => ChangeGuard::check($stored, $body, 'The note was changed in the meantime.'));
     }
 
     /**

@@ -25,7 +25,7 @@ const rows = computed(() => (['turnover', 'orders', 'newCustomers', 'visitors'] 
   <dl v-if="xs" class="band">
     <div v-for="row in rows.slice(0, 2)" :key="row.key">
       <dt class="text-body-2 text-medium-emphasis">{{ t(`dashboard.sales.${row.key}Today`) }}</dt>
-      <dd class="text-h6">{{ row.today }}</dd>
+      <dd>{{ row.today }}</dd>
     </div>
   </dl>
   <v-table v-else density="compact">
@@ -39,7 +39,7 @@ const rows = computed(() => (['turnover', 'orders', 'newCustomers', 'visitors'] 
     <tbody>
       <tr v-for="row in rows" :key="row.key">
         <th scope="row" class="font-weight-regular">{{ t(`dashboard.sales.${row.key}`) }}</th>
-        <td class="text-end">{{ row.today }}</td>
+        <td class="text-end today">{{ row.today }}</td>
         <td class="text-end">{{ row.yesterday }}</td>
       </tr>
     </tbody>
@@ -55,5 +55,14 @@ const rows = computed(() => (['turnover', 'orders', 'newCustomers', 'visitors'] 
 }
 .band dd {
   margin: 0;
+  font-family: var(--v-font-heading, inherit);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+.today {
+  font-family: var(--v-font-heading, inherit);
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 </style>

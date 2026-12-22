@@ -65,7 +65,8 @@ paths:
       summary: Save the own note
       description: >-
         Needs the privilege widgets/swag-notice-widget and a backend session (not available with access tokens: 403, code
-        session_required). The note is the same as in the widget of the classic backend. At most 65,535 bytes.
+        session_required). The note is the same as in the widget of the classic backend. At most 65,535 bytes, without
+        characters above U+FFFF such as emojis (422, code characters).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:

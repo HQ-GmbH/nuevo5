@@ -20,8 +20,9 @@ export function menuTarget(menu: readonly MenuItem[], controller: string, action
 }
 
 /** $hasRoute: whether the page exists, e.g. a plugin may name one of a newer version. */
-export function linkTarget(link: BackendLink | null, menu: readonly MenuItem[], hasRoute: (name: string) => boolean): RouteLocationRaw | null {
-  if (link === null) {
+export function linkTarget(link: BackendLink | null | undefined, menu: readonly MenuItem[], hasRoute: (name: string) => boolean): RouteLocationRaw | null {
+  // A plugin may leave it out
+  if (!link) {
     return null;
   }
   if (link.route !== null) {

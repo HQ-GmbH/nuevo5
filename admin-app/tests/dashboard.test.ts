@@ -1,14 +1,14 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../src/api/client';
+import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { MenuItem } from '../src/api/types/common';
 import type { DashboardTask, DashboardTile } from '../src/api/types/dashboard';
 import { linkTarget } from '../src/backendLink';
 import { operatorFilters as articleOperatorFilters, emptyFilters as emptyArticleFilters } from '../src/features/articles/articles';
 import { countCustomerFilters, emptyFilters, operatorFilters } from '../src/features/customers/customers';
 import { merchantRequestError } from '../src/features/customers/merchantRequest';
-import { arrangeTiles, daysAgo, insertMissing, parseHomeSettings, settingsOf, taskTarget, tileError, tileLink, webAddress } from '../src/features/dashboard/dashboard';
+import { arrangeTiles, daysAgo, insertMissing, loadHome, parseHomeSettings, settingsOf, taskTarget, tileError, tileLink, webAddress } from '../src/features/dashboard/dashboard';
 import dashboardTexts from '../src/features/dashboard/i18n';
 import { activeFilterCount, orderFiltersFromQuery, orderOperatorFilters } from '../src/features/orders/orders';
 
@@ -40,6 +40,18 @@ describe('tiles of the start page', () => {
     const stored = { tiles: [{ name: 'note', visible: true }, { name: 'acme', visible: false }, { name: 'todo', visible: true }] };
     const saved = settingsOf(arrangeTiles([tile('todo'), tile('note')], stored), stored);
     expect(saved).toEqual(stored);
+  });
+
+  it('tells when the own choice could not be read, so that the default is not saved over it', async () => {
+    const error = (status: number): ApiError => new ApiError({ type: 'about:blank', title: '', status });
+    const api = (settings: () => Promise<unknown>) => ({ get: (path: string) => (path === '/dashboard' ? Promise.resolve({ tiles: DEFAULTS }) : settings()) }) as unknown as AdminApiClient;
+    const failed = await loadHome(api(() => Promise.reject(error(500))));
+    expect(names(failed.tiles)).toEqual(names(DEFAULTS));
+    expect(failed.settingsError).toBeInstanceOf(ApiError);
+    expect((await loadHome(api(() => Promise.reject(error(404))))).settingsError).toBeNull();
+    const read = await loadHome(api(() => Promise.resolve({ value: { tiles: [{ name: 'note', visible: true }] } })));
+    expect(read.settingsError).toBeNull();
+    expect(read.settings).toEqual({ tiles: [{ name: 'note', visible: true }] });
   });
 
   it('counts a tile that is stored twice once', () => {
@@ -84,6 +96,7 @@ describe('links of the start page', () => {
     const page = { route: 'acme', controller: null, action: null, params: {}, query: { a: '1' } };
     expect(taskTarget(task('acme-x', 'Acme', page), [], all, all)).toEqual({ name: 'acme', params: {}, query: { a: '1' } });
     expect(linkTarget(page, [], none)).toBeNull();
+    expect(linkTarget(undefined, [], all)).toBeNull();
     expect(linkTarget({ route: null, controller: 'Acme', action: 'index', params: {}, query: {} }, [item(900, 'Acme')], none)).toEqual({ name: 'legacy', params: { id: '900' } });
     // a plugin cannot take over the link of a task of nuevo5
     expect(taskTarget(task('ship-orders', 'Acme'), [], all, all)).toBeNull();

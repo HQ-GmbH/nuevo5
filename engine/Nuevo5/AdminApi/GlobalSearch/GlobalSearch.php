@@ -66,6 +66,8 @@ class GlobalSearch
      */
     public function search(string $term, AdminApiContext $context, string $language): array
     {
+        // The tables hold no characters above U+FFFF; compared with one, MySQL would not use the indexes
+        $term = trim((string) preg_replace('/[\s\x{10000}-\x{10FFFF}]+/u', ' ', $term));
         if (mb_strlen($term) < self::MIN_LENGTH) {
             return [];
         }
@@ -105,14 +107,14 @@ class GlobalSearch
         }
         $providers = [];
         foreach ($this->services as $service) {
-            $name = $service->name();
             try {
+                $name = $service->name();
                 if (preg_match(DashboardRegistry::NAME, $name) !== 1 || isset($providers[$name])) {
                     throw new LogicException(sprintf('The name "%s" is not valid or used already.', $name));
                 }
                 RegisteredRights::validate($service::class, $service->rights(), false);
                 $providers[$name] = $service;
-            } catch (LogicException $exception) {
+            } catch (Throwable $exception) {
                 $this->logger->error('Search: ' . $service::class . ' is left out. ' . $exception->getMessage());
             }
         }

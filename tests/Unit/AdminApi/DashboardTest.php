@@ -35,6 +35,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 
 /**
  * Start page and global search: what works without a database.
@@ -54,6 +55,14 @@ class DashboardTest extends TestCase
         ], [], $logger);
 
         static::assertSame(['acme-returns'], array_keys($registry->tiles()));
+    }
+
+    public function testRegistryLeavesOutATileThatThrows(): void
+    {
+        $broken = static::createStub(DashboardTile::class);
+        $broken->method('name')->willThrowException(new RuntimeException('broken'));
+
+        static::assertSame(['acme-returns'], array_keys((new DashboardRegistry([$broken, self::tile('acme-returns', [['order', 'read']])], [], new NullLogger()))->tiles()));
     }
 
     public function testTasksAreSortedByPosition(): void

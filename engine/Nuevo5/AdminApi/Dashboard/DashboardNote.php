@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard;
 
+use Closure;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 
@@ -49,9 +50,26 @@ class DashboardNote
     }
 
     /**
+     * Checks and writes in one transaction. The row of the user is locked, as there may be no note yet.
+     *
+     * @param Closure(string): mixed $check gets "changed" of the stored note and throws if it is not the one the user saw
+     *
      * @return array{text: string, changed: string}
      */
-    public function write(int $userId, string $text): array
+    public function write(int $userId, string $text, Closure $check): array
+    {
+        return $this->connection->transactional(function () use ($userId, $text, $check): array {
+            $this->connection->fetchOne('SELECT id FROM s_core_auth WHERE id = ? FOR UPDATE', [$userId]);
+            $check($this->read($userId)['changed']);
+
+            return $this->store($userId, $text);
+        });
+    }
+
+    /**
+     * @return array{text: string, changed: string}
+     */
+    private function store(int $userId, string $text): array
     {
         $exists = $this->connection->fetchOne('SELECT id FROM s_plugin_widgets_notes WHERE userID = ? ORDER BY id LIMIT 1', [$userId]);
         if ($exists !== false) {

@@ -49,7 +49,7 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
   <p v-if="rows.length === 0">{{ t('dashboard.task.none') }}</p>
   <ul v-else class="tasks">
     <li v-for="row in rows" :key="row.name" class="task">
-      <span class="task__count text-h6">{{ row.failed ? '–' : row.count }}</span>
+      <span class="task__count">{{ row.failed ? '–' : row.count }}</span>
       <div class="task__text">
         <!-- On phones the whole row leads to the task (::after covers it), the button is left out -->
         <component :is="row.to ? 'router-link' : 'span'" :to="row.to ?? undefined" class="task__title">{{ row.title }}</component>
@@ -77,8 +77,11 @@ const rows = computed(() => props.data.tasks.filter((task) => task.failed || tas
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 .task__count {
-  min-width: 2.5rem;
-  text-align: end;
+  min-width: 3rem;
+  font-family: var(--v-font-heading, inherit);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 2.125rem;
   font-variant-numeric: tabular-nums;
 }
 .task__text {
@@ -98,6 +101,11 @@ a.task__title:focus-visible {
 @media (max-width: 599.98px) {
   .task {
     min-height: 48px;
+  }
+  .task__count {
+    min-width: 2.25rem;
+    font-size: 1.375rem;
+    line-height: 1.75rem;
   }
   .task__action {
     display: none;

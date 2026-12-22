@@ -8,7 +8,7 @@ Modulname `dashboard`. Endpunkte: [`../admin-api/dashboard.md`](../admin-api/das
 - Rechte sind die der bisherigen Widgets. Rollen müssen nicht angepasst werden.
 - Zahlen folgen den Listen: „Zu erledigen“ zählt mit derselben Bedingung, mit der die verlinkte Liste filtert (`OrderController::WITHDRAWAL_PENDING`, `ArticleController::BELOW_STOCK_MIN`, `MerchantRequests::OPEN`).
 - Ein Widerruf gilt als offen, solange die Bestellung weder storniert (Status 4) noch gutgeschrieben (Zahlungsstatus 20) ist. Ein eigener Bearbeitungsstand für Widerrufe fehlt in der Datenbank. Widerrufe ohne passende Bestellung zählen nicht mit.
-- Der Notizzettel nutzt die Tabelle des Widgets (`s_plugin_widgets_notes`). Vorhandene Notizen erscheinen ohne Übernahme, beide Backends zeigen denselben Text.
+- Der Notizzettel nutzt die Tabelle des Widgets (`s_plugin_widgets_notes`). Vorhandene Notizen erscheinen ohne Übernahme, beide Backends zeigen denselben Text. Emojis lehnt der Server ab (`422`, `characters`), weil die Tabelle sie nicht speichern kann.
 - Hat jemand die Kachel „OSS-Lieferschwelle“ ausgeblendet, erscheint ab der Warnstufe trotzdem ein Hinweis über den Kacheln, wenn der DATEV-Export eingeschaltet ist.
 
 ### Auswahl und Reihenfolge
@@ -17,7 +17,7 @@ Benutzereinstellung `nuevo5.home`. `HomeSettings` enthält Name, Schema, Standar
 
 - Eine Kachel, die in der Liste fehlt (neues Plugin, neues Recht), erscheint an ihrem Standardplatz.
 - Eine Kachel, die der Benutzer gerade nicht sehen darf (Plugin aus, Recht entzogen), behält ihren Platz.
-- Fehlt der Wert, ist er ungültig oder nicht erreichbar, gilt die Standardauswahl.
+- Fehlt der Wert, ist er ungültig oder nicht erreichbar, gilt die Standardauswahl. „Startseite anpassen“ öffnet sich nur, wenn die gespeicherte Auswahl gelesen werden konnte, damit der Standard sie nicht überschreibt.
 
 ## Globale Suche
 
@@ -49,7 +49,7 @@ const searchRequested = ref(false); // lädt Komponente und Texte erst beim erst
 
 ## Händleranfragen
 
-`Nuevo5\AdminApi\Customer\MerchantRequests` ersetzt die Aktionen des Widgets „Händler-Freischaltung“. Die Bearbeitung liegt in der Kundenliste (Filter „Händleranfrage offen“). Die E-Mail wird innerhalb der Transaktion verschickt: Lehnt der Mailserver ab, bleibt die Anfrage offen. Im klassischen Backend war die Kundengruppe dann schon geändert. Empfänger ist immer die Adresse des Kundenkontos; das klassische Modul nimmt sie aus der Anfrage des Browsers.
+`Nuevo5\AdminApi\Customer\MerchantRequests` ersetzt die Aktionen des Widgets „Händler-Freischaltung“. Die Bearbeitung liegt in der Kundenliste (Filter „Händleranfrage offen“). Die E-Mail wird innerhalb der Transaktion verschickt: Lehnt der Mailserver ab, bleibt die Anfrage offen, wie im klassischen Backend. Empfänger ist immer die Adresse des Kundenkontos. Neu ist die Sperre des Kunden während der Bearbeitung: Zwei gleichzeitige Antworten verschicken nicht zwei E-Mails.
 
 ## Erweiterungspunkte für Plugins
 

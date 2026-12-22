@@ -45,6 +45,9 @@ async function load(): Promise<void> {
   loadError.value = null;
   try {
     const home = await loadHome(session.api());
+    if (home.settingsError !== null) {
+      throw home.settingsError;
+    }
     tiles.value = home.tiles;
     defaults.value = home.defaults;
     stored.value = home.settings;

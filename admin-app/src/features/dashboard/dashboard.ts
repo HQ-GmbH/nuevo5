@@ -72,14 +72,20 @@ export function settingsOf(tiles: readonly ChosenTile[], before: HomeSettings | 
   return { tiles: insertMissing(tiles.map(({ name, shown }) => ({ name, visible: shown })), before?.tiles ?? []) };
 }
 
-export async function loadHome(api: AdminApiClient): Promise<{ tiles: ChosenTile[]; defaults: DashboardTile[]; settings: HomeSettings | null }> {
+/** $settingsError: the own choice could not be read. The start page shows the default then, but it must not be saved over the choice. */
+export async function loadHome(api: AdminApiClient): Promise<{ tiles: ChosenTile[]; defaults: DashboardTile[]; settings: HomeSettings | null; settingsError: unknown }> {
+  let settingsError: unknown = null;
   const [{ tiles }, settings] = await Promise.all([
     api.get<{ tiles: DashboardTile[] }>('/dashboard'),
     // Without the own choice the page still works
-    api.get<{ value: unknown }>(SETTINGS_PATH).then(({ value }) => parseHomeSettings(value)).catch(() => null),
+    api.get<{ value: unknown }>(SETTINGS_PATH).then(({ value }) => parseHomeSettings(value)).catch((error: unknown) => {
+      // 404: the server does not know the setting, so there is no choice to lose
+      settingsError = error instanceof ApiError && error.status === 404 ? null : error;
+      return null;
+    }),
   ]);
 
-  return { tiles: arrangeTiles(tiles, settings), defaults: tiles, settings };
+  return { tiles: arrangeTiles(tiles, settings), defaults: tiles, settings, settingsError };
 }
 
 export async function saveHome(api: AdminApiClient, settings: HomeSettings): Promise<void> {

@@ -88,7 +88,7 @@ watch(() => props.refresh, () => {
 <template>
   <v-card variant="outlined" tag="section" :aria-labelledby="id" :aria-busy="loading">
     <div class="d-flex flex-wrap align-center ga-2 px-4 pt-3">
-      <h2 :id="id" class="text-subtitle-1 font-weight-medium">{{ heading }}</h2>
+      <h2 :id="id">{{ heading }}</h2>
       <v-chip v-if="tile.plugin !== null" size="x-small" label :title="tile.plugin">{{ t('dashboard.plugin') }}</v-chip>
       <v-spacer />
       <router-link v-if="link" :to="link.to" class="text-body-2">{{ link.label }}</router-link>
