@@ -31429,12 +31429,6 @@ parameters:
 			path: engine/Shopware/Core/sAdmin.php
 
 		-
-			rawMessage: 'Method sAdmin::sRiskORDERPOSITIONSMORE() should return bool but returns bool|int<0, max>.'
-			identifier: return.type
-			count: 1
-			path: engine/Shopware/Core/sAdmin.php
-
-		-
 			rawMessage: 'Method sAdmin::sRiskORDERVALUELESS() has parameter $order with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1

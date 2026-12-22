@@ -75,6 +75,7 @@ final class CoreUsages
                 self::inUse('shop', self::SUBTREE . 'JOIN s_core_shops u ON u.category_id = c.id', reassign: true),
                 self::inUse('blog-article', self::SUBTREE . 'JOIN s_blog u ON u.category_id = c.id', reassign: true),
                 self::inUse('product-export', self::SUBTREE . 'JOIN s_export u ON u.categoryID = c.id', reassign: true),
+                self::inUse('risk-rule', self::SUBTREE . "JOIN s_core_rulesets u ON (u.rule1 = 'ARTICLESFROM' AND u.value1 = CAST(c.id AS CHAR)) OR (u.rule2 = 'ARTICLESFROM' AND u.value2 = CAST(c.id AS CHAR))", reassign: true),
                 self::removed('category', "JOIN s_categories u ON u.path LIKE CONCAT('%|', r.id, '|%')"),
                 self::removed('article', self::SUBTREE . 'JOIN s_articles_categories u ON u.categoryID = c.id', 'u.articleID'),
                 self::removed('banner', self::SUBTREE . 'JOIN s_emarketing_banners u ON u.categoryID = c.id'),
@@ -177,6 +178,7 @@ final class CoreUsages
                 // The same goes for emotions of a category; a landing page without a shop is in none
                 self::inUse('emotion', 'JOIN (' . self::ONLY_SHOP_EMOTION . ') u ON u.shop_id = r.id', 'u.emotion_id', reassign: true),
                 self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP_EMOTION . ') o WHERE o.emotion_id = u.emotion_id AND o.shop_id = r.id)', 'u.emotion_id'),
+                self::inUse('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value1 = CAST(r.id AS CHAR)) OR (u.rule2 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value2 = CAST(r.id AS CHAR))", reassign: true),
                 // A payment method without any shop is offered in all of them, so the last one must not be taken away
                 self::inUse('payment-method', 'JOIN (' . self::ONLY_SHOP . ') u ON u.subshopID = r.id', 'u.paymentID', reassign: true),
                 self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP . ') o WHERE o.paymentID = u.paymentID AND o.subshopID = r.id)', 'u.paymentID'),

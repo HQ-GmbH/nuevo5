@@ -212,6 +212,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Länder, Zonen, Währungen, Lokalisierungen, Einheiten, Nummernkreise | [`countries-currencies.md`](./countries-currencies.md) |
 | Shops | [`shops.md`](./shops.md) |
 | Shopseiten und Seitengruppen | [`shop-pages.md`](./shop-pages.md) |
+| Zahlungsarten und Risikomanagement | [`payment-methods.md`](./payment-methods.md) |
 | Suche, Filter und Sortierungen | [`search-settings.md`](./search-settings.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
