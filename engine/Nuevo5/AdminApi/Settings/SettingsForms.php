@@ -358,14 +358,14 @@ final class SettingsForms
     private function rows(string $language): array
     {
         return $this->connection->fetchAllAssociative(
-            "SELECT f.id, f.parent_id, f.name, f.label, tu.label AS user_label, tf.label AS fallback_label,
+            'SELECT f.id, f.parent_id, f.name, f.label, tu.label AS user_label, tf.label AS fallback_label,
                     p.name AS plugin_name, p.source AS plugin_source, p.installation_date AS plugin_installed, p.translations AS plugin_translations,
                     (SELECT COUNT(*) FROM s_core_config_elements e WHERE e.form_id = f.id) AS elements
                FROM s_core_config_forms f
                LEFT JOIN s_core_config_form_translations tu ON tu.form_id = f.id AND tu.locale_id = (SELECT id FROM s_core_locales WHERE locale = :language)
                LEFT JOIN s_core_config_form_translations tf ON tf.form_id = f.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = :fallback)
                LEFT JOIN s_core_plugins p ON p.id = f.plugin_id
-              ORDER BY f.position, f.id",
+              ORDER BY f.position, f.id',
             ['language' => $language, 'fallback' => PluginConfigService::fallbackLocale($language)]
         );
     }
@@ -383,13 +383,13 @@ final class SettingsForms
             return [];
         }
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT e.form_id, f.name AS form_name, e.name, e.label, e.description, e.options, tu.label AS user_label, tu.description AS user_description, tf.label AS fallback_label
+            'SELECT e.form_id, f.name AS form_name, e.name, e.label, e.description, e.options, tu.label AS user_label, tu.description AS user_description, tf.label AS fallback_label
                FROM s_core_config_elements e
                JOIN s_core_config_forms f ON f.id = e.form_id
                LEFT JOIN s_core_config_element_translations tu ON tu.element_id = e.id AND tu.locale_id = (SELECT id FROM s_core_locales WHERE locale = :language)
                LEFT JOIN s_core_config_element_translations tf ON tf.element_id = e.id AND tf.locale_id = (SELECT id FROM s_core_locales WHERE locale = :fallback)
               WHERE e.form_id IN (:forms)
-              ORDER BY e.position, e.id",
+              ORDER BY e.position, e.id',
             ['language' => $language, 'fallback' => PluginConfigService::fallbackLocale($language), 'forms' => $formIds],
             ['forms' => ArrayParameterType::INTEGER]
         );
