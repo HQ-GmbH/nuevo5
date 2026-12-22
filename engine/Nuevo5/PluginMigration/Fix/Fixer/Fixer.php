@@ -29,7 +29,7 @@ use PhpParser\NodeVisitor;
 interface Fixer
 {
     /**
-     * @param array<int, true> $lines lines with findings of the rule in the file
+     * @param array<int, string|true> $lines lines with findings of the rule in the file; the value is the argument of the finding, if any
      */
     public function createVisitor(array $lines, FixContext $context): NodeVisitor;
 }

@@ -55,7 +55,7 @@ class LibraryUsage
         $parser->SetImportDirs(['/srv/fixture/less/']); // expect: lessphp-removed-api
         $parser->SetImportDirs(['/srv/fixture/less/' => '']);
         $files = \Less_Parser::AllParsedFiles(); // expect: lessphp-removed-api
-        $lexer = new \Doctrine\Common\Lexer\FixtureLexer();
+        $lexer = new \Doctrine\Common\Lexer\FixtureLexer(); // expect: library-class-missing
         $lexer->setInput('a');
     }
 

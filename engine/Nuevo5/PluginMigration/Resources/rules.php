@@ -50,6 +50,11 @@ $filesystem = ['League\Flysystem\FilesystemOperator', 'Shopware\Components\Files
 $container = ['Shopware\Components\DependencyInjection\Container', 'Symfony\Component\DependencyInjection\ContainerInterface'];
 $smarty = ['Smarty', 'Smarty_Internal_Template', 'Smarty_Internal_TemplateBase', 'Enlight_Template_Manager', 'Enlight_Template_Default'];
 $testsPath = '#(^|/)tests?/#i';
+// Names that tell money amounts from other rounded values (matcher "money")
+$moneyNames = [
+    'names' => '/price|preis|pric(ing)?|tax|steuer|(?<![a-z])(net|gross|vat|sum)(?![a-z])|netto|brutto|amount|betrag|summe|total|discount|rabatt|shipping|versand|surcharge|zuschlag|currency|turnover|umsatz|payment|(?<![a-z])costs?(?![a-z])/i',
+    'otherNames' => '/size|bytes?|memory|time|duration|second|width|height|weight|percent|ratio|factor|rating|average|score|distance|latitude|longitude|load/i',
+];
 
 $rules = [
     // D1 Doctrine (docs/handbuch/STICHPUNKTE.md, "Doctrine DBAL 3 / ORM 2.20" and "Doctrine ORM 3 / DBAL 4")
@@ -149,7 +154,7 @@ $rules = [
         'hint' => 'DBAL 3 und 4 erwarten Parameternamen ohne führenden Doppelpunkt (`[\'id\' => 1]`, `->setParameter(\'id\', 1)`). Die Verbindung von nuevo5 entfernt den Doppelpunkt noch und meldet eine Deprecation (Kennung `dbal-parameter-colon`); im SQL bleibt der Doppelpunkt.',
         'fix' => ['fixer' => 'parameter-colon'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['setParameter'], 'argString' => ['index' => 0, 'pattern' => '/^:/']],
+            ['type' => 'method_call', 'methods' => ['setParameter'], 'receiver' => $dbalQueryBuilder, 'unknownReceiver' => true, 'argString' => ['index' => 0, 'pattern' => '/^:/']],
             ['type' => 'method_call', 'methods' => ['executeQuery', 'executeStatement', 'executeCacheQuery', 'executeUpdate', 'fetchAllAssociative', 'fetchAssociative', 'fetchOne', 'fetchNumeric', 'fetchAllNumeric', 'fetchFirstColumn', 'fetchAllKeyValue', 'fetchAllAssociativeIndexed', 'fetchAll', 'fetchAssoc', 'fetchColumn', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => true, 'argArrayKey' => ['index' => 1, 'pattern' => '/^:/']],
             ['type' => 'method_call', 'methods' => ['setParameters'], 'receiver' => $dbalQueryBuilder, 'unknownReceiver' => true, 'argArrayKey' => ['index' => 0, 'pattern' => '/^:/']],
         ],
@@ -190,12 +195,70 @@ $rules = [
         'anchor' => 'doctrine-dbal-3-orm-2-20',
         'hint' => 'Diese Klassen gibt es in DBAL 4 nicht mehr.',
         'match' => [
-            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException', 'Doctrine\DBAL\Driver\Statement', 'Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Statement', 'Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException'], 'contexts' => ['code']],
+            ['type' => 'new', 'classes' => ['Doctrine\DBAL\Exception']],
         ],
         'details' => [
-            'Doctrine\DBAL\DBALException' => 'Doctrine\DBAL\Exception',
+            'Doctrine\DBAL\DBALException' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
+            'Doctrine\DBAL\Exception' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
             'Doctrine\DBAL\Driver\Statement' => 'Doctrine\DBAL\Statement',
             'Doctrine\DBAL\Driver\ResultStatement' => 'Doctrine\DBAL\Result',
+        ],
+    ],
+    'dbal-exception-name' => [
+        'title' => 'Doctrine\DBAL\DBALException in use, catch, instanceof oder Typangabe',
+        'step' => 'D1',
+        'severity' => 'warning',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => '`DBALException` heißt seit DBAL 3 `Doctrine\DBAL\Exception`. Mit dem alten Namen fängt `catch` keine Ausnahme mehr. Das Tool stellt den Namen um; ein Import behält `DBALException` als Alias.',
+        'fix' => ['fixer' => 'dbal-exception'],
+        'match' => [
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException'], 'contexts' => ['import', 'catch', 'instanceof', 'type']],
+        ],
+        'details' => ['Doctrine\DBAL\DBALException' => 'Doctrine\DBAL\Exception'],
+    ],
+    'dbal-statement-legacy-methods' => [
+        'title' => 'bindParam() und rowCount() an vorbereiteten Anweisungen',
+        'step' => 'D1',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'DBAL 4 hat beide Methoden entfernt; die Anweisung von nuevo5 bietet sie als Brücke weiter an und meldet eine Deprecation.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['bindParam', 'rowCount'], 'receiver' => $dbalStatement, 'unknownReceiver' => false],
+        ],
+        'details' => [
+            'bindParam' => 'bindValue()',
+            'rowCount' => 'Rückgabewert von executeStatement() oder rowCount() des Ergebnisses',
+        ],
+    ],
+    'dbal-sql-logger' => [
+        'title' => 'SQLLogger von Doctrine DBAL',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'DBAL 4 hat `Configuration::setSQLLogger()`, `getSQLLogger()` und die Klassen `SQLLogger`, `DebugStack` und `LoggerChain` entfernt. Ersatz ist eine Middleware (`Doctrine\DBAL\Logging\Middleware` mit einem PSR-3-Logger), die vor dem Aufbau der Verbindung gesetzt sein muss.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['setSQLLogger', 'getSQLLogger'], 'unknownReceiver' => true],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Logging\SQLLogger', 'Doctrine\DBAL\Logging\DebugStack', 'Doctrine\DBAL\Logging\LoggerChain'], 'contexts' => ['code', 'type']],
+        ],
+    ],
+    'orm-schema-tool-save-mode' => [
+        'title' => 'SchemaTool::updateSchema() mit zweitem Argument',
+        'step' => 'D1',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'ORM 3 kennt das zweite Argument (`$saveMode`) nicht mehr und würde alle Tabellen löschen, die nicht zu den übergebenen Klassen gehören. Die Verbindung von nuevo5 verhindert das (`Nuevo5\Components\Dbal\SchemaToolTableFilter`). An einer selbst aufgebauten Verbindung fehlt dieser Schutz: dort nicht verwenden.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['updateSchema', 'getUpdateSchemaSql'], 'receiver' => ['Doctrine\ORM\Tools\SchemaTool'], 'unknownReceiver' => ['updateSchema'], 'minArgs' => 2],
+        ],
+        'details' => [
+            'updateSchema' => 'updateSchema($classes)',
+            'getUpdateSchemaSql' => 'getUpdateSchemaSql($classes)',
         ],
     ],
     'dbal-driver-connection-type' => [
@@ -343,11 +406,36 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
-        'hint' => '`Container::get()` liefert seit Symfony 6 nur noch Objekte und wirft für andere Werte `UnexpectedValueException`. Werte wie `sessionid` mit `getValue()` lesen.',
+        'hint' => '`Container::get()` liefert seit Symfony 6 nur noch Objekte und wirft für andere Werte `UnexpectedValueException`. Werte wie `sessionid` und die Konfiguration des Plugins als Dienst (`getByPluginName`) mit `getValue()` lesen. Das Tool stellt den Aufruf um.',
+        'fix' => ['fixer' => 'container-get-value'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['get'], 'argStringIn' => ['index' => 0, 'values' => ['sessionid', 'shopware_searchdbal.facet_handlers']]],
+            ['type' => 'method_call', 'methods' => ['get'], 'container' => 'known', 'argStringIn' => ['index' => 0, 'values' => ['sessionid', 'shopware_searchdbal.facet_handlers'], 'pluginServices' => true]],
         ],
         'details' => ['get' => 'getValue()'],
+    ],
+    'symfony-container-get-value-manual' => [
+        'title' => 'get() für Werte, die keine Objekte sind, an einem unbekannten Objekt',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
+        'hint' => 'Ist das Objekt der Container, wirft `get()` für diesen Wert `UnexpectedValueException`; dann `getValue()` verwenden. Das Tool erkennt das Objekt nicht und baut die Stelle nicht um.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['get'], 'container' => 'unknown', 'argStringIn' => ['index' => 0, 'values' => ['sessionid', 'shopware_searchdbal.facet_handlers'], 'pluginServices' => true]],
+        ],
+        'details' => ['get' => 'getValue()'],
+    ],
+    'symfony-private-service' => [
+        'title' => 'Eigener Dienst ist nicht öffentlich, wird aber aus dem Container gelesen',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
+        'hint' => 'Dienste ohne `public="true"` sind privat; `Container::get()` findet sie nicht. Das Tool ergänzt `public="true"`. Besser: den Dienst als Argument übergeben.',
+        'fix' => ['fixer' => 'public-service'],
+        'match' => [
+            ['type' => 'private_service'],
+        ],
     ],
     'symfony-removed-event-classes' => [
         'title' => 'Entfernte Ereignisklassen von Symfony',
@@ -417,11 +505,56 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
-        'hint' => 'In Symfony 7.4 braucht `execute()` den nativen Rückgabetyp `int` (Fatal Error ohne).',
+        'hint' => 'In Symfony 7.4 braucht `execute()` den nativen Rückgabetyp `int` (Fatal Error ohne). Das Tool ergänzt ihn; fehlende Rückgabewerte, `null` und Wahrheitswerte werden zu 0, wie Symfony sie bisher behandelt hat.',
+        'fix' => ['fixer' => 'return-type'],
         'match' => [
-            ['type' => 'class_method', 'parents' => ['Symfony\Component\Console\Command\Command'], 'methods' => ['execute'], 'missingReturnType' => true],
+            ['type' => 'return_type', 'safe' => true, 'parents' => ['Symfony\Component\Console\Command\Command'], 'methods' => ['execute']],
         ],
-        'details' => ['execute' => 'protected function execute(InputInterface $input, OutputInterface $output): int'],
+    ],
+    'symfony-command-execute-return-manual' => [
+        'title' => 'Konsolenbefehl ohne Rückgabetyp int an execute(), Rückgabewert unklar',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
+        'hint' => 'In Symfony 7.4 braucht `execute()` den nativen Rückgabetyp `int` (Fatal Error ohne). Hier ist nicht sicher, dass jeder Rückgabewert eine Zahl ist; Typ ergänzen und die Rückgabewerte prüfen (`return 0;` bei Erfolg).',
+        'match' => [
+            ['type' => 'return_type', 'safe' => false, 'parents' => ['Symfony\Component\Console\Command\Command'], 'methods' => ['execute']],
+        ],
+    ],
+    'library-return-type' => [
+        'title' => 'Überschriebene Methode ohne den Rückgabetyp der Bibliothek oder des Kerns',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln',
+        'hint' => 'Die Methode der Elternklasse oder des Interfaces hat einen nativen Rückgabetyp; ohne ihn bricht PHP beim Laden der Klasse mit einem Fatal Error ab. Alle Rückgabewerte passen, das Tool ergänzt den Typ.',
+        'fix' => ['fixer' => 'return-type'],
+        'match' => [
+            ['type' => 'return_type', 'safe' => true],
+        ],
+    ],
+    'library-return-type-manual' => [
+        'title' => 'Überschriebene Methode ohne den Rückgabetyp der Bibliothek oder des Kerns, Umbau unklar',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln',
+        'hint' => 'Die Methode der Elternklasse oder des Interfaces hat einen nativen Rückgabetyp; ohne ihn bricht PHP beim Laden der Klasse mit einem Fatal Error ab. Hier ist nicht sicher, dass jeder Rückgabewert passt, oder es fehlen Parameter; Signatur von Hand anpassen.',
+        'match' => [
+            ['type' => 'return_type', 'safe' => false],
+        ],
+    ],
+    'library-class-missing' => [
+        'title' => 'Klasse, die nuevo5 nicht enthält',
+        'step' => 'D5',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln',
+        'hint' => 'Das Plugin verwendet eine Klasse einer Bibliothek oder des Kerns, die weder das Plugin noch nuevo5 mitbringt: Sie wurde in einer neueren Version entfernt, oder die ZIP-Datei enthält das Verzeichnis `vendor` des Plugins nicht. Ersatz suchen oder die Bibliothek mitliefern.',
+        'match' => [
+            ['type' => 'library_class', 'prefixes' => ['Symfony\Component\\', 'Symfony\Bridge\\', 'Symfony\Contracts\\', 'Doctrine\\', 'Monolog\\', 'Psr\\', 'League\\', 'Laminas\\', 'Zend\\', 'GuzzleHttp\\', 'Elasticsearch\\', 'ONGR\\', 'Mpdf\\', 'Ramsey\\', 'Cocur\\', 'Zend_', 'Enlight_', 'Shopware\Bundle\\', 'Shopware\Components\\', 'Shopware_Components_']],
+        ],
     ],
     'symfony-command-default-name' => [
         'title' => 'Statische Eigenschaft $defaultName im Konsolenbefehl',
@@ -465,9 +598,21 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-54-aenderungen-fuer-plugins',
-        'hint' => '`new Process(\'befehl --option\')` gibt es nicht mehr; `new Process([\'befehl\', \'--option\'])` oder `Process::fromShellCommandline(\'…\')`.',
+        'hint' => '`new Process(\'befehl --option\')` gibt es nicht mehr; `new Process([\'befehl\', \'--option\'])` oder `Process::fromShellCommandline(\'…\')`. Das Tool verwendet die zweite Form, sie verhält sich wie bisher. Werte aus Eingaben immer als Array übergeben (keine Shell).',
+        'fix' => ['fixer' => 'process-string'],
         'match' => [
-            ['type' => 'new', 'classes' => ['Symfony\Component\Process\Process'], 'argKind' => ['index' => 0, 'kind' => 'string']],
+            ['type' => 'new', 'classes' => ['Symfony\Component\Process\Process'], 'maxArgs' => 5, 'argKind' => ['index' => 0, 'kind' => 'string']],
+        ],
+    ],
+    'symfony-process-argument' => [
+        'title' => 'new Process() mit unbekanntem Argument',
+        'step' => 'D2',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'symfony-54-aenderungen-fuer-plugins',
+        'hint' => 'Das Tool erkennt nicht, ob hier eine Zeichenkette oder ein Array übergeben wird. Eine Zeichenkette führt zu einem Fehler; dann `new Process([…])` oder `Process::fromShellCommandline($befehl)` verwenden.',
+        'match' => [
+            ['type' => 'new', 'classes' => ['Symfony\Component\Process\Process'], 'argKind' => ['index' => 0, 'kind' => 'unknown']],
         ],
     ],
     'symfony-form-extended-type' => [
@@ -580,6 +725,18 @@ $rules = [
         'hint' => 'Läuft mit Smarty 4. Mit Smarty 5 (nach dem ersten Release, D6) entfallen die Tags; schon jetzt möglich: `{$smarty.block.parent}` bzw. `{$smarty.block.child}`.',
         'match' => [
             ['type' => 'template', 'pattern' => '/\{\s*block_(parent|child)\s*\}/'],
+        ],
+    ],
+
+    'smarty-bundled-copy' => [
+        'title' => 'Eigene Kopie von Smarty im Plugin',
+        'step' => 'D3',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'smarty-4-aenderungen-fuer-themes-und-plugins',
+        'hint' => 'Das Plugin enthält Klassen von Smarty, meist für eine ältere Version. Sie haben dieselben Namen wie die Klassen von Smarty 4 in nuevo5 und passen nicht dazu. Kopie entfernen und das Smarty des Shops verwenden. Die Dateien der Kopie prüft das Tool nicht einzeln.',
+        'match' => [
+            ['type' => 'bundled_smarty'],
         ],
     ],
 
@@ -901,9 +1058,9 @@ $rules = [
         'severity' => 'info',
         'outcome' => 'works',
         'anchor' => 'php-versionen-der-entwicklungsfassung',
-        'hint' => 'PHP 8.4 rundet ohne Vorrundung; bei Preisen, Steuern oder Summen gibt es in seltenen Fällen einen Cent weniger als auf PHP 8.3. Für Geldbeträge `\Nuevo5\Math\Rounding::round()` bzw. `::numberFormat()` verwenden (gleiche Signatur).',
+        'hint' => 'PHP 8.4 rundet ohne Vorrundung; bei Preisen, Steuern oder Summen gibt es in seltenen Fällen einen Cent weniger als auf PHP 8.3. Gemeldet werden Stellen, die nach Namen oder zwei Nachkommastellen Geldbeträge sein können. Für Geldbeträge `\Nuevo5\Math\Rounding::round()` bzw. `::numberFormat()` verwenden (gleiche Signatur).',
         'match' => [
-            ['type' => 'function_call', 'functions' => ['round', 'number_format']],
+            ['type' => 'function_call', 'functions' => ['round', 'number_format'], 'money' => $moneyNames],
         ],
         'details' => [
             'round' => '\Nuevo5\Math\Rounding::round()',
@@ -936,11 +1093,11 @@ $rules = [
         'title' => 'Dienst des Kerns ohne decorates ersetzt',
         'step' => 'nuevo5',
         'severity' => 'warning',
-        'outcome' => 'blocked',
+        'outcome' => 'works',
         'anchor' => 'plugin-migrationstool-regeln',
-        'hint' => 'Die `services.xml` definiert einen Dienst des Kerns neu, ohne ihn mit `decorates` zu dekorieren. Geänderte Kerndienste von nuevo5 gehen dadurch verloren; `decorates` verwenden.',
+        'hint' => 'Die `services.xml` definiert einen Dienst des Kerns neu, ohne ihn mit `decorates` zu dekorieren. Das läuft, solange die Ersatzklasse zur Schnittstelle des Dienstes passt; Änderungen von nuevo5 an diesem Dienst gehen verloren. Prüfen, ob `decorates` genügt.',
         'match' => [
-            ['type' => 'xml', 'root' => 'container', 'xpath' => '//*[local-name()="service"][not(@decorates)][starts-with(@id, "shopware.") or starts-with(@id, "shopware_") or starts-with(@id, "Shopware\\")]'],
+            ['type' => 'xml', 'root' => 'container', 'xpath' => '//*[local-name()="service"][not(@decorates)][@id]', 'ids' => '@core-services:ids'],
         ],
     ],
 
@@ -959,10 +1116,10 @@ $rules = [
     'plugin-composer-php' => [
         'title' => 'composer.json schließt PHP 8.3 bis 8.5 aus',
         'step' => 'PHP',
-        'severity' => 'warning',
-        'outcome' => 'blocked',
+        'severity' => 'info',
+        'outcome' => 'works',
         'anchor' => 'plugin-migrationstool-regeln',
-        'hint' => 'Die PHP-Bedingung in `composer.json` des Plugins erlaubt keine der von nuevo5 unterstützten PHP-Versionen.',
+        'hint' => 'Die PHP-Bedingung in `composer.json` des Plugins erlaubt keine der von nuevo5 unterstützten PHP-Versionen. Der Plugin-Manager wertet sie nicht aus; sie stört nur eine Installation mit Composer.',
         'match' => [
             ['type' => 'composer_php'],
         ],
@@ -1013,6 +1170,18 @@ $rules = [
             ['type' => 'function_call', 'functions' => '@php-functions:deprecated'],
         ],
         'details' => '@php-functions:deprecatedSince',
+    ],
+    'php-implode-order' => [
+        'title' => 'implode() mit dem Trennzeichen als zweitem Argument',
+        'step' => 'PHP',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln',
+        'hint' => 'PHP 8 nimmt nur noch `implode($trennzeichen, $array)` an; die alte Reihenfolge endet mit einem `TypeError`. Das Tool tauscht die Argumente.',
+        'fix' => ['fixer' => 'implode-order'],
+        'match' => [
+            ['type' => 'function_call', 'functions' => ['implode', 'join'], 'minArgs' => 2, 'maxArgs' => 2, 'argKind' => ['index' => 1, 'kind' => 'literal_string']],
+        ],
     ],
     'php84-implicit-nullable' => [
         'title' => 'Parameter implizit nullable (= null ohne ?)',

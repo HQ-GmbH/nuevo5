@@ -27,5 +27,7 @@ class N5FixtureLegacy extends Plugin
         $text = utf8_encode('x'); // expect: php-deprecated-functions
         $time = \strftime('%Y'); // expect: php-deprecated-functions
         $own = \N5FixtureLegacy\each($list);
+        $ids = implode($list, ','); // expect: php-implode-order
+        $ids = implode(',', $list);
     }
 }

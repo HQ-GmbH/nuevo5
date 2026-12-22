@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Shopware-5-Plugin für nuevo5 anpassen
 
-Stand: 17.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
+Stand: 22.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
 
 *English summary at the end.*
 
@@ -66,11 +66,13 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 | Ergebnis | Bedeutung | Was Du tust |
 |---|---|---|
-| **geht** | Diese Stelle läuft unter nuevo5 unverändert. | nichts |
+| **geht** | Diese Stelle läuft unter nuevo5 unverändert. | nichts; Warnungen lesen |
 | **geht nach Anpassung** | Das Tool kann die Stelle automatisch umbauen. | Änderung ansehen und bestätigen |
 | **blockiert** | Das Tool kann die Stelle nicht umbauen, zum Beispiel verschlüsselten Code oder eine entfernte Funktion ohne Ersatz. | Hersteller fragen oder von einer Entwicklerin bzw. einem Entwickler anpassen lassen |
 
 - Jede Änderung siehst Du **vorher als Vergleich** (alter Code, neuer Code, über „Änderungen ansehen“). Erst „Angepasste Kopie erstellen“ schreibt eine Kopie; der Upload selbst bleibt unverändert.
+- Das Gesamtergebnis ist das schlechteste Ergebnis aller Funde. Stellen in der Testsuite des Plugins (Ordner `tests/`) zählen nicht mit, weil dieser Code nicht im Shop läuft.
+- „Klasse, die nuevo5 nicht enthält“ heißt oft: Die ZIP-Datei ist der reine Quellcode von GitHub ohne den Ordner `vendor/`. Nimm dann das fertige Paket des Herstellers.
 - Lies auch die Hinweise zu jedem Fund. Sie sagen, warum etwas geändert wird, und verweisen auf die Liste der Änderungen für Plugins in [`docs/handbuch/STICHPUNKTE.md`](STICHPUNKTE.md).
 
 ## 6. Angepasstes Plugin testen und herunterladen
@@ -86,6 +88,7 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 - **Verschlüsselte Plugins** (zum Beispiel mit ionCube) ändert das Tool nicht. Hier hilft nur eine neue Fassung vom Hersteller.
 - Lizenz- und Urheberangaben im Plugin bleiben unverändert.
+- „Geht“ heißt: Das Tool hat keinen Bruch gefunden. Es liest den Code nur und kann nicht alles erkennen. Ein Plugin kann trotzdem den ganzen Shop lahmlegen; deshalb nie zuerst im Live-Shop aktivieren.
 - Nicht jede Stelle lässt sich automatisch umbauen. Gerade bei großen Plugins bleibt oft Handarbeit.
 - Ein Plugin, das im Testshop läuft, kann sich im Live-Shop mit anderen Plugins oder Einstellungen trotzdem anders verhalten. Deshalb immer zuerst in einer Testkopie mit Deinem eigenen Plugin- und Theme-Stand prüfen.
 

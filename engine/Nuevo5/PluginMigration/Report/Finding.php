@@ -27,10 +27,11 @@ use Nuevo5\PluginMigration\Rule\Rule;
 final class Finding
 {
     /**
-     * @param string      $file    path relative to the plugin root, with "/" as separator
-     * @param int         $line    line number, 0 if the finding concerns the whole file
-     * @param string|null $subject detected name (method, class, constant, function …), if any
-     * @param string      $code    the source line, trimmed and shortened
+     * @param string      $file        path relative to the plugin root, with "/" as separator
+     * @param int         $line        line number, 0 if the finding concerns the whole file
+     * @param string|null $subject     detected name (method, class, constant, function …), if any
+     * @param string      $code        the source line, trimmed and shortened
+     * @param string|null $fixArgument value the fixer of the rule needs (e.g. the return type); not part of the report
      */
     public function __construct(
         public readonly Rule $rule,
@@ -38,12 +39,21 @@ final class Finding
         public readonly int $line,
         public readonly ?string $subject = null,
         public readonly string $code = '',
+        public readonly ?string $fixArgument = null,
     ) {
     }
 
+    /**
+     * Outcome of the rule; the test suite of the plugin does not run in the shop, so findings there never block it.
+     */
     public function outcome(): Outcome
     {
-        return $this->rule->outcome();
+        return $this->isInTestSuite() ? Outcome::WORKS : $this->rule->outcome();
+    }
+
+    public function isInTestSuite(): bool
+    {
+        return preg_match('#^tests?/#i', $this->file) === 1;
     }
 
     /**
@@ -55,6 +65,9 @@ final class Finding
         if ($this->subject !== null && $this->subject !== '') {
             $replacement = $this->rule->detail($this->subject);
             $message .= ': ' . $this->subject . ($replacement !== null ? ' → ' . $replacement : '');
+        }
+        if ($this->isInTestSuite() && $this->rule->outcome() !== Outcome::WORKS) {
+            $message .= ' (nur Testsuite des Plugins, nicht im Shop)';
         }
 
         return $message;

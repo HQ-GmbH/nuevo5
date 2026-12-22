@@ -48,7 +48,7 @@ final class RenameFixer implements Fixer
     {
         return new class($lines, $context, $this->methods, $this->constants, $this->globalConstants) extends LineVisitor {
             /**
-             * @param array<int, true>                                          $lines
+             * @param array<int, string|true>                                   $lines
              * @param array<string, string>                                     $methods
              * @param array<string, array<string, array{0: string, 1: string}>> $constants
              * @param array<string, string>                                     $globalConstants

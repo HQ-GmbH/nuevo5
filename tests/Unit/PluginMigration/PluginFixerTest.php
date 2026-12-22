@@ -59,10 +59,10 @@ class PluginFixerTest extends TestCase
     }
 
     #[DataProvider('fixerProvider')]
-    public function testFixer(string $fixer, string $before, string $after): void
+    public function testFixer(string $fixer, string $before, string $after, ?string $argument = null): void
     {
         $code = "<?php\n" . $before . "\n";
-        $lines = array_fill_keys(range(1, substr_count($code, "\n") + 1), true);
+        $lines = array_fill_keys(range(1, substr_count($code, "\n") + 1), $argument ?? true);
 
         $result = PluginFixer::createDefault()->fixCode($code, [$fixer => $lines], new FixContext());
 
@@ -70,7 +70,7 @@ class PluginFixerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, string}>
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3?: string}> fixer, before, after, argument of the finding
      */
     public static function fixerProvider(): iterable
     {
@@ -136,6 +136,30 @@ class PluginFixerTest extends TestCase
         yield 'result fetchAll of another call unchanged' => ['dbal-result-fetch', '$this->load()->fetchAll(\\PDO::FETCH_COLUMN);', '$this->load()->fetchAll(\\PDO::FETCH_COLUMN);'];
         yield 'connection fixer leaves a PDO mode alone' => ['dbal-fetch-methods', '$r->fetchAll(\\PDO::FETCH_COLUMN);', '$r->fetchAll(\\PDO::FETCH_COLUMN);'];
         yield 'result fixer leaves connection arguments alone' => ['dbal-result-fetch', '$rows = $c->fetchAll(\'SELECT 1\', []);', '$rows = $c->fetchAll(\'SELECT 1\', []);'];
+        yield 'return type class' => ['return-type', 'class A { function f() { return $this->a; } }', 'class A { function f(): ?\Foo\Bar { return $this->a; } }', '?Foo\Bar'];
+        yield 'return type union' => ['return-type', 'class A { function f() { return true; } }', 'class A { function f(): bool|string { return true; } }', 'bool|string'];
+        yield 'return type void' => ['return-type', 'class A { function f() { $this->a(); } }', 'class A { function f(): void { $this->a(); } }', 'void'];
+        yield 'return type void drops null' => ['return-type', "class A {\n    function f()\n    {\n        if (\$a) {\n            return null;\n        }\n        \$this->a();\n    }\n}", "class A {\n    function f(): void\n    {\n        if (\$a) {\n            return;\n        }\n        \$this->a();\n    }\n}", 'void'];
+        yield 'return type void keeps the call' => ['return-type', "class A {\n    function f()\n    {\n        return \$this->b->f();\n    }\n}", "class A {\n    function f(): void\n    {\n        \$this->b->f();\n        return;\n    }\n}", 'void'];
+        yield 'command without value' => ['return-type', "class A {\n    function execute()\n    {\n        if (\$a) {\n            return;\n        }\n        \$b = function () {\n            return null;\n        };\n    }\n}", "class A {\n    function execute(): int\n    {\n        if (\$a) {\n            return 0;\n        }\n        \$b = function () {\n            return null;\n        };\n        return 0;\n    }\n}", 'int'];
+        yield 'command with value' => ['return-type', 'class A { function execute() { return 2; } }', 'class A { function execute(): int { return 2; } }', 'int'];
+        yield 'return type without argument unchanged' => ['return-type', 'class A { function f() { return 1; } }', 'class A { function f() { return 1; } }'];
+        yield 'existing return type unchanged' => ['return-type', 'class A { function f(): int { return 1; } }', 'class A { function f(): int { return 1; } }', 'string'];
+        yield 'container value' => ['container-get-value', '$a = $this->container->get(\'x.config\');', '$a = $this->container->getValue(\'x.config\');', 'x.config'];
+        yield 'container value in a controller' => ['container-get-value', '$a = $this->get(\'x.config\')[\'b\'];', '$a = $this->container->getValue(\'x.config\')[\'b\'];', 'x.config'];
+        yield 'other service on the line unchanged' => ['container-get-value', '$a = $c->get(\'y\');', '$a = $c->get(\'y\');', 'x.config'];
+        yield 'process string' => ['process-string', "use Symfony\\Component\\Process\\Process;\n\$p = new Process(\$command, \$dir);", "use Symfony\\Component\\Process\\Process;\n\$p = Process::fromShellCommandline(\$command, \$dir);"];
+        yield 'process array unchanged' => ['process-string', '$p = new \Symfony\Component\Process\Process([\'ls\']);', '$p = new \Symfony\Component\Process\Process([\'ls\']);'];
+        yield 'other process class unchanged' => ['process-string', '$p = new Process(\'ls\');', '$p = new Process(\'ls\');'];
+        yield 'implode order' => ['implode-order', '$a = implode($ids, \', \');', '$a = implode(\', \', $ids);'];
+        yield 'implode in the right order unchanged' => ['implode-order', '$a = implode(\', \', $ids);', '$a = implode(\', \', $ids);'];
+        yield 'dbal exception import' => ['dbal-exception', "use Doctrine\\DBAL\\DBALException;\ntry {} catch (DBALException \$e) {}", "use Doctrine\\DBAL\\Exception as DBALException;\ntry {} catch (DBALException \$e) {}"];
+        yield 'dbal exception import with alias' => ['dbal-exception', 'use Doctrine\DBAL\DBALException as E;', 'use Doctrine\DBAL\Exception as E;'];
+        yield 'dbal exception in catch' => ['dbal-exception', 'try {} catch (\Doctrine\DBAL\DBALException $e) {}', 'try {} catch (\Doctrine\DBAL\Exception $e) {}'];
+        yield 'dbal exception in a group' => ['dbal-exception', 'use Doctrine\DBAL\{Connection, DBALException};', 'use Doctrine\DBAL\{Connection, Exception as DBALException};'];
+        yield 'public service' => ['public-service', '<service class="A" id="a.b"/><service id="a"/>', '<service class="A" id="a.b"/><service id="a" public="true"/>', 'a'];
+        yield 'private service' => ['public-service', "<service public='false' id='a'>", "<service public='true' id='a'>", 'a'];
+        yield 'public service without argument unchanged' => ['public-service', '<service id="a"/>', '<service id="a"/>'];
         yield 'namespaced DS unchanged' => ['directory-separator', '$p = Foo\DS;', '$p = Foo\DS;'];
     }
 
@@ -250,6 +274,7 @@ class PluginFixerTest extends TestCase
             $report = $scanner->scan($source);
             $patches = PluginFixer::createDefault()->fix($report, $source);
             static::assertNotSame([], $patches);
+            static::assertContains('Resources/services.xml', array_map(static fn ($patch): string => $patch->file, $patches));
 
             $written = (new PluginWriter())->write($source, $output . '/out', $patches);
             static::assertSame($before, self::checksums($source), 'The original must not change.');

@@ -29,7 +29,7 @@ abstract class LineVisitor extends NodeVisitorAbstract
     public int $changes = 0;
 
     /**
-     * @param array<int, true> $lines
+     * @param array<int, string|true> $lines
      */
     public function __construct(private readonly array $lines)
     {
@@ -38,6 +38,16 @@ abstract class LineVisitor extends NodeVisitorAbstract
     protected function onFindingLine(Node $node): bool
     {
         return isset($this->lines[$node->getStartLine()]);
+    }
+
+    /**
+     * Argument of the finding on the line of the node (e.g. the return type to add), null if there is none.
+     */
+    protected function argument(Node $node): ?string
+    {
+        $argument = $this->lines[$node->getStartLine()] ?? null;
+
+        return \is_string($argument) ? $argument : null;
     }
 
     /**

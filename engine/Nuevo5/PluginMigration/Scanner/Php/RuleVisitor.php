@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner\Php;
 
+use Closure;
 use Nuevo5\PluginMigration\Support\PdoFetchMode;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -27,6 +28,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
 use PhpParser\NodeVisitorAbstract;
 
 /**
@@ -41,19 +43,49 @@ final class RuleVisitor extends NodeVisitorAbstract
     private array $matchers = [];
 
     /**
-     * @var array<string, array{rule: string, line: int, subject: ?string}>
+     * @var array<string, array{rule: string, line: int, subject: ?string, argument?: ?string}>
      */
     private array $hits = [];
 
     /**
+     * Library classes used without being installed, by lower-case class name: keys of their hits.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $missingClasses = [];
+
+    /**
+     * Lower-case names of classes that the file checks with class_exists() or interface_exists().
+     *
+     * @var array<string, true>
+     */
+    private array $guardedClasses = [];
+
+    /**
+     * Service IDs that the file reads from the container.
+     *
+     * @var array<string, true>
+     */
+    private array $requestedServices = [];
+
+    private readonly ReturnTypeCheck $returnTypes;
+
+    /**
      * @param list<array{rule: string, matcher: array<string, mixed>}> $matchers
+     * @param list<string>                                             $valueServices services of the plugin that are no objects
+     * @param Closure(string): bool|null                               $classExists   tells whether a library class is installed; null: not checked
      */
     public function __construct(
         array $matchers,
         private readonly TypeResolver $types,
         private readonly ClassIndex $index,
         private readonly string $file,
+        private readonly Signatures $signatures,
+        private readonly ValueTypes $values,
+        private readonly array $valueServices = [],
+        private readonly ?Closure $classExists = null,
     ) {
+        $this->returnTypes = new ReturnTypeCheck($values, $index);
         foreach ($matchers as $entry) {
             $path = $entry['matcher']['path'] ?? null;
             if (\is_string($path) && !preg_match($path, $this->file)) {
@@ -64,21 +96,38 @@ final class RuleVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * @return list<array{rule: string, line: int, subject: ?string}>
+     * @return list<array{rule: string, line: int, subject: ?string, argument?: ?string}>
      */
     public function hits(): array
     {
-        return array_values($this->hits);
+        $hits = $this->hits;
+        foreach (array_intersect_key($this->missingClasses, $this->guardedClasses) as $keys) {
+            $hits = array_diff_key($hits, array_flip($keys));
+        }
+
+        return array_values($hits);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function requestedServices(): array
+    {
+        return array_map('strval', array_keys($this->requestedServices));
     }
 
     public function enterNode(Node $node): null
     {
         if ($node instanceof Stmt\ClassLike) {
             $this->types->enterClass($node);
+            if ($this->types->currentClass() !== null) {
+                $this->signatures->addClass($this->types->currentClass(), $node, $this->types);
+            }
             $this->checkClassLike($node);
         }
         if ($node instanceof Node\FunctionLike) {
             $this->types->enterFunction($node);
+            $this->values->enterFunction($node);
             $this->checkParams($node);
         }
         if ($node instanceof Expr\Assign) {
@@ -100,16 +149,22 @@ final class RuleVisitor extends NodeVisitorAbstract
         };
 
         foreach ($this->classNamesOf($node) as $name) {
-            $this->checkClassReference($name);
+            $this->checkClassReference($name, self::referenceContext($node));
         }
+        $this->checkInstalledClasses($node);
 
         return null;
     }
 
     public function leaveNode(Node $node): null
     {
+        if ($node instanceof Stmt\ClassMethod) {
+            // On leaving: the types of properties and variables assigned in the method are known now
+            $this->checkReturnType($node);
+        }
         if ($node instanceof Node\FunctionLike) {
             $this->types->leaveFunction();
+            $this->values->leaveFunction();
         }
         if ($node instanceof Stmt\ClassLike) {
             $this->types->leaveClass();
@@ -124,8 +179,15 @@ final class RuleVisitor extends NodeVisitorAbstract
             return;
         }
         $method = $node->name->toString();
+        $isContainer = strcasecmp($method, 'get') === 0 ? $this->isContainer($node->var) : null;
+        if ($isContainer === true) {
+            $this->collectRequestedService($node);
+        }
         foreach ($this->matchers['method_call'] ?? [] as $entry) {
             $matcher = $entry['matcher'];
+            if (isset($matcher['container']) && $isContainer !== ($matcher['container'] === 'known' ? true : null)) {
+                continue;
+            }
             $canonical = self::listed($method, (array) $matcher['methods'], !empty($matcher['caseSensitive']));
             if ($canonical === null) {
                 continue;
@@ -151,7 +213,8 @@ final class RuleVisitor extends NodeVisitorAbstract
             if ($canonical === '*') {
                 $canonical = $method;
             }
-            $this->hit($entry['rule'], $node, $canonical);
+            $service = isset($matcher['argStringIn']) ? self::argValue($node->getRawArgs(), (int) $matcher['argStringIn']['index']) : null;
+            $this->hit($entry['rule'], $node, $canonical, $service instanceof String_ ? $service->value : null);
         }
         foreach ($this->matchers['closure_argument'] ?? [] as $entry) {
             $matcher = $entry['matcher'];
@@ -225,6 +288,14 @@ final class RuleVisitor extends NodeVisitorAbstract
             return;
         }
         $function = $node->name->getLast();
+        if (\in_array(strtolower($function), ['class_exists', 'interface_exists', 'trait_exists'], true)) {
+            $class = self::argValue($node->getRawArgs(), 0);
+            if ($class instanceof String_) {
+                $this->guardedClasses[strtolower(ltrim($class->value, '\\'))] = true;
+            } elseif ($class instanceof Expr\ClassConstFetch && $class->class instanceof Name) {
+                $this->guardedClasses[strtolower((string) $this->types->className($class->class))] = true;
+            }
+        }
         foreach ($this->matchers['function_call'] ?? [] as $entry) {
             $matcher = $entry['matcher'];
             $listed = self::listed($function, (array) ($matcher['functions'] ?? []));
@@ -392,25 +463,177 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
     }
 
-    private function checkClassReference(Name $name): void
+    private function checkClassReference(Name $name, string $context): void
     {
         $class = $name->toString();
         if (\in_array(strtolower($class), ['self', 'static', 'parent'], true)) {
             return;
         }
         foreach ($this->matchers['class_reference'] ?? [] as $entry) {
-            $matcher = $entry['matcher'];
-            $listed = self::listed($class, (array) ($matcher['classes'] ?? []));
-            if ($listed === null) {
-                foreach ((array) ($matcher['prefixes'] ?? []) as $prefix) {
-                    if (stripos($class, (string) $prefix) === 0) {
-                        $listed = $class;
-                    }
-                }
+            $contexts = $entry['matcher']['contexts'] ?? null;
+            if (\is_array($contexts) && !\in_array($context, $contexts, true)) {
+                continue;
             }
+            $listed = self::referenced($class, $entry['matcher']);
             if ($listed !== null) {
                 $this->hit($entry['rule'], $name, $listed);
             }
+        }
+    }
+
+    /**
+     * How a node uses a class name: "import", "catch", "instanceof", "type" (declaration) or "code" (instantiation,
+     * static access, inheritance, traits).
+     */
+    private static function referenceContext(Node $node): string
+    {
+        return match (true) {
+            $node instanceof Stmt\Use_, $node instanceof Stmt\GroupUse => 'import',
+            $node instanceof Stmt\Catch_ => 'catch',
+            $node instanceof Expr\Instanceof_ => 'instanceof',
+            $node instanceof Node\Param, $node instanceof Stmt\Property, $node instanceof Node\FunctionLike => 'type',
+            default => 'code',
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $matcher
+     */
+    private static function referenced(string $class, array $matcher): ?string
+    {
+        $listed = self::listed($class, (array) ($matcher['classes'] ?? []));
+        foreach ($listed === null ? (array) ($matcher['prefixes'] ?? []) : [] as $prefix) {
+            if (stripos($class, (string) $prefix) === 0) {
+                $listed = $class;
+            }
+        }
+
+        return $listed;
+    }
+
+    /**
+     * Classes of libraries that the code loads although they are not installed. Names that another rule reports, names
+     * the plugin declares itself and names checked with class_exists() are left out.
+     */
+    private function checkInstalledClasses(Node $node): void
+    {
+        if ($this->classExists === null || !isset($this->matchers['library_class'])) {
+            return;
+        }
+        $names = match (true) {
+            $node instanceof Expr\New_, $node instanceof Expr\StaticCall, $node instanceof Expr\StaticPropertyFetch => [$node->class],
+            $node instanceof Expr\ClassConstFetch => $node->name instanceof Identifier && $node->name->toLowerString() === 'class' ? [] : [$node->class],
+            $node instanceof Stmt\Class_ => array_merge([$node->extends], $node->implements),
+            $node instanceof Stmt\Interface_ => $node->extends,
+            $node instanceof Stmt\TraitUse => $node->traits,
+            default => [],
+        };
+        foreach ($names as $name) {
+            $class = $name instanceof Name ? $this->types->className($name) : null;
+            if ($class === null || $this->index->isDeclared($class)) {
+                continue;
+            }
+            foreach ($this->matchers['library_class'] as $entry) {
+                if (self::referenced($class, $entry['matcher']) === null || $this->isReportedReference($class) || ($this->classExists)($class)) {
+                    continue;
+                }
+                $this->missingClasses[strtolower($class)][] = $this->hit($entry['rule'], $node, $class);
+            }
+        }
+    }
+
+    private function isReportedReference(string $class): bool
+    {
+        foreach ($this->matchers['class_reference'] ?? [] as $entry) {
+            if (self::referenced($class, $entry['matcher']) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Methods that override a method with a native return type without declaring one themselves.
+     */
+    private function checkReturnType(Stmt\ClassMethod $node): void
+    {
+        $class = $this->types->currentClass();
+        if ($class === null || !isset($this->matchers['return_type']) || $node->returnType !== null || $node->isPrivate()) {
+            return;
+        }
+        $signature = $this->signatures->inheritedReturnType($class, $node->name->toString());
+        if ($signature === null || $signature['type'] === '') {
+            return;
+        }
+        $reported = [];
+        foreach ($this->hits as $hit) {
+            if ($hit['line'] === $node->getStartLine()) {
+                $reported[$hit['rule']] = true;
+            }
+        }
+        foreach ($this->matchers['class_method'] ?? [] as $entry) {
+            // A more specific rule has reported the signature
+            if (isset($reported[$entry['rule']])) {
+                return;
+            }
+        }
+        $safe = $this->returnTypes->canAdd($node, $class, $signature);
+        foreach ($this->matchers['return_type'] as $entry) {
+            $matcher = $entry['matcher'];
+            if ((bool) $matcher['safe'] !== $safe || !$this->isListedOverride($node, $class, $matcher)) {
+                continue;
+            }
+            $this->hit($entry['rule'], $node, $node->name->toString() . '(): ' . $signature['type'], $signature['type']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $matcher
+     */
+    private function isListedOverride(Stmt\ClassMethod $node, string $class, array $matcher): bool
+    {
+        $method = $node->name->toString();
+        if (isset($matcher['parents'])) {
+            return self::listed($method, (array) $matcher['methods']) !== null && $this->index->isA($class, self::strings($matcher['parents']));
+        }
+        foreach ($this->matchers['return_type'] as $entry) {
+            if (isset($entry['matcher']['parents']) && $this->isListedOverride($node, $class, $entry['matcher'])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * True if the expression is certainly the service container, false if it is certainly something else, null if
+     * unknown.
+     */
+    private function isContainer(Expr $expr): ?bool
+    {
+        $type = $this->types->resolve($expr);
+        if ($type !== null) {
+            if ($expr instanceof Expr\Variable && $expr->name === 'this') {
+                return $this->index->isA($type, ['Enlight_Controller_Action', 'Symfony\Component\DependencyInjection\ContainerInterface']);
+            }
+
+            return $this->index->isA($type, ['Symfony\Component\DependencyInjection\ContainerInterface', 'Psr\Container\ContainerInterface'])
+                && !$this->index->isA($type, ['Symfony\Component\DependencyInjection\ContainerBuilder']);
+        }
+        $name = $expr instanceof Expr\MethodCall || $expr instanceof Expr\PropertyFetch || $expr instanceof Expr\Variable ? $expr->name : null;
+        $name = $name instanceof Identifier ? $name->toString() : $name;
+
+        return \is_string($name) && \in_array(strtolower($name), ['container', 'getcontainer'], true) ? true : null;
+    }
+
+    private function collectRequestedService(Expr\MethodCall|Expr\NullsafeMethodCall $node): void
+    {
+        $id = self::argValue($node->getRawArgs(), 0);
+        if ($id instanceof String_) {
+            $this->requestedServices[$id->value] = true;
+        } elseif ($id instanceof Expr\ClassConstFetch && $id->class instanceof Name && $id->name instanceof Identifier && $id->name->toLowerString() === 'class') {
+            $this->requestedServices[(string) $this->types->className($id->class)] = true;
         }
     }
 
@@ -522,7 +745,8 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         if (isset($matcher['argStringIn'])) {
             $value = self::argValue($args, (int) $matcher['argStringIn']['index']);
-            if (!$value instanceof String_ || !\in_array($value->value, (array) $matcher['argStringIn']['values'], true)) {
+            $values = array_merge((array) $matcher['argStringIn']['values'], empty($matcher['argStringIn']['pluginServices']) ? [] : $this->valueServices);
+            if (!$value instanceof String_ || !\in_array($value->value, $values, true)) {
                 return false;
             }
         }
@@ -556,7 +780,8 @@ final class RuleVisitor extends NodeVisitorAbstract
         if (isset($matcher['argKind'])) {
             $value = self::argValue($args, (int) $matcher['argKind']['index']);
             $ok = match ((string) $matcher['argKind']['kind']) {
-                'string' => $value instanceof String_ || $value instanceof Node\Scalar\InterpolatedString || $value instanceof Expr\BinaryOp\Concat,
+                'string' => $value !== null && $this->values->isString($value),
+                'unknown' => $value !== null && $this->values->of($value) === null,
                 'literal_string' => $value instanceof String_,
                 'array' => $value instanceof Expr\Array_,
                 'list' => $value instanceof Expr\Array_ && $value->items !== [] && array_filter($value->items, static fn ($item): bool => $item !== null && $item->key !== null) === [],
@@ -565,6 +790,9 @@ final class RuleVisitor extends NodeVisitorAbstract
             if (!$ok) {
                 return false;
             }
+        }
+        if (isset($matcher['money']) && !self::isMoney($args, $matcher['money'])) {
+            return false;
         }
 
         return true;
@@ -578,6 +806,35 @@ final class RuleVisitor extends NodeVisitorAbstract
         $arg = $args[$index] ?? null;
 
         return $arg instanceof Arg && $arg->name === null && !$arg->unpack ? $arg->value : null;
+    }
+
+    /**
+     * Guesses from the names in the first argument (variables, properties, methods, array keys) whether a money amount is
+     * rounded; without such a name only two decimal places count, unless a name speaks of something else.
+     *
+     * @param array<Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $args
+     * @param array{names: string, otherNames: string}                $names regular expressions
+     */
+    private static function isMoney(array $args, array $names): bool
+    {
+        $value = self::argValue($args, 0);
+        if ($value === null) {
+            return false;
+        }
+        $found = [];
+        foreach ((new NodeFinder())->find($value, static fn (Node $node): bool => $node instanceof Expr\Variable || $node instanceof Identifier || $node instanceof String_) as $node) {
+            $name = $node instanceof String_ ? $node->value : ($node instanceof Expr\Variable || $node instanceof Identifier ? $node->name : '');
+            if (\is_string($name)) {
+                $found[] = $name;
+            }
+        }
+        $text = implode(' ', $found);
+        if (preg_match($names['names'], $text)) {
+            return true;
+        }
+        $precision = self::argValue($args, 1);
+
+        return $precision instanceof Node\Scalar\Int_ && $precision->value === 2 && !preg_match($names['otherNames'], $text);
     }
 
     /**
@@ -609,9 +866,15 @@ final class RuleVisitor extends NodeVisitorAbstract
         return null;
     }
 
-    private function hit(string $rule, Node $node, ?string $subject): void
+    /**
+     * @param string|null $argument value the fixer of the rule needs (e.g. the return type)
+     */
+    private function hit(string $rule, Node $node, ?string $subject, ?string $argument = null): string
     {
         $line = $node->getStartLine();
-        $this->hits[$rule . ':' . $line . ':' . $subject] = ['rule' => $rule, 'line' => $line, 'subject' => $subject];
+        $key = $rule . ':' . $line . ':' . $subject;
+        $this->hits[$key] = ['rule' => $rule, 'line' => $line, 'subject' => $subject, 'argument' => $argument];
+
+        return $key;
     }
 }

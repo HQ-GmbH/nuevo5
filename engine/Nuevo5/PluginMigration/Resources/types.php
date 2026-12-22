@@ -72,6 +72,7 @@ return [
         'Doctrine\DBAL\Query\QueryBuilder' => [
             'executeQuery' => 'Doctrine\DBAL\Result',
             'execute' => 'Doctrine\DBAL\Result',
+            'getConnection' => 'Doctrine\DBAL\Connection',
         ],
         'Doctrine\DBAL\Statement' => [
             'executeQuery' => 'Doctrine\DBAL\Result',
@@ -93,6 +94,9 @@ return [
             'View' => 'Enlight_View_Default',
         ],
     ],
+
+    // Native return types and parents of nuevo5 and its libraries (generated).
+    'signatures' => require __DIR__ . '/signatures.php',
 
     // Return types of functions.
     'functions' => [

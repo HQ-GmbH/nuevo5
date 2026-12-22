@@ -21,6 +21,7 @@ namespace Nuevo5\PluginMigration\Scanner\Php;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Interface_;
 use PhpParser\NodeVisitorAbstract;
@@ -37,6 +38,9 @@ final class ClassCollector extends NodeVisitorAbstract
 
     public function enterNode(Node $node): null
     {
+        if ($node instanceof ClassLike && $node->namespacedName instanceof Name) {
+            $this->index->declare($node->namespacedName->toString());
+        }
         if (($node instanceof Class_ || $node instanceof Interface_ || $node instanceof Enum_) && $node->namespacedName instanceof Name) {
             $parents = [];
             if ($node instanceof Class_) {

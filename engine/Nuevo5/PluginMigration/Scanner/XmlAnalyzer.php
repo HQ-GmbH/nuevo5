@@ -69,6 +69,9 @@ final class XmlAnalyzer
                 }
                 $line = max(1, $node->getLineNo());
                 $subject = $node instanceof DOMElement && $node->hasAttribute('id') ? $node->getAttribute('id') : null;
+                if (isset($entry['matcher']['ids']) && !\in_array($subject, (array) $entry['matcher']['ids'], true)) {
+                    continue;
+                }
                 $hits[$entry['rule'] . ':' . $line] = ['rule' => $entry['rule'], 'line' => $line, 'subject' => $subject];
             }
         }

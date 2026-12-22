@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Fix;
 
+use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Report\ScanReport;
 use Nuevo5\PluginMigration\Rule\Rule;
@@ -32,7 +33,7 @@ use PhpParser\PhpVersion;
 use PhpParser\PrettyPrinter\Standard;
 
 /**
- * Applies the fixers of the rules with findings to the PHP files of a scanned plugin. Returns the changed contents;
+ * Applies the fixers of the rules with findings to the PHP files (and services.xml) of a scanned plugin. Returns the changed contents;
  * writing them (into a copy of the plugin) is up to the caller. Unchanged code keeps its formatting
  * (format-preserving printer of nikic/php-parser).
  */
@@ -62,10 +63,10 @@ final class PluginFixer
         $rules = [];
         foreach ($report->findings as $finding) {
             $fixer = self::fixerKey($finding->rule);
-            if ($fixer === null || !str_ends_with(strtolower($finding->file), '.php')) {
+            if ($fixer === null || !str_ends_with(strtolower($finding->file), $this->fixers->get($fixer) instanceof TextFixer ? '.xml' : '.php')) {
                 continue;
             }
-            $lines[$finding->file][$fixer][$finding->line] = true;
+            $lines[$finding->file][$fixer][$finding->line] = $finding->fixArgument ?? true;
             $rules[$finding->file][$fixer][$finding->rule->id] = true;
         }
         if ($lines === []) {
@@ -96,10 +97,23 @@ final class PluginFixer
     }
 
     /**
-     * @param array<string, array<int, true>> $linesByFixer
+     * @param array<string, array<int, string|true>> $linesByFixer lines with findings by fixer; the value is the argument
+     *                                                             of the finding, if any
      */
     public function fixCode(string $code, array $linesByFixer, FixContext $context): ?string
     {
+        $text = $code;
+        foreach ($linesByFixer as $key => $lines) {
+            $fixer = $this->fixers->get($key);
+            if ($fixer instanceof TextFixer) {
+                $text = $fixer->fixText($text, $lines);
+                unset($linesByFixer[$key]);
+            }
+        }
+        if ($linesByFixer === []) {
+            return $text === $code ? null : $text;
+        }
+
         try {
             $oldStatements = $this->parser->parse($code) ?? [];
         } catch (\PhpParser\Error) {
@@ -111,7 +125,11 @@ final class PluginFixer
 
         $changes = 0;
         foreach ($linesByFixer as $key => $lines) {
-            $visitor = $this->fixers->get($key)->createVisitor($lines, $context);
+            $fixer = $this->fixers->get($key);
+            if (!$fixer instanceof Fixer\Fixer) {
+                continue;
+            }
+            $visitor = $fixer->createVisitor($lines, $context);
             $statements = (new NodeTraverser($visitor))->traverse($statements);
             $changes += $visitor instanceof Fixer\LineVisitor ? $visitor->changes : 0;
         }
