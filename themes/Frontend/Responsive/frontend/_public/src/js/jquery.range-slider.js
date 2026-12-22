@@ -167,8 +167,8 @@
             stepCount: 100,
 
             /**
-             * nuevo5: exact size of one step. All positions are whole steps from the min value and are not rounded.
-             * 0 means that stepCount divides the range.
+             * nuevo5: exact size of one step, also from the attribute data-range-step of the min input. All positions
+             * are whole steps from the min value and are not rounded. 0 means that stepCount divides the range.
              */
             stepSize: 0,
 
@@ -190,6 +190,7 @@
 
             me.$minInputEl = me.$el.find(me.opts.minInputElSelector);
             me.$maxInputEl = me.$el.find(me.opts.maxInputElSelector);
+            me.opts.stepSize = parseFloat(me.$minInputEl.attr('data-range-step')) || me.opts.stepSize;
 
             me.$minLabel = me.$el.find(me.opts.minLabelElSelector);
             me.$maxLabel = me.$el.find(me.opts.maxLabelElSelector);

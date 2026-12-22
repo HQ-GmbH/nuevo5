@@ -13,16 +13,16 @@
     {$digits = $facet->getDigits()}
     {$stepCount = 100}
     {$stepCurve = 'linear'}
-    {* Exact steps instead of a division of the range into 100 *}
-    {$stepSize = $facet->getStep()}
 {/block}
 
-{* 0 and negative numbers are values like any other: an end of the slider that nobody moved is no filter *}
+{* data-range-step: exact steps instead of a division of the range into 100. 0 and negative numbers are values like any
+   other: an end of the slider that nobody moved is no filter. *}
 {block name="frontend_listing_filter_facet_range_input_min"}
     <input type="hidden"
            id="{$facet->getMinFieldName()|escape:'htmlall'}"
            name="{$facet->getMinFieldName()|escape:'htmlall'}"
            data-range-input="min"
+           data-range-step="{$facet->getStep()}"
            value="{$startMin}" {if !$facet->isActive() || $startMin <= $rangeMin}disabled="disabled" {/if}/>
 {/block}
 

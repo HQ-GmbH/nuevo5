@@ -83,7 +83,7 @@ class ListingTest extends ControllerTestCase
         $this->reset();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14));
         $body = (string) $this->Response()->getBody();
-        static::assertMatchesRegularExpression('/data-facet-name="propertyRange2".*?data-suffix="Liter &quot;x&quot;".*?data-stepSize="0\.1"/s', $body);
+        static::assertMatchesRegularExpression('/data-facet-name="propertyRange2".*?data-suffix="Liter &quot;x&quot;".*?data-range-step="0\.1"/s', $body);
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*disabled/', $body);
         static::assertStringNotContainsString('noindex', $body);
 

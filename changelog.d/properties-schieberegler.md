@@ -1,7 +1,7 @@
 # Schieberegler für Artikeleigenschaften
 
 ## CHANGELOG: Hinzugefügt
-- **Schieberegler für Artikeleigenschaften im Filter** (2026-12-22; neu `engine/Nuevo5/Components/PropertySlider/`, `themes/Frontend/Bare/frontend/listing/filter/facet-property-range.tpl`, `_sql/migrations/3214-property-slider.php`, `admin-app/src/features/properties/PropertySliderCard.vue`, `ValueNumbersDialog.vue`; geändert `PropertyCriteriaRequestHandler`, beide `PropertyFacetHandler`, `Property\Option`, `Property\Value`, `PropertyGroupController`, `PropertyValueController`, `PropertySetController`, `PropertyInput`, `CoreTranslationTypes`, SEO-Plugin, `facet-range.tpl`, `jquery.range-slider.js`, `jquery.filter-component.js`, `jquery.listing-actions.js`, `facet_labels.ini`): je Eigenschaft ein Von-bis-Regler statt der Werteliste, mit Einheit (übersetzbar), Nachkommastellen und Schrittweite; Standard aus. Die Zahl kommt aus dem Text des Werts oder wird eingetragen; Werte ohne eindeutige Zahl bleiben als Liste wählbar und stehen im Backend mit Grund und Vorschlag. Neue Endpunkte `GET`/`PUT /v1/property-groups/{id}/values/numbers`.
+- **Schieberegler für Artikeleigenschaften im Filter** (2026-12-22; neu `engine/Nuevo5/Components/PropertySlider/`, `themes/Frontend/Bare/frontend/listing/filter/facet-property-range.tpl`, `_sql/migrations/3214-property-slider.php`, `admin-app/src/features/properties/PropertySliderCard.vue`, `ValueNumbersDialog.vue`; geändert `PropertyCriteriaRequestHandler`, beide `PropertyFacetHandler`, `Property\Option`, `Property\Value`, `PropertyGroupController`, `PropertyValueController`, `PropertySetController`, `PropertyInput`, `CoreTranslationTypes`, SEO-Plugin, `jquery.range-slider.js`, `jquery.filter-component.js`, `jquery.listing-actions.js`, `facet_labels.ini`): je Eigenschaft ein Von-bis-Regler statt der Werteliste, mit Einheit (übersetzbar), Nachkommastellen und Schrittweite; Standard aus. Die Zahl kommt aus dem Text des Werts oder wird eingetragen; Werte ohne eindeutige Zahl bleiben als Liste wählbar und stehen im Backend mit Grund und Vorschlag. Neue Endpunkte `GET`/`PUT /v1/property-groups/{id}/values/numbers`.
   *Slider for article properties in the filter of listings and search: per property, with unit, decimals and step size, off by default; values without a clear number stay selectable and are listed in the backend.*
 
 ## FEATURELISTE: Backend
@@ -17,4 +17,4 @@
 - Werte ohne Zahl bleiben im Shop als Liste neben dem Regler wählbar.
 - Gibt es in einer Kategorie keine zwei verschiedenen Zahlen, erscheint dort die normale Werteliste.
 - Mit Elasticsearch ist kein Neuaufbau des Suchindex nötig.
-- Eigenes Theme: Nach dem Update das Theme neu kompilieren. Ein eigenes `facet-range.tpl` braucht für genaue Schritte das Attribut `data-stepSize`.
+- Nach dem Update das Theme neu kompilieren, damit der Regler die genauen Schritte nutzt.

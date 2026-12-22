@@ -68,5 +68,5 @@ Werte ohne Zahl gehen nicht verloren: Der Shop zeigt sie neben dem Regler als Li
 - `PropertyRangeFacetResult` steht in der Gruppe `property` und kennt seine Werte (`getValues()`), weil Product Streams und Plugins sie von jedem Eintrag der Gruppe lesen.
 - Ein Product Stream mit einer Eigenschafts-Bedingung blendet den Regler dieser Eigenschaft aus, wie zuvor die Werteliste.
 - Seiten mit gewähltem Bereich bekommen `noindex,follow`, solange `sFilterProperties` in der Grundeinstellung „Parameter, deren Seiten nicht in Suchmaschinen sollen“ steht.
-- Eigene Themes, die `facet-range.tpl` ersetzen, brauchen das Attribut `data-stepSize`; ohne es teilt das Skript den Bereich in 100 Schritte.
+- Vorlage: `facet-property-range.tpl` erweitert `facet-range.tpl`. Die genaue Schrittweite steht im Attribut `data-range-step` des Eingabefelds `min`; ohne es teilt das Skript den Bereich in 100 Schritte.
 - Ändert sich der Text eines Werts, verfällt die eingetragene Zahl; der Wert erscheint dann wieder im Backend, falls sein Text nicht eindeutig ist.
