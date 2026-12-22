@@ -91,6 +91,17 @@ describe('page of a form', () => {
     close();
   });
 
+  it('notices a foreign change also when a field gets another name', async () => {
+    const { state, put, close } = await open();
+    state().edit.name = 'Kontakt 2';
+    state().edit.emailTemplate = 'Neu {sVars.email}';
+    state().fieldsChanged({ ...FORM, name: 'Anders', emailSubject: 'Von {sVars.mail}', emailTemplate: '{sVars.mail}', changed: 'two' }, { email: 'mail' });
+    await state().submit();
+    // the own rename is taken over, the foreign name leads to the conflict
+    expect(put).toHaveBeenCalledWith('/forms/5', { name: 'Kontakt 2', emailTemplate: 'Neu {sVars.mail}', changed: 'one' });
+    close();
+  });
+
   it('shows no problems of a translated mail', async () => {
     const { state, close } = await open();
     const problem = { field: 'emailTemplate', code: 'smarty', line: 1, text: '{if}', suggestion: null } as const;

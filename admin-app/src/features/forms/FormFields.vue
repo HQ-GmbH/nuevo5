@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 // Fields of a form in the order of the shop: adding, changing, sorting and deleting. Every step is saved at once.
-import { mdiDeleteOutline, mdiPencilOutline, mdiPlus } from '@mdi/js';
+import { mdiDeleteOutline, mdiEyeOutline, mdiPencilOutline, mdiPlus } from '@mdi/js';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
@@ -13,6 +13,7 @@ import SortableList from '../../components/SortableList.vue';
 import TranslationButton from '../../components/TranslationButton.vue';
 import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
+import { focusAfterRemoval, returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
 import FieldDialog from './FieldDialog.vue';
 import { FIELD_TYPES, fieldTitle, inputNames, placeholder, usesField } from './forms';
@@ -38,6 +39,8 @@ const fields = ref<ShopFormField[]>([...props.form.fields]);
 watch(() => props.form.fields, (value) => { fields.value = [...value]; });
 /** undefined: no dialog, null: a new field */
 const opened = ref<ShopFormField | null | undefined>(undefined);
+returnFocus(computed(() => opened.value !== undefined));
+const card = ref<{ $el: HTMLElement } | null>(null);
 const busy = ref(false);
 const problem = ref<string | null>(null);
 
@@ -104,10 +107,17 @@ async function remove(field: ShopFormField): Promise<void> {
   }))) {
     return;
   }
+  const index = fields.value.findIndex((item) => item.id === field.id);
+  let removed = false;
   await run(async () => {
     await session.api().delete(`/forms/${props.form.id}/fields/${field.id}`);
+    removed = true;
     emit('changed', await session.api().get<ShopForm>(`/forms/${props.form.id}`), {});
   });
+  // Not before run() is done: until then the buttons are disabled
+  if (removed) {
+    await focusAfterRemoval(() => card.value?.$el ?? null, index);
+  }
 }
 
 function saved(answer: ShopForm, names: Record<string, string>): void {
@@ -122,7 +132,7 @@ function reload(): void {
 </script>
 
 <template>
-  <v-card tag="section" class="mb-4">
+  <v-card ref="card" tag="section" class="mb-4">
     <v-card-title tag="h2" class="d-flex flex-wrap align-center ga-2">
       <span class="flex-grow-1">{{ t('forms.section.fields') }}</span>
       <v-btn v-if="!readonly" size="small" color="primary" variant="tonal" :prepend-icon="mdiPlus" @click="opened = null">{{ t('forms.addField') }}</v-btn>
@@ -140,13 +150,14 @@ function reload(): void {
         </template>
         <template #actions="{ item }">
           <TranslationButton type="form-field" :record-id="item.id" :label="fieldTitle(item)" @saved="emit('translated')" />
-          <template v-if="!readonly">
+          <v-btn v-if="readonly" :icon="mdiEyeOutline" size="x-small" variant="text" :aria-label="t('forms.viewField', { name: fieldTitle(item) })" :title="t('forms.viewField', { name: fieldTitle(item) })" @click="opened = item" />
+          <template v-else>
             <v-btn :icon="mdiPencilOutline" size="x-small" variant="text" :aria-label="t('forms.editField', { name: fieldTitle(item) })" :title="t('forms.editField', { name: fieldTitle(item) })" @click="opened = item" />
-            <v-btn :icon="mdiDeleteOutline" size="x-small" variant="text" :disabled="busy" :aria-label="t('forms.deleteField', { name: fieldTitle(item) })" :title="t('forms.deleteField', { name: fieldTitle(item) })" @click="remove(item)" />
+            <v-btn data-action="remove" :icon="mdiDeleteOutline" size="x-small" variant="text" :disabled="busy" :aria-label="t('forms.deleteField', { name: fieldTitle(item) })" :title="t('forms.deleteField', { name: fieldTitle(item) })" @click="remove(item)" />
           </template>
         </template>
       </SortableList>
     </v-card-text>
-    <FieldDialog v-if="opened !== undefined" :form-id="form.id" :field="opened" :fields="fields" :mail="mail" @saved="saved" @reload="reload" @close="opened = undefined" />
+    <FieldDialog v-if="opened !== undefined" :form-id="form.id" :field="opened" :fields="fields" :mail="mail" :readonly="readonly" @saved="saved" @reload="reload" @close="opened = undefined" />
   </v-card>
 </template>

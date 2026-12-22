@@ -23,6 +23,8 @@ const props = defineProps<{
   fields: readonly ShopFormField[];
   /** Subject and text of the mail as they are in the form */
   mail: readonly string[];
+  /** Without the right to change the form: only shows the values */
+  readonly: boolean;
 }>();
 const emit = defineEmits<{
   /** $names: names of inputs that were changed in the mail as well */
@@ -98,16 +100,16 @@ async function close(): Promise<void> {
 <template>
   <v-dialog :model-value="true" persistent scrollable max-width="720" aria-labelledby="form-field-title" @keydown.esc="close">
     <v-card>
-      <v-card-title id="form-field-title" tag="h2">{{ field === null ? t('forms.dialog.new') : t('forms.dialog.edit') }}</v-card-title>
+      <v-card-title id="form-field-title" tag="h2">{{ t(readonly ? 'forms.dialog.view' : field === null ? 'forms.dialog.new' : 'forms.dialog.edit') }}</v-card-title>
       <v-card-text>
         <SaveMessages :message="message?.type === 'success' ? null : message" :conflict="conflict" @reload="emit('reload')" @force="submit(true)" />
-        <v-form @submit.prevent="submit()">
+        <v-form :readonly="readonly" @submit.prevent="readonly || submit()">
           <v-select :model-value="edit.type" :items="types" :label="t('forms.fieldEdit.type')" :hint="typeHint" persistent-hint class="mb-4" :error-messages="fieldTexts('type')" @update:model-value="setType" />
           <div class="pair mb-3">
             <v-text-field v-model="edit.labels[0]" :label="t(pair ? 'forms.fieldEdit.labelFirst' : 'forms.fieldEdit.label')" :hint="t('forms.fieldEdit.labelHint')" persistent-hint required aria-required="true" :maxlength="LIMITS.field" :error-messages="fieldTexts('label')" @update:model-value="labelChanged" />
             <v-text-field v-if="pair" v-model="edit.labels[1]" :label="t('forms.fieldEdit.labelSecond')" required aria-required="true" :maxlength="LIMITS.field" @update:model-value="labelChanged" />
           </div>
-          <v-alert v-if="looksLikeEmail(edit)" type="info" variant="tonal" density="compact" class="mb-3" role="status">
+          <v-alert v-if="!readonly && looksLikeEmail(edit)" type="info" variant="tonal" density="compact" class="mb-3" role="status">
             {{ t('forms.fieldEdit.emailAdvice') }}
             <v-btn size="small" variant="tonal" class="ms-2" @click="setType('email')">{{ t('forms.fieldEdit.useEmail') }}</v-btn>
           </v-alert>
@@ -136,8 +138,8 @@ async function close(): Promise<void> {
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="close">{{ t('forms.dialog.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!dirty" @click="submit()">{{ t(field === null ? 'forms.dialog.add' : 'forms.save') }}</v-btn>
+        <v-btn variant="text" @click="close">{{ t(readonly ? 'forms.dialog.close' : 'forms.dialog.cancel') }}</v-btn>
+        <v-btn v-if="!readonly" color="primary" variant="flat" :loading="saving" :disabled="!dirty" @click="submit()">{{ t(field === null ? 'forms.dialog.add' : 'forms.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

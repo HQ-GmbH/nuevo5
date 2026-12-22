@@ -74,6 +74,7 @@ describe('field', () => {
   });
 
   it('adjusts what depends on the type', () => {
+    expect(changeType({ ...fieldState(field({ type: 'text' })), value: 'x' }, 'nourl').value).toBe('x');
     expect(changeType({ ...fieldState(field()), value: 'x' }, 'checkbox')).toMatchObject({ value: '1', required: true });
     expect(changeType(fieldState(field()), 'text2').classes).toEqual(['', '']);
     expect(changeType(fieldState(field()), 'hidden').required).toBe(false);

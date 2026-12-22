@@ -105,6 +105,11 @@ export function renamePlaceholders(text: string, names: Readonly<Record<string, 
   return text.replace(/\{sVars\.([^{}]+)\}/g, (found, name: string) => (Object.hasOwn(names, name) ? placeholder(names[name] ?? name) : found));
 }
 
+/** State after the server has renamed placeholders in the mail */
+export function renamedMail(state: FormEdit, names: Readonly<Record<string, string>>): FormEdit {
+  return { ...state, emailSubject: renamePlaceholders(state.emailSubject, names), emailTemplate: renamePlaceholders(state.emailTemplate, names) };
+}
+
 /** Old name => new name of each input that got another one */
 export function changedNames(before: Pick<ShopFormField, 'type' | 'name'>, after: Pick<ShopFormField, 'type' | 'name'>): Record<string, string> {
   const next = inputNames(after);
@@ -172,9 +177,9 @@ export function hasChoices(type: string): boolean {
   return type === 'select' || type === 'radio';
 }
 
-/** The shop does not show a preset for these types. */
+/** The shop does not show a preset for two inputs. */
 export function hasPreset(type: string): boolean {
-  return !hasChoices(type) && type !== 'text2' && type !== 'nourl';
+  return !hasChoices(type) && type !== 'text2';
 }
 
 const pairOf = (text: string): [string, string] => {

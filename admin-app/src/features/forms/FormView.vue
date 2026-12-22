@@ -25,7 +25,7 @@ import { useSessionStore } from '../../stores/session';
 import FormFields from './FormFields.vue';
 import FormMail from './FormMail.vue';
 import FormPreview from './FormPreview.vue';
-import { copyName, type FormBody, formBody, type FormEdit, formLink, formState, LIMITS, mergeEdit, previewValues } from './forms';
+import { copyName, type FormBody, formBody, type FormEdit, formLink, formState, LIMITS, mergeEdit, previewValues, renamedMail } from './forms';
 
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
 const TABLE = 's_cms_support_attributes';
@@ -87,9 +87,12 @@ function fieldTexts(field: string): string[] {
 /** Answer to a change of the fields */
 function fieldsChanged(answer: ShopForm, names: Record<string, string>): void {
   const next = formState(answer);
+  const expected = renamedMail(stored.value, names);
   // Someone else changed the form while there is unsaved input: "save" asks then, because "changed" stays the old one
-  const foreign = dirty.value && Object.keys(names).length === 0 && answer.changed !== data.value?.changed;
+  const foreign = dirty.value && Object.keys(formBody(expected, next)).length > 0;
   if (foreign) {
+    edit.value = mergeEdit(stored.value, edit.value, expected, names);
+    stored.value = expected;
     data.value = { ...answer, changed: data.value?.changed ?? '' };
   } else {
     edit.value = mergeEdit(stored.value, edit.value, next, names);
