@@ -34,6 +34,7 @@ use Doctrine\DBAL\DriverManager;
 use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use InvalidArgumentException;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
+use Nuevo5\Components\Dbal\SchemaToolTableFilter;
 use Nuevo5\Components\Dbal\SharedPdoMySqlDriver;
 use PDO;
 use PDOException;
@@ -129,6 +130,15 @@ class Db
         $options['user'] = $options['username'];
 
         unset($options['username'], $options['adapter']);
+
+        // Doctrine DBAL 4 only reads "collation" of the table options; Shopware and existing config.php files use "collate"
+        if (isset($options['defaultTableOptions']['collate'])) {
+            $options['defaultTableOptions']['collation'] ??= $options['defaultTableOptions']['collate'];
+            unset($options['defaultTableOptions']['collate']);
+        }
+
+        // SchemaTool::updateSchema() of a plugin must not drop the tables of the shop
+        $config->setSchemaAssetsFilter(new SchemaToolTableFilter($config->getSchemaAssetsFilter()));
 
         // Doctrine DBAL 4 no longer has an event manager; the argument stays for compatibility (used by the ORM only)
         return DriverManager::getConnection($options, $config);

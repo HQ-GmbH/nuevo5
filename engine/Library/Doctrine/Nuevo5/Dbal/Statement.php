@@ -7,7 +7,7 @@ declare(strict_types=1);
  * parameters), Copyright (c) Doctrine Project, MIT license (see engine/Library/Doctrine/LICENSE).
  *
  * Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-13:
- * subclass of the statement of Doctrine DBAL 4 that keeps execute() and passing parameters to executeQuery() and
+ * subclass of the statement of Doctrine DBAL 4 that keeps bindParam(), rowCount(), execute() and passing parameters to executeQuery() and
  * executeStatement(), accepts parameter types as integers and returns the result class of nuevo5
  * (bridge, see docs/handbuch/STICHPUNKTE.md). Parameters are bound one by one, as Doctrine DBAL 4 no longer passes
  * them to the driver on execution.
@@ -29,6 +29,18 @@ use Nuevo5\Components\BridgeDeprecation;
  */
 class Statement extends DbalStatement
 {
+    /**
+     * Variables of bindParam(), read when the statement is executed.
+     *
+     * @var array<int|string, array{value: mixed, type: string|ParameterType|Type|int}>
+     */
+    private array $boundVariables = [];
+
+    /**
+     * Result or number of affected rows of the last execution, for rowCount().
+     */
+    private Result|int|string $lastExecution = 0;
+
     /**
      * Wraps a prepared statement of Doctrine DBAL.
      */
@@ -53,6 +65,36 @@ class Statement extends DbalStatement
     }
 
     /**
+     * Binds a variable by reference; its value is read on every execution, as in Doctrine DBAL 3.
+     *
+     * @deprecated use bindValue() instead
+     */
+    public function bindParam(
+        string|int $param,
+        mixed &$variable,
+        string|ParameterType|Type|int $type = ParameterType::STRING,
+        ?int $length = null,
+    ): bool {
+        self::triggerDeprecation('dbal-statement-bindparam', 'Statement::bindParam() was removed in Doctrine DBAL 4; nuevo5 keeps it. Use bindValue() instead.');
+
+        $this->boundVariables[$param] = ['value' => &$variable, 'type' => $type];
+
+        return true;
+    }
+
+    /**
+     * Number of rows of the last execution, as in Doctrine DBAL 2 and 3.
+     *
+     * @deprecated use the return value of executeStatement() or Result::rowCount() instead
+     */
+    public function rowCount(): int|string
+    {
+        self::triggerDeprecation('dbal-statement-rowcount', 'Statement::rowCount() was removed in Doctrine DBAL 4; nuevo5 keeps it. Use the return value of executeStatement() or Result::rowCount() instead.');
+
+        return $this->lastExecution instanceof Result ? $this->lastExecution->rowCount() : $this->lastExecution;
+    }
+
+    /**
      * @deprecated use executeQuery() or executeStatement() instead
      *
      * @param array<mixed>|null $params
@@ -61,9 +103,7 @@ class Statement extends DbalStatement
     {
         self::triggerDeprecation('dbal-statement-execute', 'Statement::execute() was removed in Doctrine DBAL 4; nuevo5 keeps it. Use executeQuery() or executeStatement() instead.');
 
-        $this->bindLegacyParameters($params ?? []);
-
-        return Result::fromResult(parent::executeQuery(), $this->conn);
+        return $this->runQuery($params ?? []);
     }
 
     /**
@@ -71,9 +111,7 @@ class Statement extends DbalStatement
      */
     public function executeQuery(array $params = []): Result
     {
-        $this->bindLegacyParameters($params);
-
-        return Result::fromResult(parent::executeQuery(), $this->conn);
+        return $this->runQuery($params);
     }
 
     /**
@@ -81,9 +119,32 @@ class Statement extends DbalStatement
      */
     public function executeStatement(array $params = []): int|string
     {
+        $this->bindVariables();
         $this->bindLegacyParameters($params);
+        $affectedRows = parent::executeStatement();
+        $this->lastExecution = $affectedRows;
 
-        return parent::executeStatement();
+        return $affectedRows;
+    }
+
+    /**
+     * @param array<mixed> $params
+     */
+    private function runQuery(array $params): Result
+    {
+        $this->bindVariables();
+        $this->bindLegacyParameters($params);
+        $result = Result::fromResult(parent::executeQuery(), $this->conn);
+        $this->lastExecution = $result;
+
+        return $result;
+    }
+
+    private function bindVariables(): void
+    {
+        foreach ($this->boundVariables as $param => $variable) {
+            $this->bindValue($param, $variable['value'], $variable['type']);
+        }
     }
 
     /**

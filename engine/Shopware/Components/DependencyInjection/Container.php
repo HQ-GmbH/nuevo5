@@ -32,6 +32,7 @@ use Enlight_Event_EventManager;
 use Shopware;
 use Symfony\Component\DependencyInjection\Container as BaseContainer;
 use Symfony\Component\DependencyInjection\Exception\ServiceCircularReferenceException;
+use Throwable;
 use UnexpectedValueException;
 
 class Container extends BaseContainer
@@ -255,10 +256,12 @@ class Container extends BaseContainer
         $circularReference = false;
 
         try {
-            $resource = $event ? $event->getReturn() : parent::get($id, $invalidBehavior);
+            $resource = $event ? $event->getReturn() : $this->createResource($id, $invalidBehavior);
             if ($resource === null || \is_object($resource)) {
                 $this->services[$id] = $resource;
             } else {
+                // The generated factory method may have stored the value as service
+                unset($this->services[$id]);
                 $this->values[$id] = $resource;
             }
         } catch (ServiceCircularReferenceException $e) {
@@ -281,6 +284,42 @@ class Container extends BaseContainer
         }
 
         return $this->services[$id] ?? $this->values[$id] ?? null;
+    }
+
+    /**
+     * Creates a service of the compiled container. Unlike Symfony's Container::get() (native return type ?object) the
+     * factory method may return any value, e.g. the array of
+     * <factory service="shopware.plugin.cached_config_reader" method="getByPluginName"/> in a public service.
+     *
+     * @param self::*_REFERENCE $invalidBehavior
+     *
+     * @throws ServiceCircularReferenceException
+     */
+    private function createResource(string $id, int $invalidBehavior): mixed
+    {
+        if (!isset($this->methodMap[$id]) || isset($this->services[$id]) || isset($this->factories[$id]) || isset($this->fileMap[$id])) {
+            return parent::get($id, $invalidBehavior);
+        }
+
+        if (isset($this->loading[$id])) {
+            throw new ServiceCircularReferenceException($id, array_merge(array_keys($this->loading), [$id]));
+        }
+
+        if ($invalidBehavior === self::IGNORE_ON_UNINITIALIZED_REFERENCE) {
+            return null;
+        }
+
+        $this->loading[$id] = true;
+
+        try {
+            return $this->{$this->methodMap[$id]}($this);
+        } catch (Throwable $e) {
+            unset($this->services[$id], $this->privates[$id]);
+
+            throw $e;
+        } finally {
+            unset($this->loading[$id]);
+        }
     }
 
     private function getEventManager(): Enlight_Event_EventManager

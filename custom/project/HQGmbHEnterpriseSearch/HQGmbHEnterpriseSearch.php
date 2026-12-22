@@ -128,7 +128,8 @@ class HQGmbHEnterpriseSearch extends Plugin {
     private function createCustomModels(): void {
         $mm = $this->container->get(ModelManager::class);
         $tool = new SchemaTool($mm);
-        $tool->updateSchema($this->getClassMeta($mm), true);
+        // Only touches the tables of these classes (Nuevo5\Components\Dbal\SchemaToolTableFilter)
+        $tool->updateSchema($this->getClassMeta($mm));
     }
 
     private function removeCustomModels(): void {

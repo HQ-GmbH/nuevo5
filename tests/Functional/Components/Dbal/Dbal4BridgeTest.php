@@ -109,6 +109,28 @@ class Dbal4BridgeTest extends TestCase
         static::assertSame('z', $statement->executeQuery()->fetchOne());
     }
 
+    public function testStatementKeepsBindParamAndRowCount(): void
+    {
+        $statement = $this->connection->prepare('SELECT name FROM nuevo5_dbal_bridge WHERE id = :id');
+        static::assertInstanceOf(Statement::class, $statement);
+        $id = 1;
+        static::assertTrue($statement->bindParam('id', $id, PDO::PARAM_INT));
+        $id = 2;
+        static::assertSame('b', $statement->execute()->fetchOne());
+        $id = 3;
+        static::assertSame('c', $statement->executeQuery()->fetchOne());
+
+        $statement = $this->connection->prepare('UPDATE nuevo5_dbal_bridge SET name = ? WHERE id > 1');
+        static::assertInstanceOf(Statement::class, $statement);
+        $name = 'new';
+        $statement->bindParam(1, $name);
+        $statement->execute();
+        static::assertSame(2, (int) $statement->rowCount());
+        $name = 'newer';
+        $statement->executeStatement();
+        static::assertSame(2, (int) $statement->rowCount());
+    }
+
     public function testQueryBuilderKeepsRemovedMethods(): void
     {
         $query = $this->connection->createQueryBuilder();
