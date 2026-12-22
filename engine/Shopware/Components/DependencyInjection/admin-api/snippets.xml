@@ -10,5 +10,45 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetSets" class="Nuevo5\AdminApi\Snippet\SnippetSets">
+            <argument type="service" id="dbal_connection"/>
+            <argument>%shopware.snippet.showSnippetPlaceholder%</argument>
+        </service>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetTextCheck" class="Nuevo5\AdminApi\Snippet\SnippetTextCheck">
+            <argument type="service" id="template"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetWriter" class="Nuevo5\AdminApi\Snippet\SnippetWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetTextCheck"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetCaches" class="Nuevo5\AdminApi\Snippet\SnippetCaches">
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetTable" class="Nuevo5\AdminApi\Snippet\SnippetTable">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Snippet\SnippetImportRuns" class="Nuevo5\AdminApi\Snippet\SnippetImportRuns" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\ImportExport\RunStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetSets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetCaches"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Controller\SnippetController" class="Nuevo5\AdminApi\Controller\SnippetController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetSets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetCaches"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Controller\SnippetImportController" class="Nuevo5\AdminApi\Controller\SnippetImportController">
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetSets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetTable"/>
+            <argument type="service" id="Nuevo5\AdminApi\Snippet\SnippetImportRuns"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

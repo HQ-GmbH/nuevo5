@@ -216,6 +216,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
+| Textbausteine | [`snippets.md`](./snippets.md) |
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
