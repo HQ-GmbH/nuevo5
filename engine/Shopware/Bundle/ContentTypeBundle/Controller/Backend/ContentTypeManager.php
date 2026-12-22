@@ -137,6 +137,10 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
     public function createAction(Request $request): void
     {
         $type = $this->convertExtJsToStruct($request->request->all());
+        if ($this->isPluginType($type->getInternalName())) {
+            // A second definition with this name would replace the one of the plugin
+            return;
+        }
 
         $this->getModelManager()->getConnection()->insert('s_content_types', [
             'internalName' => $type->getInternalName(),

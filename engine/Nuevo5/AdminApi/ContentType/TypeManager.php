@@ -152,7 +152,7 @@ final class TypeManager
             'menuParents' => $this->registration->menuParents(),
             'robots' => TypeInput::ROBOTS,
             'reservedFieldNames' => ReservedNames::fields(),
-            'reservedNames' => ReservedNames::TYPES,
+            'reservedNames' => [...ReservedNames::TYPES, ...$this->fieldTypes->reservedTypeNames()],
             'defaults' => ['menuIcon' => TypeDefinition::DEFAULT_ICON, 'menuPosition' => TypeDefinition::DEFAULT_POSITION, 'menuParent' => TypeDefinition::DEFAULT_PARENT, 'urlTemplate' => TypeDefinition::DEFAULT_URL, 'robots' => TypeDefinition::DEFAULT_ROBOTS],
         ];
     }
@@ -380,9 +380,6 @@ final class TypeManager
         if (!\in_array('label', $invalid, true) && $this->registration->isLabelTaken($type['label'], $type['menuParent'], $stored['name'] ?? null)) {
             $errors[] = ['field' => 'label', 'code' => 'taken'];
         }
-        if ($stored !== null) {
-            array_push($errors, ...$this->cycles($type, $stored));
-        }
         if (!\in_array('urlTemplate', $invalid, true) && $type['urlTemplate'] !== ($stored['urlTemplate'] ?? TypeDefinition::DEFAULT_URL) && !$this->addresses->isValid($type['urlTemplate'])) {
             $errors[] = ['field' => 'urlTemplate', 'code' => 'syntax'];
         }
@@ -394,66 +391,6 @@ final class TypeManager
         }
 
         return $type;
-    }
-
-    /**
-     * The shop loads the linked entries of an entry, and theirs, and so on. Two entries that link to each other would
-     * never end, so a new link must not lead back to this type.
-     *
-     * @param Type $type
-     * @param Type $stored
-     *
-     * @return list<array{field: string, code: string}>
-     */
-    private function cycles(array $type, array $stored): array
-    {
-        $names = $this->store->names();
-        $links = [];
-        foreach ($this->store->all() as $row) {
-            $links[$row['name']] = $this->linkedTypes(TypeDefinition::read($row['name'], $row['config']), $names);
-        }
-        $before = array_column($stored['fields'], 'type', 'name');
-        $errors = [];
-        foreach ($type['fields'] as $index => $field) {
-            $target = $this->fieldTypes->get($field['type'], $names)->type;
-            if ($target === null || ($before[$field['name']] ?? null) === $field['type']) {
-                continue;
-            }
-            $seen = [];
-            $open = [$target];
-            while ($open !== []) {
-                $next = array_pop($open);
-                if ($next === $type['name']) {
-                    $errors[] = ['field' => 'fields.' . $index . '.type', 'code' => 'cycle'];
-                    break;
-                }
-                if (!isset($seen[$next])) {
-                    $seen[$next] = true;
-                    array_push($open, ...($links[$next] ?? []));
-                }
-            }
-        }
-
-        return $errors;
-    }
-
-    /**
-     * @param Type         $type
-     * @param list<string> $names
-     *
-     * @return list<string>
-     */
-    private function linkedTypes(array $type, array $names): array
-    {
-        $linked = [];
-        foreach ($type['fields'] as $field) {
-            $target = $this->fieldTypes->get($field['type'], $names)->type;
-            if ($target !== null) {
-                $linked[] = $target;
-            }
-        }
-
-        return $linked;
     }
 
     /**
@@ -636,7 +573,7 @@ final class TypeManager
     {
         $names = array_column($plan->removed, 'name');
         foreach ($plan->changed as $changed) {
-            if (!$changed['conversion']->keepsColumn()) {
+            if (!$changed['conversion']->keepsTranslations()) {
                 $names[] = $changed['field']->name;
             }
         }

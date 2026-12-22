@@ -9,8 +9,10 @@
   *Content types with short text, choice or link fields could not be created since DBAL 4 because the column had no length.*
 - **Inhaltstypen löschen** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/Services/ContentTypeCleanupService.php`): Die SEO-Adresse der Übersicht wird mit entfernt; ein `_` im Namen trifft keine Adressen anderer Typen mehr.
   *Deleting a content type also removes the SEO URL of its overview and no longer those of types with a similar name.*
-- **Inhaltstypen aus Plugins am Server geschützt** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/Controller/Backend/ContentTypeManager.php`): Das klassische Backend sperrte Ändern und Löschen nur in der Oberfläche.
+- **Inhaltstypen aus Plugins am Server geschützt** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/Controller/Backend/ContentTypeManager.php`): Das klassische Backend sperrte Ändern und Löschen nur in der Oberfläche; auch ein neuer Typ kann den Namen eines Plugin-Typs nicht mehr übernehmen.
   *The classic backend now refuses to change or delete content types of plugins on the server, too.*
+- **Verweise zwischen Einträgen von Inhaltstypen** (2026-12-22; `engine/Shopware/Bundle/ContentTypeBundle/FieldResolver/TypeResolver.php`): Verwiesen Einträge gegenseitig aufeinander, lud der Shop ohne Ende. Außerdem fehlten verwiesene Einträge, wenn einer davon schon geladen war oder es mehr als zehn waren.
+  *Entries of content types that link to each other no longer load without end, and linked entries are no longer missing if one of them was already loaded or there were more than ten.*
 
 ## FEATURELISTE: Backend
 | Inhaltstypen im neuen Backend (Vorschau): anlegen, ändern, löschen, mit Vorschau der Folgen und Reparatur | in Arbeit | Betreiber | 2026-12-22 | [Inhaltstypen](docs/handbuch/STICHPUNKTE.md#inhaltstypen-neues-backend) |
@@ -26,5 +28,5 @@
 - Löschen entfernt auch alle Einträge, Übersetzungen, Rechte und Adressen. Gesperrt, solange ein anderer Inhaltstyp darauf verweist.
 - Meldung „Die Tabelle passt nicht zum Inhaltstyp“: „Reparieren“ gleicht sie an und fragt, bevor Werte verloren gehen.
 - Meldung, dass der Cache nicht geleert wurde: erst Cache leeren, dann Plugins installieren.
-- Zwei Inhaltstypen dürfen nicht gegenseitig aufeinander verweisen, weil der Shop beim Laden sonst kein Ende findet.
+- Verweise auf den eigenen Inhaltstyp und gegenseitige Verweise sind möglich, z. B. „verwandte Fragen“. Ein Eintrag, der schon geladen wird, erscheint in der tieferen Ebene nicht noch einmal.
 - Menüsymbole eigener CSS-Klassen bleiben erhalten; das neue Backend zeigt dafür ein allgemeines Symbol.

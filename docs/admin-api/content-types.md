@@ -52,11 +52,11 @@ Gleiche Prüfung wie beim Anlegen, ändert nichts. `urlExample` ist die Adresse 
 
 Pflicht: `name`, `label` und mindestens ein Feld. Der technische Name (höchstens 50 Zeichen, Kleinbuchstaben, Ziffern, `_`) steht danach fest, ebenso die Namen der Felder. Zeigt der Shop den Typ (`showInFrontend`), sind auch `titleField`, `descriptionField` und `imageField` Pflicht. Angelegt werden Tabelle, Menüpunkt, Rechte (`custom<name>`) und die Adresse der Übersicht.
 
-Fehlercodes neben den üblichen: `invalid`, `reserved` (Wort der Datenbank oder Name aus dem Shop), `taken`, `table_exists` (eine Tabelle dieses Namens enthält Einträge), `duplicate`, `unsuitable` (Feld passt nicht, z. B. ein Text als Bild), `syntax` (Adressvorlage), `order` (`min` größer als `max`), `entries_empty` (ein Datum kann erst Pflicht werden, wenn alle Einträge eines haben), `cycle` (Typen dürfen nicht im Kreis aufeinander verweisen, der Shop fände beim Laden kein Ende), `too_large`.
+Fehlercodes neben den üblichen: `invalid`, `reserved` (Wort der Datenbank, Name aus dem Shop oder einer Art der Eingabe, z. B. `product` wegen `product-field`), `taken`, `table_exists` (eine Tabelle dieses Namens enthält Einträge), `duplicate`, `unsuitable` (Feld passt nicht, z. B. ein Text als Bild), `syntax` (Adressvorlage), `order` (`min` größer als `max`), `entries_empty` (ein Datum kann erst Pflicht werden, wenn alle Einträge eines haben), `too_large`.
 
 ## `POST /v1/content-types/{name}/change-preview` – Vorschau einer Änderung
 
-Gleicher Inhalt wie beim Speichern. `added`, `changed`, `removed` nennen die Spalten mit SQL-Typ. In `changed`: `lost` (Werte, die nicht passen und geleert werden), `shortened` (verlieren einen Teil), `toFill` (Einträge ohne Wert in einem neuen Pflichtfeld). `choices` zeigt gespeicherte Werte, die nicht mehr in der Auswahlliste stehen; sie bleiben erhalten. `translations` zählt Übersetzungen, die entfallen.
+Gleicher Inhalt wie beim Speichern. `added`, `changed`, `removed` nennen die Spalten mit SQL-Typ. In `changed`: `lost` (Werte, die nicht passen und geleert werden), `shortened` (verlieren einen Teil), `toFill` (Einträge ohne Wert in einem neuen Pflichtfeld). `choices` zeigt gespeicherte Werte, die nicht mehr in der Auswahlliste stehen; sie bleiben erhalten. `translations` zählt Übersetzungen, die entfallen; beim Wechsel zu einer Textart bleiben sie.
 
 ## `PUT /v1/content-types/{name}` – Inhaltstyp ändern
 

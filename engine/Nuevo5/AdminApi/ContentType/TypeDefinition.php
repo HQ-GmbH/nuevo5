@@ -198,7 +198,11 @@ final class TypeDefinition
         $written['required'] = $field['required'];
 
         $settings = \is_array($written['options']) ? $written['options'] : [];
-        foreach (['minValue' => $field['min'], 'maxValue' => $field['max']] as $key => $limit) {
+        foreach (['minValue' => 'min', 'maxValue' => 'max'] as $key => $name) {
+            $limit = $field[$name];
+            if ($limit === ($before[$name] ?? null)) {
+                continue;
+            }
             if ($limit !== null) {
                 $settings[$key] = $limit;
             } else {

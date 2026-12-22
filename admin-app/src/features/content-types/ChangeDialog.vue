@@ -5,10 +5,10 @@
 <script setup lang="ts">
 // What saving does to the table of the entries, before anything is changed: new, changed and dropped columns in plain words,
 // the numbers of the server, and if values get lost the name of the type as confirmation. The technical part is folded in.
-import { computed, ref, useId, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ContentTypeImpact } from '../../api/types/content-types';
-import { returnFocus } from '../../focus';
+import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import { formatNumber } from '../../format';
 
 const props = defineProps<{
@@ -20,15 +20,8 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ confirm: [] }>();
 const { t, locale } = useI18n();
-returnFocus(open);
-const id = useId();
-const typed = ref('');
-watch(open, () => {
-  typed.value = '';
-});
 
 const count = (value: number): string => formatNumber(value, undefined, locale.value);
-const ready = computed(() => !props.impact.losesData || typed.value.trim() === props.label.trim());
 
 const removed = computed(() => props.impact.removed.map((field) => ({
   key: field.name,
@@ -82,56 +75,45 @@ const columns = computed(() => [
 ]);
 
 function confirm(): void {
-  if (ready.value) {
-    open.value = false;
-    emit('confirm');
-  }
+  open.value = false;
+  emit('confirm');
 }
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="680" scrollable role="alertdialog" :aria-labelledby="`${id}-title`">
-    <v-card>
-      <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ t(impact.losesData ? 'contentTypes.change.titleLoss' : `contentTypes.change.title_${mode}`, { name: label }) }}</v-card-title>
-      <v-card-text>
-        <v-alert v-if="impact.losesData" type="error" variant="tonal" class="mb-3" role="alert">
-          <p>{{ t('contentTypes.change.final') }}</p>
-          <p class="mt-2">{{ t('contentTypes.change.backup') }}</p>
-        </v-alert>
-        <p v-if="mode === 'create'">{{ t('contentTypes.change.createText') }}</p>
-        <p v-else>{{ t('contentTypes.change.entries', { count: count(impact.entries) }, impact.entries) }}</p>
+  <ConfirmDialog
+    v-model:open="open" :danger="impact.losesData" :require-text="impact.losesData ? label.trim() : undefined" :title="t(impact.losesData ? 'contentTypes.change.titleLoss' : `contentTypes.change.title_${mode}`, { name: label })"
+    :confirm-label="t(impact.losesData ? 'contentTypes.change.confirmLoss' : `contentTypes.change.confirm_${mode}`)" @confirm="confirm"
+  >
+    <v-alert v-if="impact.losesData" type="error" variant="tonal" class="mb-3" role="alert">
+      <p>{{ t('contentTypes.change.final') }}</p>
+      <p class="mt-2">{{ t('contentTypes.change.backup') }}</p>
+    </v-alert>
+    <p v-if="mode === 'create'">{{ t('contentTypes.change.createText') }}</p>
+    <p v-else>{{ t('contentTypes.change.entries', { count: count(impact.entries) }, impact.entries) }}</p>
 
-        <section v-for="section in sections" :key="section.name" class="mt-3">
-          <h3 class="text-subtitle-1">{{ t(`contentTypes.change.section_${section.name}`) }}</h3>
-          <ul class="ps-5">
-            <li v-for="item in section.items" :key="item.key" :class="{ 'text-error font-weight-medium': item.loss }">{{ item.text }}</li>
-          </ul>
-        </section>
-        <p v-if="impact.translations > 0" class="mt-3 text-error">{{ t('contentTypes.change.translations', { count: count(impact.translations) }, impact.translations) }}</p>
+    <section v-for="section in sections" :key="section.name" class="mt-3">
+      <h3 class="text-subtitle-1">{{ t(`contentTypes.change.section_${section.name}`) }}</h3>
+      <ul class="ps-5">
+        <li v-for="item in section.items" :key="item.key" :class="{ 'text-error font-weight-medium': item.loss }">{{ item.text }}</li>
+      </ul>
+    </section>
+    <p v-if="impact.translations > 0" class="mt-3 text-error">{{ t('contentTypes.change.translations', { count: count(impact.translations) }, impact.translations) }}</p>
 
-        <details class="mt-4">
-          <summary>{{ t('contentTypes.change.technical') }}</summary>
-          <v-table density="compact">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('contentTypes.change.column') }}</th><th scope="col">{{ t('contentTypes.change.action') }}</th><th scope="col">{{ t('contentTypes.change.before') }}</th><th scope="col">{{ t('contentTypes.change.after') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="column in columns" :key="`${column.action}-${column.name}`">
-                <td><code>{{ column.name }}</code></td><td>{{ t(`contentTypes.change.action_${column.action}`) }}</td><td>{{ column.from }}</td><td>{{ column.to }}</td>
-              </tr>
-            </tbody>
-          </v-table>
-        </details>
-
-        <v-text-field v-if="impact.losesData" v-model="typed" :label="t('confirm.typeText', { text: label })" autocomplete="off" hide-details class="mt-4" @keydown.enter.prevent="confirm" />
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn autofocus @click="open = false">{{ t('confirm.cancel') }}</v-btn>
-        <v-btn :color="impact.losesData ? 'error' : 'primary'" variant="flat" :disabled="!ready" @click="confirm">{{ t(impact.losesData ? 'contentTypes.change.confirmLoss' : `contentTypes.change.confirm_${mode}`) }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <details class="mt-4">
+      <summary>{{ t('contentTypes.change.technical') }}</summary>
+      <v-table density="compact">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('contentTypes.change.column') }}</th><th scope="col">{{ t('contentTypes.change.action') }}</th><th scope="col">{{ t('contentTypes.change.before') }}</th><th scope="col">{{ t('contentTypes.change.after') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="column in columns" :key="`${column.action}-${column.name}`">
+            <td><code>{{ column.name }}</code></td><td>{{ t(`contentTypes.change.action_${column.action}`) }}</td><td>{{ column.from }}</td><td>{{ column.to }}</td>
+          </tr>
+        </tbody>
+      </v-table>
+    </details>
+  </ConfirmDialog>
 </template>

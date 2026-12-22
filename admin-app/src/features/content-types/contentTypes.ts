@@ -57,10 +57,11 @@ export function freeName(label: string, length: number, reserved: readonly strin
   return name;
 }
 
+/** Starts like in the classic module: without a column the list of the entries would stay empty */
 export function emptyField(key: number): EditField {
   return {
-    key, stored: false, name: '', label: '', type: 'text', required: false, helpText: '', supportText: '', showListing: false, searchable: true,
-    translatable: false, min: null, max: null, options: [],
+    key, stored: false, name: '', label: '', type: 'text', required: false, helpText: '', supportText: '', showListing: true, searchable: true,
+    translatable: true, min: null, max: null, options: [],
   };
 }
 

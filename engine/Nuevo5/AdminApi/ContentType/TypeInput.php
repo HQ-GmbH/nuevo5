@@ -169,7 +169,7 @@ final class TypeInput
         $code = match (true) {
             \strlen($name) > self::NAME_LENGTH => 'too_long',
             preg_match(self::NAME_PATTERN, $name) !== 1 => 'invalid',
-            ReservedNames::isType($name) => 'reserved',
+            ReservedNames::isType($name) || \in_array($name, $this->types->reservedTypeNames(), true) => 'reserved',
             \in_array($name, array_map(strtolower(...), $this->typeNames), true) => 'taken',
             default => null,
         };
@@ -239,8 +239,8 @@ final class TypeInput
         $this->assertKeys($row, self::FIELD_KEYS, $prefix);
         $field = $stored ?? [
             'name' => $this->fieldName($row['name'] ?? null, $prefix . 'name'),
-            'label' => '', 'type' => 'text', 'required' => false, 'helpText' => '', 'supportText' => '', 'showListing' => false, 'searchable' => true,
-            'translatable' => false, 'min' => null, 'max' => null, 'options' => [],
+            'label' => '', 'type' => 'text', 'required' => false, 'helpText' => '', 'supportText' => '', 'showListing' => true, 'searchable' => true,
+            'translatable' => true, 'min' => null, 'max' => null, 'options' => [],
         ];
         if (\array_key_exists('label', $row) || $stored === null) {
             $field['label'] = $this->text($row['label'] ?? null, $prefix . 'label', 255, true);
@@ -269,7 +269,12 @@ final class TypeInput
         }
 
         $isNumber = $type->kind === FieldType::KIND_INTEGER;
+        $isUnknown = $type->kind === FieldType::KIND_OTHER && $field['type'] === ($stored['type'] ?? null);
         foreach (['min', 'max'] as $name) {
+            if ($isUnknown && ($row[$name] ?? $field[$name]) === $field[$name]) {
+                // Only the plugin knows what its limits mean, they stay
+                continue;
+            }
             if (!$isNumber) {
                 if (($row[$name] ?? null) !== null) {
                     $this->error($prefix . $name, 'unsupported');

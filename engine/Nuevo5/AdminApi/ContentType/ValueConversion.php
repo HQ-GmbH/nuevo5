@@ -43,12 +43,14 @@ final class ValueConversion
      * @param string $lost      condition: the value cannot be taken over
      * @param string $shortened condition: only a part of the value is taken over
      * @param string $value     expression of the new value, "%s": the column can stay as it is
+     * @param bool   $toText    the new field takes any text
      */
     private function __construct(
         public readonly string $filled,
         public readonly string $lost,
         public readonly string $shortened,
         public readonly string $value,
+        private readonly bool $toText = false,
     ) {
     }
 
@@ -82,12 +84,12 @@ final class ValueConversion
             $length = self::SHORT_TEXT;
 
             return $source === FreeText::TYPE_HTML
-                ? new self($filled, '0', "({$filled} AND CHAR_LENGTH(%s) > {$length})", "LEFT(%s, {$length})")
-                : new self($filled, '0', '0', 'CAST(%s AS CHAR)');
+                ? new self($filled, '0', "({$filled} AND CHAR_LENGTH(%s) > {$length})", "LEFT(%s, {$length})", true)
+                : new self($filled, '0', '0', 'CAST(%s AS CHAR)', true);
         }
         $conversion = FieldConversion::between($source, $target);
 
-        return new self($filled, $conversion->lost(), $conversion->partlyLost(), $conversion->preparation()['value'] ?? 'CAST(%s AS CHAR)');
+        return new self($filled, $conversion->lost(), $conversion->partlyLost(), $conversion->preparation()['value'] ?? 'CAST(%s AS CHAR)', $target === FreeText::TYPE_HTML);
     }
 
     /**
@@ -101,6 +103,14 @@ final class ValueConversion
     public function keepsColumn(): bool
     {
         return $this->value === '%s';
+    }
+
+    /**
+     * Translated values are stored outside of the table, without a limit of their length. Texts still fit as they are.
+     */
+    public function keepsTranslations(): bool
+    {
+        return $this->toText || $this->keepsColumn();
     }
 
     /**

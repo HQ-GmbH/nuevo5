@@ -16362,9 +16362,9 @@ components:
         required: {type: boolean}
         helpText: {type: string}
         supportText: {type: string}
-        showListing: {type: boolean, description: 'Column in the list of the entries; always false for links'}
-        searchable: {type: boolean, description: 'Search in the list of the entries; always false for links'}
-        translatable: {type: boolean}
+        showListing: {type: boolean, description: 'Column in the list of the entries; always false for links. Default for a new field: true'}
+        searchable: {type: boolean, description: 'Search in the list of the entries; always false for links. Default for a new field: true'}
+        translatable: {type: boolean, description: 'Default for a new field: true'}
         min: {type: [integer, 'null'], description: 'only for integer'}
         max: {type: [integer, 'null'], description: 'only for integer'}
         options:

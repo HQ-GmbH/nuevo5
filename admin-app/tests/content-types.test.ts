@@ -73,6 +73,12 @@ describe('fields', () => {
   });
 });
 
+describe('a new field', () => {
+  it('is a column of the list and can be translated, as in the classic module', () => {
+    expect(emptyField(1)).toMatchObject({ showListing: true, searchable: true, translatable: true });
+  });
+});
+
 describe('preview of the form', () => {
   const preview = (type: string, part: Partial<EditField> = {}) => previewField(body({ type, ...part }), kindOf(type, options), 'x');
 

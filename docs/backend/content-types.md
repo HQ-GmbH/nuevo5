@@ -56,7 +56,8 @@ Modul `content-types` des neuen Backends: Inhaltstypen anlegen, ändern und lös
 - **Unpassende Werte werden geleert,** nicht umgedeutet, wie bei den Freitextfeldern. Übersetzte Werte entfallener Felder werden entfernt.
 - **Nur der eigene Typ wird geschrieben.** Der Abgleich des Kerns läuft über alle Typen und entfernt Tabellen, die er nicht kennt. Die Admin-API nutzt ihn deshalb nicht.
 - **Technische Namen stehen fest.** Theme, API, Rechte und Übersetzungen verwenden sie. Ein neuer Name wäre ein neues Feld.
-- **Keine Verweise im Kreis.** Der Shop lädt verwiesene Einträge mit ihren Verweisen und fände sonst kein Ende (`cycle`). Vorhandene Kreise bleiben bearbeitbar.
+- **Verweise im Kreis sind möglich,** auch auf den eigenen Typ, z. B. „verwandte Fragen“. Beim Laden lässt `TypeResolver` einen Eintrag weg, der gerade selbst geladen wird; sonst fände der Shop kein Ende.
+- **Namen der Arten sind reserviert.** Ein Typ `product` brächte ein eigenes `product-field` mit und verdrängte die Artikelauswahl in allen Typen.
 - **Rechte:** Zum neuen Typ gehört ein eigenes Recht. Die Seite weist nach dem Anlegen auf die Rollen hin.
 - **Adressen:** Die Übersicht wird beim Speichern geschrieben, die der Einträge folgen mit dem nächsten SEO-Index.
 

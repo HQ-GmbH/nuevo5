@@ -55,7 +55,7 @@ class ContentTypeInputTest extends TestCase
     public function testNames(): void
     {
         $field = [['name' => 'question', 'label' => 'Frage', 'type' => 'text']];
-        $codes = ['' => 'required', 'FAQ' => 'invalid', 'my-faq' => 'invalid', '1faq' => 'invalid', 'ergroup' => 'reserved', 'news' => 'taken', str_repeat('a', 51) => 'too_long'];
+        $codes = ['' => 'required', 'FAQ' => 'invalid', 'my-faq' => 'invalid', '1faq' => 'invalid', 'ergroup' => 'reserved', 'product' => 'reserved', 'media' => 'reserved', 'news' => 'taken', str_repeat('a', 51) => 'too_long'];
         foreach ($codes as $name => $code) {
             static::assertSame([['field' => 'name', 'code' => $code]], $this->read(['name' => (string) $name, 'label' => 'x', 'fields' => $field])['errors'], (string) $name);
         }
@@ -157,6 +157,42 @@ class ContentTypeInputTest extends TestCase
         static::assertNotSame('0', $between('textarea', 'text')->shortened);
         static::assertNotSame('0', $between('text', 'integer')->lost);
         static::assertSame('0', $between('integer', 'text')->lost);
+    }
+
+    /**
+     * Translated values are not in the column, so a longer or shorter column does not matter to them.
+     */
+    public function testTranslationsSurviveAChangeToAnotherText(): void
+    {
+        $types = $this->types();
+        $keeps = static fn (string $from, string $to): bool => ValueConversion::between($types->get($from, []), $types->get($to, []))->keepsTranslations();
+
+        static::assertTrue($keeps('text', 'textarea'));
+        static::assertTrue($keeps('textarea', 'text'));
+        static::assertTrue($keeps('integer', 'text'));
+        static::assertFalse($keeps('text', 'integer'));
+        static::assertFalse($keeps('text', 'media'));
+        static::assertFalse($keeps('product-grid', 'product-field'));
+    }
+
+    /**
+     * The form sends no limits for a kind of input only a plugin knows.
+     */
+    public function testSettingsOfAnUnknownKindStay(): void
+    {
+        $config = ['name' => 'Rezepte', 'fieldSets' => [['fields' => [['name' => 'stars', 'label' => 'Sterne', 'type' => 'plugin-stars', 'options' => ['minValue' => 0.5, 'maxValue' => 5, 'step' => 0.5]]]]]];
+        $stored = TypeDefinition::read('recipe', $config);
+        $field = ['name' => 'stars', 'label' => 'Bewertung', 'type' => 'plugin-stars', 'min' => null, 'max' => null, 'options' => []];
+        $result = TypeInput::read(['fields' => [$field]], $stored, $this->types(), ['recipe'], ['Content']);
+        static::assertSame([], $result['errors']);
+
+        $written = TypeDefinition::write($result['type'], $config)['fieldSets'][0]['fields'][0];
+        static::assertSame('Bewertung', $written['label']);
+        static::assertSame(['minValue' => 0.5, 'maxValue' => 5, 'step' => 0.5], $written['options']);
+
+        // Another kind of input does not take them over
+        $result = TypeInput::read(['fields' => [['type' => 'text'] + $field]], $stored, $this->types(), ['recipe'], ['Content']);
+        static::assertSame(['step' => 0.5], TypeDefinition::write($result['type'], $config)['fieldSets'][0]['fields'][0]['options']);
     }
 
     /**

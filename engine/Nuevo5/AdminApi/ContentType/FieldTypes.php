@@ -81,6 +81,26 @@ final class FieldTypes
     }
 
     /**
+     * Names no content type can have: a type "product" would bring its own "product-field", and the shop would take it
+     * for the kind of input of the same name in every other type.
+     *
+     * @return list<string>
+     */
+    public function reservedTypeNames(): array
+    {
+        $names = [];
+        foreach (array_map(strval(...), array_keys($this->fieldAlias)) as $kind) {
+            foreach ([self::SINGLE, self::LIST] as $suffix) {
+                if (str_ends_with($kind, $suffix)) {
+                    $names[] = strtolower(substr($kind, 0, -\strlen($suffix)));
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
      * Also for a kind of input that does not exist any more: the shop stores its values as text.
      *
      * @param list<string> $typeNames

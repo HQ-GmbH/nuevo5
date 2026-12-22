@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\FieldResolver;
@@ -35,6 +38,14 @@ class TypeResolver extends AbstractResolver
      * @var ContainerInterface
      */
     private $container;
+
+    /**
+     * Entries being loaded at the moment, by type. Loading an entry loads the entries it links to, so entries that
+     * link to each other would never come to an end.
+     *
+     * @var array<string, array<int|string, string>>
+     */
+    private array $loading = [];
 
     public function __construct(ContainerInterface $container)
     {
@@ -52,8 +63,8 @@ class TypeResolver extends AbstractResolver
         $values = array_filter(explode('|', $item));
 
         foreach ($values as $value) {
-            if (isset($this->storage[$type][$value]) || isset($this->resolveIds[$type][$value])) {
-                return;
+            if (isset($this->storage[$type][$value]) || isset($this->resolveIds[$type][$value]) || isset($this->loading[$type][$value])) {
+                continue;
             }
 
             $this->resolveIds[$type][$value] = $value;
@@ -72,9 +83,16 @@ class TypeResolver extends AbstractResolver
 
             $criteria = new Criteria();
             $criteria->filter = [['property' => 'id', 'value' => $values]];
+            $criteria->limit = null;
 
-            foreach ($service->findAll($criteria)->items as $item) {
-                $this->storage[$type][$item['id']] = $item;
+            $before = $this->loading[$type] ?? [];
+            $this->loading[$type] = $before + $values;
+            try {
+                foreach ($service->findAll($criteria)->items as $item) {
+                    $this->storage[$type][$item['id']] = $item;
+                }
+            } finally {
+                $this->loading[$type] = $before;
             }
         }
     }

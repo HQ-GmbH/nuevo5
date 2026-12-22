@@ -110,6 +110,8 @@ class ContentTypeApiTest extends TestCase
         static::assertNotContains('other', $kinds, 'Every kind of input of the core is known');
         static::assertContains('Content', array_column($options['menuParents'], 'controller'));
         static::assertContains('select', $options['reservedFieldNames']);
+        // "product-field" of such a type would replace the choice of products in all types
+        static::assertSame([], array_diff(['er', 'product', 'media', 'shop'], $options['reservedNames']));
     }
 
     public function testInputIsChecked(): void
@@ -187,7 +189,9 @@ class ContentTypeApiTest extends TestCase
         $created = $this->create();
         $this->addEntry();
 
-        // Rights, texts and a menu entry somebody has switched off stay
+        // Rights, texts, translations and a menu entry somebody has switched off stay
+        $translation = serialize(['question' => 'How?']);
+        $this->connection()->insert('s_core_translations', ['objecttype' => $this->table(), 'objectkey' => 1, 'objectlanguage' => '2', 'objectdata' => $translation, 'dirty' => 1]);
         $this->connection()->update('s_core_menu', ['active' => 0], ['content_type' => self::NAME]);
         $fields = $created['fields'];
         $fields[0]['label'] = 'Deine Frage';
@@ -203,6 +207,7 @@ class ContentTypeApiTest extends TestCase
         static::assertSame($created['menuId'], $changed['menuId']);
         static::assertSame(['Wie?', 'So.', '12', 'Versand', ''], array_map(strval(...), array_values($this->row(['question', 'answer', 'amount', 'topic', 'hint']))));
         static::assertSame(['longtext', 'NO'], $this->column('question'));
+        static::assertSame($translation, $this->connection()->fetchOne('SELECT objectdata FROM s_core_translations WHERE objecttype = ?', [$this->table()]));
         static::assertSame(['varchar(255)', 'NO'], $this->column('hint'));
         static::assertSame(['N5test Hilfe', '0', '7'], array_map(strval(...), array_values((array) $this->connection()->fetchAssociative('SELECT name, active, position FROM s_core_menu WHERE content_type = ?', [self::NAME]))));
         static::assertSame('N5test Hilfe', $this->connection()->fetchOne("SELECT value FROM s_core_snippets WHERE namespace = 'backend/index/view/main' AND name = 'CustomN5testfaq/index'"));
@@ -355,9 +360,9 @@ class ContentTypeApiTest extends TestCase
         static::assertSame(['content-type', 'free-text-field'], array_column($preview['usages'], 'type'));
         static::assertSame('in_use', $this->requestJson(409, 'DELETE', self::PATH . '?confirm=' . $preview['confirm'])['code']);
 
-        // Both would link to each other, and the shop loads linked entries without end
-        $cycle = $this->requestJson(422, 'PUT', self::PATH, ['fields' => [...$created['fields'], ['name' => 'back', 'label' => 'Zurück', 'type' => 'n5testother-grid']], 'changed' => $created['changed']]);
-        static::assertSame([['field' => 'fields.5.type', 'code' => 'cycle']], $cycle['errors']);
+        // A link to itself does not prevent deleting
+        $linked = $this->requestJson(200, 'PUT', self::PATH, ['fields' => [...$created['fields'], ['name' => 'related', 'label' => 'Verwandt', 'type' => self::NAME . '-grid']], 'changed' => $created['changed']]);
+        static::assertSame('ok', $linked['table']['state']);
 
         $otherPreview = $this->requestJson(200, 'GET', '/v1/content-types/n5testother/delete-preview');
         static::assertSame('password_required', $this->requestJson(403, 'DELETE', '/v1/content-types/n5testother?confirm=' . $otherPreview['confirm'])['code']);
