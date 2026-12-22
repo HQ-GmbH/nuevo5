@@ -40,4 +40,4 @@
 - Vor Änderungen an Domain, Pfad, Verschlüsselung, weiteren Domains, Hauptshop oder Status zeigt das Backend, was danach gilt, und fragt das Passwort ab.
 - Doppelte Adressen lehnt das Backend ab und nennt den anderen Shop.
 - Löschen geht nur ohne Bestellungen, Kunden und Widerrufe. Sonst den Shop deaktivieren. Der Standardshop lässt sich weder löschen noch deaktivieren; zum vorübergehenden Schließen den Wartungsmodus nutzen.
-- Nach einer neuen Adresse die SEO-URLs unter „Cache/Performance“ neu erzeugen.
+- Nach einer neuen Adresse die SEO-URLs unter „Wartungsläufe“ neu erzeugen.

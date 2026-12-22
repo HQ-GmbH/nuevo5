@@ -19,7 +19,6 @@ import { useDelete } from '../../composables/useDelete';
 import { useSave } from '../../composables/useSave';
 import { shopTitle, useShops } from '../../composables/useShops';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
-import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import ConsequencesDialog from './ConsequencesDialog.vue';
 import { aliasList, bodyOf, checkUrl, editOf, normalizeHost, normalizePath, type ShopOwner, shopProblemKey, shopUrl, tidied } from './shopForm';
@@ -218,7 +217,7 @@ function errors(field: string): string[] {
 const attributeErrors = computed(() => Object.fromEntries(saver.errors.value
   .filter((error) => error.field.startsWith('attributes.'))
   .map((error) => [error.field.slice('attributes.'.length), error.code])));
-const performance = computed(() => findMenuItemByController(session.menu, 'Performance'));
+const canOpenRuns = computed(() => session.can('performance', 'read'));
 
 /** As in the classic form: Ctrl+S (Cmd+S) saves. */
 function onKeydown(event: KeyboardEvent): void {
@@ -426,7 +425,7 @@ const remover = useDelete({
     <SaveMessages :message="saver.message.value" :conflict="saver.conflict.value" @reload="() => { saver.clear(); void load(); }" @force="save(true)" />
     <v-alert v-for="notice in notices" :key="notice" :type="notice === 'cache_failed' ? 'warning' : 'info'" variant="tonal" density="compact" class="mb-3" role="status">
       {{ t(`shopForm.notice.${notice}`) }}
-      <router-link v-if="performance" :to="{ name: 'legacy', params: { id: String(performance.id) } }">{{ t('shopForm.notice.seo_urls_link') }}</router-link>
+      <router-link v-if="canOpenRuns" :to="{ name: notice === 'cache_failed' ? 'caches' : 'maintenance-runs' }">{{ t(`shopForm.notice.${notice}_link`) }}</router-link>
     </v-alert>
     <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('shopForm.save') }}</v-btn>
   </form>

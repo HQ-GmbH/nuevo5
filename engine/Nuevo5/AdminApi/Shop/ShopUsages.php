@@ -61,7 +61,6 @@ final class ShopUsages implements UsageProvider
             $blocks('withdrawal', 'JOIN s_nuevo5_withdrawal u ON u.shop_id = r.id', suggestion: Usage::SUGGEST_DEACTIVATE),
             $blocks('premium', 'JOIN s_addon_premiums u ON u.subshopID = r.id'),
             $blocks('newsletter', 'JOIN s_campaigns_mailings u ON u.languageID = r.id AND u.status IN ' . self::OPEN_NEWSLETTERS),
-            $blocks('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value1 = CAST(r.id AS CHAR)) OR (u.rule2 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value2 = CAST(r.id AS CHAR))"),
             // Without the times the shop notes there itself
             new UsageRule('setting', Usage::EFFECT_REMOVES, "JOIN s_core_config_values u ON u.shop_id = r.id JOIN s_core_config_elements e ON e.id = u.element_id AND e.name NOT IN ('routerlastupdate', 'fuzzysearchlastupdate', 'assetTimestamp')"),
             new UsageRule('theme-setting', Usage::EFFECT_REMOVES, 'JOIN s_core_templates_config_values u ON u.shop_id = r.id'),

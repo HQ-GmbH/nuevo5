@@ -101,8 +101,9 @@ const de = {
     deleteText: 'Eigene Einstellungen, Übersetzungen, Textbausteine und SEO-URLs dieses Shops werden mit gelöscht. Das lässt sich nicht rückgängig machen.',
     notice: {
       seo_urls: 'Die Caches sind geleert. Damit alle Links stimmen, erstelle die SEO-URLs neu. Sonst entstehen sie nach und nach.',
-      seo_urls_link: 'Zu „Cache/Performance“',
+      seo_urls_link: 'Zu „Wartungsläufe“',
       cache_failed: 'Gespeichert, aber nicht alle Caches ließen sich leeren. Leere sie bitte von Hand, sonst zeigt der Shop noch den alten Stand.',
+      cache_failed_link: 'Zu „Caches“',
     },
     problem: {
       conflict: 'Die Adresse {value} gehört schon zum aktiven Shop „{name}“. Der Shop könnte nur einen der beiden zeigen.',
@@ -270,8 +271,9 @@ const en: typeof de = {
     deleteText: 'Own settings, translations, text snippets and SEO URLs of this shop are deleted as well. This cannot be undone.',
     notice: {
       seo_urls: 'The caches are cleared. Create the SEO URLs again so that all links are right. Otherwise they are created little by little.',
-      seo_urls_link: 'To “Cache/Performance”',
+      seo_urls_link: 'To “Maintenance runs”',
       cache_failed: 'Saved, but not all caches could be cleared. Please clear them by hand, otherwise the shop still shows the old state.',
+      cache_failed_link: 'To “Caches”',
     },
     problem: {
       conflict: 'The address {value} already belongs to the active shop “{name}”. Only one of the two could be shown.',

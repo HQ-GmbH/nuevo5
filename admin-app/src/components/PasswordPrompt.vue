@@ -69,8 +69,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <v-dialog :model-value="true" :persistent="busy" max-width="480" :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-text`" @update:model-value="cancel">
-    <v-card>
+  <!-- persistent: as in ConfirmDialog.vue -->
+  <v-dialog :model-value="true" persistent max-width="480" :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-text`" @update:model-value="cancel">
+    <v-card @keydown.esc.stop="!busy && cancel()">
       <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ t('passwordPrompt.title') }}</v-card-title>
       <v-form @submit.prevent="submit">
         <v-card-text>

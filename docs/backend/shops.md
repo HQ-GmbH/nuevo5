@@ -39,7 +39,7 @@ Folgen, die Shop oder Backend unerreichbar machen können, verlangen das Passwor
 - **Löschen:** Das klassische Formular löscht ohne Prüfung. Hier verhindern Bestellungen, Kunden und Widerrufe das Löschen, die Seite bietet Deaktivieren an. Shopseiten, Formulare, Blogartikel, Kategorien, Einkaufswelten einer Kategorie und Zahlungsarten, die nur diesem Shop zugeordnet sind, muss man zuerst ändern: Ohne Zuordnung gälten sie in allen Shops. Bewertungen und Statistiken bleiben erhalten.
 - **Ausweichshop:** Steht ein Shop bei sich selbst als Shop für fehlende Übersetzungen (so in den Demodaten), gilt das als „keiner“ und wird beim nächsten Speichern entfernt.
 - **Standardshop:** bleibt aktiv. Ohne aktiven Standardshop startet der Shop nicht. Zum vorübergehenden Schließen gibt es den Wartungsmodus.
-- **Caches** werden nach dem Speichern geleert, passend zur Änderung. SEO-URLs entstehen danach nach und nach oder von Hand unter „Cache/Performance“.
+- **Caches** werden nach dem Speichern geleert, passend zur Änderung. SEO-URLs entstehen danach nach und nach oder mit dem Lauf „SEO-URLs“ unter „Wartungsläufe“.
 - **Neuer Shop:** beginnt inaktiv, mit `https` und den Werten des Standardshops für Sprache, Währung, Kundengruppe und Themes.
 - **Tastatur:** Strg+S speichert. Die Kürzel Alt+Einfg und Alt+Entf gibt es nicht, weil Browser und Screenreader sie teils selbst belegen.
 

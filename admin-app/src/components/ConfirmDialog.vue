@@ -73,9 +73,10 @@ function confirm(): void {
 </script>
 
 <template>
+  <!-- persistent: while the dialog opens, a click on its buttons goes to the page behind and would cancel unnoticed -->
   <v-dialog
     :model-value="open"
-    :persistent="busy"
+    persistent
     max-width="560"
     scrollable
     role="alertdialog"
@@ -84,7 +85,7 @@ function confirm(): void {
     @update:model-value="(value: boolean) => { if (!value) cancel(); }"
     @after-enter="focusCancel"
   >
-    <v-card>
+    <v-card @keydown.esc.stop="cancel">
       <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ title }}</v-card-title>
       <v-card-text :id="`${id}-text`">
         <p v-if="text">{{ text }}</p>
