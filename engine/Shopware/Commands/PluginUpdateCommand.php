@@ -28,6 +28,7 @@
 namespace Shopware\Commands;
 
 use Exception;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Plugin\Plugin;
@@ -113,11 +114,17 @@ EOF
         }
 
         if (!empty($pluginNames)) {
+            $failed = false;
             foreach ($pluginNames as $pluginName) {
-                $this->updatePlugin($pluginManager, $pluginName, $input, $output);
+                try {
+                    $this->updatePlugin($pluginManager, $pluginName, $input, $output);
+                } catch (PluginLoadException $exception) {
+                    $this->writeUpdateProblem($output, $exception, $pluginName);
+                    $failed = true;
+                }
             }
 
-            return 0;
+            return $failed ? 1 : 0;
         }
 
         $output->writeln(sprintf('Specify either a plugin name or use the --batch option to update several plugins at once'));
@@ -162,20 +169,37 @@ EOF
         }
 
         $allPluginsUpToDate = true;
+        $failed = false;
         foreach ($plugins as $plugin) {
             if (!$plugin->getUpdateVersion()) {
                 continue;
             }
-            $pluginManager->updatePlugin($plugin);
-            $output->writeln(sprintf('Plugin %s has been updated successfully.', $plugin->getName()));
             $allPluginsUpToDate = false;
+            try {
+                $updateContext = $pluginManager->updatePlugin($plugin);
+            } catch (PluginLoadException $exception) {
+                $this->writeUpdateProblem($output, $exception, $plugin->getName());
+                $failed = true;
+                continue;
+            }
+            $output->writeln(sprintf('Plugin %s has been updated successfully.', $plugin->getName()));
+            $this->hintAtSkippedLoadCheck($output, $updateContext);
         }
 
         if ($allPluginsUpToDate) {
             $output->writeln(sprintf('No update needed. Plugin(s) are up to date'));
         }
 
-        return 0;
+        return $failed ? 1 : 0;
+    }
+
+    /**
+     * The new files are in place already, so a plugin that is switched on can stop the shop with its next request.
+     */
+    private function writeUpdateProblem(OutputInterface $output, PluginLoadException $exception, string $pluginName): void
+    {
+        $this->writeLoadProblem($output, $exception);
+        $output->writeln(sprintf('If the plugin is switched on, put its former files back or switch it off: php bin/console nuevo5:plugin:rescue %s', $pluginName));
     }
 
     /**
@@ -201,6 +225,7 @@ EOF
 
         $updateContext = $pluginManager->updatePlugin($plugin);
         $output->writeln(sprintf('Plugin %s has been updated successfully.', $pluginName));
+        $this->hintAtSkippedLoadCheck($output, $updateContext);
 
         $this->clearCachesIfRequested($input, $output, $updateContext);
 

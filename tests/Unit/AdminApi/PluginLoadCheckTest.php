@@ -1,0 +1,124 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\AdminApi;
+
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+
+/**
+ * What the shop concludes from the trial start of a plugin. The start itself: tests/Functional/Components/Plugin.
+ */
+class PluginLoadCheckTest extends TestCase
+{
+    private PluginWorld $world;
+
+    protected function setUp(): void
+    {
+        $this->world = new PluginWorld();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->world->remove();
+    }
+
+    public function testPluginThatStartsIsTriedOnce(): void
+    {
+        $check = $this->world->loadCheck(['state' => 'passed'], null);
+
+        static::assertSame(PluginLoadResult::PASSED, $check->assertLoads('N5World', PluginLoadException::ACTIVATE)->status);
+        static::assertSame(PluginLoadResult::PASSED, $check->check(['N5World'])->status);
+        static::assertSame(1, $this->world->starts());
+        static::assertSame([], glob($this->world->root . '/checks/*'), 'nothing is left behind');
+    }
+
+    /**
+     * @param array<string, mixed> $report
+     */
+    #[DataProvider('failureProvider')]
+    public function testPluginTheShopDoesNotStartWithIsRefused(array $report, string $reason): void
+    {
+        $report = array_map(fn (mixed $value): mixed => \is_string($value) ? str_replace('ROOT', $this->world->root, $value) : $value, $report);
+        $check = $this->world->loadCheck($report + ['state' => 'failed']);
+
+        try {
+            $check->assertLoads('N5World', PluginLoadException::UPDATE);
+            static::fail('The plugin was accepted');
+        } catch (PluginLoadException $exception) {
+            static::assertSame($reason, $exception->getReason());
+            static::assertSame('The plugin "N5World" was not updated, because the shop would no longer start with it. ' . $reason, $exception->getMessage());
+        }
+        static::assertSame(2, $this->world->starts(), 'once with and once without the plugin');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function failureProvider(): iterable
+    {
+        yield 'error' => [['message' => 'Class "X" not found', 'file' => 'ROOT/plugins/N5World/A.php', 'line' => 7], 'Class "X" not found (plugins/N5World/A.php:7)'];
+        yield 'stack trace' => [['message' => "Uncaught Error: No\nStack trace:\n#0 ROOT/a.php(1): b()"], 'Uncaught Error: No'];
+        yield 'exit' => [['message' => null], 'The code of the plugin ends the process.'];
+        yield 'process ended without a word' => [['state' => 'started'], 'The code of the plugin ends the process.'];
+        yield 'database' => [['message' => 'Access denied for user secret', 'database' => true], 'A query to the database fails while the plugin is loaded.'];
+    }
+
+    /**
+     * @param array<string, mixed>|null $withPlugin
+     * @param array<string, mixed>|null $without
+     */
+    #[DataProvider('impossibleProvider')]
+    public function testNothingIsRefusedIfTheServerCannotJudge(?array $withPlugin, ?array $without): void
+    {
+        $check = $this->world->loadCheck($withPlugin, $without);
+
+        static::assertSame(PluginLoadResult::SKIPPED, $check->assertLoads('N5World', PluginLoadException::ACTIVATE)->status);
+        $starts = $this->world->starts();
+        static::assertSame(PluginLoadResult::SKIPPED, $check->check(['N5Other'])->status);
+        static::assertSame($starts, $this->world->starts(), 'not tried again');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>|null, array<string, mixed>|null}>
+     */
+    public static function impossibleProvider(): iterable
+    {
+        yield 'no process' => [null, null];
+        yield 'other PHP version' => [['state' => 'failed', 'message' => 'x', 'php' => '7.4'], ['state' => 'passed']];
+        yield 'missing extension' => [['state' => 'failed', 'message' => 'x', 'extensions' => ['Core']], ['state' => 'passed']];
+        yield 'fails without the plugin, too' => [['state' => 'failed', 'message' => 'x'], ['state' => 'failed', 'message' => 'x']];
+    }
+
+    public function testCheckCanBeSwitchedOffAndAWrongPhpBinaryRefusesNothing(): void
+    {
+        foreach ([['enabled' => false], ['php_binary' => $this->world->root . '/missing']] as $options) {
+            $check = new PluginLoadCheck($this->world->paths(), $options, $this->world->root . '/checks', 'testing', $this->world->root, new NullLogger());
+            static::assertSame(PluginLoadResult::SKIPPED, $check->check(['N5World'])->status);
+        }
+    }
+
+    public function testScriptAnswersNoRequestOfTheWebServer(): void
+    {
+        $code = (string) file_get_contents(__DIR__ . '/../../../engine/Nuevo5/Components/Plugin/LoadCheck/check-plugins.php');
+        static::assertLessThan(strpos($code, 'require'), strpos($code, "\\PHP_SAPI !== 'cli'"));
+    }
+}

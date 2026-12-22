@@ -33,6 +33,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Exception;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Context\LicenceRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
@@ -407,15 +409,25 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
         $installer = $this->container->get(InstallerService::class);
 
         if ($pluginsInSafeMode) {
+            if (\count($pluginsInSafeMode) > 1) {
+                // nuevo5: one trial start for all; only if it fails, each plugin gets its own
+                $this->container->get(PluginLoadCheck::class)->check(array_values(array_map(static fn (Plugin $plugin): string => $plugin->getName(), $pluginsInSafeMode)));
+            }
+            $failed = [];
             foreach ($pluginsInSafeMode as $plugin) {
                 $plugin->setInSafeMode(false);
 
                 if (!$plugin->getActive()) {
-                    $installer->activatePlugin($plugin);
+                    try {
+                        $installer->activatePlugin($plugin);
+                    } catch (PluginLoadException $exception) {
+                        // nuevo5: it stays off, the others are switched on
+                        $failed[] = $exception->getMessage();
+                    }
                 }
             }
             $this->container->get(ModelManager::class)->flush();
-            $this->View()->assign(['success' => true, 'inSafeMode' => false]);
+            $this->View()->assign(['success' => true, 'inSafeMode' => false, 'failed' => $failed]);
 
             return;
         }

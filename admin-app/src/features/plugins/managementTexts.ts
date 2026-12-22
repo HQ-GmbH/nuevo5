@@ -24,6 +24,7 @@ const de = {
     running: 'Bitte warten. Das kann einige Minuten dauern; lass die Seite geöffnet.',
     readOnly: 'Du darfst Plugins ansehen, aber nicht ändern.',
     messageOfPlugin: 'Meldung:',
+    untested: 'Der Server konnte das Plugin nicht vorab ausprobieren. Prüfe jetzt, ob Shop und Backend noch funktionieren, und schalte es sonst wieder aus.',
     stopped: 'Nicht alle Schritte wurden ausgeführt; der Zustand unten ist aktuell.',
     continueAnyway: 'Trotzdem fortfahren',
     section: {
@@ -238,6 +239,7 @@ const de = {
     not_writable: 'Der Shop darf die Dateien nicht ändern. Die Dateirechte auf dem Server müssen angepasst werden.',
     busy: 'Gerade wird schon an Plugins gearbeitet. Bitte versuche es gleich noch einmal.',
     plugin_failed: 'Das Plugin hat einen Fehler gemeldet. Einzelheiten stehen im Log des Shops; hilft das nicht weiter, frage den Hersteller.',
+    plugin_load_failed: 'Mit diesem Plugin würde der Shop nicht mehr starten. Deshalb ist es nicht eingeschaltet, der Shop läuft ohne es weiter. Bitte den Hersteller um eine passende Version und nenne ihm die Meldung unten.',
     plugin_aborted: 'Der Vorgang wurde abgebrochen, vermutlich durch einen Fehler im Plugin. Einzelheiten stehen im Log des Shops. Geht danach etwas im Shop nicht mehr, schalte das Plugin aus.',
     upload_disabled: 'Das Hochladen von Plugins ist in diesem Shop abgeschaltet (Einstellung in der Datei config.php).',
     not_zip: 'Das ist keine ZIP-Datei. Bitte wähle die Datei so, wie der Hersteller sie liefert.',
@@ -274,6 +276,7 @@ const en: typeof de = {
     running: 'Please wait. This can take a few minutes; keep this page open.',
     readOnly: 'You may view plugins, but not change them.',
     messageOfPlugin: 'Message:',
+    untested: 'The server could not try the plugin beforehand. Check now whether shop and backend still work, and switch it off again if not.',
     stopped: 'Not all steps were carried out; the state below is current.',
     continueAnyway: 'Continue anyway',
     section: {
@@ -488,6 +491,7 @@ const en: typeof de = {
     not_writable: 'The shop is not allowed to change the files. The file permissions on the server need to be adjusted.',
     busy: 'Plugins are already being worked on. Please try again in a moment.',
     plugin_failed: 'The plugin reported an error. Details are in the log of the shop; if that does not help, ask the vendor.',
+    plugin_load_failed: 'The shop would no longer start with this plugin. That is why it is not switched on, and the shop runs on without it. Ask the vendor for a suitable version and send them the message below.',
     plugin_aborted: 'The process was aborted, probably by an error in the plugin. Details are in the log of the shop. If something in the shop no longer works, switch the plugin off.',
     upload_disabled: 'Uploading plugins is switched off in this shop (setting in the file config.php).',
     not_zip: 'This is not a ZIP file. Please choose the file as supplied by the vendor.',

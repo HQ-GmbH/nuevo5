@@ -24,12 +24,14 @@ export interface PluginMessage {
   rescuePage?: boolean;
   /** Themes of the plugin: what the user should know about them, with a link to the theme manager */
   themes?: 'registered' | 'after_activation' | 'failed';
+  /** The server could not try the plugin beforehand */
+  untested?: boolean;
 }
 
 /** Codes with an own text, see managementTexts.ts */
 const CODES = new Set([
   'already_installed', 'busy', 'cannot_keep_data', 'checks_failed', 'core_plugin', 'files_missing', 'installed', 'invalid_name', 'no_plugin',
-  'no_update', 'not_installed', 'not_one_folder', 'not_supported', 'not_writable', 'not_zip', 'other_plugin', 'plugin_failed', 'size', 'source_failed', 'upload_disabled', 'warnings',
+  'no_update', 'not_installed', 'not_one_folder', 'not_supported', 'not_writable', 'not_zip', 'other_plugin', 'plugin_failed', 'plugin_load_failed', 'size', 'source_failed', 'upload_disabled', 'warnings',
 ]);
 
 /** True if the shop could not finish the request at all. */
@@ -130,11 +132,13 @@ export function usePluginActions(): {
   async function finish(results: PluginActionResult[], text: string): Promise<void> {
     // The last action counts: installing alone says "after the activation"
     const themes = results.at(-1)?.themes ?? undefined;
+    const untested = results.some((result) => result.loadCheck === 'skipped');
     message.value = {
-      type: themes === 'failed' ? 'warning' : 'success',
+      type: themes === 'failed' || untested ? 'warning' : 'success',
       text,
       detail: results.map((result) => result.message).filter((part) => part !== null).join('\n\n') || null,
       ...(themes ? { themes } : {}),
+      ...(untested ? { untested } : {}),
     };
     await session.loadMenu().catch(() => undefined);
     const caches = [...new Set(results.flatMap((result) => result.caches))];

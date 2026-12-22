@@ -42,6 +42,7 @@ use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
 use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -95,6 +96,8 @@ class PluginManagementApiTest extends TestCase
     private bool $themesUnreadable = false;
 
     private bool $themeAccepted = true;
+
+    private ?PluginLoadCheck $loadCheck = null;
 
     protected function setUp(): void
     {
@@ -170,7 +173,7 @@ class PluginManagementApiTest extends TestCase
 
         static::assertSame('not_installed', $this->requestJson(409, 'POST', $path . '/activate')['code']);
         $result = $this->requestJson(200, 'POST', $path . '/install');
-        static::assertSame(['plugin' => self::PLUGIN, 'installed' => true, 'active' => false, 'message' => 'Thank you', 'caches' => ['config', 'theme'], 'themes' => null], $result);
+        static::assertSame(['plugin' => self::PLUGIN, 'installed' => true, 'active' => false, 'message' => 'Thank you', 'caches' => ['config', 'theme'], 'themes' => null, 'loadCheck' => null], $result);
         static::assertSame('already_installed', $this->requestJson(409, 'POST', $path . '/install')['code']);
         static::assertTrue($this->requestJson(200, 'POST', $path . '/activate')['active']);
 
@@ -308,6 +311,54 @@ class PluginManagementApiTest extends TestCase
         $this->markInstalled(self::PLUGIN, false);
         $this->requestJson(422, 'POST', $path);
         static::assertSame(0, $this->activeInDatabase(self::PLUGIN), 'never switched on by a failure');
+    }
+
+    public function testPluginTheShopDoesNotStartWithIsNeitherSwitchedOnNorUpdated(): void
+    {
+        $this->markInstalled(self::PLUGIN, false);
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+
+        $this->useLoadCheck(['state' => 'failed', 'message' => 'Class "X" not found']);
+        $problem = $this->requestJson(422, 'POST', $path . '/activate');
+        static::assertSame(['plugin_load_failed', self::PLUGIN, 'Class "X" not found'], [$problem['code'], $problem['plugin'], $problem['reason']]);
+        static::assertSame(0, $this->activeInDatabase(self::PLUGIN));
+
+        // Its files are new already, so switched on again it would stop the shop
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        static::assertSame('plugin_load_failed', $this->requestJson(422, 'POST', $path . '/update')['code']);
+        static::assertSame(0, $this->activeInDatabase(self::PLUGIN));
+        static::assertSame('1.1.0', $this->connection->fetchOne('SELECT update_version FROM s_core_plugins WHERE name = ?', [self::PLUGIN]), 'not updated');
+    }
+
+    public function testAnswerSaysWhetherThePluginWasTried(): void
+    {
+        $this->markInstalled(self::PLUGIN, false);
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+
+        $this->useLoadCheck(['state' => 'passed']);
+        static::assertSame('passed', $this->requestJson(200, 'POST', $path . '/activate')['loadCheck']);
+        static::assertNull($this->requestJson(200, 'POST', $path . '/deactivate')['loadCheck']);
+
+        $this->useLoadCheck(null);
+        $result = $this->requestJson(200, 'POST', $path . '/activate');
+        static::assertSame([true, 'skipped'], [$result['active'], $result['loadCheck']], 'switched on as without the check');
+    }
+
+    public function testEndOfTheSafeModeTriesAllPluginsAtOnce(): void
+    {
+        foreach ([self::PLUGIN, self::CHILD] as $name) {
+            $this->markInstalled($name, false);
+            $this->connection->update('s_core_plugins', ['in_safe_mode' => 1], ['name' => $name]);
+        }
+        $this->signIn();
+        $this->useLoadCheck(['state' => 'passed']);
+
+        $state = $this->requestJson(200, 'PUT', '/v1/plugin-safe-mode', ['enabled' => false]);
+        static::assertEqualsCanonicalizing([self::PLUGIN, self::CHILD], array_column($state['active'], 'name'));
+        static::assertSame(1, $this->world->starts());
     }
 
     public function testUpdateThatClearsTheEntityManagerKeepsThePluginActive(): void
@@ -699,7 +750,7 @@ class PluginManagementApiTest extends TestCase
                 $dependencies,
                 $directories,
                 $actions,
-                new PluginSafeMode($records, $actions),
+                new PluginSafeMode($records, $actions, $this->loadCheck),
                 $passwords
             ),
             new PluginUploadController(new PluginUploads(
@@ -713,6 +764,16 @@ class PluginManagementApiTest extends TestCase
             ), $passwords),
             new PluginRescueController(new PluginRescue($records, $directories, $container->get(CacheCleaner::class))),
         ], $container, $container->get(AdminPaths::class), $container->get(BackendSessionManager::class), $logger);
+    }
+
+    /**
+     * @param array<string, mixed>|null $report of the trial start with a plugin
+     */
+    private function useLoadCheck(?array $report): void
+    {
+        $this->loadCheck = $this->world->loadCheck($report);
+        $this->getContainer()->get(ModelManager::class)->clear();
+        $this->handler = $this->createHandler();
     }
 
     /**
@@ -752,7 +813,8 @@ class PluginManagementApiTest extends TestCase
                 ['ShopwarePlugins' => $this->world->root . '/plugins'],
                 $release,
                 new NullLogger(),
-                $kernel
+                $kernel,
+                $this->loadCheck
             ),
             static::createStub(LegacyPluginInstaller::class),
             static::createStub(ConfigWriter::class),

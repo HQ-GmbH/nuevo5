@@ -31,11 +31,13 @@ use Doctrine\DBAL\Connection;
 use Exception;
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
+use Shopware\Components\Plugin\Context\InstallContext;
 use Shopware\Models\Plugin\Plugin;
 use Shopware_Controllers_Backend_ExtJs;
 
@@ -113,6 +115,7 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 
         $plugin->setActive($active);
         $this->get(ModelManager::class)->flush();
+        $this->hintAtSkippedLoadCheck($result);
 
         $this->View()->assign(['success' => true, 'result' => $result]);
     }
@@ -184,6 +187,7 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 
         try {
             $result = $this->pluginManager->activatePlugin($plugin);
+            $this->hintAtSkippedLoadCheck($result);
             $this->View()->assign(['success' => true, 'result' => $result]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
@@ -245,6 +249,19 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
         ]);
         $this->addAclPermissions('update', ['update']);
         $this->addAclPermissions('upload', ['upload']);
+    }
+
+    /**
+     * nuevo5: the shop could not be started with the plugin beforehand. A message of the plugin itself comes first.
+     */
+    private function hintAtSkippedLoadCheck(InstallContext $context): void
+    {
+        if ($context->getLoadCheck() === PluginLoadResult::SKIPPED && !\array_key_exists('message', $context->getScheduled())) {
+            $context->scheduleMessage((string) $this->get('snippets')->getNamespace('backend/plugin_manager/translation')->get(
+                'load_check_skipped',
+                'The shop could not try this plugin beforehand. Please check now whether shop and backend still work.'
+            ));
+        }
     }
 
     /**

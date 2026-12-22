@@ -162,6 +162,8 @@ export interface PluginActionResult {
   caches: CacheName[];
   /** Themes the plugin brings; null: none */
   themes: 'registered' | 'after_activation' | 'failed' | null;
+  /** Trial start before switching on or updating; skipped: the server could not do it */
+  loadCheck: 'passed' | 'skipped' | null;
 }
 
 /** Answer of GET and PUT /v1/plugin-safe-mode; the last two only after a change. */

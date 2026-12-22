@@ -4,7 +4,7 @@ Modul `plugin-management` der [Admin-API](./README.md). Anmeldung, Rechte und Fe
 
 Rechte wie im Ext-JS-Backend mit der Ressource `pluginmanager`: `read`, `install`, `update` und `upload`. Passwort bestätigen heißt: vorher [`POST /v1/auth/confirm-password`](./README.md), sonst `403` mit dem Code `password_required`. Aktionen mit Passwort sind mit einem Zugangstoken nicht möglich (`session_required`).
 
-Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst) und `themes`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen oder ein Theme passt nicht, z. B. Klasse und Ordner heißen verschieden; Grund im Log, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. Gemeinsame Fehler:
+Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst), `themes` und `loadCheck`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen oder ein Theme passt nicht, z. B. Klasse und Ordner heißen verschieden; Grund im Log, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. `loadCheck` sagt nach Einschalten und Aktualisieren, ob der Shop vorher probeweise mit dem Plugin gestartet ist: `passed`, oder `skipped`, wenn der Server das nicht kann (dann den Shop selbst prüfen); sonst `null`. Gemeinsame Fehler:
 
 | Status, Code | Bedeutung |
 |---|---|
@@ -12,6 +12,7 @@ Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` 
 | `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. Ausschalten geht trotzdem. |
 | `409`, `not_supported` | Das Plugin lässt Installieren und Deinstallieren oder Aktualisieren nicht zu (`can` im Detail). |
 | `422`, `plugin_failed` | Das Plugin hat einen Fehler gemeldet. `reason` ist sein Text, falls es ihn selbst geschrieben hat; bei Programm- und Datenbankfehlern `null`, dann steht der Grund nur im Log. |
+| `422`, `plugin_load_failed` | Beim Einschalten und Aktualisieren: Der Shop startet mit diesem Plugin nicht. `reason` nennt den Fehler. Das Plugin ist ausgeschaltet, sonst ist nichts geändert. |
 | `500`, `plugin_aborted` | Der Code des Plugins hat die Anfrage beendet, z. B. mit `exit` oder einem schweren Fehler. Der Stand ist offen: Detail neu laden, notfalls `POST /v1/plugin-rescue/{name}/deactivate`. |
 
 ## `POST /v1/plugins/refresh` – Plugin-Ordner neu einlesen
@@ -60,7 +61,7 @@ Angemeldet, Recht `pluginmanager` / `install`. `409` mit `required_by`, wenn and
 
 ## `POST /v1/plugins/{name}/update` – Aktualisieren
 
-Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin auf die Version seiner Dateien (`updateVersion`). Während der Aktualisierung ist es ausgeschaltet. Scheitert sie, ist es danach wieder so aktiv wie vorher; nur wenn das Plugin die Anfrage beendet (`plugin_aborted`), bleibt es aus. `409` mit `not_installed` oder `no_update`.
+Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin auf die Version seiner Dateien (`updateVersion`). Während der Aktualisierung ist es ausgeschaltet. Scheitert sie, ist es danach wieder so aktiv wie vorher; nur wenn das Plugin die Anfrage beendet (`plugin_aborted`) oder der Shop mit den neuen Dateien nicht startet (`plugin_load_failed`), bleibt es aus. `409` mit `not_installed` oder `no_update`.
 
 ## `DELETE /v1/plugins/{name}` – Dateien löschen
 

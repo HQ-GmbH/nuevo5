@@ -564,7 +564,7 @@ class Kernel extends SymfonyKernel
             return;
         }
 
-        $initializer = new PluginInitializer(
+        $initializer = $this->createPluginInitializer(
             $this->connection,
             [
                 'ShopwarePlugins' => $this->config['plugin_directories']['ShopwarePlugins'],
@@ -581,6 +581,16 @@ class Kernel extends SymfonyKernel
         $this->activePlugins = $initializer->getActivePlugins();
 
         $this->pluginHash = $this->createPluginHash($this->bundles);
+    }
+
+    /**
+     * nuevo5: the trial start of a plugin replaces it (Nuevo5\Components\Plugin\LoadCheck\CheckKernel).
+     *
+     * @param array<string, string> $pluginDirectories
+     */
+    protected function createPluginInitializer(PDO $connection, array $pluginDirectories): PluginInitializer
+    {
+        return new PluginInitializer($connection, $pluginDirectories);
     }
 
     /**

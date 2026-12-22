@@ -28,6 +28,7 @@
 namespace Shopware\Commands;
 
 use Exception;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Plugin\Plugin;
@@ -119,8 +120,15 @@ EOF
             return 1;
         }
 
-        $activationContext = $pluginManager->activatePlugin($plugin);
+        try {
+            $activationContext = $pluginManager->activatePlugin($plugin);
+        } catch (PluginLoadException $exception) {
+            $this->writeLoadProblem($output, $exception);
+
+            return 1;
+        }
         $output->writeln(sprintf('Plugin %s has been activated.', $pluginName));
+        $this->hintAtSkippedLoadCheck($output, $activationContext);
 
         $this->clearCachesIfRequested($input, $output, $activationContext);
 

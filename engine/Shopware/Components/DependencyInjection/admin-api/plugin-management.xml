@@ -47,6 +47,7 @@
         <service id="Nuevo5\AdminApi\Plugin\PluginSafeMode" class="Nuevo5\AdminApi\Plugin\PluginSafeMode">
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginActions"/>
+            <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Plugin\PluginRescue" class="Nuevo5\AdminApi\Plugin\PluginRescue" public="true">

@@ -475,6 +475,9 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
                 }
                 Shopware.app.Application.fireEvent('clear-all-cache');
                 msg.createGrowlMessage(title, content);
+                Ext.each(responseContent.failed || [], function (text) {
+                    msg.createStickyGrowlMessage({ title: title, text: Ext.String.htmlEncode(text) });
+                });
                 Shopware.app.Application.fireEvent('reload-local-listing');
             }
         });

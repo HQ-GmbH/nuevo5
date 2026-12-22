@@ -19,6 +19,8 @@ Alle in `engine/Nuevo5/AdminApi/Plugin/`, angemeldet in `DependencyInjection/adm
 | `PluginSafeMode` | abgesicherter Modus (`s_core_plugins.in_safe_mode`, wie im klassischen Backend) |
 | `PluginRescue` | Ausschalten und Zurücknehmen ohne Code des Plugins |
 
+Der Probestart liegt im Kern unter `engine/Nuevo5/Components/Plugin/LoadCheck/`, weil ihn auch Konsole und klassisches Backend nutzen.
+
 ## Aktionen
 
 `PluginActions` nutzt denselben `InstallerService` wie das klassische Backend und `sw:plugin:*`. Ereignisse und Methoden der Plugins (`install()`, `update()`, `uninstall()`, …) laufen also unverändert. Drum herum:
@@ -27,13 +29,44 @@ Alle in `engine/Nuevo5/AdminApi/Plugin/`, angemeldet in `DependencyInjection/adm
 - Ausgaben des Plugins landen nicht in der Antwort. Eine offen gelassene Transaktion wird zurückgerollt.
 - Eine Ausnahme wird zu `422` / `plugin_failed`. Den Text sieht der Benutzer nur, wenn das Plugin ihn selbst geschrieben hat; Pfade, SQL und Programmfehler stehen nur im Log.
 - Beendet das Plugin die Anfrage (`exit`, schwerer Fehler), antwortet eine Shutdown-Funktion mit `500` / `plugin_aborted`. Die Oberfläche erklärt das und bietet an, das Plugin auszuschalten.
-- Scheitert eine Aktualisierung, ist das Plugin danach so aktiv wie vorher. Beendet es dabei die Anfrage, bleibt es aus.
+- Scheitert eine Aktualisierung, ist das Plugin danach so aktiv wie vorher. Beendet es dabei die Anfrage oder startet der Shop mit den neuen Dateien nicht, bleibt es aus.
 - Fehlen die Dateien eines aktiven Plugins, lässt es sich ohne seinen Code ausschalten.
 - Nach Installieren, Einschalten und Aktualisieren liest `ThemeFileManager::refresh()` die Themes eines aktiven Plugins ein. Der Shop kennt nur Themes aktiver Plugins; scheitert das Einlesen, gilt die Aktion trotzdem und die Oberfläche weist darauf hin (`themes`).
 - Deinstallieren ist gesperrt, solange ein Shop ein Theme des Plugins nutzt oder ein anderes Theme davon erbt (`theme_in_use`), denn die Themes gehen mit.
 - Caches leert der Server nicht selbst. `caches` nennt, was das Plugin verlangt; die Oberfläche fragt mit `askToClearCaches()`.
 
 „Neu installieren“ hat keinen eigenen Endpunkt. Die Oberfläche sendet Deinstallieren (mit Daten, wenn das Plugin sie behalten kann), Installieren und, wenn es vorher aktiv war, Aktivieren als einzelne Anfragen: So arbeitet jede mit einem frischen Container.
+
+## Probestart
+
+Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Scheitert das, hält es Shop, Backend und Konsole an. `PluginInstaller` startet den Shop deshalb vor dem Einschalten und vor dem Aktualisieren einmal mit dem Plugin in einem eigenen PHP-Prozess. Das gilt für jeden Weg, der diesen Dienst nutzt: neues Backend, klassisches Backend, `sw:plugin:*`, Ende des abgesicherten Modus und Plugin-Umstellung.
+
+Ablauf (`PluginLoadCheck`):
+
+1. `check-plugins.php` startet einen Kernel mit Konfiguration und Datenbank des Shops, in dem das Plugin als aktiv gilt (`CheckKernel`, `CheckPluginInitializer`). Er baut den Container neu, startet alle Plugins und lädt die Konsole mit allen Befehlen. Container, Proxys und Caches landen in einem eigenen Ordner unter `var/cache/…/plugin-check` und werden danach gelöscht; an der Datenbank ändert der Probestart selbst nichts.
+2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen.
+3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`): `proc_open` gesperrt, kein PHP für die Konsole, andere PHP-Version, fehlende Erweiterung oder kein Start auch ohne das Plugin.
+
+Beim Ende des abgesicherten Modus genügt ein Start für alle Plugins; nur wenn er scheitert, wird jedes einzeln geprüft.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```php
+// config.php
+'plugin_management' => [
+    'load_check' => [
+        'enabled' => true,
+        'php_binary' => '/usr/bin/php8.4', // nur nötig, wenn der Shop das passende PHP nicht selbst findet
+    ],
+],
+```
+
+Grenzen:
+
+- Der Probestart führt `build()` und `boot()` des Plugins aus, aber keine Seite des Shops. Fehler, die erst ein einzelnes Ereignis oder eine einzelne Seite auslöst, findet er nicht.
+- Plugins mit `Bootstrap.php` lädt der Shop erst bei Bedarf; für sie gibt es keinen Probestart. Ihre Hauptdatei lädt die Installation ohnehin.
+- Die Hauptdatei jedes Plugin-Ordners lädt der Shop auch bei ausgeschalteten Plugins. Ist sie nach dem Kopieren per FTP defekt, hilft nur der Notfall-Zugang mit `--withdraw`. Beim Hochladen im Backend prüft das der Upload.
+- Bei `sw:plugin:update` liegen die neuen Dateien schon im Ordner. Ein aktives Plugin bleibt dabei aktiv; die Konsole nennt den Befehl zum Ausschalten.
 
 ## Upload
 
@@ -96,4 +129,4 @@ Beide werden beim Öffnen eines Plugins gefragt und müssen schnell antworten. F
 
 ## Tests
 
-`tests/Unit/AdminApi/Plugin*Test.php`, `tests/Functional/AdminApi/PluginManagementApiTest.php`, `PluginRescueKernelTest.php` und `admin-app/tests/plugin-management.test.ts`. Sie legen eigene Plugins in temporären Ordnern an und fassen vorhandene nicht an.
+`tests/Unit/AdminApi/Plugin*Test.php`, `tests/Functional/AdminApi/PluginManagementApiTest.php`, `PluginRescueKernelTest.php`, `tests/Functional/Components/Plugin/PluginLoadCheckTest.php` (echter Probestart) und `admin-app/tests/plugin-management.test.ts`. Sie legen eigene Plugins in temporären Ordnern an und fassen vorhandene nicht an.

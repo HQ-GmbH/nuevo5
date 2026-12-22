@@ -13078,6 +13078,8 @@ paths:
       summary: Switch a plugin on
       description: >-
         Needs the privilege pluginmanager/install. 409 with code not_installed or files_missing.
+        The shop first starts once with the plugin in a PHP process of its own (see loadCheck); if that fails, 422 with
+        code plugin_load_failed and "reason", and nothing is changed.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
         plugins is running.
@@ -13140,7 +13142,8 @@ paths:
       summary: Update a plugin to the version of its files
       description: >-
         Needs the privilege pluginmanager/update. The plugin is switched off during the update. If the update
-        fails, it is as active as before; only if the plugin ended the request, it stays off.
+        fails, it is as active as before; only if the plugin ended the request, or if the shop does not start with the
+        new files (422 with code plugin_load_failed, see activate), it stays off.
         409 with code not_installed, no_update, not_supported or files_missing.
         Failures of the plugin answer 422 with code plugin_failed and "reason" (text of the plugin, if it raised one on
         purpose) or 500 with code plugin_aborted if the plugin ended the request. 409 with code busy if another action on
@@ -19693,8 +19696,8 @@ components:
           items: {$ref: '#/components/schemas/Usage'}
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
-        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
-        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with install_failed and not_installable (plugin migration): path or technical message'}
+        plugin: {type: [string, 'null'], description: 'Only with code plugin_failed, plugin_load_failed and plugin_aborted: the plugin'}
+        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with plugin_load_failed: error of the trial start; with install_failed and not_installable (plugin migration): path or technical message'}
         archive:
           type: object
           description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'
@@ -24150,7 +24153,7 @@ components:
         label: {type: string}
     PluginActionResult:
       type: object
-      required: [plugin, installed, active, message, caches, themes]
+      required: [plugin, installed, active, message, caches, themes, loadCheck]
       properties:
         plugin: {type: string}
         installed: {type: boolean}
@@ -24158,6 +24161,7 @@ components:
         message: {type: [string, 'null'], description: message of the plugin as plain text}
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
         themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable or not accepted (the log has the reason; then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
+        loadCheck: {type: [string, 'null'], enum: [passed, skipped, null], description: 'Trial start of the shop with the plugin before it was switched on or updated: passed, or skipped because the server cannot start a suitable PHP process (check the shop yourself); null: an action or a plugin without such a check'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]

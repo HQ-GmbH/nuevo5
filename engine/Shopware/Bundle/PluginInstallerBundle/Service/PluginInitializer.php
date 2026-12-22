@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
@@ -74,12 +77,7 @@ class PluginInitializer
         $classLoader = new ClassLoader();
         $classLoader->register(true);
 
-        $activePlugins = $this->connection->query(
-            'SELECT `name`, `version`, `namespace` FROM s_core_plugins WHERE `active` = 1 AND `installation_date` IS NOT NULL;'
-        )->fetchAll(PDO::FETCH_UNIQUE);
-        if (!\is_array($activePlugins)) {
-            throw new RuntimeException('Could not load plugins from database');
-        }
+        $activePlugins = $this->readActivePlugins();
 
         foreach ($activePlugins as $pluginName => &$pluginData) {
             if (\in_array($pluginData['namespace'], ['ShopwarePlugins', 'ProjectPlugins'], true)) {
@@ -158,5 +156,24 @@ class PluginInitializer
         if ($this->originalErrorHandler) {
             return \call_user_func($this->originalErrorHandler, $errno, $errstr, $errfile, $errline);
         }
+    }
+
+    /**
+     * nuevo5: the plugins that are switched on, by name.
+     *
+     * @throws RuntimeException
+     *
+     * @return array<string, array{version: string, namespace: string, ...}>
+     */
+    protected function readActivePlugins(): array
+    {
+        $activePlugins = $this->connection->query(
+            'SELECT `name`, `version`, `namespace` FROM s_core_plugins WHERE `active` = 1 AND `installation_date` IS NOT NULL;'
+        )->fetchAll(PDO::FETCH_UNIQUE);
+        if (!\is_array($activePlugins)) {
+            throw new RuntimeException('Could not load plugins from database');
+        }
+
+        return $activePlugins;
     }
 }

@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin\Context;
 
 use JsonSerializable;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use ReturnTypeWillChange;
 use Shopware\Components\CacheManager;
 use Shopware\Models\Plugin\Plugin;
@@ -88,6 +92,11 @@ class InstallContext implements JsonSerializable
      * @var string
      */
     private $shopwareVersion;
+
+    /**
+     * @var PluginLoadResult::*|null
+     */
+    private ?string $loadCheck = null;
 
     /**
      * @param string $shopwareVersion
@@ -161,6 +170,26 @@ class InstallContext implements JsonSerializable
     public function getPlugin()
     {
         return $this->plugin;
+    }
+
+    /**
+     * nuevo5: whether the shop was started with the plugin before it was switched on or updated.
+     *
+     * @param PluginLoadResult::* $status
+     */
+    public function setLoadCheck(string $status): void
+    {
+        $this->loadCheck = $status;
+    }
+
+    /**
+     * nuevo5: null if there was no such check, e.g. for plugins with Bootstrap.php.
+     *
+     * @return PluginLoadResult::*|null
+     */
+    public function getLoadCheck(): ?string
+    {
+        return $this->loadCheck;
     }
 
     /**

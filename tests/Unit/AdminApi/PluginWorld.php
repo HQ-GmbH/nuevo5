@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 use ZipArchive;
@@ -93,6 +95,42 @@ final class PluginWorld
         foreach ($files as $file => $content) {
             $this->write($directory . '/' . $file, $content);
         }
+    }
+
+    /**
+     * Stands in for PHP in the trial start of a plugin and only leaves a report, so that no process starts the shop.
+     *
+     * @param array<string, mixed>|null $withPlugin report of the start with the plugin; null: the process does not start
+     * @param array<string, mixed>|null $without    report of the start without it
+     */
+    public function loadCheck(?array $withPlugin, ?array $without = ['state' => 'passed']): PluginLoadCheck
+    {
+        $this->filesystem->remove([$this->root . '/php-with.json', $this->root . '/php-without.json', $this->root . '/php-starts']);
+        foreach (['with' => $withPlugin, 'without' => $without] as $name => $report) {
+            if ($report !== null) {
+                $this->write('php-' . $name . '.json', (string) json_encode($report + ['php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'extensions' => get_loaded_extensions()]));
+            }
+        }
+        $this->write('php', <<<'SH'
+            #!/bin/sh
+            for last; do :; done
+            here=$(dirname "$0")
+            echo x >> "$here/php-starts"
+            if grep -q '"active":\[\]' "$last/input.json"; then report=without; else report=with; fi
+            if [ -f "$here/php-$report.json" ]; then cp "$here/php-$report.json" "$last/report.json"; fi
+
+            SH);
+        $this->filesystem->chmod($this->root . '/php', 0700);
+
+        return new PluginLoadCheck($this->paths(), ['php_binary' => $this->root . '/php'], $this->root . '/checks', 'testing', $this->root, new NullLogger());
+    }
+
+    /**
+     * Number of trial starts since loadCheck().
+     */
+    public function starts(): int
+    {
+        return is_file($this->root . '/php-starts') ? \count((array) file($this->root . '/php-starts')) : 0;
     }
 
     /**

@@ -46,6 +46,16 @@
             <argument type="service" id="shopware.release"/>
             <argument type="service" id="pluginlogger"/>
             <argument type="service" id="kernel"/>
+            <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
+        </service>
+
+        <service id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck" class="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck">
+            <argument>%shopware.plugin_directories%</argument>
+            <argument>%shopware.plugin_management.load_check%</argument>
+            <argument>%kernel.cache_dir%/plugin-check</argument>
+            <argument>%kernel.environment%</argument>
+            <argument>%kernel.root_dir%</argument>
+            <argument type="service" id="pluginlogger"/>
         </service>
 
         <service id="shopware_plugininstaller.legacy_plugin_installer" class="Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginInstaller">

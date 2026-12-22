@@ -27,8 +27,11 @@
 
 namespace Shopware\Commands;
 
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Plugin\Context\InstallContext;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -63,6 +66,27 @@ abstract class PluginCommand extends ShopwareCommand
                 'Try the --clear-cache option to do so automatically.',
             ]);
         }
+    }
+
+    /**
+     * nuevo5: the shop could not be started with the plugin beforehand, so nobody knows whether it works.
+     */
+    protected function hintAtSkippedLoadCheck(OutputInterface $output, InstallContext $context): void
+    {
+        if ($context->getLoadCheck() === PluginLoadResult::SKIPPED) {
+            $output->writeln([
+                '<comment>The shop could not try the plugin beforehand (the plugin log has the reason). Please check the shop now.</comment>',
+                sprintf('<comment>If it no longer starts: php bin/console nuevo5:plugin:rescue %s</comment>', $context->getPlugin()->getName()),
+            ]);
+        }
+    }
+
+    /**
+     * nuevo5: the shop does not start with the plugin.
+     */
+    protected function writeLoadProblem(OutputInterface $output, PluginLoadException $exception): void
+    {
+        $output->writeln(sprintf('<error>%s</error>', OutputFormatter::escape($exception->getMessage())));
     }
 
     /**

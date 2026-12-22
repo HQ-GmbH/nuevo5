@@ -401,6 +401,12 @@ return array_replace_recursive([
     // switched off with "nuevo5_code_upload".
     'plugin_management' => [
         'directory' => $this->DocPath() . 'var/plugin-management',
+        // Before a plugin is switched on or updated, the shop starts once with it in a PHP process of its own.
+        // "php_binary": PHP for the command line, if the shop does not find the one that fits the web server
+        'load_check' => [
+            'enabled' => true,
+            'php_binary' => null,
+        ],
     ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',

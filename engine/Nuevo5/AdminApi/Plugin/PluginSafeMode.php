@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Plugin;
 
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 
 /**
  * Safe mode for troubleshooting: switches off all plugins that do not belong to the shop and remembers them, so that
@@ -27,7 +28,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
  */
 final class PluginSafeMode
 {
-    public function __construct(private readonly PluginRecords $records, private readonly PluginActions $actions)
+    public function __construct(private readonly PluginRecords $records, private readonly PluginActions $actions, private readonly ?PluginLoadCheck $loadCheck = null)
     {
     }
 
@@ -90,10 +91,12 @@ final class PluginSafeMode
         $failed = [];
         $caches = [];
         // In the order of their installation: a plugin can need an older one
-        foreach (array_reverse($this->records->thirdParty()) as $plugin) {
-            if (!$plugin['inSafeMode']) {
-                continue;
-            }
+        $plugins = array_values(array_filter(array_reverse($this->records->thirdParty()), static fn (array $plugin): bool => $plugin['inSafeMode']));
+        if (\count($plugins) > 1) {
+            // One trial start for all; only if it fails, each plugin gets its own
+            $this->loadCheck?->check(array_column($plugins, 'name'));
+        }
+        foreach ($plugins as $plugin) {
             if ($plugin['installed'] && !$plugin['active']) {
                 try {
                     $caches[] = $this->actions->activate($plugin['name'])['caches'];

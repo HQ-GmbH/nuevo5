@@ -34,6 +34,8 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -123,6 +125,8 @@ class PluginInstaller
      */
     private $kernel;
 
+    private ?PluginLoadCheck $loadCheck;
+
     /**
      * @param string|string[] $pluginDirectories
      */
@@ -135,7 +139,8 @@ class PluginInstaller
         $pluginDirectories,
         ShopwareReleaseStruct $release,
         LoggerInterface $logger,
-        Kernel $kernel
+        Kernel $kernel,
+        ?PluginLoadCheck $loadCheck = null
     ) {
         $this->em = $em;
         $this->connection = $this->em->getConnection();
@@ -147,6 +152,7 @@ class PluginInstaller
         $this->release = $release;
         $this->logger = $logger;
         $this->kernel = $kernel;
+        $this->loadCheck = $loadCheck;
     }
 
     /**
@@ -248,6 +254,7 @@ class PluginInstaller
             $plugin->getVersion(),
             $plugin->getUpdateVersion()
         );
+        $this->assertLoads($context, PluginLoadException::UPDATE);
 
         $this->events->notify(PluginEvent::PRE_UPDATE, new PrePluginUpdateEvent($context, $pluginBootstrap));
 
@@ -280,6 +287,7 @@ class PluginInstaller
         $bootstrap = $this->getPluginByName($plugin->getName());
         $this->requirementValidator->validate($bootstrap->getPath() . '/plugin.xml', $this->release->getVersion());
         $context = new ActivateContext($plugin, $this->release->getVersion(), $plugin->getVersion());
+        $this->assertLoads($context, PluginLoadException::ACTIVATE);
 
         $this->events->notify(PluginEvent::PRE_ACTIVATE, new PrePluginActivateEvent($context, $bootstrap));
 
@@ -639,6 +647,20 @@ SQL;
     {
         $sql = 'DELETE FROM s_core_subscribes WHERE pluginID = :pluginId';
         $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
+    }
+
+    /**
+     * nuevo5: starts the shop once with the plugin in a PHP process of its own, before its code or its version counts.
+     *
+     * @param PluginLoadException::* $action
+     *
+     * @throws PluginLoadException
+     */
+    private function assertLoads(InstallContext $context, string $action): void
+    {
+        if ($this->loadCheck !== null) {
+            $context->setLoadCheck($this->loadCheck->assertLoads($context->getPlugin()->getName(), $action)->status);
+        }
     }
 
     /**

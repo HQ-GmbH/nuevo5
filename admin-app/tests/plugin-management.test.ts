@@ -59,7 +59,7 @@ function uploaded(change: Partial<PluginUpload> = {}): PluginUpload {
   };
 }
 
-const result = { plugin: 'QxDemo', installed: true, active: true, message: null, caches: [], themes: null };
+const result = { plugin: 'QxDemo', installed: true, active: true, message: null, caches: [], themes: null, loadCheck: null };
 
 describe('requests', () => {
   it('reinstall keeps the data if possible and activates only what was active', () => {
@@ -219,6 +219,26 @@ describe('page of a plugin', () => {
     expect(state.message).toMatchObject({ type: 'error', detail: 'Kaputt' });
     expect(state.message?.text).toContain(texts.de.pluginManage.stopped);
     expect(state.message?.rescue).toBeUndefined();
+    close();
+  });
+
+  it('explains why a plugin the shop does not start with stays off, and offers no emergency functions', async () => {
+    const post = vi.fn().mockRejectedValue(problem(422, 'plugin_load_failed', { reason: 'Class "X" not found', plugin: 'QxDemo' }));
+    const { state, close } = await page(details(), post);
+    await state.deactivate();
+    expect(state.message).toMatchObject({ type: 'error', text: texts.de.pluginProblem.plugin_load_failed, detail: 'Class "X" not found' });
+    expect(state.message?.rescue).toBeUndefined();
+    close();
+  });
+
+  it('says that the server could not try a plugin beforehand', async () => {
+    const post = vi.fn().mockResolvedValueOnce({ ...result, loadCheck: 'skipped' }).mockResolvedValueOnce({ ...result, loadCheck: 'passed' });
+    const { state, close } = await page(details(), post);
+    await state.deactivate();
+    expect(state.message).toMatchObject({ type: 'warning', untested: true });
+    await state.deactivate();
+    expect(state.message).toMatchObject({ type: 'success' });
+    expect(state.message).not.toHaveProperty('untested');
     close();
   });
 

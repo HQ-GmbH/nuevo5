@@ -28,6 +28,7 @@
 namespace Shopware\Commands;
 
 use Exception;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Stecman\Component\Symfony\Console\BashCompletion\Completion\CompletionAwareInterface;
 use Stecman\Component\Symfony\Console\BashCompletion\CompletionContext;
@@ -113,8 +114,17 @@ class PluginReinstallCommand extends PluginCommand implements CompletionAwareInt
 
         $uninstallationContext = $pluginManager->uninstallPlugin($plugin, $removeData);
         $installationContext = $pluginManager->installPlugin($plugin);
-        $activationContext = $pluginManager->activatePlugin($plugin);
+        try {
+            $activationContext = $pluginManager->activatePlugin($plugin);
+        } catch (PluginLoadException $exception) {
+            $this->writeLoadProblem($output, $exception);
+            $output->writeln('The plugin stays installed and switched off, the shop runs without it.');
+            $this->clearCachesIfRequested($input, $output, $uninstallationContext, $installationContext);
+
+            return 1;
+        }
         $output->writeln(sprintf('Plugin %s has been reinstalled successfully.', $pluginName));
+        $this->hintAtSkippedLoadCheck($output, $activationContext);
 
         $this->clearCachesIfRequested($input, $output, $uninstallationContext, $installationContext, $activationContext);
 

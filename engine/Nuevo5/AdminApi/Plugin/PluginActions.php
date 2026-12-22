@@ -26,6 +26,8 @@ use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use PDOException;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
@@ -43,7 +45,7 @@ use Throwable;
  *
  * @phpstan-import-type Record from PluginRecords
  *
- * @phpstan-type Result array{plugin: string, installed: bool, active: bool, message: string|null, caches: list<string>, themes: 'after_activation'|'failed'|'registered'|null}
+ * @phpstan-type Result array{plugin: string, installed: bool, active: bool, message: string|null, caches: list<string>, themes: 'after_activation'|'failed'|'registered'|null, loadCheck: PluginLoadResult::PASSED|PluginLoadResult::SKIPPED|null}
  */
 final class PluginActions
 {
@@ -151,6 +153,7 @@ final class PluginActions
                 'message' => null,
                 'caches' => [CacheCleaner::CONFIG, CacheCleaner::TEMPLATE, CacheCleaner::HTTP, CacheCleaner::PROXY],
                 'themes' => null,
+                'loadCheck' => null,
             ];
         });
     }
@@ -165,7 +168,7 @@ final class PluginActions
 
     /**
      * The plugin is switched off while its update runs. If the update fails, it is as active as before; only if the
-     * plugin ends the request, it stays off.
+     * plugin ends the request or the shop does not start with the new files, it stays off.
      *
      * @return Result
      */
@@ -182,7 +185,7 @@ final class PluginActions
                 $context = $this->installer()->updatePlugin($plugin);
             } catch (Throwable $exception) {
                 $this->closeTransactions($level);
-                if ($active) {
+                if ($active && !$exception instanceof PluginLoadException) {
                     $this->records->setActive($id);
                 }
                 throw $exception;
@@ -293,6 +296,11 @@ final class PluginActions
                 'message' => PluginText::plain($scheduled['message'] ?? null, 5000),
                 'caches' => self::caches($scheduled['cache'] ?? []),
                 'themes' => $themes && $record !== null ? $this->registerThemes($record) : null,
+                'loadCheck' => match ($context->getLoadCheck()) {
+                    PluginLoadResult::PASSED => PluginLoadResult::PASSED,
+                    PluginLoadResult::SKIPPED => PluginLoadResult::SKIPPED,
+                    default => null,
+                },
             ];
         });
     }
@@ -353,6 +361,13 @@ final class PluginActions
 
     private static function failed(?string $name, Throwable $exception): ProblemException
     {
+        if ($exception instanceof PluginLoadException) {
+            return new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), previous: $exception, extensions: [
+                'code' => 'plugin_load_failed',
+                'plugin' => $name,
+                'reason' => $exception->getReason(),
+            ]);
+        }
         $reason = self::reason($exception);
 
         return new ProblemException(422, 'Unprocessable Content', $reason ?? 'The code of the plugin caused an error. The log of the shop has the details.', previous: $exception, extensions: [
