@@ -30,14 +30,15 @@ final class CustomerGroupKeyUsage
      */
     public const DEFAULT_KEY = 'EK';
 
+    /** Every placeholder is the key: with native prepared statements a named one could be used only once */
     private const SOURCES = [
-        'customer' => 'SELECT COUNT(*) FROM s_user WHERE customergroup = :key OR validation = :key',
-        'article' => 'SELECT COUNT(DISTINCT articleID) FROM s_articles_prices WHERE pricegroup = :key',
-        'configuratorPrice' => 'SELECT COUNT(*) FROM s_article_configurator_template_prices WHERE customer_group_key = :key',
-        'riskRule' => "SELECT COUNT(*) FROM s_core_rulesets WHERE (rule1 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND value1 = :key) OR (rule2 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND value2 = :key)",
-        'newsletter' => "SELECT COUNT(*) FROM s_campaigns_mailings WHERE customergroup = :key OR `groups` LIKE CONCAT('%s:', LENGTH(:key), ':\"', :key, '\";a:%')",
+        'customer' => 'SELECT COUNT(*) FROM s_user WHERE customergroup = ? OR validation = ?',
+        'article' => 'SELECT COUNT(DISTINCT articleID) FROM s_articles_prices WHERE pricegroup = ?',
+        'configuratorPrice' => 'SELECT COUNT(*) FROM s_article_configurator_template_prices WHERE customer_group_key = ?',
+        'riskRule' => "SELECT COUNT(*) FROM s_core_rulesets WHERE (rule1 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND value1 = ?) OR (rule2 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND value2 = ?)",
+        'newsletter' => "SELECT COUNT(*) FROM s_campaigns_mailings WHERE customergroup = ? OR `groups` LIKE CONCAT('%s:', LENGTH(?), ':\"', ?, '\";a:%')",
         // Mails about the approval of customers of the group
-        'mailTemplate' => "SELECT COUNT(*) FROM s_core_config_mails WHERE name IN (CONCAT('sCUSTOMERGROUP', :key, 'ACCEPTED'), CONCAT('sCUSTOMERGROUP', :key, 'REJECTED'))",
+        'mailTemplate' => "SELECT COUNT(*) FROM s_core_config_mails WHERE name IN (CONCAT('sCUSTOMERGROUP', ?, 'ACCEPTED'), CONCAT('sCUSTOMERGROUP', ?, 'REJECTED'))",
     ];
 
     public function __construct(private readonly Connection $connection)
@@ -56,7 +57,7 @@ final class CustomerGroupKeyUsage
     {
         $usages = [];
         foreach (self::SOURCES as $type => $sql) {
-            $count = (int) $this->connection->fetchOne($sql, ['key' => $key]);
+            $count = (int) $this->connection->fetchOne($sql, array_fill(0, substr_count($sql, '?'), $key));
             if ($count > 0) {
                 $usages[] = ['type' => $type, 'count' => $count];
             }

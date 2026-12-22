@@ -258,7 +258,7 @@ final class CustomerGroupController
             'taxRules' => [
                 'active' => (int) ($ruleCounts[$id] ?? 0),
                 // Most active rules of another group: a hint that rules of this one are missing
-                'activeOfOthers' => max(0, ...array_values(array_map('\intval', array_diff_key($ruleCounts, [$id => true])))),
+                'activeOfOthers' => max([0, ...array_values(array_map('\intval', array_diff_key($ruleCounts, [$id => true])))]),
             ],
         ];
     }

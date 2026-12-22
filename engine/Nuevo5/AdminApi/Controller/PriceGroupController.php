@@ -188,7 +188,7 @@ final class PriceGroupController
             $wanted[self::tierKey($tier['customerGroupId'], $tier['from'])] = $tier;
         }
         foreach ($group->getDiscounts()->toArray() as $discount) {
-            $key = self::tierKey((int) $discount->getCustomerGroupId(), (float) $discount->getStart());
+            $key = self::tierKey((int) $discount->getCustomerGroup()?->getId(), (float) $discount->getStart());
             if (isset($wanted[$key])) {
                 $discount->setDiscount($wanted[$key]['discount']);
                 unset($wanted[$key]);

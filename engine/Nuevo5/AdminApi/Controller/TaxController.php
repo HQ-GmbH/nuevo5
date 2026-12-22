@@ -169,7 +169,9 @@ final class TaxController
             $this->stored($id, true);
             $this->usageCheck->assertDeletable('tax', $id, $force, $context);
             // The rules go with it (cascade), their entries as suggestions for OSS by hand
-            $this->models->remove($this->tax($id));
+            $tax = $this->tax($id);
+            $this->models->refresh($tax);
+            $this->models->remove($tax);
             $this->models->flush();
             $this->connection->executeStatement('DELETE FROM ' . OssTaxRules::TABLE . ' WHERE group_id = ?', [$id]);
         });

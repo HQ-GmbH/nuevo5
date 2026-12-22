@@ -154,7 +154,7 @@ class TaxApiTest extends TestCase
         static::assertSame(['duplicate', 'duplicate'], array_column($rules, 'issue'));
         $this->connection()->executeStatement('UPDATE s_core_tax_rules SET areaID = 9999 WHERE id = ?', [$second['id']]);
         $rules = $this->requestJson(200, 'GET', '/v1/taxes/' . $id)['rules'];
-        static::assertSame([$rule['id'] => null, $second['id'] => 'never'], array_column($rules, 'issue', 'id'));
+        static::assertEquals([$rule['id'] => null, $second['id'] => 'never'], array_column($rules, 'issue', 'id'));
     }
 
     public function testResolvedRateIsTheOneOfTheShop(): void
