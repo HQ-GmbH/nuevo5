@@ -29,7 +29,6 @@ use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Voucher\VoucherDetails;
-use Nuevo5\AdminApi\Voucher\VoucherInput;
 use Nuevo5\AdminApi\Voucher\VoucherWriter;
 use Shopware_Components_Config;
 use Symfony\Component\HttpFoundation\Request;
