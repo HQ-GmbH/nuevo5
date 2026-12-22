@@ -90,13 +90,14 @@ async function logout(): Promise<void> {
   <v-navigation-drawer id="main-menu" v-model="drawer" width="280">
     <nav :aria-label="t('shell.menu')" class="shell-nav">
       <v-alert v-if="menuError" type="warning" variant="tonal" density="compact" class="ma-2">{{ t('menu.loadFailed') }}</v-alert>
-      <v-list density="compact" nav open-strategy="multiple" class="shell-nav__list">
+      <!-- "group": the entries are links and buttons, which the role "list" of Vuetify does not allow as children -->
+      <v-list density="compact" nav open-strategy="multiple" class="shell-nav__list" role="group">
         <v-list-item :title="t('shell.home')" :prepend-icon="mdiHomeOutline" :to="{ name: 'home' }" exact />
         <MainMenu :items="navigation.entries" />
         <!-- Pages of the new backend without a matching entry in the classic menu for this role -->
         <v-list-group v-if="navigation.others.length > 0" value="others">
-          <template #activator="{ props }">
-            <v-list-item v-bind="props" :title="t('shell.morePages')" :prepend-icon="mdiPlusCircleMultipleOutline" />
+          <template #activator="{ props, isOpen }">
+            <v-list-item v-bind="props" role="button" :aria-expanded="isOpen" :aria-selected="undefined" :title="t('shell.morePages')" :prepend-icon="mdiPlusCircleMultipleOutline" />
           </template>
           <MainMenu :items="navigation.others" />
         </v-list-group>

@@ -35,6 +35,89 @@ php tools/admin-api/openapi.php --check   # nur vergleichen
 
 Der Befehl braucht keinen installierten Shop. Er bricht ab, wenn zwei Teile dasselbe Schlagwort (`tags`), denselben Pfad oder Baustein enthalten. Verwenden mehrere Module ein Schlagwort, steht es in `_common.yaml`. Ein veraltetes Ergebnis meldet `OpenApiDocumentationTest`. Nach einem Zusammenführungskonflikt in `openapi.yaml` oder in der Endpunktliste nicht von Hand auflösen, sondern den Befehl ausführen; nach dem Zusammenführen mehrerer Module ebenso.
 
+## So testet ein Modul
+
+| Ebene | Datei | Prüft |
+|---|---|---|
+| Unit-Test | `tests/Unit/AdminApi/<Name>Test.php` | Eingaben, Berechnungen, Sortierfelder; ohne Datenbank |
+| Funktionstest | `tests/Functional/AdminApi/<Name>ApiTest.php` mit dem Trait `AdminApiBehaviour` | Endpunkte mit Datenbank, Rechte, Speichern; jede Antwort gegen die OpenAPI-Beschreibung |
+| Oberfläche | `admin-app/tests/<modul>.test.ts` | Hilfsfunktionen ohne Browser |
+| Browser | nichts anzulegen | jede Seite aus `module.ts` öffnet sich ohne Fehler, axe-core (WCAG 2.1 A/AA) |
+
+Vorbild: Kunden (`CustomerApiTest.php`, `CustomerLoginApiTest.php`).
+
+### Funktionstest
+
+```php
+class SupplierApiTest extends TestCase
+{
+    use AdminApiBehaviour;
+
+    public function testUpdate(): void
+    {
+        $id = $this->insertSupplier('Alt');
+        $this->signIn();
+
+        $supplier = $this->requestJson(200, 'GET', '/v1/suppliers/' . $id);
+        $change = ['changed' => $supplier['changed'], 'name' => 'Neu'];
+        $this->requestJson(403, 'PUT', '/v1/suppliers/' . $id, $change, csrf: false);
+        static::assertSame('Neu', $this->requestJson(200, 'PUT', '/v1/suppliers/' . $id, $change)['name']);
+    }
+
+    public function testPrivileges(): void
+    {
+        $this->assertRoutesNeedPrivileges('suppliers');
+
+        $this->signInWithPrivileges(['supplier' => ['read']]);
+        $this->requestJson(200, 'GET', '/v1/suppliers');
+    }
+}
+```
+
+| Methode | Zweck |
+|---|---|
+| `signIn()` | meldet den Administrator der Demodaten an; die folgenden Anfragen tragen Sitzung und CSRF-Token. Es gibt immer nur eine Anmeldung, die letzte gilt. |
+| `signInWithPrivileges(['customer' => ['read']])` | legt Rolle und Benutzer mit genau diesen Rechten an und meldet ihn an; gibt die ID des Benutzers zurück |
+| `requestJson(200, 'GET', $pfad, $json)` | sendet, erwartet den Status und gibt die Antwort als Array zurück. `csrf: false` ohne CSRF-Token, `signedIn: false` ohne Sitzung, `server: ['HTTP_AUTHORIZATION' => 'Bearer …']` für Zugangsschlüssel |
+| `request(…)` | dasselbe mit dem `Response`, für Kopfzeilen und Dateien |
+| `createRequest(…)`, `send($request)` | für Anfragen, die der Test noch ergänzt, z. B. um hochgeladene Dateien |
+| `assertRoutesNeedPrivileges('<modul>')` | jeder Endpunkt aus `routes/<modul>.php` antwortet ohne Anmeldung mit 401 und ohne Rechte mit 403. Bei Endpunkten für jeden Angemeldeten (`authenticated`) nur 401: Prüft der Controller das Recht selbst, etwa je Typ, braucht das einen eigenen Test. |
+
+- Der Trait enthält `ContainerTrait` und `DatabaseTransactionBehaviour`; nicht noch einmal einbinden. Nach jedem Test rollt er die Transaktion zurück und setzt Sitzung und ACL zurück. Dateien, die ein Test anlegt, löscht er selbst.
+- Eigene Datensätze anlegen und nur diese prüfen, nicht mit festen IDs der Demodaten rechnen.
+- Ruft der Test Dienste direkt auf, die Rechte prüfen, nach dem Anlegen von Rollen `$this->getContainer()->reset('acl')` aufrufen; `signIn()` macht das selbst.
+
+### Antworten und OpenAPI
+
+Jede Antwort muss so in `docs/admin-api/openapi.yaml` stehen: Endpunkt, Status, Medientyp und Inhalt, auch Fehlerantworten. Nach Änderungen an `openapi/<modul>.yaml` deshalb `php tools/admin-api/openapi.php` ausführen. Die Meldung nennt die Stelle, z. B. `$.items[0].attributes: array instead of object`. Dieses Beispiel ist der häufigste Fehler: Ein leeres PHP-Array wird in JSON zu `[]`; ein Objekt, das leer sein kann, braucht `(object)`.
+
+- Strenger als JSON Schema: Ein Feld, das nicht beschrieben ist, ist ein Fehler, außer das Schema erlaubt weitere Felder (`additionalProperties`). Bei Fehlerantworten (`application/problem+json`) sind weitere Felder wie `code` erlaubt.
+- Von Dateien (CSV, PDF) wird nur der Medientyp geprüft.
+- Der Prüfer (`tests/OpenApi/SchemaChecker.php`) kennt nur die Teile von JSON Schema, die unsere Beschreibungen verwenden. Alles andere bricht mit einer Ausnahme ab, statt übergangen zu werden; dann dort ergänzen und in `SchemaCheckerTest` prüfen.
+- Beispiele und Testdaten der Oberfläche lassen sich ohne Endpunkt prüfen: `OpenApiDescription::fromFile()->checkComponent('Customer', json_decode($json))`.
+- Plugins mit eigener Beschreibung überschreiben `openApiDescription()` und geben `OpenApiDescription::fromFile(<eigene Datei>)` zurück.
+
+### Seiten im Browser
+
+`tests/accessibility/backend-axe.mjs` liest alle Seiten aus `admin-app/src/features/<modul>/module.ts` und öffnet sie als Administrator; ein neues Modul ist ohne Eintrag dabei. Eine Seite schlägt fehl, wenn
+
+- sie nicht lädt, umleitet oder keine sichtbare `h1` hat,
+- JavaScript einen Fehler wirft, der Server mit einem Fehler oder gar nicht antwortet,
+- ein Vuetify-Baustein nicht registriert ist (leeres `<v-…>`),
+- axe-core einen Befund der Schwere „critical“ meldet. „serious“ und darunter stehen im Bericht und sind trotzdem zu beheben.
+
+Seiten mit ID in der Adresse (`/customers/:id`) öffnet der Test über einen Link, den er auf den anderen Seiten findet. Eine Liste verlinkt ihre Datensätze deshalb mit echten Links (`:to`), nicht nur mit `@click`. Ohne Datensatz in den Demodaten prüft er nur die Anzeige „nicht gefunden“ und vermerkt das im Bericht; ebenso bei nicht eingeschalteten Funktionen (Plugin nicht installiert). Fehlt dabei eine sichtbare Meldung (`role="alert"` oder `"status"`), schlägt die Seite fehl. Dialoge, Reiter, Eingaben und die Bedienung per Tastatur prüft er nicht, das bleibt Handarbeit.
+
+Lokal, mit installiertem Shop samt Demodaten und Chrome:
+
+```bash
+make admin-build
+npm ci --ignore-scripts --prefix ./tests/accessibility
+SW_HOST=localhost:8000 SW_BASE_PATH= bash .github/scripts/accessibility-backend.sh   # Bericht in var/accessibility-report-backend/
+```
+
+In der CI läuft er im Job „Barrierefreiheit Storefront und Backend (axe-core)“, der den Shop ohnehin installiert.
+
 ## Module
 
 Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und importiert sind. Die Liste nennt absichtlich weder Stand noch Verweise, damit ein Modul sie nicht ändern muss; `OpenApiDocumentationTest` prüft, dass sie zu den Dienstdateien passt. Umgesetzt sind die Module der [Endpunktliste](../admin-api/README.md#endpunkte) und die Module ohne eigene Endpunkte, deren Dienstdatei Dienste enthält. Beschreibung eines Moduls: `<modul>.md` in diesem Ordner; fehlt sie, gilt [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md).

@@ -12,8 +12,9 @@ defineProps<{ items: NavEntry[] }>();
 <template>
   <template v-for="item in items" :key="item.key">
     <v-list-group v-if="item.children.length > 0" :value="item.key">
-      <template #activator="{ props }">
-        <v-list-item v-bind="props" :title="item.label" :prepend-icon="item.icon ?? undefined" />
+      <!-- Vuetify gives the header the role "option" with aria-selected, which only exists in a listbox -->
+      <template #activator="{ props, isOpen }">
+        <v-list-item v-bind="props" role="button" :aria-expanded="isOpen" :aria-selected="undefined" :title="item.label" :prepend-icon="item.icon ?? undefined" />
       </template>
       <MainMenu :items="item.children" />
     </v-list-group>

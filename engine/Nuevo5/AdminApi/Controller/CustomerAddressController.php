@@ -327,7 +327,8 @@ final class CustomerAddressController
             'stateId' => $row['state_id'] !== null ? (int) $row['state_id'] : null,
             'state' => $row['state_name'] !== null ? (string) $row['state_name'] : null,
             'phone' => $text($row['phone']),
-            'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributeFields),
+            // An object in JSON, also without fields
+            'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributeFields),
         ];
     }
 }

@@ -388,7 +388,8 @@ final class CustomerDetailController
             ),
             'defaultBillingAddress' => $this->address((int) $row['default_billing_address_id']),
             'defaultShippingAddress' => $this->address((int) $row['default_shipping_address_id']),
-            'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributes),
+            // An object in JSON, also without fields
+            'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributes),
             // "Log in as customer" (C3a8) is shown only to signed-in backend users with the privilege
             'canLoginAs' => $context->getIntegrationTokenId() === null && $context->getSession() !== null
                 && $context->isAllowed('customer', 'perform_order'),

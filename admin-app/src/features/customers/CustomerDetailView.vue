@@ -433,7 +433,7 @@ onMounted(load);
 
       <v-card :title="t('customer.comment')" class="mb-4">
         <v-card-text>
-          <v-textarea v-model="edit.internalComment" :hint="t('customer.commentHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.customer.internalComment)" />
+          <v-textarea v-model="edit.internalComment" :aria-label="t('customer.comment')" :hint="t('customer.commentHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.customer.internalComment)" />
         </v-card-text>
       </v-card>
 
