@@ -2385,6 +2385,8 @@ class AdminTest extends TestCase
         }
         static::assertIsArray($germany);
 
+        // The context may still hold the tax rules of an earlier test
+        $this->getContainer()->get(ContextServiceInterface::class)->initializeShopContext();
         $this->generateBasketSession();
         $this->basketModule->sAddArticle('SW10010');
 
