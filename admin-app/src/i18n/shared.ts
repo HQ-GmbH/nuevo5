@@ -51,6 +51,8 @@ export default {
       },
       type: {
         article: 'Artikel',
+        'article-price': 'Eigene Artikelpreise',
+        'configurator-price': 'Preise in Variantenvorlagen',
         variant: 'Varianten',
         category: 'Kategorien',
         manufacturer: 'Hersteller',
@@ -409,6 +411,8 @@ export default {
       },
       type: {
         article: 'Articles',
+        'article-price': 'Own article prices',
+        'configurator-price': 'Prices in variant templates',
         variant: 'Variants',
         category: 'Categories',
         manufacturer: 'Manufacturers',

@@ -161,6 +161,7 @@ final class CoreEntityTypes implements EntityTypeProvider
             number: 'e.groupkey',
             search: ['e.description'],
         );
+        yield $this->type('price-group', 'Price\\Group', 's_core_pricegroups e', 'e.description', search: ['e.description']);
         yield $this->type('customer-stream', 'CustomerStream\\CustomerStream', 's_customer_streams e', 'e.name', search: ['e.name']);
         yield $this->type('order', 'Order\\Order', 's_order e', 'e.ordernumber',
             description: "DATE_FORMAT(e.ordertime, '%Y-%m-%d')",

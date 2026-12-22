@@ -13,6 +13,8 @@ import { type DatevOssRuleGroup, type DatevOssRules, ossRuleRows } from './datev
 import { useSessionStore } from '../../stores/session';
 import InfoHint from '../../components/InfoHint.vue';
 
+/** The rules of the shop were changed, for pages that show them as well */
+const emit = defineEmits<{ changed: [] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
 const rules = ref<DatevOssRules | null>(null);
@@ -46,6 +48,7 @@ async function call(action: () => Promise<DatevOssRules>, success: string): Prom
   try {
     rules.value = await action();
     message.value = { type: 'success', text: success };
+    emit('changed');
   } catch (error) {
     message.value = { type: 'error', text: error instanceof ApiError && error.problem.status === 403 ? t('datev.export.error.forbidden') : t('datev.ossRules.failed') };
   } finally {
@@ -105,7 +108,7 @@ onMounted(async () => {
           <th scope="col">{{ t('datev.ossRules.shipped') }}</th>
           <th scope="col">{{ t('datev.ossRules.shop') }}</th>
           <th scope="col">{{ t('datev.ossRules.status') }}</th>
-          <th scope="col"><span class="d-sr-only">{{ t('datev.ossRules.apply') }}</span></th>
+          <th scope="col" class="position-relative"><span class="d-sr-only">{{ t('datev.ossRules.apply') }}</span></th>
         </tr>
       </thead>
       <tbody>

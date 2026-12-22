@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use DateTimeImmutable;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -67,6 +68,7 @@ final class DatevController
         private readonly DatevStatus $status,
         private readonly DatevLock $lock,
         private readonly OssTaxRules $ossRules,
+        private readonly ContentRefresh $contentRefresh,
     ) {
     }
 
@@ -166,6 +168,9 @@ final class DatevController
             }
         }
 
+        // Active rules decide on the gross prices of every page
+        $this->contentRefresh->everything();
+
         return ResponseFactory::json(['result' => $result] + $this->ossRules->overview($seller));
     }
 
@@ -182,6 +187,7 @@ final class DatevController
         }
         $seller = $this->status->sellerCountry();
         $count = $this->ossRules->setApplied($seller, $body['applied'], self::userName($context));
+        $this->contentRefresh->everything();
 
         return ResponseFactory::json(['switched' => $count] + $this->ossRules->overview($seller));
     }

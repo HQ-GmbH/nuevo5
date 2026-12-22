@@ -10,5 +10,66 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Tax\TaxRuleReader" class="Nuevo5\AdminApi\Tax\TaxRuleReader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\TaxController" class="Nuevo5\AdminApi\Controller\TaxController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Tax\TaxRuleReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\TaxRuleController" class="Nuevo5\AdminApi\Controller\TaxRuleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Tax\TaxRuleReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage" class="Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\CustomerGroup\CustomerGroupStreamUsages" class="Nuevo5\AdminApi\CustomerGroup\CustomerGroupStreamUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerGroupController" class="Nuevo5\AdminApi\Controller\CustomerGroupController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer_group"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage"/>
+            <argument type="service" id="Nuevo5\Components\Datev\OssTaxRules"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerGroupMoveController" class="Nuevo5\AdminApi\Controller\CustomerGroupMoveController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.price-group" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>price-group</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PriceGroupController" class="Nuevo5\AdminApi\Controller\PriceGroupController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
