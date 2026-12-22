@@ -91,7 +91,8 @@ describe('preview of the form', () => {
   it('describes limits, choices and links', () => {
     expect(preview('integer', { min: 0, helpText: '<b>Hilfe</b>', supportText: 'kurz' })).toMatchObject({ min: 0, help: 'Hilfe kurz' });
     expect(preview('integer', { min: 0 })).not.toHaveProperty('max');
-    expect(preview('product-grid')).toMatchObject({ multiple: true, entity: { type: 'article', key: 'id', sortable: true } });
+    expect(preview('product-grid')).toMatchObject({ multiple: true, entity: { type: 'variant', key: 'number', sortable: true } });
+    expect(preview('aceeditor')).toMatchObject({ type: 'textarea', code: true });
     expect(preview('my_news-field')).toMatchObject({ multiple: false, entity: { type: 'content-type-my-news', key: 'id' } });
   });
 });

@@ -62,6 +62,12 @@ export const useSessionStore = defineStore('session', () => {
     menu.value = (await api().get<{ items: MenuItem[] }>('/menu')).items;
   }
 
+  /** Rights and menu again, e.g. after a change that brought new ones. */
+  async function refresh(): Promise<void> {
+    session.value = await api().get<SessionData>('/me');
+    await loadMenu();
+  }
+
   /**
    * Whether the role has a right, only for showing or hiding actions: the API checks every request itself. True if the
    * server does not send the rights yet.
@@ -80,5 +86,5 @@ export const useSessionStore = defineStore('session', () => {
     apply(null);
   }
 
-  return { session, menu, checked, isAuthenticated, use, api, restore, login, logout, loadMenu, expired, can, canAny };
+  return { session, menu, checked, isAuthenticated, use, api, restore, login, logout, loadMenu, refresh, expired, can, canAny };
 });

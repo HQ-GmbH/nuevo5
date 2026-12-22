@@ -69,6 +69,8 @@ export interface AdminModule {
   routes: readonly ModuleRoute[];
   classicPages?: readonly ClassicPage[];
   extraPages?: readonly ExtraPage[];
+  /** Page for the menu entries of the content types; it gets the name of the type as parameter "name" */
+  contentTypePage?: string;
   /** Pages that the settings open instead of the classic backend */
   settingsPages?: readonly SettingsPageLink[];
   /** Labels of extraPages; part of the initial bundle, as the menu needs them before the module is opened */

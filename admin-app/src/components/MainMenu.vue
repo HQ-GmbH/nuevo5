@@ -22,7 +22,7 @@ defineProps<{ items: NavEntry[] }>();
       v-else
       :title="item.label"
       :prepend-icon="item.icon ?? undefined"
-      :to="item.route !== null ? { name: item.route } : { name: 'legacy', params: { id: String(item.legacyId) } }"
+      :to="item.route !== null ? { name: item.route, params: item.params } : { name: 'legacy', params: { id: String(item.legacyId) } }"
     />
   </template>
 </template>

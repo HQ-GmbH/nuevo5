@@ -10,8 +10,9 @@ import { useI18n } from 'vue-i18n';
 import type { ContentTypeSummary } from '../../api/types/content-types';
 import PageHeader from '../../components/PageHeader.vue';
 import { formatNumber } from '../../format';
-import { findMenuItem, findMenuItemByController } from '../../legacy';
+import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { entryRight } from '../content-entries/rights';
 import { menuIcon } from './menuIcons';
 import { useDeleteTypes } from './useDeleteTypes';
 
@@ -37,9 +38,9 @@ function facts(type: ContentTypeSummary): string {
   ].filter((text) => text !== '').join(' · ');
 }
 
-/** The entries are maintained in the classic backend until they have a page of their own. */
-function entriesRoute(type: ContentTypeSummary): { name: string; params: { id: string } } | null {
-  return type.menuId !== null && findMenuItem(session.menu, type.menuId) !== null ? { name: 'legacy', params: { id: String(type.menuId) } } : null;
+/** Every type has a right of its own: whoever manages the types may not necessarily see their entries. */
+function entriesRoute(type: ContentTypeSummary): { name: string; params: { name: string } } | null {
+  return type.tableState !== 'missing' && session.can(entryRight(type.name), 'read') ? { name: 'content-entries', params: { name: type.name } } : null;
 }
 
 async function load(): Promise<void> {

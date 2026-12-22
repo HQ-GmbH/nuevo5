@@ -67,6 +67,15 @@ function keys(entries: NavEntry[]): string[] {
 }
 
 describe('main menu', () => {
+  it('leads the entries of content types to the page of their type', () => {
+    const items = [item(7, 'Inhalte', 'Content', null, [{ ...item(300, 'FAQ', 'CustomFaq', 'Index'), contentType: 'faq' }])];
+    const [content] = buildNavigation(items, translate, { admin: false }).entries;
+    expect(content?.children).toMatchObject([{ key: 'menu-300', label: 'FAQ', route: 'content-entries', params: { name: 'faq' }, legacyId: null }]);
+    // without the page they keep opening the classic module
+    const [classic] = buildNavigation(items, translate, { admin: false }, pages).entries;
+    expect(classic?.children).toMatchObject([{ route: null, legacyId: 300 }]);
+  });
+
   it('leads classic entries with a new page to that page, by controller and action', () => {
     expect(pageRoute(item(2, 'Anlegen', 'Article', 'Detail'))).toBe('article-new');
     expect(pageRoute(item(9, 'x', 'Article', 'detail'))).toBe('article-new');

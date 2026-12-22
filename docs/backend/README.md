@@ -169,7 +169,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `mail-log-reviews` | E-Mail-Protokoll, Bewertungen, Benachrichtigungen |
 | `blog` | Blog |
 | `content-types` | Inhaltstypen: Verwaltung |
-| `content-type-entries` | Inhaltstypen: Datensätze |
+| `content-entries` | Inhaltstypen: Datensätze |
 | `banners-partners` | Banner und Partnerprogramm |
 | `vouchers` | Gutscheine |
 | `newsletters` | Newsletter |
