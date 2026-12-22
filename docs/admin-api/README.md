@@ -213,6 +213,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Shops | [`shops.md`](./shops.md) |
 | Shopseiten und Seitengruppen | [`shop-pages.md`](./shop-pages.md) |
 | Suche, Filter und Sortierungen | [`search-settings.md`](./search-settings.md) |
+| PDF-Belege | [`document-settings.md`](./document-settings.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
