@@ -211,6 +211,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Shops | [`shops.md`](./shops.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
+| Gutscheine | [`vouchers.md`](./vouchers.md) |
 
 <!-- Ende der Liste -->
 
