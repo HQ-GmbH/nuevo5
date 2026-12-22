@@ -43,7 +43,8 @@ export interface CountryState {
   changed: string;
 }
 
-export interface CountryListItem {
+/** Rows of lists are types: an interface does not fit the Record<string, unknown> of ResourceList. */
+export type CountryListItem = {
   id: number;
   name: string;
   isoName: string;
@@ -58,7 +59,7 @@ export interface CountryListItem {
   position: number;
   stateCount: number;
   shippingMethodCount: number;
-}
+};
 
 export interface Country {
   id: number;
@@ -82,14 +83,14 @@ export interface Country {
   usage: { shippingMethods: number; paymentMethods: number; taxRules: number };
 }
 
-export interface CountryAreaListItem {
+export type CountryAreaListItem = {
   id: number;
   name: string;
   active: boolean;
   countryCount: number;
   activeCountryCount: number;
   taxRuleCount: number;
-}
+};
 
 export interface CountryArea {
   id: number;
@@ -103,7 +104,7 @@ export interface CountryArea {
 /** 0: as usual in the language; 16: behind the amount; 32: in front of it */
 export type SymbolPosition = 0 | 16 | 32;
 
-export interface CurrencyListItem {
+export type CurrencyListItem = {
   id: number;
   name: string;
   code: string;
@@ -113,7 +114,7 @@ export interface CurrencyListItem {
   position: number;
   standard: boolean;
   shopCount: number;
-}
+};
 
 export interface Currency extends Omit<CurrencyListItem, 'shopCount'> {
   changed: string;
@@ -122,14 +123,14 @@ export interface Currency extends Omit<CurrencyListItem, 'shopCount'> {
   shops: Array<{ id: number; name: string }>;
 }
 
-export interface LocaleListItem {
+export type LocaleListItem = {
   id: number;
   code: string;
   language: string;
   territory: string;
   shopCount: number;
   userCount: number;
-}
+};
 
 export interface Locale {
   id: number;
@@ -144,12 +145,12 @@ export interface Locale {
   snippetCount: number;
 }
 
-export interface UnitListItem {
+export type UnitListItem = {
   id: number;
   name: string;
   unit: string;
   articleCount: number;
-}
+};
 
 export interface Unit extends UnitListItem {
   changed: string;
@@ -161,7 +162,7 @@ export interface DocumentType {
   key: string;
 }
 
-export interface NumberRangeListItem {
+export type NumberRangeListItem = {
   id: number;
   name: string;
   description: string;
@@ -171,7 +172,7 @@ export interface NumberRangeListItem {
   kind: NumberRangeKind;
   documentTypes: DocumentType[];
   accounting: boolean;
-}
+};
 
 export interface NumberRange extends Omit<NumberRangeListItem, 'next'> {
   changed: string;

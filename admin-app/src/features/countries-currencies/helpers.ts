@@ -28,7 +28,7 @@ const ENTITIES: Record<string, string> = { euro: '€', pound: '£', yen: '¥', 
 export function symbolText(symbol: string): string {
   return symbol.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (entity, hex: string | undefined, decimal: string | undefined, name: string | undefined) => {
     if (name !== undefined) {
-      return ENTITIES[name] ?? entity;
+      return Object.hasOwn(ENTITIES, name) ? ENTITIES[name]! : entity;
     }
     const code = hex !== undefined ? parseInt(hex, 16) : Number(decimal);
 

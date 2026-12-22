@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
@@ -422,7 +421,7 @@ final class CountryController
     private function areaExists(int $id): bool
     {
         // Locked, so that the zone is not deleted at the same moment
-        return $this->connection->fetchOne('SELECT 1 FROM s_core_countries_areas WHERE id = ? LOCK IN SHARE MODE', [$id]) !== false;
+        return $this->connection->fetchOne('SELECT 1 FROM s_core_countries_areas WHERE id = ? FOR UPDATE', [$id]) !== false;
     }
 
     /**

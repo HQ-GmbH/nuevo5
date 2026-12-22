@@ -3,7 +3,7 @@
 // Creating a record and going on with it: the second saving must change the record, not create another one (see
 // taxesCustomerGroupsPages.test.ts for how the pages run without a browser). Consequences are confirmed before saving.
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ComponentInternalInstance, createRenderer, h, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError } from '../src/api/client';
@@ -60,6 +60,11 @@ async function open(path: string, api: object): Promise<{ state: () => PageState
 
   return { state, path: () => router.currentRoute.value.path, close: () => app.unmount() };
 }
+
+// Once and with time: loading the pages for the first time takes long on a busy machine
+beforeAll(async () => {
+  await Promise.all(module.routes.map(({ component }) => component()));
+}, 60_000);
 
 beforeEach(async () => {
   setActivePinia(createPinia());
