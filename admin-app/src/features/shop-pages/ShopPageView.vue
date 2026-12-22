@@ -155,7 +155,9 @@ const { saving, conflict, errors, message, save, fieldErrors, clear } = useSave<
     }
   },
 });
-useUnsavedChanges(() => dirty.value && !removed.value);
+/** What a new page has before anyone typed something: group, parent page and defaults of the free text fields */
+const untouched = ref('{}');
+useUnsavedChanges(() => dirty.value && !removed.value && !(isNew.value && JSON.stringify(body.value) === untouched.value));
 
 const attributeErrors = computed(() => Object.fromEntries(errors.value.filter((error) => error.field.startsWith('attributes.')).map((error) => [error.field.slice('attributes.'.length), error.code])));
 
@@ -166,11 +168,16 @@ function fieldTexts(field: string): string[] {
   return own && te(key) ? [t(key)] : fieldErrors(field);
 }
 
-/** Links in legal texts must not lead nowhere by accident. */
+/** Links in legal texts must not lead nowhere by accident, and subpages leave the menus together with their parent. */
 async function submit(force = false): Promise<void> {
-  if (body.value.active === false && usages.value.length > 0 && !(await ask({
+  const children = data.value?.children.map((child) => child.name) ?? [];
+  if (body.value.active === false && (usages.value.length > 0 || children.length > 0) && !(await ask({
     title: t('shopPages.deactivate.title', { name: stored.value.name }),
-    text: t('shopPages.deactivate.text'),
+    text: [
+      t('shopPages.deactivate.text'),
+      ...(usages.value.length > 0 ? [t('shopPages.deactivate.links')] : []),
+      ...(children.length > 0 ? [t('shopPages.deactivate.children', { names: children.join(', ') })] : []),
+    ].join(' '),
     confirmLabel: t('shopPages.deactivate.confirm'),
     usages: usages.value,
   }))) {
@@ -182,7 +189,11 @@ async function submit(force = false): Promise<void> {
 /** Defaults of the free text fields for a new page */
 function fieldsLoaded(fields: AttributeField[]): void {
   if (isNew.value && data.value === null) {
+    const typed = JSON.stringify(body.value) !== untouched.value;
     edit.value.attributes = { ...initialValues(attributeFields(fields, {})), ...edit.value.attributes };
+    if (!typed) {
+      untouched.value = JSON.stringify(body.value);
+    }
   }
 }
 
@@ -230,6 +241,7 @@ async function load(): Promise<void> {
     tree.value = answer;
     if (page === null) {
       takeQuery();
+      untouched.value = JSON.stringify(body.value);
     } else {
       apply(page);
       void loadUsages(page.id);
@@ -287,7 +299,7 @@ const { remove, busy, error: deleteError } = useDelete({
       <p class="mb-1">{{ t('shopPages.used.text') }}</p>
       <ul class="page-list">
         <li v-for="usage in usages" :key="usage.type">
-          {{ t('usage.count', { type: t(`usage.type.${usage.type}`), count: usage.count }) }}<template v-if="usage.examples.length > 0"> ({{ usage.examples.map((example) => example.label).join(', ') }})</template>
+          {{ t('usage.count', { type: usage.label ?? (te(`usage.type.${usage.type}`) ? t(`usage.type.${usage.type}`) : usage.type), count: usage.count }) }}<template v-if="usage.examples.length > 0"> ({{ usage.examples.map((example) => example.label).join(', ') }})</template>
         </li>
       </ul>
     </v-alert>
@@ -315,7 +327,7 @@ const { remove, busy, error: deleteError } = useDelete({
           <p class="text-body-2 text-medium-emphasis mb-1">{{ t('shopPages.field.groupsHint') }}</p>
           <div v-for="group in groups" :key="group.id" class="group-choice__item">
             <v-checkbox v-model="edit.groupIds" :value="group.id" :label="group.name" density="compact" hide-details :readonly="readonly" />
-            <span class="text-body-2 text-medium-emphasis group-choice__hint">{{ group.protected ? t('shopPages.group.draft') : groupState(group) === 'shown' ? '' : t(`shopPages.group.${groupState(group)}`) }}</span>
+            <span class="text-body-2 text-medium-emphasis group-choice__hint">{{ group.protected ? t('shopPages.group.draft') : groupState(group, groups) === 'shown' ? '' : t(`shopPages.group.${groupState(group, groups)}`) }}</span>
           </div>
           <p v-for="text in fieldTexts('groupIds')" :key="text" class="text-error text-body-2 mt-1 mb-0" role="alert">{{ text }}</p>
         </fieldset>

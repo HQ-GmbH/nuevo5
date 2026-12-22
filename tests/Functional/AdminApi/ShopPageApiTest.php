@@ -17,12 +17,28 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Cache\SeoUrls;
+use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
+use Nuevo5\AdminApi\Form\AttributeForm;
+use Nuevo5\AdminApi\Form\RecordFieldChecker;
+use Nuevo5\AdminApi\Media\MediaLibrary;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\ShopPage\PageGroups;
+use Nuevo5\AdminApi\ShopPage\PageReader;
+use Nuevo5\AdminApi\ShopPage\PageWriter;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Components\CacheManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Components\SitePageMenu;
+use Shopware\Components\Thumbnail\Manager;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Site\Site;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -173,13 +189,14 @@ class ShopPageApiTest extends TestCase
         foreach ([$id, $id . '1'] as $target) {
             $this->connection->insert('s_core_snippets', ['namespace' => 'n5/test', 'shopID' => 1, 'localeID' => 1, 'name' => 'n5' . $target, 'value' => '<a href="{url controller=custom sCustom=' . $target . '}">x</a>', 'created' => '2026-01-01', 'updated' => '2026-01-01']);
         }
+        $this->connection->update('s_core_paymentmeans', ['additionaldescription' => '<a href="{url controller=\'custom\' sCustom=\'' . $id . '\'}">x</a>'], ['name' => 'invoice']);
         $element = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'data_privacy_statement_link'");
         $this->connection->executeStatement('DELETE FROM s_core_config_values WHERE element_id = ?', [$element]);
         $this->connection->insert('s_core_config_values', ['element_id' => $element, 'shop_id' => 1, 'value' => serialize('https://example.org/n5-parent')]);
 
         $usages = $this->requestJson(200, 'GET', '/v1/usages/shop-page?ids[]=' . $id)['data'][0];
         static::assertTrue($usages['forceable']);
-        static::assertSame([['snippet', 1, 'breaks'], ['setting', 1, 'breaks']], array_map(static fn (array $usage): array => [$usage['type'], $usage['count'], $usage['effect']], $usages['usages']));
+        static::assertSame([['snippet', 1, 'breaks'], ['payment-method', 1, 'breaks'], ['setting', 1, 'breaks']], array_map(static fn (array $usage): array => [$usage['type'], $usage['count'], $usage['effect']], $usages['usages']));
 
         static::assertSame('in_use', $this->requestJson(409, 'DELETE', '/v1/shop-pages/' . $id)['code']);
         $renewed = $this->renewedBy(fn () => $this->requestJson(204, 'DELETE', '/v1/shop-pages/' . $id . '?force=1'));
@@ -190,6 +207,56 @@ class ShopPageApiTest extends TestCase
         $this->requestJson(404, 'DELETE', '/v1/shop-pages/' . $id);
         $this->startNewRequest();
         $this->requestJson(204, 'DELETE', '/v1/shop-pages/' . $child);
+    }
+
+    /**
+     * Subpages show the title of their parent in the breadcrumb, menus the name on every page.
+     */
+    public function testClearsTheWholeCacheForWhatOtherPagesShow(): void
+    {
+        $this->signIn();
+        [$bottom] = $this->groupIds('bottom');
+        $id = (int) $this->requestJson(201, 'POST', '/v1/shop-pages', ['name' => 'N5 Cache', 'groupIds' => [$bottom]])['id'];
+        /** @var ArrayObject<int, string> $cleared */
+        $cleared = new ArrayObject();
+        $cache = static::createStub(CacheManager::class);
+        $cache->method('clearHttpCache')->willReturnCallback(static function () use ($cleared): void {
+            $cleared->append('cache');
+        });
+        $container = $this->getContainer();
+        $models = $container->get('models');
+        $refresh = new ContentRefresh($container->get('events'), $cache, $container->get(SeoUrls::class), new NullLogger());
+        $media = new MediaLibrary($this->connection, $models, static fn () => $container->get(MediaServiceInterface::class), static fn () => $container->get(Manager::class), new NullLogger());
+        $attributes = new AttributeForm(
+            $container->get('shopware_attribute.table_mapping'),
+            $container->get('shopware_attribute.crud_service'),
+            $container->get('snippets'),
+            $container->get('shopware_attribute.data_loader'),
+            $container->get('shopware_attribute.data_persister'),
+            $container->get(EntityTypeRegistry::class),
+            new RecordFieldChecker($container->get(EntityTypeRegistry::class), $media)
+        );
+        $groups = new PageGroups($this->connection, $models, $refresh);
+        $reader = new PageReader($this->connection, $models, $attributes, $groups);
+        $writer = new PageWriter($this->connection, $models, $reader, $groups, $attributes, $container->get(UsageCheck::class), $container->get('translation'), $refresh);
+        $context = new AdminApiContext(null, null, $container->get('acl'));
+        $expected = [
+            [['html' => '<p>x</p>', 'metaDescription' => 'x'], 0],
+            [['pageTitle' => 'N5 Titel'], 1],
+            [['name' => 'N5 Cache 2'], 1],
+            [['name' => 'N5 Cache 2'], 0],
+        ];
+        foreach ($expected as [$body, $times]) {
+            $this->startNewRequest();
+            $before = $cleared->count();
+            $renewed = $this->renewedBy(static fn () => $writer->update($id, $body + ['changed' => null, 'force' => true], $context));
+            static::assertContains('s' . $id, $renewed);
+            static::assertSame($times, $cleared->count() - $before, implode(', ', array_keys($body)));
+        }
+        $writer->move($id, null, null);
+        static::assertCount(3, $cleared);
+        $writer->delete($id, true, $context);
+        static::assertCount(4, $cleared);
     }
 
     public function testGroups(): void

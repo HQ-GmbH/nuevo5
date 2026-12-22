@@ -121,7 +121,9 @@ const de = {
     },
     deactivate: {
       title: '„{name}“ deaktivieren?',
-      text: 'Die Seite ist danach im Shop nicht mehr erreichbar. Texte mit Links auf die Seite, etwa im Bestellabschluss, führen dann ins Leere.',
+      text: 'Die Seite ist danach im Shop nicht mehr erreichbar.',
+      links: 'Texte mit Links auf die Seite, etwa im Bestellabschluss, führen dann ins Leere.',
+      children: 'Auch ihre Unterseiten stehen dann in keinem Menü mehr: {names}',
       confirm: 'Deaktivieren',
     },
     delete: {
@@ -133,6 +135,7 @@ const de = {
     move: {
       title: '„{name}“ verschieben?',
       hidden: '„{parent}“ steht nicht in: {groups}. Dort zeigt der Shop die Seite nach dem Verschieben nicht mehr an.',
+      detach: '„{name}“ ist eine Unterseite von „{parent}“, die in dieser Gruppe nicht steht. Durch das Verschieben wird sie in allen Gruppen zur Hauptseite.',
       confirm: 'Trotzdem verschieben',
       done: '„{name}“ verschoben. Der Shop zeigt die neue Reihenfolge sofort.',
     },
@@ -160,6 +163,7 @@ const de = {
       shown: 'Der Shop zeigt diese Gruppe in allen Shops, wenn das Theme das Menü ausgibt.',
       inactive: 'Die Gruppe ist inaktiv, der Shop zeigt sie nicht.',
       noShop: 'Die Gruppe ersetzt eine andere, ist aber keinem Shop zugeordnet. Der Shop zeigt sie nicht.',
+      targetInactive: 'Die Gruppe ersetzt eine andere, die inaktiv ist. Der Shop zeigt deshalb beide nicht.',
       replaces: 'Ersetzt „{name}“ in 1 Shop. | Ersetzt „{name}“ in 1 Shop. | Ersetzt „{name}“ in {count} Shops.',
     },
     groups: {
@@ -181,8 +185,9 @@ const de = {
       draft: 'keinem Menü (Ablage)',
       inactive: 'nirgends (inaktiv)',
       noShop: 'nirgends (kein Shop zugeordnet)',
+      targetInactive: 'nirgends (ersetzte Gruppe ist inaktiv)',
       deleteText: 'Die Gruppe enthält keine Seiten.',
-      deletePages: 'Die Gruppe enthält {count} Seiten. Sie bleiben in ihren anderen Gruppen; Seiten ohne andere Gruppe kommen in die Ablage „In Bearbeitung“ und stehen dann in keinem Menü.',
+      deletePages: 'Die Gruppe enthält keine Seiten. | Die Gruppe enthält 1 Seite. Sie bleibt in ihren anderen Gruppen; ohne andere Gruppe kommt sie in die Ablage „In Bearbeitung“ und steht dann in keinem Menü. | Die Gruppe enthält {count} Seiten. Sie bleiben in ihren anderen Gruppen; Seiten ohne andere Gruppe kommen in die Ablage „In Bearbeitung“ und stehen dann in keinem Menü.',
       deleteReplacements: 'Diese Gruppen ersetzen sie und werden zu eigenen Menüs: {names}',
       section: { base: 'Gruppe', shops: 'Eigene Menüs je Shop', template: 'Für Entwickler' },
       mappingIntro: 'Normalerweise zeigen alle Shops dieselben Menüs. Soll ein Shop an einer Stelle andere Seiten zeigen, lege dafür eine Gruppe an, wähle hier, welche sie ersetzt, und ordne ihr den Shop zu.',
@@ -322,7 +327,9 @@ const en: typeof de = {
     },
     deactivate: {
       title: 'Deactivate "{name}"?',
-      text: 'The page can no longer be opened in the shop. Texts that link to it, for example in the checkout, will lead nowhere.',
+      text: 'The page can no longer be opened in the shop.',
+      links: 'Texts that link to it, for example in the checkout, will lead nowhere.',
+      children: 'Its subpages no longer stand in any menu either: {names}',
       confirm: 'Deactivate',
     },
     delete: {
@@ -334,6 +341,7 @@ const en: typeof de = {
     move: {
       title: 'Move "{name}"?',
       hidden: '"{parent}" is not in: {groups}. After moving, the shop no longer shows the page there.',
+      detach: '"{name}" is a subpage of "{parent}", which is not in this group. Moving it makes it a main page in all groups.',
       confirm: 'Move anyway',
       done: '"{name}" moved. The shop shows the new order at once.',
     },
@@ -361,6 +369,7 @@ const en: typeof de = {
       shown: 'All shops show this group if the theme has a place for the menu.',
       inactive: 'The group is inactive, the shop does not show it.',
       noShop: 'The group replaces another one but is assigned to no shop. The shop does not show it.',
+      targetInactive: 'The group replaces another one that is inactive. That is why the shop shows neither.',
       replaces: 'Replaces "{name}" in 1 shop. | Replaces "{name}" in 1 shop. | Replaces "{name}" in {count} shops.',
     },
     groups: {
@@ -382,8 +391,9 @@ const en: typeof de = {
       draft: 'no menu (in progress)',
       inactive: 'nowhere (inactive)',
       noShop: 'nowhere (no shop assigned)',
+      targetInactive: 'nowhere (replaced group is inactive)',
       deleteText: 'The group has no pages.',
-      deletePages: 'The group has {count} pages. They stay in their other groups; pages without another group go to "In Bearbeitung" (in progress) and then stand in no menu.',
+      deletePages: 'The group has no pages. | The group has 1 page. It stays in its other groups; without another group it goes to "In Bearbeitung" (in progress) and then stands in no menu. | The group has {count} pages. They stay in their other groups; pages without another group go to "In Bearbeitung" (in progress) and then stand in no menu.',
       deleteReplacements: 'These groups replace it and become menus of their own: {names}',
       section: { base: 'Group', shops: 'Different menus for single shops', template: 'For developers' },
       mappingIntro: 'Normally all shops show the same menus. If one shop should show other pages in a place, create a group for them, choose here which one it replaces, and assign the shop.',

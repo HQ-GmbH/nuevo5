@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PageGroup, ShopPage, ShopPageSummary } from '../src/api/types/shop-pages';
 import {
-  ancestors, embedCode, groupBody, groupForm, groupLoader, groupState, groupsWithoutParent, mediaPaths, pageBody, pagesOf, pageState, possibleParents,
+  ancestors, embedCode, groupBody, groupForm, groupLoader, groupState, groupsWithoutParent, mediaPaths, menuVariable, pageBody, pagesOf, pageState, possibleParents,
   previewHtml, previousPage, proposedKey, replaceableGroups, searchGroup,
 } from '../src/features/shop-pages/shopPages';
 
@@ -83,10 +83,13 @@ describe('form of a page', () => {
 
 describe('page groups', () => {
   it('knows whether the shop shows a group', () => {
-    expect(groupState(group(1))).toBe('shown');
-    expect(groupState(group(1, { active: false }))).toBe('inactive');
-    expect(groupState(group(1, { mappingId: 2 }))).toBe('noShop');
-    expect(groupState(group(1, { mappingId: 2, shopIds: [1] }))).toBe('shown');
+    const active = [group(2)];
+    expect(groupState(group(1), active)).toBe('shown');
+    expect(groupState(group(1, { active: false }), active)).toBe('inactive');
+    expect(groupState(group(1, { mappingId: 2 }), active)).toBe('noShop');
+    expect(groupState(group(1, { mappingId: 2, shopIds: [1] }), active)).toBe('shown');
+    // SitePageMenu leaves out a replacement of an inactive group
+    expect(groupState(group(1, { mappingId: 2, shopIds: [1] }), [group(2, { active: false })])).toBe('targetInactive');
   });
 
   it('offers only groups that can be replaced', () => {
@@ -94,6 +97,11 @@ describe('page groups', () => {
     expect(replaceableGroups(groups, null).map((item) => item.id)).toEqual([1, 3]);
     expect(replaceableGroups(groups, 3).map((item) => item.id)).toEqual([1]);
     expect(replaceableGroups(groups, 1)).toEqual([]);
+  });
+
+  it('writes the variable for templates so that Smarty does not subtract', () => {
+    expect(menuVariable('bottom2')).toBe('{$sMenu.bottom2}');
+    expect(menuVariable('my-menu')).toBe("{$sMenu['my-menu']}");
   });
 
   it('proposes a key and sends only changes', () => {

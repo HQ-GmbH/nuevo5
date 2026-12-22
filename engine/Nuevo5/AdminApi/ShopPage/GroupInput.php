@@ -88,7 +88,7 @@ final class GroupInput
     }
 
     /**
-     * Templates read the group as {$sMenu.key}, so only letters, digits, "_" and "-".
+     * Templates read the group as {$sMenu.key} or {$sMenu['my-key']}, so only letters, digits, "_" and "-".
      *
      * @param array<string, mixed>|null  $stored
      * @param list<array<string, mixed>> $groups

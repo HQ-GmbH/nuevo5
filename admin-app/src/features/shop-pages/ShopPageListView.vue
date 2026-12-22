@@ -7,7 +7,7 @@
 import { mdiDeleteOutline } from '@mdi/js';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PageGroup, ShopPageListItem } from '../../api/types/shop-pages';
+import type { PageGroup, ShopPage, ShopPageListItem } from '../../api/types/shop-pages';
 import ResourceList from '../../components/ResourceList.vue';
 import { useDelete } from '../../composables/useDelete';
 import { shopTitle, useShops } from '../../composables/useShops';
@@ -20,7 +20,29 @@ const session = useSessionStore();
 const { shops } = useShops();
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const groups = ref<PageGroup[]>([]);
-const { remove, busy, error } = useDelete({ type: 'shop-page', path: (id) => `/shop-pages/${id}`, text: () => t('shopPages.delete.text'), done: () => void list.value?.reload() });
+/** Subpages of the page to delete: they become main pages */
+const children = ref<string[]>([]);
+const asking = ref(false);
+const { remove, busy, error } = useDelete({
+  type: 'shop-page',
+  path: (id) => `/shop-pages/${id}`,
+  text: () => (children.value.length > 0 ? t('shopPages.delete.children', { names: children.value.join(', ') }) : t('shopPages.delete.text')),
+  done: () => void list.value?.reload(),
+});
+async function removePage(page: ShopPageListItem): Promise<void> {
+  if (asking.value || busy.value) {
+    return;
+  }
+  asking.value = true;
+  children.value = [];
+  try {
+    children.value = (await session.api().get<ShopPage>(`/shop-pages/${page.id}`)).children.map((child) => child.name);
+  } catch {
+    // deleting reports the same problem
+  }
+  asking.value = false;
+  await remove(page.id, page.name);
+}
 
 onMounted(async () => {
   try {
@@ -58,7 +80,7 @@ const row = (item: unknown): ShopPageListItem => item as ShopPageListItem;
     <template #[`item.shops`]="{ item }">{{ row(item).shops.join(', ') || t('shopPages.allShops') }}</template>
     <template #[`item.link`]="{ item }"><span class="page-link">{{ row(item).link }}</span></template>
     <template #[`item.actions`]="{ item }">
-      <v-btn :icon="mdiDeleteOutline" size="small" variant="text" :disabled="busy" :aria-label="t('shopPages.remove', { name: row(item).name })" @click="remove(row(item).id, row(item).name)" />
+      <v-btn :icon="mdiDeleteOutline" size="small" variant="text" :disabled="busy || asking" :aria-label="t('shopPages.remove', { name: row(item).name })" @click="removePage(row(item))" />
     </template>
   </ResourceList>
 </template>

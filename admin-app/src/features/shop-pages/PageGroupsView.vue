@@ -39,7 +39,7 @@ onMounted(load);
 
 const names = computed(() => new Map(groups.value.map((group) => [group.id, group.name])));
 function shownIn(group: PageGroup): string {
-  const state = groupState(group);
+  const state = groupState(group, groups.value);
   if (state !== 'shown') {
     return t(`shopPages.groups.${state}`);
   }

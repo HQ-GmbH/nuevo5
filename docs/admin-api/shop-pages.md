@@ -44,7 +44,7 @@ Antwort `201` wie `GET`, `422` mit `errors`. Menüs und SEO-URL entstehen sofort
 
 ## `PUT /v1/shop-pages/{id}` – Shopseite ändern
 
-Angemeldet, Recht `site` / `updateSite`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich; ein gespeicherter Wert wird immer wieder angenommen, auch wenn er heute nicht mehr zulässig wäre. `changed` ist Pflicht (Wert des letzten Lesens): `409` mit `code: changed`, wenn inzwischen jemand anderes gespeichert hat, außer mit `force: true`. Ändern sich nur Inhalt, Suchmaschinenangaben oder Vorlagen, wird die Seite im HTTP-Cache erneuert, sonst der ganze HTTP-Cache, weil die Menüs auf jeder Seite stehen.
+Angemeldet, Recht `site` / `updateSite`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich; ein gespeicherter Wert wird immer wieder angenommen, auch wenn er heute nicht mehr zulässig wäre. `changed` ist Pflicht (Wert des letzten Lesens): `409` mit `code: changed`, wenn inzwischen jemand anderes gespeichert hat, außer mit `force: true`. Ändern sich nur Inhalt, `metaDescription`, `metaKeywords` oder Vorlagen, wird die Seite im HTTP-Cache erneuert, sonst der ganze HTTP-Cache, weil die Menüs auf jeder Seite stehen und Unterseiten den Titel ihrer übergeordneten Seite zeigen.
 
 ## `PUT /v1/shop-pages/{id}/position` – Shopseite verschieben
 
@@ -52,11 +52,11 @@ Angemeldet, Recht `site` / `updateSite`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 ## `DELETE /v1/shop-pages/{id}` – Shopseite löschen
 
-Angemeldet, Recht `site` / `deleteSite`; mit Sitzung zusätzlich `X-CSRF-Token`. Unterseiten werden Hauptseiten, Übersetzungen und Freitextfelder werden mit gelöscht. `409` mit `code: in_use` und den Verwendungen (`effect` `breaks`), wenn Textbausteine, andere Shopseiten, Kategorien, Blogartikel, Formulare, E-Mail-Vorlagen, Einkaufswelten, Einstellungen oder deren Übersetzungen auf die Seite verlinken; `?force=1` löscht trotzdem. `204`, `404` bei unbekannter ID.
+Angemeldet, Recht `site` / `deleteSite`; mit Sitzung zusätzlich `X-CSRF-Token`. Unterseiten werden Hauptseiten, Übersetzungen und Freitextfelder werden mit gelöscht. `409` mit `code: in_use` und den Verwendungen (`effect` `breaks`), wenn Textbausteine, andere Shopseiten, Kategorien, Blogartikel, Formulare, E-Mail-Vorlagen, Einkaufswelten, Hersteller, Zahlungs- und Versandarten, Einstellungen des Shops und des Themes oder deren Übersetzungen auf die Seite verlinken; `?force=1` löscht trotzdem. `204`, `404` bei unbekannter ID.
 
 ## `GET /v1/page-groups` – Seitengruppen
 
-Angemeldet, Recht `site` / `read`. `data` mit allen Gruppen: `id`, `name`, `key` (Kürzel für Vorlagen, `{$sMenu.key}`), `active`, `mappingId` (Gruppe, die diese in ihren Shops ersetzt), `shopIds` (zugeordnete Shops), `protected` (Ablage `disabled` für Seiten ohne Gruppe), `pages` (Zahl der Seiten) und `changed`.
+Angemeldet, Recht `site` / `read`. `data` mit allen Gruppen: `id`, `name`, `key` (Kürzel für Vorlagen, `{$sMenu.key}`, mit Bindestrich `{$sMenu['my-key']}`), `active`, `mappingId` (Gruppe, die diese in ihren Shops ersetzt), `shopIds` (zugeordnete Shops), `protected` (Ablage `disabled` für Seiten ohne Gruppe), `pages` (Zahl der Seiten) und `changed`.
 
 ## `GET /v1/page-groups/{id}` – Seitengruppe
 

@@ -96,15 +96,25 @@ export function possibleParents(pages: readonly ShopPageSummary[], id: number | 
   return result;
 }
 
-export type GroupState = 'shown' | 'inactive' | 'noShop';
+export type GroupState = 'shown' | 'inactive' | 'noShop' | 'targetInactive';
 
-/** Whether the shop shows a group: a replacement only where it is assigned, all others in every shop. */
-export function groupState(group: Pick<PageGroup, 'active' | 'mappingId' | 'shopIds'>): GroupState {
+/**
+ * Whether the shop shows a group: a replacement only where it is assigned and only if the replaced group is active, all
+ * others in every shop.
+ */
+export function groupState(group: Pick<PageGroup, 'active' | 'mappingId' | 'shopIds'>, groups: readonly PageGroup[]): GroupState {
   if (!group.active) {
     return 'inactive';
   }
 
-  return group.mappingId !== null && group.shopIds.length === 0 ? 'noShop' : 'shown';
+  if (group.mappingId === null) {
+    return 'shown';
+  }
+  if (group.shopIds.length === 0) {
+    return 'noShop';
+  }
+
+  return groups.find((item) => item.id === group.mappingId)?.active === false ? 'targetInactive' : 'shown';
 }
 
 const TEXTS = ['name', 'html', 'link', 'target', 'pageTitle', 'metaKeywords', 'metaDescription'] as const;
@@ -223,6 +233,11 @@ export function groupBody(stored: GroupEdit, edit: GroupEdit): Partial<GroupEdit
 /** Groups a group can replace: not itself, none that replaces another one, and none at all if others replace this one. */
 export function replaceableGroups(groups: readonly PageGroup[], id: number | null): PageGroup[] {
   return id !== null && groups.some((group) => group.mappingId === id) ? [] : groups.filter((group) => group.id !== id && group.mappingId === null && !group.protected);
+}
+
+/** Variable of a menu in templates; with "-" Smarty would subtract. */
+export function menuVariable(key: string): string {
+  return key.includes('-') ? `{$sMenu['${key}']}` : `{$sMenu.${key}}`;
 }
 
 /** Key proposed for the name of a new group, e.g. "Service & Hilfe" => "serviceHilfe". */

@@ -165,8 +165,8 @@ class ShopPageInputTest extends TestCase
 
     public function testFindsLinksToPages(): void
     {
-        static::assertSame([4, 28, 8, 45], PageLinkUsages::linkedPages(
-            '{url controller=custom sCustom=4} shopware.php?sViewport=custom&sCustom=28" {url controller=\'custom\' sCustom=8} /custom/index/sCustom/45 sCustom=4 sCustom=$id'
+        static::assertSame([4, 28, 8, 45, 12, 13], PageLinkUsages::linkedPages(
+            '{url controller=custom sCustom=4} shopware.php?sViewport=custom&sCustom=28" {url controller=\'custom\' sCustom=8} /custom/index/sCustom/45 sCustom=4 sCustom=$id {url controller=custom sCustom="12"} {url sCustom=\'13\'}'
         ));
     }
 

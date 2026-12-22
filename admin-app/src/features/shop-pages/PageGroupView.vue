@@ -16,7 +16,7 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
-import { groupBody, type GroupEdit, groupForm, groupState, LIMITS, proposedKey, replaceableGroups } from './shopPages';
+import { groupBody, type GroupEdit, groupForm, groupState, LIMITS, menuVariable, proposedKey, replaceableGroups } from './shopPages';
 
 const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
@@ -38,8 +38,8 @@ const body = computed(() => groupBody(stored.value, edit.value));
 const dirty = computed(() => Object.keys(body.value).length > 0);
 const targets = computed(() => replaceableGroups(groups.value, data.value?.id ?? null).map((group) => ({ value: group.id, title: group.name })));
 const target = computed(() => groups.value.find((group) => group.id === edit.value.mappingId)?.name ?? '');
-const state = computed(() => groupState(edit.value));
-const menuCode = computed(() => `{$sMenu.${edit.value.key}}`);
+const state = computed(() => groupState(edit.value, groups.value));
+const menuCode = computed(() => menuVariable(edit.value.key));
 
 /** The key follows the name until someone types one */
 const ownKey = ref(false);

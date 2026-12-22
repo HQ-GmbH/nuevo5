@@ -38,9 +38,10 @@ use Throwable;
 final class PageWriter
 {
     /**
-     * Columns that concern only the page itself. All others change the menus, which stand on every page of the shop.
+     * Columns that concern only the page itself. All others change the menus, which stand on every page of the shop, or
+     * other pages: the title of a page stands in the breadcrumb of its subpages.
      */
-    private const OWN_PAGE = ['html', 'page_title', 'meta_keywords', 'meta_description', 'tpl1variable', 'tpl1path', 'tpl2variable', 'tpl2path', 'tpl3variable', 'tpl3path'];
+    private const OWN_PAGE = ['html', 'meta_keywords', 'meta_description', 'tpl1variable', 'tpl1path', 'tpl2variable', 'tpl2path', 'tpl3variable', 'tpl3path'];
 
     public function __construct(
         private readonly Connection $connection,

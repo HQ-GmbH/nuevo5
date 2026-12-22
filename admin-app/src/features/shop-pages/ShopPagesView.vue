@@ -81,7 +81,7 @@ function groupHint(group: PageGroup): string {
   if (group.protected) {
     return t('shopPages.group.draft');
   }
-  const state = groupState(group);
+  const state = groupState(group, data.value.groups);
   if (state !== 'shown') {
     return t(`shopPages.group.${state}`);
   }
@@ -97,6 +97,16 @@ async function search(group: PageGroup, wanted: string): Promise<TreeHit[]> {
 async function move(group: PageGroup, change: TreeMove<PageNode>): Promise<void> {
   message.value = null;
   const { page } = change.node;
+  // Here it stands on the first level, but sorting it would take it from its parent in every other group
+  const former = change.parentId === null && change.node.lost ? data.value.pages.find((item) => item.id === page.parentId) : undefined;
+  if (former && !(await ask({
+    title: t('shopPages.move.title', { name: page.name }),
+    text: t('shopPages.move.detach', { name: page.name, parent: former.name }),
+    confirmLabel: t('shopPages.move.confirm'),
+  }))) {
+    await load();
+    return;
+  }
   const parent = data.value.pages.find((item) => item.id === change.parentId) ?? null;
   const hidden = parent?.id === page.parentId ? [] : groupsWithoutParent(data.value.groups, page.groupIds, parent);
   if (hidden.length > 0 && !(await ask({
@@ -171,7 +181,7 @@ function removePage(id: number, name: string): void {
         <v-card-title tag="h2" class="d-flex flex-wrap align-center ga-2 text-wrap">
           {{ group.name }}
           <v-chip size="small" label>{{ t('shopPages.count', group.pages) }}</v-chip>
-          <v-chip v-if="groupState(group) !== 'shown'" size="small" label :color="group.protected ? undefined : 'warning'" variant="tonal">{{ t('shopPages.group.notShown') }}</v-chip>
+          <v-chip v-if="groupState(group, data.groups) !== 'shown'" size="small" label :color="group.protected ? undefined : 'warning'" variant="tonal">{{ t('shopPages.group.notShown') }}</v-chip>
           <v-spacer />
           <v-btn v-if="canCreate" size="small" variant="text" :prepend-icon="mdiPlus" :to="{ name: 'shop-page-new', query: { group: group.id } }" :aria-label="t('shopPages.createInGroup', { name: group.name })">{{ t('shopPages.create') }}</v-btn>
           <v-btn v-if="canUpdate" size="small" variant="text" :prepend-icon="mdiPencilOutline" :to="{ name: 'page-group', params: { id: String(group.id) } }" :aria-label="t('shopPages.groups.edit', { name: group.name })">{{ t('shopPages.groups.editShort') }}</v-btn>
