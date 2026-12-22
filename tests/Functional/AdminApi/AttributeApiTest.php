@@ -95,7 +95,10 @@ class AttributeApiTest extends TestCase
         static::assertTrue($fields['attr18']['readOnly']);
         static::assertFalse($fields['attr18']['translatable']);
 
-        static::assertContains(['name' => 'attr20', 'label' => 'Zubehör', 'reason' => 'type'], $data['unsupported']);
+        static::assertSame(['entity', true, 100], [$fields['attr20']['type'], $fields['attr20']['multiple'], $fields['attr20']['maxItems']]);
+        static::assertSame(['type' => 'article', 'key' => 'number', 'sortable' => true, 'filter' => []], $fields['attr20']['entity']);
+        static::assertSame(['media', ['accept' => 'any', 'albumId' => null, 'store' => 'id', 'allowExternal' => false]], [$fields['attr15']['type'], $fields['attr15']['media']]);
+        static::assertContains(['name' => 'attr16', 'label' => 'Ohne Typ', 'reason' => 'type'], $data['unsupported']);
     }
 
     public function testRejectsOtherTablesAndAnonymousUsers(): void
@@ -112,7 +115,7 @@ class AttributeApiTest extends TestCase
 
     private function configureColumns(Connection $connection): void
     {
-        $columns = ['attr17', 'attr18', 'attr19', 'attr20'];
+        $columns = ['attr15', 'attr16', 'attr17', 'attr18', 'attr19', 'attr20'];
         $connection->executeStatement(
             'DELETE FROM s_attribute_configuration WHERE table_name = :table AND column_name IN (:columns)',
             ['table' => self::TABLE, 'columns' => $columns],
@@ -122,9 +125,12 @@ class AttributeApiTest extends TestCase
             ['attr17', 'combobox', 'red', 20, 1, 1, 0, 'Farbe des Artikels', 'Wird im Shop angezeigt', 'Farbe', '[{"key":"red","value":"Rot"},{"key":"blue","value":"Blau"}]'],
             ['attr18', 'date', null, 10, 0, 1, 1, null, null, 'Verfügbar ab', null],
             ['attr19', 'string', null, 30, 0, 0, 0, null, null, 'Versteckt', null],
-            ['attr20', 'multi_selection', null, 40, 0, 1, 0, null, null, 'Zubehör', null],
+            ['attr20', 'multi_selection', null, 40, 0, 1, 0, null, null, 'Zubehör', null, 'Shopware\Models\Article\Article'],
+            ['attr15', 'single_selection', null, 50, 0, 1, 0, null, null, 'Bild', null, 'Shopware\Models\Media\Media'],
+            ['attr16', 'single_selection', null, 60, 0, 1, 0, null, null, 'Ohne Typ', null, 'Shopware\Models\Menu\Menu'],
         ];
-        foreach ($rows as [$column, $type, $default, $position, $translatable, $display, $readonly, $help, $support, $label, $store]) {
+        foreach ($rows as $row) {
+            [$column, $type, $default, $position, $translatable, $display, $readonly, $help, $support, $label, $store] = $row;
             $connection->insert('s_attribute_configuration', [
                 'table_name' => self::TABLE,
                 'column_name' => $column,
@@ -138,7 +144,7 @@ class AttributeApiTest extends TestCase
                 'help_text' => $help,
                 'support_text' => $support,
                 'label' => $label,
-                'entity' => $type === 'multi_selection' ? 'Shopware\Models\Article\Article' : null,
+                'entity' => $row[11] ?? null,
                 'array_store' => $store,
             ]);
         }

@@ -10,5 +10,19 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Media\MediaLibrary" class="Nuevo5\AdminApi\Media\MediaLibrary">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\MediaLibraryController" class="Nuevo5\AdminApi\Controller\MediaLibraryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

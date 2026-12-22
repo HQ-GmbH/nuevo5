@@ -82,7 +82,7 @@ class AttributeFieldMapperTest extends TestCase
         static::assertSame([], AttributeFieldMapper::options('kein json'));
     }
 
-    public function testRecordSelectionsAreUnsupported(): void
+    public function testSelectionsWithoutEntityTypeAreUnsupported(): void
     {
         foreach (['single_selection', 'multi_selection', 'unbekannt'] as $type) {
             static::assertSame(
@@ -90,6 +90,20 @@ class AttributeFieldMapperTest extends TestCase
                 AttributeFieldMapper::map(self::column(['type' => $type]))
             );
         }
+    }
+
+    public function testSelections(): void
+    {
+        $media = self::field(['type' => 'single_selection', 'selection' => 'media']);
+        static::assertSame(['media', false, null], [$media['type'], $media['multiple'], $media['default']]);
+        static::assertSame(['accept' => 'any', 'albumId' => null, 'store' => 'id', 'allowExternal' => false], $media['media']);
+        static::assertArrayNotHasKey('maxItems', $media);
+
+        $records = self::field(['type' => 'multi_selection', 'selection' => ['type' => 'article', 'key' => 'number']]);
+        static::assertSame(['entity', true, 100], [$records['type'], $records['multiple'], $records['maxItems']]);
+        static::assertSame('{"type":"article","key":"number","sortable":true,"filter":{}}', json_encode($records['entity']));
+
+        static::assertSame('text', self::field(['type' => 'string', 'selection' => 'media'])['type'], 'only for selections');
     }
 
     /**
@@ -108,11 +122,11 @@ class AttributeFieldMapperTest extends TestCase
     /**
      * @param array<string, mixed> $overrides
      *
-     * @return array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>}
+     * @return array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>, selection?: 'media'|array{type: string, key: 'id'|'number'}|null}
      */
     private static function column(array $overrides): array
     {
-        /** @var array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>} $attribute */
+        /** @var array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>, selection?: 'media'|array{type: string, key: 'id'|'number'}|null} $attribute */
         $attribute = $overrides + ['name' => 'attr7', 'type' => 'string', 'label' => 'Bezeichnung', 'helpText' => null, 'supportText' => null, 'readonly' => false, 'translatable' => true, 'defaultValue' => 'Vorgabe', 'options' => []];
 
         return $attribute;

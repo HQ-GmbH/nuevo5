@@ -21,6 +21,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldValidator;
+use Nuevo5\AdminApi\Form\RecordFieldChecker;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
@@ -45,7 +46,7 @@ final class PluginConfigController
      */
     private const GLOBAL_SHOP_ID = 1;
 
-    public function __construct(private readonly PluginConfigService $service)
+    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker)
     {
     }
 
@@ -91,6 +92,7 @@ final class PluginConfigController
             $fields[$element['name']] = $mapped['field'] ?? null;
         }
 
+        $effective = $this->service->effectiveValues($plugin['name'], $shopId);
         $errors = [];
         $write = [];
         foreach ($values as $name => $value) {
@@ -121,6 +123,12 @@ final class PluginConfigController
             $result = FieldValidator::validate($field, $value, $requiredApplies);
             if (isset($result['error'])) {
                 $errors[] = ['field' => $name, 'code' => $result['error']];
+                continue;
+            }
+            $stored = ConfigValueFormat::toApi($field['type'], $effective[$name] ?? null, $field);
+            $error = $this->recordChecker->check($field, $result['value'], $stored, $context);
+            if ($error !== null) {
+                $errors[] = ['field' => $name, 'code' => $error];
                 continue;
             }
             $write[$name] = ConfigValueFormat::toStorage($field['type'], $result['value']);
@@ -165,7 +173,7 @@ final class PluginConfigController
                 $field['isSet'] = \is_string($value) && $value !== '';
                 $value = null;
             }
-            $field['value'] = ConfigValueFormat::toApi($field['type'], $value);
+            $field['value'] = ConfigValueFormat::toApi($field['type'], $value, $field);
             $field['inherited'] = !isset($own[$element['name']]);
             $field['readOnly'] = $field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID;
             $fields[] = $field;

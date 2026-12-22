@@ -84,7 +84,7 @@ components:
   schemas:
     Session:
       type: object
-      required: [user, csrfToken, paths]
+      required: [user, privileges, csrfToken, paths]
       properties:
         user:
           type: object
@@ -101,6 +101,11 @@ components:
                 id: {type: integer}
                 name: {type: string}
                 admin: {type: boolean, description: 'administrator role with all privileges'}
+        privileges:
+          type: object
+          description: 'Allowed privileges by ACL resource, to hide what the user must not do; every route checks its privilege itself. Administrators have all of them.'
+          additionalProperties: {type: array, items: {type: string}}
+          example: {article: [read, save], mediamanager: [read]}
         csrfToken: {type: [string, 'null'], description: 'Send as header X-CSRF-Token with every writing request; null with an access token'}
         paths:
           type: object

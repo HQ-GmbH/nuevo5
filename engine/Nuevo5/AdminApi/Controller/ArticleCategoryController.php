@@ -22,6 +22,7 @@ use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Category\CategoryTree;
 use Nuevo5\AdminApi\Form\ArticleCategoryInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -52,9 +53,9 @@ final class ArticleCategoryController
     /**
      * Categories per level of the tree in one answer; the rest follows with "offset".
      */
-    public const TREE_LIMIT = 200;
+    public const TREE_LIMIT = CategoryTree::TREE_LIMIT;
 
-    public const SEARCH_LIMIT = 50;
+    public const SEARCH_LIMIT = CategoryTree::SEARCH_LIMIT;
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
@@ -64,6 +65,7 @@ final class ArticleCategoryController
     public function __construct(
         private readonly Connection $connection,
         private readonly Closure $articles,
+        private readonly CategoryTree $tree,
     ) {
     }
 
@@ -81,33 +83,8 @@ final class ArticleCategoryController
         if ($parent < 1 || $offset < 0) {
             throw ProblemException::badRequest('"parent" must be a positive and "offset" a non-negative whole number.');
         }
-        if ($this->connection->fetchOne('SELECT 1 FROM s_categories WHERE id = ?', [$parent]) === false) {
-            throw ProblemException::notFound('Unknown category.');
-        }
-        $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_categories WHERE parent = ?', [$parent]);
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT c.id, c.description, c.active, c.blog,
-                    (SELECT COUNT(*) FROM s_categories child WHERE child.parent = c.id) AS child_count
-             FROM s_categories c
-             WHERE c.parent = ?
-             ORDER BY c.position, c.description, c.id
-             LIMIT ' . self::TREE_LIMIT . ' OFFSET ' . $offset,
-            [$parent]
-        );
 
-        return [
-            'parent' => $parent,
-            'items' => array_map(static fn (array $row): array => [
-                'id' => (int) $row['id'],
-                'name' => (string) $row['description'],
-                'active' => (int) $row['active'] === 1,
-                'blog' => (int) $row['blog'] === 1,
-                'childCount' => (int) $row['child_count'],
-            ], $rows),
-            'total' => $total,
-            'offset' => $offset,
-            'limit' => self::TREE_LIMIT,
-        ];
+        return $this->tree->level($parent, $offset) ?? throw ProblemException::notFound('Unknown category.');
     }
 
     /**
@@ -123,17 +100,8 @@ final class ArticleCategoryController
         if (!\is_string($search) || trim($search) === '' || mb_strlen($search) > 100) {
             throw ProblemException::badRequest('"q" must be text of 1 to 100 characters.');
         }
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT c.id, c.description, c.path, c.active, c.blog,
-                    (SELECT COUNT(*) FROM s_categories child WHERE child.parent = c.id) AS child_count
-             FROM s_categories c
-             WHERE c.parent IS NOT NULL AND c.description LIKE ?
-             ORDER BY c.description, c.id
-             LIMIT ' . self::SEARCH_LIMIT,
-            ['%' . addcslashes(trim($search), '%_\\') . '%']
-        );
 
-        return ['items' => array_map(fn (array $row): array => $this->present($row) + ['childCount' => (int) $row['child_count']], $this->withNames($rows))];
+        return ['items' => $this->tree->search($search)];
     }
 
     /**
@@ -263,7 +231,7 @@ final class ArticleCategoryController
         return [
             'articleId' => $id,
             'changed' => ArticleChangeGuard::dateTime($changed),
-            'categories' => array_map($this->present(...), $this->withNames($rows)),
+            'categories' => array_map(CategoryTree::present(...), $this->tree->withNames($rows)),
             'seoCategories' => $seo,
             'shops' => array_values($this->shops()),
             'canSave' => $context->isAllowed('article', 'save'),
@@ -294,58 +262,6 @@ final class ArticleCategoryController
         }
 
         return $shops;
-    }
-
-    /**
-     * Adds the parents (ids, root first, and names) to category rows, with one query for all names.
-     *
-     * @param list<array<string, mixed>> $rows rows with id and path
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function withNames(array $rows): array
-    {
-        $parentIds = [];
-        foreach ($rows as $index => $row) {
-            $rows[$index]['parent_ids'] = ArticleCategoryInput::parentIds((string) $row['path']);
-            array_push($parentIds, ...$rows[$index]['parent_ids']);
-        }
-        $parentIds = array_values(array_unique($parentIds));
-        $names = [];
-        if ($parentIds !== []) {
-            foreach ($this->connection->fetchAllKeyValue('SELECT id, description FROM s_categories WHERE id IN (?)', [$parentIds], [ArrayParameterType::INTEGER]) as $key => $name) {
-                $names[(int) $key] = (string) $name;
-            }
-        }
-        foreach ($rows as $index => $row) {
-            /** @var list<int> $ids */
-            $ids = $row['parent_ids'];
-            $rows[$index]['parent_names'] = array_values(array_map(static fn (int $parentId): string => $names[$parentId] ?? '', $ids));
-        }
-
-        return $rows;
-    }
-
-    /**
-     * @param array<string, mixed> $row row of withNames()
-     *
-     * @return array{id: int, name: string, path: list<string>, pathIds: list<int>, active: bool, blog: bool}
-     */
-    private function present(array $row): array
-    {
-        /** @var list<string> $names */
-        $names = $row['parent_names'];
-        /** @var list<int> $ids */
-        $ids = $row['parent_ids'];
-
-        return [
-            'id' => (int) $row['id'],
-            'name' => (string) $row['description'],
-            'path' => $names,
-            'pathIds' => $ids,
-            'active' => (int) $row['active'] === 1,
-            'blog' => (int) $row['blog'] === 1,
-        ];
     }
 
     private static function queryInt(Request $request, string $name, int $default): int

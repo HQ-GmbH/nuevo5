@@ -24,6 +24,8 @@ use JsonException;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController as Runs;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
+use Nuevo5\AdminApi\Runs\RunProgress;
+use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -33,7 +35,7 @@ use Throwable;
  * …/restore) and the background worker ({@see \Nuevo5\AdminApi\Runs\BackgroundRuns}). Moved from
  * {@see Runs} without a change of behaviour.
  */
-final class MassEditRuns implements BackgroundRunHandler
+final class MassEditRuns implements BackgroundRunHandler, RunProgressProvider
 {
     public const TYPE = 'mass_edit';
 
@@ -58,6 +60,36 @@ final class MassEditRuns implements BackgroundRunHandler
     public function workStep(int $runId, string $status): int
     {
         return $status === 'restoring' ? $this->restore($runId, Runs::DEFAULT_STEP) : $this->step($runId, Runs::DEFAULT_STEP);
+    }
+
+    public function runRights(): array
+    {
+        return [['articlelist', 'read']];
+    }
+
+    public function runProgress(int $runId): ?RunProgress
+    {
+        $run = $this->connection->fetchAssociative('SELECT * FROM ' . Runs::RUNS . ' WHERE id = ? AND type = ?', [$runId, self::TYPE]);
+        if ($run === false) {
+            return null;
+        }
+        $counts = array_map(intval(...), $this->connection->fetchAllKeyValue('SELECT state, COUNT(*) FROM ' . Runs::ITEMS . ' WHERE run_id = ? GROUP BY state', [$runId]));
+        $result = [
+            'changed' => $counts[Runs::STATE_DONE] ?? 0,
+            'unchanged' => $counts[Runs::STATE_UNCHANGED] ?? 0,
+            'failed' => $counts[Runs::STATE_FAILED] ?? 0,
+            'restored' => $counts[Runs::STATE_RESTORED] ?? 0,
+            'restoreFailed' => $counts[Runs::STATE_RESTORE_FAILED] ?? 0,
+        ];
+        $total = (int) $run['total'];
+        $done = $total - ($counts[Runs::STATE_OPEN] ?? 0);
+        if ($run['status'] === 'restoring') {
+            // Restoring goes over the changed rows only
+            $done = $result['restored'] + $result['restoreFailed'];
+            $total = $done + $result['changed'];
+        }
+
+        return RunProgress::ofRow($run, $done, $total, !\in_array($run['status'], $this->workingStatuses(), true), $result);
     }
 
     /**

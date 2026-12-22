@@ -46,10 +46,15 @@ final class ConfigValueFormat
 
     /**
      * The stored value (or the default of the element) in the format of the Admin API; null if it cannot be read.
+     *
+     * @param array<string, mixed> $field description of the field, for fields that select media or records
      */
-    public static function toApi(string $type, mixed $stored): mixed
+    public static function toApi(string $type, mixed $stored, array $field = []): mixed
     {
         switch ($type) {
+            case ConfigFieldMapper::TYPE_MEDIA:
+            case ConfigFieldMapper::TYPE_ENTITY:
+                return self::records($stored, $field);
             case ConfigFieldMapper::TYPE_DATE:
                 return self::parse($stored)?->format('Y-m-d');
             case ConfigFieldMapper::TYPE_DATETIME:
@@ -84,6 +89,38 @@ final class ConfigValueFormat
             ConfigFieldMapper::TYPE_TIME => self::TIME_BASE_DATE . 'T' . $value,
             default => $value,
         };
+    }
+
+    /**
+     * Ids as numbers, order numbers and paths as text; empty values as null or an empty list. Lists are stored as
+     * arrays (configuration) or as "|17|21|" (free text fields).
+     *
+     * @param array<string, mixed> $field
+     *
+     * @return int|string|list<int|string>|null
+     */
+    public static function records(mixed $stored, array $field): int|string|array|null
+    {
+        $isText = (\is_array($field['media'] ?? null) && ($field['media']['store'] ?? null) === 'path')
+            || (\is_array($field['entity'] ?? null) && ($field['entity']['key'] ?? null) === 'number');
+        $items = match (true) {
+            \is_array($stored) => array_values($stored),
+            \is_scalar($stored) => ($field['multiple'] ?? false) === true ? explode('|', (string) $stored) : [$stored],
+            default => [],
+        };
+        $values = [];
+        foreach ($items as $item) {
+            $text = \is_scalar($item) ? trim((string) $item) : '';
+            if ($text === '' || (!$isText && (!ctype_digit($text) || (int) $text === 0))) {
+                continue;
+            }
+            $value = $isText ? $text : (int) $text;
+            if (!\in_array($value, $values, true)) {
+                $values[] = $value;
+            }
+        }
+
+        return ($field['multiple'] ?? false) === true ? $values : ($values[0] ?? null);
     }
 
     private static function parse(mixed $value): ?DateTimeImmutable

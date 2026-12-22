@@ -122,7 +122,7 @@ class QueryParameterDeclarationTest extends TestCase
         $list = ['after', 'filter', 'limit', 'page', 'q', 'sort'];
 
         static::assertSame(['parameters' => ['a', 'b', 'c', 'd'], 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'direct'));
-        static::assertSame(['parameters' => ['after', 'e', 'f', 'filter', 'limit', 'page', 'q', 'sort'], 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'helpers'));
+        static::assertSame(['parameters' => ['after', 'e', 'f', 'filter', 'h', 'limit', 'page', 'q', 'sort'], 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'helpers'));
         static::assertSame(['parameters' => $list, 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'factory'));
 
         $fixture = QueryParameterScannerFixture::class;

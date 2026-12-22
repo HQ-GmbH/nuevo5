@@ -79,6 +79,8 @@ In `Resources/services.xml` des Plugins:
 </service>
 ```
 
+Plugins melden mit weiteren Tags eigene Datensätze an, die dann Auswahlfelder, Übersetzungsdialog und Löschprüfung des neuen Backends kennen: `nuevo5.admin_api.entity_type`, `nuevo5.admin_api.translation_type` und `nuevo5.admin_api.usage_provider`. Beschreibung mit Beispielen: [`../backend/shared-records.md`](../backend/shared-records.md).
+
 Danach den Cache leeren. Prüfen:
 
 ```bash

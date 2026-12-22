@@ -1,0 +1,281 @@
+# nuevo5 Admin API – OpenAPI description, module "shared-records"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: shared-records
+    description: Record search, translations and usages for all modules; the privilege depends on the type in the path
+paths:
+  /v1/entities:
+    get:
+      tags: [shared-records]
+      operationId: entities.types
+      summary: Types of records the user may search
+      responses:
+        '200':
+          description: The types
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [type, label, keys, filters, tree, plugin]
+                      properties:
+                        type: {type: string, example: article}
+                        label: {type: [string, 'null'], description: 'text of content types and plugins; null: the backend has its own text'}
+                        keys: {type: array, items: {type: string, enum: [id, number]}}
+                        filters: {type: array, items: {type: string}}
+                        tree: {type: boolean, description: also available as tree}
+                        plugin: {type: [string, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/entities/{type}:
+    get:
+      tags: [shared-records]
+      operationId: entities.search
+      summary: Search records of a type or read the names of stored values
+      description: >-
+        Needs one of the privileges of the type; master data for selections is open to every signed-in user. Search with
+        q, page, limit and filter, or read stored values with ids[]; both together are rejected with 400. The answer
+        has "meta" for a search and "missing" for ids[].
+      parameters:
+        - {$ref: '#/components/parameters/RecordType'}
+        - {$ref: '#/components/parameters/ListSearch'}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+        - name: filter
+          in: query
+          description: 'filter[name][eq]=value, only names from "filters" of the type'
+          style: deepObject
+          explode: true
+          schema: {type: object, additionalProperties: true}
+        - name: ids
+          in: query
+          description: 'ids[]=3&ids[]=5, with key=number numbers'
+          schema: {type: array, minItems: 1, maxItems: 100, items: {type: [integer, string]}}
+        - {name: key, in: query, description: 'what the field stores, if the type has it', schema: {type: string, enum: [id, number], default: id}}
+      responses:
+        '200':
+          description: The records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/EntityItem'}
+                  meta:
+                    type: object
+                    description: only for a search
+                    required: [total, page, limit]
+                    properties:
+                      total: {type: integer}
+                      page: {type: integer}
+                      limit: {type: integer}
+                  missing: {type: array, description: 'only for ids[]: values without a record', items: {type: [integer, string]}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/translations/{type}/{id}:
+    get:
+      tags: [shared-records]
+      operationId: translations.overview
+      summary: Fields that can be translated and the shops
+      description: Needs the privilege to read the type.
+      parameters:
+        - {$ref: '#/components/parameters/RecordType'}
+        - {$ref: '#/components/parameters/RecordId'}
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TranslationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/translations/{type}/{id}/{shopId}:
+    parameters:
+      - {$ref: '#/components/parameters/RecordType'}
+      - {$ref: '#/components/parameters/RecordId'}
+      - {name: shopId, in: path, required: true, description: any shop but the default shop, schema: {type: integer}}
+    get:
+      tags: [shared-records]
+      operationId: translations.get
+      summary: Translation for one shop
+      description: Needs the privilege to read the type.
+      responses:
+        '200':
+          description: The translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Translation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shared-records]
+      operationId: translations.update
+      summary: Save the translation for one shop
+      description: >-
+        Needs the privilege to change the type. Fields that are not sent stay, null or "" removes the translation of a
+        field, stored data the API does not know is kept. 409 with code "changed" after a change by somebody else
+        (repeat with force) and with code "unreadable" if the stored data cannot be read. Errors: unknown, type,
+        too_long, option for "values.<field>" or "attributes.<field>".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null'], description: value of the last read}
+                force: {type: boolean, default: false}
+                values: {type: object, additionalProperties: true}
+                attributes: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: The saved translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Translation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/usages/{type}:
+    get:
+      tags: [shared-records]
+      operationId: usages.get
+      summary: Where records are used, to show before deleting
+      description: >-
+        Needs the privilege to read the type. 404 for types without a check. Routes that delete check again and answer
+        with 409, code "in_use" and the same data.
+      parameters:
+        - {$ref: '#/components/parameters/RecordType'}
+        - name: ids
+          in: query
+          required: true
+          description: 'ids[]=3&ids[]=5'
+          schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The usages of every record
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, missing]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, forceable, suggestion, usages]
+                      properties:
+                        id: {type: integer}
+                        forceable: {type: boolean, description: no usage blocks deleting}
+                        suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null]}
+                        usages:
+                          type: array
+                          items: {$ref: '#/components/schemas/Usage'}
+                  missing: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    RecordType:
+      name: type
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,99}$', example: manufacturer}
+    RecordId:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer}
+  schemas:
+    EntityItem:
+      type: object
+      required: [id, value, label, description, active, image]
+      properties:
+        id: {type: integer}
+        value: {type: [integer, string], description: 'what the field stores: the id or, with key=number, the number'}
+        label: {type: string, minLength: 1}
+        description: {type: [string, 'null']}
+        active: {type: [boolean, 'null'], description: 'null: the type has no state'}
+        image: {type: [string, 'null'], description: path of the thumbnail below the installation}
+    TranslationFieldDescription:
+      type: object
+      required: [name, type, label, maxLength]
+      properties:
+        name: {type: string}
+        type: {type: string, example: text}
+        label: {type: [string, 'null'], description: 'null: the backend has its own text'}
+        maxLength: {type: [integer, 'null']}
+    TranslationOverview:
+      type: object
+      required: [type, id, label, canSave, fields, attributes, shops]
+      properties:
+        type: {type: string}
+        id: {type: integer}
+        label: {type: string}
+        canSave: {type: boolean}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/TranslationFieldDescription'}
+        attributes:
+          type: array
+          description: free text fields marked as translatable
+          items: {$ref: '#/components/schemas/TranslationFieldDescription'}
+        shops:
+          type: array
+          description: all shops but the default shop
+          items:
+            type: object
+            required: [id, name, locale, mainId, fallbackId, fallbackName, active, translated]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              locale: {type: string}
+              mainId: {type: [integer, 'null']}
+              fallbackId: {type: [integer, 'null']}
+              fallbackName: {type: [string, 'null']}
+              active: {type: boolean}
+              translated: {type: boolean}
+    TranslationValues:
+      type: object
+      additionalProperties:
+        type: object
+        required: [original, fallback, value]
+        properties:
+          original: {description: value of the record}
+          fallback: {description: value of the fallback shop or null}
+          value: {description: own translation or null}
+    Translation:
+      type: object
+      required: [changed, shopId, values, attributes, canSave]
+      properties:
+        changed: {type: [string, 'null'], description: 'opaque; null without a translation'}
+        shopId: {type: integer}
+        values: {$ref: '#/components/schemas/TranslationValues'}
+        attributes: {$ref: '#/components/schemas/TranslationValues'}
+        canSave: {type: boolean}

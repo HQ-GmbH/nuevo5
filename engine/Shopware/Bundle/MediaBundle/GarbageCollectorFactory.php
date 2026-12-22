@@ -71,6 +71,16 @@ class GarbageCollectorFactory
     }
 
     /**
+     * All places where media can be used, with those of plugins (nuevo5: also read by the usage check of the Admin API).
+     *
+     * @return MediaPosition[]
+     */
+    public function positions(): array
+    {
+        return $this->getMediaPositions();
+    }
+
+    /**
      * Return default media-positions
      *
      * @return MediaPosition[]

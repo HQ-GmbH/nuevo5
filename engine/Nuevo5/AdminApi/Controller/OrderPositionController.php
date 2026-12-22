@@ -206,7 +206,7 @@ final class OrderPositionController
     {
         $id = $this->order($request);
         $body = $this->body($request, $id);
-        $checked = $this->check($body, true);
+        $checked = $this->check($body, true, null, $context);
         $order = $this->loadOrder($id);
 
         $position = new Detail();
@@ -240,7 +240,7 @@ final class OrderPositionController
         $id = $this->order($request);
         $positionId = (int) $request->attributes->get('positionId');
         $body = $this->body($request, $id);
-        $checked = $this->check($body, false);
+        $checked = $this->check($body, false, $positionId, $context);
         $order = $this->loadOrder($id);
         $position = $this->models->find(Detail::class, $positionId);
         // only positions of this order
@@ -326,7 +326,7 @@ final class OrderPositionController
      *
      * @return array{values: array<string, mixed>, attributes: array<string, mixed>}
      */
-    private function check(array $body, bool $create): array
+    private function check(array $body, bool $create, ?int $positionId, AdminApiContext $context): array
     {
         $errors = [];
         $values = [];
@@ -395,7 +395,7 @@ final class OrderPositionController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $result = $this->attributeForm->validate($fields, $body['attributes']);
+            $result = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $positionId, context: $context);
             $attributes = $result['values'];
             array_push($errors, ...$result['errors']);
         }

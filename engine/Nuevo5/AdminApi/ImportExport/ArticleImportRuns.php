@@ -21,6 +21,8 @@ use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
+use Nuevo5\AdminApi\Runs\RunProgress;
+use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -45,7 +47,7 @@ use Throwable;
  * Row states (column "state"): those of the mass editing ({@see ArticleMassEditController}) and 6 created,
  * 7 skipped. Test run (column "plan"): {@see ArticleImporter::PLAN_NEW} … PLAN_SKIP.
  */
-final class ArticleImportRuns implements BackgroundRunHandler
+final class ArticleImportRuns implements BackgroundRunHandler, RunProgressProvider
 {
     public const STATE_CREATED = 6;
 
@@ -420,6 +422,46 @@ final class ArticleImportRuns implements BackgroundRunHandler
             'restoring' => $this->restore($runId, self::DEFAULT_STEP),
             default => $this->execute($runId, self::DEFAULT_STEP),
         };
+    }
+
+    public function runRights(): array
+    {
+        return [['articlelist', 'import']];
+    }
+
+    public function runProgress(int $runId): ?RunProgress
+    {
+        $connection = $this->store->connection();
+        $run = $connection->fetchAssociative('SELECT * FROM ' . ArticleMassEditController::RUNS . ' WHERE id = ? AND type = ?', [$runId, RunStore::TYPE_IMPORT]);
+        if ($run === false) {
+            return null;
+        }
+        $counts = $this->store->countByState($runId);
+        $result = [];
+        foreach (self::STATES as $state => $name) {
+            $result[$name] = $counts[$state] ?? 0;
+        }
+        $open = $result['open'];
+        unset($result['open']);
+        $items = 'SELECT COUNT(*) FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ?';
+        $total = (int) $run['total'];
+        switch ($run['status']) {
+            case 'checking':
+                $done = $total - (int) $connection->fetchOne($items . ' AND plan IS NULL', [$runId]);
+                break;
+            case 'checked':
+                $done = $total;
+                break;
+            case 'restoring':
+                // Restoring goes over the changed rows with a backup only
+                $done = $result['restored'] + $result['restoreFailed'];
+                $total = $done + (int) $connection->fetchOne($items . ' AND state = ? AND backup IS NOT NULL', [$runId, ArticleMassEditController::STATE_DONE]);
+                break;
+            default:
+                $done = $total - $open;
+        }
+
+        return RunProgress::ofRow($run, $done, $total, !\in_array($run['status'], $this->workingStatuses(), true), $result);
     }
 
     /**

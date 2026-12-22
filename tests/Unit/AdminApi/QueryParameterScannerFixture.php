@@ -47,7 +47,7 @@ final class QueryParameterScannerFixture
      */
     public function helpers(Request $request): array
     {
-        return [self::number($request, 'e'), $this->forward($request, 'f'), $this->definition->parse($request)];
+        return [self::number($request, 'e'), $this->forward($request, 'f'), $this->definition->parse($request), self::entry($request, 'h')];
     }
 
     public function factory(Request $request): ListQuery
@@ -82,6 +82,11 @@ final class QueryParameterScannerFixture
     private static function number(Request $request, string $name): int
     {
         return (int) $request->query->get($name);
+    }
+
+    private static function entry(Request $request, string $name): mixed
+    {
+        return $request->query->all()[$name] ?? null;
     }
 
     private static function definition(): ListDefinition

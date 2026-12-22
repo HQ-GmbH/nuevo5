@@ -85,7 +85,7 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(1, $data['shopId']);
 
         $fields = array_column($data['fields'], null, 'name');
-        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode', 'startDate', 'sendAt', 'every'], array_keys($fields));
+        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode', 'startDate', 'sendAt', 'every', 'banner'], array_keys($fields));
         static::assertSame('API-Adresse', $fields['apiUrl']['label']);
         static::assertSame('https://default.example', $fields['apiUrl']['value']);
         static::assertTrue($fields['apiUrl']['inherited']);
@@ -101,7 +101,8 @@ class PluginConfigApiTest extends TestCase
         static::assertSame('07:30:00', $fields['sendAt']['value'], 'stored as in Ext JS, delivered as time');
         static::assertSame('interval', $fields['every']['type']);
         static::assertSame(3600, $fields['every']['value']);
-        static::assertSame([['name' => 'banner', 'label' => 'Banner', 'reason' => 'type']], $data['unsupported']);
+        static::assertSame(['type' => 'media', 'media' => ['accept' => 'any', 'albumId' => null, 'store' => 'path', 'allowExternal' => false]], array_intersect_key($fields['banner'], ['type' => 1, 'media' => 1]));
+        static::assertSame([], $data['unsupported']);
 
         static::assertSame(404, $this->request('GET', '/v1/plugins/DoesNotExist/config', $cookies)->getStatusCode());
         static::assertSame(404, $this->request('GET', '/v1/plugins/..%2Fx/config', $cookies)->getStatusCode());
@@ -150,7 +151,7 @@ class PluginConfigApiTest extends TestCase
             'timeout' => 500,
             'mode' => 'c',
             'debug' => 'yes',
-            'banner' => 'media/image/a.png',
+            'banner' => 'media/image/nicht-vorhanden.png',
             'nope' => 1,
         ]]);
         static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
@@ -158,9 +159,14 @@ class PluginConfigApiTest extends TestCase
             ['field' => 'timeout', 'code' => 'max'],
             ['field' => 'mode', 'code' => 'option'],
             ['field' => 'debug', 'code' => 'type'],
-            ['field' => 'banner', 'code' => 'unsupported'],
+            ['field' => 'banner', 'code' => 'not_found'],
             ['field' => 'nope', 'code' => 'unknown'],
         ], $this->decode($response)['errors']);
+
+        // A file of another server is not ours, even if we have one with the same path
+        $file = (string) $this->connection->fetchOne("SELECT path FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 1");
+        $response = $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['values' => ['banner' => 'https://fremd.example/' . $file]]);
+        static::assertSame([['field' => 'banner', 'code' => 'invalid']], $this->decode($response)['errors'] ?? null);
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE p.name = ?', [self::PLUGIN]));
 
         static::assertSame(403, $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, [], ['values' => ['timeout' => 5]])->getStatusCode(), 'CSRF token required');

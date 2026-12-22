@@ -20,8 +20,45 @@ paths:
               schema: {$ref: '#/components/schemas/BackgroundRunStatus'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
+  /v1/background-runs/{type}/{id}:
+    get:
+      tags: [articles]
+      operationId: background_runs.get
+      summary: Progress of one run
+      description: >-
+        Needs the privilege of the type: articlelist/read for mass_edit, articlelist/import for import,
+        articlelist/export for export, datev/read for datev. 404 for unknown types, runs without this answer and
+        unknown ids.
+      parameters:
+        - {name: type, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,19}$', example: import}}
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: The progress
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackgroundRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
 components:
   schemas:
+    BackgroundRun:
+      type: object
+      required: [type, id, status, done, total, background, backgroundError, finished, result, startedAt, finishedAt]
+      properties:
+        type: {type: string}
+        id: {type: integer}
+        status: {type: string, description: state of the module}
+        done: {type: integer}
+        total: {type: [integer, 'null'], description: 'null: not known yet'}
+        background: {type: boolean, description: the run is processed in the background}
+        backgroundError: {type: [string, 'null'], description: why the background processing stopped}
+        finished: {type: boolean, description: 'nothing is worked on any more, also when the run waits for a decision'}
+        result: {type: [object, 'null'], additionalProperties: true, description: result of the module without personal data}
+        startedAt: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss'}
+        finishedAt: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss'}
     BackgroundRunStatus:
       type: object
       required: [lastStartedAt, lastFinishedAt, via, pending, stale, staleSeconds]

@@ -25,6 +25,7 @@
 
         <service id="Nuevo5\AdminApi\Controller\PluginConfigController" class="Nuevo5\AdminApi\Controller\PluginConfigController">
             <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

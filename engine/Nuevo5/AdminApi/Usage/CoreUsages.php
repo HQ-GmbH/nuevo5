@@ -1,0 +1,147 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\Usage;
+
+use Doctrine\DBAL\Connection;
+use InvalidArgumentException;
+
+/**
+ * Where the records of the core are used. Orders keep a reference to the payment method, the shipping method, the
+ * country, the currency, the tax rate and the shop, so those cannot be deleted once an order uses them (status -1:
+ * abandoned baskets, no orders).
+ */
+final class CoreUsages
+{
+    /**
+     * A category with all categories below it, because deleting a category deletes its subtree
+     */
+    private const SUBTREE = "JOIN s_categories c ON c.id = r.id OR c.path LIKE CONCAT('%|', r.id, '|%') ";
+
+    public function __construct(private readonly Connection $connection)
+    {
+    }
+
+    public function provider(string $recordType): UsageProvider
+    {
+        [$table, $rules] = match ($recordType) {
+            'manufacturer' => ['s_articles_supplier', [
+                self::inUse('article', 'JOIN s_articles u ON u.supplierID = r.id', reassign: true),
+                self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.bindtosupplier = r.id', reassign: true),
+                self::removed('product-export', 'JOIN s_export_suppliers u ON u.supplierID = r.id', 'u.feedID'),
+            ]],
+            'category' => ['s_categories', [
+                self::inUse('shop', self::SUBTREE . 'JOIN s_core_shops u ON u.category_id = c.id', reassign: true),
+                self::inUse('blog-article', self::SUBTREE . 'JOIN s_blog u ON u.category_id = c.id', reassign: true),
+                self::inUse('product-export', self::SUBTREE . 'JOIN s_export u ON u.categoryID = c.id', reassign: true),
+                self::removed('category', "JOIN s_categories u ON u.path LIKE CONCAT('%|', r.id, '|%')"),
+                self::removed('article', self::SUBTREE . 'JOIN s_articles_categories u ON u.categoryID = c.id', 'u.articleID'),
+                self::removed('banner', self::SUBTREE . 'JOIN s_emarketing_banners u ON u.categoryID = c.id'),
+                self::removed('emotion', self::SUBTREE . 'JOIN s_emotion_categories u ON u.category_id = c.id', 'u.emotion_id'),
+                self::removed('shipping-method', self::SUBTREE . 'JOIN s_premium_dispatch_categories u ON u.categoryID = c.id', 'u.dispatchID'),
+            ]],
+            'customer-group' => ['s_core_customergroups', [
+                self::inUse('customer', 'JOIN s_user u ON u.customergroup = r.groupkey', reassign: true),
+                self::inUse('shop', 'JOIN s_core_shops u ON u.customer_group_id = r.id', reassign: true),
+                self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.customergroupID = r.id', reassign: true),
+                self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.customergroup = r.id', reassign: true),
+                self::inUse('product-export', 'JOIN s_export u ON u.customergroupID = r.id', reassign: true),
+                self::removed('article', 'JOIN s_articles_prices u ON u.pricegroup = r.groupkey', 'u.articleID'),
+                self::removed('category', 'JOIN s_categories_avoid_customergroups u ON u.customergroupID = r.id', 'u.categoryID'),
+                self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.customer_groupID = r.id'),
+            ]],
+            'tax' => ['s_core_tax', [
+                self::inUse('article', 'JOIN s_articles u ON u.taxID = r.id', reassign: true),
+                self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.tax_calculation = r.id', reassign: true),
+                self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.taxconfig = CAST(r.id AS CHAR)', reassign: true),
+                self::inUse('order', 'JOIN s_order_details d ON d.taxID = r.id JOIN s_order u ON u.id = d.orderID AND u.status <> -1'),
+                self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.groupID = r.id'),
+            ]],
+            'country' => ['s_core_countries', [
+                self::inUse('order', 'JOIN (SELECT orderID, countryID FROM s_order_billingaddress UNION SELECT orderID, countryID FROM s_order_shippingaddress) u ON u.countryID = r.id', 'u.orderID', deactivate: true),
+                self::inUse('customer', 'JOIN s_user_addresses u ON u.country_id = r.id', 'u.user_id', deactivate: true),
+                self::removed('country-state', 'JOIN s_core_countries_states u ON u.countryID = r.id'),
+                self::removed('shipping-method', 'JOIN s_premium_dispatch_countries u ON u.countryID = r.id', 'u.dispatchID'),
+                self::removed('payment-method', 'JOIN s_core_paymentmeans_countries u ON u.countryID = r.id', 'u.paymentID'),
+                self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.countryID = r.id'),
+            ]],
+            'currency' => ['s_core_currencies', [
+                self::inUse('order', 'JOIN s_order u ON u.currency = r.currency AND u.status <> -1'),
+                self::inUse('shop', 'JOIN (SELECT id AS shop, currency_id FROM s_core_shops UNION SELECT shop_id, currency_id FROM s_core_shop_currencies) u ON u.currency_id = r.id', 'u.shop', reassign: true),
+                self::inUse('product-export', 'JOIN s_export u ON u.currencyID = r.id', reassign: true),
+            ]],
+            'locale' => ['s_core_locales', [
+                self::inUse('shop', 'JOIN s_core_shops u ON u.locale_id = r.id', reassign: true),
+                self::inUse('user', 'JOIN s_core_auth u ON u.localeID = r.id', reassign: true),
+                self::removed('snippet', 'JOIN s_core_snippets u ON u.localeID = r.id'),
+            ]],
+            'unit' => ['s_core_units', [
+                self::inUse('article', 'JOIN s_articles_details u ON u.unitID = r.id', 'u.articleID', reassign: true),
+            ]],
+            'payment-method' => ['s_core_paymentmeans', [
+                self::inUse('order', 'JOIN s_order u ON u.paymentID = r.id AND u.status <> -1', deactivate: true),
+                self::inUse('customer', 'JOIN s_user u ON u.paymentID = r.id OR u.paymentpreset = r.id', deactivate: true),
+                self::removed('shipping-method', 'JOIN s_premium_dispatch_paymentmeans u ON u.paymentID = r.id', 'u.dispatchID'),
+                self::removed('risk-rule', 'JOIN s_core_rulesets u ON u.paymentID = r.id'),
+            ]],
+            'shipping-method' => ['s_premium_dispatch', [
+                self::inUse('order', 'JOIN s_order u ON u.dispatchID = r.id AND u.status <> -1', deactivate: true),
+            ]],
+            'product-stream' => ['s_product_streams', [
+                self::inUse('category', 'JOIN s_categories u ON u.stream_id = r.id', reassign: true),
+                self::inUse('emotion', "JOIN s_library_component_field f ON f.name IN ('article_slider_stream', 'sideview_stream_selection') JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value = CAST(r.id AS CHAR)", 'u.emotionID', reassign: true),
+                self::removed('article', 'JOIN s_product_streams_articles u ON u.stream_id = r.id', 'u.article_id'),
+            ]],
+            'property-set' => ['s_filter', [
+                self::inUse('article', 'JOIN s_articles u ON u.filtergroupID = r.id', reassign: true),
+            ]],
+            'property-group' => ['s_filter_options', [
+                self::removed('article', 'JOIN s_filter_values v ON v.optionID = r.id JOIN s_filter_articles u ON u.valueID = v.id', 'u.articleID'),
+                self::removed('property-set', 'JOIN s_filter_relations u ON u.optionID = r.id', 'u.groupID'),
+                self::removed('property-value', 'JOIN s_filter_values u ON u.optionID = r.id'),
+            ]],
+            'property-value' => ['s_filter_values', [
+                self::removed('article', 'JOIN s_filter_articles u ON u.valueID = r.id', 'u.articleID'),
+            ]],
+            'shop' => ['s_core_shops', [
+                self::inUse('order', 'JOIN s_order u ON (u.subshopID = r.id OR u.language = CAST(r.id AS CHAR)) AND u.status <> -1', deactivate: true),
+                self::inUse('customer', 'JOIN s_user u ON u.subshopID = r.id OR u.language = CAST(r.id AS CHAR)', deactivate: true),
+                self::inUse('shop', 'JOIN s_core_shops u ON u.main_id = r.id OR u.fallback_id = r.id', reassign: true),
+                self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.subshopID = r.id', reassign: true),
+                self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.multishopID = r.id', reassign: true),
+                self::inUse('product-export', 'JOIN s_export u ON u.languageID = r.id OR u.multishopID = r.id', reassign: true),
+                self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id', 'u.emotion_id'),
+                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id', 'u.paymentID'),
+                self::removed('translation', 'JOIN s_core_translations u ON u.objectlanguage = CAST(r.id AS CHAR)'),
+            ]],
+            default => throw new InvalidArgumentException(sprintf('No usages are defined for "%s".', $recordType)),
+        };
+
+        return new TableUsageProvider($this->connection, $recordType, $table, $rules);
+    }
+
+    private static function inUse(string $type, string $join, string $id = 'u.id', bool $reassign = false, bool $deactivate = false): UsageRule
+    {
+        return new UsageRule($type, Usage::EFFECT_BLOCKS, $join, $id, $deactivate ? Usage::SUGGEST_DEACTIVATE : ($reassign ? Usage::SUGGEST_REASSIGN : null));
+    }
+
+    private static function removed(string $type, string $join, string $id = 'u.id'): UsageRule
+    {
+        return new UsageRule($type, Usage::EFFECT_REMOVES, $join, $id);
+    }
+}

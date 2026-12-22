@@ -164,7 +164,7 @@ final class CustomerDetailController
         unset($body['changed'], $body['force']);
 
         $managedNumbers = (bool) $this->config->get('shopwareManagedCustomerNumbers');
-        $checked = $this->check($body, $id, false, $managedNumbers ? (string) $current['customernumber'] : null);
+        $checked = $this->check($body, $id, false, $managedNumbers ? (string) $current['customernumber'] : null, $context);
 
         $params = $checked['customer'] + $this->paymentParameters($checked['payment'], (int) $current['paymentID']);
         $activates = ($params['active'] ?? (bool) $current['active']) === true;
@@ -257,7 +257,7 @@ final class CustomerDetailController
     {
         $body = JsonBody::decode($request);
         $managedNumbers = (bool) $this->config->get('shopwareManagedCustomerNumbers');
-        $checked = $this->check($body, null, true, $managedNumbers ? '' : null);
+        $checked = $this->check($body, null, true, $managedNumbers ? '' : null, $context);
 
         $params = $checked['customer'];
         $active = $params['active'] ?? true;
@@ -448,7 +448,7 @@ final class CustomerDetailController
      *
      * @return array{customer: array<string, mixed>, attributes: array<string, mixed>, address: array<string, mixed>, payment: array{paymentId: int|null, paymentData: array<string, mixed>|null}}
      */
-    private function check(array $body, ?int $id, bool $creating, ?string $lockedNumber): array
+    private function check(array $body, ?int $id, bool $creating, ?string $lockedNumber, AdminApiContext $context): array
     {
         $errors = [];
         $customer = [];
@@ -579,7 +579,7 @@ final class CustomerDetailController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $result = $this->attributeForm->validate($fields, $body['attributes']);
+            $result = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $id, context: $context);
             $attributes = $result['values'];
             array_push($errors, ...$result['errors']);
         }

@@ -761,6 +761,46 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Shopware 5 ließ diese Sets stehen; ihre Gruppen und Optionen galten dann als „in Verwendung“ und ließen sich nicht löschen. Alte Reste entfernen: `bin/console nuevo5:configurator:cleanup` listet die nicht öffentlichen Sets ohne Artikel mit ID und Namen und nennt die Anzahl (Trockenlauf, ändert nichts); `bin/console nuevo5:configurator:cleanup --force` löscht sie. Vorher eine Datensicherung anlegen. Es gibt keine automatische Migration.
 - Für Plugins: Wer ein nicht öffentliches Set nach dem Löschen seines Artikels weiterverwenden will, muss es vorher einem anderen Artikel zuordnen oder öffentlich machen.
 
+### Plugin-Konfiguration im neuen Backend
+
+- HTML-Felder (erweitert 22.12.2026): Der Editor kann auch Bilder aus der Medienverwaltung (mit Bildbeschreibung und Größe), Tabellen und Ausrichtung. `<div>`, `<span>`, `<img>`, `class`, `id` und einfache Styles (Ausrichtung, Breite, Höhe) bleiben jetzt erhalten; nur bei anderem Markup bleibt das Feld im Quelltext. Bilder werden wie im klassischen Backend gespeichert. Die Bild-Schaltfläche erscheint nur mit dem Recht, Medien zu lesen. Text in Listenpunkten und Tabellenzellen wird nicht mehr in `<p>` gesetzt.
+
+### Diagramme im neuen Backend
+
+- Werte eines Monats: mit der Maus über das Diagramm fahren, tippen oder das Diagramm mit der Tabulatortaste anwählen und die Pfeiltasten benutzen. Die Zahlen stehen unter dem Diagramm.
+- „Als Tabelle anzeigen“ zeigt alle Werte als Tabelle.
+- Kunden, Customer Streams und Artikelstatistik verwenden dieselben Diagramme. „Umsatz je Stream“ zeigt eine Linie je Stream; ein Kunde in mehreren Streams zählt in jedem davon.
+
+### Listen exportieren
+
+- Was: alle Treffer einer Liste als CSV- oder Excel-Datei, mit der aktuellen Suche, den Filtern, der Sortierung und den angezeigten Spalten.
+- Rechte: das Recht, die Liste zu sehen; bei der Artikelübersicht zusätzlich das Recht „articlelist“ export.
+- Bis 2.000 Zeilen ist die Datei meist sofort fertig. Größere Exporte laufen im Hintergrund weiter; dafür muss der Cronjob „Hintergrundverarbeitung“ laufen. Höchstens 200.000 Zeilen je Export und drei unfertige Exporte je Benutzer.
+- Dateien sieht nur, wer sie angelegt hat. Sie werden nach einem Tag gelöscht.
+- Datenschutz: Bei Kunden, Bestellungen und abgebrochenen Bestellungen steht jedes Anlegen und Herunterladen im Modul „Log“: Benutzer, Zeit, Zahl der Zeilen, Spalten und verwendete Filter ohne deren Werte.
+- Ein Apostroph vor Werten wie `=…`, `+…`, `-…` oder `@…` ist Absicht: So führt die Tabellenkalkulation sie nicht als Formel aus.
+
+### Stapelläufe: Bestellungen im Hintergrund bearbeiten (Vorschau)
+
+<a id="stapellaeufe"></a>
+
+- Was: Die Stapelverarbeitung der Bestellungen (Status, Dokumente, E-Mails) läuft auf dem Server weiter, auch wenn der Browser geschlossen wird.
+- Starten: in der Bestellliste Bestellungen wählen, „Stapelverarbeitung“, Schalter „Im Hintergrund ausführen“. Ab 11 Bestellungen ist er vorausgewählt; kleinere Mengen laufen sofort im Fenster wie bisher. Höchstens 5000 Bestellungen je Lauf.
+- Ansehen: „Bestellungen (Vorschau)“ > „Stapelläufe“. Je Lauf Fortschritt und Ergebnis je Bestellung, „Nur Bestellungen mit Hinweisen“, vorbereitete E-Mails einzeln ansehen und senden, alle Dokumente als PDF (je 200 Bestellungen eine Datei).
+- „Anhalten“ und „Lauf abbrechen“ wirken nach der Bestellung, die gerade bearbeitet wird. Ein angehaltener Lauf lässt sich fortsetzen, ein abgebrochener nicht. War der Server vorher mitten in einer Bestellung ausgefallen, steht sie nach dem Abbrechen bei den Hinweisen: vor einem neuen Lauf ansehen.
+- „Unklar, bitte prüfen“: Wurde der Server mitten in einer Bestellung unterbrochen, steht manchmal nicht fest, ob eine E-Mail angekommen oder ein Dokument vollständig ist. Es wird dann nichts wiederholt, sonst bekäme ein Kunde zwei E-Mails oder eine Bestellung zwei Rechnungen. Im E-Mail-Protokoll oder am Dokument nachsehen; danach „Ist angekommen“ wählen oder die E-Mail von Hand senden.
+- Ist ein Dokument „vielleicht unvollständig“, fehlt ihm nach der Unterbrechung vielleicht die Nummer oder die Datei. Vor dem Weitergeben öffnen. Bei Buchungsbelegen das weitere Vorgehen mit der Steuerberatung klären, denn die Nummer kann vergeben sein.
+- Der Lauf arbeitet mit den Rechten des Benutzers, der ihn gestartet hat. Wird dieser gesperrt oder verliert das Recht „Bestellungen bearbeiten“, hält der Lauf an; ein anderer Benutzer mit diesem Recht kann ihn mit „Fortsetzen“ übernehmen.
+- Nach drei E-Mails hintereinander mit Fehler hält der Lauf an: E-Mail-Einstellungen prüfen, dann „Fortsetzen“.
+- Voraussetzung: Cronjob oder Worker der [Hintergrundverarbeitung](#hintergrundverarbeitung).
+- Aufbewahrung: Die Ergebnisse werden nach der Frist der Mehrfachänderung gelöscht (Grundeinstellungen, Standard 90 Tage). Bestellungen, Dokumente und E-Mails bleiben.
+- Rechte: „order“ bearbeiten zum Starten und Steuern, „order“ lesen für die Ergebnisse.
+- Über die Admin-API: `/admin-api/v1/orders/batch/runs`; Einzelheiten: `docs/admin-api/orders.md`, Aufbau: `docs/backend/orders.md`.
+
+### Hintergrundverarbeitung (Massenbearbeitung, Import, Export)
+
+- Auch die Stapelverarbeitung der Bestellungen läuft darüber (Stand 22.12.2026), siehe [Stapelläufe](#stapellaeufe).
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2216,3 +2256,34 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Wo: Konsolenbefehl `bin/console sw:theme:cache:generate`; betrifft auch das Leeren des Theme-Caches im Backend (zu verifizieren).
 - Fundstellen: `engine/Shopware/Components/Theme/Compiler.php` (`compile`, `clearThemeCache`, `clearDirectory`), `engine/Shopware/Components/Theme/DBALTimestampPersistor.php` (`getCurrentTimestamp`), Test `tests/Unit/Components/Theme/CompilerTest.php`.
 - Nach erfolgreicher Prüfung den Status-Zusatz entfernen.
+
+### Module der Admin-API und Fragmente
+
+- Was: Jedes Modul des neuen Backends hat eigene Dateien für Dienste, Routentabelle, OpenAPI-Teil, Anleitung, Beschreibung und Einträge für Changelog, Featureliste und Handbuch. Gleichzeitige Pull Requests stören sich dadurch nicht.
+- Wo: `engine/Shopware/Components/DependencyInjection/admin-api/<modul>.xml`, `tests/Unit/AdminApi/routes/<modul>.php`, `docs/admin-api/openapi/<modul>.yaml`, `docs/admin-api/<modul>.md`, `docs/backend/<modul>.md`, `changelog.d/<modul>.md`. Liste der Module und Regeln: `docs/backend/README.md`.
+- Befehle (ohne installierten Shop, nicht in Release-Archiven):
+  - `php tools/admin-api/openapi.php` schreibt `docs/admin-api/openapi.yaml` aus den Teilen und die Endpunktliste in `docs/admin-api/README.md` aus den Titeln der Seiten, `--check` vergleicht nur. Doppelte Schlagwörter, Pfade und Bausteine brechen ab.
+  - `php tools/changelog/transfer.php` überträgt die Fragmente nach `CHANGELOG.md`, `FEATURELISTE.md` und in dieses Handbuch und löscht sie; `--check` prüft nur, `--none` meldet offene Fragmente vor einem Release. Ist ein Fragment ungültig, wird nichts geändert.
+- Neues Modul ohne vorbereitete Datei: zusätzlich eine Importzeile in `admin-api.xml` (der Lader des Kerns kennt keine Platzhalter) und eine Zeile in der Modulliste in `docs/backend/README.md`. Fehlt eine davon, schlagen `RoutingTest` oder `OpenApiDocumentationTest` fehl.
+- Release-Archive: enthalten die Dienstdateien, die Seiten `docs/admin-api/*.md` und noch nicht übertragene Fragmente (Änderungsvermerk nach AGPLv3 § 5 a), nicht `tools/admin-api/` und `tools/changelog/`. Geprüft mit `.github/scripts/check-export-archive.sh`.
+- Fundstellen: `tests/Unit/AdminApi/AdminApiModules.php`, `RoutingTest.php`, `OpenApiDocumentationTest.php`, `tests/Unit/Tools/OpenApiMergerTest.php`, `EndpointListTest.php`, `ChangelogFragmentsTest.php`, `tools/admin-api/`, `tools/changelog/`, `.gitattributes`.
+
+### Tests für Module des neuen Backends
+
+- Was: Trait `AdminApiBehaviour` für Funktionstests der Admin-API (Anmeldung, Rolle mit einzelnen Rechten, Zurücksetzen), Prüfung jeder Antwort gegen `docs/admin-api/openapi.yaml`, Browsertest aller Modulseiten mit axe-core.
+- Anleitung: `docs/backend/README.md`, Abschnitt „So testet ein Modul“. Vorbild: `tests/Functional/AdminApi/CustomerApiTest.php`.
+- Browsertest: `.github/scripts/accessibility-backend.sh`, in der CI im Job „Barrierefreiheit Storefront und Backend (axe-core)“, Bericht im Artefakt `accessibility-report` unter `backend/`. Seiten kommen aus `admin-app/src/features/<modul>/module.ts`. Fehlschlag bei Fehlern der Seite und Befunden der Schwere „critical“.
+- Grenzen: Dialoge, Reiter, Eingaben und Tastaturbedienung prüft der Browsertest nicht. Die übrigen Module nutzen den Trait noch nicht; ihre Antworten sind nicht gegen OpenAPI geprüft.
+- Fundstellen: `tests/OpenApi/`, `tests/Unit/OpenApi/`, `tests/accessibility/backend-axe.mjs`, `tests/accessibility/backend-pages.mjs`.
+
+### Listenexport für eigene Listen
+
+- Attribut `#[ListExport('dateiname', personalData: …)]` an der Methode der Liste, Schaltfläche `ListExportButton.vue`: `docs/backend/list-exports.md`.
+- Dateien liegen unter `var/nuevo5/list-exports`, Einträge in `s_nuevo5_list_exports` (Migration 3200).
+
+### Gemeinsame Admin-API
+
+- Was: Endpunkte und Dienste, die alle Module des neuen Backends nutzen: Datensätze suchen und auflösen, Übersetzungen je Shop, Medien, Kategoriebaum, Shops, Verwendung vor dem Löschen, Fortschritt von Läufen, gezieltes Auffrischen von HTTP-Cache und SEO-Adressen.
+- Wo: Endpunkte in `docs/admin-api/shared-records.md`, `media.md`, `categories.md`, `shops.md` und `background-runs.md`; eigene Typen für Module und Plugins in `docs/backend/shared-records.md`.
+- Rechte: Das Recht hängt vom Typ ab. Katalog- und Stammdaten (z. B. Artikel, Hersteller, Länder) kann jeder angemeldete Backend-Benutzer zur Auswahl suchen, Kunden, Bestellungen, Gutscheine, Medien und Benutzer nur mit dem passenden Recht.
+- Update: Migration `3199-shared-records-privileges.php` legt `notification:delete` an und ergänzt, welche Rechte das Leserecht voraussetzen. Rollen ändern sich nicht; wer Benachrichtigungen löschen soll, braucht das neue Recht.

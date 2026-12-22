@@ -140,6 +140,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `orders` | Bestellungen, Dokumente, Status, Stapelverarbeitung |
 | `plugin-config` | Plugin-Liste und Plugin-Konfiguration |
 | `datev` | DATEV-Export |
+| `shared-records` | Datensatzsuche, Übersetzungen und Verwendungsprüfung für alle Module |
 | `media` | Medienverwaltung |
 | `manufacturers` | Hersteller und Prämienartikel |
 | `categories` | Kategoriebaum und Stammdaten |

@@ -40,6 +40,18 @@ final class ConfigFieldMapper
     public const TYPE_DATETIME = 'datetime';
     public const TYPE_TIME = 'time';
     public const TYPE_INTERVAL = 'interval';
+    public const TYPE_MEDIA = 'media';
+    public const TYPE_ENTITY = 'entity';
+
+    /**
+     * Records of a field with several values, unless the field says otherwise ("maxItems")
+     */
+    public const MAX_ITEMS = 100;
+
+    /**
+     * Longest number or path of a selected record
+     */
+    public const MAX_RECORD_LENGTH = 500;
 
     /**
      * Longest text value: the size of a TEXT column, as for the values in s_core_config_values
@@ -50,6 +62,43 @@ final class ConfigFieldMapper
      * Options that carry Ext JS behaviour; a form element with one of them is left to the Ext JS backend
      */
     private const EXTJS_OPTIONS = ['xtype', 'handler', 'listeners', 'plugins', 'renderer', 'validator', 'tpl', 'displayTpl'];
+
+    /**
+     * Named stores of the Ext JS backend (Shopware.apps.Base.store.*) that contain records with an entity type, and
+     * what their fields store: "id", or the number for the fields listed. The field is the "valueField" of the
+     * element, "id" if it names none (Shopware.apps.Base.view.element.Select). Other stores stay unsupported; the
+     * code of a store is never run.
+     */
+    private const STORES = [
+        'article' => ['article', ['number' => 'number']],
+        'blog' => ['blog-article', []],
+        'category' => ['category', []],
+        'categorytree' => ['category', []],
+        'country' => ['country', ['iso' => 'number']],
+        'countryarea' => ['country-area', []],
+        'countrystate' => ['country-state', []],
+        'currency' => ['currency', ['currency' => 'number']],
+        'customergroup' => ['customer-group', ['key' => 'number']],
+        'customfacet' => ['facet', []],
+        'customsorting' => ['sorting', []],
+        'dispatch' => ['shipping-method', []],
+        'form' => ['form', []],
+        'landingpage' => ['emotion', []],
+        'locale' => ['locale', ['locale' => 'number']],
+        'payment' => ['payment-method', []],
+        'shop' => ['shop', []],
+        'shoplanguage' => ['shop', []],
+        'static' => ['shop-page', []],
+        'supplier' => ['manufacturer', []],
+        'tax' => ['tax', []],
+        'user' => ['user', []],
+        'variant' => ['variant', ['number' => 'number', 'ordernumber' => 'number']],
+    ];
+
+    /**
+     * Elements of the media manager; they store the path of the file (Shopware.MediaManager.MediaSelection)
+     */
+    private const MEDIA_TYPES = ['media', 'mediafield', 'mediaselection', 'mediaselectionfield'];
 
     private const SIMPLE_TYPES = [
         'text' => self::TYPE_TEXT,
@@ -84,7 +133,8 @@ final class ConfigFieldMapper
         $label = $element['label'] !== '' ? $element['label'] : $element['name'];
         $unsupported = static fn (string $reason): array => ['unsupported' => ['name' => $element['name'], 'label' => $label, 'reason' => $reason]];
 
-        $type = self::SIMPLE_TYPES[strtolower($element['type'])] ?? null;
+        $type = self::SIMPLE_TYPES[strtolower($element['type'])]
+            ?? (\in_array(strtolower($element['type']), self::MEDIA_TYPES, true) ? self::TYPE_MEDIA : null);
         if ($type === null) {
             return $unsupported('type');
         }
@@ -104,7 +154,7 @@ final class ConfigFieldMapper
             'help' => self::plainText($element['description']),
             'required' => $element['required'],
             'scope' => $element['scope'] === 1 ? 'shop' : 'global',
-            'default' => $type === self::TYPE_PASSWORD ? null : ConfigValueFormat::toApi($type, $element['value']),
+            'default' => null,
         ];
 
         if ($type === self::TYPE_FLOAT && ($options['allowDecimals'] ?? true) === false) {
@@ -122,10 +172,25 @@ final class ConfigFieldMapper
             $field['maxLength'] = max(1, min($maxLength, self::MAX_TEXT_LENGTH));
         }
 
+        if ($type === self::TYPE_MEDIA) {
+            if (($options['valueField'] ?? 'path') !== 'path') {
+                return $unsupported('extjs');
+            }
+            $field += self::media('any', 'path', false, isset($options['albumId']) && is_numeric($options['albumId']) ? (int) $options['albumId'] : null);
+        }
+
         if ($type === self::TYPE_SELECT) {
             $store = $options['store'] ?? null;
+            $entity = \is_string($store) ? self::storeEntity($store, $options['valueField'] ?? 'id') : null;
+            if ($entity !== null) {
+                $field['type'] = self::TYPE_ENTITY;
+                $field += self::entity($entity['type'], $entity['key'], !empty($options['multiSelect']));
+                $field['default'] = ConfigValueFormat::toApi(self::TYPE_ENTITY, $element['value'], $field);
+
+                return ['field' => $field];
+            }
             if (!\is_array($store) || !empty($options['translateUsingSnippets'])) {
-                // A store name (e.g. "Shopware.apps.Base.store.Category") or labels from snippets: Ext JS only
+                // Another store name or labels from snippets: Ext JS only
                 return $unsupported('extjs');
             }
             $choices = self::choices($store, $language);
@@ -135,8 +200,39 @@ final class ConfigFieldMapper
             $field['options'] = $choices;
             $field['multiple'] = !empty($options['multiSelect']);
         }
+        if ($type !== self::TYPE_PASSWORD) {
+            $field['default'] = ConfigValueFormat::toApi($type, $element['value'], $field);
+        }
 
         return ['field' => $field];
+    }
+
+    /**
+     * Properties of a field that selects media.
+     *
+     * @param 'image'|'video'|'any' $accept
+     * @param 'id'|'path'           $store
+     *
+     * @return array{multiple: bool, media: array{accept: string, albumId: int|null, store: string, allowExternal: bool}, maxItems?: int}
+     */
+    public static function media(string $accept, string $store, bool $multiple, ?int $albumId = null, bool $allowExternal = false): array
+    {
+        return ['multiple' => $multiple, 'media' => ['accept' => $accept, 'albumId' => $albumId, 'store' => $store, 'allowExternal' => $allowExternal]]
+            + ($multiple ? ['maxItems' => self::MAX_ITEMS] : []);
+    }
+
+    /**
+     * Properties of a field that selects records of an entity type.
+     *
+     * @param 'id'|'number'                  $key    what the field stores
+     * @param array<string, bool|int|string> $filter fixed filters of the search
+     *
+     * @return array{multiple: bool, entity: array{type: string, key: string, sortable: bool, filter: object}, maxItems?: int}
+     */
+    public static function entity(string $type, string $key, bool $multiple, bool $sortable = false, array $filter = []): array
+    {
+        return ['multiple' => $multiple, 'entity' => ['type' => $type, 'key' => $key, 'sortable' => $sortable, 'filter' => (object) $filter]]
+            + ($multiple ? ['maxItems' => self::MAX_ITEMS] : []);
     }
 
     /**
@@ -189,5 +285,22 @@ final class ConfigFieldMapper
         }
 
         return $choices;
+    }
+
+    /**
+     * @return array{type: string, key: 'id'|'number'}|null
+     */
+    private static function storeEntity(string $store, mixed $valueField): ?array
+    {
+        if (preg_match('/^(?:base|Shopware\.apps\.Base\.store)\.([A-Za-z]+)$/D', $store, $match) !== 1 || !\is_string($valueField)) {
+            return null;
+        }
+        $definition = self::STORES[strtolower($match[1])] ?? null;
+        if ($definition === null) {
+            return null;
+        }
+        $key = $valueField === 'id' ? 'id' : ($definition[1][$valueField] ?? null);
+
+        return $key !== null ? ['type' => $definition[0], 'key' => $key] : null;
     }
 }

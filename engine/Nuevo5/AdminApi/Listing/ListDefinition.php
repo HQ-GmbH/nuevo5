@@ -402,6 +402,19 @@ final class ListDefinition
                 }
 
                 return $date->format('Y-m-d H:i:s');
+            case ListColumn::TYPE_DATE:
+                $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+                if ($date === false || $date->format('Y-m-d') !== $value) {
+                    throw ProblemException::badRequest(sprintf('The filter value for "%s" must be a date (YYYY-MM-DD).', $column->name));
+                }
+
+                return $value;
+            case ListColumn::TYPE_DECIMAL:
+                if (preg_match('/^-?\d{1,15}(\.\d{1,10})?$/D', $value) !== 1) {
+                    throw ProblemException::badRequest(sprintf('The filter value for "%s" must be a number with a decimal point.', $column->name));
+                }
+
+                return $value;
         }
         if (mb_strlen($value) > self::MAX_TEXT) {
             throw ProblemException::badRequest(sprintf('The filter value for "%s" is too long.', $column->name));

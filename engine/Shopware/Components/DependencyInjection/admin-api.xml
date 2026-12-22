@@ -28,6 +28,7 @@
         <import resource="admin-api/orders.xml"/>
         <import resource="admin-api/plugin-config.xml"/>
         <import resource="admin-api/datev.xml"/>
+        <import resource="admin-api/shared-records.xml"/>
 
         <!-- Modules of the next steps: the files exist and are imported, services go there without a change here -->
         <import resource="admin-api/media.xml"/>

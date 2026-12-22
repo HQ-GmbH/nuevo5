@@ -17,11 +17,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
+use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface;
 use Shopware\Bundle\AttributeBundle\Service\TableMappingInterface;
+use Shopware\Models\Media\Media;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
 
@@ -31,7 +34,8 @@ use Shopware_Components_Snippet_Manager;
  * form of the Ext JS backend (Shopware.attribute.Form, Shopware_Controllers_Backend_AttributeData).
  *
  * Values in the Admin API: text as string, booleans as bool, numbers as int or float, dates "YYYY-MM-DD", dates
- * with time "YYYY-MM-DD HH:MM:SS"; null for an empty field (except booleans).
+ * with time "YYYY-MM-DD HH:MM:SS"; null for an empty field (except booleans). Fields that select records: the id, the
+ * order number of an article or a list of them.
  */
 final class AttributeForm
 {
@@ -43,6 +47,8 @@ final class AttributeForm
         private readonly Shopware_Components_Snippet_Manager $snippets,
         private readonly DataLoaderInterface $dataLoader,
         private readonly DataPersisterInterface $dataPersister,
+        private readonly EntityTypeRegistry $entityTypes,
+        private readonly RecordFieldChecker $recordChecker,
     ) {
     }
 
@@ -90,6 +96,7 @@ final class AttributeForm
                 'translatable' => (bool) $column->isTranslatable(),
                 'defaultValue' => $column->getDefaultValue(),
                 'options' => $options,
+                'selection' => $this->selection($column),
             ]);
             if (isset($mapped['field'])) {
                 $fields[] = $mapped['field'];
@@ -114,7 +121,7 @@ final class AttributeForm
         $values = [];
         foreach ($fields as $field) {
             $name = (string) $field['name'];
-            $values[$name] = self::fromDatabase((string) $field['type'], $row[$name] ?? null);
+            $values[$name] = self::fromDatabase((string) $field['type'], $row[$name] ?? null, $field);
         }
 
         return $values;
@@ -124,11 +131,15 @@ final class AttributeForm
      * Checks the values sent by a client. Fields that are not sent keep their value; read-only fields and fields
      * that are not described (unknown, unsupported type) are refused.
      *
+     * Fields that select records: the records must exist and the user must be allowed to select them. Values the
+     * record already contains stay valid, for that the caller names the record ($table, $foreignKey; 0: there
+     * is none, as for an order without a delivery address).
+     *
      * @param list<array<string, mixed>> $fields
      *
      * @return array{values: array<string, mixed>, errors: list<array{field: string, code: string}>}
      */
-    public function validate(array $fields, mixed $input, string $errorPrefix = 'attributes.'): array
+    public function validate(array $fields, mixed $input, string $errorPrefix = 'attributes.', ?string $table = null, ?int $foreignKey = null, ?AdminApiContext $context = null): array
     {
         if (!\is_array($input) || ($input !== [] && array_is_list($input))) {
             return ['values' => [], 'errors' => [['field' => rtrim($errorPrefix, '.'), 'code' => 'type']]];
@@ -157,11 +168,20 @@ final class AttributeForm
                 continue;
             }
             $result = FieldValidator::validate($field, $value, false);
-            if (isset($result['error'])) {
-                $errors[] = ['field' => $errorPrefix . $name, 'code' => $result['error']];
+            $error = $result['error'] ?? null;
+            if ($field['type'] === ConfigFieldMapper::TYPE_MEDIA || $field['type'] === ConfigFieldMapper::TYPE_ENTITY) {
+                $stored = $table !== null && $foreignKey !== null && $foreignKey > 0 ? $this->values($table, $foreignKey, [$field])[$name] : null;
+                if ($value === $stored) {
+                    // Not changed, so the column keeps what it has
+                    continue;
+                }
+                $error ??= $this->recordChecker->check($field, $result['value'] ?? null, $stored, $context);
+            }
+            if ($error !== null) {
+                $errors[] = ['field' => $errorPrefix . $name, 'code' => $error];
                 continue;
             }
-            $values[$name] = $result['value'];
+            $values[$name] = $result['value'] ?? null;
         }
 
         return ['values' => $values, 'errors' => $errors];
@@ -174,16 +194,33 @@ final class AttributeForm
      */
     public function persist(string $table, int $foreignKey, array $values): void
     {
-        $data = array_map(static fn (mixed $value): mixed => \is_bool($value) ? (int) $value : $value, $values);
+        $data = array_map(self::toDatabase(...), $values);
         // Also creates the row if it is missing, as the Ext JS backend does
         $this->dataPersister->persist($data, $table, $foreignKey);
     }
 
     /**
-     * Value of a column as stored, in the form of the Admin API (see above); also used by lists (C3c13).
+     * Checked value as the Ext JS backend stores it: booleans as 0 or 1, lists as "|17|21|", empty lists as null.
      */
-    public static function fromDatabase(string $type, mixed $value): mixed
+    public static function toDatabase(mixed $value): mixed
     {
+        if (\is_array($value)) {
+            return $value !== [] ? '|' . implode('|', array_map(static fn (mixed $item): string => \is_scalar($item) ? (string) $item : '', $value)) . '|' : null;
+        }
+
+        return \is_bool($value) ? (int) $value : $value;
+    }
+
+    /**
+     * Value of a column as stored, in the form of the Admin API (see above); also used by lists (C3c13).
+     *
+     * @param array<string, mixed> $field description of the field, needed for fields that select media or records
+     */
+    public static function fromDatabase(string $type, mixed $value, array $field = []): mixed
+    {
+        if ($type === ConfigFieldMapper::TYPE_MEDIA || $type === ConfigFieldMapper::TYPE_ENTITY) {
+            return ConfigValueFormat::records($value, $field);
+        }
         if ($type === ConfigFieldMapper::TYPE_BOOLEAN) {
             return $value !== null && (bool) $value;
         }
@@ -198,6 +235,29 @@ final class AttributeForm
             ConfigFieldMapper::TYPE_DATETIME => self::date((string) $value, 'Y-m-d H:i:s'),
             default => \is_scalar($value) ? (string) $value : null,
         };
+    }
+
+    /**
+     * What a selection field selects. Articles and variants are stored with their order number, other records with
+     * their id, as the fields of the Ext JS backend do.
+     *
+     * @return 'media'|array{type: string, key: 'id'|'number'}|null
+     */
+    private function selection(ConfigurationStruct $column): string|array|null
+    {
+        $entity = ltrim((string) $column->getEntity(), '\\');
+        if ($entity === '' || !\in_array($column->getColumnType(), [AttributeFieldMapper::SINGLE_SELECTION, AttributeFieldMapper::MULTI_SELECTION], true)) {
+            return null;
+        }
+        if (strcasecmp($entity, Media::class) === 0) {
+            return 'media';
+        }
+        $type = $this->entityTypes->forModel($entity);
+        if ($type === null) {
+            return null;
+        }
+
+        return ['type' => $type->name(), 'key' => \in_array($type->name(), ['article', 'variant'], true) ? 'number' : 'id'];
     }
 
     private static function date(string $value, string $format): ?string

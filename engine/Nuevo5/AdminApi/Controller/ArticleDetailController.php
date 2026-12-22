@@ -201,7 +201,7 @@ final class ArticleDetailController
             throw new ProblemException(409, 'Conflict', 'The article has no main variant.', 'about:blank', [], null, ['code' => 'main_variant_missing']);
         }
 
-        $checked = $this->check($body, $variantId, (string) $current['template'], (float) $current['tax']);
+        $checked = $this->check($body, $variantId, (string) $current['template'], (float) $current['tax'], $context);
         $params = $checked['article'];
         $variant = $checked['variant'];
         $remove = [];
@@ -244,7 +244,7 @@ final class ArticleDetailController
     {
         $body = JsonBody::decode($request);
         $suggestion = $this->input->numberSuggestion();
-        $checked = $this->check($body, null, null, null);
+        $checked = $this->check($body, null, null, null, $context);
 
         $params = $checked['article'];
         $params['added'] ??= date('Y-m-d');
@@ -516,7 +516,7 @@ final class ArticleDetailController
      *
      * @return array{article: array<string, mixed>, variant: array<string, mixed>, attributes: array<string, mixed>, prices: array<string, list<array{from: int, price: float, pseudoPrice: float|null, percent: float|null, regulationPrice: float|null}>>|null, taxRate: float}
      */
-    private function check(array $body, ?int $variantId, ?string $template, ?float $currentTaxRate): array
+    private function check(array $body, ?int $variantId, ?string $template, ?float $currentTaxRate, AdminApiContext $context): array
     {
         $checked = $this->input->check($body, $variantId, $template);
         $errors = $checked['errors'];
@@ -526,7 +526,7 @@ final class ArticleDetailController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $result = $this->attributeForm->validate($fields, $body['attributes']);
+            $result = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $variantId, context: $context);
             $attributes = $result['values'];
             array_push($errors, ...$result['errors']);
         }

@@ -201,6 +201,10 @@ Je Modul eine Seite mit allen Endpunkten:
 | Bestellungen | [`orders.md`](./orders.md) |
 | Plugins und Plugin-Konfiguration | [`plugin-config.md`](./plugin-config.md) |
 | DATEV-Export | [`datev.md`](./datev.md) |
+| Datensatzsuche, Übersetzungen, Verwendung | [`shared-records.md`](./shared-records.md) |
+| Medien | [`media.md`](./media.md) |
+| Kategorien | [`categories.md`](./categories.md) |
+| Shops | [`shops.md`](./shops.md) |
 
 <!-- Ende der Liste -->
 

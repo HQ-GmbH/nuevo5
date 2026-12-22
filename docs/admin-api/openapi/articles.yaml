@@ -2184,12 +2184,14 @@ components:
         canSave: {type: boolean}
     ArticleMedia:
       type: object
-      description: A file of the media manager (C3c5; other types with type=any or purpose=download, C3c8)
-      required: [mediaId, name, extension, width, height, albumId, album, created, url, path, previewPath, type, file]
+      description: A file of the media manager (C3c5; other types with type=any or purpose=download, C3c8, and in GET /v1/media)
+      required: [mediaId, name, description, extension, fileSize, width, height, albumId, album, created, url, path, previewPath, type, file]
       properties:
         mediaId: {type: integer}
         name: {type: string}
+        description: {type: string}
         extension: {type: string}
+        fileSize: {type: [integer, 'null'], description: in bytes}
         width: {type: [integer, 'null']}
         height: {type: [integer, 'null']}
         albumId: {type: [integer, 'null']}

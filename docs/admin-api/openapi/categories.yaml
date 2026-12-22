@@ -1,0 +1,92 @@
+# nuevo5 Admin API – OpenAPI description, module "categories"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: categories
+    description: Categories
+paths:
+  /v1/categories/tree:
+    get:
+      tags: [categories]
+      operationId: categories.tree
+      summary: One level of the category tree
+      description: Needs the privilege category/read. At most 200 categories per answer; continue with offset.
+      parameters:
+        - {name: parent, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - $ref: '#/components/parameters/CategoryBlog'
+      responses:
+        '200':
+          description: The categories below parent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [parent, items, total, offset, limit]
+                properties:
+                  parent: {type: integer}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CategoryNode'}
+                  total: {type: integer}
+                  offset: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/categories/search:
+    get:
+      tags: [categories]
+      operationId: categories.search
+      summary: Search categories or read them by id, with their path
+      description: Needs the privilege category/read. Either q (at most 50 results) or ids[]; ids without category are left out.
+      parameters:
+        - {name: q, in: query, schema: {type: string, minLength: 1, maxLength: 100}}
+        - name: ids
+          in: query
+          description: 'ids[]=3&ids[]=5'
+          style: form
+          explode: true
+          schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+        - $ref: '#/components/parameters/CategoryBlog'
+      responses:
+        '200':
+          description: Categories with path
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/CategoryNode'
+                        - type: object
+                          required: [path, pathIds]
+                          properties:
+                            path: {type: array, items: {type: string}, description: names of the categories above}
+                            pathIds: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    CategoryBlog:
+      name: blog
+      in: query
+      description: '1: only blog categories and the categories above them, 0: without blog categories'
+      schema: {type: integer, enum: [0, 1]}
+  schemas:
+    CategoryNode:
+      type: object
+      required: [id, name, active, blog, childCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        blog: {type: boolean}
+        childCount: {type: integer, description: direct children with the same blog filter}

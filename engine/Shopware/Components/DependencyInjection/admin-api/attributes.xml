@@ -17,6 +17,14 @@
             <argument type="service" id="snippets"/>
             <argument type="service" id="shopware_attribute.data_loader"/>
             <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+        </service>
+
+        <!-- Selected media and records of a form exist and may be selected (also plugin settings) -->
+        <service id="Nuevo5\AdminApi\Form\RecordFieldChecker" class="Nuevo5\AdminApi\Form\RecordFieldChecker">
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">

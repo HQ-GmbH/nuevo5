@@ -71,6 +71,36 @@ class ListDefinitionTest extends TestCase
         static::assertSame('paypal', $query->search);
     }
 
+    public function testDateDecimalAndOptions(): void
+    {
+        $options = [['value' => 0, 'label' => 'Offen'], ['value' => 1, 'label' => 'Fertig']];
+        $definition = new ListDefinition([
+            new ListColumn('id', 'id', ListColumn::TYPE_INTEGER, sortable: true),
+            new ListColumn('day', 'day', ListColumn::TYPE_DATE, filterable: true),
+            new ListColumn('price', 'price', ListColumn::TYPE_DECIMAL, filterable: true),
+            new ListColumn('state', 'state', ListColumn::TYPE_INTEGER, filterable: true, options: $options),
+        ], 'id', 'id');
+        $filters = $definition->parse(Request::create('/x', 'GET', ['filter' => ['day' => ['lte' => '2026-02-28'], 'price' => ['gt' => '-1.50']]]))->filters;
+        static::assertSame(['2026-02-28', '-1.50'], array_column($filters, 'value'));
+
+        /** @var array<string, array<string, mixed>> $columns */
+        $columns = array_column($definition->describe()['columns'], null, 'name');
+        static::assertSame($options, $columns['state']['options'] ?? null);
+        static::assertArrayNotHasKey('options', $columns['day']);
+        static::assertSame(['eq', 'lt', 'lte', 'gt', 'gte'], $columns['day']['filters']);
+
+        foreach (['day' => ['2026-02-30', '28.02.2026', '2026-02-28 10:00:00'], 'price' => ['1,5', '1e3', '.5', '']] as $name => $values) {
+            foreach ($values as $value) {
+                try {
+                    $definition->parse(Request::create('/x', 'GET', ['filter' => [$name => ['gt' => $value]]]));
+                    static::fail('accepted ' . $value);
+                } catch (ProblemException $exception) {
+                    static::assertSame(400, $exception->toArray()['status']);
+                }
+            }
+        }
+    }
+
     /**
      * @return iterable<string, array{0: array<string, mixed>}>
      */

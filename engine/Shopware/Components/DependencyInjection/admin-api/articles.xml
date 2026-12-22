@@ -45,6 +45,7 @@
         <service id="Nuevo5\AdminApi\Controller\ArticleCategoryController" class="Nuevo5\AdminApi\Controller\ArticleCategoryController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryTree"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -53,9 +54,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service_closure" id="shopware.api.article"/>
             <argument type="service_closure" id="shopware.api.variant"/>
-            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
-            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

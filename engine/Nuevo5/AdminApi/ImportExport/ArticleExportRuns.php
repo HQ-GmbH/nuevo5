@@ -27,6 +27,8 @@ use Nuevo5\AdminApi\Filter\ConditionGroup;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
+use Nuevo5\AdminApi\Runs\RunProgress;
+use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Throwable;
 
 /**
@@ -37,7 +39,7 @@ use Throwable;
  *
  * The fields are those of the import; the article number comes first, so that the file can be imported again.
  */
-final class ArticleExportRuns implements BackgroundRunHandler
+final class ArticleExportRuns implements BackgroundRunHandler, RunProgressProvider
 {
     public const DEFAULT_STEP = 200;
 
@@ -188,6 +190,22 @@ final class ArticleExportRuns implements BackgroundRunHandler
     public function workStep(int $runId, string $status): int
     {
         return $this->step($runId, self::DEFAULT_STEP);
+    }
+
+    public function runRights(): array
+    {
+        return [['articlelist', 'export']];
+    }
+
+    public function runProgress(int $runId): ?RunProgress
+    {
+        $run = $this->store->connection()->fetchAssociative('SELECT * FROM ' . ArticleMassEditController::RUNS . ' WHERE id = ? AND type = ?', [$runId, RunStore::TYPE_EXPORT]);
+        if ($run === false) {
+            return null;
+        }
+        $done = $this->store->countByState($runId)[ArticleMassEditController::STATE_DONE] ?? 0;
+
+        return RunProgress::ofRow($run, $done, (int) $run['total'], !\in_array($run['status'], $this->workingStatuses(), true));
     }
 
     /**

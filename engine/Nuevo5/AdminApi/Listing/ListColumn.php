@@ -36,20 +36,26 @@ final class ListColumn
     public const TYPE_INTEGER = 'integer';
     public const TYPE_BOOLEAN = 'boolean';
     public const TYPE_DATETIME = 'datetime';
+    public const TYPE_DATE = 'date';
+    public const TYPE_DECIMAL = 'decimal';
 
     private const OPERATORS = [
         self::TYPE_STRING => ['eq', 'ne', 'contains', 'in'],
         self::TYPE_INTEGER => ['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'in'],
         self::TYPE_BOOLEAN => ['eq'],
         self::TYPE_DATETIME => ['lt', 'lte', 'gt', 'gte'],
+        self::TYPE_DATE => ['eq', 'lt', 'lte', 'gt', 'gte'],
+        self::TYPE_DECIMAL => ['eq', 'ne', 'lt', 'lte', 'gt', 'gte'],
     ];
 
     /**
-     * @param string            $name       name in the API, e.g. "installedAt" or "attr.attr1"
-     * @param string            $expression SQL expression, e.g. "p.installation_date"
-     * @param string|null       $exists     "FROM … WHERE …" of a sub-select linked to the row, e.g.
-     *                                      "FROM s_order_details d WHERE d.orderID = o.id"
-     * @param list<string>|null $operators  subset of the operators of the type, null for all
+     * @param string                                             $name       name in the API, e.g. "installedAt" or "attr.attr1"
+     * @param string                                             $expression SQL expression, e.g. "p.installation_date"
+     * @param string|null                                        $exists     "FROM … WHERE …" of a sub-select linked to the row, e.g.
+     *                                                                       "FROM s_order_details d WHERE d.orderID = o.id"
+     * @param list<string>|null                                  $operators  subset of the operators of the type, null for all
+     * @param list<array{value: int|string, label: string}>|null $options    all values of a column with a fixed list of
+     *                                                                       values, with the text for the user
      */
     public function __construct(
         public readonly string $name,
@@ -61,6 +67,7 @@ final class ListColumn
         public readonly ?string $exists = null,
         private readonly ?array $operators = null,
         public readonly bool $slowSort = false,
+        public readonly ?array $options = null,
     ) {
         if (!isset(self::OPERATORS[$type])) {
             throw new InvalidArgumentException(sprintf('Unknown column type "%s".', $type));
@@ -90,17 +97,23 @@ final class ListColumn
     }
 
     /**
+     * Columns with a fixed list of values also have "options" (list of value and label). The type leaves it out, because
+     * every controller with a list repeats this type.
+     *
      * @return array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}
      */
     public function describe(): array
     {
-        return [
+        /** @var array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool} $description */
+        $description = [
             'name' => $this->name,
             'type' => $this->type,
             'sortable' => $this->sortable,
             'slowSort' => $this->sortable && $this->slowSort,
             'filters' => $this->operators(),
             'searchable' => $this->searchable,
-        ];
+        ] + ($this->options !== null ? ['options' => $this->options] : []);
+
+        return $description;
     }
 }
