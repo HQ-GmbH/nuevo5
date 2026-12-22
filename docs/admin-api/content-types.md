@@ -30,7 +30,7 @@ Das Löschen eines Typs braucht immer beides.
 
 ## Hinweise in `notices`
 
-Der Typ ist gespeichert, aber etwas bleibt zu tun: `cachesCleared` `false`: Cache leeren, sonst kennt der Shop die Änderung nicht. `addressesWritten` `false`: Die Adresse der Übersicht fehlt. `addressRunNeeded` `true`: Die Adressen vorhandener Einträge ändern sich erst mit dem nächsten SEO-Index. `cleanedUp` `false`: Texte, Übersetzungen oder die alte Tabelle sind übrig, Grund im Log.
+Der Typ ist gespeichert, aber etwas bleibt zu tun: `cachesCleared` `false`: Cache leeren, sonst kennt der Shop die Änderung nicht. `addressesWritten` `false`: Die Adresse der Übersicht fehlt. `addressRunNeeded` `true`: Die Adressen vorhandener Einträge ändern sich erst beim Neuaufbau der SEO-URLs ([Wartungsläufe](./maintenance-runs.md), `kind: seo`). `cleanedUp` `false`: Texte, Übersetzungen oder die alte Tabelle sind übrig, Grund im Log.
 
 ## `GET /v1/content-types` – Alle Inhaltstypen
 

@@ -59,7 +59,7 @@ function uploaded(change: Partial<PluginUpload> = {}): PluginUpload {
   };
 }
 
-const result = { plugin: 'QxDemo', installed: true, active: true, message: null, caches: [] };
+const result = { plugin: 'QxDemo', installed: true, active: true, message: null, caches: [], themes: null };
 
 describe('requests', () => {
   it('reinstall keeps the data if possible and activates only what was active', () => {
@@ -85,6 +85,10 @@ describe('requests', () => {
     expect(pluginProblemText(problem(413).problem)).toBe('pluginProblem.size');
     expect(pluginProblemText(problem(403, 'password_cancelled').problem)).toBe('save.passwordCancelled');
     expect(pluginProblemText(problem(0).problem)).toBe('save.offline');
+    expect(pluginProblemText(problem(422, 'archive_invalid', { archive: { reason: 'path', entry: '../a' } }).problem)).toEqual(['archive.path', { entry: '../a' }]);
+    expect(pluginProblemText(problem(422, 'archive_invalid', { archive: { reason: 'new_reason', entry: null } }).problem)).toEqual(['archive.invalid', { entry: '–' }]);
+    const inUse = { ...problem(409, 'theme_in_use').problem, usedBy: [{ shopName: 'Shop' }], childNames: ['Child'] };
+    expect(pluginProblemText(inUse as Problem)).toEqual(['pluginProblem.theme_in_use', { names: 'Shop, Child' }]);
   });
 });
 
@@ -160,6 +164,14 @@ describe('page of a plugin', () => {
     await vi.waitFor(() => expect(opened.state.plugin).not.toBeNull());
     return opened;
   }
+
+  it('says what became of the themes of the plugin', async () => {
+    const post = vi.fn().mockResolvedValue({ ...result, themes: 'failed' });
+    const { state, close } = await page(details(), post);
+    await state.reinstall();
+    expect(state.message).toMatchObject({ type: 'warning', themes: 'failed' });
+    close();
+  });
 
   it('uninstalls with or without the data, as chosen', async () => {
     const post = vi.fn().mockResolvedValue({ ...result, installed: false, active: false, caches: ['config', 'http'] });

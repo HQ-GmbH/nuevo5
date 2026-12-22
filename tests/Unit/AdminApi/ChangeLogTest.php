@@ -89,24 +89,6 @@ class ChangeLogTest extends TestCase
         static::assertSame([], $wrong);
     }
 
-    /**
-     * @return array<string, string> method and path by the name of the route
-     */
-    private static function loggedRoutes(): array
-    {
-        $routes = [];
-        foreach (glob(__DIR__ . '/routes/*.php') ?: [] as $file) {
-            foreach (require $file as $name => $route) {
-                if (!str_starts_with($route[0], 'GET ') && ChangeLog::isLogged($name, 200)) {
-                    $routes[$name] = $route[0];
-                }
-            }
-        }
-        static::assertNotSame([], $routes);
-
-        return $routes;
-    }
-
     public function testDescriptionNamesFieldsButNoValues(): void
     {
         $request = self::request('PUT', ['name' => 'geheim', 'password' => 'geheim', 'bad name' => 1, 'changed' => 'h:1', 'force' => true]);
@@ -138,6 +120,24 @@ class ChangeLogTest extends TestCase
         $logger->expects(static::once())->method('error');
 
         (new ChangeLog($log, $logger))->record('units.update', '/v1/units/3', self::request('PUT', []), ResponseFactory::noContent(), $this->context());
+    }
+
+    /**
+     * @return array<string, string> method and path by the name of the route
+     */
+    private static function loggedRoutes(): array
+    {
+        $routes = [];
+        foreach (glob(__DIR__ . '/routes/*.php') ?: [] as $file) {
+            foreach (require $file as $name => $route) {
+                if (!str_starts_with($route[0], 'GET ') && ChangeLog::isLogged($name, 200)) {
+                    $routes[$name] = $route[0];
+                }
+            }
+        }
+        static::assertNotSame([], $routes);
+
+        return $routes;
     }
 
     private function context(): AdminApiContext

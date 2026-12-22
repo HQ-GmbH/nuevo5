@@ -100,6 +100,7 @@ describe('themes', () => {
 
     expect(themeProblem({ ...base, code: 'compile_failed', reason: 'variable @x is undefined' } as never)).toEqual(['themes.problem.compile_failed', { reason: 'variable @x is undefined', parent: '–', names: '' }]);
     expect(themeProblem({ ...base, code: 'in_use', usedBy: [{ shopName: 'Shop' }], childNames: ['Child'] } as never)?.[1].names).toBe('Shop, Child');
+    expect(themeProblem({ ...base, code: 'archive_invalid', archive: { reason: 'link', entry: 'A/b' } })).toEqual(['archive.link', { entry: 'A/b' }]);
     expect(themeProblem({ ...base, code: 'other' })).toBeNull();
     expect(themeProblem(base)).toBeNull();
   });
