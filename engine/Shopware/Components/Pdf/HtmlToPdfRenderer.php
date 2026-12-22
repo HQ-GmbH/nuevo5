@@ -185,15 +185,6 @@ class HtmlToPdfRenderer
         return self::prependStyles(self::convertFontSizes($html), self::MPDF_BASE_CSS);
     }
 
-    private static function convertFontSizes(string $html): string
-    {
-        return (string) preg_replace_callback(
-            '/(font-size\s*:\s*)(xx-small|x-small|small|large|x-large|xx-large)\b(?!-)/i',
-            static fn (array $match): string => $match[1] . self::MPDF_FONT_SIZE_KEYWORDS[strtolower($match[2])],
-            $html
-        );
-    }
-
     /**
      * Inserts styles at the start of <head> (or of the document), so that the template's own
      * styles still take precedence.
@@ -343,6 +334,15 @@ class HtmlToPdfRenderer
         }
 
         return array_keys($hosts);
+    }
+
+    private static function convertFontSizes(string $html): string
+    {
+        return (string) preg_replace_callback(
+            '/(font-size\s*:\s*)(xx-small|x-small|small|large|x-large|xx-large)\b(?!-)/i',
+            static fn (array $match): string => $match[1] . self::MPDF_FONT_SIZE_KEYWORDS[strtolower($match[2])],
+            $html
+        );
     }
 
     /**

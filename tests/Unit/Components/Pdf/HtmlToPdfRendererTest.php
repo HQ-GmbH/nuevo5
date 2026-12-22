@@ -162,6 +162,15 @@ class HtmlToPdfRendererTest extends TestCase
         static::assertStringContainsString('/Subtype /Image', $pdf);
     }
 
+    public function testScreenHtmlHasTheSizesOfThePdfAndKeepsPageBreaks(): void
+    {
+        $html = HtmlToPdfRenderer::screenHtml('<html><head><style>a{}</style></head><body><p style="font-size: xx-small;">x</p><pagebreak /></body></html>');
+
+        static::assertStringContainsString('font-size: 0.7em;', $html);
+        static::assertStringContainsString('<pagebreak />', $html);
+        static::assertLessThan(strpos($html, 'a{}'), strpos($html, 'line-height: 1.04'));
+    }
+
     private function createRenderer(string $renderer = HtmlToPdfRenderer::RENDERER_DOMPDF): HtmlToPdfRenderer
     {
         return new HtmlToPdfRenderer(
@@ -214,14 +223,5 @@ class HtmlToPdfRendererTest extends TestCase
     private function countPages(string $pdf): int
     {
         return (int) preg_match_all('#/Type\s*/Page[^s]#', $pdf);
-    }
-
-    public function testScreenHtmlHasTheSizesOfThePdfAndKeepsPageBreaks(): void
-    {
-        $html = HtmlToPdfRenderer::screenHtml('<html><head><style>a{}</style></head><body><p style="font-size: xx-small;">x</p><pagebreak /></body></html>');
-
-        static::assertStringContainsString('font-size: 0.7em;', $html);
-        static::assertStringContainsString('<pagebreak />', $html);
-        static::assertLessThan(strpos($html, 'a{}'), strpos($html, 'line-height: 1.04'));
     }
 }
