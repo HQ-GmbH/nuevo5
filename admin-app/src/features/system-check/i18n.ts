@@ -173,14 +173,15 @@ export default {
         copied: 'Kopiert',
         outside: 'Ein Überwachungsdienst deiner Wahl kann diese Adresse regelmäßig aufrufen. Er braucht einen Zugangsschlüssel mit einer Rolle, die nur das Recht „Zustand der Cronjobs für Überwachungsdienste“ hat. Antwortet der Shop zweimal hintereinander nicht mit 200, stimmt etwas nicht.',
       },
+      requirement: { on: 'eingeschaltet', off: 'ausgeschaltet', absent: 'fehlt' },
       checks: {
         requirements: {
           title: 'Anforderungen an den Server',
           meaning: 'Der Shop braucht bestimmte Versionen und Einstellungen von PHP und Datenbank. Sonst brechen Aufgaben ab oder Teile des Shops fallen aus.',
           advice: 'Öffne die Systeminfo und gib die genannten Punkte an deinen Hoster weiter.',
           finding: {
-            not_met: 'Eine Anforderung ist nicht erfüllt: nötig {required}, vorhanden {found}. | {count} Anforderungen sind nicht erfüllt.',
-            too_new: 'Eine Version ist neuer als geprüft: vorhanden {found}, geprüft bis {newest}. | {count} Versionen sind neuer als geprüft.',
+            not_met: 'Anforderung „{name}“ ist nicht erfüllt. Soll: {required}, Ist: {found}. | {count} Anforderungen sind nicht erfüllt.',
+            too_new: 'Die Version von „{name}“ ist neuer als geprüft: vorhanden {found}, geprüft bis {newest}. | {count} Versionen sind neuer als geprüft.',
           },
         },
         'support-php': {
@@ -867,14 +868,15 @@ export default {
         copied: 'Copied',
         outside: 'A monitoring service of your choice can call this address regularly. It needs an access token with a role that only has the right "State of the cron jobs for monitoring services". If the shop does not answer with 200 twice in a row, something is wrong.',
       },
+      requirement: { on: 'switched on', off: 'switched off', absent: 'missing' },
       checks: {
         requirements: {
           title: 'Requirements of the server',
           meaning: 'The shop needs certain versions and settings of PHP and the database. Otherwise tasks break off or parts of the shop fail.',
           advice: 'Open the system info and pass the listed points on to your hosting provider.',
           finding: {
-            not_met: 'One requirement is not met: needed {required}, found {found}. | {count} requirements are not met.',
-            too_new: 'One version is newer than tested: found {found}, tested up to {newest}. | {count} versions are newer than tested.',
+            not_met: 'Requirement “{name}” is not met. Needed: {required}, current: {found}. | {count} requirements are not met.',
+            too_new: 'The version of “{name}” is newer than tested: found {found}, tested up to {newest}. | {count} versions are newer than tested.',
           },
         },
         'support-php': {

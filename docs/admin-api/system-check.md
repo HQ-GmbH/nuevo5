@@ -8,7 +8,7 @@ Angemeldet, Recht `systeminfo` / `read`. Liefert gespeicherte Ergebnisse; nur Ei
 
 - `status` der Ampel: `error`, sobald eine Prüfung einen Fehler hat; `warning` bei einer Warnung; `unchecked`, solange etwas nie geprüft wurde; sonst `ok`. Hinweise (`hint`) und nicht Prüfbares (`unknown`) färben sie nicht.
 - `stale`: Die nächtliche Prüfung ist seit mehr als zwei Tagen ausgeblieben.
-- `checks[]`: `group` (`server`, `security`, `data`, `cron`), `status` (`null` = nie geprüft), `count` offene Funde, `acknowledged` als gewollt gekennzeichnete, `details[]` mit `code`, `severity`, `count`, `params`.
+- `checks[]`: `group` (`server`, `security`, `data`, `cron`), `status` (`null` = nie geprüft), `count` offene Funde, `acknowledged` als gewollt gekennzeichnete, `details[]` mit `code`, `severity`, `count`, `params`. Bei `requirements` nennt `params` den Namen der Anforderung (`name`), ihre Art (`group`), den Soll- und den Istwert (`required`, `found`).
 - `restricted: true`: Dem Benutzer fehlt ein Recht der Prüfung, `details` ist leer. Ohne `systeminfo` / `security` fasst ein einziger Eintrag `security` alle Sicherheitsprüfungen zusammen.
 - `onDemand: true`: dauert Sekunden; läuft hier nur einzeln auf Wunsch.
 - `nightly: true`: läuft auch nachts als Cronjob. Fehlt das, liest die Prüfung Werte, die nur der Webserver kennt. Ist sie zugleich `onDemand`, zählt sie für die Ampel erst, wenn sie einmal lief.

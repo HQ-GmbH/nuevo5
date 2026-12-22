@@ -39,6 +39,8 @@ use Throwable;
 
 /**
  * PHP, database, plugins, caches, write permissions, disk space and search server.
+ *
+ * @phpstan-import-type Check from ServerRequirements
  */
 final class ServerChecks implements SystemCheckProvider
 {
@@ -225,11 +227,13 @@ final class ServerChecks implements SystemCheckProvider
     }
 
     /**
+     * @param list<Check> $checks
+     *
      * @return iterable<CheckFinding>
      */
-    private function requirements(): iterable
+    public static function unmetRequirements(array $checks): iterable
     {
-        foreach ($this->requirements->read()['checks'] as $check) {
+        foreach ($checks as $check) {
             if ($check['status'] === 'ok' || $check['name'] === 'opcache.jit') {
                 continue;
             }
@@ -245,9 +249,17 @@ final class ServerChecks implements SystemCheckProvider
                 $severity,
                 $tooNew ? 'too_new' : 'not_met',
                 label: $check['name'],
-                params: ['required' => $check['required'], 'found' => $check['version'], 'newest' => (string) $check['maxVersion']]
+                params: ['name' => $check['name'], 'group' => $check['group'], 'required' => $check['required'], 'found' => $check['version'], 'newest' => (string) $check['maxVersion']]
             );
         }
+    }
+
+    /**
+     * @return iterable<CheckFinding>
+     */
+    private function requirements(): iterable
+    {
+        yield from self::unmetRequirements($this->requirements->read()['checks']);
     }
 
     /**

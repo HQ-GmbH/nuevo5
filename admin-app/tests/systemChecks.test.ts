@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { CheckEntry, RecordType } from '../src/api/types/system-check';
 import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
 import texts from '../src/features/system-check/i18n';
+import { requirementValue } from '../src/features/system-check/texts';
 
 const entry = (key: string, changes: Partial<CheckEntry> = {}): CheckEntry => ({
   key, group: 'server', status: 'ok', restricted: false, count: 0, details: [], acknowledged: 0, checkedAt: '2026-12-22T10:00:00+01:00',
@@ -78,6 +79,15 @@ describe('texts of the checks', () => {
         expect(names(english[key]?.finding[code] ?? ''), `${key}.${code}`).toEqual(names(text));
       }
     }
+  });
+
+  it('says what a requirement needs instead of 1 and nothing', () => {
+    const both = (params: Record<string, string>): Array<string | null> => [requirementValue(params, 'required'), requirementValue(params, 'found')];
+    expect(both({ group: 'extension', required: '1', found: '' })).toEqual(['on', 'absent']);
+    expect(both({ group: 'config', required: '0', found: '1' })).toEqual(['off', 'on']);
+    expect(both({ group: 'config', required: '1', found: '' })).toEqual(['on', 'off']);
+    expect(both({ group: 'config', required: '256M', found: '128M' })).toEqual([null, null]);
+    expect(checks.requirements?.finding.not_met).toContain('{name}');
   });
 
   // The test run without the PHP part of the repository has nothing to compare with

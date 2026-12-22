@@ -161,6 +161,15 @@ class SystemCheckTest extends TestCase
         );
     }
 
+    public function testUnmetRequirementsAreNamed(): void
+    {
+        $check = static fn (string $name, string $group, string $version, string $status): array => ['name' => $name, 'group' => $group, 'required' => '1', 'version' => $version, 'maxVersion' => null, 'status' => $status];
+        $findings = [...ServerChecks::unmetRequirements([$check('intl', 'extension', '', 'error'), $check('zip', 'extension', '1', 'ok'), $check('opcache.jit', 'core', 'on', 'warning')])];
+        static::assertCount(1, $findings);
+        static::assertSame('not_met', $findings[0]->code);
+        static::assertSame(['name' => 'intl', 'group' => 'extension', 'required' => '1', 'found' => '', 'newest' => ''], $findings[0]->params);
+    }
+
     public function testOpcacheUsage(): void
     {
         $code = static fn (array|false $status): ?string => ([...ServerChecks::opcacheUsage($status)][0] ?? null)?->code;
