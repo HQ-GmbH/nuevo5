@@ -65,8 +65,8 @@ async function preview(api: Pick<AdminApiClient, 'get'>, type: string, id: numbe
 }
 
 export interface DeleteOptions {
-  /** Type of the usage check, e.g. "manufacturer" */
-  type: string;
+  /** Type of the usage check, e.g. "manufacturer"; a function if the page learns it later */
+  type: string | (() => string);
   /** Path of the DELETE route, e.g. (id) => `/manufacturers/${id}` */
   path: (id: number) => string;
   done: (id: number) => void;
@@ -95,7 +95,7 @@ export function useDelete(options: DeleteOptions): {
     busy.value = true;
     error.value = null;
     try {
-      const result = await deleteRecord(session.api(), { type: options.type, id, path: options.path(id) }, (findings) => ask({
+      const result = await deleteRecord(session.api(), { type: typeof options.type === 'function' ? options.type() : options.type, id, path: options.path(id) }, (findings) => ask({
         title: t(findings.forceable ? 'confirm.deleteTitle' : 'confirm.blockedTitle', { label }),
         text: findings.forceable ? options.text?.() ?? t('confirm.deleteText') : t('confirm.blockedText'),
         confirmLabel: t('confirm.delete'),

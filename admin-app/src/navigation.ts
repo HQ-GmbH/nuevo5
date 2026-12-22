@@ -13,6 +13,8 @@ import { type AdminModule, type ClassicPage, type ExtraPage, MODULES } from './m
 export interface MenuPages {
   classicPages: readonly ClassicPage[];
   extraPages: readonly ExtraPage[];
+  /** Page for the entries of the content types, whose controllers are not known in advance */
+  contentTypePage?: string | null;
 }
 
 /** Collects the menu pages of the modules; extra pages by "order", independent of the order of the modules. */
@@ -20,6 +22,7 @@ export function menuPages(modules: readonly AdminModule[] = MODULES): MenuPages 
   return {
     classicPages: modules.flatMap((module) => module.classicPages ?? []),
     extraPages: modules.flatMap((module) => module.extraPages ?? []).sort((a, b) => a.order - b.order || (a.route < b.route ? -1 : 1)),
+    contentTypePage: modules.find((module) => module.contentTypePage !== undefined)?.contentTypePage ?? null,
   };
 }
 
@@ -30,6 +33,8 @@ export interface NavEntry {
   label: string;
   /** Route of a page of the new backend */
   route: string | null;
+  /** Parameters of the route, only for the entries of the content types */
+  params?: Record<string, string>;
   /** Id of the menu entry whose Ext JS module opens embedded (route "legacy") */
   legacyId: number | null;
   /** Shortcut of the classic backend, shown as a hint */
@@ -90,6 +95,11 @@ export function buildNavigation(
         if (children.length > 0) {
           result.push({ key: `menu-${item.id}`, label, route: null, legacyId: null, shortcut: null, icon, children });
         }
+        continue;
+      }
+      const contentType = item.contentType ?? null;
+      if (contentType !== null && pages.contentTypePage) {
+        result.push({ key: `menu-${item.id}`, label, route: pages.contentTypePage, params: { name: contentType }, legacyId: null, shortcut: item.shortcut, icon, children: [] });
         continue;
       }
       const page = classicPage(item, pages.classicPages);

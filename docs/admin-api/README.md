@@ -232,6 +232,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Benachrichtigungen bei Verfügbarkeit | [`stock-notifications.md`](./stock-notifications.md) |
 | Blog | [`blog.md`](./blog.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
+| Inhaltstypen (Einträge) | [`content-entries.md`](./content-entries.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 
 <!-- Ende der Liste -->

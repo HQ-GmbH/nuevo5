@@ -37,10 +37,14 @@ final class UsageCheck
     private ?array $byType = null;
 
     /**
-     * @param iterable<UsageProvider> $providers
+     * @param iterable<UsageProvider>       $providers
+     * @param iterable<UsageProviderSource> $sources
      */
-    public function __construct(private readonly iterable $providers, private readonly EntityTypeRegistry $types)
-    {
+    public function __construct(
+        private readonly iterable $providers,
+        private readonly EntityTypeRegistry $types,
+        private readonly iterable $sources = [],
+    ) {
     }
 
     public function supports(string $type): bool
@@ -145,6 +149,11 @@ final class UsageCheck
             $this->byType = [];
             foreach ($this->providers as $provider) {
                 $this->byType[$provider->recordType()][] = $provider;
+            }
+            foreach ($this->sources as $source) {
+                foreach ($source->providers() as $provider) {
+                    $this->byType[$provider->recordType()][] = $provider;
+                }
             }
         }
 

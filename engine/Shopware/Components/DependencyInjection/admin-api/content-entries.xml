@@ -1,0 +1,63 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "content-entries" (docs/backend/README.md):
+    entries of the content types
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryTypes" class="Nuevo5\AdminApi\ContentEntry\EntryTypes">
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\FieldTypes"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeSchema"/>
+            <argument type="service" id="snippets"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryCells" class="Nuevo5\AdminApi\ContentEntry\EntryCells">
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryList" class="Nuevo5\AdminApi\ContentEntry\EntryList">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryCells"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryRepositories" class="Nuevo5\AdminApi\ContentEntry\EntryRepositories">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeStore"/>
+            <argument>%shopware.bundle.content_type.field_alias%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryManager" class="Nuevo5\AdminApi\ContentEntry\EntryManager">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryRepositories"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryCells"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\EntryTranslations"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeAddresses"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ContentEntry\EntryUsages" class="Nuevo5\AdminApi\ContentEntry\EntryUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
+            <tag name="nuevo5.admin_api.usage_provider_source"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ContentEntryController" class="Nuevo5\AdminApi\Controller\ContentEntryController">
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryTypes"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryList"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentEntry\EntryManager"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\TypeRegistration"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

@@ -151,6 +151,9 @@ export function previewField(field: ContentTypeField, kind: ContentTypeFieldKind
   const base: ConfigField = {
     name: field.name, type, label, help: help !== '' ? help : null, required: field.required, scope: 'record', default: null, value: null, inherited: false, readOnly: false,
   };
+  if (kind.kind === 'code') {
+    return { ...base, code: true };
+  }
   if (type === 'integer') {
     return { ...base, ...(field.min !== null ? { min: field.min } : {}), ...(field.max !== null ? { max: field.max } : {}) };
   }
@@ -161,9 +164,9 @@ export function previewField(field: ContentTypeField, kind: ContentTypeFieldKind
     return { ...base, multiple: kind.multiple, media: { accept: 'any', albumId: null, store: 'id', allowExternal: false } };
   }
   if (type === 'entity') {
-    const entity = kind.contentType !== null ? `content-type-${kind.contentType.toLowerCase().replaceAll('_', '-')}` : kind.target === 'product' ? 'article' : kind.target;
+    const entity = kind.contentType !== null ? `content-type-${kind.contentType.toLowerCase().replaceAll('_', '-')}` : kind.target === 'product' ? 'variant' : kind.target;
 
-    return entity === null ? null : { ...base, multiple: kind.multiple, entity: { type: entity, key: 'id', ...(kind.multiple ? { sortable: true } : {}) } };
+    return entity === null ? null : { ...base, multiple: kind.multiple, entity: { type: entity, key: entity === 'variant' ? 'number' : 'id', ...(kind.multiple ? { sortable: true } : {}) } };
   }
 
   return base;

@@ -1,6 +1,6 @@
 # Inhaltstypen (Verwaltung)
 
-Modul `content-types` des neuen Backends: Inhaltstypen anlegen, ändern und löschen. Die Einträge selbst gehören zum Modul `content-type-entries`; bis dahin führt „Einträge öffnen“ in das klassische Backend. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/content-types.md`](../admin-api/content-types.md).
+Modul `content-types` des neuen Backends: Inhaltstypen anlegen, ändern und löschen. Die Einträge selbst gehören zum Modul [`content-entries`](content-entries.md); „Einträge öffnen“ führt dorthin. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/content-types.md`](../admin-api/content-types.md).
 
 ## Begriffe
 
@@ -71,9 +71,9 @@ Die Seite vergleicht bei jedem Öffnen Tabelle und Festlegung. Fehlt die Tabelle
 
 Meldet die Seite, dass der Cache nicht geleert werden konnte, zuerst den Cache leeren und erst danach Plugins installieren oder aktualisieren: Der Abgleich des Kerns kennt den neuen Typ sonst noch nicht und könnte seine Tabelle entfernen.
 
-## Anschluss für die Pflege der Einträge
+## Anschluss für andere Module
 
 - Felder und Arten: `TypeStore`, `TypeDefinition` und `FieldTypes`; die Umsetzung in Formularfelder steht in `previewField()` (`contentTypes.ts`).
-- Menüpunkt: `menuId` in `GET /v1/content-types`; Symbol: `menuIcon()` (`menuIcons.ts`).
+- Menüpunkt: `menuId` in `GET /v1/content-types`, der Typ als `contentType` in `GET /v1/menu`; Symbol: `menuIcon()` (`menuIcons.ts`).
 - Auswahl von Einträgen in anderen Formularen: Entitätstyp `content-type-<name>` (`_` wird zu `-`).
 - Recht: `custom<name>` mit `read`, `create`, `edit`, `delete`.

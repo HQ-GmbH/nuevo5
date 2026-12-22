@@ -60,6 +60,7 @@ Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen An
 
 - `filters`: Die Art der Eingabe folgt aus der Spalte des Schemas (Text, Ja/Nein, Auswahl aus `options`, Zeitraum, Zahl); mit `entity: 'shop'` wird ein Datensatz gewählt. Was das Schema nicht filtern kann, erscheint nicht. Ein Zeitraum schließt den letzten Tag ein. Zahlen lassen sich nur auf Gleichheit filtern.
 - `urlState`: Seite, Sortierung, Suche und Filter stehen in der Adresse, damit Neuladen und Lesezeichen funktionieren. Der Wert ist ein Vorsatz: `""` für die einzige Liste einer Seite, sonst z. B. `"orders"`. Der Eintrag im Verlauf wird ersetzt, nicht ergänzt; „Zurück“ verlässt also die Seite. Unpassende Werte in der Adresse werden übergangen. **Nicht verwenden**, wenn nach Namen, Mail-Adressen oder anderen personenbezogenen Daten gesucht wird: Adressen landen im Verlauf und in Logs.
+- `hiddenColumns`: mit `column-chooser` Spalten, die ausgeblendet beginnen, bis der Benutzer selbst wählt.
 - `exportable`: Schaltfläche für den Export als CSV oder XLSX ([`list-exports.md`](list-exports.md)). Der Slot `export` ersetzt sie durch eine eigene. Filter, Suche und Sortierung ohne Seite liefert `currentQuery()` des Bausteins (`ref`).
 - `format` je Spalte: `money` (mit `currencyKey`), `number`, `percent`, `date`, `datetime`, `boolean`.
 
@@ -78,6 +79,7 @@ const body = changedValues(answer.fields, values.value); // ohne ausgeblendete F
 - Gruppen (`groups`, `field.group`) lassen sich auf- und zuklappen; eine Gruppe mit einem Fehler öffnet sich. Felder ohne bekannte Gruppe stehen oben.
 - `initialEntities` und `initialMedia` (je Feldname) ersparen Anfragen, wenn die Seite die gewählten Datensätze schon kennt. Beide Feldarten laden sonst alle Bezeichnungen einer Seite gesammelt.
 - `translation: { type, recordId }` bietet bei übersetzbaren Feldern die Übersetzung an.
+- `code: true` bei einem Feld `textarea` zeigt den Editor für Quelltext (`CodeField`).
 - Slot `field-extra` (`field`, `value`) unter jedem Feld, z. B. für eine Vorschau des Werts.
 
 ### Abhängige Felder
@@ -215,7 +217,7 @@ const { remove, busy, error } = useDelete({ type: 'manufacturer', path: (id) => 
 await remove(item.id, item.name);
 ```
 
-Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal. `text` (Funktion, damit die Sprache stimmt) ersetzt den allgemeinen Satz im Dialog, wenn das Löschen mehr mitnimmt, z. B. alle Unterkategorien.
+Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal. `type` darf eine Funktion sein, wenn die Seite den Typ erst mit den Daten erfährt. `text` (Funktion, damit die Sprache stimmt) ersetzt den allgemeinen Satz im Dialog, wenn das Löschen mehr mitnimmt, z. B. alle Unterkategorien.
 
 Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche.
 

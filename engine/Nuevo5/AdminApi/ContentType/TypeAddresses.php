@@ -62,29 +62,28 @@ final class TypeAddresses
     public function overview(string $name, string $origin): array
     {
         $controller = TypeRegistration::controller($name);
-        $paths = $this->connection->fetchAllKeyValue(
-            'SELECT subshopID, path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 ORDER BY id',
-            ['sViewport=' . $controller . '&sAction=index']
-        );
-        $repository = $this->models->getRepository(Shop::class);
-        $addresses = [];
-        foreach ($this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 ORDER BY `default` DESC, position, id') as $shopId) {
-            $shop = $repository->getActiveById((int) $shopId);
-            if ($shop === null) {
-                continue;
-            }
-            $host = (string) $shop->getHost();
-            $base = ($host !== '' ? ($shop->getSecure() ? 'https://' : 'http://') . $host : $origin) . rtrim((string) $shop->getBaseUrl(), '/');
-            $path = $paths[$shopId] ?? null;
-            $addresses[] = [
-                'shopId' => (int) $shopId,
-                'shop' => (string) $shop->getName(),
-                'url' => $base . '/' . ($path !== null ? ltrim((string) $path, '/') : lcfirst($controller)),
-                'seo' => $path !== null,
-            ];
-        }
 
-        return $addresses;
+        return $this->addresses('sViewport=' . $controller . '&sAction=index', lcfirst($controller), $origin);
+    }
+
+    /**
+     * Address of an entry in the active shops.
+     *
+     * @return list<array{shopId: int, shop: string, url: string, seo: bool}>
+     */
+    public function entry(string $name, int $id, string $origin): array
+    {
+        $controller = TypeRegistration::controller($name);
+
+        return $this->addresses(self::entryTarget($name, $id), lcfirst($controller) . '/detail/id/' . $id, $origin);
+    }
+
+    /**
+     * Page of an entry as the SEO addresses name it (s_core_rewrite_urls.org_path).
+     */
+    public static function entryTarget(string $name, int $id): string
+    {
+        return sprintf('sViewport=%s&sAction=detail&id=%d', TypeRegistration::controller($name), $id);
     }
 
     /**
@@ -130,6 +129,36 @@ final class TypeAddresses
             'SELECT COUNT(*) FROM s_core_rewrite_urls WHERE path = ? AND main = 1 AND org_path <> ? AND org_path NOT LIKE ?',
             [$this->clean($label . '/'), $controller, addcslashes($controller, '\\%_') . '&%']
         ) > 0;
+    }
+
+    /**
+     * @return list<array{shopId: int, shop: string, url: string, seo: bool}>
+     */
+    private function addresses(string $target, string $fallback, string $origin): array
+    {
+        $paths = $this->connection->fetchAllKeyValue(
+            'SELECT subshopID, path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1 ORDER BY id',
+            [$target]
+        );
+        $repository = $this->models->getRepository(Shop::class);
+        $addresses = [];
+        foreach ($this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1 ORDER BY `default` DESC, position, id') as $shopId) {
+            $shop = $repository->getActiveById((int) $shopId);
+            if ($shop === null) {
+                continue;
+            }
+            $host = (string) $shop->getHost();
+            $base = ($host !== '' ? ($shop->getSecure() ? 'https://' : 'http://') . $host : $origin) . rtrim((string) $shop->getBaseUrl(), '/');
+            $path = $paths[$shopId] ?? null;
+            $addresses[] = [
+                'shopId' => (int) $shopId,
+                'shop' => (string) $shop->getName(),
+                'url' => $base . '/' . ($path !== null ? ltrim((string) $path, '/') : $fallback),
+                'seo' => $path !== null,
+            ];
+        }
+
+        return $addresses;
     }
 
     /**

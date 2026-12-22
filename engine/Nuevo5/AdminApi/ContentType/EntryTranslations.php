@@ -78,6 +78,14 @@ final class EntryTranslations
         } while (\count($rows) === self::BATCH);
     }
 
+    /**
+     * Of one entry in all shops, also values nobody knows here.
+     */
+    public function remove(string $table, int $id): void
+    {
+        $this->connection->delete('s_core_translations', ['objecttype' => $table, 'objectkey' => $id]);
+    }
+
     public function removeAll(string $table): void
     {
         $this->connection->delete('s_core_translations', ['objecttype' => $table]);

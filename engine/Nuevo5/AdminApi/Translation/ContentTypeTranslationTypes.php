@@ -20,23 +20,12 @@ namespace Nuevo5\AdminApi\Translation;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\ContentEntry\EntryField;
+use Nuevo5\AdminApi\ContentType\FieldTypes;
+use Nuevo5\AdminApi\ContentType\TypeDefinition;
 use Nuevo5\AdminApi\Entity\ContentTypes;
-use Nuevo5\AdminApi\Form\ConfigFieldMapper;
-use Shopware\Bundle\ContentTypeBundle\Field\AceEditor;
-use Shopware\Bundle\ContentTypeBundle\Field\CheckboxField;
-use Shopware\Bundle\ContentTypeBundle\Field\DateField;
-use Shopware\Bundle\ContentTypeBundle\Field\IntegerField;
-use Shopware\Bundle\ContentTypeBundle\Field\MediaField;
-use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
-use Shopware\Bundle\ContentTypeBundle\Field\Shopware\ProductField;
-use Shopware\Bundle\ContentTypeBundle\Field\Shopware\ProductGrid;
-use Shopware\Bundle\ContentTypeBundle\Field\Shopware\ShopField;
-use Shopware\Bundle\ContentTypeBundle\Field\Shopware\ShopGrid;
-use Shopware\Bundle\ContentTypeBundle\Field\TextAreaField;
-use Shopware\Bundle\ContentTypeBundle\Field\TinymceField;
-use Shopware\Bundle\ContentTypeBundle\Field\TypeField;
-use Shopware\Bundle\ContentTypeBundle\Field\TypeGrid;
 use Shopware\Bundle\ContentTypeBundle\Structs\Field;
+use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 
 /**
  * One translation type per content type with translatable fields.
@@ -47,16 +36,20 @@ final class ContentTypeTranslationTypes implements TranslationTypeProvider
         private readonly Connection $connection,
         private readonly ContentTypes $contentTypes,
         private readonly ContentRefresh $refresh,
+        private readonly FieldTypes $fieldTypes,
     ) {
     }
 
     public function types(): iterable
     {
-        foreach ($this->contentTypes->all() as $name => $type) {
+        $types = $this->contentTypes->all();
+        $names = array_values(array_map(static fn (Type $type): string => $type->getInternalName(), $types));
+        foreach ($types as $name => $type) {
             $columns = [];
             foreach ($type->getFields() as $field) {
-                if ($field->isTranslatable()) {
-                    $columns[] = [self::field($field), $field->getName()];
+                $input = $field->isTranslatable() ? $this->field($field, $names) : null;
+                if ($input !== null) {
+                    $columns[] = [$input, $field->getName()];
                 }
             }
             if ($columns === []) {
@@ -81,33 +74,18 @@ final class ContentTypeTranslationTypes implements TranslationTypeProvider
         }
     }
 
-    private static function field(Field $field): TranslationField
+    /**
+     * Same input and same stored values as in the form of the entry. null: only the classic backend can fill the field;
+     * its translations stay as they are.
+     *
+     * @param list<string> $typeNames
+     */
+    private function field(Field $field, array $typeNames): ?TranslationField
     {
-        $type = $field->getType();
-        [$fieldType, $options] = match (true) {
-            $type instanceof TinymceField => [ConfigFieldMapper::TYPE_HTML, []],
-            $type instanceof TextAreaField, $type instanceof AceEditor => [ConfigFieldMapper::TYPE_TEXTAREA, []],
-            $type instanceof IntegerField => [ConfigFieldMapper::TYPE_INTEGER, []],
-            $type instanceof CheckboxField => [ConfigFieldMapper::TYPE_BOOLEAN, []],
-            $type instanceof DateField => [ConfigFieldMapper::TYPE_DATE, []],
-            $type instanceof MediaField => [ConfigFieldMapper::TYPE_MEDIA, ConfigFieldMapper::media('any', 'id', false)],
-            $type instanceof MediaGrid => [ConfigFieldMapper::TYPE_MEDIA, ConfigFieldMapper::media('any', 'id', true)],
-            $type instanceof ProductField => [ConfigFieldMapper::TYPE_ENTITY, ConfigFieldMapper::entity('article', 'id', false)],
-            $type instanceof ProductGrid => [ConfigFieldMapper::TYPE_ENTITY, ConfigFieldMapper::entity('article', 'id', true, true)],
-            $type instanceof ShopField => [ConfigFieldMapper::TYPE_ENTITY, ConfigFieldMapper::entity('shop', 'id', false)],
-            $type instanceof ShopGrid => [ConfigFieldMapper::TYPE_ENTITY, ConfigFieldMapper::entity('shop', 'id', true, true)],
-            $type instanceof TypeField, $type instanceof TypeGrid => [
-                ConfigFieldMapper::TYPE_ENTITY,
-                ConfigFieldMapper::entity(
-                    ContentTypes::PREFIX . str_replace('_', '-', strtolower(explode('-', $field->getTypeName())[0])),
-                    'id',
-                    $type instanceof TypeGrid,
-                    $type instanceof TypeGrid
-                ),
-            ],
-            default => [ConfigFieldMapper::TYPE_TEXT, []],
-        };
+        $type = $this->fieldTypes->get($field->getTypeName(), $typeNames);
+        $settings = $field->getOptions();
+        $options = EntryField::options($type, TypeDefinition::choices($settings['store'] ?? null, $field->getStore()));
 
-        return new TranslationField($field->getName(), type: $fieldType, label: $field->getLabel(), options: $options);
+        return $options !== null ? new TranslationField($field->getName(), type: EntryField::INPUTS[$type->kind], label: $field->getLabel(), options: $options) : null;
     }
 }

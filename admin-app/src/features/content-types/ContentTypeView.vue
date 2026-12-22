@@ -21,8 +21,8 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey, type ProblemText, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber } from '../../format';
-import { findMenuItem } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { entryRight } from '../content-entries/rights';
 import ChangeDialog from './ChangeDialog.vue';
 import {
   editField, type EditField, emptyField, emptyType, fieldBody, freeName, isLink, kindOf, nameError, needsQuestion, previewField, settingsOf, suggestedViews, suits,
@@ -354,7 +354,7 @@ async function confirmed(): Promise<void> {
   if (!(await saver.value.save({ ...body.value, ...(isNew ? {} : { confirm }) }, force))) {
     return;
   }
-  void session.loadMenu().catch(() => undefined);
+  void session.refresh().catch(() => undefined);
   if (isNew && record.value !== null) {
     const answer = notices.value;
     await router.replace({ name: 'content-type', params: { name: record.value.name } });
@@ -376,7 +376,7 @@ async function runRepair(confirm: string | null = null): Promise<void> {
   try {
     done(await session.api().post<ContentTypeDetail>(path('/repair'), { confirm }));
     repair.message.value = { type: 'success', text: t('contentTypes.table.repaired') };
-    void session.loadMenu().catch(() => undefined);
+    void session.refresh().catch(() => undefined);
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
@@ -408,8 +408,8 @@ async function removeType(): Promise<void> {
 }
 
 const entriesRoute = computed(() => {
-  const id = record.value?.menuId ?? null;
-  return id !== null && findMenuItem(session.menu, id) !== null ? { name: 'legacy', params: { id: String(id) } } : null;
+  const type = record.value;
+  return type !== null && type.table.state !== 'missing' && session.can(entryRight(type.name), 'read') ? { name: 'content-entries', params: { name: type.name } } : null;
 });
 const message = computed(() => deleteMessage.value ?? repair.message.value ?? saver.value.message.value);
 

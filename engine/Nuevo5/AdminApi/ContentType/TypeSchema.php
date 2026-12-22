@@ -69,6 +69,34 @@ final class TypeSchema
         return \strlen($name) <= self::NAME_LENGTH ? $name : self::DELETED_PREFIX . md5($name);
     }
 
+    /**
+     * What the columns can hold, by the name in lower case; [] if the table does not exist. "unicode": also characters
+     * above U+FFFF, e.g. emojis.
+     *
+     * @return array<string, array{nullable: bool, unicode: bool, characters: int|null, bytes: int|null}>
+     */
+    public function limits(string $table): array
+    {
+        $limits = [];
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT COLUMN_NAME AS name, DATA_TYPE AS type, IS_NULLABLE AS nullable, CHARACTER_SET_NAME AS charset,
+                    CHARACTER_MAXIMUM_LENGTH AS characters, CHARACTER_OCTET_LENGTH AS bytes
+             FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            [$table]
+        );
+        foreach ($rows as $row) {
+            $isShort = \in_array(strtolower((string) $row['type']), ['varchar', 'char'], true);
+            $limits[strtolower((string) $row['name'])] = [
+                'nullable' => $row['nullable'] === 'YES',
+                'unicode' => $row['charset'] === null || $row['charset'] === 'utf8mb4',
+                'characters' => $isShort ? (int) $row['characters'] : null,
+                'bytes' => !$isShort && $row['bytes'] !== null ? (int) $row['bytes'] : null,
+            ];
+        }
+
+        return $limits;
+    }
+
     public function exists(string $table): bool
     {
         return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]) > 0;

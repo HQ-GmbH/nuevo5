@@ -63,6 +63,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="Nuevo5\AdminApi\ContentType\FieldTypes"/>
             <tag name="nuevo5.admin_api.translation_type_provider"/>
         </service>
 
@@ -100,6 +101,7 @@
         <service id="Nuevo5\AdminApi\Usage\UsageCheck" class="Nuevo5\AdminApi\Usage\UsageCheck" public="true">
             <argument type="tagged_iterator" tag="nuevo5.admin_api.usage_provider"/>
             <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.usage_provider_source"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\UsageController" class="Nuevo5\AdminApi\Controller\UsageController">

@@ -65,6 +65,11 @@ tags:
     description: Categories
   - name: category-articles
     description: Articles, listing, manual sorting and duplicating of categories
+  - name: content-entries
+    description: >-
+      Entries of the content types. Every type has a resource of its own, "custom<name>" in lower case, with the privileges
+      read, create, edit and delete. Without the right, the answer is 403 for unknown types too; only users who may
+      read the management of the content types (contenttypemanager) get 404 for them.
   - name: content-types
     description: Management of the content types, their fields and tables. Resource "contenttypemanager".
   - name: countries
@@ -5373,6 +5378,222 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/content-entries/{name}:
+    get:
+      tags: [content-entries]
+      operationId: content_entries.list
+      summary: Entries as a list (list schema, see /v1/content-entries/{name}/schema)
+      description: >-
+        Needs the privilege read of the type. A column "field.<name>" per field: linked records and choices with their names,
+        formatted text without markup and shortened. Newest entry first.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ContentEntryListItem'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [content-entries]
+      operationId: content_entries.create
+      summary: Create an entry
+      description: >-
+        Needs the privilege create of the type. A field with a missing value gets none. Renews the pages and the SEO URL.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [values], additionalProperties: false, properties: {values: {$ref: '#/components/schemas/ContentEntryValues'}}}
+      responses:
+        '201':
+          description: The new entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContentEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/content-entries/{name}/form:
+    get:
+      tags: [content-entries]
+      operationId: content_entries.form
+      summary: Fields of the form
+      description: >-
+        Needs the privilege read of the type. Labels and help texts in the language of the user, as in the classic backend.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+      responses:
+        '200':
+          description: Description of the form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContentEntryForm'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/content-entries/{name}/schema:
+    get:
+      tags: [content-entries]
+      operationId: content_entries.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege read of the type.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/content-entries/{name}/delete:
+    post:
+      tags: [content-entries]
+      operationId: content_entries.delete_many
+      summary: Delete several entries
+      description: >-
+        Needs the privilege delete of the type. Every entry is deleted on its own. Entries that are selected somewhere stay and are
+        named in inUse, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: What was deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, inUse]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  inUse:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, forceable]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        forceable: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/content-entries/{name}/{id}:
+    get:
+      tags: [content-entries]
+      operationId: content_entries.detail
+      summary: One entry
+      description: >-
+        Needs the privilege read of the type.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContentEntry'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [content-entries]
+      operationId: content_entries.update
+      summary: Change an entry
+      description: >-
+        Needs the privilege edit of the type. Only the values sent are changed; values of fields only a plugin can read stay as they
+        are. Renews the pages and the SEO URLs.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values, changed]
+              additionalProperties: false
+              properties:
+                values: {$ref: '#/components/schemas/ContentEntryValues'}
+                changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the entry was changed since'}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContentEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [content-entries]
+      operationId: content_entries.delete
+      summary: Delete an entry
+      description: >-
+        Needs the privilege delete of the type. Deletes translations and SEO URLs too. 409 with code in_use and the usages if other
+        entries, shopping worlds or free text fields select it; force=1 deletes it anyway.
+      parameters:
+        - {$ref: '#/components/parameters/ContentEntryType'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/content-types:
     get:
       tags: [content-types]
@@ -18875,6 +19096,12 @@ components:
       description: '1: only blog categories and the categories above them, 0: without blog categories'
       schema: {type: integer, enum: [0, 1]}
     CategoryArticlesId: {name: id, in: path, required: true, description: 'the root of the tree (1) is no category', schema: {type: integer, minimum: 1}}
+    ContentEntryType:
+      name: name
+      in: path
+      required: true
+      description: Technical name of the content type. 409 with code table_missing or table_differs if its table must be repaired first.
+      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$'}
     ContentTypeName:
       name: name
       in: path
@@ -20631,6 +20858,106 @@ components:
       properties:
         id: {type: integer, description: the copy}
         runId: {type: [integer, 'null']}
+    ContentEntryValues:
+      type: object
+      description: >-
+        Values by the name of the field: text, whole number, yes/no, date as YYYY-MM-DD, choice as text, media, shops and entries by
+        their id, products by their order number, several as a list. null or an empty list: no value.
+      additionalProperties: true
+    ContentEntryListItem:
+      type: object
+      required: [id, label, createdAt, updatedAt]
+      description: further members "field.<name>"
+      additionalProperties: true
+      properties:
+        id: {type: integer}
+        label: {type: string, description: 'value of the title field, "#<id>" without one'}
+        createdAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+    ContentEntry:
+      type: object
+      required: [id, label, values, classicFilled, addresses, createdAt, updatedAt, changed]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        label: {type: string}
+        values: {$ref: '#/components/schemas/ContentEntryValues'}
+        classicFilled: {type: array, items: {type: string}, description: names of the classicFields of the form that have a value}
+        addresses:
+          type: array
+          description: Page of the entry in the active shops, empty if the type is not shown in the shop
+          items:
+            type: object
+            required: [shopId, shop, url, seo]
+            additionalProperties: false
+            properties:
+              shopId: {type: integer}
+              shop: {type: string}
+              url: {type: string}
+              seo: {type: boolean, description: 'false: technical address, there is no SEO address yet'}
+        createdAt: {type: [string, 'null'], format: date-time}
+        updatedAt: {type: [string, 'null'], format: date-time}
+        changed: {type: string, description: Send it back when saving}
+    ContentEntryForm:
+      type: object
+      required: [name, label, recordType, showInFrontend, titleField, menuId, groups, fields, classicFields, translatable]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        label: {type: string}
+        recordType: {type: string, description: 'name of the type in /v1/entities, /v1/translations and /v1/usages'}
+        showInFrontend: {type: boolean}
+        titleField: {type: [string, 'null'], description: field with the name of an entry}
+        menuId: {type: [integer, 'null'], description: menu entry of the classic module}
+        groups:
+          type: array
+          items: {type: object, required: [name, label], additionalProperties: false, properties: {name: {type: string}, label: {type: string, description: can be empty}}}
+        fields: {type: array, items: {$ref: '#/components/schemas/ContentEntryField'}}
+        classicFields:
+          type: array
+          description: Fields only the classic backend can fill, e.g. of a plugin. Their values stay when the entry is saved.
+          items:
+            type: object
+            required: [name, label, type, known, required, listed]
+            additionalProperties: false
+            properties:
+              name: {type: string}
+              label: {type: string}
+              type: {type: string}
+              known: {type: boolean, description: 'false: the plugin with this kind of field is missing'}
+              required: {type: boolean, description: 'without a value the entry can only be saved in the classic backend'}
+              listed: {type: boolean}
+        translatable: {type: boolean, description: at least one field can be translated}
+    ContentEntryField:
+      type: object
+      description: Input of the form, as ConfigField
+      required: [name, type, label, help, required, scope, default, value, inherited, readOnly, translatable, group, listed]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, html, boolean, integer, select, date, media, entity]}
+        code: {type: boolean, description: 'only for textarea: source code'}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean}
+        scope: {type: string, enum: [record]}
+        default: {type: 'null'}
+        value: {type: 'null'}
+        inherited: {type: boolean}
+        readOnly: {type: boolean}
+        translatable: {type: boolean}
+        group: {type: [string, 'null'], description: name of the group}
+        listed: {type: boolean, description: shown in the list}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean, description: 'true: the value is a list'}
+        maxItems: {type: integer}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
+        options:
+          type: array
+          items: {type: object, required: [value, label], additionalProperties: false, properties: {value: {type: string}, label: {type: string}}}
     ContentTypeSummary:
       type: object
       required: [name, label, origin, plugin, menuIcon, showInFrontend, fields, entries, tableState, menuId]
@@ -20907,7 +21234,7 @@ components:
             legacyBackend: {type: string, example: backend}
     MenuItem:
       type: object
-      required: [id, label, icon, controller, action, shortcut, target, hasLegacyHandler, children]
+      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, children]
       properties:
         id: {type: integer}
         label: {type: string, description: in the language of the user}
@@ -20915,6 +21242,7 @@ components:
         controller: {type: [string, 'null']}
         action: {type: [string, 'null']}
         shortcut: {type: [string, 'null']}
+        contentType: {type: [string, 'null'], description: 'technical name of the content type whose entries the menu entry opens, see /v1/content-entries/{name}'}
         target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
         hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
         children:
@@ -24065,6 +24393,16 @@ components:
         type: {type: string, example: text}
         label: {type: [string, 'null'], description: 'null: the backend has its own text'}
         maxLength: {type: [integer, 'null']}
+        min: {type: [number, 'null']}
+        max: {type: [number, 'null']}
+        multiple: {type: boolean, description: 'true: the value is a list'}
+        maxItems: {type: integer}
+        options:
+          type: array
+          description: choices of a field of the type "select"
+          items: {type: object, required: [value, label], properties: {value: {type: [string, number, boolean]}, label: {type: string}}}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
     TranslationOverview:
       type: object
       required: [type, id, label, canSave, fields, attributes, shops]

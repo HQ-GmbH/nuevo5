@@ -18,6 +18,7 @@ const HtmlEditor = defineAsyncComponent(() => import('./HtmlEditor.vue'));
 // with their texts: pages with a form without such fields load neither
 const EntityField = sharedComponent(() => import('./EntityField.vue'));
 const MediaField = sharedComponent(() => import('./MediaField.vue'));
+const CodeField = sharedComponent(() => import('./CodeField.vue'));
 const TranslationButton = sharedComponent(() => import('./TranslationButton.vue'));
 
 const props = defineProps<{
@@ -148,6 +149,17 @@ function update(name: string, value: FieldValue): void {
               :disabled="field.readOnly || reset.has(field.name)"
               :hint="hint(field)"
               :error-messages="errorText(field)"
+              @update:model-value="update(field.name, $event)"
+            />
+            <CodeField
+              v-else-if="field.type === 'textarea' && field.code"
+              :model-value="String(values[field.name] ?? '')"
+              :label="label(field)"
+              :maxlength="field.maxLength"
+              :disabled="field.readOnly || reset.has(field.name)"
+              :hint="hint(field)"
+              :error-messages="errorText(field)"
+              :rows="10"
               @update:model-value="update(field.name, $event)"
             />
             <v-textarea

@@ -65,6 +65,8 @@ const props = defineProps<{
   urlState?: string;
   /** The user can hide columns; remembered in the browser */
   columnChooser?: boolean;
+  /** With columnChooser: columns hidden until the user has made a choice */
+  hiddenColumns?: readonly string[];
   /** Button to export all hits as CSV or XLSX; the endpoint of the list needs the attribute ListExport */
   exportable?: boolean;
   /** Text of the empty list, instead of "no entries" */
@@ -194,12 +196,18 @@ function readUrl(): void {
 const columnsKey = `nuevo5.list.${props.resource}.hidden`;
 const hidden = ref<string[]>(props.columnChooser ? storedColumns() : []);
 
+/** Without columns that are gone; one column always stays. */
+function knownColumns(keys: readonly unknown[]): string[] {
+  return keys.filter((key): key is string => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1);
+}
+
 function storedColumns(): string[] {
+  const defaults = knownColumns(props.hiddenColumns ?? []);
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(columnsKey) ?? '[]');
-    return Array.isArray(value) ? value.filter((key) => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1) : [];
+    const value: unknown = JSON.parse(localStorage.getItem(columnsKey) ?? 'null');
+    return Array.isArray(value) ? knownColumns(value) : defaults;
   } catch {
-    return [];
+    return defaults;
   }
 }
 

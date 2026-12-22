@@ -26,6 +26,8 @@ export interface MenuItem {
   shortcut: string | null;
   target: 'legacy';
   hasLegacyHandler: boolean;
+  /** Name of the content type whose entries the menu entry opens */
+  contentType?: string | null;
   children: MenuItem[];
 }
 
@@ -107,6 +109,8 @@ export interface ConfigField {
   isSet?: boolean;
   translatable?: boolean;
   maxLength?: number;
+  /** Only for "textarea": source code, with line numbers */
+  code?: boolean;
   min?: number;
   max?: number;
   multiple?: boolean;

@@ -116,7 +116,7 @@ components:
             legacyBackend: {type: string, example: backend}
     MenuItem:
       type: object
-      required: [id, label, icon, controller, action, shortcut, target, hasLegacyHandler, children]
+      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, children]
       properties:
         id: {type: integer}
         label: {type: string, description: in the language of the user}
@@ -124,6 +124,7 @@ components:
         controller: {type: [string, 'null']}
         action: {type: [string, 'null']}
         shortcut: {type: [string, 'null']}
+        contentType: {type: [string, 'null'], description: 'technical name of the content type whose entries the menu entry opens, see /v1/content-entries/{name}'}
         target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
         hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
         children:
