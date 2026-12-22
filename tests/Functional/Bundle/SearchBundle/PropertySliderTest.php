@@ -38,7 +38,6 @@ use Shopware\Bundle\SearchBundle\FacetResultInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\FacetHandler\PropertyFacetHandler;
 use Shopware\Bundle\SearchBundleES\StructHydrator;
-use Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactoryInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Property\Group;
 use Shopware\Bundle\StoreFrontBundle\Struct\Property\Option;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
@@ -123,7 +122,7 @@ class PropertySliderTest extends TestCase
 
         $criteria = new Criteria();
         $criteria->addCondition($conditions[0]);
-        $query = $this->getContainer()->get(QueryBuilderFactoryInterface::class)->createQuery($criteria, $this->getContext());
+        $query = $this->getContainer()->get('shopware_searchdbal.dbal_query_builder_factory')->createQuery($criteria, $this->getContext());
         static::assertLessThan(50, \count($query->getParameters()));
         $this->find(['propertyMin' => '20'], ['twenty', 'thirty']);
     }
