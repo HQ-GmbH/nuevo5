@@ -46,8 +46,6 @@ final class FormWriter
 {
     public const MAX_FIELDS = 100;
 
-    private const MAX_NAME = 255;
-
     /**
      * Texts of the mail in s_cms_support => key in the translation
      */

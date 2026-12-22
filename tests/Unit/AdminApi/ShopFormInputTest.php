@@ -187,7 +187,7 @@ class ShopFormInputTest extends TestCase
     }
 
     /**
-     * @param array{errors: list<array{field: string, code: string}>} $checked
+     * @param array{errors: list<array{field: string, code: string}>, ...} $checked
      *
      * @return list<array{string, string}>
      */

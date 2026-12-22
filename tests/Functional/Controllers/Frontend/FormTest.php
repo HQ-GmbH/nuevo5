@@ -166,7 +166,9 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
                 'note' => '', 'error_msg' => 'Kein Datum', 'required' => 1, 'position' => 99, 'added' => '2026-01-01', 'ticket_task' => '',
             ]);
             $this->dispatch('/partnerformular');
-            static::assertMatchesRegularExpression('/<input type="date" class="normal is--required required" [^>]*value="2026-01-02" id="n5date"/', (string) $this->Response()->getBody());
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+            static::assertMatchesRegularExpression('/<input type="date" class="normal is--required required" [^>]*value="2026-01-02" id="n5date"/', $body);
 
             // Without "Submit" the shop checks the input and shows the form again, but sends nothing
             foreach (['2026-03-05' => false, 'tomorrow' => true] as $date => $error) {
@@ -174,7 +176,8 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
                 $this->Request()->setMethod('POST');
                 $this->Request()->setPost(['n5date' => $date]);
                 $this->dispatch('/partnerformular');
-                $body = (string) $this->Response()->getBody();
+                $body = $this->Response()->getBody();
+                static::assertIsString($body);
                 static::assertStringContainsString('id="n5date"', $body);
                 static::assertSame($error, str_contains($body, 'Kein Datum'));
                 static::assertSame(!$error, str_contains($body, 'value="2026-03-05"'));

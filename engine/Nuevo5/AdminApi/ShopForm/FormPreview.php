@@ -271,8 +271,8 @@ final class FormPreview
      */
     private function translateForm(Shop $shop, array &$row): array
     {
-        $fallback = $shop->getFallback();
-        $translation = $this->translation->readWithFallback((string) $shop->getId(), $fallback !== null ? (string) $fallback->getId() : null, 'forms', (int) $row['id']);
+        // 0: no fallback
+        $translation = $this->translation->readWithFallback((int) $shop->getId(), (int) $shop->getFallback()?->getId(), 'forms', (int) $row['id']);
         $translated = [];
         foreach (self::TEXTS as $name => $column) {
             $value = $translation[self::TRANSLATED[$column] ?? $column] ?? null;

@@ -161,7 +161,7 @@ final class FieldInput
         }
         // Nobody could fill it in, so the form could never be sent
         if ($type === 'hidden' && (int) $all['required'] === 1 && trim((string) $all['value']) === '' && ($typeChanged || $changed('required') || $changed('value'))) {
-            $errors['required'] ??= 'hidden';
+            $errors['required'] = 'hidden';
         }
 
         return ['values' => $values, 'errors' => self::errors($errors)];
