@@ -341,10 +341,10 @@ class VoucherApiTest extends TestCase
 
     private function insertPosition(int $orderId, string $number): void
     {
-        $position = $this->connection->fetchAssociative('SELECT * FROM s_order_details LIMIT 1');
-        static::assertIsArray($position);
-        unset($position['id']);
-        $this->connection->insert('s_order_details', ['orderID' => $orderId, 'ordernumber' => $number, 'articleordernumber' => 'N5-USED', 'modus' => 2] + $position);
+        $this->connection->insert('s_order_details', [
+            'orderID' => $orderId, 'ordernumber' => $number, 'articleID' => 0, 'articleordernumber' => 'N5-USED', 'price' => -5, 'quantity' => 1, 'name' => 'N5', 'status' => 0,
+            'shipped' => 0, 'shippedgroup' => 0, 'modus' => 2, 'esdarticle' => 0, 'taxID' => 0, 'tax_rate' => 0, 'config' => '',
+        ]);
     }
 
     private function insertStream(): int
