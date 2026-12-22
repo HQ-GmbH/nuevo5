@@ -25,7 +25,6 @@ use Nuevo5\Components\PropertySlider\PropertyRangeCondition;
 use Nuevo5\Components\PropertySlider\PropertyRangeFacetResult;
 use Nuevo5\Components\PropertySlider\PropertySliderFacets;
 use Nuevo5\Components\PropertySlider\PropertySliders;
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\ESIndexingBundle\IndexFactoryInterface;
 use Shopware\Bundle\ESIndexingBundle\Struct\ShopIndex;
 use Shopware\Bundle\SearchBundle\Condition\PropertyCondition;
@@ -49,7 +48,6 @@ use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 /**
  * Slider for properties (docs/backend/properties.md): from the parameters of the address to articles and filters.
  */
-#[Group('elasticSearch')]
 class PropertySliderTest extends TestCase
 {
     private int $set;

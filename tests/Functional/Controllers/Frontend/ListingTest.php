@@ -87,7 +87,8 @@ class ListingTest extends ControllerTestCase
         $body = $this->body();
         static::assertMatchesRegularExpression('/data-facet-name="propertyRange2".*?data-suffix="Liter &quot;x&quot;".*?data-range-step="0\.1"/s', $body);
         static::assertMatchesRegularExpression('/name="propertyMin2"[^>]*disabled/', $body);
-        static::assertStringNotContainsString('noindex', $body);
+        $config = $this->getContainer()->get(\Shopware_Components_Config::class);
+        static::assertStringNotContainsString('noindex', $body, 'DIAG ' . json_encode([$_GET, $config['sSEOQUERYBLACKLIST'], $config['sSEOVIEWPORTBLACKLIST'], $this->Request()->getQuery(), $this->Request()->getControllerName()]));
 
         $this->reset();
         $this->dispatch(sprintf(self::CATEGORY_LINK, 14) . '&propertyMin2=0.6');
