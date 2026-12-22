@@ -47,6 +47,11 @@ final class CoreUsages
      */
     private const ONLY_COUNTRY = 'SELECT paymentID, MIN(countryID) AS countryID FROM s_core_paymentmeans_countries GROUP BY paymentID HAVING COUNT(DISTINCT countryID) = 1';
 
+    /**
+     * Payment methods for which only one shop is chosen
+     */
+    private const ONLY_SHOP = 'SELECT paymentID, MIN(subshopID) AS subshopID FROM s_core_paymentmeans_subshops GROUP BY paymentID HAVING COUNT(DISTINCT subshopID) = 1';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -165,7 +170,9 @@ final class CoreUsages
                 self::inUse('shipping-method', 'JOIN s_premium_dispatch u ON u.multishopID = r.id', reassign: true),
                 self::inUse('product-export', 'JOIN s_export u ON u.languageID = r.id OR u.multishopID = r.id', reassign: true),
                 self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id', 'u.emotion_id'),
-                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id', 'u.paymentID'),
+                // A payment method without any shop is offered in all of them, so the last one must not be taken away
+                self::inUse('payment-method', 'JOIN (' . self::ONLY_SHOP . ') u ON u.subshopID = r.id', 'u.paymentID', reassign: true),
+                self::removed('payment-method', 'JOIN s_core_paymentmeans_subshops u ON u.subshopID = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP . ') o WHERE o.paymentID = u.paymentID AND o.subshopID = r.id)', 'u.paymentID'),
                 self::removed('translation', 'JOIN s_core_translations u ON u.objectlanguage = CAST(r.id AS CHAR)'),
             ]],
             default => throw new InvalidArgumentException(sprintf('No usages are defined for "%s".', $recordType)),
