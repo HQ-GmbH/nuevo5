@@ -167,9 +167,9 @@ class StockNotificationApiTest extends TestCase
     private function article(): array
     {
         $row = $this->connection->fetchAssociative(
-            "SELECT d.id, d.articleID, d.ordernumber FROM s_articles a INNER JOIN s_articles_details d ON d.id = a.main_detail_id
+            'SELECT d.id, d.articleID, d.ordernumber FROM s_articles a INNER JOIN s_articles_details d ON d.id = a.main_detail_id
              INNER JOIN s_articles_categories_ro c ON c.articleID = a.id AND c.categoryID = 3
-             WHERE a.active = 1 AND d.active = 1 AND a.configurator_set_id IS NULL ORDER BY a.id LIMIT 1"
+             WHERE a.active = 1 AND d.active = 1 AND a.configurator_set_id IS NULL ORDER BY a.id LIMIT 1'
         );
         static::assertIsArray($row);
         $this->connection->update('s_articles', ['notification' => 1], ['id' => (int) $row['articleID']]);

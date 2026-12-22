@@ -191,9 +191,11 @@ final class MailContent
         if (trim($html) === '') {
             return null;
         }
+        // The stored text is UTF-8, whatever character set the template names; the parser would believe the template
+        $html = (string) preg_replace('/<meta\b[^>]*\bcharset\b[^>]*>/i', '', mb_scrub($html, 'UTF-8'));
         $document = new DOMDocument();
         $errors = libxml_use_internal_errors(true);
-        $loaded = $document->loadHTML('<?xml encoding="UTF-8">' . mb_scrub($html, 'UTF-8'), \LIBXML_NONET | \LIBXML_COMPACT | \LIBXML_PARSEHUGE);
+        $loaded = $document->loadHTML('<?xml encoding="UTF-8">' . $html, \LIBXML_NONET | \LIBXML_COMPACT | \LIBXML_PARSEHUGE);
         libxml_clear_errors();
         libxml_use_internal_errors($errors);
         if (!$loaded) {

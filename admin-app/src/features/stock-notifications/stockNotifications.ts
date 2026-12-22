@@ -30,3 +30,13 @@ export function retentionDays(edit: { active: boolean; days: string | null }): n
 
   return /^\d{1,5}$/.test(text) && Number(text) > 0 ? Number(text) : null;
 }
+
+/** Number and name of the customer in an export. Fields inside a record, not keys of texts. */
+export function customerExportColumns(t: (key: string) => string): Array<{ key: string; title: string }> {
+  const field = (name: string): string => ['customer', name].join('.');
+
+  return [
+    { key: field('number'), title: t('stockNotifications.column.customerNumber') },
+    { key: field('name'), title: t('stockNotifications.column.customer') },
+  ];
+}

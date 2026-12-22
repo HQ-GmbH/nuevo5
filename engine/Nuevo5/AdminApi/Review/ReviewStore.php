@@ -264,7 +264,7 @@ final class ReviewStore
      * Writes the changes and marks the articles for the search index. The ORM subscriber stores its entries at the end
      * of the dispatch loop, which the Admin API does not run.
      *
-     * @param list<Vote>                          $votes
+     * @param list<Vote>                         $votes
      * @param ORMBacklogSubscriber::EVENT_VOTE_* $event
      *
      * @return list<int> ids of the articles

@@ -121,7 +121,7 @@ class MailLogApiTest extends TestCase
         static::assertSame('n5x@example.org', $this->transport->sent[0]['recipients']);
         static::assertStringNotContainsString('n5a@example.org', $this->transport->sent[0]['header']);
         // The recipient gets the link as it was
-        static::assertStringContainsString(self::SECRET, str_replace("=\n", '', str_replace("\r", '', $this->transport->sent[1]['body'])));
+        static::assertStringContainsString(self::SECRET, strtr($this->transport->sent[1]['body'], ["=\r\n" => '', "=\n" => '']));
 
         $this->transport->fails = true;
         $problem = $this->requestJson(502, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => ['n5x@example.org']]);

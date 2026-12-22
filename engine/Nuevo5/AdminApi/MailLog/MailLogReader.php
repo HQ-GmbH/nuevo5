@@ -170,9 +170,9 @@ final class MailLogReader
             return [];
         }
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT m.name, m.extension, m.path FROM s_core_config_mails_attachments a
+            'SELECT m.name, m.extension, m.path FROM s_core_config_mails_attachments a
              INNER JOIN s_media m ON m.id = a.mediaID
-             WHERE a.mailID = :mail AND (a.shopID IS NULL OR a.shopID = :shop) ORDER BY a.id",
+             WHERE a.mailID = :mail AND (a.shopID IS NULL OR a.shopID = :shop) ORDER BY a.id',
             ['mail' => (int) $mail['type_id'], 'shop' => $mail['shop_id'] !== null ? (int) $mail['shop_id'] : null]
         );
 

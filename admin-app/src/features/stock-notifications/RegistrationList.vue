@@ -15,6 +15,7 @@ import { problemKey } from '../../composables/useSave';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { chunks } from '../manufacturers/manufacturers';
+import { customerExportColumns } from './stockNotifications';
 
 const props = defineProps<{ article: string | null }>();
 const emit = defineEmits<{ all: []; changed: [] }>();
@@ -25,7 +26,7 @@ const ask = useConfirm();
 const columns = computed(() => [
   { key: 'date', title: t('stockNotifications.column.date'), format: 'datetime' as const },
   { key: 'email', title: t('stockNotifications.column.email') },
-  ...(session.can('customer', 'read') ? [{ key: 'customer', title: t('stockNotifications.column.customer'), exportColumns: [{ key: 'customer.number', title: t('stockNotifications.column.customerNumber') }, { key: 'customer.name', title: t('stockNotifications.column.customer') }] }] : []),
+  ...(session.can('customer', 'read') ? [{ key: 'customer', title: t('stockNotifications.column.customer'), exportColumns: customerExportColumns(t) }] : []),
   { key: 'article', title: t('stockNotifications.column.article') },
   { key: 'articleNumber', title: t('stockNotifications.column.articleNumber') },
   { key: 'sent', title: t('stockNotifications.column.sent'), exportColumns: [{ key: 'sent', title: t('stockNotifications.column.sent') }, { key: 'sentAt', title: t('stockNotifications.column.sentAt') }] },

@@ -44,6 +44,11 @@ final class ReviewAnswer
         if (preg_match('/<[!?]/', $html) === 1) {
             return false;
         }
+        // By name and not only in the parsed tree: the parser drops closing tags of elements around the answer
+        preg_match_all('~</?([a-z][^\s/>]*)~i', $html, $tags);
+        if (array_diff(array_map(strtolower(...), $tags[1]), self::ELEMENTS) !== []) {
+            return false;
+        }
         $document = new DOMDocument();
         $errors = libxml_use_internal_errors(true);
         $loaded = $document->loadHTML('<?xml encoding="UTF-8"><html><body><div>' . $html . '</div></body></html>', \LIBXML_NONET);
