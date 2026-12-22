@@ -210,6 +210,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Steuern, Kundengruppen, Preisgruppen | [`taxes-customer-groups.md`](./taxes-customer-groups.md) |
 | Shops | [`shops.md`](./shops.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
+| Caches, Performance und Sitemap | [`caches.md`](./caches.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 
 <!-- Ende der Liste -->

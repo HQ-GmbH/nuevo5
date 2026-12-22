@@ -52,9 +52,11 @@ class CustomUrl extends ModelEntity
     private $url;
 
     /**
-     * @var int
+     * Decimal number from "0.0" to "1.0"
+     *
+     * @var string
      */
-    #[ORM\Column(name: 'priority', type: 'integer', nullable: false)]
+    #[ORM\Column(name: 'priority', type: 'decimal', precision: 2, scale: 1, nullable: false)]
     private $priority;
 
     /**
@@ -95,14 +97,14 @@ class CustomUrl extends ModelEntity
         $this->url = $url;
     }
 
-    public function getPriority(): int
+    public function getPriority(): float
     {
-        return $this->priority;
+        return (float) $this->priority;
     }
 
-    public function setPriority(int $priority): void
+    public function setPriority(float $priority): void
     {
-        $this->priority = $priority;
+        $this->priority = number_format($priority, 1, '.', '');
     }
 
     public function getChangeFreq(): string
