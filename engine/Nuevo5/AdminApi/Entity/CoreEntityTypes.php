@@ -208,7 +208,7 @@ final class CoreEntityTypes implements EntityTypeProvider
             active: 'e.active',
             number: 'e.countryiso',
             search: ['e.countryname'],
-            filters: $active + ['areaId' => new EntityFilter(EntityFilter::INTEGER, 'e.areaID = :value')],
+            filters: $active + ['areaId' => new EntityFilter(EntityFilter::INTEGER, 'e.areaID = :value'), 'allowShipping' => new EntityFilter(EntityFilter::BOOLEAN, 'e.allow_shipping = :value')],
         );
         yield $this->type('country-state', 'Country\\State',
             's_core_countries_states e LEFT JOIN s_core_countries c ON c.id = e.countryID',
