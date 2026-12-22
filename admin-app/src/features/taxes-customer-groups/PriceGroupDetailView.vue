@@ -61,6 +61,7 @@ function show(next: PriceGroup | null): void {
 }
 
 async function load(): Promise<void> {
+  leaving = false;
   loadError.value = null;
   show(null);
   try {
@@ -77,7 +78,8 @@ async function load(): Promise<void> {
 watch(() => props.id, () => void load(), { immediate: true });
 
 const saver = useSave<object, PriceGroup>({
-  method: props.id ? 'put' : 'post',
+  // read with every saving: after creating, the same component goes on as the page of the new record
+  get method() { return props.id ? 'put' : 'post'; },
   path: () => (props.id ? `/price-groups/${props.id}` : '/price-groups'),
   changed: () => group.value?.changed ?? null,
   done: (answer) => {

@@ -10,6 +10,9 @@
 - **Verwendungsprüfung für Kundengruppen und Preisgruppen erweitert** (2026-12-22; geändert `engine/Nuevo5/AdminApi/Usage/CoreUsages.php`, `engine/Nuevo5/AdminApi/Entity/CoreEntityTypes.php`): berücksichtigt auch wartende Freischaltungen, Risikoregeln, Customer Streams, nicht versendete Newsletter und Preisgruppen.
   *Usage check for customer groups and price groups extended.*
 
+- **OSS-Steuerregeln leeren den HTTP-Cache** (2026-12-22; geändert `engine/Nuevo5/AdminApi/Controller/DatevController.php`): Nach dem Ein- und Ausschalten oder Übernehmen im neuen Backend zeigen alle Seiten sofort die neuen Bruttopreise.
+  *Switching or taking over the suggested OSS tax rules clears the HTTP cache.*
+
 ## CHANGELOG: Entfernt
 - **Unbenutzte Ext-JS-App „tax“** (2026-12-22; entfernt `themes/Backend/ExtJs/backend/tax/`): Sie war nirgends eingebunden. Die Steuern im klassischen Backend liegen unverändert in den Grundeinstellungen.
   *Removed the unused Ext JS app "tax".*

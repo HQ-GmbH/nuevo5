@@ -171,7 +171,7 @@ const de = {
     moveProgress: '{done} von {total} verschoben',
     moveDone: 'Kein Kunde verschoben. | {count} Kunde verschoben. | {count} Kunden verschoben.',
     moveFailed: 'Das Verschieben wurde unterbrochen. Bereits verschobene Kunden bleiben in der neuen Gruppe. Du kannst es erneut starten.',
-    moveRefused: 'Kein Kunde wurde abgelehnt. | Ein Kunde blieb in seiner Gruppe, weil seine Daten unvollständig oder ungültig sind: | {count} Kunden blieben in ihrer Gruppe, weil ihre Daten unvollständig oder ungültig sind:',
+    moveRefused: 'Kein Kunde wurde abgelehnt. | Ein Kunde blieb in seiner Gruppe, weil seine Daten unvollständig oder ungültig sind oder sein Shop abgeschaltet ist: | {count} Kunden blieben in ihrer Gruppe, weil ihre Daten unvollständig oder ungültig sind oder ihr Shop abgeschaltet ist:',
   },
   priceGroups: {
     title: 'Preisgruppen',
@@ -376,7 +376,7 @@ const en: typeof de = {
     moveProgress: '{done} of {total} moved',
     moveDone: 'No customer moved. | {count} customer moved. | {count} customers moved.',
     moveFailed: 'Moving was interrupted. Customers already moved stay in the new group. You can start again.',
-    moveRefused: 'No customer was refused. | One customer stayed in their group because their data is incomplete or invalid: | {count} customers stayed in their group because their data is incomplete or invalid:',
+    moveRefused: 'No customer was refused. | One customer stayed in their group because their data is incomplete or invalid or their shop is switched off: | {count} customers stayed in their group because their data is incomplete or invalid or their shop is switched off:',
   },
   priceGroups: {
     title: 'Price groups',

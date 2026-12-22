@@ -65,7 +65,9 @@ final class CoreUsages
                 self::inUse('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND u.value1 = r.groupkey) OR (u.rule2 IN ('CUSTOMERGROUPIS', 'CUSTOMERGROUPISNOT') AND u.value2 = r.groupkey)", reassign: true),
                 // Newsletters not sent completely; recipients are serialized with the key of the group
                 self::inUse('newsletter', "JOIN s_campaigns_mailings u ON u.status < 2 AND (u.customergroup = r.groupkey OR u.`groups` LIKE CONCAT('%s:', LENGTH(r.groupkey), ':\"', r.groupkey, '\";a:%'))", reassign: true),
-                self::removed('article', 'JOIN s_articles_prices u ON u.pricegroup = r.groupkey', 'u.articleID'),
+                self::removed('article-price', 'JOIN s_articles_prices u ON u.pricegroup = r.groupkey'),
+                self::removed('configurator-price', 'JOIN s_article_configurator_template_prices u ON u.customer_group_key = r.groupkey'),
+                self::removed('article', 'JOIN s_articles_avoid_customergroups u ON u.customergroupID = r.id', 'u.articleID'),
                 self::removed('category', 'JOIN s_categories_avoid_customergroups u ON u.customergroupID = r.id', 'u.categoryID'),
                 self::removed('tax-rule', 'JOIN s_core_tax_rules u ON u.customer_groupID = r.id'),
                 self::removed('price-group', 'JOIN s_core_pricegroups_discounts u ON u.customergroupID = r.id', 'u.groupID'),

@@ -29,7 +29,7 @@ Im klassischen Backend sind das drei Formulare der Grundeinstellungen ohne eigen
 
 ## Nach dem Speichern
 
-- Der HTTP-Cache wird vollständig geleert (`ContentRefresh::everything()`), weil jede Änderung Preise auf allen Seiten betreffen kann.
+- Der HTTP-Cache wird vollständig geleert (`ContentRefresh::everything()`), weil jede Änderung Preise auf allen Seiten betreffen kann. Das gilt auch für die OSS-Vorbelegung (`/v1/datev/oss/rules/…`), nicht für den Konsolenbefehl `nuevo5:datev:oss-rules`.
 - Mit Elasticsearch/OpenSearch: Eine Änderung am Steuersatz kommt wie bisher über den Rückstand in den Index. Nach geänderten Steuerregeln, Kundengruppen oder Preisgruppen den Suchindex neu aufbauen, sonst zeigen Listen alte Preise.
 - Der Preisverlauf für den niedrigsten Preis der letzten 30 Tage kennt Artikelpreise und berücksichtigt den Rabatt der Kundengruppe. Rabatte aus Preisgruppen kennt er nicht.
 

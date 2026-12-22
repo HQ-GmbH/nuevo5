@@ -127,6 +127,7 @@ class CustomerGroupApiTest extends TestCase
         $article = $connection->fetchAssociative('SELECT articleID, articledetailsID FROM s_articles_prices LIMIT 1');
         static::assertIsArray($article);
         $connection->insert('s_articles_prices', ['pricegroup' => 'N5A', '`from`' => 1, '`to`' => 'beliebig', 'articleID' => (int) $article['articleID'], 'articledetailsID' => (int) $article['articledetailsID'], 'price' => 1]);
+        $connection->insert('s_article_configurator_template_prices', ['customer_group_key' => 'N5A', '`from`' => 1, '`to`' => 'beliebig', 'price' => 1]);
         $connection->executeStatement('INSERT INTO s_core_tax_rules (groupID, customer_groupID, tax, name, active) VALUES (1, ?, 5, \'n5\', 1)', [$id]);
         $connection->executeStatement('INSERT IGNORE INTO s_articles_avoid_customergroups (articleID, customergroupID) VALUES (?, ?)', [$article['articleID'], $id]);
         $connection->executeStatement('INSERT INTO s_core_pricegroups_discounts (groupID, customergroupID, discount, discountstart) VALUES (1, ?, 5, 1)', [$id]);
@@ -135,13 +136,14 @@ class CustomerGroupApiTest extends TestCase
         static::assertTrue($answer['forceable']);
         $types = array_column($answer['usages'], 'type');
         sort($types);
-        static::assertSame(['article', 'price-group', 'tax-rule'], $types);
+        static::assertSame(['article', 'article-price', 'configurator-price', 'price-group', 'tax-rule'], $types, 'Everything that goes with the group is named');
 
         $this->requestJson(204, 'DELETE', '/v1/customer-groups/' . $id . '?force=1');
         foreach (['s_core_tax_rules' => 'customer_groupID', 's_articles_avoid_customergroups' => 'customergroupID', 's_core_pricegroups_discounts' => 'customergroupID', OssTaxRules::TABLE => 'customer_group_id'] as $table => $column) {
             static::assertSame(0, $this->countRows($table, $column, $id), $table);
         }
         static::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_articles_prices WHERE pricegroup = 'N5A'"));
+        static::assertSame(0, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_article_configurator_template_prices WHERE customer_group_key = 'N5A'"));
     }
 
     public function testCustomersAreMovedInSteps(): void

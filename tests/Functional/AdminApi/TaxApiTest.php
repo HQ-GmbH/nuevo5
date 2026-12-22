@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Enlight_Event_Handler_Default;
 use Nuevo5\Components\Datev\OssTaxRules;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Gateway\TaxGatewayInterface;
@@ -34,6 +35,8 @@ use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 class TaxApiTest extends TestCase
 {
     use AdminApiBehaviour;
+
+    private int $clearedCaches = 0;
 
     public function testRoutesNeedPrivileges(): void
     {
@@ -189,6 +192,48 @@ class TaxApiTest extends TestCase
 
         $answer = $this->requestJson(422, 'GET', '/v1/taxes/' . $id . '/resolve?stateId=' . $stateId);
         static::assertSame(['customerGroupId' => 'required', 'stateId' => 'option'], array_column($answer['errors'], 'code', 'field'));
+    }
+
+    public function testEveryChangeClearsThePageCache(): void
+    {
+        $handler = new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_ClearCache', function (): void {
+            ++$this->clearedCaches;
+        });
+        $events = $this->getContainer()->get('events');
+        $events->registerListener($handler);
+        $counts = [];
+        $send = function (int $status, string $method, string $path, ?array $body = null) use (&$counts): array {
+            $before = $this->clearedCaches;
+            $answer = $this->requestJson($status, $method, $path, $body);
+            $counts[$method . ' ' . preg_replace('/\d+/', '#', $path)] = $this->clearedCaches - $before;
+
+            return $answer;
+        };
+
+        try {
+            $this->signIn();
+            $tax = $send(201, 'POST', '/v1/taxes', ['name' => 'n5 tax', 'rate' => 5]);
+            $path = '/v1/taxes/' . $tax['id'];
+            $send(200, 'PUT', $path, ['rate' => 6, 'changed' => $tax['changed']]);
+            $rule = $send(201, 'POST', $path . '/rules', ['name' => 'n5 rule', 'rate' => 5, 'customerGroupId' => 1]);
+            $send(200, 'PUT', $path . '/rules/' . $rule['id'], ['rate' => 6, 'changed' => $rule['changed']]);
+            $send(204, 'DELETE', $path . '/rules/' . $rule['id']);
+            $send(204, 'DELETE', $path);
+            $group = $send(201, 'POST', '/v1/customer-groups', ['key' => 'N5A', 'name' => 'n5']);
+            $send(200, 'PUT', '/v1/customer-groups/' . $group['id'], ['discountActive' => true, 'changed' => $group['changed']]);
+            $send(204, 'DELETE', '/v1/customer-groups/' . $group['id'] . '?force=1');
+            $prices = $send(201, 'POST', '/v1/price-groups', ['name' => 'n5']);
+            $send(200, 'PUT', '/v1/price-groups/' . $prices['id'], ['name' => 'n5 b', 'changed' => $prices['changed']]);
+            $send(204, 'DELETE', '/v1/price-groups/' . $prices['id']);
+            // The panel of the DATEV module on the page "Steuern" changes tax rules as well
+            $send(200, 'POST', '/v1/datev/oss/rules/apply', ['allStandard' => true]);
+            $send(200, 'PUT', '/v1/datev/oss/rules/applied', ['applied' => true]);
+        } finally {
+            $events->removeListener($handler);
+        }
+
+        static::assertCount(14, $counts);
+        static::assertSame([], array_keys(array_filter($counts, static fn (int $count): bool => $count === 0)));
     }
 
     /**

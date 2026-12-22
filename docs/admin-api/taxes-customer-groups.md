@@ -94,7 +94,7 @@ Recht `config` / `delete`. Die Standardgruppe bleibt (`409`, `default_group`). G
 
 ## `POST /v1/customer-groups/{id}/customers/move` – Kunden verschieben
 
-Recht `customer` / `update`. Ein Schritt mit bis zu 50 Kunden: `targetId`, `afterId`. Mit `lastId` als `afterId` wiederholen, bis `finished` wahr ist. `failed` nennt Kunden, deren Daten der Shop ablehnt; sie bleiben in ihrer Gruppe.
+Recht `customer` / `update`. Ein Schritt mit bis zu 50 Kunden: `targetId`, `afterId`. Mit `lastId` als `afterId` wiederholen, bis `finished` wahr ist. `failed` nennt Kunden, deren Daten der Shop ablehnt oder deren Shop abgeschaltet ist; sie bleiben in ihrer Gruppe.
 
 ## `GET /v1/price-groups` – Preisgruppen
 

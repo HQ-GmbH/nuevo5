@@ -47,6 +47,7 @@ function show(next: Tax): void {
 }
 
 async function load(): Promise<void> {
+  leaving = false;
   loadError.value = null;
   tax.value = null;
   name.value = '';
@@ -72,7 +73,8 @@ async function reloadRules(): Promise<void> {
 }
 
 const saver = useSave<{ name: string; rate: number | null }, Tax>({
-  method: props.id ? 'put' : 'post',
+  // read with every saving: after creating, the same component goes on as the page of the new record
+  get method() { return props.id ? 'put' : 'post'; },
   path: () => (props.id ? `/taxes/${props.id}` : '/taxes'),
   changed: () => tax.value?.changed ?? null,
   done: (answer) => {
