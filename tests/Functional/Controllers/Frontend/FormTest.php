@@ -207,11 +207,11 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
 
             $this->reset();
             $this->Request()->setMethod('POST');
-            $this->Request()->setPost(['n5nourl' => 'A "B" <i>C</i>']);
+            $this->Request()->setPost(['n5nourl' => 'A "B" & C']);
             $this->dispatch('/partnerformular');
             $body = $this->Response()->getBody();
             static::assertIsString($body);
-            static::assertMatchesRegularExpression('/value="A [^"<>]*B[^"<>]* &lt;i&gt;C&lt;\/i&gt;" id="n5nourl"/', $body);
+            static::assertStringContainsString('value="A &quot;B&quot; &amp; C" id="n5nourl"', $body);
         } finally {
             $connection->rollBack();
             $this->getContainer()->get(ModelManager::class)->clear();

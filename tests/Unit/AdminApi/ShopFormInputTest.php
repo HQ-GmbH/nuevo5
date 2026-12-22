@@ -111,7 +111,7 @@ class ShopFormInputTest extends TestCase
         $checked = FieldInput::check(['type' => 'text', 'name' => 'street', 'value' => ''], $stored, []);
         static::assertSame([], $checked['errors']);
         static::assertSame('normal', $checked['values']['class']);
-        static::assertSame([['name', 'pair'], ['class', 'invalid']], self::errors(FieldInput::check(['type' => 'text2', 'class' => 'normal'], ['name' => 'a', 'typ' => 'text', 'class' => 'normal', 'value' => ''] + self::FIELD, [])));
+        static::assertSame([['name', 'pair'], ['class', 'invalid']], self::errors(FieldInput::check(['type' => 'text2', 'class' => 'normal'], ['name' => 'a', 'label' => 'A', 'typ' => 'text', 'class' => 'normal', 'value' => ''] + self::FIELD, [])));
     }
 
     /**
