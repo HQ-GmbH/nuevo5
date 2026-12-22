@@ -141,11 +141,18 @@ final class FieldTables
      */
     public function modelName(string $table): ?string
     {
-        if ($table === self::TRANSLATIONS) {
-            return null;
-        }
-        $model = (string) $this->mapping->getTableModel($table);
+        $model = $this->model($table);
 
-        return $model !== '' ? strtolower(basename(str_replace('\\', '/', $model))) : null;
+        return $model !== null ? strtolower(basename(str_replace('\\', '/', $model))) : null;
+    }
+
+    /**
+     * Class of the generated model
+     */
+    public function model(string $table): ?string
+    {
+        $model = $table === self::TRANSLATIONS ? '' : (string) $this->mapping->getTableModel($table);
+
+        return $model !== '' ? $model : null;
     }
 }

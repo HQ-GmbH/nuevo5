@@ -19,9 +19,12 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\FreeText\FieldInput;
+use Nuevo5\AdminApi\FreeText\FieldUsages;
+use Nuevo5\AdminApi\Http\JsonBody;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Models\Article\Article;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * @phpstan-import-type Field from FieldInput
@@ -96,6 +99,7 @@ class FreeTextFieldInputTest extends TestCase
             'reserved word' => ['select', 'reserved'],
             'reserved word of the list in mixed case' => ['articletaxid', 'reserved'],
             'variable of PHP' => ['this', 'reserved'],
+            'method of the models' => ['one_to_one', 'reserved'],
             'other field' => ['attr1', 'taken'],
             'same property in the model' => ['attr_1', 'similar'],
             'same as an id in mixed case' => ['documentid', 'taken'],
@@ -143,6 +147,37 @@ class FreeTextFieldInputTest extends TestCase
             ['field' => 'options.3', 'code' => 'type'],
         ], self::read(['type' => 'combobox', 'options' => [['value' => 's', 'label' => 'a'], ['value' => 'S', 'label' => 'b'], ['value' => 'L', 'label' => ''], 'x']], self::STORED)['errors']);
         static::assertSame([['field' => 'options', 'code' => 'unsupported']], self::read(['options' => [['value' => 'S', 'label' => 'a']]], self::STORED)['errors']);
+    }
+
+    /**
+     * The table of the texts takes them for the same name.
+     */
+    public function testChoicesThatDifferOnlyInAccents(): void
+    {
+        $options = [['value' => 'Mass', 'label' => 'a'], ['value' => 'Maß', 'label' => 'b'], ['value' => 'Mäss', 'label' => 'c'], ['value' => 'Moss', 'label' => 'd']];
+        static::assertSame([
+            ['field' => 'options.1.value', 'code' => 'duplicate'],
+            ['field' => 'options.2.value', 'code' => 'duplicate'],
+        ], self::read(['type' => 'combobox', 'options' => $options], self::STORED)['errors']);
+
+        // A list of the classic module can be saved again, but not with the same value twice
+        $stored = ['type' => 'combobox', 'options' => $options] + self::STORED;
+        static::assertSame([], self::read(['label' => 'x', 'options' => $options], $stored)['errors']);
+        static::assertSame([['field' => 'options.4.value', 'code' => 'duplicate']], self::read(['options' => [...$options, ['value' => 'Moss', 'label' => 'e']]], $stored)['errors']);
+    }
+
+    public function testNumberAsNameOfASetting(): void
+    {
+        $body = JsonBody::decode(Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"5": 1}'));
+        static::assertSame([['field' => '5', 'code' => 'unknown']], self::read($body, self::STORED)['errors']);
+    }
+
+    public function testFieldInAClassicFilter(): void
+    {
+        static::assertTrue(FieldUsages::namedInClassicFilter('ismain and ATTRIBUTE.DRESSSIZE = "5"', 'dress_size'));
+        static::assertTrue(FieldUsages::namedInClassicFilter('attribute.attr1 ISNULL', 'attr1'));
+        static::assertFalse(FieldUsages::namedInClassicFilter('ATTRIBUTE.ATTR10 ISNULL', 'attr1'));
+        static::assertFalse(FieldUsages::namedInClassicFilter('ARTICLE.NAME = "attr1"', 'attr1'));
     }
 
     public function testSettingsOfTheOldTypeAreDropped(): void

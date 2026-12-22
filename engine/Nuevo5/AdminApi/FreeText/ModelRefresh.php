@@ -72,6 +72,30 @@ final class ModelRefresh
     }
 
     /**
+     * Names the generated model uses for the record of the field, in lower case, e.g. "articledetail" and
+     * "articledetailid". A column of the same name would declare the property and its methods twice, and PHP could not
+     * load the model any more.
+     *
+     * @return list<string>
+     */
+    public function recordNames(string $model): array
+    {
+        try {
+            $associations = class_exists($model) ? $this->models->getClassMetadata($model)->getAssociationNames() : [];
+        } catch (Throwable $exception) {
+            $this->logger->error('Reading a model of the free text fields failed.', ['exception' => $exception]);
+
+            return [];
+        }
+        $names = [];
+        foreach ($associations as $association) {
+            array_push($names, strtolower($association), strtolower($association) . 'id');
+        }
+
+        return $names;
+    }
+
+    /**
      * Removes the compiled files from the opcode cache; with $prefix also deletes the files.
      */
     private function forget(string $directory, string $extension, ?string $prefix = null): void

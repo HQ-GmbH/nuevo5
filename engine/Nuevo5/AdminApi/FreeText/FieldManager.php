@@ -158,12 +158,14 @@ final class FieldManager
     public function impact(string $table, string $name, ?string $type, ?string $entity, AdminApiContext $context): array
     {
         $field = $this->field($table, $name);
-        $conversion = FieldConversion::between($field['type'], $type ?? $field['type'], self::sameRecords($field, $type ?? $field['type'], $entity ?? $field['entity']));
 
         $tables = [];
         foreach ($this->sharing($table, $name) as $shared) {
+            // The tables can have different types, e.g. after a change by a plugin
+            $own = $shared === $table ? $field : $this->field($shared, $name);
+            $conversion = self::conversion($own, $type ?? $own['type'], $entity ?? ($type !== null ? $field : $own)['entity']);
             $count = $this->schema->count($shared, $name, [
-                'values' => FieldConversion::filled($field['type']),
+                'values' => FieldConversion::filled($own['type']),
                 'lost' => $conversion->lost(),
                 'shortened' => $conversion->partlyLost(),
                 'unfit' => $conversion->unfit ?? '0',
@@ -211,7 +213,7 @@ final class FieldManager
             foreach ($tables as $shared) {
                 $this->schema->create($shared, $field['name'], $field['type'], self::settings($field, true), $field['defaultValue']);
             }
-            $this->writeTexts($tables, $field, $input['translations'] ?? [], $locales);
+            $this->connection->transactional(fn () => $this->writeTexts($tables, $field, $input['translations'] ?? [], $locales));
 
             return ['name' => $field['name'], 'notices' => $this->finish($tables, false)];
         });
@@ -252,9 +254,15 @@ final class FieldManager
             }
 
             $settings = self::settings($field, $stored['kind'] === self::KIND_OWN);
-            $conversion = null;
-            if ($typeChanged) {
-                $conversion = FieldConversion::between($stored['type'], $field['type'], self::sameRecords($stored, $field['type'], $field['entity']));
+            $conversions = [];
+            $converted = false;
+            foreach ($tables as $shared) {
+                $own = $shared === $table ? $stored : $this->field($shared, $name);
+                $conversions[$shared] = self::conversion($own, $field['type'], $field['entity']);
+                $converted = $converted || $own['type'] !== $field['type'];
+            }
+            // Also without a new type: a table that shares the field can have another type and gets this one now
+            if ($converted) {
                 $impact = $this->impact($table, $name, $field['type'], $field['entity'], $context);
                 if ($impact['lost'] + $impact['shortened'] > 0 && $confirm !== $name) {
                     throw self::confirmationRequired($impact);
@@ -262,19 +270,23 @@ final class FieldManager
             }
 
             foreach ($tables as $shared) {
-                $this->schema->change($shared, $name, $field['name'], $field['type'], $settings, $field['defaultValue'], $conversion);
+                $this->schema->change($shared, $name, $field['name'], $field['type'], $settings, $field['defaultValue'], $conversions[$shared]);
             }
             foreach ($missing as $shared) {
                 $this->schema->create($shared, $field['name'], $field['type'], $settings, $field['defaultValue']);
             }
-            if ($renamed) {
-                foreach ($tables as $shared) {
-                    $this->texts->remove($shared, $name);
+            // One transaction, because a failure takes back the columns only
+            $this->connection->transactional(function () use ($renamed, $tables, $missing, $name, $field, $input, $translations, $locales): void {
+                if ($renamed) {
+                    foreach ($tables as $shared) {
+                        $this->texts->rename($shared, $name, $field['name']);
+                    }
+                    $this->valueTranslations->rename($tables, $name, $field['name']);
                 }
-                $this->valueTranslations->rename($tables, $name, $field['name']);
-            }
-            $this->writeTexts($all, $field, $input['translations'] ?? $translations, $locales);
-            if (!$renamed && !$typeChanged && $missing === []) {
+                // Not the tables where a plugin owns the field: their texts belong to the plugin
+                $this->writeTexts([...$tables, ...$missing], $field, $input['translations'] ?? $translations, $locales);
+            });
+            if (!$renamed && !$converted && $missing === []) {
                 return ['name' => $field['name'], 'notices' => ['modelsGenerated' => true, 'searchIndexRebuild' => false]];
             }
 
@@ -434,7 +446,7 @@ final class FieldManager
             array_push($taken, ...array_filter($this->schema->columns($table), static fn (string $column): bool => $column !== $except));
             $model = $this->tables->modelName($table);
             if ($model !== null) {
-                $taken[] = $model;
+                array_push($taken, $model, ...$this->models->recordNames((string) $this->tables->model($table)));
             }
         }
 
@@ -463,7 +475,8 @@ final class FieldManager
         return [
             'name' => $name,
             'type' => \in_array($type, FieldInput::TYPES, true) ? $type : TypeMappingInterface::TYPE_STRING,
-            'entity' => ($entity = ltrim((string) $column->getEntity(), '\\')) !== '' ? $entity : null,
+            // The settings of a new shop contain the text "NULL"
+            'entity' => !\in_array($entity = ltrim((string) $column->getEntity(), '\\'), ['', 'NULL'], true) ? $entity : null,
             'options' => array_values(AttributeFieldMapper::options($column->getArrayStore())),
             'label' => (string) $column->getLabel(),
             'helpText' => (string) $column->getHelpText(),
@@ -525,6 +538,14 @@ final class FieldManager
             // Marks fields created here; those of plugins and those every shop has do not have it
             'custom' => $own,
         ];
+    }
+
+    /**
+     * @param StoredField $stored
+     */
+    private static function conversion(array $stored, string $type, ?string $entity): FieldConversion
+    {
+        return FieldConversion::between($stored['type'], $type, self::sameRecords($stored, $type, $entity));
     }
 
     /**

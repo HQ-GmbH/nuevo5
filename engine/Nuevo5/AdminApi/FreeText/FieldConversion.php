@@ -97,7 +97,8 @@ final class FieldConversion
             $rewrite = "SUBSTRING_INDEX(TRIM(BOTH '|' FROM %s), '|', 1)";
         } elseif ($from === Type::TYPE_SINGLE_SELECTION && $to === Type::TYPE_MULTI_SELECTION && $sameRecords) {
             $rewrite = "CONCAT('|', TRIM(BOTH '|' FROM %s), '|')";
-        } elseif (\in_array($from, self::TEXTS, true) && !\in_array($from, self::SHORT_TEXTS, true) && \in_array($to, self::SHORT_TEXTS, true)) {
+        } elseif (\in_array($from, self::TEXTS, true) && \in_array($to, self::SHORT_TEXTS, true)) {
+            // Also from the short texts: columns of older plugins can be larger than their type says
             $shortened = 'LENGTH(%s) > 65535';
         }
 

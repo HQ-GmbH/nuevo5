@@ -46,7 +46,7 @@ Alle Felder mit Einstellungen, auch die in Formularen ausgeblendeten, sortiert w
 
 ## `POST /v1/attribute-tables/{table}/fields` – Feld anlegen
 
-Pflicht: `name` und `label`. Der Name besteht aus Kleinbuchstaben, Ziffern und `_`, beginnt mit einem Buchstaben und hat 2 bis 64 Zeichen. Fehlercodes am Namen: `invalid`, `reserved`, `taken`, `similar` (unterscheidet sich nur durch Unterstriche; die Modelle könnten die Felder nicht trennen), `too_long`. `characters` bei Texten: Zeichen wie Emojis kann die Tabelle nicht speichern.
+Pflicht: `name` und `label`. Der Name besteht aus Kleinbuchstaben, Ziffern und `_`, beginnt mit einem Buchstaben und hat 2 bis 64 Zeichen. Fehlercodes am Namen: `invalid`, `reserved`, `taken`, `similar` (unterscheidet sich von einem Feld oder vom Datensatz im Modell, z. B. `articleDetail`, nur durch Unterstriche; die Modelle könnten die Felder nicht trennen), `too_long`. `characters` bei Texten: Zeichen wie Emojis kann die Tabelle nicht speichern. `duplicate` bei Auswahlwerten: unterscheidet sich nur durch Groß- und Kleinschreibung oder Akzente; vorhandene Paare bleiben erlaubt.
 
 Vorgabewerte (`defaultValue`) gibt es bei `integer`, `float`, `boolean`, `date` und `datetime`. Die Datenbank trägt sie beim Anlegen auch in vorhandene Datensätze ein; spätere Änderungen gelten nur für neue.
 
@@ -56,7 +56,7 @@ Wie in der Liste, dazu `translations` (Texte je Sprache des Backends) und `chang
 
 ## `PUT /v1/attribute-tables/{table}/fields/{name}` – Feld ändern
 
-Nicht gesendete Einstellungen bleiben. Ein neuer `name` nimmt Werte, Übersetzungen und Texte mit. Ein neuer `type` wandelt die Werte um: Was nicht passt, wird geleert statt falsch umgewandelt; dafür ist `confirm` nötig.
+Nicht gesendete Einstellungen bleiben. Ein neuer `name` nimmt Werte, Übersetzungen und Texte mit. Ein neuer `type` wandelt die Werte um: Was nicht passt, wird geleert statt falsch umgewandelt; dafür ist `confirm` nötig. Das gilt auch, wenn nur eine Tabelle mit denselben Feldern bisher einen anderen Typ hatte.
 
 ## `DELETE /v1/attribute-tables/{table}/fields/{name}` – Feld löschen
 

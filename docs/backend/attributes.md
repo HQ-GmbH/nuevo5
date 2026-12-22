@@ -52,7 +52,9 @@ Modul `attributes` des neuen Backends: Feldbeschreibung für die Formulare der a
 - **Große Tabellen:** Eine Spaltenänderung wartet höchstens 10 Sekunden auf andere Zugriffe, damit sich keine Anfragen des Shops stauen. Danach meldet sie `table_busy`, geändert ist nichts. Die Änderung selbst dauert je nach Tabelle länger und kann Schreibzugriffe so lange aufhalten.
 - **Eine Änderung zur Zeit** über `ShopLock`.
 - **Unpassende Werte werden geleert,** nicht umgedeutet: Aus „12 cm“ wird bei „Ganze Zahl“ kein `12`. Übersetzte Werte wandelt ein Typwechsel nicht um.
-- **Umbenennen und Löschen sind gesperrt,** solange ein Stream, Filter, eine Sortierung, ein Suchfeld oder eine Vorlage das Feld nennt. Theme, Plugins und Importdateien kennt der Shop nicht; der Dialog weist darauf hin.
+- **Umbenennen und Löschen sind gesperrt,** solange ein Stream, Filter, eine Sortierung, ein Suchfeld oder eine Vorlage das Feld nennt, auch ein gespeicherter Filter der klassischen Artikelübersicht. Theme, E-Mail-Vorlagen, Produktexporte, Plugins und Importdateien kennt der Shop nicht; der Dialog weist darauf hin.
 - **Leeren gilt nur für den gewählten Bereich.** Das Leeren am Warenkorb soll keine Bestellungen verändern.
 - **Elasticsearch:** Bei Feldern, die im Index stehen, zeigt die Seite den nötigen Befehl. Der Index wird nicht selbst neu aufgebaut, weil das bei großen Shops lange dauert.
+- **Abweichende Typen:** Hat ein Bereich mit denselben Feldern einen anderen Typ, z. B. durch ein Plugin, erhält er beim Speichern den Typ des geöffneten Bereichs. Gehen dabei Werte verloren, gilt dieselbe Rückfrage wie beim Typwechsel.
+- **Namen aus den Modellen:** Die erzeugten Modelle enthalten den Datensatz selbst, z. B. `articleDetail` und `articleDetailId`. Ein gleich lautendes Feld (`article_detail`) wird abgelehnt, weil PHP das Modell sonst nicht mehr laden kann.
 - **Texte je Sprache** stehen als Textbausteine in `backend/attribute_columns`, wie im klassischen Modul. Weil dort Englisch der Ersatz für fehlende Sprachen ist, erhalten die anderen Sprachen den Text des Feldes, sobald es einen englischen gibt; die Seite zeigt solche Kopien nicht als eigene Texte.

@@ -41,6 +41,7 @@ describe('name of a field', () => {
     expect(check('a'.repeat(65))).toBe('too_long');
     expect(check('select')).toBe('reserved');
     expect(check('this')).toBe('reserved');
+    expect(check('one_to_many')).toBe('reserved');
     expect(check('attr1')).toBe('taken');
     expect(check('articledetailsid')).toBe('taken');
     expect(check('attr_1')).toBe('similar');
@@ -106,6 +107,8 @@ describe('input', () => {
   it('finds removed choices that records still use', () => {
     const stored = [{ value: 's', label: 'Klein' }, { value: 'm', label: 'Mittel' }, { value: 'l', label: 'Groß' }];
     expect(droppedOptions(stored, [{ value: 's', label: 'Small' }], [{ value: 's', count: 9 }, { value: 'm', count: 4 }])).toEqual([{ label: 'Mittel', count: 4 }]);
+    // The numbers could not be loaded: ask anyway
+    expect(droppedOptions(stored, [{ value: 's', label: 'Small' }], null)).toEqual([{ label: 'Mittel', count: null }, { label: 'Groß', count: null }]);
   });
 });
 

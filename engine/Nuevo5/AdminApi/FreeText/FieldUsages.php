@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\FreeText;
 
+use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -58,8 +59,15 @@ final class FieldUsages
             $usages[] = $this->stored('product-stream', 'SELECT id, conditions, sorting FROM s_product_streams', self::PRODUCT, $column, $context);
             $usages[] = $this->stored('facet', 'SELECT id, facet FROM s_search_custom_facet', self::PRODUCT, $column, $context);
             $usages[] = $this->stored('sorting', 'SELECT id, sortings FROM s_search_custom_sorting', self::PRODUCT, $column, $context);
-            $usages[] = $this->templates('article-filter-template', 'SELECT id, IF(public = 1, name, NULL) AS name, conditions AS content FROM s_nuevo5_article_filter_templates', $column, $context);
-            $usages[] = $this->templates('article-import-template', 'SELECT id, name, mapping AS content FROM s_nuevo5_article_import_templates', $column, $context);
+            $named = '"' . ArticleFilterFields::ATTRIBUTE_PREFIX . $column . '"';
+            $template = static fn (string $content): bool => str_contains($content, $named);
+            $usages[] = $this->templates('article-filter-template', [
+                ['SELECT id, IF(public = 1, name, NULL) AS name, conditions AS content FROM s_nuevo5_article_filter_templates', $template],
+                ['SELECT id, name, filter_string AS content FROM s_multi_edit_filter', static fn (string $content): bool => self::namedInClassicFilter($content, $column)],
+            ], $context);
+            $usages[] = $this->templates('article-import-template', [
+                ['SELECT id, name, mapping AS content FROM s_nuevo5_article_import_templates', $template],
+            ], $context);
         }
         if (\in_array(self::CUSTOMERS, $tables, true)) {
             $usages[] = $this->stored('customer-stream', 'SELECT id, conditions FROM s_customer_streams', self::CUSTOMER, $column, $context);
@@ -75,6 +83,16 @@ final class FieldUsages
         ));
 
         return array_values(array_filter($usages));
+    }
+
+    /**
+     * Filters of the classic article overview, e.g. "ATTRIBUTE.DRESSSIZE = 5": property of the model in upper case.
+     */
+    public static function namedInClassicFilter(string $filter, string $column): bool
+    {
+        preg_match_all('/\bATTRIBUTE\.(\w+)/i', $filter, $matches);
+
+        return \in_array(FieldInput::comparable($column), array_map(FieldInput::comparable(...), $matches[1]), true);
     }
 
     /**
@@ -110,20 +128,25 @@ final class FieldUsages
     /**
      * Templates of the article overview name the field "attr.<column>"; private ones have no name here.
      *
+     * @param list<array{string, Closure(string): bool}> $sources query and check of the content
+     *
      * @return array{type: string, count: int, effect: string, examples: list<array{id: int, label: string, description: string|null}>}|null
      */
-    private function templates(string $type, string $sql, string $column, AdminApiContext $context): ?array
+    private function templates(string $type, array $sources, AdminApiContext $context): ?array
     {
         $count = 0;
         $examples = [];
         $allowed = $context->isAllowed('articlelist', 'read');
-        foreach ($this->connection->fetchAllAssociative($sql . ' ORDER BY id') as $row) {
-            if (!str_contains((string) $row['content'], '"' . ArticleFilterFields::ATTRIBUTE_PREFIX . $column . '"')) {
-                continue;
-            }
-            ++$count;
-            if ($allowed && $row['name'] !== null && \count($examples) < Usage::MAX_EXAMPLES) {
-                $examples[] = ['id' => (int) $row['id'], 'label' => (string) $row['name'], 'description' => null];
+        foreach ($sources as [$sql, $names]) {
+            foreach ($this->connection->fetchAllAssociative($sql . ' ORDER BY id') as $row) {
+                if (!$names((string) $row['content'])) {
+                    continue;
+                }
+                ++$count;
+                if ($allowed && $row['name'] !== null && \count($examples) < Usage::MAX_EXAMPLES) {
+                    // Names of classic filters can contain HTML
+                    $examples[] = ['id' => (int) $row['id'], 'label' => trim((string) preg_replace(['/<[^>]*>/', '/\s+/'], ' ', (string) $row['name'])), 'description' => null];
+                }
             }
         }
 

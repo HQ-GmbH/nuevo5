@@ -91,6 +91,7 @@ final class FieldSchema
 
             return $work();
         } catch (ProblemException $exception) {
+            $this->takeBack();
             throw $exception;
         } catch (Throwable $exception) {
             $this->takeBack();
@@ -200,7 +201,7 @@ final class FieldSchema
     }
 
     /**
-     * How many records use a value of a selection.
+     * How many records use a value of a selection. "s" and "S" are two values, although the table compares them as one.
      *
      * @return list<array{value: string, count: int}>
      */
@@ -208,9 +209,10 @@ final class FieldSchema
     {
         $quoted = $this->quote($column);
         $rows = $this->connection->fetchAllAssociative(sprintf(
-            "SELECT %s AS value, COUNT(*) AS count FROM %s WHERE %s IS NOT NULL AND %s <> '' GROUP BY %s ORDER BY count DESC LIMIT %d",
+            "SELECT %s AS value, COUNT(*) AS count FROM %s WHERE %s IS NOT NULL AND %s <> '' GROUP BY %s, CAST(%s AS BINARY) ORDER BY count DESC LIMIT %d",
             $quoted,
             $this->quote($table),
+            $quoted,
             $quoted,
             $quoted,
             $quoted,
@@ -243,6 +245,9 @@ final class FieldSchema
 
     private function takeBack(): void
     {
+        if ($this->undo === []) {
+            return;
+        }
         // A failed flush() closes the entity manager; the steps below need the state of the database only
         if ($this->models->isOpen()) {
             $this->models->clear();

@@ -65,6 +65,7 @@ class FreeTextFieldApiTest extends TestCase
         $connection->executeStatement("DELETE FROM s_core_snippets WHERE namespace = 'backend/attribute_columns' AND name LIKE '%\\_attributes\\_n5test\\_%'");
         $connection->executeStatement("DELETE FROM s_core_translations WHERE objectdata LIKE '%\\_\\_attribute\\_n5test\\_%'");
         $connection->executeStatement("DELETE FROM s_product_streams WHERE name LIKE 'n5test\\_%'");
+        $connection->executeStatement("DELETE FROM s_multi_edit_filter WHERE name LIKE '%n5test\\_%'");
         $columns = array_map(static fn (string $name): string => '`' . $name . '` = ?', array_keys($this->demoUser));
         $connection->executeStatement(sprintf('UPDATE s_core_auth SET %s WHERE id = ?', implode(', ', $columns)), [...array_values($this->demoUser), $this->demoUser['id']]);
         $this->demoUser = null;
@@ -124,6 +125,7 @@ class FreeTextFieldApiTest extends TestCase
         static::assertArrayNotHasKey('id', $fields);
         static::assertArrayNotHasKey('articledetailsID', $fields);
         static::assertSame('core', $fields['attr1']['kind'] ?? null);
+        static::assertNotContains('NULL', array_column($fields, 'entity'), 'Settings of the demo data');
         static::assertSame(['edit' => true, 'rename' => false, 'changeType' => true, 'delete' => false], $fields['attr1']['permissions']);
 
         $attr1 = $this->requestJson(200, 'GET', self::ARTICLES . '/attr1');
@@ -149,6 +151,10 @@ class FreeTextFieldApiTest extends TestCase
             'attr1' => 'taken',
             'attr_1' => 'similar',
             'articledetailsid' => 'taken',
+            // Property and methods of the generated model: twice, and PHP could not load it
+            'articledetail' => 'taken',
+            'article_detail' => 'similar',
+            'article_detail_id' => 'similar',
             // Column of s_articles_translations, which gets every field of the articles
             'description_long' => 'taken',
             'keywords' => 'taken',
@@ -247,6 +253,86 @@ class FreeTextFieldApiTest extends TestCase
             unserialize((string) $this->connection()->fetchOne("SELECT objectdata FROM s_core_translations WHERE objecttype = 'variant' AND objectkey = 99999991"), ['allowed_classes' => false])
         );
         $this->connection()->delete('s_core_translations', ['objecttype' => 'variant', 'objectkey' => 99999991]);
+    }
+
+    /**
+     * Saving gives every table of the field the same type, so values can get lost although the type of the open table
+     * does not change.
+     */
+    public function testSharedTableWithAnotherTypeNeedsConfirmation(): void
+    {
+        $this->changeColumns();
+        $name = self::PREFIX . 'mixed';
+        $path = '/v1/attribute-tables/' . self::TEMPLATES . '/fields/' . $name;
+        $this->requestJson(201, 'POST', self::ARTICLES, ['name' => $name, 'label' => 'Zahl', 'type' => 'integer']);
+        $this->connection()->executeStatement('ALTER TABLE s_articles_attributes CHANGE `' . $name . '` `' . $name . '` TEXT NULL');
+        $this->connection()->update('s_attribute_configuration', ['column_type' => 'string'], ['table_name' => 's_articles_attributes', 'column_name' => $name]);
+        [$first, $second] = $this->variants(2);
+        $this->store($name, $first, 'rot');
+        $this->store($name, $second, '12');
+
+        $body = ['label' => 'Neu', 'changed' => $this->requestJson(200, 'GET', $path)['changed']];
+        static::assertSame(1, $this->requestJson(200, 'GET', $path . '/impact?type=integer')['lost']);
+        $refused = $this->requestJson(409, 'PUT', $path, $body);
+        static::assertSame('confirmation_required', $refused['code']);
+        static::assertSame(1, $refused['impact']['lost'] ?? null);
+        static::assertSame('rot', $this->value('s_articles_attributes', $name, $first));
+
+        $this->requestJson(200, 'PUT', $path, $body + ['confirm' => $name]);
+        static::assertNull($this->value('s_articles_attributes', $name, $first));
+        static::assertSame(12, (int) $this->value('s_articles_attributes', $name, $second));
+        static::assertSame('int', $this->columnType('s_articles_attributes', $name));
+    }
+
+    public function testTextsOfAPluginInASharedTableStay(): void
+    {
+        $this->changeColumns();
+        $name = self::PREFIX . 'plugin';
+        $path = '/v1/attribute-tables/' . self::TEMPLATES . '/fields/' . $name;
+        $this->requestJson(201, 'POST', self::ARTICLES, ['name' => $name, 'label' => 'Feld']);
+        $this->connection()->update('s_attribute_configuration', ['custom' => 0], ['table_name' => 's_articles_attributes', 'column_name' => $name]);
+        $this->insertText('s_articles_attributes_' . $name . '_label', 2, 'Plugin');
+
+        $changed = $this->requestJson(200, 'GET', $path)['changed'];
+        $this->requestJson(200, 'PUT', $path, ['label' => 'Neu', 'translations' => [['localeId' => 2, 'label' => 'New']], 'changed' => $changed]);
+        static::assertSame('Plugin', $this->text('s_articles_attributes_' . $name . '_label', 2));
+        static::assertSame('New', $this->text(self::TEMPLATES . '_' . $name . '_label', 2));
+        static::assertSame('Feld', $this->connection()->fetchOne("SELECT label FROM s_attribute_configuration WHERE table_name = 's_articles_attributes' AND column_name = ?", [$name]));
+    }
+
+    public function testRenamingKeepsTextsOfLanguagesTheBackendDoesNotOffer(): void
+    {
+        $this->changeColumns();
+        $name = self::PREFIX . 'colour';
+        $path = '/v1/attribute-tables/s_core_countries_attributes/fields';
+        $created = $this->requestJson(201, 'POST', $path, ['name' => $name, 'label' => 'Farbe', 'type' => 'combobox', 'options' => [['value' => 'R', 'label' => 'Rot']]]);
+        $locales = array_column($this->requestJson(200, 'GET', '/v1/attribute-options')['locales'], 'id');
+        $other = (int) $this->connection()->fetchOne("SELECT id FROM s_core_locales WHERE locale = 'nl_NL'");
+        static::assertNotContains($other, $locales);
+        $this->insertText('s_core_countries_attributes_' . $name . '_label', $other, 'Kleur');
+        $this->insertText('s_core_countries_attributes_' . $name . '_options_store_r', $other, 'Rood');
+
+        $this->requestJson(200, 'PUT', $path . '/' . $name, ['name' => $name . '_new', 'changed' => $created['changed']]);
+        static::assertSame('Kleur', $this->text('s_core_countries_attributes_' . $name . '_new_label', $other));
+        static::assertSame('Rood', $this->text('s_core_countries_attributes_' . $name . '_new_options_store_r', $other));
+        static::assertNull($this->text('s_core_countries_attributes_' . $name . '_label', $other));
+    }
+
+    public function testValuesAndClassicFiltersAreFound(): void
+    {
+        $this->changeColumns();
+        $name = self::PREFIX . 'cut_size';
+        $this->requestJson(201, 'POST', self::ARTICLES, ['name' => $name, 'label' => 'Schnitt', 'type' => 'combobox', 'options' => [['value' => 'S', 'label' => 'Schmal']]]);
+        [$first, $second, $third] = $this->variants(3);
+        $this->store($name, $first, 's');
+        $this->store($name, $second, 'S');
+        $this->store($name, $third, 'S');
+        $this->connection()->insert('s_multi_edit_filter', ['name' => '<b>' . $name . '</b><br>klein', 'filter_string' => 'ismain and ATTRIBUTE.N5TESTCUTSIZE = "S"', 'description' => '']);
+
+        $impact = $this->requestJson(200, 'GET', self::ARTICLES . '/' . $name . '/impact');
+        static::assertSame([['value' => 'S', 'count' => 2], ['value' => 's', 'count' => 1]], $impact['options']);
+        static::assertSame(['article-filter-template'], array_column($impact['usages'], 'type'));
+        static::assertSame($name . ' klein', $impact['usages'][0]['examples'][0]['label'] ?? null);
     }
 
     /**
@@ -428,6 +514,18 @@ class FreeTextFieldApiTest extends TestCase
         static::assertIsArray($user);
         $this->demoUser = $user;
         $this->signIn();
+    }
+
+    private function insertText(string $name, int $locale, string $value): void
+    {
+        $this->connection()->insert('s_core_snippets', ['namespace' => 'backend/attribute_columns', 'shopID' => 1, 'localeID' => $locale, 'name' => $name, 'value' => $value, 'created' => '2026-01-01', 'updated' => '2026-01-01']);
+    }
+
+    private function text(string $name, int $locale): ?string
+    {
+        $value = $this->connection()->fetchOne("SELECT value FROM s_core_snippets WHERE namespace = 'backend/attribute_columns' AND shopID = 1 AND name = ? AND localeID = ?", [$name, $locale]);
+
+        return $value !== false ? (string) $value : null;
     }
 
     private function connection(): Connection

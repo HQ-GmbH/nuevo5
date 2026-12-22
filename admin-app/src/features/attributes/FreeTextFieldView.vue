@@ -156,6 +156,11 @@ const nameHint = computed(() => {
 function translationErrors(field: string): string[] {
   const [, index, rest] = /^translations\.(\d+)\.(.+)$/.exec(field) ?? [];
   const sent = sentLocales.indexOf(translations.value[Number(index)]?.localeId ?? 0);
+  if (sent >= 0 && rest?.startsWith('options.')) {
+    // The page names the choice by its value, the server by its place in the request
+    const place = body.value.translations[sent]?.options.findIndex((option) => option.value === rest.slice('options.'.length)) ?? -1;
+    return place < 0 ? [] : errorTexts(`translations.${sent}.options.${place}`);
+  }
   return sent < 0 ? [] : errorTexts(`translations.${sent}.${rest ?? ''}`);
 }
 
@@ -208,6 +213,7 @@ let impactRun = 0;
 let impactFor = '';
 const impactKey = (): string => JSON.stringify([props.table, record.value?.name, form.value.type, form.value.entity]);
 
+/** With the type also if it is the stored one: a table that shares the field can have another type */
 async function fetchImpact(withType: boolean): Promise<FreeTextImpact> {
   const query = new URLSearchParams();
   if (withType) {
@@ -230,7 +236,7 @@ async function loadImpact(): Promise<void> {
   }
   impactState.value = 'loading';
   try {
-    const answer = await fetchImpact(typeChanged.value);
+    const answer = await fetchImpact(true);
     if (run === impactRun) {
       impact.value = answer;
       impactState.value = 'idle';
@@ -249,7 +255,7 @@ watch(() => [form.value.type, form.value.entity], () => {
   }
 });
 
-const loss = computed(() => (typeChanged.value && impact.value !== null ? impact.value.lost + impact.value.shortened : 0));
+const loss = computed(() => (impact.value !== null ? impact.value.lost + impact.value.shortened : 0));
 const impactTexts = computed(() => {
   const numbers = impact.value;
   if (numbers === null) {
@@ -318,10 +324,10 @@ async function questions(): Promise<{ confirm?: string } | null> {
       requireText: stored.name,
     }) ? { confirm: stored.name } : null;
   }
-  const dropped = stored.type === 'combobox' && form.value.type === 'combobox' ? droppedOptions(stored.options, currentOptions.value, impact.value?.options ?? []) : [];
+  const dropped = stored.type === 'combobox' && form.value.type === 'combobox' ? droppedOptions(stored.options, currentOptions.value, impact.value?.options ?? null) : [];
   if (dropped.length > 0 && !(await ask({
     title: t('freeTextFields.confirm.optionsTitle'),
-    text: t('freeTextFields.confirm.optionsText', { options: dropped.map((option) => `${option.label} (${number(option.count)})`).join(', ') }),
+    text: t('freeTextFields.confirm.optionsText', { options: dropped.map((option) => (option.count === null ? option.label : `${option.label} (${number(option.count)})`)).join(', ') }),
     confirmLabel: t('freeTextFields.confirm.optionsConfirm'),
   }))) {
     return null;
@@ -471,7 +477,7 @@ useUnsavedChanges(() => dirty.value);
             <v-select :model-value="form.type" :items="typeItems" :label="t('freeTextFields.form.type')" :hint="t(`freeTextFields.typeText.${form.type}`)" persistent-hint :readonly="!canEdit" :error-messages="errorTexts('type')" @update:model-value="setType" />
             <v-autocomplete v-if="isSelection(form.type)" v-model="form.entity" :items="entityItems" :label="`${t('freeTextFields.form.entity')} *`" :hint="t('freeTextFields.form.entityHint')" persistent-hint :readonly="!canEdit" :error-messages="errorTexts('entity')" />
 
-            <div v-if="typeChanged" aria-live="polite">
+            <div v-if="typeChanged || loss > 0" aria-live="polite">
               <v-progress-linear v-if="impactState === 'loading'" indeterminate :aria-label="t('freeTextFields.impact.loading')" />
               <v-alert v-else-if="impactState === 'failed'" type="warning" variant="tonal" density="compact">{{ t('freeTextFields.impact.failed') }} <v-btn size="small" variant="text" @click="loadImpact">{{ t('freeTextFields.retry') }}</v-btn></v-alert>
               <v-alert v-else-if="impact" :type="loss > 0 ? 'warning' : 'info'" variant="tonal" density="compact" :title="t('freeTextFields.impact.changeTitle')">

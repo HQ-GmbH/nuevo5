@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\FreeText;
 
+use Collator;
 use DateTimeImmutable;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface as Type;
 
@@ -58,6 +59,8 @@ final class FieldInput
 
     private const KEYS = ['name', 'type', 'entity', 'options', 'label', 'helpText', 'supportText', 'position', 'displayInBackend', 'translatable', 'readOnly', 'defaultValue', 'translations'];
 
+    private const MODEL_METHODS = ['onetoone', 'onetomany', 'manytoone'];
+
     /**
      * A setting that is not sent keeps its value; a new field starts with the values of newField().
      *
@@ -78,8 +81,9 @@ final class FieldInput
             $errors[] = ['field' => $field, 'code' => $code];
         };
         foreach (array_keys($body) as $key) {
-            if (!\in_array($key, self::KEYS, true)) {
-                $error($key, 'unknown');
+            // {"5": …} has a number as key
+            if (!\in_array((string) $key, self::KEYS, true)) {
+                $error((string) $key, 'unknown');
             }
         }
         $field = $stored ?? self::newField($position);
@@ -153,7 +157,7 @@ final class FieldInput
         }
 
         if ($field['type'] === Type::TYPE_COMBOBOX) {
-            $options = \array_key_exists('options', $body) ? self::options($body['options']) : ['options' => $field['options'], 'errors' => []];
+            $options = \array_key_exists('options', $body) ? self::options($body['options'], array_column($stored['options'] ?? [], 'value')) : ['options' => $field['options'], 'errors' => []];
             array_push($errors, ...$options['errors']);
             if ($options['options'] === [] && $options['errors'] === []) {
                 $error('options', 'required');
@@ -259,8 +263,8 @@ final class FieldInput
         if (preg_match(self::NAME_PATTERN, $name) !== 1) {
             return 'invalid';
         }
-        // "this" cannot be a parameter in the generated models
-        if ($name === 'this' || \in_array($name, array_map(strtolower(...), $reserved), true)) {
+        // "this" cannot be a parameter in the generated models, the others would replace methods of ModelEntity
+        if ($name === 'this' || \in_array(self::comparable($name), self::MODEL_METHODS, true) || \in_array($name, array_map(strtolower(...), $reserved), true)) {
             return 'reserved';
         }
         if (\in_array($name, array_map(strtolower(...), $taken), true)) {
@@ -288,10 +292,17 @@ final class FieldInput
     }
 
     /**
+     * Two choices that differ only in case or accents: the texts in other languages are stored by the value, and the
+     * table takes "Maß", "mass" and "MÄSS" for one name. Lists that already have such choices can still be saved.
+     *
+     * @param list<string> $stored values the field has already
+     *
      * @return array{options: list<Option>, errors: list<array{field: string, code: string}>}
      */
-    private static function options(mixed $input): array
+    private static function options(mixed $input, array $stored): array
     {
+        $collator = new Collator('root');
+        $collator->setStrength(Collator::PRIMARY);
         if (!\is_array($input) || !array_is_list($input)) {
             return ['options' => [], 'errors' => [['field' => 'options', 'code' => 'type']]];
         }
@@ -314,12 +325,14 @@ final class FieldInput
                     $errors[] = ['field' => 'options.' . $index . '.' . $name, 'code' => $code];
                 }
             }
-            // Translations of the options do not distinguish upper and lower case
-            $key = mb_strtolower($value['value']);
-            if ($key !== '' && isset($seen[$key])) {
-                $errors[] = ['field' => 'options.' . $index . '.value', 'code' => 'duplicate'];
+            if ($value['value'] !== '') {
+                $key = 'k' . $collator->getSortKey($value['value']);
+                $same = $seen[$key] ?? null;
+                if ($same === $value['value'] || ($same !== null && array_diff([$same, $value['value']], $stored) !== [])) {
+                    $errors[] = ['field' => 'options.' . $index . '.value', 'code' => 'duplicate'];
+                }
+                $seen[$key] = $value['value'];
             }
-            $seen[$key] = true;
             $options[] = ['value' => $value['value'], 'label' => $label['value']];
         }
 

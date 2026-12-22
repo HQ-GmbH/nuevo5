@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\FreeText;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\ParameterType;
 
 /**
@@ -124,20 +125,47 @@ final class FieldTexts
                     $text = $original !== '' ? $original : null;
                 }
                 if ($text !== null && mb_strlen((string) $name) <= self::NAME_LENGTH) {
-                    $this->connection->insert('s_core_snippets', [
-                        'namespace' => self::NAMESPACE,
-                        'shopID' => 1,
-                        'localeID' => $locale,
-                        'name' => $name,
-                        'value' => $text,
-                        'created' => $now,
-                        'updated' => $now,
-                        // Changed by the user: an update of nuevo5 does not overwrite it
-                        'dirty' => 1,
-                    ]);
+                    try {
+                        $this->connection->insert('s_core_snippets', [
+                            'namespace' => self::NAMESPACE,
+                            'shopID' => 1,
+                            'localeID' => $locale,
+                            'name' => $name,
+                            'value' => $text,
+                            'created' => $now,
+                            'updated' => $now,
+                            // Changed by the user: an update of nuevo5 does not overwrite it
+                            'dirty' => 1,
+                        ]);
+                    } catch (UniqueConstraintViolationException) {
+                        // Older lists can have choices like "a" and "ä", which are one name for the table: the first one
+                        // keeps its text, FieldInput refuses new ones
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Moves all texts of a field to its new name, also those in languages the backend does not offer at the moment.
+     */
+    public function rename(string $table, string $column, string $newColumn): void
+    {
+        $this->remove($table, $newColumn);
+        $prefix = $table . '_' . $column . '_';
+        $newPrefix = $table . '_' . $newColumn . '_';
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, name FROM s_core_snippets WHERE namespace = ? AND shopID = 1 AND (name IN (?) OR LEFT(name, ?) = ?)',
+            [self::NAMESPACE, array_map(static fn (string $text): string => $prefix . $text, self::TEXTS), mb_strlen($prefix . 'options_store_'), $prefix . 'options_store_'],
+            [ParameterType::STRING, ArrayParameterType::STRING, ParameterType::INTEGER, ParameterType::STRING]
+        );
+        foreach ($rows as $row) {
+            $name = $newPrefix . mb_substr((string) $row['name'], mb_strlen($prefix));
+            if (mb_strlen($name) <= self::NAME_LENGTH) {
+                $this->connection->update('s_core_snippets', ['name' => $name], ['id' => (int) $row['id']]);
+            }
+        }
+        $this->remove($table, $column);
     }
 
     /**

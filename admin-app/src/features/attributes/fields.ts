@@ -47,6 +47,9 @@ export function freeName(label: string, reserved: readonly string[], used: reado
 
 export type NameError = 'required' | 'invalid' | 'too_long' | 'reserved' | 'taken' | 'similar';
 
+/** Methods of every generated model */
+const MODEL_METHODS = ['onetoone', 'onetomany', 'manytoone'];
+
 /** The same rules as the server, so that a mistake shows while typing. */
 export function nameError(name: string, reserved: readonly string[], used: readonly string[]): NameError | null {
   if (name === '') {
@@ -58,7 +61,7 @@ export function nameError(name: string, reserved: readonly string[], used: reado
   if (!/^[a-z][a-z0-9_]+$/.test(name)) {
     return 'invalid';
   }
-  if (name === 'this' || reserved.includes(name)) {
+  if (name === 'this' || MODEL_METHODS.includes(name.replaceAll('_', '')) || reserved.includes(name)) {
     return 'reserved';
   }
   if (used.some((other) => other.toLowerCase() === name)) {
@@ -154,10 +157,10 @@ export function filledTranslations(translations: readonly FreeTextTranslation[],
   })).filter((translation) => translation.label !== null || translation.helpText !== null || translation.supportText !== null || translation.options.length > 0);
 }
 
-/** Stored values that would no longer have a text: options that were removed or got another value. */
-export function droppedOptions(stored: readonly FreeTextOption[], current: readonly FreeTextOption[], counts: ReadonlyArray<{ value: string; count: number }>): Array<{ label: string; count: number }> {
+/** Stored values that would no longer have a text: options that were removed or got another value. Without numbers (null) all of them. */
+export function droppedOptions(stored: readonly FreeTextOption[], current: readonly FreeTextOption[], counts: ReadonlyArray<{ value: string; count: number }> | null): Array<{ label: string; count: number | null }> {
   return stored
     .filter((option) => !current.some((next) => next.value === option.value))
-    .map((option) => ({ label: option.label, count: counts.find((entry) => entry.value === option.value)?.count ?? 0 }))
-    .filter((option) => option.count > 0);
+    .map((option) => ({ label: option.label, count: counts === null ? null : counts.find((entry) => entry.value === option.value)?.count ?? 0 }))
+    .filter((option) => option.count !== 0);
 }
