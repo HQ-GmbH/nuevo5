@@ -182,7 +182,7 @@ components:
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
         plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
-        reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
+        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with install_failed and not_installable (plugin migration): path or technical message'}
         archive:
           type: object
           description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'

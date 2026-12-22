@@ -84,7 +84,7 @@ final class TestShopInstaller
         try {
             $this->installer->refreshPluginList();
         } catch (Throwable $exception) {
-            throw new MigrationJobException(MigrationJobException::INSTALL_FAILED, sprintf('Die Dateien liegen in %s, aber die Plugin-Liste konnte nicht aktualisiert werden: %s', $this->relative($target), $exception->getMessage()), $exception);
+            throw new MigrationJobException(MigrationJobException::INSTALL_FAILED, sprintf('Die Dateien liegen in %s, aber die Plugin-Liste konnte nicht aktualisiert werden: %s', $this->relative($target), $exception->getMessage()), $exception, $exception->getMessage());
         }
 
         return $job;
@@ -105,7 +105,7 @@ final class TestShopInstaller
             $this->installer->installPlugin($plugin);
             $this->installer->activatePlugin($plugin);
         } catch (Throwable $exception) {
-            throw new MigrationJobException(MigrationJobException::INSTALL_FAILED, sprintf('Die Installation ist fehlgeschlagen (Dateien in %s): %s', $job->installedTo ?? '', $exception->getMessage()), $exception);
+            throw new MigrationJobException(MigrationJobException::INSTALL_FAILED, sprintf('Die Installation ist fehlgeschlagen (Dateien in %s): %s', $job->installedTo ?? '', $exception->getMessage()), $exception, $exception->getMessage());
         }
 
         return $jobs->markActivated($job, $now);
@@ -159,7 +159,7 @@ final class TestShopInstaller
     {
         $directory = $this->pluginDirectories[$key] ?? '';
         if ($directory === '') {
-            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Plugin-Verzeichnis "%s" ist nicht eingerichtet.', $key));
+            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Plugin-Verzeichnis "%s" ist nicht eingerichtet.', $key), null, $key);
         }
 
         return rtrim($directory, '/');
@@ -173,10 +173,10 @@ final class TestShopInstaller
     {
         $parent = \dirname($target);
         if (!is_dir($parent) && !mkdir($parent, 0755, true) && !is_dir($parent)) {
-            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Verzeichnis %s kann nicht angelegt werden.', $this->relative($parent)));
+            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Verzeichnis %s kann nicht angelegt werden.', $this->relative($parent)), null, $this->relative($parent));
         }
         if (!is_writable($parent)) {
-            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Verzeichnis %s ist nicht beschreibbar.', $this->relative($parent)));
+            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, sprintf('Das Verzeichnis %s ist nicht beschreibbar.', $this->relative($parent)), null, $this->relative($parent));
         }
         $temporary = $parent . '/.' . basename($target) . '.nuevo5-' . bin2hex(random_bytes(4));
         try {
@@ -203,7 +203,7 @@ final class TestShopInstaller
             if (is_dir($temporary)) {
                 Workspace::removeTree($temporary);
             }
-            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, 'Das Plugin konnte nicht kopiert werden: ' . $exception->getMessage(), $exception);
+            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, 'Das Plugin konnte nicht kopiert werden: ' . $exception->getMessage(), $exception, $exception->getMessage());
         }
     }
 

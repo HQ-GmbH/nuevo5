@@ -11,10 +11,9 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport } from '../../api/types/plugins';
-import { archiveProblem } from '../../archive';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import { diffLines, isZipFile, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import { diffLines, isZipFile, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
@@ -37,18 +36,10 @@ const findings = computed(() => sortFindings(report.value?.findings ?? []));
 const skipped = computed(() => Object.entries(report.value?.skipped ?? {}));
 const downloadUrl = computed(() => (job.value ? apiUrl(config, `/plugin-migration/jobs/${encodeURIComponent(job.value.id)}/download`) : ''));
 
-/** Codes with an own text; the others name what went wrong in the message itself */
-const CODES = new Set(['already_installed', 'consent_missing', 'namespace_required', 'not_applied', 'not_installed', 'plugin_exists', 'too_many_jobs']);
-
 function problemText(error: unknown): string {
-  if (error instanceof ApiError) {
-    const archive = archiveProblem(error.problem);
-    if (archive !== null) {
-      return t(...archive);
-    }
-    if (error.problem.code !== undefined && CODES.has(error.problem.code)) {
-      return t(`migration.problem.${error.problem.code}`);
-    }
+  const text = error instanceof ApiError ? migrationProblem(error.problem) : null;
+  if (text !== null) {
+    return t(...text);
   }
   return error instanceof ApiError && error.problem.detail ? error.problem.detail : t('error.generic');
 }

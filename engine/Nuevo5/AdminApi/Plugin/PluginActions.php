@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Plugin;
 
 use Closure;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DatabaseException;
 use Exception;
@@ -307,8 +308,9 @@ final class PluginActions
     private function registerThemes(array $plugin): ?string
     {
         $path = $this->directories->path($plugin['namespace'], $plugin['source'], $plugin['name']);
-        $themes = PluginDirectories::isNewStyle($plugin['namespace']) ? '/Resources/Themes/Frontend/*/Theme.php' : '/Themes/Frontend/*/Theme.php';
-        if ($path === null || (glob($path . $themes) ?: []) === []) {
+        $pattern = PluginDirectories::isNewStyle($plugin['namespace']) ? '/Resources/Themes/Frontend/*/Theme.php' : '/Themes/Frontend/*/Theme.php';
+        $files = $path !== null ? (glob($path . $pattern) ?: []) : [];
+        if ($files === []) {
             return null;
         }
         if (!$plugin['active']) {
@@ -317,7 +319,16 @@ final class PluginActions
         try {
             ($this->themeFiles)()->refresh();
 
-            return 'registered';
+            // The installer leaves out a theme with a mistake without a word
+            $names = array_map(static fn (string $file): string => strtolower(basename(\dirname($file))), $files);
+            $known = $this->connection->fetchFirstColumn('SELECT LOWER(template) FROM s_core_templates WHERE LOWER(template) IN (?)', [$names], [ArrayParameterType::STRING]);
+            $missing = array_values(array_diff($names, $known));
+            if ($missing === []) {
+                return 'registered';
+            }
+            $this->logger->warning('The shop does not accept themes of a plugin; the class in Theme.php must fit the name of the directory.', ['plugin' => $plugin['name'], 'themes' => $missing]);
+
+            return 'failed';
         } catch (Throwable $exception) {
             $this->logger->warning('The themes of a plugin could not be read in.', ['plugin' => $plugin['name'], 'exception' => $exception]);
 

@@ -36,7 +36,10 @@ final class MigrationJobException extends RuntimeException
     public const NOT_INSTALLED = 'not_installed';
     public const INSTALL_FAILED = 'install_failed';
 
-    public function __construct(public readonly string $reason, string $message, ?Throwable $previous = null)
+    /**
+     * @param string|null $subject what the reason is about (path or technical message), for clients with texts of their own
+     */
+    public function __construct(public readonly string $reason, string $message, ?Throwable $previous = null, public readonly ?string $subject = null)
     {
         parent::__construct($message, 0, $previous);
     }

@@ -104,6 +104,23 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->assertDenied('backend/PluginManager/checkSecret');
     }
 
+    /**
+     * The backend must not ask for something at its start that the server refuses to this user.
+     */
+    public function testStartAsksForPluginInformationOnlyWithTheRight(): void
+    {
+        $request = 'me.getPluginInformation(function (data)';
+        $this->signInWithRole($this->createRole(['overview' => ['read']]));
+        $this->call('backend/base');
+        $script = (string) $this->Response()->getBody();
+        static::assertStringContainsString("Ext.define('Shopware.notification.SubscriptionWarning'", $script);
+        static::assertStringNotContainsString($request, $script);
+
+        $this->signInWithRole($this->createRole(['pluginmanager' => ['read']]));
+        $this->call('backend/base');
+        static::assertStringContainsString($request, (string) $this->Response()->getBody());
+    }
+
     public function testNoticeNeedsTheRight(): void
     {
         $this->signInWithRole($this->createRole(['overview' => ['read']]));

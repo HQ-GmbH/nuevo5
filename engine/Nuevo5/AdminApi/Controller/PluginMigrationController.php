@@ -333,7 +333,7 @@ final class PluginMigrationController
             MigrationJobException::PLUGIN_EXISTS,
             MigrationJobException::ALREADY_INSTALLED,
             MigrationJobException::NOT_INSTALLED => new ProblemException(409, 'Conflict', $exception->getMessage(), extensions: ['code' => $exception->reason]),
-            default => new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), extensions: ['code' => $exception->reason]),
+            default => new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), extensions: ['code' => $exception->reason, 'reason' => $exception->subject]),
         };
     }
 }

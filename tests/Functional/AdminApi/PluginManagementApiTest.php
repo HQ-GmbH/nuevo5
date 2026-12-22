@@ -94,6 +94,8 @@ class PluginManagementApiTest extends TestCase
 
     private bool $themesUnreadable = false;
 
+    private bool $themeAccepted = true;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -212,13 +214,18 @@ class PluginManagementApiTest extends TestCase
         $path = '/v1/plugins/' . self::PLUGIN;
         static::assertNull($this->requestJson(200, 'POST', $path . '/install')['themes'], 'Plugin without themes');
         $this->requestJson(200, 'POST', $path . '/uninstall', ['keepData' => true]);
-        $this->world->addPlugin('plugins/' . self::PLUGIN, ['Resources/Themes/Frontend/Demo/Theme.php' => '<?php']);
+        $this->world->addPlugin('plugins/' . self::PLUGIN, ['Resources/Themes/Frontend/N5PluginDemo/Theme.php' => '<?php']);
 
         static::assertSame('after_activation', $this->requestJson(200, 'POST', $path . '/install')['themes']);
         static::assertSame(0, $this->themeRuns);
 
+        $this->themeAccepted = false;
+        static::assertSame('failed', $this->requestJson(200, 'POST', $path . '/activate')['themes'], 'The installer left the theme out');
+        $this->requestJson(200, 'POST', $path . '/deactivate');
+
+        $this->themeAccepted = true;
         static::assertSame('registered', $this->requestJson(200, 'POST', $path . '/activate')['themes']);
-        static::assertSame(1, $this->themeRuns);
+        static::assertSame(2, $this->themeRuns);
 
         $this->themesUnreadable = true;
         $answer = $this->requestJson(200, 'POST', $path . '/activate');
@@ -666,7 +673,14 @@ class PluginManagementApiTest extends TestCase
                 throw new RuntimeException('Unreadable');
             }
 
-            return $this->getContainer()->get(ThemeFileManager::class);
+            $themes = static::createStub(ThemeFileManager::class);
+            $themes->method('refresh')->willReturnCallback(function (): void {
+                if ($this->themeAccepted) {
+                    $this->connection->insert('s_core_templates', ['template' => 'N5PluginDemo', 'name' => 'Demo', 'esi' => 1, 'style_support' => 1, 'emotion' => 1, 'version' => 3]);
+                }
+            });
+
+            return $themes;
         }, $logger);
         $sources = [$this->createPackageSource()];
         $licences = [new class() implements PluginLicenceProvider {

@@ -97,6 +97,15 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         static::assertDirectoryDoesNotExist($this->world->root . '/plugins/' . self::PLUGIN);
     }
 
+    public function testAnEntryWithoutAPluginDirectoryCanBeDeleted(): void
+    {
+        $this->connection->update('s_core_plugins', ['namespace' => 'Frontend', 'source' => 'Former'], ['name' => self::PLUGIN]);
+
+        static::assertTrue($this->delete());
+
+        static::assertSame(0, $this->entries());
+    }
+
     public function testAnInstalledPluginKeepsEverything(): void
     {
         $this->world->addPlugin('plugins/' . self::PLUGIN, PluginWorld::files(self::PLUGIN));

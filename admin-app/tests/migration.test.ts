@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { MigrationFinding } from '../src/api/types/plugins';
-import { diffLines, isZipFile, outcomeColor, sortFindings } from '../src/features/plugins/migration';
+import texts from '../src/features/plugins/i18n';
+import { diffLines, isZipFile, migrationProblem, outcomeColor, sortFindings } from '../src/features/plugins/migration';
 
 function finding(outcome: MigrationFinding['outcome'], file: string, line: number): MigrationFinding {
   return {
@@ -35,5 +36,19 @@ describe('plugin migration', () => {
     expect(outcomeColor(null)).toBe('grey');
     expect(isZipFile({ name: 'Plugin.ZIP' })).toBe(true);
     expect(isZipFile({ name: 'plugin.tar.gz' })).toBe(false);
+  });
+
+  it('has a text in both languages for every refusal, so that the sentence of the server is not needed', () => {
+    const problem = { type: 'about:blank', title: 'Problem', status: 422 };
+    for (const [code, german] of Object.entries(texts.de.migration.problem)) {
+      expect(migrationProblem({ ...problem, code, reason: 'custom/plugins' })).toEqual([`migration.problem.${code}`, { reason: 'custom/plugins' }]);
+      expect(texts.en.migration.problem[code as keyof typeof texts.en.migration.problem]).not.toBe(german);
+    }
+    for (const code of ['install_failed', 'not_installable'] as const) {
+      expect(texts.de.migration.problem[code]).toContain('{reason}');
+      expect(texts.en.migration.problem[code]).toContain('{reason}');
+    }
+    expect(migrationProblem({ ...problem, code: 'archive_invalid', archive: { reason: 'link', entry: 'a/b' } })).toEqual(['archive.link', { entry: 'a/b' }]);
+    expect(migrationProblem({ ...problem, code: 'other' })).toBeNull();
   });
 });

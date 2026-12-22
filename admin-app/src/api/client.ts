@@ -26,7 +26,7 @@ export interface Problem {
   suggestion?: UsageSuggestion;
   /** Plugin the form belongs to (code "plugin_form", settings) or that failed ("plugin_failed", "plugin_aborted"). */
   plugin?: string | null;
-  /** Only with code "plugin_failed": message of the plugin, plain text; null for program errors. */
+  /** With code "plugin_failed": message of the plugin, plain text; null for program errors. Plugin migration: path or technical message. */
   reason?: string | null;
   /** Only with code "required_by": active plugins that need this one. */
   plugins?: Array<{ name: string; label: string }>;

@@ -18432,7 +18432,7 @@ components:
         forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
         suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
         plugin: {type: [string, 'null'], description: 'Only with code plugin_failed and plugin_aborted: the plugin'}
-        reason: {type: [string, 'null'], description: 'Only with code plugin_failed: message of the plugin as plain text'}
+        reason: {type: [string, 'null'], description: 'With code plugin_failed: message of the plugin as plain text; with install_failed and not_installable (plugin migration): path or technical message'}
         archive:
           type: object
           description: 'Only with code archive_invalid (plugins, themes, plugin migration): why the ZIP file was refused'
@@ -22609,7 +22609,7 @@ components:
         active: {type: boolean}
         message: {type: [string, 'null'], description: message of the plugin as plain text}
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
-        themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable (then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
+        themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable or not accepted (the log has the reason; then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]

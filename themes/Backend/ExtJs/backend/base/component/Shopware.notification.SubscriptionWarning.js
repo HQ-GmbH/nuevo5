@@ -61,11 +61,14 @@ Ext.define('Shopware.notification.SubscriptionWarning', {
             return;
         }
 
+        // nuevo5: the server only answers users who may see the plugins
+        /* {if {acl_is_allowed privilege=read resource=pluginmanager}} */
         me.getPluginInformation(function (data) {
             var pluginData = me.preparePluginData(data);
             pluginData.expiredPluginSubscriptions.sort(me.sortPluginsByDaysLeftCallback);
             me.displayNotices(pluginData, data);
         });
+        /* {/if} */
     },
 
     checkSecret: function () {

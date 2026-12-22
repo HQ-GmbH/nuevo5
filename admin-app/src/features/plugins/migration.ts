@@ -1,7 +1,9 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Plugin migration (M1c2): helpers for the report and the diff view. Everything is shown as text, never as HTML.
+import type { Problem } from '../../api/client';
 import type { MigrationFinding, MigrationOutcome } from '../../api/types/plugins';
+import { archiveProblem } from '../../archive';
 
 export const OUTCOMES: readonly MigrationOutcome[] = ['blocked', 'adaptable', 'works'];
 
@@ -57,4 +59,18 @@ export function diffLines(diff: string): DiffLine[] {
 /** Accepts only ZIP files by name, before the upload (the server checks again). */
 export function isZipFile(file: { name: string }): boolean {
   return /\.zip$/i.test(file.name);
+}
+
+const CODES: readonly string[] = [
+  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'plugin_exists', 'too_many_jobs',
+];
+
+/** Text key with values for a refusal of the server; null: another problem */
+export function migrationProblem(problem: Problem): [string, Record<string, string>] | null {
+  const archive = archiveProblem(problem);
+  if (archive !== null || problem.code === undefined || !CODES.includes(problem.code)) {
+    return archive;
+  }
+
+  return [`migration.problem.${problem.code}`, { reason: problem.reason ?? '–' }];
 }

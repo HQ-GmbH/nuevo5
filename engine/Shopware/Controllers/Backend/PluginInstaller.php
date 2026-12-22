@@ -163,7 +163,10 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
         $name = $plugin->getName();
         $directories = $this->container->get(PluginDirectories::class);
         try {
-            $directories->remove($plugin->getNamespace(), $plugin->getSource(), $name);
+            // Without a directory the shop knows there are no files; the entry can still be removed
+            if ($directories->path($plugin->getNamespace(), $plugin->getSource(), $name) !== null) {
+                $directories->remove($plugin->getNamespace(), $plugin->getSource(), $name);
+            }
         } catch (RuntimeException $e) {
             return $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
         }

@@ -286,7 +286,8 @@ return array_replace_recursive([
     'nuevo5_code_upload' => [
         // nuevo5: uploading plugins and themes and creating themes puts PHP code into the shop. It needs a
         // privilege of its own and, in the new backend, the password of the user. Whoever installs code only by
-        // deployment switches it off here for both backends with 'enabled' => false.
+        // deployment switches it off here for both backends with 'enabled' => false. The plugin migration for test
+        // environments has a switch of its own ("plugin_migration", off by default).
         'enabled' => true,
     ],
     'httpcache' => [

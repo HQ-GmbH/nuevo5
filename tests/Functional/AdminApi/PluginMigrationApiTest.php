@@ -33,6 +33,7 @@ use RecursiveIteratorIterator;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Models\User\Role;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Unit\AdminApi\PluginWorld;
 use Shopware\Tests\Unit\PluginMigration\FixturePlugin;
 use Shopware_Components_Auth;
 use SplFileInfo;
@@ -244,12 +245,37 @@ class PluginMigrationApiTest extends TestCase
         $zip->close();
         $request = Request::create('/', 'POST', [], [], ['plugin' => new UploadedFile($unsafe, 'unsafe.zip', 'application/zip', null, true)]);
         $this->assertProblem(422, fn () => $controller->create($request, $context));
+        try {
+            $controller->create($request, $context);
+            static::fail('expected archive_invalid');
+        } catch (ProblemException $problem) {
+            static::assertSame('archive_invalid', $problem->toArray()['code'] ?? null);
+            static::assertSame(['reason' => 'path', 'entry' => '../evil.php'], $problem->toArray()['archive'] ?? null);
+        }
     }
 
-    private function controller(): PluginMigrationController
+    public function testNamesWhatPreventsCopyingIntoTheShop(): void
+    {
+        $context = $this->context(true);
+        $name = 'N5ProbeNowhere';
+        $job = $this->appliedJob($this->controller(), $context, $this->probe($name, '', PluginWorld::files($name, '1.0.0', '', '<license>MIT</license>')));
+
+        try {
+            $this->controller([])->install($job, $context);
+            static::fail('expected not_installable');
+        } catch (ProblemException $problem) {
+            static::assertSame('not_installable', $problem->toArray()['code'] ?? null);
+            static::assertSame('ShopwarePlugins', $problem->toArray()['reason'] ?? null);
+        }
+    }
+
+    /**
+     * @param array<string, string>|null $directories null: those of the shop
+     */
+    private function controller(?array $directories = null): PluginMigrationController
     {
         $container = $this->getContainer();
-        $directories = $container->getParameter('shopware.plugin_directories');
+        $directories ??= $container->getParameter('shopware.plugin_directories');
         static::assertIsArray($directories);
 
         return new PluginMigrationController(

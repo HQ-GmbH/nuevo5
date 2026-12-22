@@ -4,7 +4,7 @@ Modul `plugin-management` der [Admin-API](./README.md). Anmeldung, Rechte und Fe
 
 Rechte wie im Ext-JS-Backend mit der Ressource `pluginmanager`: `read`, `install`, `update` und `upload`. Passwort bestätigen heißt: vorher [`POST /v1/auth/confirm-password`](./README.md), sonst `403` mit dem Code `password_required`. Aktionen mit Passwort sind mit einem Zugangstoken nicht möglich (`session_required`).
 
-Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst) und `themes`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. Gemeinsame Fehler:
+Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst) und `themes`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen oder ein Theme passt nicht, z. B. Klasse und Ordner heißen verschieden; Grund im Log, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. Gemeinsame Fehler:
 
 | Status, Code | Bedeutung |
 |---|---|

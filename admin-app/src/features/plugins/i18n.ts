@@ -29,9 +29,11 @@ const de = {
     },
     problem: {
       already_installed: 'Die angepasste Kopie ist schon im Shop. Lade das Plugin für eine neue Kopie erneut hoch.',
+      install_failed: 'Die Dateien liegen im Plugin-Ordner, aber das Installieren ist fehlgeschlagen. Grund: {reason}',
       consent_missing: 'Das Plugin hat keine erkannte Open-Source-Lizenz. Bestätige zuerst die schriftliche Zustimmung des Herstellers.',
       namespace_required: 'Dieses Plugin nennt seinen Bereich nicht. Wähle ihn unten aus.',
       not_applied: 'Die angepasste Kopie gibt es noch nicht. Erstelle sie zuerst.',
+      not_installable: 'Die angepasste Kopie ließ sich nicht in den Shop kopieren. Prüfe, ob das Plugin ein bekanntes Format hat und der Plugin-Ordner beschreibbar ist. Betroffen: {reason}',
       not_installed: 'Die angepasste Kopie ist noch nicht im Shop.',
       plugin_exists: 'Im Shop gibt es schon ein Plugin mit diesem Namen. Es wird nicht überschrieben.',
       too_many_jobs: 'Du hast zu viele Uploads. Lösche zuerst ältere.',
@@ -134,9 +136,11 @@ const en: typeof de = {
     },
     problem: {
       already_installed: 'The adapted copy is already in the shop. Upload the plugin again for a new copy.',
+      install_failed: 'The files are in the plugin folder, but installing failed. Reason: {reason}',
       consent_missing: 'The plugin has no recognised open source licence. Confirm the written consent of the vendor first.',
       namespace_required: 'This plugin does not name its area. Choose it below.',
       not_applied: 'There is no adapted copy yet. Create it first.',
+      not_installable: 'The adapted copy could not be copied into the shop. Check that the plugin has a known format and that the plugin folder is writable. Concerned: {reason}',
       not_installed: 'The adapted copy is not in the shop yet.',
       plugin_exists: 'The shop already has a plugin of this name. It is not overwritten.',
       too_many_jobs: 'You have too many uploads. Delete older ones first.',
