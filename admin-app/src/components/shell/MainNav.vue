@@ -138,14 +138,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer));
   justify-content: center;
   gap: 4px;
   min-height: 60px;
-  padding: 6px 2px;
+  padding: 6px 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: #fff;
   font: 500 0.75rem/1rem var(--v-font-body);
+  letter-spacing: 0;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 .main-nav__area:hover {

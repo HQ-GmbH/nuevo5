@@ -287,8 +287,8 @@ function urlQuery(): ReturnType<typeof writeListUrl> {
   const query = route === undefined ? { ...base } : writeListUrl(base, props.urlState ?? '', { ...options.value, search: search.value ?? '', filters: { ...booleans.value, ...filterValues.value } }, defaults.value);
   if (offersViews.value) {
     delete query.view;
-    if (activeView.value !== null) {
-      query.view = activeView.value;
+    if (activeView.value !== null || awaited.value !== null) {
+      query.view = activeView.value ?? awaited.value;
     }
   }
 
@@ -379,13 +379,23 @@ const state = computed<Record<string, string>>(() => ({
   ...writeListUrl({}, '', { page: 1, itemsPerPage: defaults.value.itemsPerPage, sortBy: options.value.sortBy, search: search.value ?? '', filters: { ...booleans.value, ...filterValues.value } }, defaults.value) as Record<string, string>,
   ...panelToQuery(filledFields.value),
 }));
-const activeView = computed<string | null>(() => views.value.find((view) => showsView(view, state.value, hidden.value))?.id ?? null);
+/** Of several views with the same content the chosen one is the current one. */
+const chosenView = ref<string | null>(null);
+const activeView = computed<string | null>(() => {
+  const matching = views.value.filter((view) => showsView(view, state.value, hidden.value));
+  return (matching.find((view) => view.id === chosenView.value) ?? matching[0])?.id ?? null;
+});
 const showsAll = computed(() => activeView.value === null && Object.keys(viewQuery(state.value, { columns: false, term: true })).length === 0);
 const ownView = computed(() => views.value.find((view) => view.own && view.id === activeView.value) ?? null);
+
+/** View of the address that the page does not know yet: its presets may need an answer of the server. */
+const awaited = ref<string | null>(null);
 
 /** Shows a view, or all rows with null. */
 async function showView(view: ListView | null): Promise<void> {
   reading = true;
+  awaited.value = null;
+  chosenView.value = view?.id ?? null;
   const next = readListUrl(view?.query ?? {}, '', defaults.value, urlFilters.value, schema.value?.columns);
   takeState({ ...next, sortBy: view === null || view.hidden !== undefined || view.query.sort !== undefined ? next.sortBy : options.value.sortBy, itemsPerPage: options.value.itemsPerPage });
   hiddenByView.value = view?.hidden ?? null;
@@ -407,12 +417,12 @@ function saveView(input: NewView): void {
   }
   const taken = views.value.map((view) => view.id);
   const view: SavedView = { id: newViewId(taken), name: input.name, path, query: viewQuery(state.value, input), ...(input.columns ? { hidden: [...hidden.value] } : {}) };
+  chosenView.value = view.id;
   viewSettings.update(({ lists }) => ({ lists: { ...lists, [list]: [...lists[list] ?? [], view].slice(0, MAX_VIEWS) } }));
   if (input.favorite) {
     shellSettings.update(({ favorites }) => ({ favorites: [...favorites, viewKey(list, view.id)].slice(0, MAX_FAVORITES) }));
   }
   writeUrl();
-  void countViews();
 }
 
 /** View the user is asked about */
@@ -498,6 +508,7 @@ function update(next: typeof options.value): void {
 }
 
 function loadFirst(): void {
+  awaited.value = null;
   options.value = { ...options.value, page: 1 };
   writeUrl();
   void load();
@@ -513,10 +524,19 @@ watch(search, () => {
   }
 }, { flush: 'sync' });
 watch([booleans, filterValues, panelApplied, () => props.operatorFilters, () => props.extraQuery], () => {
-  if (!reading) {
+  // before that, the first loading takes the state as it is then
+  if (!reading && ready) {
     loadFirst();
   }
 }, { deep: true });
+watch(views, (list) => {
+  const view = list.find((item) => item.id === awaited.value);
+  if (view !== undefined) {
+    void showView(view);
+  } else if (ready) {
+    void countViews();
+  }
+});
 onBeforeUnmount(() => {
   clearTimeout(searchTimer);
   clearTimeout(panelTimer);
@@ -597,6 +617,7 @@ onMounted(async () => {
   if (view !== undefined && view.id !== activeView.value) {
     await showView(view);
   } else {
+    awaited.value = view === undefined && typeof page?.query.view === 'string' ? page.query.view : null;
     writeUrl();
     await load();
   }

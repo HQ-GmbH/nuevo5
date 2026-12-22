@@ -11,6 +11,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import BrandSignet from '../BrandSignet.vue';
 import AccountMenu from './AccountMenu.vue';
 import type { HelpItem, ShopLink } from './shellActions';
+import { searchProviders } from '../../shellSearch';
 
 defineProps<{
   mobile: boolean;
@@ -46,7 +47,7 @@ const { t } = useI18n();
         </router-link>
         <button type="button" class="shell-header__search" aria-haspopup="dialog" aria-keyshortcuts="Control+K" @click="emit('search')">
           <v-icon :icon="mdiMagnify" size="20" />
-          <span class="shell-header__search-text">{{ t('shell.searchLong') }}</span>
+          <span class="shell-header__search-text">{{ t(searchProviders().length > 0 ? 'shell.searchLong' : 'shell.searchPages') }}</span>
           <kbd class="shell-header__key">{{ t('shell.searchKey') }}</kbd>
         </button>
         <div class="shell-header__actions">

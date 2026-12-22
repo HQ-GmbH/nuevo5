@@ -4,6 +4,7 @@ import 'vuetify/styles';
 import { createVuetify } from 'vuetify';
 import { storedTheme, THEMES, themeName } from '../theme';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+import { de, en } from 'vuetify/locale';
 import {
   VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
   VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTable, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VListSubheader, VMain, VMenu, VNavigationDrawer, VPagination, VProgressLinear, VThemeProvider,
@@ -23,6 +24,8 @@ export const vuetify = createVuetify({
     VRow, VSelect, VSpacer, VSwitch, VTab, VTable, VTabs, VTextarea, VTextField,
     VBtnToggle, VCardItem, VCardSubtitle, VCheckboxBtn, VChipGroup, VRadio, VRadioGroup, VSheet, VSnackbar, VWindow, VWindowItem,
   },
+  // names of buttons inside the components, e.g. "Clear"; the language follows the backend (main.ts)
+  locale: { locale: 'de', fallback: 'en', messages: { de, en } },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
   theme: {
     cspNonce: cspNonce(),

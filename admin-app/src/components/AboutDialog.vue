@@ -37,7 +37,7 @@ const id = useId();
           contributors, documented in CHANGELOG.md.
         </p>
         <p>
-          <strong>Source code:</strong>
+          <strong>Source code:</strong>{{ ' ' }}
           <a href="https://github.com/HQ-GmbH/nuevo5" target="_blank" rel="noopener">github.com/HQ-GmbH/nuevo5</a>
           (AGPLv3 section 13). If you modify this program, offer the source code of your version to its users.
         </p>

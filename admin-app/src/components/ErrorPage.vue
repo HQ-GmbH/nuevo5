@@ -26,7 +26,7 @@ function reload(): void {
     <p v-if="right">{{ t('errorPage.right', { right }) }}</p>
     <div class="error-page__actions">
       <v-btn v-if="status === 500" color="primary" variant="flat" @click="reload">{{ t('errorPage.reload') }}</v-btn>
-      <v-btn :color="status === 500 ? undefined : 'primary'" :variant="status === 500 ? 'outlined' : 'flat'" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
+      <v-btn :color="status === 500 ? undefined : 'primary'" :variant="status === 500 ? 'outlined' : 'flat'" :active="false" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
       <slot />
     </div>
   </section>

@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { createPinia } from 'pinia';
-import { createApp } from 'vue';
+import { createApp, watch } from 'vue';
 import { AdminApiClient } from './api/client';
 import App from './App.vue';
 import { readConfig } from './config';
@@ -39,6 +39,10 @@ session.$subscribe((_mutation, state) => {
     document.documentElement.lang = i18n.global.locale.value;
   }
 });
+
+watch(i18n.global.locale, (locale) => {
+  vuetify.locale.current.value = locale;
+}, { immediate: true });
 
 // Before the first paint; the layout applies the setting of the user
 applyTheme(storedTheme(), vuetify.theme.change);
