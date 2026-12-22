@@ -6,7 +6,8 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 
 ## Vergleich mit dem Ext-JS-Modul
 
-- Alle Funktionen sind vorhanden: Newsletter anlegen, bearbeiten, duplizieren, löschen, Vorschau, Testmail, Empfänger aus Kundengruppen, Empfängergruppen und Customer Streams, Termin, Freigabe, Archiv im Shop, Empfänger, Gruppen, Absender und Auswertung.
+- Vorhanden sind: Newsletter anlegen, bearbeiten, duplizieren, löschen, Vorschau, Testmail, Empfänger aus Kundengruppen, Empfängergruppen und Customer Streams, Termin, Freigabe, Archiv im Shop, Empfänger, Gruppen, Absender und Auswertung.
+- Anders: Die Adresse eines Empfängers lässt sich nicht ändern, denn Einwilligung und Bestätigung gelten nur für die alte. Entferne den Empfänger und füge die neue Adresse hinzu.
 - Neu: Versand im Hintergrund mit Fortschritt, Zurücknehmen der Freigabe, Zahl der Empfänger vor der Freigabe, Kennzeichen für bestätigte Anmeldungen, Zahl der nicht zustellbaren Adressen, eigene Überschrift, Prüfung der Texte beim Speichern und Schutz gegen gleichzeitiges Bearbeiten.
 - Vorschau und Testmail speichern nichts. Sie zeigen den Stand des Formulars mit einem erfundenen Empfänger und einem Beispielcode statt eines Gutscheincodes. Es gilt die strengere Smarty-Richtlinie der Vorschau von E-Mail-Vorlagen.
 - Ein freigegebener Newsletter lässt sich erst nach dem Zurücknehmen ändern, damit alle denselben Text erhalten.
