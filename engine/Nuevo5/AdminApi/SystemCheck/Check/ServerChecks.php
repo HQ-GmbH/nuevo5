@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\SystemCheck\Check;
 
+use DateTimeImmutable;
 use Nuevo5\AdminApi\Performance\ProductionMode;
 use Nuevo5\AdminApi\Performance\SystemChecks;
 use Nuevo5\AdminApi\SystemCheck\Acknowledgements;
@@ -28,10 +29,11 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
+use Nuevo5\AdminApi\SystemInfo\SupportEnd;
 use Shopware_Components_Check_Path;
 
 /**
- * PHP, database, caches, write permissions and disk space.
+ * PHP, database, plugins, caches, write permissions and disk space.
  */
 final class ServerChecks implements SystemCheckProvider
 {
@@ -67,6 +69,8 @@ final class ServerChecks implements SystemCheckProvider
         private readonly SystemChecks $extensions,
         private readonly ProductionMode $productionMode,
         private readonly ShopSettings $settings,
+        private readonly SupportEnd $support,
+        private readonly PluginFindings $plugins,
         private readonly array $httpCache,
         private readonly array $template,
         private readonly array $pluginMigration,
@@ -80,6 +84,13 @@ final class ServerChecks implements SystemCheckProvider
     public function checks(): iterable
     {
         yield $this->web('requirements', $this->requirements(...), listed: true);
+        yield $this->web('support-php', fn (): iterable => $this->support->findings(SupportEnd::PHP, \PHP_VERSION, new DateTimeImmutable()));
+        yield new ListCheck('support-database', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, function (): iterable {
+            [$product, $version] = $this->support->database();
+
+            return $this->support->findings($product, $version, new DateTimeImmutable());
+        });
+        yield new ListCheck('plugins', SystemCheck::GROUP_SERVER, [['systeminfo', 'read'], ['pluginmanager', 'read']], $this->acknowledgements, $this->plugins->findings(...), listed: true);
         yield $this->web('clock', $this->clock(...));
         yield $this->web('upload-post', static function (): iterable {
             $upload = ini_parse_quantity((string) \ini_get('upload_max_filesize'));

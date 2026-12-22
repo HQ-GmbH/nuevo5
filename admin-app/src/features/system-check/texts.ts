@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Texts of the checks. A check or finding without a text of its own still shows its key.
 import { useI18n } from 'vue-i18n';
-import { formatDateTime, formatNumber } from '../../format';
+import { formatDate, formatDateTime, formatNumber } from '../../format';
 
 export interface ShownFinding {
   code: string;
@@ -29,7 +29,7 @@ export function useCheckTexts(): {
       const path = item.code === 'check_failed' ? 'systemChecks.failed' : `systemChecks.checks.${key}.finding.${item.code}`;
       const values: Record<string, string> = { count: formatNumber(item.count, 0) };
       for (const [name, value] of Object.entries(item.params)) {
-        values[name] = name === 'since' ? (value === '' ? t('systemChecks.never') : formatDateTime(String(value))) : typeof value === 'number' ? formatNumber(value, 0) : value === '' ? t('systemChecks.missing') : value;
+        values[name] = name === 'until' || name === 'asOf' ? formatDate(String(value)) : name === 'since' ? (value === '' ? t('systemChecks.never') : formatDateTime(String(value))) : typeof value === 'number' ? formatNumber(value, 0) : value === '' ? t('systemChecks.missing') : value;
       }
 
       return te(path) ? t(path, values, item.count) : item.code;

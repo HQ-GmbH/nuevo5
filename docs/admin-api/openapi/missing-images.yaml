@@ -1,0 +1,128 @@
+# nuevo5 Admin API – OpenAPI description, module "missing-images"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: missing-images
+    description: Variants without a picture and pictures without a file
+paths:
+  /v1/missing-images/overview:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.overview
+      summary: When the files were looked for last, and the latest run
+      description: >-
+        Needs the privilege article/read. Start a run with POST /v1/maintenance-runs and the kind image-files.
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {type: object, required: [kind, lastUpdate, run], properties: {kind: {type: string, enum: [image-files]}, lastUpdate: {type: [string, 'null'], format: date-time}, run: {oneOf: [{$ref: '#/components/schemas/MaintenanceRun'}, {type: 'null'}]}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/variants:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.variants
+      summary: Active variants without a picture of their own (list schema, see /v1/missing-images/variants/schema)
+      description: >-
+        Needs the privilege article/read. Search (q) in number and article. manufacturerId can be used as a filter.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/VariantWithoutImage'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/variants/schema:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.variants.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege article/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/originals:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.originals
+      summary: Pictures of articles without a medium or without a file (list schema, see /v1/missing-images/originals/schema)
+      description: >-
+        Needs the privilege article/read. Search (q) in article, number and file.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ImageWithoutFile'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/missing-images/originals/schema:
+    get:
+      tags: [missing-images]
+      operationId: missing_images.originals.schema
+      summary: Columns for sorting, filtering and search
+      description: >-
+        Needs the privilege article/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    VariantWithoutImage:
+      type: object
+      required: [id, articleId, article, variant, number, manufacturer, articleImage, othersHaveImage]
+      properties:
+        id: {type: integer, description: id of the variant}
+        articleId: {type: integer}
+        article: {type: string}
+        variant: {type: [string, 'null'], description: options of the variant}
+        number: {type: string}
+        manufacturer: {type: [string, 'null']}
+        articleImage: {type: boolean, description: the shop shows a picture of the article instead}
+        othersHaveImage: {type: boolean, description: other variants of the article have a picture of their own}
+    ImageWithoutFile:
+      type: object
+      required: [id, articleId, article, number, active, cover, path, reason]
+      properties:
+        id: {type: integer}
+        articleId: {type: integer}
+        article: {type: string}
+        number: {type: [string, 'null']}
+        active: {type: boolean, description: whether the article is active}
+        cover: {type: boolean, description: preview picture of the article}
+        path: {type: [string, 'null']}
+        reason: {type: string, enum: [no_record, no_file], description: 'no_record: the medium was deleted; no_file: only its file is gone'}

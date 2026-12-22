@@ -23,12 +23,22 @@
 
         <service id="Nuevo5\AdminApi\SystemInfo\PhpInformation" class="Nuevo5\AdminApi\SystemInfo\PhpInformation"/>
 
+        <service id="Nuevo5\AdminApi\SystemInfo\SupportEnd" class="Nuevo5\AdminApi\SystemInfo\SupportEnd">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemInfo\LibraryList" class="Nuevo5\AdminApi\SystemInfo\LibraryList">
+            <argument>%kernel.root_dir%</argument>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\SystemInfoController" class="Nuevo5\AdminApi\Controller\SystemInfoController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemInfo\ServerRequirements"/>
             <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemInfo\FileIntegrity"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemInfo\PhpInformation"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\LibraryList"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\SupportEnd"/>
             <argument type="service" id="Shopware\Bundle\MediaBundle\OptimizerService"/>
             <argument type="service" id="config"/>
             <argument>%kernel.root_dir%</argument>

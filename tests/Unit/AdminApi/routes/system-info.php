@@ -24,6 +24,7 @@ return [
     'system.paths' => ['GET /v1/system/paths', 'systeminfo:read'],
     'system.integrity' => ['GET /v1/system/integrity', 'systeminfo:read'],
     'system.versions' => ['GET /v1/system/versions', 'systeminfo:read'],
+    'system.libraries' => ['GET /v1/system/libraries', 'systeminfo:read'],
     'system.optimizers' => ['GET /v1/system/optimizers', 'systeminfo:read'],
     'system.php' => ['GET /v1/system/php', 'systeminfo:read'],
     'logs.backend.schema' => ['GET /v1/logs/backend/schema', 'log:read'],

@@ -55,6 +55,8 @@
         <import resource="admin-api/forms.xml"/>
         <import resource="admin-api/system-info.xml"/>
         <import resource="admin-api/system-check.xml"/>
+        <import resource="admin-api/missing-images.xml"/>
+        <import resource="admin-api/not-found-pages.xml"/>
         <import resource="admin-api/mail-templates.xml"/>
         <import resource="admin-api/mail-log.xml"/>
         <import resource="admin-api/reviews.xml"/>

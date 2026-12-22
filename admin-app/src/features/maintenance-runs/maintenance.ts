@@ -13,7 +13,7 @@ export const GROUPS: ReadonlyArray<{ name: string; kinds: readonly CardKind[] }>
   { name: 'engines', kinds: ['seo', 'sitemap'] },
   { name: 'finding', kinds: ['search', 'topseller', 'similar-shown', 'also-bought'] },
   { name: 'speed', kinds: ['http-warmup', 'theme-warmup'] },
-  { name: 'repair', kinds: ['categories'] },
+  { name: 'repair', kinds: ['categories', 'image-files'] },
 ];
 
 /** Kinds that work on all shops or on one */
@@ -23,7 +23,7 @@ export const PER_SHOP: readonly CardKind[] = ['seo', 'sitemap', 'http-warmup', '
 export const PAGE_KINDS = ['category', 'emotion', 'blog', 'manufacturer', 'static', 'product', 'variantswitch', 'productwithnumber', 'productwithcategory', 'form'] as const;
 
 /** Parts of the runs with a text of their own; those of the warm-up also have the names of the kinds of pages */
-export const STAGES = ['cleanup', 'article', 'category', 'blog', 'emotion', 'static', 'content', 'supplier', 'contentType', 'plugins', 'shop', 'check', 'clear', 'theme', 'refresh', 'orphans', 'index'] as const;
+export const STAGES = ['cleanup', 'article', 'category', 'blog', 'emotion', 'static', 'content', 'supplier', 'contentType', 'plugins', 'shop', 'check', 'clear', 'theme', 'refresh', 'orphans', 'index', 'images'] as const;
 
 /** Pages called at the same time */
 export const SPEEDS = [1, 2, 5, 10] as const;

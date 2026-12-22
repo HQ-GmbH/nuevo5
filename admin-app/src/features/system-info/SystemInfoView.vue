@@ -10,13 +10,14 @@ import PageHeader from '../../components/PageHeader.vue';
 import { findMenuItemByModule } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import FilesTab from './FilesTab.vue';
+import LibrariesTab from './LibrariesTab.vue';
 import PathsTab from './PathsTab.vue';
 import PhpTab from './PhpTab.vue';
 import ServerTab from './ServerTab.vue';
 import { useTabs } from './tabs';
 import VersionsTab from './VersionsTab.vue';
 
-const TABS = ['server', 'paths', 'files', 'versions', 'php'] as const;
+const TABS = ['server', 'paths', 'files', 'versions', 'libraries', 'php'] as const;
 
 const { t } = useI18n();
 const session = useSessionStore();
@@ -38,6 +39,7 @@ const classicTo = computed(() => {
     <PathsTab v-else-if="tab === 'paths'" />
     <FilesTab v-else-if="tab === 'files'" />
     <VersionsTab v-else-if="tab === 'versions'" />
+    <LibrariesTab v-else-if="tab === 'libraries'" />
     <PhpTab v-else />
   </div>
 </template>

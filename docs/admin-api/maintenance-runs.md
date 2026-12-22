@@ -14,6 +14,7 @@ Ein Lauf berechnet Daten des Shops neu oder füllt Caches. Er arbeitet im Hinter
 | `http-warmup` | Seiten aufrufen, damit sie im HTTP-Cache liegen | `shopId`, `kinds`, `clearFirst`, `concurrency` |
 | `theme-warmup` | CSS und JavaScript der Themes erzeugen | `shopId` (Hauptshop) |
 | `categories` | Kategorien reparieren | `orphans` |
+| `image-files` | Dateien von Artikelbildern suchen, siehe [`missing-images.md`](./missing-images.md) | – |
 
 Lesen: Recht `performance` / `read`. Starten, anhalten, fortsetzen, abbrechen: `performance` / `update`; für `http-warmup` genügt auch `performance` / `clear`, für `theme-warmup` auch eines der Rechte von [`POST /v1/caches/clear`](./caches.md). Den Suchindex baut [`POST /v1/search-index/rebuild`](./search-settings.md) neu auf.
 

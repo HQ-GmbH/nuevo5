@@ -64,6 +64,12 @@
             <tag name="nuevo5.maintenance_task"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Maintenance\ImageFilesTask" class="Nuevo5\AdminApi\Maintenance\ImageFilesTask">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware_media.media_service"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Maintenance\SitemapTask" class="Nuevo5\AdminApi\Maintenance\SitemapTask">
             <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
             <argument type="service" id="models"/>

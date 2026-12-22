@@ -41,6 +41,7 @@ class MaintenanceStatus
             // The oldest value: every order and every visit write single new ones
             MaintenanceKind::TOPSELLER => self::time($this->connection->fetchOne('SELECT MIN(t.last_cleared) FROM s_articles_top_seller_ro t JOIN s_articles a ON a.id = t.article_id')),
             MaintenanceKind::SIMILAR => self::time($this->connection->fetchOne('SELECT MIN(init_date) FROM s_articles_similar_shown_ro')),
+            MaintenanceKind::IMAGES => self::time($this->connection->fetchOne('SELECT MAX(finished_at) FROM ' . MaintenanceRuns::TABLE . ' WHERE kind = ? AND status = ?', [$kind, MaintenanceRuns::DONE])),
             default => null,
         };
     }

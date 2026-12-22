@@ -1,0 +1,47 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "not-found-pages" (docs/backend/README.md):
+    pages visitors did not find: collected without personal data, with redirects
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\NotFound\NotFoundLog" class="Nuevo5\AdminApi\NotFound\NotFoundLog" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\NotFound\NotFoundSettings" class="Nuevo5\AdminApi\NotFound\NotFoundSettings">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config_writer"/>
+            <argument type="service" id="shopware.cache_manager"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\NotFound\NotFoundRedirects" class="Nuevo5\AdminApi\NotFound\NotFoundRedirects">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\NotFound\NotFoundSubscriber" class="Nuevo5\AdminApi\NotFound\NotFoundSubscriber" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\NotFound\NotFoundLog"/>
+            <argument type="service_closure" id="Nuevo5\AdminApi\NotFound\NotFoundSettings"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\NotFoundPageController" class="Nuevo5\AdminApi\Controller\NotFoundPageController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\NotFound\NotFoundLog"/>
+            <argument type="service" id="Nuevo5\AdminApi\NotFound\NotFoundSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\NotFound\NotFoundRedirects"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

@@ -35,8 +35,9 @@ final class MaintenanceKind
     public const PAGES = 'http-warmup';
     public const THEME = 'theme-warmup';
     public const CATEGORIES = 'categories';
+    public const IMAGES = 'image-files';
 
-    public const ALL = [self::SEO, self::SITEMAP, self::TOPSELLER, self::SIMILAR, self::ALSO_BOUGHT, self::PAGES, self::THEME, self::CATEGORIES];
+    public const ALL = [self::SEO, self::SITEMAP, self::TOPSELLER, self::SIMILAR, self::ALSO_BOUGHT, self::PAGES, self::THEME, self::CATEGORIES, self::IMAGES];
 
     /**
      * Kinds that work on all shops or on one

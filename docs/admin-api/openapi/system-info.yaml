@@ -27,6 +27,22 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/system/libraries:
+    get:
+      tags: [system]
+      operationId: system.libraries
+      summary: Libraries of other projects, and how long PHP and the database get updates
+      description: >-
+        Needs the privilege systeminfo/read. Read from files of the release; nothing is asked on the internet.
+      responses:
+        '200':
+          description: Libraries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemLibraries'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/system/webserver/check:
     post:
       tags: [system]
@@ -543,6 +559,41 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
 components:
   schemas:
+    SystemLibraries:
+      type: object
+      required: [support, data, missing]
+      properties:
+        support:
+          type: object
+          required: [asOf, products]
+          properties:
+            asOf: {type: string, format: date, description: day on which the dates were looked through}
+            products:
+              type: array
+              items:
+                type: object
+                required: [product, version, until, state]
+                properties:
+                  product: {type: string, enum: [php, mysql, mariadb]}
+                  version: {type: string}
+                  until: {type: [string, 'null'], format: date, description: last day with security updates of the maker}
+                  state: {type: string, enum: [supported, soon, ended, unknown]}
+        data:
+          type: array
+          items:
+            type: object
+            required: [group, name, version, license, installed, state]
+            properties:
+              group: {type: string, enum: [php, backend, embedded]}
+              name: {type: string}
+              version: {type: [string, 'null'], description: version of the release}
+              license: {type: [string, 'null']}
+              installed: {type: [string, 'null'], description: installed version; only for the group php}
+              state: {type: string, enum: [ok, different, missing, additional]}
+        missing:
+          type: array
+          description: groups whose list is not part of this installation
+          items: {type: string, enum: [php, backend, embedded]}
     SystemRequirements:
       type: object
       required: [summary, checks, time]

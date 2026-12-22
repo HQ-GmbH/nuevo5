@@ -98,6 +98,11 @@ const PAGES: Record<string, PageLink> = {
   'cron-url': { to: { name: 'settings-form', params: { name: 'CronSecurity' } }, right: ['config', 'read'] },
   'article-gpsr': { to: { name: 'gpsr' }, right: ['article', 'read'] },
   'category-index': { to: { name: 'maintenance-runs' }, right: ['performance', 'read'] },
+  'support-php': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
+  'support-database': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
+  plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
+  'article-variant-image': { to: { name: 'missing-images', query: { tab: 'variants' } }, right: ['article', 'read'] },
+  'article-image-file': { to: { name: 'missing-images', query: { tab: 'originals' } }, right: ['article', 'read'] },
   cron: { to: { name: 'cronjobs' }, right: ['config', 'read'] },
 };
 

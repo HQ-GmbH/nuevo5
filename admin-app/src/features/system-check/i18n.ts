@@ -74,6 +74,11 @@ export default {
         data: 'Artikel, Kategorien, Versand und Kunden: was Besucher nicht sehen oder nicht kaufen können, obwohl es aktiv ist. Die Prüfung läuft jede Nacht und auf Knopfdruck.',
         cron: 'Aufgaben, die dein Shop im Hintergrund erledigt. Der Zustand ist immer aktuell.',
       },
+      lists: {
+        title: 'Ausführliche Listen',
+        images: 'Fehlende Bilder',
+        notFound: 'Nicht gefundene Seiten',
+      },
       hint: {
         error: 'Dein Shop braucht Aufmerksamkeit',
         warning: 'Bitte sieh dir das an',
@@ -176,6 +181,42 @@ export default {
           finding: {
             not_met: 'Eine Anforderung ist nicht erfüllt: nötig {required}, vorhanden {found}. | {count} Anforderungen sind nicht erfüllt.',
             too_new: 'Eine Version ist neuer als geprüft: vorhanden {found}, geprüft bis {newest}. | {count} Versionen sind neuer als geprüft.',
+          },
+        },
+        'support-php': {
+          title: 'Sicherheitsupdates für PHP',
+          meaning: 'Für jede Version von PHP gibt es nur einige Jahre lang Sicherheitsupdates. Danach bleiben neue Lücken offen.',
+          advice: 'Bitte deinen Hoster um eine neuere Version, die der Shop unterstützt, oder um die Bestätigung, dass er selbst Updates liefert.',
+          finding: {
+            ended: 'Für PHP {version} liefert der Hersteller seit dem {until} keine Sicherheitsupdates mehr (Stand der Angabe: {asOf}).',
+            soon: 'Für PHP {version} enden die Sicherheitsupdates am {until} (Stand der Angabe: {asOf}).',
+            unknown: 'Für PHP {version} hat diese Version des Shops keine Angabe (Stand: {asOf}).',
+            outdated: 'Die Angaben stammen vom {asOf} und können veraltet sein. Aktualisiere den Shop.',
+          },
+        },
+        'support-database': {
+          title: 'Sicherheitsupdates für die Datenbank',
+          meaning: 'Auch für jede Version der Datenbank gibt es nur eine Zeit lang Sicherheitsupdates.',
+          advice: 'Bitte deinen Hoster um eine neuere Version oder um die Bestätigung, dass er selbst Updates liefert. Manche Linux-Systeme tun das länger als der Hersteller.',
+          finding: {
+            ended: 'Für Version {version} liefert der Hersteller seit dem {until} keine Sicherheitsupdates mehr (Stand der Angabe: {asOf}).',
+            soon: 'Für Version {version} enden die Sicherheitsupdates am {until} (Stand der Angabe: {asOf}).',
+            unknown: 'Für Version {version} hat diese Version des Shops keine Angabe (Stand: {asOf}).',
+            outdated: 'Die Angaben stammen vom {asOf} und können veraltet sein. Aktualisiere den Shop.',
+          },
+        },
+        plugins: {
+          title: 'Plugins',
+          meaning: 'Fehlen einem Plugin Dateien oder andere Plugins, die es braucht, fallen Funktionen aus oder der Shop zeigt Fehler.',
+          advice: 'Öffne die Plugins. Lade fehlende Dateien neu hoch, schalte das benötigte Plugin ein oder das betroffene aus.',
+          finding: {
+            files_missing: 'Das Plugin ist eingeschaltet, aber seine Dateien fehlen. | Bei {count} eingeschalteten Plugins fehlen die Dateien.',
+            files_missing_inactive: 'Das Plugin ist ausgeschaltet, seine Dateien fehlen. Du kannst es entfernen. | Bei {count} ausgeschalteten Plugins fehlen die Dateien.',
+            safe_mode: 'Das Plugin ist im abgesicherten Modus. | {count} Plugins sind im abgesicherten Modus.',
+            update_open: 'Neue Dateien liegen bereit, aber das Update wurde noch nicht ausgeführt. | Bei {count} Plugins liegt ein Update bereit, das noch nicht ausgeführt wurde.',
+            required_missing: 'Ein benötigtes Plugin ist nicht installiert. | {count} benötigte Plugins sind nicht installiert.',
+            required_inactive: 'Ein benötigtes Plugin ist ausgeschaltet. | {count} benötigte Plugins sind ausgeschaltet.',
+            required_version: 'Ein benötigtes Plugin hat eine unpassende Version. | {count} benötigte Plugins haben eine unpassende Version.',
           },
         },
         clock: {
@@ -477,6 +518,23 @@ export default {
             cover: 'Der Artikel hat Bilder, aber kein Vorschaubild. | {count} Artikel haben Bilder, aber kein Vorschaubild.',
           },
         },
+        'article-variant-image': {
+          title: 'Varianten ohne eigenes Bild',
+          meaning: 'Andere Varianten desselben Artikels haben ein eigenes Bild, diese nicht. Wer sie auswählt, sieht das Bild des Artikels oder gar keines.',
+          advice: 'Öffne den Artikel und ordne der Variante ein Bild zu. Die ganze Liste, auch zum Herunterladen, findest du auf der passenden Seite.',
+          finding: {
+            missing: 'Die Variante hat kein eigenes Bild, andere des Artikels schon. | {count} Varianten haben kein eigenes Bild, andere desselben Artikels schon.',
+          },
+        },
+        'article-image-file': {
+          title: 'Verschwundene Bilddateien',
+          meaning: 'Das Bild steht beim Artikel, aber die Datei fehlt auf dem Server. Im Shop bleibt die Stelle leer.',
+          advice: 'Öffne die Liste, lade die Bilder neu hoch und starte danach die Suche noch einmal.',
+          finding: {
+            never_searched: 'Der Shop hat noch nicht nach fehlenden Dateien gesucht. Starte die Suche auf der Seite „Fehlende Bilder“.',
+            missing: 'Bei der letzten Suche fehlte die Datei eines Bildes. | Bei der letzten Suche fehlten die Dateien von {count} Bildern.',
+          },
+        },
         'article-base-price': {
           title: 'Grundpreis',
           meaning: 'Waren nach Gewicht, Volumen oder Länge brauchen in der EU meist einen Grundpreis, z. B. je 100 g. Der Shop zeigt ihn nur, wenn Inhalt, Bezugsmenge und Einheit eingetragen sind.',
@@ -673,6 +731,11 @@ export default {
         data: 'Articles, categories, shipping and customers: what visitors cannot see or buy although it is active. The check runs every night and on request.',
         cron: 'Tasks your shop does in the background. The state is always current.',
       },
+      lists: {
+        title: 'Detailed lists',
+        images: 'Missing pictures',
+        notFound: 'Pages not found',
+      },
       hint: {
         error: 'Your shop needs attention',
         warning: 'Please look at this',
@@ -775,6 +838,42 @@ export default {
           finding: {
             not_met: 'One requirement is not met: needed {required}, found {found}. | {count} requirements are not met.',
             too_new: 'One version is newer than tested: found {found}, tested up to {newest}. | {count} versions are newer than tested.',
+          },
+        },
+        'support-php': {
+          title: 'Security updates for PHP',
+          meaning: 'Every version of PHP gets security updates for some years only. After that, new holes stay open.',
+          advice: 'Ask your hosting provider for a newer version the shop supports, or for a confirmation that they supply updates themselves.',
+          finding: {
+            ended: 'The maker has supplied no security updates for PHP {version} since {until} (as of {asOf}).',
+            soon: 'Security updates for PHP {version} end on {until} (as of {asOf}).',
+            unknown: 'This version of the shop has no information about PHP {version} (as of {asOf}).',
+            outdated: 'The dates are from {asOf} and may be outdated. Update the shop.',
+          },
+        },
+        'support-database': {
+          title: 'Security updates for the database',
+          meaning: 'Every version of the database gets security updates for some time only as well.',
+          advice: 'Ask your hosting provider for a newer version or for a confirmation that they supply updates themselves. Some Linux systems do so for longer than the maker.',
+          finding: {
+            ended: 'The maker has supplied no security updates for version {version} since {until} (as of {asOf}).',
+            soon: 'Security updates for version {version} end on {until} (as of {asOf}).',
+            unknown: 'This version of the shop has no information about version {version} (as of {asOf}).',
+            outdated: 'The dates are from {asOf} and may be outdated. Update the shop.',
+          },
+        },
+        plugins: {
+          title: 'Plugins',
+          meaning: 'If files or other plugins it needs are missing, functions of a plugin fail or the shop shows errors.',
+          advice: 'Open the plugins. Upload missing files again, switch the required plugin on or the affected one off.',
+          finding: {
+            files_missing: 'The plugin is switched on, but its files are missing. | {count} plugins that are switched on have no files.',
+            files_missing_inactive: 'The plugin is switched off and its files are missing. You can remove it. | {count} plugins that are switched off have no files.',
+            safe_mode: 'The plugin is in safe mode. | {count} plugins are in safe mode.',
+            update_open: 'New files are there, but the update has not been run yet. | {count} plugins have an update that has not been run yet.',
+            required_missing: 'A required plugin is not installed. | {count} required plugins are not installed.',
+            required_inactive: 'A required plugin is switched off. | {count} required plugins are switched off.',
+            required_version: 'A required plugin has a version that does not fit. | {count} required plugins have versions that do not fit.',
           },
         },
         clock: {
@@ -1074,6 +1173,23 @@ export default {
           finding: {
             media: 'An image of the article has lost its file. | An image has lost its file in {count} articles.',
             cover: 'The article has images but no preview image. | {count} articles have images but no preview image.',
+          },
+        },
+        'article-variant-image': {
+          title: 'Variants without a picture of their own',
+          meaning: 'Other variants of the same article have a picture of their own, these do not. Whoever chooses them sees the picture of the article or none at all.',
+          advice: 'Open the article and assign a picture to the variant. The complete list, also for download, is on the page that belongs to it.',
+          finding: {
+            missing: 'The variant has no picture of its own, but others of the article do. | {count} variants have no picture of their own, but others of the same article do.',
+          },
+        },
+        'article-image-file': {
+          title: 'Lost picture files',
+          meaning: 'The picture belongs to the article, but its file is missing on the server. The place in the shop stays empty.',
+          advice: 'Open the list, upload the pictures again and then start the search once more.',
+          finding: {
+            never_searched: 'The shop has not looked for missing files yet. Start the search on the page "Missing pictures".',
+            missing: 'The file of one picture was missing in the last search. | The files of {count} pictures were missing in the last search.',
           },
         },
         'article-base-price': {

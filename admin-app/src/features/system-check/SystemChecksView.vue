@@ -156,6 +156,11 @@ onMounted(async () => {
       </v-tabs>
       <h2 class="text-title-large mb-1">{{ t(`systemChecks.group.${tab ?? 'server'}`) }}</h2>
       <p class="mb-4">{{ t(`systemChecks.groupText.${tab ?? 'server'}`) }}</p>
+      <nav v-if="tab === 'data'" class="d-flex flex-wrap align-center ga-2 mb-4" :aria-label="t('systemChecks.lists.title')">
+        <span>{{ t('systemChecks.lists.title') }}:</span>
+        <v-btn v-if="session.can('article', 'read')" size="small" variant="tonal" :to="{ name: 'missing-images' }">{{ t('systemChecks.lists.images') }}</v-btn>
+        <v-btn size="small" variant="tonal" :to="{ name: 'not-found-pages' }">{{ t('systemChecks.lists.notFound') }}</v-btn>
+      </nav>
       <v-btn v-if="tab === 'data'" variant="tonal" class="mb-4" :disabled="progress !== null" @click="run(batches(entries, ['data']))">{{ t('systemChecks.checkData') }}</v-btn>
       <v-alert v-if="tab === 'data' && entries.some((entry) => entry.key === 'category-index' && entry.status === 'warning')" type="info" variant="tonal" class="mb-4">{{ t('systemChecks.categoriesFirst') }}</v-alert>
 
