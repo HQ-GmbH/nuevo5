@@ -147,12 +147,12 @@ class MediaApiTest extends TestCase
         static::assertTrue($service->has('media/image/n5-Strandtuch-rot.png'));
         // The description is on pages of the shop as alternative text
         $cleared = $this->countClearedCaches();
-        $changed = $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'description' => 'Neu']);
-        static::assertSame(1, $cleared->count());
+        $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'description' => 'Neu']);
+        static::assertCount(1, $cleared);
         $this->requestJson(200, 'POST', '/v1/media/move', ['mediaIds' => [$id], 'albumId' => -1]);
-        static::assertSame(2, $cleared->count(), 'the thumbnails of the old album are deleted');
+        static::assertCount(2, $cleared, 'the thumbnails of the old album are deleted');
         $this->requestJson(200, 'POST', '/v1/media/move', ['mediaIds' => [$id], 'albumId' => -1]);
-        static::assertSame(2, $cleared->count(), 'nothing changed');
+        static::assertCount(2, $cleared, 'nothing changed');
         $changed = $this->requestJson(200, 'GET', '/v1/media/' . $id);
 
         // Same kind of file only; the content has to fit

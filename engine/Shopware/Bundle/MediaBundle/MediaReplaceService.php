@@ -104,12 +104,15 @@ class MediaReplaceService implements MediaReplaceServiceInterface
         }
 
         $fileContent = file_get_contents($filePath);
+        if ($fileContent === false) {
+            throw new UnexpectedValueException(sprintf('Could not read file "%s"', $file->getFilename()));
+        }
         $oldExtension = strtolower($media->getExtension());
         $newExtension = strtolower($this->getExtension($file));
 
         $newFileName = null;
         if ($oldExtension === $newExtension) {
-            $this->overwrite((string) $media->getPath(), (string) $fileContent);
+            $this->overwrite((string) $media->getPath(), $fileContent);
         } else {
             $pathInfo = pathinfo($media->getPath());
             $newFileName = sprintf('%s/%s.%s', $pathInfo['dirname'] ?? '', $pathInfo['filename'], $newExtension);
