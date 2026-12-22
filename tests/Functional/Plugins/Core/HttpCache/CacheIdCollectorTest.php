@@ -1,0 +1,58 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Shopware\Tests\Functional\Plugins\Core\HttpCache;
+
+use Enlight_Controller_Action;
+use Enlight_Controller_Request_RequestTestCase;
+use Enlight_View_Default;
+use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
+use ShopwarePlugins\HttpCache\CacheIdCollector;
+
+/**
+ * Pages that load the articles of a product stream carry its id, so that a change of the stream renews them.
+ */
+class CacheIdCollectorTest extends TestCase
+{
+    public function testProductStream(): void
+    {
+        static::assertSame(['ps7'], $this->collect('emotion', 'productStreamArticleSlider', ['streamId' => '7']));
+        static::assertSame(['ps7', 'c3', 'a5'], $this->collect('listing', 'stream', ['streamId' => '7', 'sCategory' => '3']));
+        static::assertSame(['c3', 'a5'], $this->collect('listing', 'ajaxListing', ['streamId' => '7', 'sCategory' => '3']));
+        static::assertSame([], $this->collect('emotion', 'productStreamArticleSlider', ['streamId' => 'x']));
+        static::assertSame([], $this->collect('emotion', 'index', ['streamId' => '7']));
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     *
+     * @return array<string>
+     */
+    private function collect(string $controller, string $action, array $parameters): array
+    {
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setModuleName('widgets')->setControllerName($controller)->setActionName($action)->setParams($parameters);
+        $view = static::createStub(Enlight_View_Default::class);
+        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', []]]);
+        $subject = static::createStub(Enlight_Controller_Action::class);
+        $subject->method('Request')->willReturn($request);
+        $subject->method('View')->willReturn($view);
+
+        return (new CacheIdCollector())->getCacheIdsFromController($subject, static::createStub(ShopContextInterface::class));
+    }
+}

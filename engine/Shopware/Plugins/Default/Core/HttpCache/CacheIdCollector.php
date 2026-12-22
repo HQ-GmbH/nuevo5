@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugins\HttpCache;
@@ -49,7 +52,7 @@ class CacheIdCollector
                 return $this->getBlogCacheIds($request, $view);
 
             case 'widgets/listing':
-                return $this->getAjaxListingCacheIds($request, $view);
+                return [...$this->getProductStreamCacheIds($request, 'stream'), ...$this->getAjaxListingCacheIds($request, $view)];
 
             case 'frontend/index':
                 return $this->getHomePageCacheIds($context);
@@ -61,7 +64,7 @@ class CacheIdCollector
                 return $this->getDetailCacheIds($request);
 
             case 'widgets/emotion':
-                return $this->getEmotionCacheIds($view);
+                return $this->getProductStreamCacheIds($request, 'productStreamArticleSlider') ?: $this->getEmotionCacheIds($view);
 
             case 'frontend/listing':
                 return $this->getListingCacheIds($request, $view);
@@ -75,6 +78,18 @@ class CacheIdCollector
             default:
                 return [];
         }
+    }
+
+    /**
+     * Articles of a product stream that a page loads on their own
+     *
+     * @return list<string>
+     */
+    private function getProductStreamCacheIds(Request $request, string $action): array
+    {
+        $streamId = (int) $request->getParam('streamId');
+
+        return $streamId > 0 && strcasecmp((string) $request->getActionName(), $action) === 0 ? ['ps' . $streamId] : [];
     }
 
     private function getControllerRoute(Request $request)

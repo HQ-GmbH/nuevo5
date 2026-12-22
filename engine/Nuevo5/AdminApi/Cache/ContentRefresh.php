@@ -61,6 +61,15 @@ final class ContentRefresh
         $this->invalidate('e', $id);
     }
 
+    /**
+     * Sliders and lists that load the articles of a product stream on their own, on any page. The pages of its
+     * categories and shopping worlds have their own ids.
+     */
+    public function productStream(int $id): void
+    {
+        $this->invalidate('ps', $id);
+    }
+
     public function shopPage(int $id): void
     {
         $this->invalidate('s', $id);

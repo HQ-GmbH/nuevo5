@@ -207,6 +207,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Kategorien | [`categories.md`](./categories.md) |
 | Eigenschaften | [`properties.md`](./properties.md) |
 | Shops | [`shops.md`](./shops.md) |
+| Product Streams | [`product-streams.md`](./product-streams.md) |
 
 <!-- Ende der Liste -->
 

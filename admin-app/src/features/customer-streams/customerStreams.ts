@@ -15,8 +15,7 @@ export const PARAMETER_CHOICES: Readonly<Record<string, keyof CustomerStreamForm
   salutations: 'salutations',
 };
 
-export const COMPARE_OPERATORS = ['=', '!=', '<', '<=', '>', '>='] as const;
-export const ATTRIBUTE_OPERATORS = ['=', '!=', '<', '<=', '>', '>=', 'IN', 'NOT IN', 'BETWEEN', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS'] as const;
+export { ATTRIBUTE_OPERATORS, COMPARE_OPERATORS, numberOrNull, OPERATOR_KEYS, valueForOperator } from '../../conditionValues';
 
 /** Order of the condition types in the menu "Bedingung hinzufügen": grouped by topic. */
 export const TYPE_GROUPS: ReadonlyArray<{ key: string; types: readonly string[] }> = [
@@ -54,27 +53,6 @@ export function defaultCondition(type: string, parameters: Readonly<Record<strin
     condition[name] = defaults[kind] ?? null;
   }
   return condition;
-}
-
-/** Value of a comparison when its operator changes: a range for BETWEEN, a list for IN, else a single value. */
-export function valueForOperator(operator: string, value: unknown): unknown {
-  const single = Array.isArray(value) ? (value[0] ?? '') : typeof value === 'object' && value !== null ? ((value as { min?: unknown }).min ?? '') : value;
-  if (operator === 'BETWEEN') {
-    return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : { min: single === '' ? null : single, max: null };
-  }
-  if (operator === 'IN' || operator === 'NOT IN') {
-    return Array.isArray(value) ? value : single === '' || single === null ? [] : [single];
-  }
-  return single;
-}
-
-/** Number fields give '' when empty; the API wants null there. */
-export function numberOrNull(value: unknown): number | null {
-  if (value === '' || value === null || value === undefined) {
-    return null;
-  }
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
 }
 
 /** Freeze time from the date and time fields, in ISO 8601 with the offset of the browser; null without a date. */
