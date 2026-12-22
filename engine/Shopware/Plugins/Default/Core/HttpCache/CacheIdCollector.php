@@ -61,7 +61,7 @@ class CacheIdCollector
                 return $this->getRecommendationCacheIds($view);
 
             case 'frontend/detail':
-                return $this->getDetailCacheIds($request);
+                return $this->getDetailCacheIds($request, $view);
 
             case 'widgets/emotion':
                 return $this->getProductStreamCacheIds($request, 'productStreamArticleSlider') ?: $this->getEmotionCacheIds($view);
@@ -166,9 +166,15 @@ class CacheIdCollector
     /**
      * @return array
      */
-    private function getDetailCacheIds(Request $request)
+    private function getDetailCacheIds(Request $request, View $view)
     {
-        return ['a' . $request->getParam('sArticle', 0)];
+        // nuevo5: categories of the blog articles assigned to the product
+        $blogCategoryIds = $view->getAssign('nuevo5BlogCategoryIds');
+
+        return [
+            'a' . $request->getParam('sArticle', 0),
+            ...array_map(static fn ($id): string => 'c' . (int) $id, \is_array($blogCategoryIds) ? $blogCategoryIds : []),
+        ];
     }
 
     /**

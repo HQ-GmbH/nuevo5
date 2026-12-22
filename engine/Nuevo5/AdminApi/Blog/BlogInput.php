@@ -27,6 +27,11 @@ use Nuevo5\AdminApi\Translation\TranslationStore;
  */
 final class BlogInput
 {
+    /**
+     * Most pictures or products of an article
+     */
+    public const MAX_RECORDS = 200;
+
     public const ATTRIBUTE_TABLE = 's_blog_attributes';
 
     public const MAX_META_DESCRIPTION = 150;
@@ -47,7 +52,6 @@ final class BlogInput
     private const REQUIRED = ['title', 'shortDescription', 'categoryId'];
 
     private const MAX_TAGS = 100;
-    private const MAX_RECORDS = 200;
 
     /**
      * @param array<string, mixed>      $body      without "changed" and "force"
@@ -155,6 +159,19 @@ final class BlogInput
         }
 
         return array_values($templates);
+    }
+
+    /**
+     * @return list<int>|string values or the code of the error
+     */
+    public static function ids(mixed $value): array|string
+    {
+        if (!\is_array($value) || !array_is_list($value) || array_filter($value, static fn (mixed $id): bool => !self::isId($id)) !== []) {
+            return 'type';
+        }
+        $ids = array_values(array_unique($value));
+
+        return \count($ids) > self::MAX_RECORDS ? 'too_many' : $ids;
     }
 
     /**
@@ -280,18 +297,5 @@ final class BlogInput
     private static function isId(mixed $value): bool
     {
         return \is_int($value) && $value > 0;
-    }
-
-    /**
-     * @return list<int>|string values or the code of the error
-     */
-    private static function ids(mixed $value): array|string
-    {
-        if (!\is_array($value) || !array_is_list($value) || array_filter($value, static fn (mixed $id): bool => !self::isId($id)) !== []) {
-            return 'type';
-        }
-        $ids = array_values(array_unique($value));
-
-        return \count($ids) > self::MAX_RECORDS ? 'too_many' : $ids;
     }
 }

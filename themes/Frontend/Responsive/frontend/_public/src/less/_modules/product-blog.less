@@ -1,0 +1,86 @@
+/* nuevo5 – Copyright (c) 2026 HQ GmbH and contributors. SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Blog articles on the product page
+==============================================
+Below each other on phones, two in a row from the tablet on and three on wide screens. Only rendered when the option
+is active.
+*/
+
+.product-blog {
+    .unitize-margin(30, 0, 20, 0);
+}
+
+.product-blog--title {
+    .unitize(font-size, 18);
+    .unitize-margin(0, 0, 15, 0);
+    font-weight: @font-bold-weight;
+    color: @text-color-dark;
+}
+
+.product-blog--list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.product-blog--entry {
+    box-sizing: border-box;
+    width: 100%;
+    .unitize-padding(15, 15);
+    border: 1px solid @border-color;
+    color: @text-color;
+}
+
+.product-blog--link {
+    display: block;
+    color: @text-color-dark;
+
+    &:hover,
+    &:focus {
+        color: @brand-primary;
+        text-decoration: underline;
+    }
+}
+
+.product-blog--image {
+    display: block;
+    .unitize-margin(0, 0, 10, 0);
+
+    img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+.product-blog--headline {
+    .unitize(font-size, 16);
+    display: block;
+    font-weight: @font-bold-weight;
+    overflow-wrap: anywhere;
+}
+
+.product-blog--date {
+    .unitize(font-size, 12);
+    display: block;
+    .unitize-margin(5, 0, 0, 0);
+}
+
+.product-blog--text {
+    .unitize-margin(10, 0, 0, 0);
+}
+
+@media screen and (min-width: @tabletViewportWidth) {
+    .product-blog--entry {
+        width: ~"calc((100% - 1.25rem) / 2)";
+    }
+}
+
+@media screen and (min-width: @desktopViewportWidth) {
+    .product-blog--entry {
+        width: ~"calc((100% - 2.5rem) / 3)";
+    }
+}

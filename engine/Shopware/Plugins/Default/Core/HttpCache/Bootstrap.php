@@ -26,6 +26,7 @@
  */
 
 use Doctrine\Common\EventArgs;
+use Doctrine\ORM\PersistentCollection;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_ResponseHttp as Response;
 use Nuevo5\Components\Model\ClassUtils;
@@ -663,6 +664,14 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
                 break;
 
             case Shopware\Models\Blog\Blog::class:
+                $cacheIds[] = 'c' . $entity->getCategoryId();
+                // nuevo5: pages of newly assigned products do not carry the id of the blog category yet
+                $assigned = $entity->getAssignedArticles();
+                foreach ($assigned instanceof PersistentCollection ? $assigned->getInsertDiff() : [] as $product) {
+                    $cacheIds[] = 'a' . $product->getId();
+                }
+                break;
+
             case Shopware\Models\Banner\Banner::class:
                 $cacheIds[] = 'c' . $entity->getCategoryId();
                 break;

@@ -30,5 +30,7 @@ export default {
     () => import('../../i18n/filterBuilder'),
     () => import('../../i18n/backgroundRuns'),
     () => import('../../i18n/charts'),
+    // Search for blog articles
+    () => import('../../i18n/shared'),
   ],
 } satisfies AdminModule;

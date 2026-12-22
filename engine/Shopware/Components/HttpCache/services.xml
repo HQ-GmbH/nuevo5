@@ -81,6 +81,13 @@
             <tag name="invalidation_date_provider" />
         </service>
 
+        <!-- nuevo5: planned blog articles on the product page -->
+        <service id="Nuevo5\Components\Blog\ProductBlogDate" class="Nuevo5\Components\Blog\ProductBlogDate">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="config"/>
+            <tag name="invalidation_date_provider" />
+        </service>
+
         <!--UrlProviderFactory-->
         <service id="shopware_cache_warmer.url_provider_factory"
                  class="Shopware\Components\HttpCache\UrlProviderFactory">

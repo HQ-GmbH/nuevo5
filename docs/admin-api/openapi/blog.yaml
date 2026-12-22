@@ -179,6 +179,51 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/blog-articles:
+    get:
+      tags: [blog]
+      operationId: blog.product
+      summary: Blog articles of a product
+      description: >-
+        Needs the privileges blog/read and article/read. The same assignment as articleIds of the blog articles, from the side of the product.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The blog articles, newest first
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductBlogArticles'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [blog]
+      operationId: blog.product.update
+      summary: Assign blog articles to a product
+      description: >-
+        Needs the privileges blog/update and article/read. blogArticleIds replaces the assignment; the blog articles have no order of their own at the product. Code full: one of the blog articles already has 200 products. Renews the pages of the product and of the changed blog articles.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [changed, blogArticleIds], properties: {changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the assignment was changed since'}, force: {type: boolean, default: false}, blogArticleIds: {type: array, maxItems: 200, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: The blog articles after the change
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductBlogArticles'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/blog/form-options:
     get:
       tags: [blog]
@@ -397,6 +442,27 @@ components:
         previewMediaId: {type: [integer, 'null'], description: 'one of mediaIds; without it the present one stays, else the first'}
         articleIds: {type: array, items: {type: integer}}
         attributes: {type: object, additionalProperties: true}
+    ProductBlogArticles:
+      type: object
+      additionalProperties: false
+      required: [changed, blogArticles, shops, canSave]
+      properties:
+        changed: {type: string}
+        blogArticles:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, active, planned, displayDate, category]
+            properties:
+              id: {type: integer}
+              title: {type: string}
+              active: {type: boolean}
+              planned: {type: boolean, description: 'active, but displayDate is still to come'}
+              displayDate: {type: [string, 'null']}
+              category: {type: [string, 'null'], description: names from the main category down}
+        shops: {type: array, items: {type: string}, description: 'names of the active shops that show blog articles on the product page (setting nuevo5ProductBlogActive)'}
+        canSave: {type: boolean}
     BlogCommentSummary:
       type: object
       required: [id, blogId, blogTitle, name, headline, comment, created, active, points, shopId, shop]

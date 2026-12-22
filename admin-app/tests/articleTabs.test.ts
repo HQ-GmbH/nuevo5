@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import {
-  addPropertyValue, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, guaranteeYearsWarning, isWebLink, legalBody, legalHints, legalState,
-  propertiesBody, propertyState, withoutLegalAttributes, type ArticleCrossSelling, type ArticleLegal, type PropertyGroup,
+  addPropertyValue, blogBody, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, guaranteeYearsWarning, isWebLink, legalBody, legalHints, legalState,
+  propertiesBody, propertyState, withoutLegalAttributes, type ArticleBlog, type ArticleCrossSelling, type ArticleLegal, type PropertyGroup,
 } from '../src/features/articles/articleTabs';
 import articleTabs from '../src/features/articles/i18n/articleTabs';
 
@@ -69,6 +69,22 @@ describe('cross-selling (C3c8)', () => {
     ['', false],
   ])('isWebLink(%s) = %s', (link, valid) => {
     expect(isWebLink(link)).toBe(valid);
+  });
+});
+
+describe('blog articles', () => {
+  const entry = (id: number) => ({ id, title: `B${id}`, active: true, planned: false, displayDate: null, category: null });
+  const stored: ArticleBlog = { changed: 'h:1', blogArticles: [entry(4), entry(7)], shops: [], canSave: true };
+
+  it('sends the assignment only after a change; the order has no meaning', () => {
+    expect(blogBody([4, 7], null)).toBeNull();
+    expect(blogBody([7, 4], stored)).toBeNull();
+    expect(blogBody([7, 9], stored)).toEqual({ blogArticleIds: [7, 9] });
+    expect(blogBody([], stored)).toEqual({ blogArticleIds: [] });
+  });
+
+  it('has the same texts in both languages', () => {
+    expect(Object.keys(articleTabs.en.articleTabs.blog)).toEqual(Object.keys(articleTabs.de.articleTabs.blog));
   });
 });
 

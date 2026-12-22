@@ -52,5 +52,17 @@
             <argument type="service" id="Nuevo5\AdminApi\Blog\BlogComments"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Blog\ProductBlogAssignments" class="Nuevo5\AdminApi\Blog\ProductBlogAssignments">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Blog\BlogReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ProductBlogController" class="Nuevo5\AdminApi\Controller\ProductBlogController">
+            <argument type="service" id="Nuevo5\AdminApi\Blog\ProductBlogAssignments"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

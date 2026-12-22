@@ -61,6 +61,20 @@ Angemeldet, Recht `blog` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Kom
 
 Angemeldet, Recht `blog` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `ids` (1 bis 100), wahlweise `force`. Jeder Artikel wird einzeln gelöscht. Antwort: `deleted`, `notFound` und `inUse` (`id`, `name`, `forceable`) für Artikel, auf die etwas verlinkt.
 
+## `GET /v1/articles/{id}/blog-articles` – Blogartikel eines Artikels
+
+Angemeldet, Rechte `blog` / `read` und `article` / `read`. Dieselbe Zuordnung wie `articleIds` am Blogartikel, von der Seite des Artikels. `blogArticles` (neueste zuerst) mit `id`, `title`, `active`, `planned`, `displayDate` und `category`; `shops` mit den Namen der aktiven Shops, die Blogartikel auf der Artikelseite zeigen (leer: nirgends eingeschaltet); `canSave` und `changed`. `404` bei unbekanntem Artikel.
+
+## `PUT /v1/articles/{id}/blog-articles` – Blogartikel eines Artikels zuordnen
+
+Angemeldet, Rechte `blog` / `update` und `article` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Der Artikel selbst ändert sich nicht, deshalb braucht es `article` / `save` nicht.
+
+```json
+{ "changed": "h:0123456789abcdef", "blogArticleIds": [12, 15] }
+```
+
+`blogArticleIds` ersetzt die Zuordnung (höchstens 200, die Reihenfolge ist ohne Bedeutung). `changed` stammt aus dem letzten Lesen dieses Endpunkts, nicht aus dem Artikel; hat inzwischen jemand die Zuordnung geändert, auch am Blogartikel, kommt `409` mit `code: "changed"`, `force: true` speichert trotzdem. `422` je Feld mit `required`, `type`, `too_many`, `not_found`, `unknown` oder `full` (ein Blogartikel hat schon 200 Artikel). Danach sind die Seiten des Artikels und der geänderten Blogartikel erneuert. Antwort wie beim Lesen.
+
 ## `GET /v1/blog/comments` – Kommentare
 
 Angemeldet, Recht `blog` / `comments`. Kommentare aller Blogartikel, neueste zuerst: `id`, `blogId`, `blogTitle`, `name`, `headline`, `comment`, `created`, `active`, `points` (0 bis 10, zwei je Stern), `shopId`, `shop`. Suche (`q`) in Name, Zusammenfassung, Text und E-Mail-Adresse; die Adresse selbst steht nicht in der Liste und nicht im Export. Filter: `blogId`, `active`, `shopId`, `created`, `points`. Der Export gilt als Export mit personenbezogenen Daten.

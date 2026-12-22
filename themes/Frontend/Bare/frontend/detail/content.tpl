@@ -81,5 +81,12 @@
                 {/block}
             </div>
         {/block}
+
+        {* Blog articles about the product, off by default (basic settings, "Blog") *}
+        {block name="frontend_detail_index_blog_articles"}
+            {if $nuevo5BlogArticles}
+                {include file="frontend/detail/blog_articles.tpl"}
+            {/if}
+        {/block}
     </div>
 {/block}

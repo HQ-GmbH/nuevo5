@@ -291,6 +291,16 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: blog articles on the product page (docs/backend/blog.md) -->
+        <service id="Nuevo5\Components\Blog\ProductBlogArticles" class="Nuevo5\Components\Blog\ProductBlogArticles" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\BlogServiceInterface"/>
+            <argument type="service" id="legacy_struct_converter"/>
+            <argument type="service" id="router"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="config"/>
+        </service>
+
         <!-- nuevo5: guarantee notice and labels as PDF with the order confirmation (roadmap R2) -->
         <service id="Nuevo5\Components\Legal\GuaranteeNoticeAttachment" class="Nuevo5\Components\Legal\GuaranteeNoticeAttachment" public="true">
             <argument type="service" id="config"/>

@@ -68,7 +68,7 @@ final class BlogWriter
      */
     public function create(array $body, AdminApiContext $context): int
     {
-        [$id, $categoryId] = $this->transactional(function () use ($body, $context): array {
+        [$id, $categoryId, $assigned] = $this->transactional(function () use ($body, $context): array {
             $checked = $this->check($body, null, $context);
             // Not visible in the shop before someone says so
             $values = $checked['values'] + ['active' => false, 'display_date' => date('Y-m-d H:i:s'), 'template' => '', 'description' => '', 'meta_title' => '', 'meta_keywords' => '', 'meta_description' => '', 'shop_ids' => null];
@@ -82,9 +82,9 @@ final class BlogWriter
             // Also creates the row of the free text fields if none are sent
             $this->attributes->persist(BlogInput::ATTRIBUTE_TABLE, $id, $checked['attributes']);
 
-            return [$id, (int) $values['category_id']];
+            return [$id, (int) $values['category_id'], $checked['articleIds'] ?? []];
         });
-        $this->renew($id, [$categoryId]);
+        $this->renew($id, [$categoryId], $assigned);
 
         return $id;
     }
@@ -96,7 +96,7 @@ final class BlogWriter
      */
     public function update(int $id, array $body, AdminApiContext $context): void
     {
-        $categories = $this->transactional(function () use ($id, $body, $context): array {
+        [$categories, $assigned] = $this->transactional(function () use ($id, $body, $context): array {
             $stored = $this->articles->row($id, true) ?? throw ProblemException::notFound('Unknown blog article.');
             $parts = $this->articles->parts($id);
             $body = ChangeGuard::check($this->articles->changed($stored, $parts), $body, 'The blog article was changed in the meantime.');
@@ -112,9 +112,9 @@ final class BlogWriter
                 $this->attributes->persist(BlogInput::ATTRIBUTE_TABLE, $id, $checked['attributes']);
             }
 
-            return [(int) $stored['category_id'], (int) ($checked['values']['category_id'] ?? 0)];
+            return [[(int) $stored['category_id'], (int) ($checked['values']['category_id'] ?? 0)], array_diff($checked['articleIds'] ?? [], $parts['articleIds'])];
         });
-        $this->renew($id, $categories);
+        $this->renew($id, $categories, $assigned);
     }
 
     /**
@@ -129,7 +129,7 @@ final class BlogWriter
             throw ProblemException::invalidFields($errors);
         }
         $title = (string) $checked['values']['title'];
-        [$copyId, $categoryId] = $this->transactional(function () use ($id, $title): array {
+        [$copyId, $categoryId, $assigned] = $this->transactional(function () use ($id, $title): array {
             $row = $this->articles->row($id, true) ?? throw ProblemException::notFound('Unknown blog article.');
             $parts = $this->articles->parts($id);
             $copy = new Blog();
@@ -152,9 +152,9 @@ final class BlogWriter
                 });
             }
 
-            return [$copyId, (int) $row['category_id']];
+            return [$copyId, (int) $row['category_id'], $parts['articleIds']];
         });
-        $this->renew($copyId, [$categoryId]);
+        $this->renew($copyId, [$categoryId], $assigned);
 
         return $copyId;
     }
@@ -228,11 +228,13 @@ final class BlogWriter
     }
 
     /**
-     * @param list<int> $categoryIds
+     * @param list<int>  $categoryIds
+     * @param array<int> $assigned    newly assigned products: their pages do not carry the id of the category yet
      */
-    private function renew(int $id, array $categoryIds): void
+    private function renew(int $id, array $categoryIds, array $assigned = []): void
     {
         BlogPages::refresh($this->connection, $this->refresh, $categoryIds);
+        $this->refresh->articles($assigned);
         $this->refresh->seo('blog-article', $id);
     }
 

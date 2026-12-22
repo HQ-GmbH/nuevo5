@@ -313,7 +313,16 @@ final class CoreFormTexts
             ],
         ],
         'Blog' => [
-            'fields' => ['displayOnlySubShopBlogComments' => ['label' => ['Nur Kommentare aus diesem Shop anzeigen', 'Show only comments from this shop'], 'help' => ['Aus: Auch Kommentare aus deinen anderen Shops erscheinen.', 'Off: comments from your other shops appear too.']]],
+            'groups' => [
+                'product' => ['label' => ['Blogartikel auf der Artikelseite', 'Blog articles on the product page'], 'help' => ['Welche Blogartikel zu einem Artikel gehören, legst du im Blogartikel oder auf der Seite des Artikels fest.', 'You choose the blog articles of a product in the blog article or on the page of the product.']],
+                'comments' => ['label' => ['Kommentare', 'Comments']],
+            ],
+            'fields' => [
+                'nuevo5ProductBlogActive' => ['group' => 'product', 'label' => ['Anzeigen', 'Show'], 'help' => ['Zeigt unter dem Artikel die Blogartikel, denen er zugeordnet ist.', 'Shows the blog articles the product is assigned to below the product.']],
+                'nuevo5ProductBlogLimit' => ['group' => 'product', 'type' => 'number', 'options' => self::WHOLE_NUMBER, 'min' => 1, 'max' => 12, 'label' => ['Höchstens so viele', 'Largest number'], 'visibleWhen' => self::PRODUCT_BLOG],
+                'nuevo5ProductBlogSorting' => ['group' => 'product', 'label' => ['Reihenfolge', 'Order'], 'type' => 'select', 'choices' => [['newest', ['Neueste zuerst', 'Newest first']], ['oldest', ['Älteste zuerst', 'Oldest first']], ['popular', ['Meistgelesene zuerst', 'Most read first']]], 'visibleWhen' => self::PRODUCT_BLOG],
+                'displayOnlySubShopBlogComments' => ['group' => 'comments', 'label' => ['Nur Kommentare aus diesem Shop anzeigen', 'Show only comments from this shop'], 'help' => ['Aus: Auch Kommentare aus deinen anderen Shops erscheinen.', 'Off: comments from your other shops appear too.']],
+            ],
         ],
         'Media' => [
             'fields' => ['thumbnailNoiseFilter' => ['label' => ['Vorschaubilder glätten', 'Smooth thumbnails'], 'help' => ['Entfernt Bildfehler beim Erzeugen von Vorschaubildern. Das dauert länger und braucht mehr Speicher. Vorhandene Vorschaubilder ändern sich erst, wenn du sie neu erzeugst.', 'Removes image errors when thumbnails are created. This takes longer and needs more memory. Existing thumbnails change only when you create them again.']]],
@@ -614,6 +623,8 @@ final class CoreFormTexts
     private const LAST_ARTICLES = [['field' => 'lastarticles_show', 'op' => 'eq', 'value' => true]];
 
     private const BOUGHT = [['field' => 'alsoBoughtShow', 'op' => 'eq', 'value' => true]];
+
+    private const PRODUCT_BLOG = [['field' => 'nuevo5ProductBlogActive', 'op' => 'eq', 'value' => true]];
 
     private const VIEWED = [['field' => 'similarViewedShow', 'op' => 'eq', 'value' => true]];
 

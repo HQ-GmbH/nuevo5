@@ -26,6 +26,7 @@ import ArticleCategoriesTab from './components/ArticleCategoriesTab.vue';
 import ArticleImagesTab from './components/ArticleImagesTab.vue';
 // C3c7 to C3c9 properties, cross-selling, legal information: own cards with their own save
 import { withoutLegalAttributes } from './articleTabs';
+import ArticleBlogTab from './components/ArticleBlogTab.vue';
 import ArticleCrossSellingTab from './components/ArticleCrossSellingTab.vue';
 import ArticleLegalTab from './components/ArticleLegalTab.vue';
 import ArticlePropertiesTab from './components/ArticlePropertiesTab.vue';
@@ -519,6 +520,7 @@ onMounted(load);
         <!-- C3c7 to C3c9 -->
         <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
         <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleBlogTab v-if="session.can('blog', 'read')" :key="`blog-${article.id}`" :article-id="article.id" />
         <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
         <!-- C3c10 -->
         <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
