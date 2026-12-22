@@ -19,5 +19,58 @@
             <argument type="service" id="Nuevo5\AdminApi\Category\CategoryTree"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryPaths" class="Nuevo5\AdminApi\Category\CategoryPaths" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryArticles" class="Nuevo5\AdminApi\Category\CategoryArticles">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryRuns" class="Nuevo5\AdminApi\Category\CategoryRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryArticles"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryDetails" class="Nuevo5\AdminApi\Category\CategoryDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryRuns"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryInput" class="Nuevo5\AdminApi\Category\CategoryInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Category\CategoryWriter" class="Nuevo5\AdminApi\Category\CategoryWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryArticles"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="categorysubscriber"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CategoryController" class="Nuevo5\AdminApi\Controller\CategoryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryWriter"/>
+            <argument type="service" id="config"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

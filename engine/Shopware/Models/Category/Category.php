@@ -93,7 +93,7 @@ class Category extends ModelEntity
     protected $facetIds;
 
     /**
-     * @var string
+     * @var string|null
      */
     #[ORM\Column(name: 'shops', type: 'string', length: 255, nullable: false)]
     protected $shops;
@@ -1035,7 +1035,7 @@ class Category extends ModelEntity
     }
 
     /**
-     * @return string
+     * @return string|null
      */
     public function getShops()
     {
@@ -1043,7 +1043,7 @@ class Category extends ModelEntity
     }
 
     /**
-     * @param string $shops
+     * @param string|null $shops
      *
      * @return Category
      */

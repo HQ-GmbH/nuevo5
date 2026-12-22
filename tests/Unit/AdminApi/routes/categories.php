@@ -22,4 +22,11 @@ declare(strict_types=1);
 return [
     'categories.tree' => ['GET /v1/categories/tree', 'category:read'],
     'categories.search' => ['GET /v1/categories/search', 'category:read'],
+    'categories.form_options' => ['GET /v1/categories/form-options', 'category:read'],
+    'categories.detail' => ['GET /v1/categories/{id}', 'category:read'],
+    'categories.create' => ['POST /v1/categories', 'category:create'],
+    'categories.update' => ['PUT /v1/categories/{id}', 'category:update'],
+    'categories.move' => ['PUT /v1/categories/{id}/position', 'category:update'],
+    'categories.rebuild' => ['POST /v1/categories/{id}/rebuild', 'category:update'],
+    'categories.delete' => ['DELETE /v1/categories/{id}', 'category:delete'],
 ];
