@@ -20,21 +20,31 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
 
+use ONGR\ElasticsearchDSL\BuilderInterface;
 use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
+use ONGR\ElasticsearchDSL\Query\MatchAllQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\IsAvailableCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundleES\PartialConditionHandlerInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class IsAvailableConditionHandler implements PartialConditionHandlerInterface
 {
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -52,7 +62,7 @@ class IsAvailableConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addQuery($this->getQuery(), BoolQuery::FILTER);
+        $search->addQuery($this->getQuery($criteria), BoolQuery::FILTER);
     }
 
     /**
@@ -64,11 +74,17 @@ class IsAvailableConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addPostFilter($this->getQuery());
+        $search->addPostFilter($this->getQuery($criteria));
     }
 
-    private function getQuery(): TermQuery
+    private function getQuery(Criteria $criteria): BuilderInterface
     {
-        return new TermQuery('hasAvailableVariant', true);
+        $legacy = new TermQuery('hasAvailableVariant', true);
+        if ($this->variantListing->isExpanded($criteria)) {
+            return $this->variantListing->withLegacy(new TermQuery('listing.variantAvailable', true), $legacy);
+        }
+
+        // As in the database search: without "hideNoInStock" every product with an active variant is available
+        return $this->variantListing->hidesSoldOut() ? $legacy : new MatchAllQuery();
     }
 }

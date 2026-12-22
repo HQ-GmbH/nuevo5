@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Facet;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Facet\VoteAverageFacet;
 use Shopware\Bundle\SearchBundle\FacetResult\RadioFacetResult;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
@@ -39,7 +38,6 @@ use Shopware\Models\Article\Article;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[Group('elasticSearch')]
 class VoteAverageFacetTest extends TestCase
 {
     public function testVoteAverageFacet(): void

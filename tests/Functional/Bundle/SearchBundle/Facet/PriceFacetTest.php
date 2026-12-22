@@ -37,7 +37,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestContext;
 
-#[Group('elasticSearch')]
 class PriceFacetTest extends TestCase
 {
     public function testFacetWithCurrentCustomerGroupPrices(): void
@@ -96,7 +95,6 @@ class PriceFacetTest extends TestCase
         static::assertEquals(130.00, $facet->getMax());
     }
 
-    #[Group('skipElasticSearch')]
     public function testFacetWithMixedCustomerGroupPrices(): void
     {
         $context = $this->getTestContext();
@@ -125,6 +123,7 @@ class PriceFacetTest extends TestCase
         static::assertEquals(150.00, $facet->getMax());
     }
 
+    // The factor only changes in the context here, the index takes it from the saved currency
     #[Group('skipElasticSearch')]
     public function testFacetWithCurrencyFactor(): void
     {

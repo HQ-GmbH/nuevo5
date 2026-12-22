@@ -60,14 +60,18 @@ class ProductNumberSearch implements ProductNumberSearchInterface
      */
     private $handlerRegistry;
 
+    private ?VariantSelector $variantSelector;
+
     public function __construct(
         Client $client,
         IndexFactoryInterface $indexFactory,
-        HandlerRegistry $handlerRegistry
+        HandlerRegistry $handlerRegistry,
+        ?VariantSelector $variantSelector = null
     ) {
         $this->client = $client;
         $this->indexFactory = $indexFactory;
         $this->handlerRegistry = $handlerRegistry;
+        $this->variantSelector = $variantSelector;
     }
 
     /**
@@ -77,6 +81,7 @@ class ProductNumberSearch implements ProductNumberSearchInterface
     {
         $search = $this->buildSearch($criteria, $context);
         $index = $this->indexFactory->createShopIndex($context->getShop(), ProductMapping::TYPE);
+        $this->variantSelector?->select($index->getName(), $search, $criteria);
 
         $arguments = [
             'index' => $index->getName(),

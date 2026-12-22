@@ -49,7 +49,7 @@ Bedingungen kombinierter Filter prüft und zeigt der Bedingungseditor der [Produ
 - Aufsteigend: kürzeste zuerst. Absteigend: längste zuerst, sofort Lieferbares danach. In beiden Richtungen folgen dann Texte ohne Zahl und zuletzt Artikel ohne Angabe.
 - Hat die Variante keine Lieferzeit, gilt wie in der Anzeige die des Artikels. Übersetzte Lieferzeiten wertet die Sortierung mit der Datenbank und mit Elasticsearch nicht aus, sondern immer den Text der Hauptsprache.
 - Einheiten erkennt sie nur direkt hinter der Zahl: h, hr, Std, Stunde, hour; W, Wo, Woche, wk, week; Mon, Monat, month; Jahr, year. Alles andere zählt in Tagen, auch „5 workdays“ oder „3 Wochentage“. Das Feld fasst 11 Zeichen; gekürzte Texte wie „10-14 Woche“ oder „24-48 Stund“ erkennt sie. Mehr als 99.999 Tage zählen als 99.999.
-- Der Filter „Sofort lieferbar“ berücksichtigt alle Varianten, die Sortierung nur die gezeigte.
+- Der Filter „Sofort lieferbar“ berücksichtigt alle Varianten, die Sortierung nur die gezeigte. Das gilt mit Datenbank und Suchserver.
 - Der Ausdruck steht an einer Stelle: `Nuevo5\Components\DeliveryTime\DeliveryTimeKey`. Suche in der Datenbank und Aufbau des Index nutzen beide ihn.
 
 ### Laufzeit
@@ -60,7 +60,7 @@ Gemessen am 22.12.2026 mit MariaDB 10.11, 20.000 Artikeln und 300 Herstellern in
 
 Einrichtung, Versionen und Unterschiede zur Datenbank: [`search-server.md`](./search-server.md).
 
-Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `deliveryTime` (`sortKey`, `releaseDay`). Die Sortierung nach Artikelnummer nutzt `numberSortName`. Nach dem Update den Index einmal neu aufbauen (`bin/console sw:es:index:populate`). Bis dahin gibt es keinen Fehler: Artikel gelten als ohne Angabe, bis sie nach dem Update neu in den Index kommen, z. B. weil sie geändert wurden. Deshalb sortiert das Kriterium Hersteller nach dem Unterfeld `manufacturerSortName.keyword`, das Elasticsearch in einem alten Index selbst anlegt. Bei neuer Installation entstehen die Felder von selbst. Die Tage bis zum Erscheinungsdatum hängen vom aktuellen Datum ab und werden deshalb erst bei der Suche mit einem Painless-Skript berechnet; ist `script.allowed_types` in Elasticsearch auf `none` gesetzt, schlägt die Sortierung nach Lieferzeit fehl. Die HQ Enterprise Suche nutzt diese Felder und Handler des Kerns mit. Der Index sortiert Herstellernamen mit Umlauten wie die Datenbank (Ü wie U), Sonderzeichen können an anderer Stelle stehen.
+Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `deliveryTime` (`sortKey`, `releaseDay`). Die Sortierung nach Artikelnummer nutzt `numberSortName`. Nach dem Update den Index einmal neu aufbauen (`bin/console sw:es:index:populate`). Bis dahin gibt es keinen Fehler: Artikel gelten als ohne Angabe, bis sie nach dem Update neu in den Index kommen, z. B. weil sie geändert wurden. Deshalb sortiert das Kriterium Hersteller nach dem Unterfeld `manufacturerSortName.keyword`, das Elasticsearch in einem alten Index selbst anlegt. Bei neuer Installation entstehen die Felder von selbst. Die Tage bis zum Erscheinungsdatum hängen vom aktuellen Datum ab und werden deshalb erst bei der Suche mit einem Painless-Skript berechnet; ist `script.allowed_types` in Elasticsearch auf `none` gesetzt, schlägt die Sortierung nach Lieferzeit fehl. Die HQ Enterprise Suche nutzt diese Felder und Handler des Kerns mit. Name, Nummer und Hersteller sortiert der Index genau wie die Datenbank, auch bei Umlauten und Sonderzeichen.
 
 ### HTTP-Cache
 

@@ -94,6 +94,8 @@ test-phpunit-coverage-statistic: init tests/phpunit-full-coverage.xml
 
 test-phpunit-elasticsearch: elasticsearch-populate
 	php tests/phpunit.php --config tests/phpunit.xml.dist --log-junit build/artifacts/test-log.xml --exclude-group=skipElasticSearch --group=elasticSearch
+	# nuevo5: the tests of search and listings have to pass with the search server as well as with the database
+	php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=skipElasticSearch --exclude-group=elasticSearch tests/Functional/Bundle/SearchBundle
 
 # nuevo5: new backend (admin-app/, Node.js 24); the built files go to web/admin/ (docs/BACKEND-ARCHITEKTUR.md)
 admin-build:

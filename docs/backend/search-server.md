@@ -89,22 +89,44 @@ Der Shop behält den PHP-Client `elasticsearch/elasticsearch` 7.17. Er prüft ni
 
 ## Gleiche Ergebnisse wie die Datenbank
 
-Verglichen am 22.12.2026 mit den Demodaten (197 Artikel, 372 Varianten im Index), 18 Filtern und allen Sortierungen, dazu seitenweise. Bei gleichem Rang entscheidet auf beiden Seiten die ID der Variante, auch bei aufgefächerten Varianten. Bekannte Unterschiede:
+Suchserver und Datenbank zeigen dieselben Artikel und Varianten, dieselben Preise und Filterwerte in derselben Reihenfolge. Das gilt auch für Shops, die Varianten einzeln in der Liste zeigen. Maßgeblich ist die Datenbank.
 
-- **Artikelnummer in einem alten Index:** Bis zum Neuaufbau stehen Großbuchstaben vor Kleinbuchstaben; danach zählt die Schreibweise wie in der Datenbank nicht (Feld `numberSortName`).
-- **Varianten ohne Zeile in `s_articles_attributes`** (kommt nach manchen Importen und in den Demodaten vor) zeigt nur der Index.
-- **Erscheinungsdatum:** Artikel desselben Tages ordnet die Datenbank nach der Uhrzeit der letzten Änderung, der Index nach der ID.
-- **Artikelname:** Der Index unterscheidet Groß- und Kleinschreibung und stellt Umlaute ans Ende.
+Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 51 Filtern, 19 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
+
+### Wie der Index die gezeigte Variante kennt
+
+Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedrigsten ID. Jede Variante im Index trägt dafür das Feld `listing` (`ProductListing`):
+
+| Feld | Inhalt |
+|---|---|
+| `entries` | Listen, in denen die Variante einen Eintrag vertritt: Zustand (`a` aktiv, `v` verfügbar, `s` auf Lager), aufgefächerte Gruppen, gefilterte Gruppe |
+| `earlierEntries` | Optionen der gefilterten Gruppe, bei denen eine frühere Variante vorgeht |
+| `keys` | Artikel und Optionen je Auswahl aufgefächerter Gruppen |
+| `variantAvailable`, `inStock` | diese Variante verfügbar; irgendeine Variante des Artikels auf Lager |
+| `options`, `availableOptions`, `pseudoPrices`, `weight` … `length` | Werte aller Varianten des Artikels |
+| `nameSort`, `changeTime`, `propertySetId` | Sortierung und Reihenfolge der Eigenschaften wie in der Datenbank |
+
+Bei Filtern nach mehreren nicht aufgefächerten Gruppen, nach Freitextfeldern oder mit Bedingungen von Plugins steht die erste Variante nicht vorab fest. Dann fragt `VariantSelector` sie mit einer zusätzlichen Anfrage ab. Benutzt werden nur Funktionen, die OpenSearch 3 und Elasticsearch 7 kennen.
+
+Ändert sich Preis, Bestand oder Zustand einer Variante, auch durch eine Bestellung, schreibt `sw:es:backlog:sync` alle Varianten des Artikels neu. Bei Artikeln mit sehr vielen Varianten dauert der Abgleich deshalb länger.
+
+### Nach einem Update
+
+Ein Index ohne `listing` funktioniert weiter wie bisher, mit den alten Abweichungen bei Varianten. Neu aufbauen: `bin/console sw:es:index:populate`, danach `bin/console sw:es:index:cleanup`. Die Systemprüfung meldet einen alten Index (`_meta.nuevo5_version` kleiner als `ProductMapping::VERSION`).
+
+Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsartikel ohne Bestand nicht anzeigen“, an den Einstellungen zum günstigsten Preis und an Kunden- oder Preisgruppen.
+
+### Verbleibende Unterschiede
+
+- **Filter „Pseudopreis“ bei aufgefächerten Varianten:** Die Datenbank sieht den Pseudopreis einer beliebigen Variante des Eintrags an; welche, legt die Abfrage nicht fest. Der Index zeigt jeden Eintrag, in dem eine zählende Variante einen Pseudopreis hat, also eher mehr.
+- **Mehrere der Filter „Sofort lieferbar“, Pseudopreis, Gewicht und Maße zugleich, ohne Auffächern:** In der Datenbank muss dieselbe Variante alle erfüllen, im Index genügt je Filter eine Variante des Artikels. Aus demselben Grund können die Grenzen der Schieberegler für Gewicht und Maße im Index weiter sein.
 - **Ohne Sortierung** ordnet der Index zuerst nach der ID des Artikels. Die Sitemap braucht das.
-- **Filter „Sofort lieferbar“:** Der Index wertet nur die Hauptvariante aus, die Datenbank alle Varianten.
-- **Variantenfilter ohne Auffächern:** Ausverkaufte Abverkaufsvarianten zählen im Index nicht.
-- **Preis bei aufgefächerten Varianten:** Der günstigste Preis eines Eintrags berücksichtigt im Index auch ausverkaufte Abverkaufsvarianten, in der Datenbank nicht.
-- **Auffächern nach einer Gruppe und zugleich Filter nach einer anderen:** Datenbank und Index können verschiedene Varianten als Vertreter eines Eintrags zeigen und nach verschiedenen Preisen sortieren.
-- **Filter „Nur verfügbare“** weicht nur ab, wenn „Abverkaufsartikel ohne Bestand nicht anzeigen“ ausgeschaltet ist. Der Shop setzt ihn dann nicht.
-- **Eigenschaften im Filter** stehen beim Index nach dem Namen, bei der Datenbank nach der Reihenfolge im Set.
-
-Sonst ergeben Hersteller, Lieferzeit, Schieberegler, Preis, Beliebtheit, Lagerbestand, Artikelnummer und Position dieselben Artikel in derselben Reihenfolge.
+- **Suchbegriffe** bewertet der Suchserver selbst. Treffer und Reihenfolge der Suche sind deshalb nicht dieselben wie mit der Datenbank.
 
 ## Tests
 
-`phpunit -c tests/phpunit.xml.dist --exclude-group=skipElasticSearch --group=elasticSearch` mit eingeschaltetem Suchserver. Die Tests löschen die Indizes mit dem eigenen `prefix` und lassen andere stehen. In der CI läuft kein Suchserver.
+`make test-phpunit-elasticsearch` mit eingeschaltetem Suchserver führt zwei Teile aus: die Gruppe `elasticSearch` (nur mit Suchserver) und die übrigen Tests im Ordner `tests/Functional/Bundle/SearchBundle`. Diese müssen mit Datenbank und Suchserver dasselbe Ergebnis haben; in der CI laufen sie gegen die Datenbank. Ein neuer Test für Bedingungen, Sortierungen oder Filterwerte gehört deshalb in diesen Ordner und nicht in die Gruppe. Der Variantenfilter ist während eines Tests mit `VariantCondition` passend eingestellt (`TestCase::search()`).
+
+Nur der Vergleich: `phpunit -c tests/phpunit.xml.dist --filter SearchServerComparisonTest`. Mit der Umgebungsvariable `N5_COMPARE_OUTPUT=<Datei>` schreibt er alle Unterschiede in eine Datei.
+
+Die Tests löschen die Indizes mit dem eigenen `prefix` und lassen andere stehen. In der CI läuft kein Suchserver.

@@ -124,6 +124,8 @@ class Product extends ListProduct
      */
     protected ?array $deliveryTime = null;
 
+    protected ?ProductListing $listing = null;
+
     /**
      * @return Product
      */
@@ -383,6 +385,16 @@ class Product extends ListProduct
     public function setDeliveryTime(?array $deliveryTime): void
     {
         $this->deliveryTime = $deliveryTime;
+    }
+
+    public function getListing(): ?ProductListing
+    {
+        return $this->listing;
+    }
+
+    public function setListing(?ProductListing $listing): void
+    {
+        $this->listing = $listing;
     }
 
     /**

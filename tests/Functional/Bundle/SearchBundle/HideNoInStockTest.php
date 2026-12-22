@@ -29,13 +29,11 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-#[Group('elasticSearch')]
 class HideNoInStockTest extends TestCase
 {
     use DatabaseTransactionBehaviour;

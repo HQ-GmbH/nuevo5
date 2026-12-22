@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\SortingHandler;
@@ -51,12 +54,10 @@ class ReleaseDateSortingHandler implements HandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addSort($this->getSorting($criteriaPart));
-    }
-
-    private function getSorting(ReleaseDateSorting $criteriaPart): FieldSort
-    {
-        return new FieldSort('formattedCreatedAt', strtolower($criteriaPart->getDirection()),
-            ['unmapped_type' => 'date']);
+        if ($criteriaPart instanceof ReleaseDateSorting) {
+            $direction = strtolower($criteriaPart->getDirection());
+            $search->addSort(new FieldSort('formattedCreatedAt', $direction, ['unmapped_type' => 'date']));
+            $search->addSort(new FieldSort('listing.changeTime', $direction, ['unmapped_type' => 'long']));
+        }
     }
 }

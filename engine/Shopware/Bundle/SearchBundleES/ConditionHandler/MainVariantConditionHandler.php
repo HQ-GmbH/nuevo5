@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
 
+use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\MainVariantCondition;
@@ -45,7 +49,7 @@ class MainVariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addPostFilter($this->getQuery());
+        $search->addQuery($this->getQuery(), BoolQuery::FILTER);
     }
 
     public function handlePostFilter(
@@ -54,7 +58,8 @@ class MainVariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addPostFilter($this->getQuery());
+        // Also for the filter values: other variants are not in the list, and only those of main variants count
+        $search->addQuery($this->getQuery(), BoolQuery::FILTER);
     }
 
     private function getQuery(): TermQuery

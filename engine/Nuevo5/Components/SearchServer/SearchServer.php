@@ -20,6 +20,7 @@ namespace Nuevo5\Components\SearchServer;
 
 use Closure;
 use Elasticsearch\Client;
+use Shopware\Bundle\ESIndexingBundle\Product\ProductMapping;
 
 /**
  * The search server from the section "es" of config.php: OpenSearch or Elasticsearch. Asks it once per request.
@@ -41,11 +42,13 @@ class SearchServer
     /**
      * @param Closure(): Client $client
      * @param string|null       $configuredVersion es.version of config.php
+     * @param string            $indexPrefix       es.prefix of config.php
      */
     public function __construct(
         private readonly Closure $client,
         private readonly bool $enabled,
         private readonly ?string $configuredVersion = null,
+        private readonly string $indexPrefix = '',
     ) {
     }
 
@@ -82,6 +85,28 @@ class SearchServer
         }
 
         return \in_array($component, $this->plugins, true);
+    }
+
+    /**
+     * Whether the products of a shop are in an index built by an earlier version, which lacks values the lists need.
+     */
+    public function hasOldProductIndex(): bool
+    {
+        $mappings = ($this->client)()->indices()->getMapping([
+            'index' => $this->indexPrefix . '*_' . ProductMapping::TYPE,
+            'ignore_unavailable' => true,
+            'allow_no_indices' => true,
+        ] + self::options());
+        // The answer names the real indices: "<prefix><shop>_product_<time>"
+        $pattern = '/^' . preg_quote($this->indexPrefix, '/') . '\d+_' . ProductMapping::TYPE . '(_\d+)?$/';
+        foreach ((array) $mappings as $index => $data) {
+            if (preg_match($pattern, (string) $index) === 1
+                && (int) ($data['mappings']['_meta'][ProductMapping::META_VERSION] ?? 0) < ProductMapping::VERSION) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

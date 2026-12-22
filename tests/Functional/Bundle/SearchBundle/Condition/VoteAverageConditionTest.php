@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Condition\VoteAverageCondition;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -38,7 +37,6 @@ use Shopware\Models\Article\Article;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[Group('elasticSearch')]
 class VoteAverageConditionTest extends TestCase
 {
     public function testVoteAverageCondition(): void

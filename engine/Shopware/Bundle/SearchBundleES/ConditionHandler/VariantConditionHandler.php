@@ -20,21 +20,28 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
 
-use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
-use ONGR\ElasticsearchDSL\Query\TermLevel\TermsQuery;
+use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundleES\PartialConditionHandlerInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class VariantConditionHandler implements PartialConditionHandlerInterface
 {
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     public function supports(CriteriaPartInterface $criteriaPart)
     {
         return $criteriaPart instanceof VariantCondition;
@@ -46,7 +53,8 @@ class VariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->handle($criteriaPart, $criteria, $search);
+        $this->addEntries($criteria, $search);
+        $search->addQuery($this->variantListing->getOptionQuery($criteriaPart, $criteria), BoolQuery::FILTER);
     }
 
     public function handlePostFilter(
@@ -55,54 +63,18 @@ class VariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->handle($criteriaPart, $criteria, $search);
+        $this->addEntries($criteria, $search);
+        $search->addPostFilter($this->variantListing->getOptionQuery($criteriaPart, $criteria));
     }
 
-    private function handle(VariantCondition $criteriaPart, Criteria $criteria, Search $search): void
+    /**
+     * Never a filter of the filter values: they are those of all variants that fit.
+     */
+    private function addEntries(Criteria $criteria, Search $search): void
     {
-        $groupBy = $this->buildGroupBy($criteria);
-
-        if ($groupBy) {
-            $search->addPostFilter(new TermQuery($groupBy, true));
-
-            $search->addPostFilter(
-                new TermsQuery(
-                    'filterConfiguration.options.id',
-                    $criteriaPart->getOptionIds()
-                )
-            );
-
-            return;
+        $query = $this->variantListing->getEntryQuery($criteria);
+        if ($query !== null) {
+            $search->addPostFilter($query);
         }
-
-        $search->addPostFilter(new TermQuery('isMainVariant', true));
-
-        $search->addPostFilter(
-            new TermsQuery(
-                'filterConfiguration.options.id',
-                $criteriaPart->getOptionIds()
-            )
-        );
-    }
-
-    private function buildGroupBy(Criteria $criteria): ?string
-    {
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
-
-        $conditions = array_filter($conditions, function (VariantCondition $condition) {
-            return $condition->expandVariants();
-        });
-
-        $groups = array_map(function (VariantCondition $condition) {
-            return $condition->getGroupId();
-        }, $conditions);
-
-        if (empty($conditions)) {
-            return null;
-        }
-
-        sort($groups, SORT_NUMERIC);
-
-        return 'visibility.g' . implode('-', $groups);
     }
 }

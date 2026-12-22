@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
 
+use ONGR\ElasticsearchDSL\BuilderInterface;
 use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\RangeQuery;
 use ONGR\ElasticsearchDSL\Search;
@@ -31,10 +35,15 @@ use Shopware\Bundle\SearchBundle\Condition\WeightCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundleES\PartialConditionHandlerInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class WeightConditionHandler implements PartialConditionHandlerInterface
 {
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     public function supports(CriteriaPartInterface $criteriaPart)
     {
         return $criteriaPart instanceof WeightCondition;
@@ -58,7 +67,7 @@ class WeightConditionHandler implements PartialConditionHandlerInterface
         $search->addPostFilter($this->getQuery($criteriaPart));
     }
 
-    private function getQuery(WeightCondition $criteriaPart): RangeQuery
+    private function getQuery(WeightCondition $criteriaPart): BuilderInterface
     {
         $range = [];
         if ($criteriaPart->getMinWeight()) {
@@ -68,6 +77,6 @@ class WeightConditionHandler implements PartialConditionHandlerInterface
             $range['lte'] = $criteriaPart->getMaxWeight();
         }
 
-        return new RangeQuery('weight', $range);
+        return $this->variantListing->withLegacy(new RangeQuery('listing.weight', $range), new RangeQuery('weight', $range));
     }
 }

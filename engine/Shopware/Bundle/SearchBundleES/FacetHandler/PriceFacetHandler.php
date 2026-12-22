@@ -28,9 +28,13 @@
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
 use Nuevo5\Math\Rounding;
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\StatsAggregation;
+use ONGR\ElasticsearchDSL\BuilderInterface;
+use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\PriceCondition;
+use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundle\Facet\PriceFacet;
@@ -39,6 +43,7 @@ use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\PriceFieldMapper;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\QueryAliasMapper;
 use Shopware_Components_Snippet_Manager;
@@ -51,14 +56,18 @@ class PriceFacetHandler implements HandlerInterface, ResultHydratorInterface
 
     private PriceFieldMapper $priceFieldMapper;
 
+    private VariantListing $variantListing;
+
     public function __construct(
         Shopware_Components_Snippet_Manager $snippetManager,
         QueryAliasMapper $queryAliasMapper,
-        PriceFieldMapper $priceFieldMapper
+        PriceFieldMapper $priceFieldMapper,
+        VariantListing $variantListing
     ) {
         $this->snippetManager = $snippetManager;
         $this->queryAliasMapper = $queryAliasMapper;
         $this->priceFieldMapper = $priceFieldMapper;
+        $this->variantListing = $variantListing;
     }
 
     /**
@@ -81,7 +90,22 @@ class PriceFacetHandler implements HandlerInterface, ResultHydratorInterface
         $aggregation = new StatsAggregation('price');
         $field = $this->priceFieldMapper->getPriceField($criteria, $context);
         $aggregation->setField($field);
-        $search->addAggregation($aggregation);
+
+        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
+        if ($conditions === []) {
+            $search->addAggregation($aggregation);
+
+            return;
+        }
+
+        // The prices belong to the expanded variants, so only those of the variants in the list count in every mode
+        $queries = array_map(fn (VariantCondition $condition): BuilderInterface => $this->variantListing->getOptionQuery($condition, $criteria), array_values($conditions));
+        if ($this->variantListing->pricesNeedAvailableVariant($criteria)) {
+            $queries[] = $this->variantListing->withLegacy(new TermQuery('listing.variantAvailable', true));
+        }
+        $filter = new FilterAggregation('price_filter', $this->variantListing->all($queries));
+        $filter->addAggregation($aggregation);
+        $search->addAggregation($filter);
     }
 
     /**
@@ -96,10 +120,10 @@ class PriceFacetHandler implements HandlerInterface, ResultHydratorInterface
         if (!isset($elasticResult['aggregations'])) {
             return;
         }
-        if (!isset($elasticResult['aggregations']['price'])) {
+        $data = $elasticResult['aggregations']['price_filter']['price'] ?? $elasticResult['aggregations']['price'] ?? null;
+        if ($data === null) {
             return;
         }
-        $data = $elasticResult['aggregations']['price'];
 
         if ($data['count'] <= 0) {
             return;

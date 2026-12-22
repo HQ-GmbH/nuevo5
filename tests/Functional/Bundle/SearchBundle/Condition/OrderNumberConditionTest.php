@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Condition\OrdernumberCondition;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -37,7 +36,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Zend_Cache_Core;
 
-#[Group('elasticSearch')]
 class OrderNumberConditionTest extends TestCase
 {
     public function testSingleMatch(): void

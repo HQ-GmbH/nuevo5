@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\Components\SearchServer;
 
 use Elasticsearch\Client;
 use Elasticsearch\Namespaces\CatNamespace;
+use Elasticsearch\Namespaces\IndicesNamespace;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\SystemCheck\Check\ServerChecks;
 use Nuevo5\AdminApi\SystemCheck\CheckFinding;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Bundle\ESIndexingBundle\DependencyInjection\CompilerPass\VersionCompilerPass;
+use Shopware\Bundle\ESIndexingBundle\Product\ProductMapping;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
@@ -142,19 +144,44 @@ class SearchServerTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|null   $info
-     * @param list<array<string, string>> $plugins
+     * @param array<string, mixed> $mappings
      */
-    private function server(?array $info, array $plugins = [], bool $enabled = true, ?string $configured = null): SearchServer
+    #[DataProvider('productIndices')]
+    public function testOldProductIndex(array $mappings, bool $old): void
     {
-        return new SearchServer(fn (): Client => $this->client($info, $plugins), $enabled, $configured);
+        $server = $this->server(self::OPENSEARCH, mappings: $mappings);
+        static::assertSame($old, $server->hasOldProductIndex());
+        static::assertCount($old ? 1 : 0, [...ServerChecks::searchServer($server)]);
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: bool}>
+     */
+    public static function productIndices(): iterable
+    {
+        $current = ['mappings' => ['_meta' => [ProductMapping::META_VERSION => ProductMapping::VERSION]]];
+        yield 'no index' => [[], false];
+        yield 'current' => [['shop1_product_20261222120000' => $current], false];
+        yield 'one of two shops is old' => [['shop1_product_20261222120000' => $current, 'shop2_product_20261201120000' => ['mappings' => ['properties' => []]]], true];
+        yield 'index of another shop' => [['shop_test1_product_20261201120000' => ['mappings' => []]], false];
     }
 
     /**
      * @param array<string, mixed>|null   $info
      * @param list<array<string, string>> $plugins
+     * @param array<string, mixed>        $mappings
      */
-    private function client(?array $info, array $plugins = []): Client
+    private function server(?array $info, array $plugins = [], bool $enabled = true, ?string $configured = null, array $mappings = []): SearchServer
+    {
+        return new SearchServer(fn (): Client => $this->client($info, $plugins, $mappings), $enabled, $configured, 'shop');
+    }
+
+    /**
+     * @param array<string, mixed>|null   $info
+     * @param list<array<string, string>> $plugins
+     * @param array<string, mixed>        $mappings
+     */
+    private function client(?array $info, array $plugins = [], array $mappings = []): Client
     {
         $client = static::createStub(Client::class);
         $info === null
@@ -163,6 +190,9 @@ class SearchServerTest extends TestCase
         $cat = static::createStub(CatNamespace::class);
         $cat->method('plugins')->willReturn($plugins);
         $client->method('cat')->willReturn($cat);
+        $indices = static::createStub(IndicesNamespace::class);
+        $indices->method('getMapping')->willReturn($mappings);
+        $client->method('indices')->willReturn($indices);
 
         return $client;
     }

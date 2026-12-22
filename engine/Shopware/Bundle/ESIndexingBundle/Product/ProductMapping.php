@@ -40,6 +40,16 @@ class ProductMapping implements MappingInterface
 {
     public const TYPE = 'product';
 
+    /**
+     * Entry of "_meta". The system check asks for a new index if the number in the index is lower.
+     */
+    public const META_VERSION = 'nuevo5_version';
+
+    /**
+     * Raise it when lists need a value that an older index does not have.
+     */
+    public const VERSION = 1;
+
     private const DYNAMIC_MAPPING = [
         'type' => 'object',
         'dynamic' => true,
@@ -114,6 +124,7 @@ class ProductMapping implements MappingInterface
         $variantFacet = $this->variantHelper->getVariantFacet();
 
         $productMapping = [
+            '_meta' => [self::META_VERSION => self::VERSION],
             'dynamic' => $this->isDynamic,
             'dynamic_templates' => [
                 [
@@ -132,6 +143,12 @@ class ProductMapping implements MappingInterface
                         'mapping' => [
                             'type' => 'double',
                         ],
+                    ],
+                ],
+                [
+                    'listing_keys' => [
+                        'path_match' => 'listing.keys.*',
+                        'mapping' => $this->getTokenField(),
                     ],
                 ],
             ],
@@ -211,6 +228,7 @@ class ProductMapping implements MappingInterface
                 'manufacturerSortName' => array_merge($this->textMapping->getKeywordField(), ['fields' => ['keyword' => $this->textMapping->getKeywordField()]]),
                 // The subfield only exists with this mapping: an older index is sorted by "number.raw"
                 'numberSortName' => array_merge($this->textMapping->getKeywordField(), ['fields' => ['sort' => $this->textMapping->getKeywordField()]]),
+                'listing' => $this->getListingMapping(),
                 'deliveryTime' => [
                     'properties' => [
                         'sortKey' => TypeMappingInterface::MAPPING_LONG_FIELD,
@@ -232,6 +250,48 @@ class ProductMapping implements MappingInterface
         }
 
         return $productMapping;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getListingMapping(): array
+    {
+        return [
+            'properties' => [
+                'entries' => $this->getTokenField(),
+                'earlierEntries' => $this->getTokenField(),
+                'keys' => self::DYNAMIC_MAPPING,
+                'variantAvailable' => TypeMappingInterface::MAPPING_BOOLEAN_FIELD,
+                'inStock' => TypeMappingInterface::MAPPING_BOOLEAN_FIELD,
+                'options' => TypeMappingInterface::MAPPING_LONG_FIELD,
+                'availableOptions' => TypeMappingInterface::MAPPING_LONG_FIELD,
+                'pseudoPrices' => $this->getTokenField(),
+                'weight' => TypeMappingInterface::MAPPING_DOUBLE_FIELD,
+                'width' => TypeMappingInterface::MAPPING_DOUBLE_FIELD,
+                'height' => TypeMappingInterface::MAPPING_DOUBLE_FIELD,
+                'length' => TypeMappingInterface::MAPPING_DOUBLE_FIELD,
+                'nameSort' => $this->getTokenField(),
+                'changeTime' => TypeMappingInterface::MAPPING_LONG_FIELD,
+                'propertySetId' => TypeMappingInterface::MAPPING_LONG_FIELD,
+            ],
+        ];
+    }
+
+    /**
+     * Searched as "<field>.keyword". This is the subfield the search server creates itself when products reach an index
+     * without this mapping, so the queries fit both; the field itself stays empty.
+     *
+     * @return array<string, mixed>
+     */
+    private function getTokenField(): array
+    {
+        return [
+            'type' => 'keyword',
+            'index' => false,
+            'doc_values' => false,
+            'fields' => ['keyword' => $this->textMapping->getKeywordField()],
+        ];
     }
 
     /**

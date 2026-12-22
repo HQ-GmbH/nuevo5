@@ -169,7 +169,7 @@ class ORMBacklogSubscriber implements EventSubscriber
             case $entity instanceof ProductModel:
                 return new Backlog(self::EVENT_ARTICLE_DELETED, ['id' => $entity->getId()]);
             case $entity instanceof VariantModel:
-                return new Backlog(self::EVENT_VARIANT_DELETED, ['number' => $entity->getNumber()]);
+                return new Backlog(self::EVENT_VARIANT_DELETED, ['number' => $entity->getNumber(), 'articleId' => $entity->getArticle()->getId()]);
             case $entity instanceof PriceModel:
                 return new Backlog(self::EVENT_PRICE_DELETED, ['number' => $entity->getDetail()->getNumber()]);
             case $entity instanceof VoteModel:
