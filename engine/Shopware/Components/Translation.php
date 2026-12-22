@@ -111,7 +111,7 @@ class Shopware_Components_Translation
             $data = $tmp;
         }
 
-        return serialize($data);
+        return serialize($this->removeUnstorableCharacters($data));
     }
 
     /**
@@ -723,6 +723,21 @@ class Shopware_Components_Translation
                 $data[$column] = $value;
             }
         }
+
+        return $data;
+    }
+
+    /**
+     * The table has the character set "utf8" of MySQL: a character above U+FFFF, e.g. an emoji, would cut off the
+     * serialized row, so that none of its translations could be read any more. The admin API rejects such texts.
+     */
+    private function removeUnstorableCharacters(array $data): array
+    {
+        array_walk_recursive($data, static function (&$value): void {
+            if (\is_string($value)) {
+                $value = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $value) ?? $value;
+            }
+        });
 
         return $data;
     }

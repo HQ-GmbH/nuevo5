@@ -28,11 +28,13 @@ namespace Shopware\Tests\Functional\Components;
 
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Translation as TranslationService;
 
 class TranslationTest extends TestCase
 {
     use ContainerTrait;
+    use DatabaseTransactionBehaviour;
 
     public function testTranslateOrdersWithoutDocuments(): void
     {
@@ -42,6 +44,21 @@ class TranslationTest extends TestCase
         $result = $translationService->translateOrders($orders, 2);
 
         static::assertCount(2, $result);
+    }
+
+    /**
+     * The character set of the table cuts off a text at an emoji. In a row with all records of a type that would lose
+     * the translations of the others, too.
+     */
+    public function testEmojisDoNotDamageStoredTranslations(): void
+    {
+        $service = $this->getTranslationService();
+        $service->write(2, 'n5_test', 5, ['name' => 'Größe €'], true);
+        $service->write(2, 'n5_test', 6, ['name' => "Sale \u{1F525} today", 'list' => [["\u{1F4D8} Book"]]], true);
+        static::assertSame([5 => ['name' => 'Größe €'], 6 => ['name' => 'Sale  today', 'list' => [[' Book']]]], $service->read(2, 'n5_test'));
+
+        $service->write(2, 'n5_test_single', 7, ['name' => "\u{1F525}Hot"]);
+        static::assertSame(['name' => 'Hot'], $service->read(2, 'n5_test_single', 7));
     }
 
     private function getTranslationService(): TranslationService
