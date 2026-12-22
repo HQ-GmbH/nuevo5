@@ -35,6 +35,8 @@ const target = ref('');
 const sending = ref(false);
 const message = ref<string | null>(null);
 const errors = ref<Record<string, string[]>>({});
+/** A click beside the dialog does not throw typed text away */
+const typed = computed(() => text.value !== '' || name.value !== (props.rename?.name ?? ''));
 const choices = computed(() => props.sets.map((set) => ({ value: setKey(set), title: setTitle(set) })));
 
 watch(open, (value) => {
@@ -75,7 +77,7 @@ async function submit(): Promise<void> {
       const detail = error.problem.templateErrors?.find((item) => item.field === field);
       const key = `snippets.problem.${code}`;
       const plain = field.replace(/^new(.)/, (_all, first: string) => first.toLowerCase());
-      errors.value = { ...errors.value, [plain]: [t(te(key) ? key : 'save.invalid'), ...(detail ? [t('snippets.problem.technical', { message: detail.message })] : [])] };
+      errors.value = { ...errors.value, [plain]: [detail && detail.line !== null ? t('snippets.problem.templateLine', { line: detail.line }) : t(te(key) ? key : 'save.invalid'), ...(detail ? [t('snippets.problem.technical', { message: detail.message })] : [])] };
     }
   } finally {
     sending.value = false;
@@ -84,7 +86,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="640" scrollable :persistent="sending" aria-labelledby="snippet-key-title">
+  <v-dialog v-model="open" max-width="640" scrollable :persistent="sending || typed" aria-labelledby="snippet-key-title">
     <v-card>
       <v-card-title id="snippet-key-title" tag="h2" class="text-wrap">{{ t(rename ? 'snippets.key.renameTitle' : 'snippets.key.createTitle') }}</v-card-title>
       <v-card-text>

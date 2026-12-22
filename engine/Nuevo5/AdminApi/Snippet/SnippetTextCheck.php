@@ -73,6 +73,23 @@ class SnippetTextCheck
     }
 
     /**
+     * Snippets inside a text, as the core finds them ({@see \Enlight_Components_Snippet_Resource::replaceSnippets()}).
+     *
+     * @return list<array{namespace: string|null, name: string}> namespace null: the one of the template
+     */
+    public static function nested(string $text): array
+    {
+        preg_match_all('!\{se?(\s[^{}]*)?\}(.*?)\{/se?\}!is', $text, $tags, \PREG_SET_ORDER);
+
+        return array_map(static function (array $tag): array {
+            $name = preg_match('/\bname=(\S*)/', $tag[1], $match) === 1 ? trim($match[1], '\'"') : '';
+            $namespace = preg_match('/\bnamespace=(\S*)/', $tag[1], $match) === 1 ? trim($match[1], '\'"') : null;
+
+            return ['namespace' => $namespace, 'name' => $name !== '' ? $name : $tag[2]];
+        }, $tags);
+    }
+
+    /**
      * The core replaces snippets inside a snippet before compiling. Only their default text is checked here: looking the
      * snippet up would save it.
      */

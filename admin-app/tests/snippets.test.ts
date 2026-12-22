@@ -13,6 +13,9 @@ import { areaKey, areaTree, changedValues, entryOfRow, exportPath, NAMED_AREAS, 
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 
+const ask = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock('../src/composables/confirm', () => ({ useConfirm: () => ask }));
+
 const BASE = { shopId: 1, localeId: 1 };
 const ENGLISH = { shopId: 1, localeId: 2 };
 const row: SnippetText = {
@@ -101,6 +104,8 @@ interface PageState {
   conflict: boolean;
   messages: Array<{ type: string }>;
   edit: (item: SnippetText) => Promise<void>;
+  choose: (change: () => void) => Promise<void>;
+  cancelEdit: () => void;
   saveEdit: (force?: boolean) => Promise<void>;
   fieldErrors: (index: number) => string[];
 }
@@ -158,6 +163,27 @@ describe('editing in the list', () => {
     expect(put).toHaveBeenLastCalledWith('/snippets/values', { items: [{ namespace: row.namespace, name: row.name, ...ENGLISH, text: 'Cart', changed: 'h:none' }], force: true });
     expect(state().editing).toBeNull();
     expect(state().messages[0]?.type).toBe('warning');
+
+    // another area asks before typed text is lost
+    await state().edit(row);
+    state().text = 'Typed';
+    const change = vi.fn();
+    ask.mockResolvedValueOnce(false);
+    await state().choose(change);
+    expect([change.mock.calls.length, state().editing, state().text]).toEqual([0, 7, 'Typed']);
+    ask.mockResolvedValueOnce(true);
+    await state().choose(change);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect([change.mock.calls.length, state().editing]).toEqual([1, null]);
+
+    // the keyboard goes on at the text after the field is closed
+    const focus = vi.fn();
+    const getElementById = vi.fn(() => ({ focus }));
+    vi.stubGlobal('document', { getElementById });
+    await state().edit(row);
+    state().cancelEdit();
+    await vi.waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+    expect(getElementById).toHaveBeenCalledWith('snippet-text-button-7');
     app.unmount();
   }, 20000);
 });

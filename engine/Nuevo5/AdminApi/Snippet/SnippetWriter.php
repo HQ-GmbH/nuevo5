@@ -81,8 +81,8 @@ class SnippetWriter
     }
 
     /**
-     * What is wrong with a text, null if it can be saved. Codes: "characters" (cannot be stored in the table), "length"
-     * and those of {@see MailTemplateError}.
+     * What is wrong with a text, null if it can be saved. Codes: "characters" (cannot be stored in the table), "length",
+     * "nested" ({@see self::nestedProblem()}) and those of {@see MailTemplateError}.
      */
     public function problem(string $field, string $namespace, string $name, string $text): string|MailTemplateError|null
     {
@@ -92,6 +92,9 @@ class SnippetWriter
         if (!$this->isStorable($text)) {
             return 'characters';
         }
+        if ($this->nestedProblem($namespace, $name, $text)) {
+            return 'nested';
+        }
         $error = $this->textCheck->check($field, $text);
         if ($error === null) {
             return null;
@@ -99,6 +102,39 @@ class SnippetWriter
         $known = $this->connection->fetchFirstColumn('SELECT value FROM s_core_snippets WHERE namespace = ? AND name = ?', [$namespace, $name]);
 
         return $this->textCheck->check($field, $text, array_values(array_map(static fn (mixed $value): string => (string) $value, $known)));
+    }
+
+    /**
+     * The core replaces a snippet inside a text until none is left: a text that contains itself, also by way of other
+     * texts, would keep every page with it busy without end. One without a name ends in an error.
+     */
+    private function nestedProblem(string $namespace, string $name, string $text): bool
+    {
+        if (\in_array('', array_column(SnippetTextCheck::nested($text), 'name'), true)) {
+            return true;
+        }
+        $own = mb_strtolower($namespace . '|' . $name);
+        $texts = [[$namespace, $text]];
+        $seen = [];
+        while ($texts !== []) {
+            [$current, $value] = array_shift($texts);
+            foreach (SnippetTextCheck::nested($value) as $nested) {
+                $next = $nested['namespace'] ?? $current;
+                $key = mb_strtolower($next . '|' . $nested['name']);
+                if ($key === $own) {
+                    return true;
+                }
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                foreach ($this->connection->fetchFirstColumn('SELECT value FROM s_core_snippets WHERE namespace = ? AND name = ?', [$next, $nested['name']]) as $stored) {
+                    $texts[] = [$next, (string) $stored];
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

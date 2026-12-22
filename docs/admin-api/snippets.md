@@ -8,7 +8,7 @@ Ein Textbaustein hat `namespace` (meist der Pfad der Vorlage) und `name` und je 
 
 Schreibende Endpunkte leeren den Template-Cache und bei Texten für den Shop auch den HTTP-Cache. `cachesCleared: false` heißt: gespeichert, aber der Shop zeigt den Text erst nach dem Leeren.
 
-Codes bei `422`: `template` (Smarty kann den Text nicht übersetzen; `templateErrors` nennt `field`, `line` und `message`, das Problem hat dann `code: template_error`), `characters` (Zeichen, die die Tabelle nicht speichert, z. B. Emojis), `length` (über 100.000 Zeichen), `required`, `format`, `taken`, `duplicate`, `not_found`.
+Codes bei `422`: `template` (Smarty kann den Text nicht übersetzen; `templateErrors` nennt `field`, `line` und `message`, das Problem hat dann `code: template_error`), `characters` (Zeichen, die die Tabelle nicht speichert, z. B. Emojis), `length` (über 100.000 Zeichen), `nested` (ein Textbaustein im Text hat keinen Namen oder führt wieder zu diesem Text), `required`, `format`, `taken`, `duplicate`, `not_found`.
 
 ## `GET /v1/snippets` – Texte eines Shops und einer Sprache
 
@@ -48,7 +48,7 @@ Angemeldet, Recht `snippet` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. 
 
 ## `POST /v1/snippets/delete` – Textbausteine löschen
 
-Angemeldet, Recht `snippet` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `items` mit bis zu 100 Paaren aus `namespace` und `name`. Gelöscht wird in allen Shops und Sprachen; Unbekanntes wird übergangen. Antwort: `deleted` und `cachesCleared`.
+Angemeldet, Recht `snippet` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `items` mit bis zu 100 Paaren aus `namespace` und `name`. Gelöscht wird in allen Shops und Sprachen; Unbekanntes wird übergangen. Mitgelieferte Texte schreibt erst das nächste Update wieder, bis dahin bleibt ihre Stelle im Shop meist leer. Antwort: `deleted` und `cachesCleared`.
 
 ## `POST /v1/snippets/namespaces/delete` – Bereich löschen
 
@@ -60,7 +60,7 @@ Angemeldet, Recht `snippet` / `read`. `format` `csv` (UTF-8 mit BOM, Strichpunkt
 
 ## `GET /v1/snippets/imports` – letzte Importe
 
-Angemeldet, Rechte `snippet` / `create` und `update`. Bis zu 50, neueste zuerst.
+Angemeldet, Recht `snippet` / `create`. Bis zu 50, neueste zuerst.
 
 ## `POST /v1/snippets/imports` – Datei hochladen und vergleichen
 
@@ -68,11 +68,11 @@ Angemeldet, Rechte `snippet` / `create` und `update`; mit Sitzung zusätzlich `X
 
 ## `GET /v1/snippets/imports/{id}` – Import
 
-Angemeldet, Rechte `snippet` / `create` und `update`. `status` (`checking`, `checked`, `open`, `done`), `counts` (`new`, `change`, `unchanged`, `rejected`, `open`, `saved`, `failed`), `ignored` (Spalten ohne passenden Shop) und `background`. Den Fortschritt liefert auch `/v1/background-runs/snippet_import/{id}`.
+Angemeldet, Recht `snippet` / `create`. `status` (`checking`, `checked`, `open`, `done`), `counts` (`new`, `change`, `unchanged`, `rejected`, `open`, `saved`, `failed`), `ignored` (Spalten ohne passenden Shop) und `background`. Den Fortschritt liefert auch `/v1/background-runs/snippet_import/{id}`.
 
 ## `GET /v1/snippets/imports/{id}/rows` – Texte der Vorschau
 
-Angemeldet, Rechte `snippet` / `create` und `update`. `filter` mit `new`, `change`, `unchanged`, `rejected` oder `failed`, dazu `page`. Je Text `line`, `before`, `text`, `plan` und `problem`. Codes nur hier: `formula`, `key_required`, `key_length`, `key_characters`, `key_format` und `changed` (nach der Vorschau geändert, deshalb nicht gespeichert).
+Angemeldet, Recht `snippet` / `create`. `filter` mit `new`, `change`, `unchanged`, `rejected` oder `failed`, dazu `page`. Je Text `line`, `before`, `text`, `plan` und `problem`. Codes nur hier: `formula`, `truncated` (Text für eine Excel-Zelle zu lang und deshalb in der Datei abgeschnitten), `key_required`, `key_length`, `key_characters`, `key_format` und `changed` (nach der Vorschau geändert, deshalb nicht gespeichert).
 
 ## `POST /v1/snippets/imports/{id}/start` – Import speichern
 
@@ -80,7 +80,7 @@ Angemeldet, Rechte `snippet` / `create` und `update`; mit Sitzung zusätzlich `X
 
 ## `POST /v1/snippets/imports/{id}/pause` – Import anhalten
 
-Angemeldet, Rechte `snippet` / `create` und `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Schon gespeicherte Texte bleiben.
+Angemeldet, Rechte `snippet` / `create` und `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Schon gespeicherte Texte bleiben, der Shop zeigt sie.
 
 ## `DELETE /v1/snippets/imports/{id}` – Import entfernen
 

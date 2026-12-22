@@ -295,7 +295,7 @@ paths:
       summary: Delete snippets in all shops and languages
       description: >-
         Needs the privilege snippet/delete. Snippets delivered with nuevo5 or a plugin come back with their original text at the next
-        update or when a template uses them.
+        update; until then most templates show nothing in their place.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -641,6 +641,6 @@ components:
             - type: object
               required: [code, line, message]
               properties:
-                code: {type: string, enum: [template, length, characters, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
+                code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}

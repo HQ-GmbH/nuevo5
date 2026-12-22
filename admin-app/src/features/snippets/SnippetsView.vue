@@ -6,7 +6,7 @@
 // Text snippets: search for the text seen in the shop, change it in the list or in all languages at once. Namespace and
 // name are extra information for people who work with templates (docs/backend/snippets.md).
 import { mdiCheck, mdiClose, mdiDeleteOutline, mdiDotsVertical, mdiDownload, mdiPencilOutline, mdiPlus, mdiTranslate, mdiUpload } from '@mdi/js';
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { ListPage } from '../../api/types/common';
@@ -183,9 +183,34 @@ async function edit(item: SnippetText): Promise<void> {
   editing.value = item.id;
 }
 
-function cancelEdit(): void {
+function closeEdit(): void {
   editing.value = null;
   clear();
+}
+
+function editButtonId(id: number): string {
+  return `snippet-text-button-${id}`;
+}
+// the field is gone: without this the keyboard starts again at the top of the page
+async function focusRow(id: number | null): Promise<void> {
+  await nextTick();
+  if (id !== null && typeof document !== 'undefined') {
+    document.getElementById(editButtonId(id))?.focus();
+  }
+}
+
+function cancelEdit(): void {
+  const id = editing.value;
+  closeEdit();
+  void focusRow(id);
+}
+
+/** Another shop, language or area shows other rows: asks before typed text is lost. */
+async function choose(change: () => void): Promise<void> {
+  if (await confirmLeave()) {
+    closeEdit();
+    change();
+  }
 }
 
 async function saveEdit(force = false): Promise<void> {
@@ -201,9 +226,11 @@ async function saveEdit(force = false): Promise<void> {
   const value = text.value === '' && !entry.base ? null : text.value;
   const result = await save([{ index: 0, value: { namespace: entry.namespace, name: entry.name, shopId: entry.shopId, localeId: entry.localeId, text: value, changed: entry.changed } }], force);
   if (result !== null) {
+    const id = editing.value;
     editing.value = null;
     report(1, result.cachesCleared);
     await list.value?.reload();
+    await focusRow(id);
   }
 }
 
@@ -218,7 +245,7 @@ async function openTexts(mode: 'translate' | 'bulk', load: () => Promise<TextEnt
   if (!(await confirmLeave())) {
     return;
   }
-  cancelEdit();
+  closeEdit();
   textsMode.value = mode;
   entries.value = null;
   textsFailed.value = false;
@@ -346,8 +373,8 @@ async function removeArea(node: AreaNode): Promise<void> {
       <v-card variant="outlined">
         <v-card-title tag="h2" class="text-subtitle-1">{{ t('snippets.areas') }}</v-card-title>
         <v-card-text class="areas">
-          <v-btn variant="text" size="small" :active="area === null" :aria-pressed="area === null ? 'true' : 'false'" class="mb-1" @click="area = null">{{ t('snippets.allAreas') }}</v-btn>
-          <TreeView :key="treeKey" :selected="areaIds" :load="loadAreas" :label="t('snippets.areas')" selection="single" @open="(node) => { area = node; }">
+          <v-btn variant="text" size="small" :active="area === null" :aria-pressed="area === null ? 'true' : 'false'" class="mb-1" @click="choose(() => { area = null; })">{{ t('snippets.allAreas') }}</v-btn>
+          <TreeView :key="treeKey" :selected="areaIds" :load="loadAreas" :label="t('snippets.areas')" selection="single" @open="(node) => choose(() => { area = node; })">
             <template #label="{ node }">
               {{ node.name }} <span class="text-medium-emphasis">({{ formatNumber(node.count, 0, locale) }})</span>
             </template>
@@ -368,13 +395,14 @@ async function removeArea(node: AreaNode): Promise<void> {
     </v-col>
     <v-col cols="12" md="9">
       <v-select
-        v-model="chosenSet"
+        :model-value="chosenSet"
         :items="setChoices"
         :label="t('snippets.set')"
         :hint="t(set.shopLanguage ? 'snippets.setHint' : 'snippets.setHintLanguage')"
         persistent-hint
         density="compact"
         class="mb-3 set-choice"
+        @update:model-value="(value: string) => choose(() => { chosenSet = value; })"
       />
       <ResourceList
         ref="list"
@@ -406,7 +434,7 @@ async function removeArea(node: AreaNode): Promise<void> {
         </template>
 
         <template #item.text="{ item }">
-          <button v-if="mayUpdate" type="button" class="text-button" :title="t('snippets.edit', { text: short(row(item).text) })" @click="edit(row(item))">
+          <button v-if="mayUpdate" :id="editButtonId(row(item).id)" type="button" class="text-button" :title="t('snippets.edit', { text: short(row(item).text) })" @click="edit(row(item))">
             <span class="snippet-text" :class="{ 'text-medium-emphasis': row(item).empty }">{{ row(item).empty ? t('snippets.noText') : row(item).text }}</span>
           </button>
           <span v-else class="snippet-text" :class="{ 'text-medium-emphasis': row(item).empty }">{{ row(item).empty ? t('snippets.noText') : row(item).text }}</span>

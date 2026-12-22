@@ -23,11 +23,13 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\ImportExport\RunStore;
 use Nuevo5\AdminApi\ImportExport\TableException;
 use Nuevo5\AdminApi\ImportExport\TableReader;
+use Nuevo5\AdminApi\ImportExport\XlsxStreamWriter;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Runs\RunProgress;
 use Nuevo5\AdminApi\Runs\RunProgressProvider;
+use Throwable;
 
 /**
  * Import of text snippets from a table ({@see SnippetTable}) in the tables of the article import ({@see RunStore}):
@@ -77,6 +79,9 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
     {
         $format = TableReader::formatOf($fileName) ?? throw self::problem('format', 'Only CSV, TXT and XLSX files can be imported.');
         $options = $format === 'csv' ? TableReader::detect($path) : ['delimiter' => ';', 'encoding' => 'UTF-8'];
+        if ($options['encoding'] === 'Windows-1252' && self::isLatin9($path)) {
+            $options['encoding'] = 'ISO-8859-15';
+        }
 
         try {
             return $this->store->connection()->transactional(
@@ -97,10 +102,12 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
         while (\in_array($status, $this->workingStatuses(), true)) {
             if (microtime(true) >= $deadline) {
                 BackgroundRuns::hand($this->store->connection(), $runId, true);
+                // The worker may come much later
+                $this->refreshSaved($runId);
 
                 return;
             }
-            $this->workStep($runId, (string) $status);
+            $status === 'checking' ? $this->check($runId) : $this->execute($runId);
             $status = $this->store->run($runId, self::TYPE)['status'];
         }
     }
@@ -156,7 +163,7 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
                 'SELECT position, data, result FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . self::STEP,
                 [$runId, ArticleMassEditController::STATE_OPEN]
             );
-            $connection->transactional(function () use ($connection, $runId, $items): void {
+            $save = function () use ($connection, $runId, $items): void {
                 foreach ($items as $item) {
                     $data = self::item($item['data']);
                     $stored = $this->writer->stored($data['namespace'], $data['name'], $data['shopId'], $data['localeId'], true);
@@ -169,7 +176,14 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
                         'errors' => $changed ? RunStore::json(['code' => 'changed', 'line' => null, 'message' => null]) : null,
                     ], ['run_id' => $runId, 'position' => (int) $item['position']]);
                 }
-            });
+            };
+            try {
+                $connection->transactional($save);
+            } catch (Throwable $exception) {
+                // The texts of the steps before are saved
+                $this->refreshSaved($runId);
+                throw $exception;
+            }
             if (\count($items) < self::STEP) {
                 $this->finish($runId);
             }
@@ -185,12 +199,13 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
     {
         $this->store->run($runId, self::TYPE);
         BackgroundRuns::hand($this->store->connection(), $runId, false);
+        $this->refreshSaved($runId);
     }
 
     public function delete(int $runId): void
     {
         $this->store->locked($runId, function () use ($runId): bool {
-            $this->store->run($runId, self::TYPE);
+            $this->refreshSaved($runId);
             $this->store->delete($runId);
 
             return true;
@@ -272,7 +287,16 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
 
     public function workStep(int $runId, string $status): int
     {
-        return $status === 'checking' ? $this->check($runId) : $this->execute($runId);
+        if ($status === 'checking') {
+            return $this->check($runId);
+        }
+        $rows = $this->execute($runId);
+        // Stopped by the user during this step
+        if ((int) $this->store->run($runId, self::TYPE)['background'] === 0) {
+            $this->refreshSaved($runId);
+        }
+
+        return $rows;
     }
 
     public function runRights(): array
@@ -408,7 +432,7 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
         if ($before !== null && str_replace("\r\n", "\n", $before) === $item['text'] && !$item['duplicate']) {
             return ['plan' => 3, 'state' => ArticleMassEditController::STATE_UNCHANGED];
         }
-        $problem = $this->rejection($item, $stored !== null);
+        $problem = $this->rejection($item, $before);
         if ($problem !== null) {
             return [
                 'plan' => 4,
@@ -426,7 +450,7 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
     /**
      * @param ImportText $item
      */
-    private function rejection(array $item, bool $exists): string|MailTemplateError|null
+    private function rejection(array $item, ?string $before): string|MailTemplateError|null
     {
         if ($item['text'] === null) {
             return 'formula';
@@ -434,7 +458,10 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
         if ($item['duplicate']) {
             return 'duplicate';
         }
-        if (!$exists) {
+        if ($before !== null && self::isCut($item['text'], $before)) {
+            return 'truncated';
+        }
+        if ($before === null) {
             $problem = $this->writer->keyProblem($item['namespace'], true) ?? $this->writer->keyProblem($item['name'], false);
             if ($problem !== null) {
                 return 'key_' . $problem;
@@ -444,16 +471,52 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
         return $this->writer->problem('text', $item['namespace'], $item['name'], $item['text']);
     }
 
+    /**
+     * Spreadsheets hold at most 32,767 characters per cell, so the export as XLSX cuts longer texts: such a cell is no
+     * change of the text.
+     */
+    private static function isCut(string $text, string $before): bool
+    {
+        return mb_strlen($before) >= XlsxStreamWriter::MAX_CELL_LENGTH
+            && mb_strlen($text) > intdiv(XlsxStreamWriter::MAX_CELL_LENGTH, 2)
+            && str_starts_with(str_replace("\r\n", "\n", $before), rtrim($text, "\r"));
+    }
+
+    /**
+     * ISO-8859-15 (file "CSV for Excel" of the Ext JS backend) instead of Windows-1252: the euro sign is the byte A4
+     * there, and the bytes 80 to 9F hold no characters.
+     */
+    private static function isLatin9(string $path): bool
+    {
+        $content = (string) @file_get_contents($path, false, null, 0, self::MAX_FILE_SIZE);
+
+        return str_contains($content, "\xA4") && preg_match('/[\x80-\x9F]/', $content) !== 1;
+    }
+
+    /**
+     * Shows the texts saved so far if a run stops before its end; {@see self::finish()} does it at the end.
+     */
+    private function refreshSaved(int $runId): void
+    {
+        if ($this->store->run($runId, self::TYPE)['status'] === 'open' && $this->hasSaved($runId)) {
+            $this->caches->refresh(['']);
+        }
+    }
+
+    private function hasSaved(int $runId): bool
+    {
+        return $this->store->connection()->fetchOne(
+            'SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND state = ? LIMIT 1',
+            [$runId, ArticleMassEditController::STATE_DONE]
+        ) !== false;
+    }
+
     private function finish(int $runId): void
     {
         $run = $this->store->run($runId, self::TYPE);
         $connection = $this->store->connection();
-        $saved = $connection->fetchOne(
-            'SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND state = ? LIMIT 1',
-            [$runId, ArticleMassEditController::STATE_DONE]
-        );
         // Without looking which namespaces are in the file: '' clears the caches of all texts
-        $source = ['cachesCleared' => $saved === false || $this->caches->refresh([''])] + RunStore::decode($run['source']);
+        $source = ['cachesCleared' => !$this->hasSaved($runId) || $this->caches->refresh([''])] + RunStore::decode($run['source']);
         $connection->update(ArticleMassEditController::RUNS, ['source' => RunStore::json($source)], ['id' => $runId]);
         $this->store->status($runId, 'done', true);
     }

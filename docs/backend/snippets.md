@@ -18,13 +18,16 @@ Seiten: `/snippets` (Liste) und `/snippets/import`. Der Menüeintrag „Textbaus
 - Gespeicherte Texte bekommen `dirty = 1`. Der `DatabaseWriter` überschreibt sie bei Updates nicht.
 - Ein leerer Text außerhalb des Haupttextes (Shop 1, Sprache 1) entfernt den Eintrag; dann gilt der Text aus der Rückfallkette. Der Haupttext darf leer sein.
 - Lesen mit Sperre, Prüfung auf fremde Änderungen und Schreiben laufen in einer Transaktion. Gespeichert wird über `Shopware\Models\Snippet\Snippet`, Doctrine-Ereignisse von Plugins laufen weiter. Nur das Löschen eines Bereichs läuft wie bisher direkt über SQL.
-- Gelöschte mitgelieferte Texte entstehen neu, sobald eine Vorlage sie braucht oder ein Update sie schreibt.
+- Gelöschte mitgelieferte Texte: Die Vorlage legt den Eintrag beim nächsten Übersetzen mit ihrem Vorgabetext neu an. Der ist in fast allen Storefront-Vorlagen leer, die Stelle im Shop bleibt also leer, bis ein Update oder `bin/console sw:snippets:to:db` den Text wieder schreibt. Die Rückfragen sagen das.
+- Ein Text darf andere Textbausteine enthalten (`{s name=…}`), aber nicht sich selbst, auch nicht über Umwege: Der Kern ersetzt sie ohne Ende.
 
 ## Import
 
 - Aufbau wie die Export-Datei: `namespace`, `name` und je Auswahl `value-<Sprache>-<Shop>`. Leere Zellen ändern nichts, Spalten ohne passenden Shop werden genannt und übergangen, Spalten `dirty-…` werden nicht gelesen: Geänderte Texte gelten immer als eigene.
 - Die Vorschau unterscheidet neu, geändert, unverändert und abgelehnt (mit Grund). Gespeichert wird erst nach Bestätigung; ein Text, den jemand nach der Vorschau geändert hat, bleibt.
 - Läufe liegen in `s_nuevo5_article_mass_edit_runs` und `_items` (Art `snippet_import`). Rund acht Sekunden arbeitet die Anfrage selbst, danach übernimmt die [Hintergrundverarbeitung](background-runs.md).
+- Hält ein Lauf vor dem Ende an (Pause, Fehler, Übergabe an den Hintergrund, Löschen), leert er die Caches für die schon gespeicherten Texte.
+- CSV: UTF-8, Windows-1252 oder ISO-8859-15 (Datei „CSV für Excel“ des klassischen Moduls). Texte über 32.767 Zeichen passen in keine Excel-Zelle; die abgeschnittene Zelle lehnt der Import ab, statt den Text zu kürzen.
 - Es gibt keine Rücknahme. Wer sicher gehen will, exportiert vorher und liest diese Datei wieder ein.
 
 ## Prüfen von Hand

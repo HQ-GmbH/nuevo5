@@ -19,9 +19,15 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Controller\ArticleMassEditController;
+use Nuevo5\AdminApi\ImportExport\RunStore;
+use Nuevo5\AdminApi\Snippet\SnippetCaches;
 use Nuevo5\AdminApi\Snippet\SnippetImportRuns;
+use Nuevo5\AdminApi\Snippet\SnippetSets;
 use Nuevo5\AdminApi\Snippet\SnippetTextCheck;
+use Nuevo5\AdminApi\Snippet\SnippetWriter;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shopware\Components\Snippet\Writer\DatabaseWriter;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -167,6 +173,26 @@ class SnippetApiTest extends TestCase
         static::assertSame([], $failed);
     }
 
+    public function testTextsThatContainThemselvesAreRejected(): void
+    {
+        $this->signIn();
+        $this->insert('one', 'N5');
+        $this->insert('two', 'N5 {s name="ONE"}{/s}');
+        $this->insert('three', 'N5');
+        $code = function (string $name, string $text): ?string {
+            $response = $this->request('POST', '/v1/snippets/check', ['namespace' => self::AREA, 'name' => $name, 'text' => $text]);
+
+            return json_decode((string) $response->getContent(), true)['errors'][0]['code'] ?? null;
+        };
+        // The core would replace these without end, or stop with an error
+        static::assertSame('nested', $code('one', 'x {s name="one"}y{/s}'));
+        static::assertSame('nested', $code('one', "x {se name='two' namespace='" . self::AREA . "'}{/se}"));
+        static::assertSame('nested', $code('one', 'x {s name="three"}{/s} {s}{/s}'));
+        static::assertNull($code('one', 'x {s name="three"}y{/s} {s name="one" namespace="frontend/n5_other"}{/s}'));
+        $problem = $this->requestJson(422, 'PUT', '/v1/snippets/values', ['force' => true, 'items' => [self::item(['name' => 'one', 'text' => '{s name="one"}{/s}'])]]);
+        static::assertSame(['items.0.text' => 'nested'], array_column($problem['errors'], 'code', 'field'));
+    }
+
     public function testCreatesRenamesAndDeletes(): void
     {
         $this->signIn();
@@ -274,6 +300,53 @@ class SnippetApiTest extends TestCase
         $this->requestJson(200, 'POST', $path . '/pause', []);
         $this->requestJson(204, 'DELETE', $path);
         $this->requestJson(404, 'GET', $path);
+    }
+
+    public function testAnImportThatStopsShowsTheSavedTexts(): void
+    {
+        $this->signIn();
+        $sets = new SnippetSets($this->connection);
+        $writer = $this->createMock(SnippetWriter::class);
+        $writer->method('stored')->willReturn(null);
+        $writer->method('save')->willThrowException(new RuntimeException('N5 stop'));
+        $caches = $this->createMock(SnippetCaches::class);
+        $caches->expects(static::exactly(3))->method('refresh')->with([''])->willReturn(true);
+        $runs = new SnippetImportRuns(new RunStore($this->connection), $sets, $writer, $caches);
+
+        $id = $this->upload($this->file(['namespace;name;value-de_DE-1', self::AREA . ';one;N5 Eins', self::AREA . ';two;N5 Zwei']), 'texte.csv')['id'];
+        $runs->pause($id);
+        // The first text is saved, the second one is still open
+        $this->connection->update('s_nuevo5_article_mass_edit_runs', ['status' => 'open'], ['id' => $id]);
+        $this->connection->update('s_nuevo5_article_mass_edit_items', ['state' => ArticleMassEditController::STATE_DONE], ['run_id' => $id, 'position' => 0]);
+        $runs->pause($id);
+        try {
+            $runs->workStep($id, 'open');
+            static::fail('The step must fail.');
+        } catch (RuntimeException $exception) {
+            static::assertSame('N5 stop', $exception->getMessage());
+        }
+        $runs->delete($id);
+    }
+
+    public function testFilesOfOtherProgramsKeepTheTexts(): void
+    {
+        $this->signIn();
+        // "CSV for Excel" of the Ext JS backend
+        $path = $this->file(['namespace;name;value-de_DE-1', self::AREA . ';one;N5 für 5 €']);
+        file_put_contents($path, mb_convert_encoding((string) file_get_contents($path), 'ISO-8859-15', 'UTF-8'));
+        $run = $this->upload($path, 'export.csv');
+        static::assertSame('N5 für 5 €', $this->requestJson(200, 'GET', '/v1/snippets/imports/' . $run['id'] . '/rows')['items'][0]['text']);
+
+        // Longer than a cell of a spreadsheet: the cut text must not replace the whole one
+        $this->insert('long', str_repeat('N5 lang ', 5000));
+        $run = $this->upload($this->export('&format=xlsx'), 'export.xlsx');
+        static::assertSame([1, 0], [$run['counts']['rejected'], $run['counts']['change']]);
+        static::assertSame('truncated', $this->requestJson(200, 'GET', '/v1/snippets/imports/' . $run['id'] . '/rows')['items'][0]['problem']['code']);
+
+        // Characters the table cannot hold are reported for their text only
+        $run = $this->upload($this->file(['namespace;name;value-de_DE-1', self::AREA . ";smile;N5 \u{1F600}", self::AREA . ';plain;N5']), 'texte.csv');
+        static::assertSame('checked', $run['status']);
+        static::assertSame(2, $run['counts']['new'] + $run['counts']['rejected']);
     }
 
     public function testFilesThatCannotBeImported(): void
