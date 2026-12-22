@@ -239,6 +239,7 @@ final class CoreEntityTypes implements EntityTypeProvider
             filters: $active,
         );
         yield $this->type('shipping-method', 'Dispatch\\Dispatch', 's_premium_dispatch e', 'e.name', active: 'e.active', search: ['e.name'], filters: $active);
+        yield $this->type('holiday', 'Dispatch\\Holiday', 's_premium_holidays e', 'e.name', search: ['e.name']);
         yield $this->type('shop', 'Shop\\Shop',
             's_core_shops e LEFT JOIN s_core_locales l ON l.id = e.locale_id',
             'e.name',

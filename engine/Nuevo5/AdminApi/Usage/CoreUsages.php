@@ -152,6 +152,9 @@ final class CoreUsages
             'shipping-method' => ['s_premium_dispatch', [
                 self::inUse('order', 'JOIN s_order u ON u.dispatchID = r.id AND u.status <> -1', deactivate: true),
             ]],
+            'holiday' => ['s_premium_holidays', [
+                self::removed('shipping-method', 'JOIN s_premium_dispatch_holidays u ON u.holidayID = r.id', 'u.dispatchID'),
+            ]],
             'product-stream' => ['s_product_streams', [
                 self::inUse('category', 'JOIN (' . self::STREAM_CATEGORIES . ') u ON u.stream_id = r.id', reassign: true),
                 self::inUse('emotion', "JOIN s_library_component_field f ON f.name IN ('article_slider_stream', 'sideview_stream_selection') JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value = CAST(r.id AS CHAR)", 'u.emotionID', reassign: true),

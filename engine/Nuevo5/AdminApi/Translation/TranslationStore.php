@@ -144,6 +144,25 @@ final class TranslationStore
     }
 
     /**
+     * Copies the translations of a record to its duplicate, also keys nobody knows here. Call it in the transaction that
+     * creates the duplicate.
+     */
+    public function copy(TranslationType $type, int $id, int $copyId): void
+    {
+        foreach ($this->translatedShops($type, $id) as $shopId) {
+            $stored = $this->read($type, $id, $shopId);
+            $attributes = [];
+            foreach ($stored['attributes'] as $key => $value) {
+                $attributes[substr((string) $key, \strlen(self::ATTRIBUTE_PREFIX))] = $value;
+            }
+            /** @var array<string, mixed> $values */
+            $values = $stored['values'];
+            $this->save($type, $copyId, $shopId, $values, $attributes, static function (): void {
+            });
+        }
+    }
+
+    /**
      * Shops with a translation of the record.
      *
      * @return list<int>

@@ -2318,6 +2318,49 @@ class AdminTest extends TestCase
         static::assertSame(0.0, $result);
     }
 
+    /**
+     * The days of a surcharge count like those of a shipping method: 1 is Monday, 7 is Sunday.
+     */
+    #[DataProvider('surchargeWeekdays')]
+    public function testSurchargeAppliesOnItsWeekdays(string $now, int $from, int $to, float $expected): void
+    {
+        $this->connection->insert('s_premium_dispatch', [
+            'name' => 'Weekday surcharge', 'type' => 2, 'description' => '', 'comment' => '', 'active' => 1, 'position' => 1, 'calculation' => 1,
+            'surcharge_calculation' => 0, 'tax_calculation' => 0, 'bind_shippingfree' => 0, 'bind_laststock' => 0,
+            // An empty statement of an old installation must not break the query
+            'bind_weekday_from' => $from, 'bind_weekday_to' => $to, 'bind_sql' => '',
+        ]);
+        $id = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_premium_dispatch_countries', ['dispatchID' => $id, 'countryID' => 2]);
+        $this->connection->insert('s_premium_dispatch_paymentmeans', ['dispatchID' => $id, 'paymentID' => 5]);
+        $this->connection->insert('s_premium_shippingcosts', ['`from`' => 0, 'value' => 7.5, 'factor' => 0, 'dispatchID' => $id]);
+
+        $this->generateBasketSession();
+        $this->basketModule->sAddArticle('SW10010');
+        $basket = $this->module->sGetDispatchBasket(2, 5);
+        static::assertIsArray($basket);
+        // NOW() of this connection is the given day
+        $this->connection->executeStatement('SET @@session.timestamp = UNIX_TIMESTAMP(?)', [$now]);
+        try {
+            static::assertSame($expected, $this->module->sGetPremiumDispatchSurcharge(['countryID' => 2, 'paymentID' => 5] + $basket));
+        } finally {
+            $this->connection->executeStatement('SET @@session.timestamp = DEFAULT');
+        }
+    }
+
+    /**
+     * @return Generator<string, array{0: string, 1: int, 2: int, 3: float}>
+     */
+    public static function surchargeWeekdays(): Generator
+    {
+        yield 'Monday, surcharge on Mondays' => ['2027-01-04 12:00:00', 1, 1, 7.5];
+        yield 'Monday, surcharge on workdays' => ['2027-01-04 12:00:00', 1, 5, 7.5];
+        yield 'Monday, surcharge on Sundays' => ['2027-01-04 12:00:00', 7, 7, 0.0];
+        yield 'Tuesday, surcharge on Mondays' => ['2027-01-05 12:00:00', 1, 1, 0.0];
+        yield 'Sunday, surcharge on Sundays' => ['2027-01-10 12:00:00', 7, 7, 7.5];
+        yield 'Sunday, surcharge on workdays' => ['2027-01-10 12:00:00', 1, 5, 0.0];
+    }
+
     public function testsGetPremiumShippingcosts(): void
     {
         // No basket, return false,

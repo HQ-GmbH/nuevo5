@@ -26,11 +26,14 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
+use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class ShippingTest extends ControllerTestCase
 {
+    use BackendRoleTrait;
     use DatabaseTransactionBehaviour;
 
     protected function setUp(): void
@@ -91,5 +94,19 @@ class ShippingTest extends ControllerTestCase
         static::assertNull($shippingCost['bindPriceTo']);
         static::assertSame('WHERE test=1', $shippingCost['bindSql']);
         static::assertSame('WHERE test=2', $shippingCost['calculationSql']);
+    }
+
+    public function testShowsOwnSqlOnlyWithItsPrivilege(): void
+    {
+        $this->getContainer()->get(Connection::class)->executeStatement('UPDATE s_premium_dispatch SET bind_sql = ?, calculation_sql = ? WHERE id = 9', ['b.weight > 1', 'SUM(b.quantity)']);
+        foreach ([[['read'], [null, null]], [['read', 'sql_rule'], ['b.weight > 1', 'SUM(b.quantity)']]] as [$privileges, $expected]) {
+            $this->signInWithRole($this->createRole(['shipping' => $privileges]));
+            foreach (['getList', 'getShippingCosts'] as $action) {
+                $this->resetWithRights();
+                $this->dispatch('backend/Shipping/' . $action);
+                $method = array_column($this->View()->getAssign('data'), null, 'id')[9];
+                static::assertSame($expected, [$method['bindSql'], $method['calculationSql']], $action);
+            }
+        }
     }
 }

@@ -594,7 +594,14 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
      */
     private function convertShippingCostsDates(array $shippingCosts): array
     {
+        $showSql = $this->_isAllowed('sql_rule', 'shipping');
         foreach ($shippingCosts as $i => $shippingCost) {
+            if (!$showSql) {
+                // Without the privilege saving leaves both as they are
+                $shippingCosts[$i]['bindSql'] = null;
+                $shippingCosts[$i]['calculationSql'] = null;
+            }
+
             if ($shippingCost['bindTimeFrom'] !== null) {
                 $shippingCosts[$i]['bindTimeFrom'] = gmdate('H:i', $shippingCost['bindTimeFrom']);
             }

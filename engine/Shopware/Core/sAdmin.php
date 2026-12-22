@@ -2887,7 +2887,8 @@ class sAdmin implements \Enlight_Hook
             'SELECT id, bind_sql
              FROM s_premium_dispatch
              WHERE active = 1 AND type = ?
-                AND bind_sql IS NOT NULL',
+                AND bind_sql IS NOT NULL
+                AND bind_sql != \'\'',
             [$type]
         );
 
@@ -2956,9 +2957,9 @@ class sAdmin implements \Enlight_Hook
             AND (
                 (bind_weekday_from IS NULL AND bind_weekday_to IS NULL)
             OR
-                (IFNULL(bind_weekday_from,1) <= IFNULL(bind_weekday_to,7) AND REPLACE(WEEKDAY(NOW()),0,6)+1 BETWEEN IFNULL(bind_weekday_from,1) AND IFNULL(bind_weekday_to,7))
+                (IFNULL(bind_weekday_from,1) <= IFNULL(bind_weekday_to,7) AND WEEKDAY(NOW())+1 BETWEEN IFNULL(bind_weekday_from,1) AND IFNULL(bind_weekday_to,7))
             OR
-                (bind_weekday_from > bind_weekday_to AND REPLACE(WEEKDAY(NOW()),0,6)+1 NOT BETWEEN bind_weekday_to AND bind_weekday_from)
+                (bind_weekday_from > bind_weekday_to AND WEEKDAY(NOW())+1 NOT BETWEEN bind_weekday_to AND bind_weekday_from)
             )
             AND (bind_weight_from IS NULL OR bind_weight_from <= b.weight)
             AND (bind_weight_to IS NULL OR bind_weight_to >= b.weight)
