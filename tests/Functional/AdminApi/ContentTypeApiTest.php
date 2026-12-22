@@ -161,7 +161,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $this->create();
-        $this->connection()->insert($this->table(), $this->entry());
+        $this->addEntry();
         $before = $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $this->table());
 
         $this->synchronize();
@@ -178,7 +178,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $this->connection()->insert($this->table(), $this->entry());
+        $this->addEntry();
 
         // Rights, texts and a menu entry somebody has switched off stay
         $this->connection()->update('s_core_menu', ['active' => 0], ['content_type' => self::NAME]);
@@ -194,10 +194,10 @@ class ContentTypeApiTest extends TestCase
         static::assertSame('ok', $changed['table']['state']);
         static::assertTrue($changed['notices']['addressRunNeeded']);
         static::assertSame($created['menuId'], $changed['menuId']);
-        static::assertSame(['Wie?', 'So.', 12, 'Versand', ''], array_values($this->row(['question', 'answer', 'amount', 'topic', 'hint'])));
+        static::assertSame(['Wie?', 'So.', '12', 'Versand', ''], array_map(strval(...), array_values($this->row(['question', 'answer', 'amount', 'topic', 'hint']))));
         static::assertSame(['longtext', 'NO'], $this->column('question'));
         static::assertSame(['varchar(255)', 'NO'], $this->column('hint'));
-        static::assertSame(['N5test Hilfe', 0, 7], array_values((array) $this->connection()->fetchAssociative('SELECT name, active, position FROM s_core_menu WHERE content_type = ?', [self::NAME])));
+        static::assertSame(['N5test Hilfe', '0', '7'], array_map(strval(...), array_values((array) $this->connection()->fetchAssociative('SELECT name, active, position FROM s_core_menu WHERE content_type = ?', [self::NAME]))));
         static::assertSame('N5test Hilfe', $this->connection()->fetchOne("SELECT value FROM s_core_snippets WHERE namespace = 'backend/index/view/main' AND name = 'CustomN5testfaq/index'"));
 
         static::assertSame('changed', $this->requestJson(409, 'PUT', self::PATH, ['label' => 'x', 'changed' => $created['changed']])['code']);
@@ -209,8 +209,8 @@ class ContentTypeApiTest extends TestCase
         $this->changeTables();
         $created = $this->create();
         $table = $this->table();
-        $this->connection()->insert($table, $this->entry());
-        $this->connection()->insert($table, ['question' => '15', 'answer' => null] + $this->entry());
+        $this->addEntry();
+        $this->addEntry(['question' => '15', 'answer' => null]);
         $this->connection()->insert('s_core_translations', ['objecttype' => $table, 'objectkey' => 1, 'objectlanguage' => '2', 'objectdata' => serialize(['answer' => 'Like this', 'question' => 'How?']), 'dirty' => 1]);
 
         // "answer" goes, "question" becomes a number
@@ -234,7 +234,7 @@ class ContentTypeApiTest extends TestCase
 
         $this->confirmPassword();
         // One more entry in the meantime: other numbers, so the confirmation does not count any more
-        $this->connection()->insert($table, $this->entry());
+        $this->addEntry();
         static::assertSame('confirmation_required', $this->requestJson(409, 'PUT', self::PATH, $body + ['confirm' => $preview['confirm']])['code']);
 
         $preview = $this->requestJson(200, 'POST', self::PATH . '/change-preview', $body);
@@ -252,7 +252,7 @@ class ContentTypeApiTest extends TestCase
         $body = ['fields' => [...$created['fields'], ['name' => 'day', 'label' => 'Tag', 'type' => 'date', 'required' => true]], 'changed' => $created['changed']];
         $this->requestJson(200, 'POST', self::PATH . '/change-preview', $body);
 
-        $this->connection()->insert($this->table(), $this->entry());
+        $this->addEntry();
         static::assertSame([['field' => 'fields.5.required', 'code' => 'entries_empty']], $this->requestJson(422, 'PUT', self::PATH, $body)['errors']);
         static::assertNotContains('day', $this->columnNames());
     }
@@ -261,7 +261,7 @@ class ContentTypeApiTest extends TestCase
     {
         $this->changeTables();
         $created = $this->create();
-        $this->connection()->insert($this->table(), $this->entry());
+        $this->addEntry();
         $fields = $created['fields'];
         $fields[4]['options'] = [['value' => 'Zahlung', 'label' => 'Zahlung']];
 
@@ -278,7 +278,7 @@ class ContentTypeApiTest extends TestCase
         $this->changeTables();
         $created = $this->create();
         $table = $this->table();
-        $this->connection()->insert($table, $this->entry());
+        $this->addEntry();
         $columns = $this->connection()->fetchAllAssociative('SHOW COLUMNS FROM ' . $table);
         // The last step drops "answer", which the index of a plugin needs together with a check
         $this->connection()->executeStatement('ALTER TABLE ' . $table . ' ADD CONSTRAINT n5test_check CHECK (answer <> topic)');
@@ -303,7 +303,7 @@ class ContentTypeApiTest extends TestCase
         $this->changeTables();
         $this->create();
         $table = $this->table();
-        $this->connection()->insert($table, $this->entry());
+        $this->addEntry();
 
         // As after a crash in the middle of a change
         $this->connection()->executeStatement('ALTER TABLE ' . $table . ' ADD nuevo5_new_0 TEXT NULL, ADD foreign_column INT NULL, DROP amount');
@@ -336,8 +336,8 @@ class ContentTypeApiTest extends TestCase
         $this->changeTables();
         $created = $this->create();
         $table = $this->table();
-        $this->connection()->insert($table, $this->entry());
-        $this->connection()->insert('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'attr1', 'column_type' => 'single_selection', 'entity' => self::NAME, 'label' => 'Link', 'translatable' => 0, 'display_in_backend' => 0, 'position' => 0, 'custom' => 0]);
+        $this->addEntry();
+        $this->connection()->insert('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'n5test_link', 'column_type' => 'single_selection', 'entity' => self::NAME, 'label' => 'Link', 'translatable' => 0, 'display_in_backend' => 0, 'position' => 0, 'custom' => 0]);
 
         // Another type links to this one
         $other = ['name' => 'n5testother', 'label' => 'N5test other', 'showInFrontend' => false, 'fields' => [['name' => 'link', 'label' => 'Frage', 'type' => self::NAME . '-field']]];
@@ -447,11 +447,15 @@ class ContentTypeApiTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @param array<string, string|null> $values
      */
-    private function entry(): array
+    private function addEntry(array $values = []): void
     {
-        return ['question' => 'Wie?', 'answer' => 'So.', 'picture' => null, 'amount' => 12, 'topic' => 'Versand', 'created_at' => '2026-01-01', 'updated_at' => '2026-01-01'];
+        $values += ['question' => 'Wie?', 'answer' => 'So.', 'picture' => null, 'amount' => '12', 'topic' => 'Versand', 'created_at' => '2026-01-01', 'updated_at' => '2026-01-01'];
+        $this->connection()->executeStatement(
+            sprintf('INSERT INTO %s (%s) VALUES (%s)', $this->table(), implode(', ', array_keys($values)), implode(', ', array_fill(0, \count($values), '?'))),
+            array_values($values)
+        );
     }
 
     /**

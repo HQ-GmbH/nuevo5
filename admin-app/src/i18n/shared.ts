@@ -142,6 +142,8 @@ export default {
         'article-filter-template': 'Gespeicherte Filter der Artikelübersicht',
         'article-import-template': 'Vorlagen des Artikelimports',
         'cron-job': 'Cronjobs',
+        'content-type': 'Inhaltstypen',
+        'free-text-field': 'Freitextfelder',
       },
     },
     entity: {
@@ -546,6 +548,8 @@ export default {
         'article-filter-template': 'Saved filters of the article overview',
         'article-import-template': 'Templates of the article import',
         'cron-job': 'Cron jobs',
+        'content-type': 'Content types',
+        'free-text-field': 'Free text fields',
       },
     },
     entity: {
