@@ -23,7 +23,7 @@ import MediaAlbumDialog from './MediaAlbumDialog.vue';
 import MediaDetailDialog from './MediaDetailDialog.vue';
 import MediaUpload from './MediaUpload.vue';
 import MediaUsageDialog from './MediaUsageDialog.vue';
-import { albumOptions, albumPath, errorCode, findAlbum, mediaListQuery, moveMedia, openRunId, TRASH_ALBUM } from './media';
+import { albumOptions, albumPath, errorCode, findAlbum, LIMITS, mediaListQuery, moveMedia, openRunId, searchAlbums, storedDisplay, storeDisplay, TRASH_ALBUM } from './media';
 
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
@@ -32,7 +32,6 @@ const router = useRouter();
 
 const TYPES = ['IMAGE', 'VECTOR', 'VIDEO', 'MUSIC', 'PDF', 'ARCHIVE', 'MODEL', 'UNKNOWN'];
 const SORTS = ['-created', 'created', 'name', '-name', '-fileSize', 'fileSize'];
-const LIMITS = [24, 48, 96];
 /** As many as one request to the trash takes, so the question about used media comes before anything is moved */
 const MAX_SELECTION = 100;
 
@@ -42,8 +41,10 @@ const search = ref(query('q'));
 const type = ref<string | null>(TYPES.includes(query('type')) ? query('type') : null);
 const sort = ref(SORTS.includes(query('sort')) ? query('sort') : '-created');
 const page = ref(Math.max(1, Number.parseInt(query('page'), 10) || 1));
-const limit = ref(48);
-const view = ref<'grid' | 'table'>('grid');
+const display = storedDisplay();
+const limit = ref(display.limit);
+const view = ref(display.view);
+watch([view, limit], () => storeDisplay(view.value, limit.value));
 
 const albums = ref<MediaAlbum[]>([]);
 const albumsLoaded = ref(false);
@@ -59,6 +60,9 @@ const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const can = (privilege: string): boolean => session.can('mediamanager', privilege);
 const classicModule = computed(() => findMenuItemByController(session.menu, 'MediaManager'));
 const album = computed(() => findAlbum(albums.value, albumId.value));
+const albumSearch = ref('');
+/** null: no search, the tree is shown */
+const albumHits = computed(() => ((albumSearch.value ?? '').trim() === '' ? null : searchAlbums(albums.value, albumSearch.value)));
 const inTrash = computed(() => albumId.value === TRASH_ALBUM);
 const targets = computed(() => albumOptions(albums.value));
 const pages = computed(() => Math.max(1, Math.ceil(total.value / limit.value)));
@@ -356,9 +360,19 @@ const uploadOpen = ref(false);
           <v-btn v-if="can('create')" size="small" variant="tonal" :prepend-icon="mdiFolderPlusOutline" @click="newAlbum">{{ t('mediaManager.album.new') }}</v-btn>
           <v-btn v-if="can('update')" size="small" variant="text" :prepend-icon="mdiSwapVertical" :aria-pressed="sorting ? 'true' : 'false'" @click="sorting = !sorting">{{ t(sorting ? 'mediaManager.album.sortDone' : 'mediaManager.album.sort') }}</v-btn>
         </div>
-        <v-btn block variant="text" size="small" class="justify-start" :active="albumId === null" :aria-pressed="albumId === null ? 'true' : 'false'" @click="openAlbum(null)">{{ t('media.allAlbums') }}</v-btn>
+        <v-text-field v-model="albumSearch" type="search" :label="t('mediaManager.album.search')" maxlength="100" density="compact" hide-details clearable class="mb-2" />
+        <div v-if="albumHits !== null">
+          <p class="text-body-2" role="status">{{ t('mediaManager.album.hits', { n: albumHits.length }, albumHits.length) }}</p>
+          <ul class="media-page__hits" :aria-label="t('media.albums')">
+            <li v-for="hit in albumHits" :key="hit.id">
+              <v-btn block variant="text" size="small" class="justify-start media-page__hit" :active="albumId === hit.id" :aria-pressed="albumId === hit.id ? 'true' : 'false'" @click="openAlbum(hit.id)">{{ hit.title }}</v-btn>
+            </li>
+          </ul>
+        </div>
+        <v-btn v-show="albumHits === null" block variant="text" size="small" class="justify-start" :active="albumId === null" :aria-pressed="albumId === null ? 'true' : 'false'" @click="openAlbum(null)">{{ t('media.allAlbums') }}</v-btn>
         <TreeView
           v-if="albumsLoaded"
+          v-show="albumHits === null"
           ref="tree"
           :load="loader"
           selection="single"
@@ -484,6 +498,16 @@ const uploadOpen = ref(false);
 }
 .media-page__albums {
   flex: 0 0 280px;
+}
+.media-page__hits {
+  padding: 0;
+  list-style: none;
+}
+.media-page__hit {
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  text-align: start;
 }
 .media-page__main {
   flex: 1 1 auto;

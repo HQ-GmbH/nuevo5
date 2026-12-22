@@ -19,9 +19,11 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Media;
 
 use Doctrine\DBAL\Connection;
+use RuntimeException;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaField;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
 use Shopware\Bundle\ContentTypeBundle\Services\TypeProvider;
+use Shopware\Bundle\ContentTypeBundle\Structs\Field;
 use Shopware\Bundle\MediaBundle\Struct\MediaPosition;
 use Shopware\Models\Media\Media;
 
@@ -35,7 +37,9 @@ use Shopware\Models\Media\Media;
  * - Number columns whose name ends with "media" or "mediaId", and columns with a foreign key to s_media.
  * - The positions of the core and of plugins (event "Shopware_Collect_MediaPositions").
  * - Fields of content types that select media, also in translations. If the definition of a content type is missing
- *   (e.g. its plugin is not active), every number in its table counts as the id of a medium.
+ *   (e.g. its plugin is not active), every number in its table counts as the id of a medium; the same applies to
+ *   fields of a kind the core does not know.
+ * - Media fields of shopping world elements and settings, whose value can be only an id.
  *
  * Not searched are only sessions, logs, statistics and the runs of the clean-up itself. Files of themes and plugins and
  * other systems that link to media are outside of the database and cannot be found.
@@ -55,6 +59,17 @@ class MediaReferenceScanner
     private const TEXT_TYPES = ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'varbinary'];
 
     private const INTEGER_TYPES = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'];
+
+    /**
+     * Values of media fields whose kind is stored in another table. A plugin can let them store the id ("valueField"),
+     * then neither the value nor the column mentions a medium.
+     */
+    private const FIELD_VALUES = [
+        's_emotion_element_value' => "SELECT DISTINCT v.value FROM s_emotion_element_value v INNER JOIN s_library_component_field f ON f.id = v.fieldID WHERE f.x_type LIKE '%media%'",
+        's_core_config_elements' => "SELECT DISTINCT e.value FROM s_core_config_elements e WHERE e.type LIKE '%media%' OR e.options LIKE '%media%'",
+        's_core_config_values' => "SELECT DISTINCT v.value FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.type LIKE '%media%' OR e.options LIKE '%media%'",
+        's_core_templates_config_values' => "SELECT DISTINCT v.value FROM s_core_templates_config_values v INNER JOIN s_core_templates_config_elements e ON e.id = v.element_id WHERE e.type LIKE '%media%'",
+    ];
 
     /**
      * @var array<string, array{key: string|null, texts: list<string>, ids: list<string>, lists: list<string>}>|null
@@ -82,6 +97,8 @@ class MediaReferenceScanner
     /**
      * File names (as {@see self::stem()}) and ids of media a text may refer to.
      *
+     * @throws RuntimeException if a text cannot be searched: a use must not be missed without a word
+     *
      * @return array{stems: list<string>, ids: list<int>}
      */
     public static function references(string $content): array
@@ -98,19 +115,18 @@ class MediaReferenceScanner
         $stems = [];
         $ids = [];
         foreach ($texts as $text) {
-            preg_match_all('~([A-Za-z0-9_-]+)(?:@2x)?\.[A-Za-z0-9]{1,10}(?![A-Za-z0-9])~', $text, $files);
-            foreach ($files[1] as $name) {
+            foreach (self::matches('~([A-Za-z0-9_-]+)(?:@2x)?\.[A-Za-z0-9]{1,10}(?![A-Za-z0-9])~', $text) as $name) {
                 $name = strtolower($name);
                 $stems[$name] = true;
                 // Thumbnail "foo_200x200.jpg" of "foo.jpg"
                 $original = (string) preg_replace('/_\d{1,5}x\d{1,5}$/D', '', $name);
                 $stems[$original] = true;
             }
-            // JSON "mediaId":5, serialized mediaId";i:5; and mediaId";s:1:"5";, lists "5|7", [5,7]
-            preg_match_all('~media(?:_?ids?)?[\\\\"\'\s]*(?:=>|[:;=])\s*(?:s:\d+:|i:)?[\[|"\'\\\\\s]*(\d+(?:[|,"\'\\\\\s]+\d+)*)~i', $text, $numbers);
+            // JSON "mediaId":5 and "media":{"id":5}, serialized mediaId";i:5; and mediaId";s:1:"5";, lists "5|7", [5,7]
+            $numbers = self::matches('~media(?:_?ids?)?[\\\\"\'\s]*(?:=>|[:;=])\s*(?:\{[\\\\"\'\s]*id[\\\\"\'\s]*:\s*)?(?:s:\d+:|i:)?[\[|"\'\\\\\s]*(\d+(?:[|,"\'\\\\\s]+\d+)*)~i', $text);
             // Serialized lists: also their positions, that is harmless
-            preg_match_all('~media(?:_?ids?)?[\\\\"\'\s]*;\s*a:\d+:\{([^}]*)\}~i', $text, $lists);
-            foreach (array_merge($numbers[1], $lists[1]) as $list) {
+            $lists = self::matches('~media(?:_?ids?)?[\\\\"\'\s]*;\s*a:\d+:\{([^}]*)\}~i', $text);
+            foreach (array_merge($numbers, $lists) as $list) {
                 preg_match_all('/\d+/', $list, $values);
                 foreach ($values[0] as $value) {
                     $ids[$value] = true;
@@ -203,6 +219,20 @@ class MediaReferenceScanner
     }
 
     /**
+     * First group of every match.
+     *
+     * @return list<string>
+     */
+    private static function matches(string $pattern, string $text): array
+    {
+        if (preg_match_all($pattern, $text, $matches) === false) {
+            throw new RuntimeException('A text could not be searched for media: ' . preg_last_error_msg());
+        }
+
+        return $matches[1];
+    }
+
+    /**
      * Texts of a part of a table that may contain media. Tables with a numeric primary key are read in parts.
      *
      * @param array{key: string|null, texts: list<string>, ids: list<string>, lists: list<string>} $structure
@@ -270,6 +300,15 @@ class MediaReferenceScanner
             $column = $this->connection->quoteSingleIdentifier($column);
             $ids = array_merge($ids, $this->connection->fetchFirstColumn('SELECT DISTINCT ' . $column . ' FROM ' . $name . ' WHERE ' . $column . ' > 0'));
         }
+        if (isset(self::FIELD_VALUES[$table])) {
+            foreach ($this->connection->fetchFirstColumn(self::FIELD_VALUES[$table]) as $value) {
+                // Paths are found as texts
+                if (!str_contains((string) $value, '/')) {
+                    preg_match_all('/\d+/', (string) $value, $values);
+                    $ids = array_merge($ids, $values[0]);
+                }
+            }
+        }
         $lists = $structure['lists'];
         foreach ($positions as $position) {
             if ((string) $position->getSourceTable() !== $table) {
@@ -285,7 +324,7 @@ class MediaReferenceScanner
         }
         foreach (array_unique($lists) as $column) {
             $column = $this->connection->quoteSingleIdentifier($column);
-            foreach ($this->connection->fetchFirstColumn('SELECT DISTINCT ' . $column . ' FROM ' . $name . ' WHERE ' . $column . " REGEXP '^[|,; 0-9]+$'") as $list) {
+            foreach ($this->connection->fetchFirstColumn('SELECT DISTINCT ' . $column . ' FROM ' . $name . ' WHERE ' . $column . " REGEXP '[0-9]' AND " . $column . " NOT REGEXP '[A-Za-z]'") as $list) {
                 preg_match_all('/\d+/', (string) $list, $values);
                 $ids = array_merge($ids, $values[0]);
             }
@@ -362,7 +401,7 @@ class MediaReferenceScanner
             // The entry without a column: the table of a type without media fields is not taken for an unknown one
             $columns = [' ' => true];
             foreach ($type->getFields() as $field) {
-                if ($field->getType() instanceof MediaField || $field->getType() instanceof MediaGrid) {
+                if (self::selectsMedia($field)) {
                     $columns[strtolower($field->getName())] = true;
                 }
             }
@@ -373,8 +412,18 @@ class MediaReferenceScanner
     }
 
     /**
-     * Fields that hold media in translations: free text fields and fields of content types that select media, and the
-     * image of categories.
+     * A kind of field that a plugin added may select media as well.
+     */
+    private static function selectsMedia(Field $field): bool
+    {
+        $type = $field->getType();
+
+        return $type instanceof MediaField || $type instanceof MediaGrid || !str_starts_with($type::class, 'Shopware\\Bundle\\ContentTypeBundle\\Field\\');
+    }
+
+    /**
+     * Fields that hold media in translations: free text fields, fields of content types and of shopping world elements
+     * that select media, and the image of categories.
      *
      * @return list<string>
      */
@@ -385,9 +434,12 @@ class MediaReferenceScanner
             foreach ($this->connection->fetchFirstColumn('SELECT DISTINCT column_name FROM s_attribute_configuration WHERE entity = ?', [Media::class]) as $column) {
                 $keys[] = (string) $column;
             }
+            foreach ($this->connection->fetchFirstColumn("SELECT DISTINCT name FROM s_library_component_field WHERE x_type LIKE '%media%'") as $name) {
+                $keys[] = (string) $name;
+            }
             foreach ($this->types?->getTypes() ?? [] as $type) {
                 foreach ($type->getFields() as $field) {
-                    if ($field->getType() instanceof MediaField || $field->getType() instanceof MediaGrid) {
+                    if (self::selectsMedia($field)) {
                         $keys[] = $field->getName();
                     }
                 }

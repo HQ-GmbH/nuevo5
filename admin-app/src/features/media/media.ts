@@ -35,6 +35,16 @@ export function findAlbum(albums: readonly MediaAlbum[], id: number | null): Med
   return null;
 }
 
+/** Albums whose name contains the text, with the albums above them; also the trash. */
+export function searchAlbums(albums: readonly MediaAlbum[], text: string, path: readonly string[] = []): AlbumOption[] {
+  const wanted = text.trim().toLocaleLowerCase();
+
+  return albums.flatMap((album) => [
+    ...(album.name.toLocaleLowerCase().includes(wanted) ? [{ id: album.id, title: [...path, album.name].join(' › ') }] : []),
+    ...searchAlbums(album.children, text, [...path, album.name]),
+  ]);
+}
+
 /** IDs of the albums above $id, from the top; opens the tree at the album of the address. */
 export function albumPath(albums: readonly MediaAlbum[], id: number, path: readonly number[] = []): number[] {
   for (const album of albums) {
@@ -70,6 +80,31 @@ export function mediaListQuery(state: MediaListState): string {
     search: state.search,
     operatorFilters: { albumId: { eq: state.albumId }, type: { eq: state.type } },
   });
+}
+
+export type MediaViewKind = 'grid' | 'table';
+export const LIMITS = [24, 48, 96];
+const DISPLAY_KEY = 'nuevo5.media.display';
+
+/** View and files per page, as the user left them in this browser. */
+export function storedDisplay(): { view: MediaViewKind; limit: number } {
+  let stored: unknown = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(DISPLAY_KEY) ?? 'null');
+  } catch {
+    // storage is forbidden or broken: the defaults
+  }
+  const { view, limit } = (typeof stored === 'object' && stored !== null ? stored : {}) as { view?: unknown; limit?: unknown };
+
+  return { view: view === 'table' ? 'table' : 'grid', limit: typeof limit === 'number' && LIMITS.includes(limit) ? limit : 48 };
+}
+
+export function storeDisplay(view: MediaViewKind, limit: number): void {
+  try {
+    localStorage.setItem(DISPLAY_KEY, JSON.stringify({ view, limit }));
+  } catch {
+    // storage is full or forbidden: the choice holds until the page is left
+  }
 }
 
 export function parts<T>(items: readonly T[], size: number): T[][] {

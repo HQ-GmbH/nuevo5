@@ -46,6 +46,7 @@
             <argument type="service" id="Shopware\Components\Thumbnail\Manager"/>
             <argument type="service" id="Shopware\Components\Model\ModelManager" />
             <argument type="service" id="Shopware\Bundle\MediaBundle\MediaExtensionMappingServiceInterface" />
+            <argument type="service" id="corelogger"/>
         </service>
 
         <service id="shopware_media.media_service_factory" class="Shopware\Bundle\MediaBundle\MediaServiceFactory">

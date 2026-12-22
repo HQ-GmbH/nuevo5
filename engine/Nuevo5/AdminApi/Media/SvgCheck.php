@@ -54,7 +54,8 @@ final class SvgCheck
             }
             $root = null;
             while ($reader->read()) {
-                if ($reader->nodeType === XMLReader::ENTITY_REF) {
+                // A stylesheet can create scripts; checked here as well, because the content can be in another encoding
+                if ($reader->nodeType === XMLReader::ENTITY_REF || ($reader->nodeType === XMLReader::PI && strtolower($reader->name) === 'xml-stylesheet')) {
                     return false;
                 }
                 if ($reader->nodeType !== XMLReader::ELEMENT) {
@@ -85,7 +86,7 @@ final class SvgCheck
                 || preg_match('/^(?:javascript|vbscript):/', $value) === 1
                 || ($name === 'href' && preg_match('~^data:(?!image/(?:png|jpe?g|gif|webp)[;,])~', $value) === 1)
                 // <set attributeName="onload">, <animate attributeName="href" values="javascript:…">
-                || ($name === 'attributename' && preg_match('/^(?:on|(?:xlink:)?href$)/', $value) === 1)) {
+                || ($name === 'attributename' && preg_match('/^(?:on|(?:[^:]+:)?href$)/', $value) === 1)) {
                 return false;
             }
         }

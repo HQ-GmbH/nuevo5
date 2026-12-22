@@ -76,6 +76,8 @@ const { saving, conflict, errors, message, save: send, fieldErrors, clear } = us
     show(answer);
     emit('changed');
   },
+  // the file is missing, or it is used by now
+  refused: (problem) => (problem.code && te(`mediaManager.error.${problem.code}`) ? t(`mediaManager.error.${problem.code}`) : null),
 });
 const { confirmLeave } = useUnsavedChanges(() => open.value && dirty.value);
 const attributeErrors = computed(() => Object.fromEntries(errors.value.filter(({ field }) => field.startsWith('attributes.')).map(({ field, code }) => [field.slice('attributes.'.length), code])));

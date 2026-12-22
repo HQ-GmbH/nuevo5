@@ -17,8 +17,8 @@
   *The new backend refuses SVG files with active content.*
 
 ## CHANGELOG: Behoben
-- **Ersetzen von Medien verliert die alte Datei nicht mehr bei einem Fehler** (2026-12-22; `engine/Shopware/Bundle/MediaBundle/MediaReplaceService.php`): Die neue Datei wird zuerst geschrieben. Bei einer anderen Endung bleiben keine alten Vorschaubilder zurück.
-  *Replacing a medium writes the new file before the old one is deleted.*
+- **Ersetzen von Medien verliert die alte Datei nicht mehr bei einem Fehler** (2026-12-22; `engine/Shopware/Bundle/MediaBundle/MediaReplaceService.php`): Die alte Datei wird erst gelöscht, wenn die neue gespeichert ist, auch wenn sich keine Vorschaubilder erzeugen lassen. Bei einer anderen Endung bleiben keine alten Vorschaubilder zurück.
+  *Replacing a medium deletes the old file only after the new one is stored.*
 
 ## FEATURELISTE: Backend
 | Medienverwaltung im neuen Backend: Alben, Papierkorb, Ersetzen, Vorschaubilder | in Arbeit | Betreiber | 2026-12-22 | [Medienverwaltung](docs/handbuch/STICHPUNKTE.md#medienverwaltung) |

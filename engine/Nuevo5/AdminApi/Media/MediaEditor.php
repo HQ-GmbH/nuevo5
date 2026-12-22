@@ -120,7 +120,7 @@ final class MediaEditor
         $name = $stored['media']['name'];
         if (\array_key_exists('name', $body) && $body['name'] !== $name) {
             $name = self::name($body['name'], $errors);
-            if ($name !== null && $name !== $stored['media']['name'] && $this->fileExists('media/' . strtolower($stored['media']['type']) . '/' . $name . '.' . $stored['media']['extension'])) {
+            if ($name !== null && $name !== $stored['media']['name'] && $this->fileExists('media/' . strtolower($stored['media']['type']) . '/' . $name . '.' . $stored['media']['extension'], $id)) {
                 $errors[] = ['field' => 'name', 'code' => 'duplicate'];
             }
         }
@@ -145,7 +145,10 @@ final class MediaEditor
         if ($renamed && !($this->mediaService)()->has((string) $stored['media']['file'])) {
             throw new ProblemException(409, 'Conflict', 'The file of the medium is missing, so it cannot be renamed.', extensions: ['code' => 'file_missing']);
         }
-        $used = $renamed && $this->confirmUsages($id, $accepted, $context);
+        // Pages of the shop contain the address, the description (alternative text) and the free text fields
+        $used = $renamed
+            ? $this->confirmUsages($id, $accepted, $context)
+            : ($description !== $stored['media']['description'] || $attributes !== []) && $this->used([$id]) !== [];
         $medium = $this->medium($id);
         $medium->setDescription(\is_string($description) ? $description : '');
         if ($renamed) {
@@ -156,7 +159,6 @@ final class MediaEditor
             $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $attributes);
         }
         if ($used) {
-            // Pages of the shop contain the old address
             $this->refresh->everything();
         }
 
@@ -184,7 +186,7 @@ final class MediaEditor
             UploadContentType::check($file->getPathname(), $extension, false) !== null => UploadContentType::CODE,
             $extension === 'svg' && !SvgCheck::isSafe((string) file_get_contents($file->getPathname())) => SvgCheck::CODE,
             // The new file would take the place of another medium
-            $extension !== strtolower($stored['media']['extension']) && $this->fileExists(\dirname((string) $stored['media']['file']) . '/' . pathinfo((string) $stored['media']['file'], \PATHINFO_FILENAME) . '.' . $extension) => 'duplicate',
+            $extension !== strtolower($stored['media']['extension']) && $this->fileExists(\dirname((string) $stored['media']['file']) . '/' . pathinfo((string) $stored['media']['file'], \PATHINFO_FILENAME) . '.' . $extension, $id) => 'duplicate',
             default => null,
         };
         if ($error !== null) {
@@ -214,7 +216,8 @@ final class MediaEditor
     }
 
     /**
-     * Moves media to another album with the models of the core: the thumbnails are created in the sizes of the album.
+     * Moves media to another album with the models of the core: the thumbnails are created in the sizes of the album and
+     * those of the old one are deleted, so stored pages of the shop that contain them are renewed.
      *
      * @param list<int> $ids
      *
@@ -222,41 +225,14 @@ final class MediaEditor
      */
     public function move(array $ids, int $albumId): array
     {
-        $moved = [];
-        $failed = [];
-        foreach ($ids as $id) {
-            $medium = $this->models->find(Media::class, $id);
-            $album = $this->models->find(Album::class, $albumId);
-            if (!$medium instanceof Media || !$album instanceof Album) {
-                $failed[] = ['mediaId' => $id, 'code' => 'not_found'];
-                continue;
-            }
-            if ($medium->getAlbumId() !== $albumId) {
-                $medium->setAlbum($album);
-                // The model compares this field to find out that the album changed
-                $medium->setAlbumId($albumId);
-                try {
-                    $this->models->flush();
-                } catch (Throwable $exception) {
-                    $this->logger->error('Admin API: a medium could not be moved', ['mediaId' => $id, 'exception' => $exception]);
-                    $failed[] = ['mediaId' => $id, 'code' => 'failed'];
-                    if (!$this->models->isOpen()) {
-                        // No further change is possible in this request
-                        foreach (\array_slice($ids, (int) array_search($id, $ids, true) + 1) as $rest) {
-                            $failed[] = ['mediaId' => $rest, 'code' => 'not_tried'];
-                        }
-
-                        return ['moved' => $moved, 'failed' => $failed];
-                    }
-                    $this->models->clear();
-                    continue;
-                }
-            }
-            $moved[] = $id;
-            $this->models->clear();
+        $before = $this->library->byIds($ids);
+        $outcome = $this->moveEach($ids, $albumId);
+        $changed = array_values(array_filter($outcome['moved'], static fn (int $id): bool => ($before[$id]['type'] ?? null) === Media::TYPE_IMAGE && $before[$id]['albumId'] !== $albumId));
+        if ($changed !== [] && $this->used($changed) !== []) {
+            $this->refresh->everything();
         }
 
-        return ['moved' => $moved, 'failed' => $failed];
+        return $outcome;
     }
 
     /**
@@ -316,6 +292,50 @@ final class MediaEditor
     }
 
     /**
+     * @param list<int> $ids
+     *
+     * @return array{moved: list<int>, failed: list<array{mediaId: int, code: string}>}
+     */
+    private function moveEach(array $ids, int $albumId): array
+    {
+        $moved = [];
+        $failed = [];
+        foreach ($ids as $id) {
+            $medium = $this->models->find(Media::class, $id);
+            $album = $this->models->find(Album::class, $albumId);
+            if (!$medium instanceof Media || !$album instanceof Album) {
+                $failed[] = ['mediaId' => $id, 'code' => 'not_found'];
+                continue;
+            }
+            if ($medium->getAlbumId() !== $albumId) {
+                $medium->setAlbum($album);
+                // The model compares this field to find out that the album changed
+                $medium->setAlbumId($albumId);
+                try {
+                    $this->models->flush();
+                } catch (Throwable $exception) {
+                    $this->logger->error('Admin API: a medium could not be moved', ['mediaId' => $id, 'exception' => $exception]);
+                    $failed[] = ['mediaId' => $id, 'code' => 'failed'];
+                    if (!$this->models->isOpen()) {
+                        // No further change is possible in this request
+                        foreach (\array_slice($ids, (int) array_search($id, $ids, true) + 1) as $rest) {
+                            $failed[] = ['mediaId' => $rest, 'code' => 'not_tried'];
+                        }
+
+                        return ['moved' => $moved, 'failed' => $failed];
+                    }
+                    $this->models->clear();
+                    continue;
+                }
+            }
+            $moved[] = $id;
+            $this->models->clear();
+        }
+
+        return ['moved' => $moved, 'failed' => $failed];
+    }
+
+    /**
      * Thumbnails in the sizes of the album with their public addresses.
      *
      * @param Medium $media
@@ -358,6 +378,18 @@ final class MediaEditor
     }
 
     /**
+     * Those of the media that are used somewhere.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    private function used(array $ids): array
+    {
+        return array_keys(array_filter($this->usages->describe('media', $ids, null), static fn (array $described): bool => $described['usages'] !== []));
+    }
+
+    /**
      * Name as the model stores it: letters without accents, digits, "-" and "_".
      *
      * @param list<array{field: string, code: string}> $errors
@@ -386,9 +418,12 @@ final class MediaEditor
         return $name;
     }
 
-    private function fileExists(string $path): bool
+    /**
+     * The database ignores case, so a medium that only changes the case of its name would be in its own way.
+     */
+    private function fileExists(string $path, int $id): bool
     {
-        return $this->connection->fetchOne('SELECT 1 FROM s_media WHERE path = ?', [$path]) !== false || ($this->mediaService)()->has($path);
+        return $this->connection->fetchOne('SELECT 1 FROM s_media WHERE path = ? AND id <> ?', [$path, $id]) !== false || ($this->mediaService)()->has($path);
     }
 
     private function medium(int $id): Media

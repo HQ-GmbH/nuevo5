@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\Components\Media;
 use Nuevo5\Components\Media\MediaReferenceScanner;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * What the clean-up of unused media finds in texts. A use that is missed here would take a medium that is needed.
@@ -70,10 +71,29 @@ class MediaReferenceScannerTest extends TestCase
         yield 'JSON in JSON' => ['{\"mediaId\":\"815\"}', 815];
         yield 'nested' => ['[{"a":{"b":[{"mediaId":815}]}}]', 815];
         yield 'list' => ['{"mediaIds":[1,2,815]}', 815];
+        yield 'record' => ['{"media":{"id":815,"name":"x"}}', 815];
         yield 'pipes' => ['{"media":"|7|815|"}', 815];
         yield 'serialized number' => ['a:1:{s:7:"mediaId";i:815;}', 815];
         yield 'serialized text' => ['a:1:{s:7:"mediaID";s:3:"815";}', 815];
         yield 'serialized list' => ['a:1:{s:8:"mediaIds";a:2:{i:0;i:4;i:1;i:815;}}', 815];
+    }
+
+    /**
+     * A text that cannot be searched must end the search instead of counting as a text without media.
+     */
+    public function testTextThatCannotBeSearched(): void
+    {
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        $jit = (string) ini_get('pcre.jit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+        try {
+            $this->expectException(RuntimeException::class);
+            MediaReferenceScanner::references(str_repeat('media-image ', 50) . 'media/image/towel.jpg');
+        } finally {
+            ini_set('pcre.backtrack_limit', $limit);
+            ini_set('pcre.jit', $jit);
+        }
     }
 
     public function testStemOnlyForNamesFoundReliably(): void

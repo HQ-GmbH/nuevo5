@@ -30,12 +30,15 @@ namespace Shopware\Bundle\MediaBundle;
 use DateTime;
 use Exception;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
 use Shopware\Bundle\MediaBundle\Exception\WrongMediaTypeForReplaceException;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Random;
 use Shopware\Components\Thumbnail\Manager;
 use Shopware\Models\Media\Media;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Throwable;
 use UnexpectedValueException;
 
 class MediaReplaceService implements MediaReplaceServiceInterface
@@ -60,8 +63,11 @@ class MediaReplaceService implements MediaReplaceServiceInterface
      */
     private $mappingService;
 
-    public function __construct(MediaServiceInterface $mediaService, Manager $thumbnailManager, ModelManager $modelManager, MediaExtensionMappingServiceInterface $mappingService)
+    private ?LoggerInterface $logger;
+
+    public function __construct(MediaServiceInterface $mediaService, Manager $thumbnailManager, ModelManager $modelManager, MediaExtensionMappingServiceInterface $mappingService, ?LoggerInterface $logger = null)
     {
+        $this->logger = $logger;
         $this->mediaService = $mediaService;
         $this->thumbnailManager = $thumbnailManager;
         $this->modelManager = $modelManager;
@@ -103,19 +109,14 @@ class MediaReplaceService implements MediaReplaceServiceInterface
 
         $newFileName = null;
         if ($oldExtension === $newExtension) {
-            $this->mediaService->write($media->getPath(), $fileContent);
+            $this->overwrite((string) $media->getPath(), (string) $fileContent);
         } else {
             $pathInfo = pathinfo($media->getPath());
             $newFileName = sprintf('%s/%s.%s', $pathInfo['dirname'] ?? '', $pathInfo['filename'], $newExtension);
-            // First the new file: if writing fails, the old one is still there
+            // The old file is deleted at the end: whatever fails before, the stored path still leads to a file
             $this->mediaService->write($newFileName, $fileContent);
-            $this->mediaService->delete($media->getPath());
-            $this->modelManager->getConnection()->update('s_articles_img', [
-                'extension' => $newExtension,
-            ], [
-                'media_id' => $media->getId(),
-            ]);
         }
+        $oldPath = $media->getPath();
 
         if ($media->getType() === Media::TYPE_IMAGE) {
             // Their names contain the old extension
@@ -133,18 +134,73 @@ class MediaReplaceService implements MediaReplaceServiceInterface
                 $media->setWidth($imageSize[0]);
                 $media->setHeight($imageSize[1]);
             }
-
-            if ($newFileName) {
-                $media->setPath($newFileName);
-            }
-
-            $this->thumbnailManager->createMediaThumbnail($media, $media->getDefaultThumbnails(), true);
-            $media->createAlbumThumbnails($media->getAlbum());
-        } elseif ($newFileName) {
-            $media->setPath($newFileName);
         }
 
-        $this->modelManager->flush();
+        if ($newFileName !== null) {
+            $media->setPath($newFileName);
+        }
+        try {
+            $this->modelManager->flush();
+        } catch (Throwable $exception) {
+            if ($newFileName !== null) {
+                $this->mediaService->delete($newFileName);
+            }
+            throw $exception;
+        }
+
+        if ($newFileName !== null) {
+            $this->modelManager->getConnection()->update('s_articles_img', [
+                'extension' => $newExtension,
+            ], [
+                'media_id' => $media->getId(),
+            ]);
+            if ($this->mediaService->has($oldPath)) {
+                $this->mediaService->delete($oldPath);
+            }
+        }
+
+        $this->createThumbnails($media);
+    }
+
+    /**
+     * Writing deletes the old file first, so it is put aside until the new one is stored
+     */
+    private function overwrite(string $path, string $content): void
+    {
+        $backup = null;
+        if ($this->mediaService->has($path)) {
+            $pathInfo = pathinfo($path);
+            $backup = sprintf('%s/%s-%s.%s', $pathInfo['dirname'] ?? '', $pathInfo['filename'], Random::getAlphanumericString(13), $pathInfo['extension'] ?? 'bak');
+            $this->mediaService->rename($path, $backup);
+        }
+        try {
+            $this->mediaService->write($path, $content);
+        } catch (Throwable $exception) {
+            if ($backup !== null) {
+                $this->mediaService->rename($backup, $path);
+            }
+            throw $exception;
+        }
+        if ($backup !== null) {
+            $this->mediaService->delete($backup);
+        }
+    }
+
+    /**
+     * As after an upload: the file is replaced also if its thumbnails cannot be created
+     */
+    private function createThumbnails(Media $media): void
+    {
+        // GD cannot read TIFF
+        if ($media->getType() !== Media::TYPE_IMAGE || \in_array($media->getExtension(), ['tif', 'tiff'], true)) {
+            return;
+        }
+        try {
+            $this->thumbnailManager->createMediaThumbnail($media, $media->getDefaultThumbnails(), true);
+            $media->createAlbumThumbnails($media->getAlbum());
+        } catch (Throwable $exception) {
+            $this->logger?->warning('Thumbnails of a replaced image could not be created', ['mediaId' => $media->getId(), 'exception' => $exception]);
+        }
     }
 
     /**

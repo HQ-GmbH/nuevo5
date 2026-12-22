@@ -18,11 +18,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\GarbageCollectorFactory;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -132,12 +134,26 @@ class MediaApiTest extends TestCase
         static::assertSame(1, $this->requestJson(200, 'GET', '/v1/media?q=' . urlencode('Rotes Strandtuch'))['meta']['total'], 'the search finds the description');
         static::assertSame('changed', $this->requestJson(409, 'PUT', '/v1/media/' . $id, ['changed' => $detail['changed'], 'description' => 'x'])['code']);
 
+        // Only another case of the letters is no duplicate of itself
+        $changed = $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'name' => 'n5-strandtuch-rot']);
+        $this->files[] = 'media/image/n5-strandtuch-rot.png';
+        static::assertTrue($service->has('media/image/n5-strandtuch-rot.png'));
+        $changed = $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'name' => 'n5-Strandtuch-rot']);
+
         // In use: a new name has to be confirmed, a new description not
         $this->connection->insert('s_cms_static', ['description' => 'n5', 'html' => '<img src="{media path=\'media/image/n5-Strandtuch-rot.png\'}">', 'grouping' => '', 'position' => 0, 'link' => '', 'target' => '', 'tpl1variable' => '', 'tpl1path' => '', 'tpl2variable' => '', 'tpl2path' => '', 'tpl3variable' => '', 'tpl3path' => '', 'page_title' => '', 'meta_keywords' => '', 'meta_description' => '']);
         $problem = $this->requestJson(409, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'name' => 'n5-anders']);
         static::assertSame(['in_use', ['shop-page']], [$problem['code'], array_column($problem['usages'], 'type')]);
         static::assertTrue($service->has('media/image/n5-Strandtuch-rot.png'));
+        // The description is on pages of the shop as alternative text
+        $cleared = $this->countClearedCaches();
         $changed = $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'description' => 'Neu']);
+        static::assertSame(1, $cleared->count());
+        $this->requestJson(200, 'POST', '/v1/media/move', ['mediaIds' => [$id], 'albumId' => -1]);
+        static::assertSame(2, $cleared->count(), 'the thumbnails of the old album are deleted');
+        $this->requestJson(200, 'POST', '/v1/media/move', ['mediaIds' => [$id], 'albumId' => -1]);
+        static::assertSame(2, $cleared->count(), 'nothing changed');
+        $changed = $this->requestJson(200, 'GET', '/v1/media/' . $id);
 
         // Same kind of file only; the content has to fit
         $form = ['changed' => $changed['changed']];
@@ -344,8 +360,57 @@ class MediaApiTest extends TestCase
             'translation-text' => $translation('article', static fn (int $id, string $path): array => ['txtlangbeschreibung' => '<img src="' . $path . '">']),
             'translation-category' => $translation('category', static fn (int $id): array => ['imagePath' => (string) $id]),
             'emotion' => static fn (int $id, string $path): int|string => $db->insert('s_emotion_element_value', ['emotionID' => 1, 'elementID' => 1, 'componentID' => 1, 'fieldID' => 1, 'value' => (string) json_encode([['settings' => ['deep' => ['mediaId' => $id]]]])]),
+            'emotion-field' => function (int $id): int|string {
+                $fieldId = $this->mediaField();
+
+                return $this->connection->insert('s_emotion_element_value', ['emotionID' => 1, 'elementID' => 1, 'componentID' => 1, 'fieldID' => $fieldId, 'value' => (string) $id]);
+            },
+            'translation-emotion-field' => function (int $id): int|string {
+                $this->mediaField('n5_picture');
+
+                return $this->connection->insert('s_core_translations', ['objecttype' => 'emotionElement', 'objectdata' => serialize(['n5_picture' => (string) $id]), 'objectkey' => 987655, 'objectlanguage' => '2', 'dirty' => 1]);
+            },
+            'setting-id' => static function (int $id) use ($db, $first): int|string {
+                $db->insert('s_core_config_elements', ['form_id' => $first('s_core_config_forms'), 'name' => 'n5picture', 'type' => 'mediaselection', 'required' => 0, 'position' => 0, 'scope' => 0]);
+
+                return $db->insert('s_core_config_values', ['element_id' => (int) $db->lastInsertId(), 'shop_id' => 1, 'value' => serialize((string) $id)]);
+            },
+            'free-text-selection' => static function (int $id) use ($db, $first): int|string {
+                $db->insert('s_attribute_configuration', ['table_name' => 's_articles_attributes', 'column_name' => 'attr2', 'column_type' => 'single_selection', 'position' => 0, 'translatable' => 0, 'display_in_backend' => 1, 'custom' => 0, 'entity' => Media::class]);
+
+                return $db->executeStatement('UPDATE s_articles_attributes SET attr2 = ? WHERE id = ?', [(string) $id, $first('s_articles_attributes')]);
+            },
             'setting' => static fn (int $id, string $path): int|string => $db->insert('s_core_config_values', ['element_id' => 1, 'shop_id' => 987, 'value' => serialize(['logo' => $path])]),
         ];
+    }
+
+    /**
+     * Field of a shopping world element of a plugin that stores the id of the medium.
+     */
+    private function mediaField(string $name = 'picture'): int
+    {
+        $this->connection->insert('s_library_component_field', [
+            'componentID' => 1, 'name' => $name, 'x_type' => 'mediafield', 'value_type' => '', 'field_label' => '', 'support_text' => '', 'help_title' => '', 'help_text' => '',
+            'store' => '', 'display_field' => '', 'value_field' => 'id', 'default_value' => '', 'allow_blank' => 1,
+        ]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    /**
+     * Counts how often the HTTP cache is cleared from now on.
+     *
+     * @return ArrayObject<int, true>
+     */
+    private function countClearedCaches(): ArrayObject
+    {
+        /** @var ArrayObject<int, true> $cleared */
+        $cleared = new ArrayObject();
+        $this->getContainer()->get('events')->addListener('Shopware_Plugins_HttpCache_ClearCache', static function () use ($cleared): void {
+            $cleared->append(true);
+        });
+
+        return $cleared;
     }
 
     private function collectableAlbum(): int

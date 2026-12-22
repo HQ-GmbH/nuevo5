@@ -49,6 +49,9 @@ class SvgCheckTest extends TestCase
         yield 'data link' => [false, $svg('<use href="data:image/svg+xml;base64,AAAA"/>')];
         yield 'embedded HTML' => [false, $svg('<foreignObject><p>x</p></foreignObject>')];
         yield 'animated handler' => [false, $svg('<set attributeName="onclick" to="alert(1)"/>')];
+        yield 'animated link with a prefix of its own' => [false, $svg('<a><set xmlns:l="http://www.w3.org/1999/xlink" attributeName="l:href" to="x"/></a>')];
+        yield 'stylesheet' => [false, '<?xml-stylesheet type="text/xsl" href="#x"?>' . $svg('')];
+        yield 'stylesheet in UTF-16' => [false, "\xFF\xFE" . mb_convert_encoding('<?xml version="1.0" encoding="UTF-16"?><?xml-stylesheet type="text/xsl" href="#x"?>' . $svg(''), 'UTF-16LE', 'UTF-8')];
         yield 'external entity' => [false, '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/hosts">]>' . $svg('<text>&x;</text>')];
         yield 'internal entity' => [false, '<!DOCTYPE svg [<!ENTITY x "<script>alert(1)</script>">]>' . $svg('&x;')];
         yield 'not well-formed' => [false, '<svg><path></svg>'];
