@@ -131,5 +131,9 @@ const record = computed(() => route !== undefined && isRecordPage(route));
     --v-btn-height: 48px;
     flex: 1 0 auto;
   }
+  /* the main action, e.g. saving, comes first: with several buttons it would be outside of the screen */
+  .page-header--record .page-header__actions > :deep(.v-btn.bg-primary) {
+    order: -1;
+  }
 }
 </style>
