@@ -28,6 +28,7 @@
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
@@ -314,8 +315,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $repository = $this->get('models')->getRepository(Dispatch::class);
 
         $query = $repository->getDispatchesQuery(
-            $this->Request()->getParam('filter', []),
-            $this->Request()->getParam('sort', []),
+            EntityAccess::removeProtectedConditions(Dispatch::class, $this->Request()->getParam('filter', [])),
+            EntityAccess::removeProtectedConditions(Dispatch::class, $this->Request()->getParam('sort', [])),
             $this->Request()->getParam('start'),
             $this->Request()->getParam('limit')
         );
@@ -329,7 +330,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         // Translate dispatch methods
         /** @var Shopware_Components_Translation $translationComponent */
         $translationComponent = $this->get(Shopware_Components_Translation::class);
-        $data = $translationComponent->translateDispatchMethods($data);
+        $data = $translationComponent->translateDispatchMethods(EntityAccess::removeProtectedFields(Dispatch::class, $data));
 
         // Return the data and total count
         $this->View()->assign(['success' => true, 'data' => $data, 'total' => $total]);

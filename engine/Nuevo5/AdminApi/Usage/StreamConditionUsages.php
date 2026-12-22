@@ -43,6 +43,7 @@ final class StreamConditionUsages implements UsageProvider
         'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds'], 'facet' => ['PropertyCondition', 'valueIds']],
         'country' => ['customer-stream' => ['(?:HasAddressWithCountry|HasNoAddressWithCountry)Condition', 'countryIds']],
         'payment-method' => ['customer-stream' => ['(?:Not)?OrderedWithPaymentCondition', 'paymentIds']],
+        'shipping-method' => ['customer-stream' => ['(?:Not)?OrderedWithDeliveryCondition', 'dispatchIds']],
     ];
 
     /**

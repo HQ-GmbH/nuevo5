@@ -99,9 +99,10 @@ class EntityAccess
     ];
 
     /**
-     * Fields of core entities that searches never return and that cannot be used as a condition.
+     * Fields of core entities that searches never return and that cannot be used as a condition. The last two are the
+     * own SQL of shipping methods, which needs the privilege "sql_rule".
      */
-    private const PROTECTED_FIELDS = ['password', 'hashpassword', 'apikey', 'sessionid', 'accountnumber', 'iban', 'bic'];
+    private const PROTECTED_FIELDS = ['password', 'hashpassword', 'apikey', 'sessionid', 'accountnumber', 'iban', 'bic', 'bindsql', 'calculationsql'];
 
     /**
      * Attribute tables of the core: resource, privileges to read, privileges to save.
@@ -227,6 +228,25 @@ class EntityAccess
         $field = strtolower(str_replace('_', '', substr((string) strrchr('.' . $property, '.'), 1)));
 
         return self::coreEntityName($entity) !== null && \in_array($field, self::PROTECTED_FIELDS, true);
+    }
+
+    /**
+     * Removes the filters and sortings on protected fields, both as a list with "property" and as property => value.
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function removeProtectedConditions(string $entity, mixed $conditions): array
+    {
+        if (!\is_array($conditions)) {
+            return [];
+        }
+        $allowed = array_filter($conditions, static function (mixed $condition, int|string $key) use ($entity): bool {
+            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
+
+            return !self::isProtectedField($entity, \is_scalar($property) ? (string) $property : '');
+        }, ARRAY_FILTER_USE_BOTH);
+
+        return array_is_list($conditions) ? array_values($allowed) : $allowed;
     }
 
     /**

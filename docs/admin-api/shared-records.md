@@ -18,7 +18,7 @@ Typen des Kerns:
 | `manufacturer` | Hersteller | angemeldet | – | id |
 | `customer-group` | Kundengruppen | angemeldet | – | id, number (Kürzel) |
 | `customer-stream` | Customer Streams | angemeldet | – | id |
-| `country` | Länder | angemeldet | `active`, `areaId` | id, number (ISO) |
+| `country` | Länder | angemeldet | `active`, `allowShipping`, `areaId` | id, number (ISO) |
 | `country-state` | Bundesländer | angemeldet | `active`, `countryId` | id |
 | `country-area` | Länderzonen | angemeldet | `active` | id |
 | `currency` | Währungen | angemeldet | – | id, number (Kürzel) |

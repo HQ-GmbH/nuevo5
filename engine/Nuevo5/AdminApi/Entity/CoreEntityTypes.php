@@ -208,7 +208,7 @@ final class CoreEntityTypes implements EntityTypeProvider
             active: 'e.active',
             number: 'e.countryiso',
             search: ['e.countryname'],
-            filters: $active + ['areaId' => new EntityFilter(EntityFilter::INTEGER, 'e.areaID = :value')],
+            filters: $active + ['areaId' => new EntityFilter(EntityFilter::INTEGER, 'e.areaID = :value'), 'allowShipping' => new EntityFilter(EntityFilter::BOOLEAN, 'e.allow_shipping = :value')],
         );
         yield $this->type('country-state', 'Country\\State',
             's_core_countries_states e LEFT JOIN s_core_countries c ON c.id = e.countryID',
@@ -239,6 +239,7 @@ final class CoreEntityTypes implements EntityTypeProvider
             filters: $active,
         );
         yield $this->type('shipping-method', 'Dispatch\\Dispatch', 's_premium_dispatch e', 'e.name', active: 'e.active', search: ['e.name'], filters: $active);
+        yield $this->type('holiday', 'Dispatch\\Holiday', 's_premium_holidays e', 'e.name', search: ['e.name']);
         yield $this->type('shop', 'Shop\\Shop',
             's_core_shops e LEFT JOIN s_core_locales l ON l.id = e.locale_id',
             'e.name',

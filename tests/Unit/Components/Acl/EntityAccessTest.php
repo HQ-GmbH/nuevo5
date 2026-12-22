@@ -23,6 +23,7 @@ use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Vote;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Customer\Group;
+use Shopware\Models\Dispatch\Dispatch;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Order\Status;
 use Shopware\Models\User\User;
@@ -76,6 +77,16 @@ class EntityAccessTest extends TestCase
             [['id' => 1, 'name' => 'A', 'paymentData' => [['bankName' => 'Bank']]]],
             EntityAccess::removeProtectedFields(Customer::class, $rows)
         );
+    }
+
+    public function testOwnSqlOfShippingMethodsIsProtected(): void
+    {
+        static::assertSame([['id' => 9, 'name' => 'A']], EntityAccess::removeProtectedFields(Dispatch::class, [['id' => 9, 'name' => 'A', 'bindSql' => 'x', 'calculationSql' => null]]));
+        static::assertTrue(EntityAccess::isProtectedField(Dispatch::class, 'entity.bindSql'));
+        $name = ['property' => 'name', 'value' => 'A'];
+        static::assertSame([$name], EntityAccess::removeProtectedConditions(Dispatch::class, [['property' => 'dispatches.bindSql', 'value' => 'b%'], $name]));
+        static::assertSame(['name' => 'A'], EntityAccess::removeProtectedConditions(Dispatch::class, ['bindSql' => 'b%', 'name' => 'A']));
+        static::assertSame([], EntityAccess::removeProtectedConditions(Dispatch::class, 'bindSql'));
     }
 
     public function testAttributeRights(): void

@@ -10,5 +10,73 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Shipping\ShippingMethodUsages" class="Nuevo5\AdminApi\Shipping\ShippingMethodUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\ProductExports"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.shipping-method" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>shipping-method</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.holiday" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>holiday</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shipping\ShippingMethodDetails" class="Nuevo5\AdminApi\Shipping\ShippingMethodDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shipping\Coverage" class="Nuevo5\AdminApi\Shipping\Coverage">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <!-- Tries own SQL on a connection of its own -->
+        <service id="Nuevo5\AdminApi\Shipping\SqlProbe" class="Nuevo5\AdminApi\Shipping\SqlProbe">
+            <argument>%shopware.db%</argument>
+            <argument type="service" id="events"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shipping\ShippingMethodWriter" class="Nuevo5\AdminApi\Shipping\ShippingMethodWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\ShippingMethodDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\Coverage"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
+            <argument type="service" id="Nuevo5\AdminApi\Payment\ProductExports"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ShippingMethodController" class="Nuevo5\AdminApi\Controller\ShippingMethodController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\ShippingMethodDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\ShippingMethodWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\Coverage"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Shipping\Holidays" class="Nuevo5\AdminApi\Shipping\Holidays">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\HolidayController" class="Nuevo5\AdminApi\Controller\HolidayController">
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\Holidays"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

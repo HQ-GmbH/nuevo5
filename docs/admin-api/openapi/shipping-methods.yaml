@@ -1,0 +1,589 @@
+# nuevo5 Admin API – OpenAPI description, module "shipping-methods"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: shipping-methods
+    description: Shipping methods, surcharges and discounts of the checkout
+  - name: holidays
+    description: Days on which shipping methods can be switched off
+paths:
+  /v1/shipping-methods:
+    get:
+      tags: [shipping-methods]
+      operationId: shipping_methods.list
+      summary: Shipping methods as a list (list schema, see /v1/shipping-methods/schema)
+      description: >-
+        Needs the privilege shipping/read. Search (q) in name and comment. The filters shopId and customerGroupId also find
+        shipping methods for all shops and groups; countryId and paymentId only those with this assignment, because a shipping
+        method without one is never offered.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ShippingMethodSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [shipping-methods]
+      operationId: shipping_methods.create
+      summary: Create a shipping method
+      description: >-
+        Needs the privilege shipping/create, with own SQL also shipping/sql_rule. Required: name. Without other fields it is
+        inactive, free of charge, assigned to no country and no payment method (so never offered) and comes last.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ShippingMethodInput'}
+      responses:
+        '201':
+          description: The new shipping method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/schema:
+    get:
+      tags: [shipping-methods]
+      operationId: shipping_methods.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege shipping/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/coverage:
+    get:
+      tags: [shipping-methods]
+      operationId: shipping_methods.coverage
+      summary: Delivery countries and payment methods without a shipping method
+      description: >-
+        Needs the privilege shipping/read. A country counts as supplied if an active standard method is chosen for it and for
+        an active payment method, for each active shop and customer group. Conditions like weight, stock or own SQL depend on
+        the basket and are not considered.
+      responses:
+        '200':
+          description: The gaps
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingCoverage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/test-sql:
+    post:
+      tags: [shipping-methods]
+      operationId: shipping_methods.test_sql
+      summary: Try own SQL without saving it
+      description: >-
+        Needs the privilege shipping/sql_rule. Runs the SQL on a connection of its own in a read-only transaction with a time
+        limit of 2 seconds, with a made-up basket, once for a guest and once for a customer. The answer is 200 also if the SQL
+        is faulty; "problem" then has a code.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, sql]
+              properties:
+                kind: {type: string, enum: [condition, calculation]}
+                sql: {type: string}
+                id: {type: [integer, 'null'], description: 'stored shipping method the condition can use as "d"'}
+      responses:
+        '200':
+          description: Result of the trial
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingSqlTrial'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/order:
+    put:
+      tags: [shipping-methods]
+      operationId: shipping_methods.order
+      summary: Order of all shipping methods in the checkout
+      description: >-
+        Needs the privilege shipping/update. "ids" names every shipping method once; 409 with code changed if one was added or
+        deleted meanwhile.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, items: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: 'Saved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/batch-delete:
+    post:
+      tags: [shipping-methods]
+      operationId: shipping_methods.batch_delete
+      summary: Delete several shipping methods, all or none
+      description: >-
+        Needs the privilege shipping/delete. 409 with code in_use as for a single one, 409 with code confirm_changes and
+        "consequences" until "confirmed" is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                confirmed: {type: boolean, default: false}
+      responses:
+        '204': {description: 'Deleted'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: 'Conflict; codes changed, in_use and confirm_changes'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/shipping-methods/{id}:
+    get:
+      tags: [shipping-methods]
+      operationId: shipping_methods.detail
+      summary: One shipping method
+      description: >-
+        Needs the privilege shipping/read. Without shipping/sql_rule bindSql and calculationSql are null; hasBindSql and
+        hasCalculationSql tell that there is own SQL.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The shipping method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [shipping-methods]
+      operationId: shipping_methods.update
+      summary: Change a shipping method
+      description: >-
+        Needs the privilege shipping/update, for own SQL also shipping/sql_rule. Only the fields sent are changed. 409 with
+        code confirm_changes and "consequences" until "confirmed" is true, if active delivery countries or payment methods are
+        left without a shipping method or product exports use the old name. Own SQL is tried before it is saved or gets into
+        use: 422 with a code beginning with sql_, and sql_faulty without the privilege.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShippingMethodInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+                    confirmed: {type: boolean, default: false, description: 'true: the user has seen the consequences'}
+      responses:
+        '200':
+          description: The changed shipping method
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: 'Conflict; codes changed, in_use and confirm_changes'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [shipping-methods]
+      operationId: shipping_methods.delete
+      summary: Delete a shipping method
+      description: >-
+        Needs the privilege shipping/delete. 409 with code in_use while orders, customer streams or active product exports
+        need it, 409 with code confirm_changes until confirmed=1 if delivery countries or payment methods are left without a
+        shipping method. Costs, assignments, free text fields and translations are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
+        - {name: confirmed, in: query, description: 'the user has seen the consequences', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: 'Deleted'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: 'Conflict; codes changed, in_use and confirm_changes'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ShippingMethodProblem'}
+  /v1/shipping-methods/{id}/duplicate:
+    post:
+      tags: [shipping-methods]
+      operationId: shipping_methods.duplicate
+      summary: Copy a shipping method
+      description: >-
+        Needs the privilege shipping/create. The copy is inactive and has costs, assignments, conditions, free text fields and
+        translations of the original, also own SQL the user may not read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 255}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShippingMethod'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/holidays:
+    get:
+      tags: [holidays]
+      operationId: holidays.list
+      summary: All holidays, the next one first
+      description: >-
+        Needs the privilege shipping/read.
+      responses:
+        '200':
+          description: The holidays
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Holiday'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [holidays]
+      operationId: holidays.create
+      summary: Create a holiday
+      description: >-
+        Needs the privilege shipping/create. Required: name and rule.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HolidayInput'}
+      responses:
+        '201':
+          description: The new holiday
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Holiday'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/holidays/{id}:
+    get:
+      tags: [holidays]
+      operationId: holidays.detail
+      summary: One holiday
+      description: >-
+        Needs the privilege shipping/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The holiday
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Holiday'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [holidays]
+      operationId: holidays.update
+      summary: Change a holiday
+      description: >-
+        Needs the privilege shipping/update. Only the fields sent are changed. A rule of type other can be left as it is or
+        replaced by one of the two other types.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/HolidayInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed holiday
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Holiday'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [holidays]
+      operationId: holidays.delete
+      summary: Delete a holiday
+      description: >-
+        Needs the privilege shipping/delete. 409 with code in_use if shipping methods are switched off on this day, until
+        force=1; they are offered on it again.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also with records that are deleted with it', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: 'Deleted'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ShippingMethodInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'shown in the checkout; of several methods with the same name the checkout only shows the first'}
+        description: {type: string, description: 'HTML, shown below the name in the checkout'}
+        comment: {type: string, maxLength: 255, description: 'internal note'}
+        statusLink: {type: string, description: 'address or HTML for tracking; placeholder {$offerPosition.trackingcode}'}
+        active: {type: boolean}
+        position: {type: integer, description: 'place in the checkout'}
+        type: {type: integer, enum: [0, 1, 2, 3, 4], description: '0 standard, 1 fallback (if no standard method fits; ignores all conditions), 2 surcharge, 3 discount, 4 surcharge as an item of its own'}
+        calculation: {type: integer, enum: [0, 1, 2, 3], description: 'what the cost table is about: 0 weight, 1 price, 2 quantity, 3 own calculation (calculationSql). A change needs new costs'}
+        surchargeCalculation: {type: integer, enum: [0, 1, 2, 3], description: 'surcharge of the payment method: 0 always, 1 not if free of shipping costs, 2 never, 3 as an item of its own'}
+        taxId: {type: [integer, 'null'], description: 'tax rate of the costs; null: the highest one in the basket'}
+        shippingFreeFrom: {type: [number, 'null'], minimum: 0, description: 'free of charge from this value of the basket, at least 0.01; null never. Old records can have 0: a surcharge or discount then never applies'}
+        shopId: {type: [integer, 'null'], description: 'main shop; null: all shops'}
+        customerGroupId: {type: [integer, 'null'], description: 'null: all customer groups'}
+        countryIds: {type: array, items: {type: integer}, description: 'delivery countries; without one the method is never offered (except type 1)'}
+        paymentIds: {type: array, items: {type: integer}, description: 'payment methods; without one the method is never offered (except type 1)'}
+        categoryIds: {type: array, items: {type: integer}, description: 'one article of these categories (or of those below) blocks the method; empty: none'}
+        holidayIds: {type: array, items: {type: integer}, description: 'holidays the method is not offered on; empty: none'}
+        bindShippingFree: {type: integer, enum: [0, 1, 2], description: 'baskets with articles free of shipping costs: 0 offered free of charge, 1 not offered, 2 offered and charged. Types 2 to 4 only apply to such baskets with 2'}
+        bindInStock: {type: integer, enum: [0, 1, 2], description: '0 any stock, 1 all articles in stock, 2 in stock above the minimum stock'}
+        bindLastStock: {type: boolean, description: 'only with clearance articles'}
+        timeFrom: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'time of the day; after timeTo it runs over midnight'}
+        timeTo: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        weekdayFrom: {type: [integer, 'null'], minimum: 1, maximum: 7, description: '1 Monday to 7 Sunday. If it is after weekdayTo the shop leaves out both days: 5 to 1 is Saturday and Sunday'}
+        weekdayTo: {type: [integer, 'null'], minimum: 1, maximum: 7}
+        weightFrom: {type: [number, 'null'], minimum: 0, description: 'kilograms'}
+        weightTo: {type: [number, 'null'], minimum: 0}
+        priceFrom: {type: [number, 'null'], minimum: 0, description: 'value of the basket'}
+        priceTo: {type: [number, 'null'], minimum: 0}
+        costs: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/ShippingCostRow'}, description: 'replaces the whole table; ascending and without gaps, the first row starts at 0 (quantity: at most 1)'}
+        bindSql: {type: [string, 'null'], description: 'further condition as an SQL expression; only with shipping/sql_rule'}
+        calculationSql: {type: [string, 'null'], description: 'SQL expression for calculation 3; only with shipping/sql_rule'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields by column'}
+    ShippingMethod:
+      allOf:
+        - {$ref: '#/components/schemas/ShippingMethodInput'}
+        - type: object
+          required: [id, name, description, comment, statusLink, active, position, type, calculation, surchargeCalculation, taxId, shippingFreeFrom, shopId, customerGroupId, countryIds, paymentIds, categoryIds, holidayIds, bindShippingFree, bindInStock, bindLastStock, timeFrom, timeTo, weekdayFrom, weekdayTo, weightFrom, weightTo, priceFrom, priceTo, costs, bindSql, calculationSql, attributes, hasBindSql, hasCalculationSql, sqlEditable, shopMissing, customerGroupMissing, currency, changed]
+          properties:
+            id: {type: integer}
+            hasBindSql: {type: boolean, description: 'there is a further condition, also if the user may not read it'}
+            hasCalculationSql: {type: boolean}
+            sqlEditable: {type: boolean, description: 'the user has the privilege shipping/sql_rule'}
+            shopMissing: {type: boolean, description: 'the shop was deleted or is a language shop; the method is never offered'}
+            customerGroupMissing: {type: boolean}
+            currency: {type: string, description: 'currency of the costs'}
+            changed: {type: string, description: 'send it back when saving'}
+    ShippingCostRow:
+      type: object
+      required: [from, value, factor]
+      properties:
+        from: {type: number, minimum: 0, description: 'the row applies from this value on (weight 3 decimals, price and own calculation 2, quantity none)'}
+        to: {type: [number, 'null'], description: 'last value of the row; may be left out when saving, otherwise it must fit the next row; null in the last row'}
+        value: {type: number, description: 'fixed costs; for type 3 the discount as a positive number'}
+        factor: {type: number, description: 'percent of the weight, the price, the quantity or the own value, added to the fixed costs'}
+    ShippingMethodSummary:
+      type: object
+      required: [id, name, comment, type, active, position, calculation, shippingFreeFrom, shopId, shopName, customerGroupId, customerGroupName, countryCount, paymentCount, costCount, minCost, maxCost, hasFactor, ownSql, currency]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        comment: {type: string}
+        type: {type: integer}
+        active: {type: boolean}
+        position: {type: integer}
+        calculation: {type: integer}
+        shippingFreeFrom: {type: [number, 'null']}
+        shopId: {type: [integer, 'null']}
+        shopName: {type: [string, 'null'], description: 'null with a shopId: the shop was deleted'}
+        customerGroupId: {type: [integer, 'null']}
+        customerGroupName: {type: [string, 'null']}
+        countryCount: {type: integer, description: '0: never offered (except type 1)'}
+        paymentCount: {type: integer, description: '0: never offered (except type 1)'}
+        costCount: {type: integer, description: 'rows of the cost table'}
+        minCost: {type: [number, 'null'], description: 'lowest fixed costs'}
+        maxCost: {type: [number, 'null']}
+        hasFactor: {type: boolean, description: 'a row adds a percentage'}
+        ownSql: {type: boolean}
+        currency: {type: string}
+    ShippingCoverage:
+      type: object
+      required: [countries, payments, fallback]
+      properties:
+        countries:
+          type: array
+          items:
+            type: object
+            required: [id, name, everywhere, shops, customerGroups]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              everywhere: {type: boolean, description: 'in all shops and for all customer groups'}
+              shops: {type: array, items: {type: string}, description: 'affected shops; empty: all'}
+              customerGroups: {type: array, items: {type: string}, description: 'affected customer groups; empty: all'}
+        payments:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+        fallback:
+          type: [object, 'null']
+          description: the shipping method customers get instead
+          required: [id, name]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+    ShippingSqlProblem:
+      type: [object, 'null']
+      required: [code, term]
+      properties:
+        code: {type: string, enum: [not_allowed, quotes, parentheses, syntax, unknown_column, unknown_table, unknown_function, ambiguous, several_rows, several_columns, aggregate, parameters, timeout, not_numeric, other]}
+        term: {type: [string, 'null'], description: 'the word of the SQL the problem is about'}
+    ShippingSqlTrial:
+      type: object
+      required: [problem, samples, exportProblem]
+      properties:
+        problem: {$ref: '#/components/schemas/ShippingSqlProblem'}
+        samples:
+          type: array
+          items:
+            type: object
+            required: [customer]
+            properties:
+              customer: {type: boolean, description: 'false: guest'}
+              applies: {type: boolean, description: 'kind condition'}
+              value: {type: [number, 'null'], description: 'kind calculation'}
+        exportProblem: {$ref: '#/components/schemas/ShippingSqlProblem', description: 'works in the checkout but not in product exports that calculate shipping costs'}
+    ShippingConsequence:
+      type: object
+      required: [type, effect, count, examples]
+      properties:
+        type: {type: string, enum: [countries_without_shipping, countries_partly_without_shipping, countries_only_fallback, payments_without_shipping, product_exports]}
+        effect: {type: string, enum: [check]}
+        count: {type: integer}
+        examples: {type: array, items: {type: string}, description: 'names'}
+    ShippingMethodProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences: {type: array, description: 'Only with code confirm_changes', items: {$ref: '#/components/schemas/ShippingConsequence'}}
+    HolidayInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        rule: {$ref: '#/components/schemas/HolidayRule'}
+    HolidayRule:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [fixed, easter, other], description: 'fixed: month and day; easter: offset; other: calculation of its own, read-only'}
+        month: {type: integer, minimum: 1, maximum: 12}
+        day: {type: integer, minimum: 1, maximum: 31, description: '29 February is not possible'}
+        offset: {type: integer, minimum: -200, maximum: 200, description: 'days after Easter Sunday, negative: before'}
+    Holiday:
+      type: object
+      required: [id, name, rule, date, shippingMethodCount, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        rule: {$ref: '#/components/schemas/HolidayRule'}
+        date: {type: string, format: date, description: 'next day it is on'}
+        shippingMethodCount: {type: integer, description: 'shipping methods that are switched off on this day'}
+        changed: {type: string}
