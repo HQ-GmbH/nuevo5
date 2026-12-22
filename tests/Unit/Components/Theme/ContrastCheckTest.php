@@ -89,6 +89,14 @@ class ContrastCheckTest extends TestCase
         static::assertArrayNotHasKey('@link-color / #FFFFFF', $byPair);
     }
 
+    public function testNamesTheColorsOfAllSettings(): void
+    {
+        static::assertSame(
+            ['base' => '#B93709', 'dark' => '#882907', 'short' => '#777777'],
+            (new ContrastCheck())->colors(['base' => '#b93709', 'dark' => 'darken(@base, 10%)', 'short' => '#777', 'other' => 'fade(@base, 5%)', 'number' => 4])
+        );
+    }
+
     public function testDarkenMatchesLess(): void
     {
         $warnings = (new ContrastCheck())->check([

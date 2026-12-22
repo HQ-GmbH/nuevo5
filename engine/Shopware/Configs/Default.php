@@ -283,6 +283,12 @@ return array_replace_recursive([
         'timeout' => 5,
         'connect_timeout' => 3,
     ],
+    'nuevo5_code_upload' => [
+        // nuevo5: creating and uploading themes in the new backend puts PHP code into the shop. It needs the
+        // privilege of its own and the password of the user. Whoever installs code only by deployment switches it
+        // off here with 'enabled' => false.
+        'enabled' => true,
+    ],
     'httpcache' => [
         'enabled' => true,
         'lookup_optimization' => true,

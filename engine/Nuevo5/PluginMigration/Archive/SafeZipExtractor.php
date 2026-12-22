@@ -21,7 +21,7 @@ namespace Nuevo5\PluginMigration\Archive;
 use ZipArchive;
 
 /**
- * Extracts an uploaded plugin ZIP file into a new, empty directory without trusting the archive:
+ * Extracts an uploaded ZIP file with a plugin or theme into a new, empty directory without trusting the archive:
  *  - entry names: no absolute paths, drive letters, backslashes, ".." segments, control characters or duplicates
  *    (protection against "Zip Slip"),
  *  - no symbolic links (Unix mode in the external attributes) and no encrypted entries,
@@ -56,18 +56,11 @@ final class SafeZipExtractor
      */
     public function extract(string $zipFile, string $target): int
     {
-        if (!is_file($zipFile) || is_link($zipFile)) {
-            throw new ExtractionException('Die ZIP-Datei wurde nicht gefunden.');
-        }
         if (file_exists($target) || is_link($target)) {
             throw new ExtractionException('Das Zielverzeichnis existiert bereits.');
         }
 
-        $zip = new ZipArchive();
-        if ($zip->open($zipFile, ZipArchive::RDONLY) !== true) {
-            throw new ExtractionException('Die Datei ist keine lesbare ZIP-Datei.');
-        }
-
+        $zip = self::open($zipFile);
         try {
             $entries = $this->validate($zip);
             if (!mkdir($target, 0750) && !is_dir($target)) {
@@ -75,6 +68,24 @@ final class SafeZipExtractor
             }
 
             return $this->write($zip, $entries, $target);
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * The same checks without writing anything: the names of the files of a safe archive, for checks of its structure
+     * before it is extracted.
+     *
+     * @throws ExtractionException
+     *
+     * @return list<string>
+     */
+    public function fileNames(string $zipFile): array
+    {
+        $zip = self::open($zipFile);
+        try {
+            return array_column(array_filter($this->validate($zip), static fn (array $entry): bool => !$entry['directory']), 'name');
         } finally {
             $zip->close();
         }
@@ -100,6 +111,19 @@ final class SafeZipExtractor
         }
 
         return implode('/', $parts) . ($directory ? '/' : '');
+    }
+
+    private static function open(string $zipFile): ZipArchive
+    {
+        if (!is_file($zipFile) || is_link($zipFile)) {
+            throw new ExtractionException('Die ZIP-Datei wurde nicht gefunden.');
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($zipFile, ZipArchive::RDONLY) !== true) {
+            throw new ExtractionException('Die Datei ist keine lesbare ZIP-Datei.');
+        }
+
+        return $zip;
     }
 
     /**
