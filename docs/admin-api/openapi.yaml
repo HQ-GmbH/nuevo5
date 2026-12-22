@@ -10971,7 +10971,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/CategoryInput'
         - type: object
-          required: [id, name, active, blog, hideTop, external, externalTarget, template, productBoxLayout, streamId, mediaId, cmsHeadline, cmsText, metaTitle, metaDescription, metaKeywords, shopIds, blockedCustomerGroupIds, attributes, parentId, path, changed, added, childCount, descendantCount, articleCount, mainCategoryOf, emotions, links, runId]
+          required: [id, name, active, blog, hideTop, external, externalTarget, template, productBoxLayout, streamId, mediaId, cmsHeadline, cmsText, metaTitle, metaDescription, metaKeywords, shopIds, blockedCustomerGroupIds, attributes, parentId, path, changed, added, childCount, descendantCount, articleCount, mainCategoryOf, emotions, links, runId, copyRunId]
           properties:
             id: {type: integer}
             parentId: {type: integer}
@@ -11004,6 +11004,7 @@ components:
               description: address in every active shop, empty for inactive categories
               items: {type: object, required: [shopId, shopName, url], properties: {shopId: {type: integer}, shopName: {type: string}, url: {type: string}}}
             runId: {type: [integer, 'null'], description: 'unfinished run of this category, see /v1/background-runs/category_tree/{id}'}
+            copyRunId: {type: [integer, 'null'], description: 'unfinished run that creates this category as a copy, see /v1/background-runs/category_copy/{id}'}
     CategoryArticleIds:
       type: object
       additionalProperties: false

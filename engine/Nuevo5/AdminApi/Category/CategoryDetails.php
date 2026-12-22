@@ -117,9 +117,20 @@ final class CategoryDetails
             'emotions' => $this->emotions($id),
             'links' => (int) $row['active'] === 1 ? $this->links($id, $ancestors, (int) $row['blog'] === 1, $request) : [],
             'runId' => $this->runs->openRun($id),
+            'copyRunId' => $this->copyRun($id),
             // An object in JSON, also without fields
             'attributes' => (object) $this->attributes->values(CategoryInput::ATTRIBUTE_TABLE, $id, $fields),
         ];
+    }
+
+    /**
+     * Unfinished run that creates this category as a copy, so that its page says that something is still missing.
+     */
+    private function copyRun(int $id): ?int
+    {
+        $run = $this->connection->fetchOne('SELECT id FROM ' . CategoryCopies::TABLE . " WHERE target_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1", [$id]);
+
+        return $run !== false ? (int) $run : null;
     }
 
     /**

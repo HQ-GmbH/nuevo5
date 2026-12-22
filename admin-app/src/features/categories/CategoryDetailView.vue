@@ -245,6 +245,12 @@ async function refreshFacts(): Promise<void> {
   }
 }
 
+const copyRun = computed(() => (category.value !== null && category.value.copyRunId !== null ? { categoryId: category.value.id, runId: category.value.copyRunId } : null));
+/** The end of the run may have activated the copy shown: the form follows unless something was typed */
+function copied(id: number): void {
+  void (id === category.value?.id && !dirty.value ? load() : refreshFacts());
+}
+
 /** A tab saved something; if it changed the category itself, the time of change of this form follows, as nobody else saved. */
 function tabSaved(saved?: { from: string | null; to: string | null }): void {
   if (saved !== undefined && category.value?.changed === saved.from) {
@@ -319,7 +325,7 @@ watch(() => [props.id, route.query.parent], ([id]) => {
   <v-progress-linear v-if="loading" indeterminate class="mb-4" :aria-label="t('categories.loading')" />
   <RunProgress v-if="category" run-type="category_tree" :run-id="category.runId" :title="t('categories.run')" :stopped-hint="readonly ? undefined : t('categories.rebuild.resumeOne')" class="mb-4" @finished="refreshFacts" />
 
-  <DuplicateCategory ref="duplicate" @done="refreshFacts" />
+  <DuplicateCategory ref="duplicate" :open-run="copyRun" @done="copied" />
 
   <template v-if="options && !loadError && (creating || category)">
     <v-tabs v-if="tabs.length > 0 && textsReady" v-model="tab" class="mb-4">

@@ -32,6 +32,7 @@ const layout = ref<'list' | 'tiles'>('list');
 const selected = ref<number[]>([]);
 const target = ref('');
 const picking = ref(false);
+const list = ref<{ focus: () => void } | null>(null);
 const loading = ref(false);
 const saving = ref(false);
 const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -121,9 +122,12 @@ async function assign(ids: readonly number[], place: number, count: number): Pro
   }
 }
 
-function move(ids: number[], place: number): void {
-  void change(async () => {
+function move(ids: number[], place: number, follow = false): Promise<void> {
+  return change(async () => {
     await assign(ids, place, total.value);
+    if (follow) {
+      page.value = Math.ceil(place / limit.value);
+    }
 
     return t('categoryArticles.order.moved', { count: ids.length, place });
   });
@@ -134,16 +138,21 @@ function chosen(): number[] {
   return (order.value?.data ?? []).filter((article) => selected.value.includes(article.id)).map((article) => article.id);
 }
 
+/** The buttons for the chosen articles and for the reset are gone afterwards */
+function focusList(): void {
+  list.value?.focus();
+}
+
 function moveChosen(place: number): void {
   const ids = chosen();
   selected.value = [];
   target.value = '';
-  move(ids, place);
+  void move(ids, place).then(focusList);
 }
 
-function release(ids: number[]): void {
-  selected.value = [];
-  void change(async () => {
+function release(ids: number[]): Promise<void> {
+  selected.value = selected.value.filter((id) => !ids.includes(id));
+  return change(async () => {
     await session.api().post(`/categories/${props.category.id}/manual-sorting/release`, { articleIds: ids });
 
     return t('categoryArticles.order.released', { count: ids.length });
@@ -162,7 +171,7 @@ async function reset(): Promise<void> {
       message.value = { type: 'success', text: t('categoryArticles.order.resetDone') };
 
       return '';
-    });
+    }).then(focusList);
   }
 }
 
@@ -210,14 +219,14 @@ function added(ids: number[]): void {
             <v-btn type="submit" size="small" variant="tonal" :disabled="saving || targetPlace === null">{{ t('categoryArticles.order.moveThere') }}</v-btn>
             <v-btn v-if="page > 1" size="small" variant="tonal" :disabled="saving" @click="moveChosen((page - 2) * limit + 1)">{{ t('categoryArticles.order.toPrevious') }}</v-btn>
             <v-btn v-if="page < pages" size="small" variant="tonal" :disabled="saving" @click="moveChosen(page * limit + 1)">{{ t('categoryArticles.order.toNext') }}</v-btn>
-            <v-btn size="small" variant="tonal" :prepend-icon="mdiPinOffOutline" :disabled="saving" @click="release(chosen())">{{ t('categoryArticles.order.release') }}</v-btn>
+            <v-btn size="small" variant="tonal" :prepend-icon="mdiPinOffOutline" :disabled="saving" @click="release(chosen()).then(focusList)">{{ t('categoryArticles.order.release') }}</v-btn>
             <v-spacer />
             <v-btn size="small" variant="text" @click="selected = []">{{ t('list.clearSelection') }}</v-btn>
           </form>
 
           <v-progress-linear :active="loading || saving" indeterminate class="mb-1" :aria-label="t('categoryArticles.loading')" />
           <p v-if="order.data.length === 0">{{ t('categoryArticles.order.empty') }}</p>
-          <OrderList v-model:selected="selected" :articles="order.data" :layout="layout" :total="total" :readonly="readonly" :busy="saving" @move="move" @release="release" />
+          <OrderList ref="list" v-model:selected="selected" :articles="order.data" :layout="layout" :total="total" :readonly="readonly" :busy="saving" @move="move" @release="release" />
           <v-pagination v-if="pages > 1" v-model="page" :length="pages" :total-visible="7" density="comfortable" class="mt-4" @update:model-value="load" />
           <div class="d-sr-only" aria-live="polite">{{ announcement }}</div>
         </template>

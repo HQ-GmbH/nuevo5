@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { CategoryListing, ListingEntry } from '../src/api/types/category-articles';
-import { assignProblem, chosenEntries, copyName, dropPlace, listingChanges, listingForm, parts, placeOf, positionsFrom, shownNames } from '../src/features/category-articles/categoryArticles';
+import { assignProblem, chosenEntries, copyName, dropPlace, focusTarget, listingChanges, listingForm, parts, placeOf, positionsFrom, shownNames } from '../src/features/category-articles/categoryArticles';
 import { articleProblemKey } from '../src/features/category-articles/problems';
 import { CATEGORY_TABS } from '../src/features/categories/categoryTabs';
 
@@ -45,6 +45,13 @@ describe('order by hand', () => {
     expect(dropPlace(page, [14], 0, false, 0)).toBe(1);
     expect(dropPlace(page, [12], 1, true, 0)).toBe(2);
     expect(dropPlace(page, [11, 13], 3, true, 25)).toBe(28);
+  });
+
+  it('keeps the focus at the article, or at its old place if it left the page', () => {
+    expect(focusTarget([11, 12, 13], [12, 11, 13], 11)).toBe(11);
+    expect(focusTarget([11, 12, 13], [12, 13, 14], 11)).toBe(12);
+    expect(focusTarget([11, 12, 13], [11, 12], 13)).toBe(12);
+    expect(focusTarget([11], [], 11)).toBeNull();
   });
 
   it('takes places of the list only', () => {

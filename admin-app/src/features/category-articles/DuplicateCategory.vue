@@ -12,6 +12,7 @@ import type { CategoryCopy } from '../../api/types/category-articles';
 import EntityField from '../../components/EntityField.vue';
 import RunProgress from '../../components/RunProgress.vue';
 import { problemKey } from '../../composables/useSave';
+import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
 import { copyName } from './categoryArticles';
 import { articleProblemKey } from './problems';
@@ -19,12 +20,15 @@ import { articleProblemKey } from './problems';
 /** Parent of the main categories */
 const ROOT = 1;
 
+/** Unfinished run that creates the category shown, e.g. after the page was opened again */
+const props = defineProps<{ openRun?: { categoryId: number; runId: number } | null }>();
 const emit = defineEmits<{ done: [copyId: number] }>();
 const { t, te } = useI18n();
 const session = useSessionStore();
 const id = useId();
 
 const shown = ref(false);
+returnFocus(shown);
 const category = shallowRef<Category | null>(null);
 const parentId = ref<number | null>(null);
 const name = ref('');
@@ -50,13 +54,19 @@ function errorsOf(field: string): string[] {
   return errors.value.filter((item) => item.field === field).map(({ code }) => t(field === 'name' && code === 'taken' ? 'categoryArticles.duplicate.taken' : te(`form.error.${code}`) ? `form.error.${code}` : 'form.error.invalid'));
 }
 
+/** A slow answer for a category whose dialog was closed must not get into the next one */
+let turn = 0;
 async function open(categoryId: number): Promise<void> {
+  const current = ++turn;
   category.value = null;
   error.value = null;
   errors.value = [];
   shown.value = true;
   try {
     const answer = await session.api().get<Category>(`/categories/${categoryId}`);
+    if (current !== turn) {
+      return;
+    }
     category.value = answer;
     parentId.value = answer.parentId === ROOT ? null : answer.parentId;
     name.value = proposal.value;
@@ -67,7 +77,9 @@ async function open(categoryId: number): Promise<void> {
     if (!(failure instanceof ApiError)) {
       throw failure;
     }
-    error.value = t(problemKey(failure.problem));
+    if (current === turn) {
+      error.value = t(problemKey(failure.problem));
+    }
   }
 }
 defineExpose({ open });
@@ -104,10 +116,13 @@ async function submit(): Promise<void> {
   }
 }
 
+const runId = computed(() => (result.value !== null ? result.value.runId : null) ?? props.openRun?.runId ?? null);
 function runFinished(): void {
-  finished.value = true;
-  if (result.value !== null) {
+  if (runId.value === result.value?.runId) {
+    finished.value = true;
     emit('done', result.value.id);
+  } else if (props.openRun) {
+    emit('done', props.openRun.categoryId);
   }
 }
 </script>
@@ -117,7 +132,8 @@ function runFinished(): void {
     {{ t(finished ? 'categoryArticles.duplicate.done' : 'categoryArticles.duplicate.running', { name: result.name }) }}
     <router-link :to="{ name: 'category', params: { id: String(result.id) } }">{{ t('categoryArticles.duplicate.openCopy') }}</router-link>
   </v-alert>
-  <RunProgress run-type="category_copy" :run-id="result?.runId ?? null" :title="t('categoryArticles.duplicate.run')" :stopped-hint="t('categoryArticles.duplicate.stopped')" class="mb-4" @finished="runFinished" />
+  <v-alert v-if="openRun && openRun.runId !== result?.runId" type="info" color="primary" variant="tonal" density="compact" class="mb-3">{{ t('categoryArticles.duplicate.unfinished') }}</v-alert>
+  <RunProgress run-type="category_copy" :run-id="runId" :title="t('categoryArticles.duplicate.run')" :stopped-hint="t('categoryArticles.duplicate.stopped')" class="mb-4" @finished="runFinished" />
 
   <v-dialog :model-value="shown" max-width="640" scrollable :persistent="saving" :aria-labelledby="`${id}-title`" @update:model-value="(value: boolean) => { if (!value) close(); }">
     <v-card>

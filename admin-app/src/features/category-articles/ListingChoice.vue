@@ -9,6 +9,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ListingEntry } from '../../api/types/category-articles';
 import SortableList from '../../components/SortableList.vue';
+import { focusAfterRemoval } from '../../focus';
 import { chosenEntries, type ChosenEntry, shownNames } from './categoryArticles';
 
 const props = defineProps<{
@@ -62,6 +63,12 @@ const chosen = computed<ChosenEntry[]>({
 });
 const available = computed(() => props.entries.filter((entry) => !ids.value.includes(entry.id)).map((entry) => ({ value: entry.id, title: entry.active ? entry.name : t('categoryArticles.listing.inactiveName', { name: entry.name }) })));
 const names = computed(() => shownNames(ids.value, props.defaults, props.entries));
+const root = ref<HTMLElement | null>(null);
+function remove(id: number): void {
+  const index = ids.value.indexOf(id);
+  set(ids.value.filter((item) => item !== id));
+  void focusAfterRemoval(() => root.value, index);
+}
 const labelOf = (entry: ChosenEntry): string => entry.name ?? t('categoryArticles.listing.missing', { id: entry.id });
 </script>
 
@@ -76,14 +83,14 @@ const labelOf = (entry: ChosenEntry): string => entry.name ?? t('categoryArticle
         <v-radio :value="true" :label="t('categoryArticles.listing.own')" />
       </v-radio-group>
 
-      <div v-if="own" class="mt-3">
+      <div v-if="own" ref="root" class="mt-3">
         <SortableList v-if="chosen.length > 0" v-model:items="chosen" item-key="id" :item-label="labelOf" :label="text('title')" :disabled="readonly">
           <template #item="{ item }">
             {{ labelOf(item) }}
             <v-chip v-if="item.name !== null && !item.active" size="x-small" label class="ms-2">{{ t('categoryArticles.listing.inactive') }}</v-chip>
           </template>
           <template #actions="{ item }">
-            <v-btn v-if="!readonly" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('categoryArticles.listing.remove', { name: labelOf(item) })" :title="t('categoryArticles.listing.remove', { name: labelOf(item) })" @click="set(ids.filter((id) => id !== item.id))" />
+            <v-btn v-if="!readonly" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('categoryArticles.listing.remove', { name: labelOf(item) })" :title="t('categoryArticles.listing.remove', { name: labelOf(item) })" @click="remove(item.id)" />
           </template>
         </SortableList>
         <v-alert v-else type="info" color="primary" variant="tonal" density="compact">{{ t('categoryArticles.listing.none') }}</v-alert>

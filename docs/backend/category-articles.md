@@ -8,6 +8,7 @@ Modul `category-articles` des neuen Backends, umgesetzt am 22.12.2026. Es ergän
 - **Sortierungen und Filter**: Vorgabe des Shops oder eigene Auswahl in eigener Reihenfolge, Ausblenden, Übertragen auf alle Unterkategorien. Die Sortierungen und Filter selbst werden an anderer Stelle verwaltet.
 - **Reihenfolge**: Liste oder Kacheln, Ziehen, Schaltflächen, Eingabe des Platzes, mehrere Artikel zugleich, Lösen und Zurücksetzen. Ein Hinweis erscheint, wenn der Shop die Reihenfolge nicht verwendet, weil die voreingestellte Sortierung der Kategorie eine andere ist.
 - **Duplizieren**: im Baum und im Menü der Kategorieseite.
+- Tastatur: Der Fokus bleibt nach dem Verschieben am Artikel. Pfeile blättern am Seitenende mit; wandert ein Artikel durch Eintippen auf eine andere Seite, geht der Fokus zum nächsten.
 
 ## Server
 
@@ -28,7 +29,7 @@ Modul `category-articles` des neuen Backends, umgesetzt am 22.12.2026. Es ergän
 
 - Tabellen `s_nuevo5_category_copy_runs` und `s_nuevo5_category_copy_entries` (Migration 3203). Der Zweig wird beim Start festgehalten, Eltern zuerst. Eine Kopie innerhalb des eigenen Zweigs kopiert sich deshalb nicht selbst.
 - Bis 20 Kategorien und 20.000 Zuordnungen erledigt die Anfrage alles. Sonst entsteht sofort die oberste Kopie, den Rest erledigt der Hintergrundlauf in Schritten von zehn Kategorien. Jeder Schritt lässt sich wiederholen.
-- Die oberste Kopie ist bis zum Ende inaktiv, damit im Shop kein halber Zweig erscheint.
+- Die oberste Kopie ist bis zum Ende inaktiv, damit im Shop kein halber Zweig erscheint. `GET /v1/categories/{id}` nennt den offenen Lauf in `copyRunId`; die Seite der Kopie zeigt ihn deshalb auch nach erneutem Öffnen, samt Hinweis bei einem angehaltenen Lauf.
 - Kopiert werden Einstellungen, Texte, Freitextfelder, gesperrte Kundengruppen und Übersetzungen, auf Wunsch Artikelzuordnungen und Positionen. Bekommt die Kopie einen neuen Namen, entfallen ihre übersetzten Namen; die übrigen Übersetzungen bleiben.
 - Nicht kopiert werden Einkaufswelten, Banner, Blogartikel sowie Zuordnungen von Versandarten und Produktexporten.
 - Kategorien, die während des Laufs gelöscht werden, lässt er mit allem darunter aus. Hält ein Fehler den Lauf an, bleibt die Kopie inaktiv; sie lässt sich löschen und neu erstellen.

@@ -10,6 +10,7 @@ import { ApiError } from '../../api/client';
 import type { CategoryArticle } from '../../api/types/category-articles';
 import FlagIcon from '../../components/FlagIcon.vue';
 import ResourceList from '../../components/ResourceList.vue';
+import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
 import ArticlePreview from './ArticlePreview.vue';
 import { parts } from './categoryArticles';
@@ -20,6 +21,7 @@ const open = defineModel<boolean>({ required: true });
 /** Articles assigned; also after an error in the middle, for those before it */
 const emit = defineEmits<{ added: [articleIds: number[]] }>();
 const { t } = useI18n();
+returnFocus(open);
 const session = useSessionStore();
 const id = useId();
 

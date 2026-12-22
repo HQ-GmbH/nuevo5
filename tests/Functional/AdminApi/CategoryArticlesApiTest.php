@@ -17,14 +17,28 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Category\CategoryAssignments;
 use Nuevo5\AdminApi\Category\CategoryCopies;
+use Nuevo5\AdminApi\Category\CategoryDetails;
+use Nuevo5\AdminApi\Category\CategoryLock;
+use Nuevo5\AdminApi\Category\CategoryManualSorting;
 use Nuevo5\AdminApi\Category\CategoryPaths;
+use Nuevo5\AdminApi\Category\CategoryProductPages;
 use Nuevo5\AdminApi\Category\CategoryRuns;
+use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
+use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
 use Shopware\Bundle\SearchBundle\Sorting\ManualSorting;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\CustomSortingServiceInterface;
+use Shopware\Components\ManualSorting\PositionServiceInterface;
+use Shopware\Components\ManualSorting\ProductLoaderInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -250,6 +264,60 @@ class CategoryArticlesApiTest extends TestCase
         static::assertSame('no_sorting', $this->requestJson(409, 'PUT', $path, ['sortingId' => $other, 'positions' => [['articleId' => $this->articles(1)[0], 'position' => 1]]])['code']);
     }
 
+    /**
+     * The index holds categories and positions of the articles; the test shop runs without it.
+     */
+    public function testSearchIndex(): void
+    {
+        $this->signIn();
+        $container = $this->getContainer();
+        $id = $this->create('N5 Index', self::MAIN);
+        $articles = $this->articles(3);
+        /** @var ArrayObject<int, int> $journal */
+        $journal = new ArrayObject();
+        $backlog = static::createStub(BacklogProcessorInterface::class);
+        $backlog->method('add')->willReturnCallback(static function (array $entries) use ($journal): void {
+            foreach ($entries as $entry) {
+                static::assertInstanceOf(Backlog::class, $entry);
+                static::assertSame('article_updated', $entry->getEvent());
+                $journal->append((int) $entry->getPayload()['id']);
+            }
+        });
+        $connection = $this->connection();
+        $paths = $container->get(CategoryPaths::class);
+        $details = $container->get(CategoryDetails::class);
+        $lock = new CategoryLock($connection);
+        $pages = new CategoryProductPages($connection, $paths, $container->get(ContentRefresh::class), static fn (): BacklogProcessorInterface => $backlog, true, true);
+        $assignments = new CategoryAssignments($connection, $container->get('models'), $details, $paths, $lock, $pages);
+        $sorting = new CategoryManualSorting(
+            $connection,
+            $container->get('models'),
+            $details,
+            $lock,
+            $pages,
+            $container->get(ProductLoaderInterface::class),
+            $container->get(PositionServiceInterface::class),
+            $container->get(CustomSortingServiceInterface::class),
+            $container->get(ContextServiceInterface::class),
+            $container->get(ShopRegistrationServiceInterface::class),
+            $container->get(EntityTypeRegistry::class)
+        );
+
+        $assignments->add($id, $articles);
+        static::assertSame($articles, self::take($journal));
+        foreach ($articles as $index => $article) {
+            $connection->insert('s_categories_manual_sorting', ['category_id' => $id, 'product_id' => $article, 'position' => $index + 1]);
+        }
+        $sorting->release($id, [$articles[1]]);
+        static::assertSame([$articles[1]], self::take($journal));
+        $sorting->reset($id);
+        static::assertSame([$articles[0], $articles[2]], self::take($journal), 'only those with a position');
+        $assignments->remove($id, [$articles[0]]);
+        static::assertSame([$articles[0]], self::take($journal));
+        $pages->indexAssigned([$id]);
+        static::assertSame([$articles[1], $articles[2]], self::take($journal));
+    }
+
     public function testDuplicateABranch(): void
     {
         $this->signIn();
@@ -312,6 +380,8 @@ class CategoryArticlesApiTest extends TestCase
         $copy = $this->requestJson(202, 'POST', '/v1/categories/' . $id . '/duplicate', ['parentId' => 1, 'name' => 'N5 Groß 2']);
         $runId = (int) $copy['runId'];
         static::assertFalse($this->requestJson(200, 'GET', '/v1/categories/' . $copy['id'])['active'], 'not visible until it is complete');
+        static::assertSame($runId, $this->requestJson(200, 'GET', '/v1/categories/' . $copy['id'])['copyRunId'], 'its page shows the progress, also later');
+        static::assertNull($this->requestJson(200, 'GET', '/v1/categories/' . $id)['copyRunId']);
 
         // One is deleted before its turn: it is left out with everything below it
         $this->requestJson(204, 'DELETE', '/v1/categories/' . $children[19] . '?force=1');
@@ -326,7 +396,7 @@ class CategoryArticlesApiTest extends TestCase
         $progress = $this->requestJson(200, 'GET', '/v1/background-runs/category_copy/' . $runId);
         static::assertSame([true, 22, 22, ['categoryId' => $copy['id']]], [$progress['finished'], $progress['done'], $progress['total'], $progress['result']]);
         $category = $this->requestJson(200, 'GET', '/v1/categories/' . $copy['id']);
-        static::assertSame([true, 1, 19], [$category['active'], $category['parentId'], $category['descendantCount']]);
+        static::assertSame([true, 1, 19, null], [$category['active'], $category['parentId'], $category['descendantCount'], $category['copyRunId']]);
     }
 
     public function testDuplicateChecksItsInput(): void
@@ -409,6 +479,19 @@ class CategoryArticlesApiTest extends TestCase
         $row = $this->connection()->fetchAssociative('SELECT sorting_ids, hide_sortings, facet_ids, hidefilter FROM s_categories WHERE id = ?', [$id]) ?: [];
 
         return [$row['sorting_ids'] ?? null, (int) ($row['hide_sortings'] ?? 0), $row['facet_ids'] ?? null, (int) ($row['hidefilter'] ?? 0)];
+    }
+
+    /**
+     * @param ArrayObject<int, int> $journal
+     *
+     * @return list<int> sorted; the journal is empty afterwards
+     */
+    private static function take(ArrayObject $journal): array
+    {
+        $ids = array_values($journal->exchangeArray([]));
+        sort($ids);
+
+        return $ids;
     }
 
     /**

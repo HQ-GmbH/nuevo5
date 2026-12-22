@@ -40,6 +40,14 @@ export function dropPlace(order: readonly number[], dragged: readonly number[], 
   return offset + order.slice(0, after ? over + 1 : over).filter((id) => !dragged.includes(id)).length + 1;
 }
 
+/**
+ * Entry of the page that gets the focus after a change: the article itself, or if it is on another page now, the one
+ * that has taken its place.
+ */
+export function focusTarget(before: readonly number[], after: readonly number[], id: number): number | null {
+  return after.includes(id) ? id : after[Math.min(Math.max(0, before.indexOf(id)), after.length - 1)] ?? null;
+}
+
 /** "12" to 12; null if it is no place of the list. */
 export function placeOf(text: string, total: number): number | null {
   const trimmed = text.trim();

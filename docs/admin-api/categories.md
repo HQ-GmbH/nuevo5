@@ -29,6 +29,7 @@ Angemeldet, Recht `category` / `read`. Neben den Feldern aus „Ändern“:
 | `emotions` | Einkaufswelten der Kategorie (höchstens 50); `limited`: auf Customer Streams beschränkt |
 | `links` | Adresse in jedem aktiven Shop; leer, solange die Kategorie inaktiv ist |
 | `runId` | noch laufende Anpassung, siehe „Läufe“ |
+| `copyRunId` | Die Kategorie entsteht gerade als Kopie: Lauf der Art `category_copy`, siehe [`category-articles.md`](./category-articles.md) |
 
 Die Wurzel des Baums (`id` 1) ist keine Kategorie: `404`.
 

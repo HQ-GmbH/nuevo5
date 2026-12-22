@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n';
 import type { OrderedArticle } from '../../api/types/category-articles';
 import { formatMoney } from '../../format';
 import ArticlePreview from './ArticlePreview.vue';
-import { dropPlace, placeOf } from './categoryArticles';
+import { dropPlace, focusTarget, placeOf } from './categoryArticles';
 
 const props = defineProps<{
   articles: OrderedArticle[];
@@ -22,24 +22,43 @@ const props = defineProps<{
   busy: boolean;
 }>();
 const selected = defineModel<number[]>('selected', { required: true });
-const emit = defineEmits<{ move: [articleIds: number[], place: number]; release: [articleIds: number[]] }>();
+/** follow: the page shows the new place, so that the arrows can go on beyond the end of a page */
+const emit = defineEmits<{ move: [articleIds: number[], place: number, follow: boolean]; release: [articleIds: number[]] }>();
 const { t, locale } = useI18n();
 
 const root = ref<HTMLElement | null>(null);
 const typed = ref<Record<number, string>>({});
 const invalid = ref<number | null>(null);
 let focus: { id: number; action: string } | null = null;
+/** Article whose typed place is being saved */
+let saved: number | null = null;
 
-watch(() => props.articles, async () => {
-  typed.value = {};
+watch(() => props.articles, async (articles, previous) => {
+  // what is being typed in another field meanwhile stays
+  const active = document.activeElement as HTMLElement | null;
+  const editing = Number(active?.closest('[data-article]')?.getAttribute('data-article'));
+  const text = typed.value[editing];
+  typed.value = text !== undefined && editing !== focus?.id && editing !== saved ? { [editing]: text } : {};
+  saved = null;
   invalid.value = null;
   const wanted = focus;
   focus = null;
-  if (wanted !== null) {
-    await nextTick();
-    root.value?.querySelector<HTMLElement>(`[data-article="${wanted.id}"] [data-action="${wanted.action}"]`)?.focus();
+  const inside = active !== null && active !== root.value && root.value?.contains(active) === true;
+  await nextTick();
+  if (wanted === null) {
+    // moving the row in the page takes the focus away from it
+    if (inside && active.isConnected && document.activeElement !== active) {
+      active.focus();
+    }
+  } else {
+    const id = focusTarget(previous.map((article) => article.id), articles.map((article) => article.id), wanted.id);
+    const element = root.value?.querySelector<HTMLElement>(`[data-article="${id}"] [data-action="${wanted.action}"]`);
+    // Vuetify puts data attributes of a field at its outer element
+    (element?.querySelector('input') ?? element ?? root.value)?.focus();
   }
 });
+/** For changes whose button is gone afterwards */
+defineExpose({ focus: () => root.value?.focus() });
 
 function select(id: number, value: boolean | null): void {
   selected.value = value === true ? [...selected.value, id] : selected.value.filter((item) => item !== id);
@@ -49,20 +68,34 @@ function step(article: OrderedArticle, by: 1 | -1): void {
   const place = article.place + by;
   if (!props.busy && place >= 1 && place <= props.total) {
     focus = { id: article.id, action: by === 1 ? 'later' : 'earlier' };
-    emit('move', [article.id], place);
+    emit('move', [article.id], place, true);
   }
 }
 
-function type(article: OrderedArticle): void {
+/** With Enter the focus stays in the field; leaving the field saves as well, but the focus goes on */
+function type(article: OrderedArticle, stay: boolean): void {
   const text = typed.value[article.id];
-  if (props.busy || text === undefined || text.trim() === String(article.place)) {
+  if (props.busy || text === undefined) {
+    return;
+  }
+  if (text.trim() === String(article.place)) {
+    invalid.value = invalid.value === article.id ? null : invalid.value;
     return;
   }
   const place = placeOf(text, props.total);
   invalid.value = place === null ? article.id : null;
   if (place !== null) {
+    focus = stay ? { id: article.id, action: 'place' } : null;
+    saved = article.id;
+    emit('move', [article.id], place, false);
+  }
+}
+
+function release(article: OrderedArticle): void {
+  if (!props.busy) {
+    // the button is gone afterwards
     focus = { id: article.id, action: 'place' };
-    emit('move', [article.id], place);
+    emit('release', [article.id]);
   }
 }
 
@@ -94,7 +127,7 @@ function dragOver(event: DragEvent, index: number): void {
 function drop(): void {
   const ids = props.articles.map((article) => article.id);
   if (over.value !== null && dragged.value.length > 0 && !(dragged.value.length === 1 && ids[over.value.index] === dragged.value[0])) {
-    emit('move', dragged.value, dropPlace(ids, dragged.value, over.value.index, over.value.after, (props.articles[0]?.place ?? 1) - 1));
+    emit('move', dragged.value, dropPlace(ids, dragged.value, over.value.index, over.value.after, (props.articles[0]?.place ?? 1) - 1), false);
   }
   dragEnd();
 }
@@ -106,7 +139,7 @@ function dragEnd(): void {
 </script>
 
 <template>
-  <ol ref="root" class="order" :class="`order--${layout}`" :aria-label="t('categoryArticles.order.list')" :aria-busy="busy">
+  <ol ref="root" tabindex="-1" class="order" :class="`order--${layout}`" :aria-label="t('categoryArticles.order.list')" :aria-busy="busy">
     <li
       v-for="(article, index) in articles"
       :key="article.id"
@@ -147,15 +180,15 @@ function dragEnd(): void {
           hide-details
           class="order__place"
           @update:model-value="typed = { ...typed, [article.id]: $event }"
-          @keydown.enter.prevent="type(article)"
-          @blur="type(article)"
+          @keydown.enter.prevent="type(article, true)"
+          @blur="type(article, false)"
         />
         <span v-else class="text-body-2">{{ article.place }}</span>
         <template v-if="!readonly">
           <!-- aria-disabled instead of disabled: the button keeps the focus while saving and at the ends of the list -->
           <v-btn data-action="earlier" :icon="layout === 'list' ? mdiChevronUp : mdiArrowLeft" size="x-small" variant="text" :aria-disabled="busy || article.place === 1" :class="{ 'order__button--off': article.place === 1 }" :aria-label="t('categoryArticles.order.earlier', { name: article.name })" :title="t('categoryArticles.order.earlier', { name: article.name })" @click="step(article, -1)" />
           <v-btn data-action="later" :icon="layout === 'list' ? mdiChevronDown : mdiArrowRight" size="x-small" variant="text" :aria-disabled="busy || article.place >= total" :class="{ 'order__button--off': article.place >= total }" :aria-label="t('categoryArticles.order.later', { name: article.name })" :title="t('categoryArticles.order.later', { name: article.name })" @click="step(article, 1)" />
-          <v-btn v-if="article.position !== null" data-action="release" :icon="mdiPinOffOutline" size="x-small" variant="text" :aria-disabled="busy" :aria-label="t('categoryArticles.order.releaseOne', { name: article.name })" :title="t('categoryArticles.order.releaseOne', { name: article.name })" @click="busy || emit('release', [article.id])" />
+          <v-btn v-if="article.position !== null" data-action="release" :icon="mdiPinOffOutline" size="x-small" variant="text" :aria-disabled="busy" :aria-label="t('categoryArticles.order.releaseOne', { name: article.name })" :title="t('categoryArticles.order.releaseOne', { name: article.name })" @click="release(article)" />
         </template>
       </div>
       <p v-if="invalid === article.id" class="order__error text-caption text-error" role="alert">{{ t('categoryArticles.order.placeInvalid', { total }) }}</p>
