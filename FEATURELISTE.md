@@ -111,6 +111,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Benachrichtigungen bei Verfügbarkeit im neuen Backend: gewünschte Artikel mit Grund für ausstehende E-Mails, Anmeldungen, Aufbewahrung | in Arbeit | Betreiber | 2026-12-22 | [Benachrichtigungen](docs/handbuch/STICHPUNKTE.md#backend-benachrichtigungen) |
 | Systemprüfung im neuen Backend: Ampel für Server, Sicherheit, Shopdaten und Cronjobs mit Erklärung je Fund, „gewollt“ mit Begründung und Ablauf, nächtlicher Lauf | umgesetzt | Betreiber | 2026-12-22 | [Systemprüfung](docs/handbuch/STICHPUNKTE.md#systemprüfung) |
 | E-Mail-Warnung bei stehenden Cronjobs (ab Werk aus), Befehl `nuevo5:cron:check`, Adresse für Überwachungsdienste | umgesetzt | Betreiber | 2026-12-22 | [Warnung bei stehenden Cronjobs](docs/handbuch/STICHPUNKTE.md#warnung-bei-stehenden-cronjobs) |
+| Probestart vor dem Einschalten und Aktualisieren von Plugins: Ein Plugin, mit dem der Shop nicht startet, bleibt aus | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-22 | [Plugins verwalten](docs/handbuch/STICHPUNKTE.md#plugins-verwalten) |
 
 ## PDF und Belege
 

@@ -1135,6 +1135,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - „Plugin hochladen“ im klassischen Plugin-Manager öffnet die neue Seite. Eventuell ist dort zuerst eine Anmeldung nötig; danach die Liste im klassischen Plugin-Manager neu laden.
 - Themes eines Plugins stehen nach dem Aktivieren im Theme-Manager. Deinstallieren geht erst, wenn kein Shop und kein anderes Theme sie mehr braucht.
 - Noch im klassischen Backend: Konfigurationsformulare mit eigenen Schaltflächen oder eigenem Code des Plugins.
+- Probestart: Vor dem Aktivieren und Aktualisieren probiert der Shop das Plugin in einem eigenen Prozess aus; das dauert einige Sekunden. Startet er damit nicht, bleibt das Plugin ausgeschaltet, der Shop läuft weiter und du siehst die Fehlermeldung für den Hersteller.
+- „Der Server konnte das Plugin nicht vorab ausprobieren“: Der Webserver darf keine Prozesse starten oder findet das passende PHP nicht. Das Plugin ist dann trotzdem aktiv; Shop und Backend gleich prüfen. Abhilfe: in `config.php` unter `plugin_management` → `load_check` → `php_binary` den Pfad zu PHP angeben.
 
 ### Versandarten und Feiertage im neuen Backend
 

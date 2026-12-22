@@ -9,6 +9,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-20
 
 ### Hinzugefügt
+- **Probestart vor dem Einschalten und Aktualisieren von Plugins** (2026-12-22; neu `engine/Nuevo5/Components/Plugin/LoadCheck/`; geändert `engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php`, `PluginInitializer.php`, `engine/Shopware/Kernel.php`, `engine/Shopware/Components/Plugin/Context/InstallContext.php`, `engine/Shopware/Configs/Default.php`, `engine/Shopware/Commands/PluginActivateCommand.php`, `PluginCommand.php`, `PluginInstallCommand.php`, `PluginReinstallCommand.php`, `PluginUpdateCommand.php`, `engine/Shopware/Controllers/Backend/PluginInstaller.php`, `PluginManager.php`, `engine/Nuevo5/AdminApi/Plugin/PluginActions.php`, `PluginSafeMode.php`, `PluginUploads.php`, `admin-app/src/features/plugins/`): Der Shop startet vorher einmal mit dem Plugin in einem eigenen PHP-Prozess, beim Hochladen im neuen Backend schon vor dem Ersetzen der Dateien. Scheitert das, bleibt das Plugin aus und Konsole, neues und klassisches Backend nennen den Fehler. Braucht die neue Version Tabellen, die erst ihre Aktualisierung anlegt, läuft der Probestart danach. Kann der Server keinen passenden Prozess starten, gilt das bisherige Verhalten mit Hinweis. Einstellung: `plugin_management.load_check`.
+  *Trial start before a plugin is switched on or updated: a plugin the shop does not start with stays off, with the reason in console and both backends.*
 - **Systemprüfung im neuen Backend** (2026-12-22; neu `engine/Nuevo5/AdminApi/SystemCheck/`, `engine/Nuevo5/AdminApi/Controller/SystemCheckController.php`, `CronAlertController.php`, `engine/Nuevo5/Commands/CronCheckCommand.php`, `admin-app/src/features/system-check/`, Migrationen 3209 und 3210; geändert `engine/Nuevo5/AdminApi/Audit/ChangeLog.php`, `engine/Shopware/Components/Console/Application.php`, `admin-app/src/views/HomeView.vue`, `admin-app/src/features/system-info/`, `admin-app/src/features/users-roles/i18nPrivileges.ts`): Ampel mit Prüfungen für Server, Sicherheit, Shopdaten und Cronjobs, Erklärung und Verweis je Fund, „gewollt“ mit Begründung und Ablauf. E-Mail-Warnung bei stehenden Cronjobs (ab Werk aus), Befehl `nuevo5:cron:check`, Endpunkt für Überwachungsdienste. Rechte `systeminfo`: `security`, `update`, `heartbeat`.
   *New backend: system check with traffic light, checks for server, security, shop data and cron jobs, e-mail warning, console command and heartbeat endpoint.*
 - **Plugin-Migrationstool: 13 neue Regeln und sechs neue Umbauten** (2026-12-22; `engine/Nuevo5/PluginMigration/`, neu `build/plugin-migration/generate-core-data.php`, `Resources/signatures.php`, `Resources/core-services.php`): fehlende Rückgabetypen an überschriebenen Methoden, `execute()` von Konsolenbefehlen, private Dienste, Dienste ohne Objekt, `new Process()` mit Zeichenkette, `implode()`, `DBALException`, fehlende Klassen, SQLLogger.
@@ -154,6 +156,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *DATEV export (preview): invoices, credit notes and cancellations as DATEV booking batch with SKR 03/04 defaults, debtors in DATEV format, document package with document links, background runs, locking of exported documents, OSS threshold warning, prefilled OSS tax rules (inactive until switched on), admin API and console.*
 
 ### Geändert
+- **README und Roadmap stellen die Einkaufswelten vor, die sich selbst füllen** (2026-12-22; `README.md`, `docs/ROADMAP.md`).
+  *README and roadmap present the shopping worlds that fill themselves.*
 - **Aufbewahrung des Backend-Protokolls einstellbar** (2026-12-22; geändert `engine/Shopware/Plugins/Default/Frontend/CronRefresh/Bootstrap.php`, `engine/Nuevo5/AdminApi/Settings/CoreFormTexts.php`): Standard bleiben 30 Tage, 0 löscht nie.
   *Retention of the backend log can be set: 30 days remain the default, 0 never deletes.*
 - **Klassischer Theme-Manager** (2026-12-22; `engine/Shopware/Controllers/Backend/Theme.php`): Hochgeladene Themes werden wie im neuen Backend geprüft, bevor eine Datei in den Theme-Ordner kommt.
@@ -1084,6 +1088,14 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
 
 ### Behoben
+- **Backend bleibt bei fehlerhaften Mail-Einstellungen erreichbar** (2026-12-22; `engine/Nuevo5/AdminApi/Controller/OrderStatusController.php`, `engine/Shopware/Components/DependencyInjection/admin-api/orders.xml`): Die Admin-API erzeugte den Mailversand bisher bei jeder Anfrage, auch bei der Anmeldung. Jetzt entsteht er erst, wenn eine Statusmail gebraucht wird.
+  *The new backend stays reachable with broken mail settings.*
+- **E-Mail-Protokoll findet bekannte Empfänger** (2026-12-22; `engine/Shopware/Bundle/MailBundle/Service/LogService.php`): War ein Empfänger schon gespeichert, konnte das Schreiben des Protokolls an der doppelten Adresse scheitern.
+  *The mail log finds recipients that are known already.*
+- **Klassisches Backend: Anfrage ohne CSRF-Token** (2026-12-22; `engine/Shopware/Components/CSRFTokenValidator.php`): Sie wird jetzt mit der üblichen Meldung abgelehnt statt mit einem PHP-Fehler.
+  *A backend request without CSRF token is refused with the usual message instead of a PHP error.*
+- **Beschriftungen stehen über ihrem Feld** (2026-12-22; `themes/Frontend/Responsive/frontend/_public/src/less/_modules/accessibility.less`): Auf breiten Bildschirmen standen Beschriftungen in Formularen, z. B. Kontaktformular, Registrierung und Newsletter, neben ihrem Feld oder neben einem falschen.
+  *Form labels stay above their field: on wide screens they could appear beside their field or beside a wrong one, e.g. in the contact form, registration and newsletter.*
 - **Cronjobs zeigten nach einem erfolgreichen Lauf den alten Fehler** (2026-12-22; `engine/Library/Enlight/Components/Cron/Manager.php`): Ein erfolgreicher Lauf leert den Fehlertext.
   *A successful run of a cron job clears the error of an earlier one.*
 - **Serverprüfung verglich einige Werte falsch** (2026-12-22; `engine/Shopware/Components/Check/Requirements.php`): Angaben wie `1G` und der Sollwert 0 werden richtig verglichen, `memory_limit = -1` gilt als unbegrenzt.
