@@ -136,6 +136,12 @@ class Db
             $options['defaultTableOptions']['collation'] ??= $options['defaultTableOptions']['collate'];
             unset($options['defaultTableOptions']['collate']);
         }
+        // A config.php that only changes the character set keeps the collation of the default configuration, which would
+        // not fit; without it, the database uses the default collation of the character set
+        if (isset($options['defaultTableOptions']['charset'], $options['defaultTableOptions']['collation'])
+            && self::characterSet($options['defaultTableOptions']['collation']) !== self::characterSet($options['defaultTableOptions']['charset'])) {
+            unset($options['defaultTableOptions']['collation']);
+        }
 
         // SchemaTool::updateSchema() of a plugin must not drop the tables of the shop
         $config->setSchemaAssetsFilter(new SchemaToolTableFilter($config->getSchemaAssetsFilter()));
@@ -158,6 +164,16 @@ class Db
         Zend_Db_Table_Abstract::setDefaultAdapter($db);
 
         return $db;
+    }
+
+    /**
+     * Character set of a collation ("utf8mb4_unicode_ci") or a character set; "utf8" is the old name of "utf8mb3".
+     */
+    private static function characterSet(string $name): string
+    {
+        $characterSet = strtolower(explode('_', $name, 2)[0]);
+
+        return $characterSet === 'utf8' ? 'utf8mb3' : $characterSet;
     }
 
     /**

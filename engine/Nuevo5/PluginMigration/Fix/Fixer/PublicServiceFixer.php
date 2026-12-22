@@ -25,12 +25,12 @@ final class PublicServiceFixer implements TextFixer
 {
     public function fixText(string $text, array $lines): string
     {
-        foreach ($lines as $id) {
-            if (!\is_string($id)) {
+        foreach (explode("\n", implode("\n", array_filter($lines, is_string(...)))) as $id) {
+            if ($id === '') {
                 continue;
             }
             $text = (string) preg_replace_callback(
-                '/<service\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\sid=(["\'])' . preg_quote($id, '/') . '\1(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/',
+                '/<!--.*?-->(*SKIP)(*FAIL)|<service\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\sid=(["\'])' . preg_quote($id, '/') . '\1(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/s',
                 static function (array $match): string {
                     if (preg_match('/\spublic=(["\'])[^"\']*\1/', $match[0])) {
                         return (string) preg_replace('/(\spublic=)(["\'])[^"\']*\2/', '$1$2true$2', $match[0]);

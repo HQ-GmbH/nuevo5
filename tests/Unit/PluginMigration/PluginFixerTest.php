@@ -143,10 +143,12 @@ class PluginFixerTest extends TestCase
         yield 'return type void keeps the call' => ['return-type', "class A {\n    function f()\n    {\n        return \$this->b->f();\n    }\n}", "class A {\n    function f(): void\n    {\n        \$this->b->f();\n        return;\n    }\n}", 'void'];
         yield 'command without value' => ['return-type', "class A {\n    function execute()\n    {\n        if (\$a) {\n            return;\n        }\n        \$b = function () {\n            return null;\n        };\n    }\n}", "class A {\n    function execute(): int\n    {\n        if (\$a) {\n            return 0;\n        }\n        \$b = function () {\n            return null;\n        };\n        return 0;\n    }\n}", 'int'];
         yield 'command with value' => ['return-type', 'class A { function execute() { return 2; } }', 'class A { function execute(): int { return 2; } }', 'int'];
+        yield 'different return types on a line unchanged' => ['return-type', 'class A { function f() { return 1; } function g() {} }', 'class A { function f() { return 1; } function g() {} }', "int\nvoid"];
         yield 'return type without argument unchanged' => ['return-type', 'class A { function f() { return 1; } }', 'class A { function f() { return 1; } }'];
         yield 'existing return type unchanged' => ['return-type', 'class A { function f(): int { return 1; } }', 'class A { function f(): int { return 1; } }', 'string'];
         yield 'container value' => ['container-get-value', '$a = $this->container->get(\'x.config\');', '$a = $this->container->getValue(\'x.config\');', 'x.config'];
         yield 'container value in a controller' => ['container-get-value', '$a = $this->get(\'x.config\')[\'b\'];', '$a = $this->container->getValue(\'x.config\')[\'b\'];', 'x.config'];
+        yield 'two container values on a line' => ['container-get-value', '$a = [$c->get(\'x.a\'), $c->get(\'x.b\'), $c->get(\'y\')];', '$a = [$c->getValue(\'x.a\'), $c->getValue(\'x.b\'), $c->get(\'y\')];', "x.a\nx.b"];
         yield 'other service on the line unchanged' => ['container-get-value', '$a = $c->get(\'y\');', '$a = $c->get(\'y\');', 'x.config'];
         yield 'process string' => ['process-string', "use Symfony\\Component\\Process\\Process;\n\$p = new Process(\$command, \$dir);", "use Symfony\\Component\\Process\\Process;\n\$p = Process::fromShellCommandline(\$command, \$dir);"];
         yield 'process array unchanged' => ['process-string', '$p = new \Symfony\Component\Process\Process([\'ls\']);', '$p = new \Symfony\Component\Process\Process([\'ls\']);'];
@@ -159,6 +161,8 @@ class PluginFixerTest extends TestCase
         yield 'dbal exception in a group' => ['dbal-exception', 'use Doctrine\DBAL\{Connection, DBALException};', 'use Doctrine\DBAL\{Connection, Exception as DBALException};'];
         yield 'public service' => ['public-service', '<service class="A" id="a.b"/><service id="a"/>', '<service class="A" id="a.b"/><service id="a" public="true"/>', 'a'];
         yield 'private service' => ['public-service', "<service public='false' id='a'>", "<service public='true' id='a'>", 'a'];
+        yield 'service in a comment unchanged' => ['public-service', "<!-- <service id=\"a\"/>\n--><service id=\"a\"/>", "<!-- <service id=\"a\"/>\n--><service id=\"a\" public=\"true\"/>", 'a'];
+        yield 'two services on a line' => ['public-service', '<service id="a"/><service id="b"/>', '<service id="a" public="true"/><service id="b" public="true"/>', "a\nb"];
         yield 'public service without argument unchanged' => ['public-service', '<service id="a"/>', '<service id="a"/>'];
         yield 'namespaced DS unchanged' => ['directory-separator', '$p = Foo\DS;', '$p = Foo\DS;'];
     }

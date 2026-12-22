@@ -29,8 +29,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\DependencyInjection\Bridge;
 
+use Doctrine\Common\EventManager;
+use Doctrine\DBAL\Configuration;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Tax\Tax;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -70,6 +74,30 @@ class DbTest extends TestCase
     }
 
     /**
+     * @param array<string, string> $configured
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('tableOptionProvider')]
+    public function testTableOptionsForDoctrine(array $configured, array $expected): void
+    {
+        $options = ['adapter' => 'pdo_mysql', 'username' => 'fixture', 'defaultTableOptions' => $configured];
+        $connection = Db::createDbalConnection($options, new Configuration(), new EventManager(), $this->getContainer()->get('db_connection'));
+
+        static::assertSame($expected, $connection->getParams()['defaultTableOptions'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, array<string, string>}>
+     */
+    public static function tableOptionProvider(): iterable
+    {
+        yield 'old key' => [['charset' => 'utf8', 'collate' => 'utf8_unicode_ci'], ['charset' => 'utf8', 'collation' => 'utf8_unicode_ci']];
+        yield 'new key wins' => [['charset' => 'utf8mb4', 'collate' => 'utf8_unicode_ci', 'collation' => 'utf8mb4_unicode_ci'], ['charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci']];
+        yield 'two names of a character set' => [['charset' => 'utf8mb3', 'collate' => 'utf8_unicode_ci'], ['charset' => 'utf8mb3', 'collation' => 'utf8_unicode_ci']];
+        yield 'only the character set changed' => [['charset' => 'utf8mb4', 'collate' => 'utf8_unicode_ci'], ['charset' => 'utf8mb4']];
+    }
+
+    /**
      * Doctrine ORM 3 ignores the second argument of updateSchema($classes, true); without protection the call would
      * drop all tables that do not belong to the given classes. Nothing is executed here.
      */
@@ -85,5 +113,24 @@ class DbTest extends TestCase
         $schemaManager = $entityManager->getConnection()->createSchemaManager();
         static::assertTrue($schemaManager->tablesExist(['s_articles', 's_core_tax']));
         static::assertGreaterThan(100, \count($schemaManager->listTableNames()));
+    }
+
+    /**
+     * A plugin may put its own filter around the one of the core.
+     */
+    public function testSchemaToolKeepsTheTablesWithAWrappedFilter(): void
+    {
+        $entityManager = $this->getContainer()->get('models');
+        static::assertInstanceOf(ModelManager::class, $entityManager);
+        $configuration = $entityManager->getConnection()->getConfiguration();
+        $filter = $configuration->getSchemaAssetsFilter();
+        $configuration->setSchemaAssetsFilter(static fn ($asset): bool => $filter($asset));
+
+        try {
+            $sql = (new SchemaTool($entityManager))->getUpdateSchemaSql([$entityManager->getClassMetadata(Tax::class)]);
+        } finally {
+            $configuration->setSchemaAssetsFilter($filter);
+        }
+        static::assertStringNotContainsStringIgnoringCase('DROP TABLE', implode("\n", $sql));
     }
 }

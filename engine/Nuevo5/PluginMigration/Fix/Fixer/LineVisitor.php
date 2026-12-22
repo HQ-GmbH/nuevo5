@@ -41,13 +41,26 @@ abstract class LineVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Argument of the finding on the line of the node (e.g. the return type to add), null if there is none.
+     * Argument of the finding on the line of the node (e.g. the return type to add), null if there is none or if the
+     * findings on the line have different arguments.
      */
     protected function argument(Node $node): ?string
     {
+        $arguments = $this->arguments($node);
+
+        return \count($arguments) === 1 ? $arguments[0] : null;
+    }
+
+    /**
+     * Arguments of all findings on the line of the node.
+     *
+     * @return list<string>
+     */
+    protected function arguments(Node $node): array
+    {
         $argument = $this->lines[$node->getStartLine()] ?? null;
 
-        return \is_string($argument) ? $argument : null;
+        return \is_string($argument) ? explode("\n", $argument) : [];
     }
 
     /**

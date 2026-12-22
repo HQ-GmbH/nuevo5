@@ -32,6 +32,11 @@ use Doctrine\ORM\Tools\SchemaTool;
  */
 final class SchemaToolTableFilter
 {
+    /**
+     * Enough for a few filters around this one.
+     */
+    private const MAX_FRAMES = 12;
+
     private readonly Closure $inner;
 
     /**
@@ -44,12 +49,20 @@ final class SchemaToolTableFilter
 
     public function __invoke(mixed $asset): bool
     {
-        // Frame 0 is this call, frame 1 the function that made it (the filter closure of SchemaTool)
-        $caller = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['class'] ?? null;
-        if ($caller === SchemaTool::class) {
-            return false;
+        return !self::isCalledBySchemaTool() && ($this->inner)($asset);
+    }
+
+    /**
+     * SchemaTool asks from its own filter closure: directly, or through a filter with which a plugin has wrapped this one.
+     */
+    private static function isCalledBySchemaTool(): bool
+    {
+        foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, self::MAX_FRAMES) as $frame) {
+            if (($frame['class'] ?? null) === SchemaTool::class && str_contains($frame['function'], '{closure')) {
+                return true;
+            }
         }
 
-        return ($this->inner)($asset);
+        return false;
     }
 }

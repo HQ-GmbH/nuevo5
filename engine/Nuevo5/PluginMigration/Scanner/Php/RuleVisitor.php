@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Scanner\Php;
 
 use Closure;
+use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Support\PdoFetchMode;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -873,6 +874,8 @@ final class RuleVisitor extends NodeVisitorAbstract
     {
         $line = $node->getStartLine();
         $key = $rule . ':' . $line . ':' . $subject;
+        // The same finding twice on a line, e.g. get('a') and get('b')
+        $argument = Finding::joinArguments($this->hits[$key]['argument'] ?? null, $argument);
         $this->hits[$key] = ['rule' => $rule, 'line' => $line, 'subject' => $subject, 'argument' => $argument];
 
         return $key;

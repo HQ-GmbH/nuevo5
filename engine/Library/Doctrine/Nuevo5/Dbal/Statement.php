@@ -61,6 +61,8 @@ class Statement extends DbalStatement
         $type = LegacyParameterTypes::normalize($type);
         \assert(\is_string($type) || $type instanceof ParameterType || $type instanceof Type);
 
+        // The last binding of a parameter counts, as with PDO
+        unset($this->boundVariables[self::parameterKey($param)]);
         parent::bindValue($param, $value, $type);
     }
 
@@ -77,7 +79,7 @@ class Statement extends DbalStatement
     ): bool {
         self::triggerDeprecation('dbal-statement-bindparam', 'Statement::bindParam() was removed in Doctrine DBAL 4; nuevo5 keeps it. Use bindValue() instead.');
 
-        $this->boundVariables[$param] = ['value' => &$variable, 'type' => $type];
+        $this->boundVariables[self::parameterKey($param)] = ['value' => &$variable, 'type' => $type];
 
         return true;
     }
@@ -142,9 +144,20 @@ class Statement extends DbalStatement
 
     private function bindVariables(): void
     {
-        foreach ($this->boundVariables as $param => $variable) {
+        $variables = $this->boundVariables;
+        foreach ($variables as $param => $variable) {
             $this->bindValue($param, $variable['value'], $variable['type']);
         }
+        // bindValue() ends the binding by reference; it stays for the next execution
+        $this->boundVariables = $variables;
+    }
+
+    /**
+     * PDO accepts named parameters with and without the leading colon.
+     */
+    private static function parameterKey(string|int $param): string|int
+    {
+        return \is_string($param) ? ltrim($param, ':') : $param;
     }
 
     /**

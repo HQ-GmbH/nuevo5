@@ -31,7 +31,7 @@ final class Finding
      * @param int         $line        line number, 0 if the finding concerns the whole file
      * @param string|null $subject     detected name (method, class, constant, function …), if any
      * @param string      $code        the source line, trimmed and shortened
-     * @param string|null $fixArgument value the fixer of the rule needs (e.g. the return type); not part of the report
+     * @param string|null $fixArgument value the fixer of the rule needs (e.g. the return type), several separated by line breaks; not part of the report
      */
     public function __construct(
         public readonly Rule $rule,
@@ -41,6 +41,18 @@ final class Finding
         public readonly string $code = '',
         public readonly ?string $fixArgument = null,
     ) {
+    }
+
+    /**
+     * Fixer arguments of several findings on one line, separated by line breaks.
+     */
+    public static function joinArguments(?string $first, ?string $second): ?string
+    {
+        if ($first === null || $second === null) {
+            return $first ?? $second;
+        }
+
+        return implode("\n", array_unique(array_merge(explode("\n", $first), explode("\n", $second))));
     }
 
     /**

@@ -20,6 +20,7 @@ namespace Nuevo5\PluginMigration\Fix;
 
 use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
+use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\ScanReport;
 use Nuevo5\PluginMigration\Rule\Rule;
 use PhpParser\Node;
@@ -66,7 +67,8 @@ final class PluginFixer
             if ($fixer === null || !str_ends_with(strtolower($finding->file), $this->fixers->get($fixer) instanceof TextFixer ? '.xml' : '.php')) {
                 continue;
             }
-            $lines[$finding->file][$fixer][$finding->line] = $finding->fixArgument ?? true;
+            $known = $lines[$finding->file][$fixer][$finding->line] ?? null;
+            $lines[$finding->file][$fixer][$finding->line] = Finding::joinArguments(\is_string($known) ? $known : null, $finding->fixArgument) ?? true;
             $rules[$finding->file][$fixer][$finding->rule->id] = true;
         }
         if ($lines === []) {

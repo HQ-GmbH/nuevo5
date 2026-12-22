@@ -170,6 +170,17 @@ class PluginScannerTest extends TestCase
         static::assertSame('N5FixtureClean-master', PluginInfoReader::pluginName($source));
     }
 
+    /**
+     * nuevo5 creates some removed class names as alias, partly on first use only: Composer does not know them.
+     */
+    public function testAliasesOfNuevo5AreNotReportedAsMissing(): void
+    {
+        $directory = $this->materialize('N5FixtureClean');
+        file_put_contents($directory . '/N5FixtureClean/Uses.php', "<?php\n\$mode = \\Doctrine\\DBAL\\FetchMode::ASSOCIATIVE;\n");
+
+        static::assertSame([], PluginScanner::createDefault()->scan($directory)->ruleIds());
+    }
+
     public function testLibrariesOfThePluginAreNotReportedAsMissing(): void
     {
         $directory = $this->materialize('N5FixtureClean');

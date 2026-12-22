@@ -22,6 +22,8 @@ use Closure;
 use Composer\Autoload\ClassLoader;
 use FilesystemIterator;
 use InvalidArgumentException;
+use Nuevo5\Components\Filesystem\LegacyFlysystemClasses;
+use Nuevo5\Components\Model\LegacyDoctrineClasses;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\ScanReport;
@@ -171,6 +173,11 @@ final class PluginScanner
     private static function isInstalled(string $class): bool
     {
         if (class_exists($class, false) || interface_exists($class, false) || trait_exists($class, false)) {
+            return true;
+        }
+        // Old names that nuevo5 creates as alias, partly on first use only
+        $aliases = array_merge(LegacyDoctrineClasses::ALIASES, LegacyDoctrineClasses::LAZY_ALIASES, LegacyFlysystemClasses::ALIASES);
+        if (isset(array_change_key_case($aliases)[strtolower($class)])) {
             return true;
         }
         foreach (ClassLoader::getRegisteredLoaders() as $loader) {

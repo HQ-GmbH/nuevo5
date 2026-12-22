@@ -39,7 +39,7 @@ final class ContainerGetValueFixer implements Fixer
                     return null;
                 }
                 $id = $node->args[0] ?? null;
-                if (!$id instanceof Node\Arg || !$id->value instanceof String_ || $this->argument($node) !== $id->value->value) {
+                if (!$id instanceof Node\Arg || !$id->value instanceof String_ || !\in_array($id->value->value, $this->arguments($node), true)) {
                     return null;
                 }
                 $node->name = new Node\Identifier('getValue');
