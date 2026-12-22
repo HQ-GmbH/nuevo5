@@ -97,9 +97,11 @@ class DeliveryTimeSortingTest extends TestCase
     {
         $product = parent::createProduct($number, $context, $category, $additionally);
         if (isset($additionally['esd'])) {
+            $variant = $product->getMainDetail();
+            static::assertNotNull($variant);
             $this->getContainer()->get(Connection::class)->insert('s_articles_esd', [
                 'articleID' => $product->getId(),
-                'articledetailsID' => $product->getMainDetail()?->getId(),
+                'articledetailsID' => $variant->getId(),
                 'file' => 'n5.pdf',
                 'serials' => 0,
                 'notification' => 0,
