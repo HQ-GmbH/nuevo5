@@ -59,12 +59,11 @@ const groups = computed(() => (form.value ? groupsWithOpenField(form.value, targ
 const hiddenTarget = computed(() => (form.value ? hiddenField(form.value.fields, values.value, target.value) : null));
 const path = computed(() => (form.value ? `${form.value.group.label} > ${form.value.label}` : ''));
 
-function classicLink(controller: string): { name: string; params: { id: string } } | null {
-  const entry = findMenuItemByController(session.menu, controller);
+const classicTo = computed(() => {
+  const entry = findMenuItemByController(session.menu, 'Config');
   return entry ? { name: 'legacy', params: { id: String(entry.id) } } : null;
-}
-const classicTo = computed(() => classicLink('Config'));
-const performanceTo = computed(() => classicLink('Performance'));
+});
+const canOpenRuns = computed(() => session.can('performance', 'read'));
 
 function endpoint(): string {
   return `/settings/forms/${encodeURIComponent(props.name)}?shopId=${shopId.value}`;
@@ -221,7 +220,7 @@ onMounted(open);
         <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(true)" />
         <v-alert v-if="seoHint" type="info" color="primary" variant="tonal" class="mb-3" role="status" :title="t('settings.seoTitle')">
           <p>{{ t('settings.seoText') }}</p>
-          <v-btn v-if="performanceTo" :to="performanceTo" variant="tonal" size="small" class="mt-2">{{ t('settings.seoOpen') }}</v-btn>
+          <v-btn v-if="canOpenRuns" :to="{ name: 'maintenance-runs' }" variant="tonal" size="small" class="mt-2">{{ t('settings.seoOpen') }}</v-btn>
         </v-alert>
         <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('settings.save') : t('settings.unchanged') }}</v-btn>
       </v-form>

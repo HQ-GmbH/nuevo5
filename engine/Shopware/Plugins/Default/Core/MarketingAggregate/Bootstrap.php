@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
 use Shopware\Models\Article\Article;
 
 class Shopware_Plugins_Core_MarketingAggregate_Bootstrap extends Shopware_Components_Plugin_Bootstrap
@@ -259,8 +260,11 @@ class Shopware_Plugins_Core_MarketingAggregate_Bootstrap extends Shopware_Compon
             return true;
         }
 
-        $this->SimilarShown()->resetSimilarShown();
-        $this->SimilarShown()->initSimilarShown();
+        // nuevo5: not while a maintenance run of the backend does the same
+        MaintenanceKind::whileFree($this->get('dbal_connection'), MaintenanceKind::SIMILAR, function (): void {
+            $this->SimilarShown()->resetSimilarShown();
+            $this->SimilarShown()->initSimilarShown();
+        });
 
         return true;
     }
@@ -404,7 +408,10 @@ class Shopware_Plugins_Core_MarketingAggregate_Bootstrap extends Shopware_Compon
             return true;
         }
 
-        $this->TopSeller()->updateElapsedTopSeller();
+        // nuevo5: not while a maintenance run of the backend does the same
+        MaintenanceKind::whileFree($this->get('dbal_connection'), MaintenanceKind::TOPSELLER, function (): void {
+            $this->TopSeller()->updateElapsedTopSeller();
+        });
 
         return true;
     }

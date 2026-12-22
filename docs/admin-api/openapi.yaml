@@ -77,6 +77,8 @@ tags:
     description: Export of the lists as CSV and XLSX
   - name: mail-templates
     description: Mail templates with preview, test mail and attachments
+  - name: maintenance
+    description: Runs in the background that calculate data of the shop again or warm up its caches
   - name: manufacturers
     description: Manufacturers with logo, SEO texts and details for product safety
   - name: premiums
@@ -8252,6 +8254,187 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.list
+      summary: Latest run and last calculation per kind
+      description: >-
+        Needs the privilege performance/read. The search index has runs of its own (type search_index of /v1/background-runs); they are started with POST /v1/search-index/rebuild.
+      responses:
+        '200':
+          description: Kinds
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.create
+      summary: Start a run
+      description: >-
+        Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. There is one unfinished run per kind. The same task again continues it; another task answers 409 with the code "running" and "runId". For the kind "categories", "orphans" has to be the number that /v1/maintenance-runs/category-check showed; otherwise 409 with the code "changed" and the current number in "orphans". Progress at GET /v1/background-runs/maintenance/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRunRequest'}
+      responses:
+        '202':
+          description: Run, handed to the background worker
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/category-check:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.category_check
+      summary: What the repair of the categories would find and delete
+      description: >-
+        Needs the privilege performance/read. Changes nothing. Can take a few seconds with many articles.
+      responses:
+        '200':
+          description: Findings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/page-kinds:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.page_kinds
+      summary: Kinds of pages for the warm-up of the HTTP cache
+      description: >-
+        Needs the privilege performance/read. Kinds of the core and of plugins with the number of pages and the choice of the signed-in user (all kinds until one is saved).
+      parameters:
+        - {name: shopId, in: query, description: only the pages of this active shop; default all active shops, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Kinds
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PageKindList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [maintenance]
+      operationId: maintenance_runs.page_kinds.update
+      summary: Remember which kinds of pages the user warms up
+      description: >-
+        Needs performance/update or performance/clear. Applies to the signed-in user, also in the classic module; not for access tokens (403). Kinds of plugins are not remembered.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PageKindSelection'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PageKindSelection'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}:
+    get:
+      tags: [maintenance]
+      operationId: maintenance_runs.detail
+      summary: A run
+      description: >-
+        Needs the privilege performance/read.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/pause:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.pause
+      summary: Pause a run
+      description: >-
+        Takes the run out of the background after the current step. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/resume:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.resume
+      summary: Continue a run
+      description: >-
+        Hands a paused run, or one that stopped because of an error, to the background worker again. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/maintenance-runs/{id}/cancel:
+    post:
+      tags: [maintenance]
+      operationId: maintenance_runs.cancel
+      summary: Cancel a run
+      description: >-
+        Ends the run after the current step. What is done already stays. Needs one privilege of the kind: performance/update; for http-warmup also performance/clear, for theme-warmup also the privileges of /v1/caches/clear. Answers 409 with the code "closed" if the run is finished.
+      parameters:
+        - {name: id, in: path, required: true, description: id of the run, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/manufacturers:
     get:
       tags: [manufacturers]
@@ -17545,6 +17728,147 @@ components:
               shopId: {type: [integer, 'null'], description: 'null: all shops'}
               shop: {type: [string, 'null']}
               medium: {type: [object, 'null'], description: 'File of the media manager as in GET /v1/media, null if it no longer exists'}
+    MaintenanceKind:
+      type: string
+      enum: [seo, sitemap, topseller, similar-shown, also-bought, http-warmup, theme-warmup, categories]
+      description: >-
+        seo: SEO URLs; sitemap; topseller; similar-shown: "customers also viewed"; also-bought: "customers also bought";
+        http-warmup: calls the pages so that they are in the HTTP cache; theme-warmup: compiles CSS and JavaScript;
+        categories: repairs the assignments and the index of the categories
+    MaintenanceRun:
+      type: object
+      required: [id, kind, shopId, status, background, backgroundError, done, total, stage, failed, removed, failedShopIds, createdAt, finishedAt]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        kind: {$ref: '#/components/schemas/MaintenanceKind'}
+        shopId: {type: [integer, 'null'], description: 'null: all active shops'}
+        status: {type: string, enum: [open, done, cancelled]}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
+        done: {type: integer, description: records worked on}
+        total: {type: [integer, 'null'], description: 'null until the first step has counted the records'}
+        stage:
+          description: 'part the run works on; null: finished or not counted yet'
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [name, shopId, number, count]
+              additionalProperties: false
+              properties:
+                name: {type: string, description: 'e.g. article, category, check; for http-warmup also the kinds of pages of plugins'}
+                shopId: {type: [integer, 'null']}
+                number: {type: integer, description: 'from 1'}
+                count: {type: integer}
+        failed: {type: integer, description: 'pages (http-warmup) or themes (theme-warmup) that did not work; details in the log of the shop'}
+        removed: {type: integer, description: 'assignments deleted (categories)'}
+        failedShopIds: {type: array, items: {type: integer}, description: shops whose theme has an error}
+        createdAt: {type: string}
+        finishedAt: {type: [string, 'null']}
+    MaintenanceRunRequest:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: {$ref: '#/components/schemas/MaintenanceKind'}
+        shopId: {type: [integer, 'null'], description: 'only seo, sitemap, http-warmup (active shop) and theme-warmup (main shop); null: all active shops'}
+        kinds: {type: array, minItems: 1, items: {type: string}, description: 'http-warmup, required: kinds of pages of /v1/maintenance-runs/page-kinds'}
+        clearFirst: {type: boolean, default: false, description: 'http-warmup: empty the HTTP cache before, so that all pages are generated again'}
+        concurrency: {type: integer, minimum: 1, maximum: 10, default: 2, description: 'http-warmup: pages called at the same time'}
+        orphans: {type: integer, minimum: 0, description: 'categories, required: number of assignments to delete as shown by the check'}
+    MaintenanceOverview:
+      type: object
+      required: [data, search]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [kind, lastUpdate, run]
+            additionalProperties: false
+            properties:
+              kind: {$ref: '#/components/schemas/MaintenanceKind'}
+              lastUpdate: {type: [string, 'null'], description: 'when the data were calculated, also by the cron job; seo, topseller, similar-shown: time of the oldest value; null: never or not known'}
+              run:
+                description: latest run of the kind
+                oneOf:
+                  - type: 'null'
+                  - {$ref: '#/components/schemas/MaintenanceRun'}
+        search:
+          type: object
+          required: [lastUpdate, runId]
+          additionalProperties: false
+          properties:
+            lastUpdate: {type: [string, 'null']}
+            runId: {type: [integer, 'null'], description: unfinished run of the type search_index}
+    CategoryCheck:
+      type: object
+      required: [categories, assignments, orphans, index, withoutParent]
+      additionalProperties: false
+      properties:
+        categories: {type: integer}
+        assignments: {type: integer, description: assignments of articles to categories}
+        orphans:
+          type: object
+          description: assignments whose article or category does not exist any more; the repair deletes them
+          required: [total, articleMissing, categoryMissing, examples]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            articleMissing: {type: integer}
+            categoryMissing: {type: integer, description: the article exists}
+            examples:
+              type: array
+              description: the first 20
+              items:
+                type: object
+                required: [articleId, article, categoryId, category]
+                additionalProperties: false
+                properties:
+                  articleId: {type: integer}
+                  article: {type: [string, 'null']}
+                  categoryId: {type: integer}
+                  category: {type: [string, 'null']}
+        index:
+          type: object
+          description: index of the articles shown in the categories; the repair rebuilds it
+          required: [missing, superfluous, paths]
+          additionalProperties: false
+          properties:
+            missing: {type: integer, description: entries missing in a category or a category above it}
+            superfluous: {type: integer}
+            paths: {type: integer, description: categories whose stored path does not match their parents}
+        withoutParent:
+          type: object
+          description: categories whose parent does not exist any more; the repair cannot place them
+          required: [total, examples]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            examples: {type: array, items: {type: object, required: [id, name], additionalProperties: false, properties: {id: {type: integer}, name: {type: string}}}}
+    PageKindList:
+      type: object
+      required: [data, cacheActive]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [kind, count, selected]
+            additionalProperties: false
+            properties:
+              kind: {type: string}
+              count: {type: integer, description: number of pages}
+              selected: {type: boolean, description: choice of the user}
+        cacheActive: {type: boolean, description: 'false: the shop runs without the HTTP cache, warming up has no effect'}
+    PageKindSelection:
+      type: object
+      required: [kinds]
+      additionalProperties: false
+      properties:
+        kinds: {type: array, minItems: 1, items: {type: string}}
     ManufacturerSummary:
       type: object
       required: [id, name, articles, link, hasLogo, logo, description, gpsrMissing, changed]

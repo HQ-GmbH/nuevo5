@@ -31,7 +31,7 @@ const classicTo = computed(() => {
   <router-link :to="{ name: 'settings' }" class="back text-body-2">
     <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('settings.back') }}
   </router-link>
-  <PageHeader :title="t('caches.settingsTitle')" :subtitle="t('caches.settingsSubtitle')" :classic-to="classicTo" preview>
+  <PageHeader :title="t('caches.settingsTitle')" :subtitle="t('caches.settingsSubtitle')" :classic-to="classicTo">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'caches' }">{{ t('caches.toCaches') }}</v-btn>
       <v-btn variant="text" :to="{ name: 'sitemap' }">{{ t('caches.toSitemap') }}</v-btn>
@@ -49,8 +49,8 @@ const classicTo = computed(() => {
           <dd class="d-inline">{{ lastRuns[name] === null ? t('caches.runs.never') : formatDateTime(lastRuns[name]) }}</dd>
         </div>
       </dl>
-      <p class="mt-3">{{ t('caches.runs.classic') }}</p>
-      <v-btn v-if="classicTo" :to="classicTo" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
+      <p class="mt-3">{{ t('caches.runs.byHand') }}</p>
+      <v-btn :to="{ name: 'maintenance-runs' }" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
     </v-card-text>
   </v-card>
 </template>

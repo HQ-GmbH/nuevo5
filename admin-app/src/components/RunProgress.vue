@@ -24,6 +24,7 @@ const props = defineProps<{
   /** How the page lets the user go on after the worker stopped the run because of an error */
   stoppedHint?: string;
 }>();
+defineSlots<{ default?: (props: { run: Run }) => unknown }>();
 const emit = defineEmits<{ finished: [run: Run]; stop: [] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
@@ -83,8 +84,8 @@ watch(() => [props.runType, props.runId], () => void start(), { immediate: true 
 onBeforeUnmount(() => {
   turn += 1;
 });
-/** Asks again, e.g. after the page continued a paused run. */
-defineExpose({ reload: start });
+/** reload: asks again, e.g. after the page continued a paused run. run: latest state, e.g. stopped by an error. */
+defineExpose({ reload: start, run });
 
 const percent = computed(() => {
   const current = run.value;
@@ -127,6 +128,8 @@ function stop(): void {
         rounded
       />
       <p class="text-body-2 mt-1">{{ countText }}</p>
+      <!-- further details of the module, e.g. what the run works on -->
+      <slot :run="run" />
     </template>
     <!-- only the state, so screen readers are not told every step -->
     <p v-if="run" class="text-body-2" role="status">{{ t(`run.state.${state}`) }}</p>

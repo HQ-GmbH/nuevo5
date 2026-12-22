@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -59,7 +62,7 @@ class Shopware_Components_SimilarShown extends Enlight_Class
      */
     public function initSimilarShown($offset = null, $limit = null)
     {
-        $sql = 'SELECT id FROM s_articles ';
+        $sql = 'SELECT id FROM s_articles ORDER BY id ';
 
         if ($limit !== null) {
             $sql = Shopware()->Db()->limit($sql, $limit, (int) $offset);
@@ -96,6 +99,33 @@ class Shopware_Components_SimilarShown extends Enlight_Class
                 $preparedInsert->execute($combination);
             }
         }
+    }
+
+    /**
+     * Calculates the similar shown data of the passed articles again. In a transaction the old values are visible until
+     * the new ones are complete.
+     *
+     * @param array<int> $articleIds
+     *
+     * @return void
+     */
+    public function refreshArticles(array $articleIds)
+    {
+        $ids = implode(',', array_map('intval', $articleIds));
+        if ($ids === '') {
+            return;
+        }
+        Shopware()->Db()->query('DELETE FROM s_articles_similar_shown_ro WHERE article_id IN (' . $ids . ')');
+        Shopware()->Db()->query('
+            INSERT IGNORE INTO s_articles_similar_shown_ro (article_id, related_article_id, viewed, init_date)
+            SELECT article1.articleID, article2.articleID, COUNT(article2.articleID), NOW()
+            FROM s_emarketing_lastarticles article1
+               INNER JOIN s_emarketing_lastarticles article2
+                  ON  article1.sessionID  = article2.sessionID
+                  AND article1.articleID != article2.articleID
+            WHERE article1.articleID IN (' . $ids . ')
+            GROUP BY article1.articleID, article2.articleID
+        ');
     }
 
     /**

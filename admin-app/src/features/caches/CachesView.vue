@@ -102,7 +102,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader :title="t('caches.title')" :subtitle="t('caches.subtitle')" :classic-to="classicTo" preview>
+  <PageHeader :title="t('caches.title')" :subtitle="t('caches.subtitle')" :classic-to="classicTo">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'performance-settings' }">{{ t('caches.toSettings') }}</v-btn>
       <v-btn variant="text" :to="{ name: 'sitemap' }">{{ t('caches.toSitemap') }}</v-btn>
@@ -198,10 +198,10 @@ onMounted(load);
     </v-card>
 
     <v-card v-if="mode" tag="section" variant="tonal">
-      <v-card-title tag="h2" class="text-wrap">{{ t('caches.classic.title') }}</v-card-title>
+      <v-card-title tag="h2" class="text-wrap">{{ t('caches.maintenance.title') }}</v-card-title>
       <v-card-text>
-        <p>{{ t('caches.classic.text') }}</p>
-        <v-btn v-if="classicTo" :to="classicTo" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
+        <p>{{ t('caches.maintenance.text') }}</p>
+        <v-btn :to="{ name: 'maintenance-runs' }" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
       </v-card-text>
     </v-card>
   </div>

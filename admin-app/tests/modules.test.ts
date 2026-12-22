@@ -43,6 +43,7 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
   ['caches', '/caches', '/caches', 'caches'],
   ['performance-settings', '/performance', '/performance', 'caches'],
   ['sitemap', '/sitemap', '/sitemap', 'caches'],
+  ['maintenance-runs', '/maintenance', '/maintenance', 'maintenance-runs'],
   ['gpsr', '/legal/gpsr', '/legal/gpsr', 'gpsr'],
   ['datev-export', '/datev', '/datev', 'datev'],
   ['datev-settings', '/datev/settings', '/datev/settings', 'datev'],

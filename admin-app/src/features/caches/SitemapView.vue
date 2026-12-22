@@ -46,7 +46,7 @@ onMounted(load);
   <router-link :to="{ name: 'settings' }" class="back text-body-2">
     <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('settings.back') }}
   </router-link>
-  <PageHeader :title="t('caches.sitemap.title')" :subtitle="t('caches.sitemap.subtitle')" :classic-to="classicTo" preview />
+  <PageHeader :title="t('caches.sitemap.title')" :subtitle="t('caches.sitemap.subtitle')" :classic-to="classicTo" />
 
   <v-card tag="section" class="section mb-6">
     <v-card-title tag="h2" class="text-wrap">{{ t('caches.sitemap.stateTitle') }}</v-card-title>
@@ -78,7 +78,7 @@ onMounted(load);
         </tbody>
       </v-table>
       <p class="text-body-2 mt-3">{{ t('caches.sitemap.stateText') }}</p>
-      <v-btn v-if="classicTo" :to="classicTo" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
+      <v-btn :to="{ name: 'maintenance-runs' }" variant="tonal" size="small" class="mt-2">{{ t('caches.runs.open') }}</v-btn>
     </v-card-text>
   </v-card>
 

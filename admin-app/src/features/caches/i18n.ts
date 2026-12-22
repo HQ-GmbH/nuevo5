@@ -86,17 +86,17 @@ const de = {
       apcuText: 'Hält Einstellungen und häufig benötigte Daten im Arbeitsspeicher.',
       apcuFix: 'Bitte deinen Hoster, die PHP-Erweiterung APCu zu aktivieren.',
     },
-    classic: {
-      title: 'Noch im klassischen Backend',
-      text: 'Suchindex, SEO-URLs, Topseller und Empfehlungen von Hand neu aufbauen, den Kategoriebaum reparieren und den Cache aufwärmen.',
+    maintenance: {
+      title: 'Neu berechnen und aufwärmen',
+      text: 'SEO-URLs, Sitemap, Suchindex, Topseller und Empfehlungen von Hand neu berechnen, die Kategorien reparieren und Seiten oder Designs vorab erzeugen: Das erledigen die Wartungsläufe im Hintergrund.',
     },
     runs: {
       title: 'Letzte Berechnung',
       seo: 'SEO-URLs',
       search: 'Suchindex',
       never: 'steht aus',
-      classic: 'Von Hand neu berechnen kannst du im klassischen Modul „Performance“.',
-      open: 'Klassisches Modul öffnen',
+      byHand: 'Von Hand neu berechnen kannst du mit den Wartungsläufen.',
+      open: 'Wartungsläufe öffnen',
     },
     rules: {
       title: 'Regeln des Seiten-Caches (für Fachleute)',
@@ -148,7 +148,7 @@ const de = {
       title: 'Sitemap',
       subtitle: 'Die Sitemap nennt Suchmaschinen wie Google alle Seiten deines Shops.',
       stateTitle: 'Stand je Shop',
-      stateText: 'Den Link kannst du bei Google in der Search Console eintragen. Sofort neu erzeugen kannst du die Sitemap im klassischen Modul „Performance“.',
+      stateText: 'Den Link kannst du bei Google in der Search Console eintragen. Sofort neu erzeugen kannst du die Sitemap mit einem Wartungslauf.',
       shop: 'Shop',
       generated: 'Erzeugt am',
       notGenerated: 'Noch nicht erzeugt',
@@ -280,17 +280,17 @@ const en: typeof de = {
       apcuText: 'Keeps settings and frequently needed data in memory.',
       apcuFix: 'Ask your hosting provider to enable the PHP extension APCu.',
     },
-    classic: {
-      title: 'Still in the classic backend',
-      text: 'Rebuilding the search index, SEO URLs, top sellers and recommendations by hand, repairing the category tree and warming up the cache.',
+    maintenance: {
+      title: 'Calculate again and warm up',
+      text: 'Calculate SEO URLs, sitemap, search index, top sellers and recommendations by hand, repair the categories and prepare pages or themes in advance: the maintenance runs do that in the background.',
     },
     runs: {
       title: 'Last calculation',
       seo: 'SEO URLs',
       search: 'Search index',
       never: 'pending',
-      classic: 'You can start a calculation by hand in the classic module "Performance".',
-      open: 'Open the classic module',
+      byHand: 'You can start a calculation by hand with the maintenance runs.',
+      open: 'Open the maintenance runs',
     },
     rules: {
       title: 'Rules of the page cache (for experts)',
@@ -342,7 +342,7 @@ const en: typeof de = {
       title: 'Sitemap',
       subtitle: 'The sitemap tells search engines such as Google all pages of your shop.',
       stateTitle: 'State per shop',
-      stateText: 'You can enter the link in the Google Search Console. To generate the sitemap at once, use the classic module "Performance".',
+      stateText: 'You can enter the link in the Google Search Console. To generate the sitemap at once, use a maintenance run.',
       shop: 'Shop',
       generated: 'Generated on',
       notGenerated: 'Not generated yet',

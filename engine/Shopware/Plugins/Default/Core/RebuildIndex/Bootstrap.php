@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -138,57 +139,10 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
             return true;
         }
 
-        $shops = Shopware()->Db()->fetchCol('SELECT id FROM s_core_shops WHERE active = 1');
-
-        $currentTime = new DateTime();
-
-        $this->SeoIndex()->registerShop($shops[0]);
-        $this->RewriteTable()->sCreateRewriteTableCleanup();
-
-        foreach ($shops as $shopId) {
-            $repository = Shopware()->Models()->getRepository(Shop::class);
-            $shop = $repository->getActiveById($shopId);
-            if ($shop === null) {
-                throw new Exception('No valid shop id passed');
-            }
-
-            $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
-            Shopware()->Modules()->Categories()->baseId = $shop->getCategory()->getId();
-
-            [, $elementId, $shopId] = $this->SeoIndex()->getCachedTime();
-            $this->SeoIndex()->setCachedTime($currentTime->format('Y-m-d H:i:s'), $elementId, $shopId);
-
-            $this->RewriteTable()->baseSetup();
-
-            $limit = 10000;
-            $lastId = null;
-            $lastUpdateVal = '0000-00-00 00:00:00';
-
-            do {
-                $lastUpdateVal = $this->RewriteTable()->sCreateRewriteTableArticles($lastUpdateVal, $limit);
-                $lastId = $this->RewriteTable()->getRewriteArticleslastId();
-            } while ($lastId !== null);
-
-            $this->SeoIndex()->setCachedTime($currentTime->format('Y-m-d H:i:s'), $elementId, $shopId);
-
-            $context = $this->get(ContextServiceInterface::class)->createShopContext($shopId);
-
-            $this->RewriteTable()->sCreateRewriteTableCategories();
-            $this->RewriteTable()->sCreateRewriteTableCampaigns();
-            $this->RewriteTable()->sCreateRewriteTableContent();
-            $this->RewriteTable()->sCreateRewriteTableBlog(null, null, $context);
-            $this->RewriteTable()->createManufacturerUrls($context);
-            $this->RewriteTable()->sCreateRewriteTableStatic();
-            $this->RewriteTable()->createContentTypeUrls($context);
-
-            Shopware()->Events()->notify(
-                'Shopware_CronJob_RefreshSeoIndex_CreateRewriteTable',
-                [
-                    'shopContext' => $context,
-                    'cachedTime' => $currentTime,
-                ]
-            );
-        }
+        // nuevo5: not while a maintenance run of the backend does the same
+        MaintenanceKind::whileFree($this->get('dbal_connection'), MaintenanceKind::SEO, function (): void {
+            $this->rebuildSeoIndex();
+        });
 
         return true;
     }
@@ -206,8 +160,10 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
             return true;
         }
 
-        $indexer = $this->get(SearchIndexer::class);
-        $indexer->build();
+        // nuevo5: not while a run of the backend does the same
+        MaintenanceKind::whileFree($this->get('dbal_connection'), MaintenanceKind::SEARCH, function (): void {
+            $this->get(SearchIndexer::class)->build();
+        });
 
         return true;
     }
@@ -316,5 +272,65 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
 
         $this->createCronJob('Refresh seo index', 'RefreshSeoIndex', 86400, true);
         $this->subscribeEvent('Shopware_CronJob_RefreshSeoIndex', 'onRefreshSeoIndex');
+    }
+
+    /**
+     * SEO URLs of all active shops
+     *
+     * @throws Exception
+     */
+    private function rebuildSeoIndex(): void
+    {
+        $shops = Shopware()->Db()->fetchCol('SELECT id FROM s_core_shops WHERE active = 1');
+
+        $currentTime = new DateTime();
+
+        $this->SeoIndex()->registerShop($shops[0]);
+        $this->RewriteTable()->sCreateRewriteTableCleanup();
+
+        foreach ($shops as $shopId) {
+            $repository = Shopware()->Models()->getRepository(Shop::class);
+            $shop = $repository->getActiveById($shopId);
+            if ($shop === null) {
+                throw new Exception('No valid shop id passed');
+            }
+
+            $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
+            Shopware()->Modules()->Categories()->baseId = $shop->getCategory()->getId();
+
+            [, $elementId, $shopId] = $this->SeoIndex()->getCachedTime();
+            $this->SeoIndex()->setCachedTime($currentTime->format('Y-m-d H:i:s'), $elementId, $shopId);
+
+            $this->RewriteTable()->baseSetup();
+
+            $limit = 10000;
+            $lastId = null;
+            $lastUpdateVal = '0000-00-00 00:00:00';
+
+            do {
+                $lastUpdateVal = $this->RewriteTable()->sCreateRewriteTableArticles($lastUpdateVal, $limit);
+                $lastId = $this->RewriteTable()->getRewriteArticleslastId();
+            } while ($lastId !== null);
+
+            $this->SeoIndex()->setCachedTime($currentTime->format('Y-m-d H:i:s'), $elementId, $shopId);
+
+            $context = $this->get(ContextServiceInterface::class)->createShopContext($shopId);
+
+            $this->RewriteTable()->sCreateRewriteTableCategories();
+            $this->RewriteTable()->sCreateRewriteTableCampaigns();
+            $this->RewriteTable()->sCreateRewriteTableContent();
+            $this->RewriteTable()->sCreateRewriteTableBlog(null, null, $context);
+            $this->RewriteTable()->createManufacturerUrls($context);
+            $this->RewriteTable()->sCreateRewriteTableStatic();
+            $this->RewriteTable()->createContentTypeUrls($context);
+
+            Shopware()->Events()->notify(
+                'Shopware_CronJob_RefreshSeoIndex_CreateRewriteTable',
+                [
+                    'shopContext' => $context,
+                    'cachedTime' => $currentTime,
+                ]
+            );
+        }
     }
 }
