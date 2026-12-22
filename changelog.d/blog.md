@@ -8,6 +8,9 @@
 - **Blogseiten nach Änderungen** (2026-12-22; `engine/Nuevo5/AdminApi/Cache/SeoUrls.php`, `engine/Nuevo5/AdminApi/Translation/CoreTranslationTypes.php`, `engine/Nuevo5/AdminApi/Controller/BackendUserController.php`): Änderungen im neuen Backend erneuern auch die Blogkategorien darüber und Einkaufswelten mit Blog-Element. Alte Adressen eines verschobenen Artikels leiten auf die neue weiter.
   *Blog pages after changes: the new backend also renews the blog categories above and shopping worlds with a blog element; former addresses of a moved article redirect to the new one.*
 
+- **Enterprise Suche und das neue Backend** (2026-12-22; `custom/project/HQGmbHEnterpriseSearch/Bundle/ESIndexingBundle/ORMBacklogSubscriber.php`): Änderungen an Blogartikeln, Kategorien, Herstellern, Einkaufswelten und Shopseiten über die Admin-API oder die Konsole kommen in den Suchindex. Bisher merkte das Plugin sie nur im klassischen Backend vor.
+  *Enterprise search: changes of blog articles, categories, manufacturers, shopping worlds and shop pages through the Admin API or the console reach the search index.*
+
 ## FEATURELISTE: Backend
 | Blog im neuen Backend: Artikel mit Vorschau, Bildern, Tags, Übersetzungen, Kopieren und Export, Kommentare aller Artikel freigeben | in Arbeit | Betreiber | 2026-12-22 | [Blog](docs/handbuch/STICHPUNKTE.md#backend-blog) |
 
