@@ -307,3 +307,11 @@ export interface TranslationData {
   attributes: Record<string, TranslatedValue>;
   canSave: boolean;
 }
+
+/** Cron job a page depends on, e.g. the one that deletes old entries of the mail log. */
+export interface CronjobSummary {
+  id: number;
+  active: boolean;
+  state: 'inactive' | 'running' | 'stuck' | 'unclear' | 'failed' | 'due' | 'waiting';
+  lastRun: string | null;
+}

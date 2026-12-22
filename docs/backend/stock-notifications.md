@@ -2,7 +2,7 @@
 
 Modul `stock-notifications` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/stock-notifications.md`](../admin-api/stock-notifications.md).
 
-Seite: `/stock-notifications` mit den Reitern „Gewünschte Artikel“, „Anmeldungen“ und „Einstellungen“. Der Menüeintrag „Benachrichtigungen“ öffnet sie, das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
+Seite: `/stock-notifications` mit den Reitern „Gewünschte Artikel“, „Anmeldungen“ und „Einstellungen“. Der Menüeintrag „E-Mail Benachrichtigung“ öffnet sie, das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
 
 ## Ablauf
 
@@ -22,4 +22,4 @@ Seite: `/stock-notifications` mit den Reitern „Gewünschte Artikel“, „Anme
 
 - Vorhanden: Artikel mit Zahl der Anmeldungen, Anmeldungen je Artikel mit Kunde, Löschen.
 - Neu: eine Liste aller Anmeldungen mit Suche nach Adresse, Grund für ausstehende E-Mails, Zeitpunkt der E-Mail, Zustand des Cronjobs, Aufbewahrung, Mehrfachauswahl, Export.
-- Nicht vorhanden, wie im klassischen Modul: E-Mails von Hand auslösen. Dafür gibt es „Jetzt ausführen“ beim Cronjob.
+- Nicht vorhanden, wie im klassischen Modul: E-Mails von Hand auslösen. Dafür gibt es „Beim nächsten Aufruf ausführen“ beim Cronjob.

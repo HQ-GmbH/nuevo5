@@ -2,7 +2,7 @@
 
 Modul `mail-log` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/mail-log.md`](../admin-api/mail-log.md).
 
-Seiten: `/mail-log` (Reiter „E-Mails“ und „Einstellungen“) und `/mail-log/{id}`. Der Menüeintrag „E-Mail-Protokoll“ öffnet die neuen Seiten, das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
+Seiten: `/mail-log` (Reiter „E-Mails“ und „Einstellungen“) und `/mail-log/{id}`. Der Menüeintrag „E-Mail-Log“ öffnet die neuen Seiten, das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
 
 ## Schutz des Inhalts
 

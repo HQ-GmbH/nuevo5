@@ -26,6 +26,7 @@ use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware_Components_Cron_CronJob;
+use Shopware_Plugins_Frontend_Notification_Bootstrap;
 use Zend_Mail_Transport_Abstract;
 use Zend_Mail_Transport_Exception;
 
@@ -136,7 +137,7 @@ class StockNotificationApiTest extends TestCase
         $default = Enlight_Components_Mail::getDefaultTransport();
         Enlight_Components_Mail::setDefaultTransport($transport);
         try {
-            Shopware()->Plugins()->Frontend()->get('Notification')->onRunCronJob(new Shopware_Components_Cron_CronJob([]));
+            $this->plugin()->onRunCronJob(new Shopware_Components_Cron_CronJob([]));
         } finally {
             Enlight_Components_Mail::setDefaultTransport($default);
             $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
@@ -148,6 +149,14 @@ class StockNotificationApiTest extends TestCase
         static::assertSame([1, 1, 0], [(int) $rows[$first]['send'], (int) $rows[$second]['send'], (int) $rows[$refused]['send']]);
         static::assertNotNull($rows[$first]['sent_at']);
         static::assertNull($rows[$refused]['sent_at']);
+    }
+
+    private function plugin(): Shopware_Plugins_Frontend_Notification_Bootstrap
+    {
+        $plugin = Shopware()->Plugins()->Frontend()->get('Notification');
+        static::assertInstanceOf(Shopware_Plugins_Frontend_Notification_Bootstrap::class, $plugin);
+
+        return $plugin;
     }
 
     /**
@@ -163,8 +172,8 @@ class StockNotificationApiTest extends TestCase
              WHERE a.active = 1 AND d.active = 1 AND a.configurator_set_id IS NULL ORDER BY a.id LIMIT 1"
         );
         static::assertIsArray($row);
-        $this->connection->update('s_articles', ['notification' => 1], ['id' => $row['articleID']]);
-        $this->connection->update('s_articles_details', ['instock' => 10, 'minpurchase' => 1], ['id' => $row['id']]);
+        $this->connection->update('s_articles', ['notification' => 1], ['id' => (int) $row['articleID']]);
+        $this->connection->update('s_articles_details', ['instock' => 10, 'minpurchase' => 1], ['id' => (int) $row['id']]);
 
         return ['ordernumber' => (string) $row['ordernumber']];
     }
@@ -174,9 +183,14 @@ class StockNotificationApiTest extends TestCase
      */
     private function register(string $number, string $email, array $values = []): int
     {
-        $this->connection->insert('s_articles_notification', $values + [
+        $row = $values + [
             'ordernumber' => $number, 'mail' => $email, 'date' => '2026-06-01 10:00:00', 'send' => 0, 'language' => '1', 'shopLink' => 'http://localhost/',
-        ]);
+        ];
+        $builder = $this->connection->createQueryBuilder()->insert('s_articles_notification');
+        foreach ($row as $column => $value) {
+            $builder->setValue($column, $builder->createNamedParameter($value));
+        }
+        $builder->executeStatement();
 
         return (int) $this->connection->lastInsertId();
     }

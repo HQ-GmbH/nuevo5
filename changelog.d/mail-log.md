@@ -27,7 +27,7 @@
 ### E-Mail-Protokoll im neuen Backend
 <a id="backend-mail-protokoll"></a>
 - Was: Kopien der E-Mails, die der Shop verschickt hat, zum Nachsehen und erneuten Senden. Das Protokoll ist ab Werk aus; einschalten unter „Einstellungen“ auf der Seite.
-- Wo: Menüeintrag „E-Mail-Protokoll“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Wo: Menüeintrag „E-Mail-Log“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
 - Links in E-Mails sind nicht anklickbar, geheime Teile stehen als Punkte da. Wer das Protokoll lesen darf, könnte sonst fremde Passwörter zurücksetzen.
 - Bilder anderer Server lädt die Seite erst nach „Bilder laden“.
 - Erneut senden: Die Rückfrage nennt die Empfänger, andere Adressen sind möglich. E-Mails mit persönlichen Links gehen nur an ihre ursprünglichen Empfänger. Anhänge der Vorlage sind die von heute.
@@ -46,7 +46,7 @@
 ### Benachrichtigungen bei Verfügbarkeit im neuen Backend
 <a id="backend-benachrichtigungen"></a>
 - Was: Wer auf welchen ausverkauften Artikel wartet. Die E-Mail schickt der Cronjob „Verfügbarkeits-Benachrichtigung“, sobald der Artikel wieder da ist.
-- Wo: Menüeintrag „Benachrichtigungen“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
+- Wo: Menüeintrag „E-Mail Benachrichtigung“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
 - Die Liste nennt je Artikel, warum noch keine E-Mail hinausgeht: Bestand fehlt, Artikel inaktiv, Benachrichtigung beim Artikel aus.
 - Aufbewahrung: Nach der E-Mail wird die Adresse nicht mehr gebraucht; empfohlen sind 30 Tage. 0 = nie löschen (Vorgabe in bestehenden Shops).
 - Seit diesem Stand bekommen alle Wartenden eine E-Mail, nicht nur die erste Person je Artikel. Wer früher leer ausging, gilt im Shop als benachrichtigt und bekommt keine mehr.

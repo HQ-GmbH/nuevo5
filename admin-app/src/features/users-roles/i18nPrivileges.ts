@@ -48,7 +48,9 @@ const de = {
         accept: 'Bewertungen freigeben',
         comment: 'Bewertungen beantworten',
       } },
-      notification: { label: 'Benachrichtigungen', text: 'Kunden, die auf wieder lieferbare Artikel warten' },
+      notification: { label: 'Benachrichtigungen', text: 'Kunden, die auf wieder lieferbare Artikel warten', privilege: {
+        delete: 'Löschen und Aufbewahrung festlegen',
+      } },
       customer: { label: 'Kunden', text: 'Kundenkonten mit Adressen und persönlichen Daten', privilege: {
         detail: 'Kundendetails ansehen',
         perform_order: 'Im Namen von Kunden bestellen',
@@ -144,7 +146,7 @@ const de = {
       } },
       maillog: { label: 'E-Mail-Protokoll', text: 'Verschickte E-Mails mit Inhalt und Empfänger', privilege: {
         resend: 'E-Mails erneut senden',
-        manage: 'Verwalten',
+        manage: 'E-Mails löschen und Einstellungen ändern',
       } },
       systeminfo: { label: 'Systeminfo', text: 'Technische Angaben zu Server und Shop' },
       swagupdate: { label: 'Aktualisierungen', text: 'Neue Versionen des Shops einspielen', privilege: {
@@ -201,7 +203,9 @@ const en = {
         accept: 'Approve reviews',
         comment: 'Answer reviews',
       } },
-      notification: { label: 'Notifications', text: 'Customers waiting for articles to be available again' },
+      notification: { label: 'Notifications', text: 'Customers waiting for articles to be available again', privilege: {
+        delete: 'Delete and set how long to keep',
+      } },
       customer: { label: 'Customers', text: 'Customer accounts with addresses and personal data', privilege: {
         detail: 'See customer details',
         perform_order: 'Order on behalf of customers',
@@ -297,7 +301,7 @@ const en = {
       } },
       maillog: { label: 'E-mail log', text: 'Sent e-mails with contents and recipients', privilege: {
         resend: 'Send e-mails again',
-        manage: 'Manage',
+        manage: 'Delete e-mails and change the settings',
       } },
       systeminfo: { label: 'System info', text: 'Technical details of server and shop' },
       swagupdate: { label: 'Updates', text: 'Install new versions of the shop', privilege: {

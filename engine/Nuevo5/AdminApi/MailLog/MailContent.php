@@ -205,12 +205,14 @@ final class MailContent
     }
 
     /**
-     * @param iterable<DOMNode> $nodes
+     * @param iterable<mixed> $nodes
      */
     private static function remove(iterable $nodes): void
     {
         foreach (iterator_to_array($nodes, false) as $node) {
-            $node->parentNode?->removeChild($node);
+            if ($node instanceof DOMNode) {
+                $node->parentNode?->removeChild($node);
+            }
         }
     }
 

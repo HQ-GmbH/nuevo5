@@ -36,27 +36,12 @@ class MailLogApiTest extends TestCase
 
     private Connection $connection;
 
-    private Zend_Mail_Transport_Abstract $transport;
+    private MailLogTestTransport $transport;
 
     protected function setUp(): void
     {
         $this->connection = $this->getContainer()->get(Connection::class);
-        $this->transport = new class() extends Zend_Mail_Transport_Abstract {
-            /**
-             * @var list<array{recipients: string, header: string, body: string}>
-             */
-            public array $sent = [];
-
-            public bool $fails = false;
-
-            protected function _sendMail(): void
-            {
-                if ($this->fails) {
-                    throw new Zend_Mail_Transport_Exception('550 kunde@example.org unknown');
-                }
-                $this->sent[] = ['recipients' => (string) $this->recipients, 'header' => (string) $this->header, 'body' => (string) $this->body];
-            }
-        };
+        $this->transport = new MailLogTestTransport();
         $this->getContainer()->get(MailResender::class)->transport = $this->transport;
     }
 
@@ -179,13 +164,18 @@ class MailLogApiTest extends TestCase
     private function insertMail(array $values = [], array $recipients = []): int
     {
         $url = 'https://shop.example/account/resetPassword/hash/' . self::SECRET;
-        $this->connection->insert('s_mail_log', $values + [
+        $row = $values + [
             'subject' => 'N5 Test',
             'sender' => 'shop@example.org',
             'sent_at' => '2026-06-01 10:00:00',
             'content_html' => '<p>Passwort: <a href="' . $url . '">ändern</a></p><img src="https://cdn.example/logo.png"><script>alert(1)</script>',
             'content_text' => 'Passwort: ' . $url,
-        ]);
+        ];
+        $builder = $this->connection->createQueryBuilder()->insert('s_mail_log');
+        foreach ($row as $column => $value) {
+            $builder->setValue($column, $builder->createNamedParameter($value));
+        }
+        $builder->executeStatement();
         $id = (int) $this->connection->lastInsertId();
         foreach ($recipients as $address) {
             $contact = $this->connection->fetchOne('SELECT id FROM s_mail_log_contact WHERE mail_address = ?', [$address]);
@@ -193,9 +183,30 @@ class MailLogApiTest extends TestCase
                 $this->connection->insert('s_mail_log_contact', ['mail_address' => $address]);
                 $contact = $this->connection->lastInsertId();
             }
-            $this->connection->insert('s_mail_log_recipient', ['log_id' => $id, 'contact_id' => $contact]);
+            $this->connection->insert('s_mail_log_recipient', ['log_id' => $id, 'contact_id' => (int) $contact]);
         }
 
         return $id;
+    }
+}
+
+/**
+ * Keeps the mails instead of sending them.
+ */
+class MailLogTestTransport extends Zend_Mail_Transport_Abstract
+{
+    /**
+     * @var list<array{recipients: string, header: string, body: string}>
+     */
+    public array $sent = [];
+
+    public bool $fails = false;
+
+    protected function _sendMail(): void
+    {
+        if ($this->fails) {
+            throw new Zend_Mail_Transport_Exception('550 kunde@example.org unknown');
+        }
+        $this->sent[] = ['recipients' => (string) $this->recipients, 'header' => (string) $this->header, 'body' => (string) $this->body];
     }
 }

@@ -129,7 +129,7 @@ class ReviewApiTest extends TestCase
      */
     private function insertReview(array $values = []): int
     {
-        $this->connection->insert('s_articles_vote', $values + [
+        $row = $values + [
             'articleID' => (int) $this->connection->fetchOne('SELECT id FROM s_articles ORDER BY id LIMIT 1'),
             'name' => 'N5 Test',
             'headline' => 'N5 Erste',
@@ -139,7 +139,12 @@ class ReviewApiTest extends TestCase
             'active' => 0,
             'email' => 'n5@example.org',
             'answer' => '',
-        ]);
+        ];
+        $builder = $this->connection->createQueryBuilder()->insert('s_articles_vote');
+        foreach ($row as $column => $value) {
+            $builder->setValue($column, $builder->createNamedParameter($value));
+        }
+        $builder->executeStatement();
 
         return (int) $this->connection->lastInsertId();
     }
