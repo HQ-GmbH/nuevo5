@@ -99,6 +99,13 @@ const attributeErrors = computed(() => Object.fromEntries(allErrors.value.filter
 
 useUnsavedChanges(() => dirty.value);
 
+// the result stands at the top, the button also at the end of the form
+watch([message, conflict], ([text, changed]) => {
+  if (text !== null || changed) {
+    window.scrollTo({ top: 0 });
+  }
+});
+
 const { remove, busy: removing, error: removeError } = useDelete({
   type: 'user',
   path: (id) => `/users/${id}`,
@@ -330,7 +337,7 @@ watch(() => props.id, (id) => {
             <InfoHint id="user-hint-role" :label="t('access.user.role')" :text="t('access.user.roleHint')" />
           </div>
           <p v-if="selectedRole" class="mb-3 text-body-2">
-            <span v-if="selectedRole.description">{{ selectedRole.description }} </span>
+            <span v-if="selectedRole.description" class="d-block">{{ selectedRole.description }}</span>
             <router-link :to="{ name: 'role', params: { id: String(selectedRole.id) } }" target="_blank">{{ t('access.user.showRole') }}</router-link>
           </p>
           <v-alert v-if="selectedRole?.administrator" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('access.user.adminWarning') }}</v-alert>
@@ -362,7 +369,9 @@ watch(() => props.id, (id) => {
           <AttributeForm v-model="form.attributes" table="s_core_auth_attributes" :errors="attributeErrors" :readonly="readonly" />
         </v-card-text>
       </v-card>
-      <button type="submit" class="user__submit" tabindex="-1" aria-hidden="true" />
+      <div v-if="!readonly" class="d-flex justify-end">
+        <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!creating && !dirty">{{ t(creating ? 'access.user.create' : 'access.user.save') }}</v-btn>
+      </div>
     </v-form>
 
     <div v-if="user" class="user mt-4">
@@ -413,9 +422,6 @@ watch(() => props.id, (id) => {
   display: flex;
   align-items: flex-start;
   gap: 4px;
-}
-.user__submit {
-  display: none;
 }
 .user__key :deep(input) {
   font-family: monospace;

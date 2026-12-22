@@ -84,11 +84,14 @@
             <argument>s_core_auth_roles e</argument>
             <argument>e.id</argument>
             <argument>e.name</argument>
-            <argument key="$active">e.enabled</argument>
-            <argument key="$search" type="collection">
+            <argument>null</argument>
+            <argument>e.enabled</argument>
+            <argument>null</argument>
+            <argument type="collection">
                 <argument>e.name</argument>
             </argument>
-            <argument key="$model">Shopware\Models\User\Role</argument>
+            <argument type="collection"/>
+            <argument>Shopware\Models\User\Role</argument>
             <tag name="nuevo5.admin_api.entity_type"/>
         </service>
 

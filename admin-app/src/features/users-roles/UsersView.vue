@@ -131,7 +131,7 @@ async function deleteSelected(): Promise<void> {
     @select="open"
   >
     <template #toolbar>
-      <v-select v-model="roleId" :items="roles" item-title="name" item-value="id" :label="t('access.users.role')" :placeholder="t('access.users.allRoles')" persistent-placeholder density="compact" hide-details clearable class="role-filter" />
+      <v-select v-model="roleId" :items="roles" item-title="name" item-value="id" :label="t('access.users.role')" :placeholder="t('access.users.allRoles')" persistent-placeholder variant="outlined" density="compact" hide-details clearable class="role-filter" />
     </template>
     <template #bulk>
       <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" :loading="deleting" @click="deleteSelected">{{ t('access.users.delete') }}</v-btn>
@@ -145,7 +145,7 @@ async function deleteSelected(): Promise<void> {
       <v-chip v-if="user(item).administrator" size="x-small" color="warning" variant="tonal" label class="ml-1">{{ t('access.users.administrator') }}</v-chip>
     </template>
     <template #item.active="{ item }">
-      <v-chip v-if="user(item).locked" size="small" color="error" variant="tonal" label class="mr-1">{{ t('access.users.locked') }}</v-chip>
+      <v-chip v-if="user(item).locked" size="small" color="error" variant="tonal" label class="mr-1 my-1">{{ t('access.users.locked') }}</v-chip>
       <v-chip size="small" :color="user(item).active ? 'success' : undefined" variant="tonal" label>{{ t(user(item).active ? 'access.users.active' : 'access.users.inactive') }}</v-chip>
     </template>
     <template #item.locale="{ item }">{{ languageName(user(item).locale, locale) }}</template>

@@ -30,8 +30,10 @@ const COLORS = ['error', 'warning', 'success', 'success'];
 const mismatch = computed(() => password.value !== repeat.value && (left.value || repeat.value.length >= password.value.length));
 
 function suggestPassword(): void {
-  password.value = randomPassword();
-  repeat.value = password.value;
+  // a model has the new value only after the parent has passed it back
+  const suggestion = randomPassword();
+  password.value = suggestion;
+  repeat.value = suggestion;
   visible.value = true;
 }
 </script>

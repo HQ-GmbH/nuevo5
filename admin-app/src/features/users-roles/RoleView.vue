@@ -272,7 +272,7 @@ watch(() => props.id, () => void load());
       </v-form>
     </v-card>
 
-    <v-card v-if="role" variant="outlined">
+    <v-card v-if="role" variant="outlined" class="rights">
       <v-card-title tag="h2" class="text-h6">{{ t('access.editor.title') }}</v-card-title>
       <v-card-text>
         <v-alert v-if="role.administrator" type="info" variant="tonal">{{ t('access.editor.all') }}</v-alert>
@@ -282,10 +282,10 @@ watch(() => props.id, () => void load());
         </v-alert>
         <v-progress-linear v-else-if="!rights" indeterminate :aria-label="t('access.editor.title')" />
         <template v-else>
-          <SaveMessages :message="rightsMessage" :conflict="rightsConflict" @reload="loadRights" @force="saveRights(true)" />
           <v-alert v-if="role.own && !readonly" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('access.editor.own') }}</v-alert>
           <PrivilegeEditor v-model="choice" :data="rights" :readonly="readonly || !rights.editable" />
           <div v-if="!readonly && rights.editable" class="save-bar">
+            <SaveMessages :message="rightsMessage" :conflict="rightsConflict" class="save-bar__message" @reload="loadRights" @force="saveRights(true)" />
             <span v-if="rightsDirty" role="status">{{ t('access.editor.unsaved', areaChanges.length) }}</span>
             <v-spacer />
             <v-btn variant="text" :disabled="!rightsDirty || savingRights" @click="choice = original">{{ t('access.editor.reset') }}</v-btn>
@@ -317,6 +317,10 @@ watch(() => props.id, () => void load());
 </template>
 
 <style scoped>
+/* the notice and the buttons inside stay in view while scrolling */
+.rights {
+  overflow: visible;
+}
 .details {
   max-width: 760px;
 }
@@ -339,5 +343,8 @@ watch(() => props.id, () => void load());
   padding: 10px 0;
   background: rgb(var(--v-theme-surface));
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.save-bar__message {
+  flex: 1 1 100%;
 }
 </style>

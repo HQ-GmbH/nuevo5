@@ -132,6 +132,13 @@ function setOpen(id: number, value: boolean): void {
   opened.value = next;
 }
 
+/** Without the area if it is the same one */
+function neededName(resource: RoleResource, id: number): string {
+  const same = resource.privileges.find((privilege) => privilege.id === id);
+
+  return same ? rightLabel(resource, same) : fullName(catalog.value, id);
+}
+
 /** Short explanation behind a right */
 function remark(resource: RoleResource, privilege: RolePrivilege): string {
   const needs = privilege.requires.filter((id) => catalog.value.privilegeById.has(id));
@@ -139,7 +146,7 @@ function remark(resource: RoleResource, privilege: RolePrivilege): string {
   return [
     ...(privilege.inherited || resource.inherited ? [t('access.editor.inherited')] : []),
     ...(!props.readonly && exceeds(privilege) ? [t('access.editor.notGrantable')] : []),
-    ...(needs.length > 0 ? [t('access.editor.needs', { list: names(needs) })] : []),
+    ...(needs.length > 0 ? [t('access.editor.needs', { list: needs.map((id) => neededName(resource, id)).join(', ') })] : []),
   ].join(' · ');
 }
 
@@ -170,8 +177,8 @@ const preview = computed(() => {
     <v-text-field v-model="search" :label="t('access.editor.search')" :prepend-inner-icon="mdiMagnify" density="compact" hide-details clearable @click:clear="search = ''" />
     <v-checkbox v-model="onlyGranted" :label="t('access.editor.onlyGranted')" density="compact" hide-details />
   </div>
-  <div role="status">
-    <v-alert v-if="notice" type="info" variant="tonal" density="compact" class="mb-3">{{ notice }}</v-alert>
+  <div role="status" class="editor__notice">
+    <v-alert v-if="notice" color="primary" variant="flat" density="compact" class="mb-3" closable @click:close="notice = ''">{{ notice }}</v-alert>
   </div>
   <p v-if="data.otherRules > 0" class="text-body-2 mb-3">{{ t('access.editor.other', data.otherRules) }}</p>
 
@@ -243,6 +250,12 @@ const preview = computed(() => {
 </template>
 
 <style scoped>
+/* always in view: a choice far down can bring along rights of other areas */
+.editor__notice {
+  position: sticky;
+  top: calc(var(--v-layout-top, 48px) + 8px);
+  z-index: 3;
+}
 .editor__tools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

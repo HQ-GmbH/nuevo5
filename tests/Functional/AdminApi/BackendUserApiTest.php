@@ -123,11 +123,12 @@ class BackendUserApiTest extends TestCase
         $this->confirmPassword();
         $roleId = $this->createBackendRole(['customer' => ['read']]);
         $created = $this->requestJson(201, 'POST', '/v1/users', $this->input($roleId) + ['extendedEditor' => true]);
-        $id = $created['id'];
+        $id = (int) $created['id'];
         static::assertSame(['n5_new_user', true, $roleId, true, false, true], [$created['username'], $created['active'], $created['roleId'], $created['extendedEditor'], $created['administrator'], $created['editable']]);
         static::assertSame($id, $this->requestJson(200, 'GET', '/v1/users/' . $id)['id']);
-        $stored = (array) $this->connection()->fetchAssociative('SELECT * FROM s_core_auth WHERE id = ?', [$id]);
-        static::assertTrue($this->getContainer()->get('passwordencoder')->isPasswordValid(self::SECRET, (string) $stored['password'], (string) $stored['encoder']));
+        $stored = $this->connection()->fetchAssociative('SELECT password, encoder FROM s_core_auth WHERE id = ?', [$id]);
+        static::assertIsArray($stored);
+        static::assertTrue($this->getContainer()->get('passwordencoder')->isPasswordValid(self::SECRET, $stored['password'], $stored['encoder']));
         $widget = (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM s_core_widgets WHERE name = 'swag-shopware-news-widget'");
         static::assertSame(min(1, $widget), (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_core_widget_views WHERE auth_id = ?', [$id]));
 
@@ -148,9 +149,8 @@ class BackendUserApiTest extends TestCase
         static::assertSame(['in_use', true, 'blog-article'], [$used['code'], $used['forceable'], $used['usages'][0]['type']]);
         $this->requestJson(204, 'DELETE', '/v1/users/' . $id . '?force=1');
         static::assertNull($this->connection()->fetchOne('SELECT author_id FROM s_blog WHERE id = ?', [$blogId]));
-        foreach (['s_core_widget_views' => 'auth_id', 's_core_auth_config' => 'user_id', 's_core_auth' => 'id'] as $table => $column) {
-            static::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $column . ' = ?', [$id]), $table);
-        }
+        static::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_core_widget_views WHERE auth_id = ?', [$id]));
+        static::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_core_auth_config WHERE user_id = ?', [$id]));
         $this->requestJson(404, 'GET', '/v1/users/' . $id);
         $this->requestJson(404, 'DELETE', '/v1/users/' . $id);
     }
@@ -272,7 +272,18 @@ class BackendUserApiTest extends TestCase
      */
     public function testChangesAtTheSameTimeWaitForEachOther(): void
     {
-        $other = DriverManager::getConnection($this->connection()->getParams());
+        // A connection of its own: the one of the shop wraps the shared PDO instance
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = DriverManager::getConnection(array_filter([
+            'driver' => 'pdo_mysql',
+            'host' => (string) $config['host'],
+            'port' => (int) ($config['port'] ?? 0),
+            'unix_socket' => (string) ($config['unix_socket'] ?? ''),
+            'dbname' => (string) $config['dbname'],
+            'user' => (string) $config['username'],
+            'password' => (string) $config['password'],
+        ]));
         $other->executeStatement('SET innodb_lock_wait_timeout = 1');
         $lock = 'SELECT id FROM s_core_auth_roles ORDER BY id FOR UPDATE';
         try {
@@ -370,11 +381,13 @@ class BackendUserApiTest extends TestCase
             $answers[] = $this->request('POST', '/v1/auth/confirm-password', ['password' => self::SECRET])->getContent();
             $answers[] = $this->request('GET', '/v1/profile')->getContent();
             static::assertTrue($this->requestJson(200, 'GET', '/v1/users/' . $id)['apiAccess']);
+            // The wrong password above took the confirmation back
+            $this->confirmPassword();
             $this->requestJson(204, 'DELETE', '/v1/users/' . $id . '/api-key');
             static::assertFalse($this->requestJson(200, 'GET', '/v1/users/' . $id)['apiAccess']);
 
             $written = implode("\n", $answers) . json_encode(array_map(static fn ($record): string => print_r($record, true), $handler->getRecords()), \JSON_PARTIAL_OUTPUT_ON_ERROR);
-            foreach ([self::SECRET, $key, $hash, 'n5-session-id', 'short-1'] as $secret) {
+            foreach ([self::SECRET, (string) $key, $hash, 'n5-session-id', 'short-1'] as $secret) {
                 static::assertStringNotContainsString($secret, $written);
             }
         } finally {

@@ -59,7 +59,7 @@ class BackendRoleApiTest extends TestCase
         $token = $tokens->create('n5', $id, null, null)['id'];
         static::assertSame(['in_use', 'access-token'], $this->usage($id));
         $tokens->revoke($token);
-        $this->connection()->update('s_core_auth_roles', ['parentID' => $id], ['id' => $source]);
+        $this->connection()->update('s_core_auth_roles', ['parentID' => (int) $id], ['id' => $source]);
         static::assertSame(['in_use', 'role'], $this->usage($id));
         static::assertSame(['id' => $id, 'name' => 'n5 Versand'], $this->requestJson(200, 'GET', '/v1/roles/' . $source)['parent']);
         $this->connection()->update('s_core_auth_roles', ['parentID' => null], ['id' => $source]);
