@@ -124,7 +124,8 @@ async function removeField(field: SearchField): Promise<void> {
   min-width: 140px;
 }
 .relevance__number {
-  min-width: 3ch;
+  min-width: 4ch;
   text-align: end;
+  white-space: nowrap;
 }
 </style>

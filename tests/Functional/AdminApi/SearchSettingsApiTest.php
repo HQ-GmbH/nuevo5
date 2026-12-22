@@ -283,6 +283,8 @@ class SearchSettingsApiTest extends TestCase
         $this->connection->insert('s_core_config_values', ['element_id' => $element, 'shop_id' => 1, 'value' => serialize('|1|' . $sorting['id'] . '|2|')]);
         $rows = array_column($this->requestJson(200, 'GET', '/v1/search-sortings')['data'], null, 'id');
         static::assertTrue($rows[$sorting['id']]['inSearch']);
+        $usages = $this->requestJson(409, 'DELETE', '/v1/search-sortings/' . $sorting['id'])['usages'];
+        static::assertSame([['shop', 'removes', 1]], array_map(static fn (array $usage): array => [$usage['type'], $usage['effect'], $usage['count']], $usages));
         $this->requestJson(204, 'DELETE', '/v1/search-sortings/' . $sorting['id'] . '?force=1');
         static::assertSame(serialize('|1|2|'), $this->connection->fetchOne('SELECT value FROM s_core_config_values WHERE element_id = ? AND shop_id = 1', [$element]));
     }

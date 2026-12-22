@@ -67,10 +67,12 @@ final class ListingUsages implements UsageProvider
         if ($categories !== []) {
             $usages[] = self::usage('category', $categories, Usage::EFFECT_REMOVES);
         }
-        $shops = $this->connection->fetchFirstColumn(
-            'SELECT DISTINCT v.shop_id FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = ? AND v.value LIKE ? ORDER BY v.shop_id',
-            [$setting, '%|' . $id . '|%']
-        );
+        $shops = [];
+        foreach ($this->values($setting) as $shop => $value) {
+            if (str_contains($value, '|' . $id . '|')) {
+                $shops[] = $shop;
+            }
+        }
         if ($shops !== []) {
             $usages[] = self::usage('shop', $shops, Usage::EFFECT_REMOVES);
         }
@@ -84,19 +86,10 @@ final class ListingUsages implements UsageProvider
     private function sorting(int $id): array
     {
         $usages = [];
-        $values = $this->connection->fetchAllAssociative(
-            "SELECT e.value AS standard, v.shop_id, v.value FROM s_core_config_elements e LEFT JOIN s_core_config_values v ON v.element_id = e.id WHERE e.name = 'defaultListingSorting'"
-        );
-        $count = 0;
-        $own = array_filter($values, static fn (array $row): bool => (int) $row['shop_id'] === 1);
-        foreach ($values as $row) {
-            $count += $row['value'] !== null && self::number($row['value']) === $id ? 1 : 0;
-        }
-        if ($own === [] && $values !== [] && self::number($values[0]['standard']) === $id) {
-            ++$count;
-        }
+        $count = \count(array_filter($this->values('defaultListingSorting'), static fn (string $value): bool => (int) $value === $id));
         if ($count > 0) {
-            $usages[] = new Usage('setting', $count, Usage::EFFECT_BLOCKS, [], null, Usage::SUGGEST_REASSIGN);
+            $label = $this->connection->fetchOne("SELECT label FROM s_core_config_elements WHERE name = 'defaultListingSorting'");
+            $usages[] = new Usage('setting', $count, Usage::EFFECT_BLOCKS, [], $label !== false ? (string) $label : null, Usage::SUGGEST_REASSIGN);
         }
         // They keep a copy of the sorting
         $streams = $this->connection->fetchFirstColumn('SELECT id FROM s_product_streams WHERE sorting_id = ? ORDER BY id', [$id]);
@@ -135,10 +128,25 @@ final class ListingUsages implements UsageProvider
         return new Usage($type, \count($ids), $effect === Usage::EFFECT_BLOCKS ? Usage::EFFECT_BLOCKS : Usage::EFFECT_REMOVES, $examples, null, $effect === Usage::EFFECT_BLOCKS ? Usage::SUGGEST_REASSIGN : null);
     }
 
-    private static function number(mixed $serialized): int
+    /**
+     * Values of a basic setting by shop; the default counts for the first shop, whose value the others inherit.
+     *
+     * @return array<int, string>
+     */
+    private function values(string $setting): array
     {
-        $value = \is_string($serialized) ? @unserialize($serialized, ['allowed_classes' => false]) : null;
+        $values = [];
+        foreach ($this->connection->fetchAllAssociative(
+            'SELECT 0 AS own, 1 AS shop, e.value FROM s_core_config_elements e WHERE e.name = ?
+             UNION ALL
+             SELECT 1 AS own, v.shop_id AS shop, v.value FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = ?
+             ORDER BY own',
+            [$setting, $setting]
+        ) as $row) {
+            $value = @unserialize((string) $row['value'], ['allowed_classes' => false]);
+            $values[(int) $row['shop']] = \is_scalar($value) ? (string) $value : '';
+        }
 
-        return is_numeric($value) ? (int) $value : 0;
+        return $values;
     }
 }

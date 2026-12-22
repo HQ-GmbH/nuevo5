@@ -5,14 +5,16 @@
 <script setup lang="ts">
 // Switches between the pages of the module.
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
 const { t } = useI18n();
+const route = useRoute();
 </script>
 
 <template>
-  <v-tabs class="mb-4" color="primary" :aria-label="t('searchSettings.nav')">
-    <v-tab :to="{ name: 'search-settings' }" exact>{{ t('searchSettings.tabSearch') }}</v-tab>
-    <v-tab :to="{ name: 'search-facets' }">{{ t('searchSettings.tabFacets') }}</v-tab>
-    <v-tab :to="{ name: 'search-sortings' }">{{ t('searchSettings.tabSortings') }}</v-tab>
+  <v-tabs :model-value="route.name" class="mb-4" color="primary" :aria-label="t('searchSettings.nav')">
+    <v-tab value="search-settings" :to="{ name: 'search-settings' }" exact>{{ t('searchSettings.tabSearch') }}</v-tab>
+    <v-tab value="search-facets" :to="{ name: 'search-facets' }">{{ t('searchSettings.tabFacets') }}</v-tab>
+    <v-tab value="search-sortings" :to="{ name: 'search-sortings' }">{{ t('searchSettings.tabSortings') }}</v-tab>
   </v-tabs>
 </template>
