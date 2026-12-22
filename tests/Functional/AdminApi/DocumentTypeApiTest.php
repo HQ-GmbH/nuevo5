@@ -144,7 +144,7 @@ class DocumentTypeApiTest extends TestCase
         $this->requestJson(200, 'PUT', $path, ['changed' => $created['changed'], 'key' => $created['key']]);
 
         // Types of old versions have none
-        $this->connection->update('s_core_documents', ['`key`' => null], ['id' => $created['id']]);
+        $this->connection->update('s_core_documents', ['`key`' => null], ['id' => (int) $created['id']]);
         $this->getContainer()->get('models')->clear();
         $old = $this->requestJson(200, 'GET', $path);
         static::assertTrue($old['keyEditable']);
@@ -162,7 +162,7 @@ class DocumentTypeApiTest extends TestCase
 
         $created = $this->create();
         $orderId = (int) $this->connection->fetchOne('SELECT id FROM s_order WHERE ordernumber <> 0 ORDER BY id LIMIT 1');
-        $this->connection->insert('s_order_documents', ['date' => '2026-01-01', 'type' => $created['id'], 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => 1, 'hash' => 'n5test']);
+        $this->connection->insert('s_order_documents', ['date' => '2026-01-01', 'type' => (int) $created['id'], 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => '1', 'hash' => 'n5test']);
         $refused = $this->requestJson(409, 'DELETE', '/v1/document-types/' . $created['id'] . '?force=1');
         static::assertSame(['in_use', false, 'order', 1], [$refused['code'], $refused['forceable'], $refused['usages'][0]['type'], $refused['usages'][0]['count']]);
         static::assertSame([1, false], array_values(array_intersect_key(
@@ -176,7 +176,7 @@ class DocumentTypeApiTest extends TestCase
         $this->signIn();
         $shopId = $this->otherShop();
         $target = $this->create();
-        $this->connection->insert('s_core_documents_box', ['documentID' => $target['id'], 'name' => 'N5_Plugin', 'style' => '', 'value' => 'plugin']);
+        $this->connection->insert('s_core_documents_box', ['documentID' => (int) $target['id'], 'name' => 'N5_Plugin', 'style' => '', 'value' => 'plugin']);
         $this->requestJson(200, 'PUT', '/v1/translations/document-type/' . $target['id'] . '/' . $shopId, ['changed' => null, 'values' => ['name' => 'Name', 'Logo_Value' => 'old']]);
         $source = $this->requestJson(200, 'GET', '/v1/document-types/' . self::INVOICE);
         $this->requestJson(200, 'PUT', '/v1/document-types/' . self::INVOICE, ['changed' => $source['changed'], 'elements' => ['Logo' => ['value' => '<p>Logo</p>', 'style' => 'height: 1mm;']]]);
@@ -335,7 +335,7 @@ class DocumentTypeApiTest extends TestCase
         $files->write('documents/n5testdocument.pdf', '%PDF-stored');
         try {
             $orderId = (int) $this->connection->fetchOne('SELECT id FROM s_order WHERE ordernumber <> 0 ORDER BY id LIMIT 1');
-            $this->connection->insert('s_order_documents', ['date' => '2026-01-01', 'type' => self::INVOICE, 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => 4711, 'hash' => 'n5testdocument']);
+            $this->connection->insert('s_order_documents', ['date' => '2026-01-01', 'type' => self::INVOICE, 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => '4711', 'hash' => 'n5testdocument']);
             $row = $this->connection->fetchAssociative("SELECT * FROM s_order_documents WHERE hash = 'n5testdocument'");
             $type = $this->requestJson(200, 'GET', '/v1/document-types/' . self::INVOICE);
             $this->requestJson(200, 'PUT', '/v1/document-types/' . self::INVOICE, ['changed' => $type['changed'], 'name' => 'Bill', 'elements' => ['Footer' => ['value' => 'New']]]);

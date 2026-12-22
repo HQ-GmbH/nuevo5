@@ -15,16 +15,16 @@ export const EDITOR_MARKUP: Readonly<Record<string, readonly string[]>> = {
   ul: ['class', 'id'], ol: ['class', 'id', 'start'], li: ['class', 'id'], blockquote: ['class', 'id'],
   br: [], strong: [], b: [], em: [], i: [], u: [], s: [], strike: [], del: [], code: [], pre: [], hr: [],
   a: ['href', 'target', 'rel', 'title', 'class'],
-  span: ['class', 'id', 'lang'],
+  span: ['class', 'id', 'lang', 'style'],
   img: ['src', 'alt', 'title', 'width', 'height', 'class', 'id', 'data-src', 'style'],
   table: ['class', 'id', 'style', 'border', 'cellpadding', 'cellspacing', 'width'],
-  tbody: [], tr: ['class', 'id'],
+  tbody: [], tr: ['class', 'id', 'valign'],
   td: ['class', 'id', 'style', 'colspan', 'rowspan', 'width'],
   th: ['class', 'id', 'style', 'colspan', 'rowspan', 'width', 'scope'],
 };
 
 /** Style properties the editor keeps; colours and shorthands are left out, because browsers rewrite their values. */
-const STYLE_PROPERTIES = ['text-align', 'vertical-align', 'width', 'height', 'float'];
+const STYLE_PROPERTIES = ['text-align', 'vertical-align', 'width', 'height', 'float', 'font-size'];
 
 /** Declarations of a style attribute, null if it contains something the editor does not keep. */
 export function styleDeclarations(style: string): Map<string, string> | null {

@@ -110,7 +110,7 @@ final class DocumentTypePreviewController
 
         $names = DocumentTypeReader::elementNames($this->reader->stored($id));
         $values = $body['values'] ?? [];
-        $checked = ['values' => [], 'elements' => [], 'errors' => []];
+        $checked = ['values' => [], 'elements' => []];
         if (!\is_array($values) || ($values !== [] && array_is_list($values))) {
             $errors[] = ['field' => 'values', 'code' => 'type'];
         } else {

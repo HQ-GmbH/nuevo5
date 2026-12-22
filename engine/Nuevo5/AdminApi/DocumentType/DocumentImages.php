@@ -70,6 +70,9 @@ final class DocumentImages
             array_push($hosts, ...(preg_split('/\s+/', strtolower(trim($row['host'] . "\n" . $row['hosts']))) ?: []));
         }
 
+        // A host can be stored with its port, the address above is compared without
+        $hosts = array_map(static fn (string $host): string => (string) preg_replace('/:\d+$/', '', $host), $hosts);
+
         return array_values(array_filter(array_unique($hosts), static fn (string $host): bool => $host !== ''));
     }
 }

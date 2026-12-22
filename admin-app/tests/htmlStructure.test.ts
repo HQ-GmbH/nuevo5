@@ -51,6 +51,11 @@ describe('pictures and styles', () => {
     expect(unsupportedMarkup('<img src="/a.png" onerror="x()">')).toEqual(['onerror (img)']);
   });
 
+  it('keeps font sizes and the alignment of rows, as in the footer of documents', () => {
+    expect(unsupportedMarkup('<table width="100%" border="0"><tbody><tr valign="top"><td style="width: 25%;"><p><span style="font-size: xx-small;">Demo GmbH<br /></span></p></td></tr></tbody></table>')).toEqual([]);
+    expect(unsupportedMarkup('<span style="font-size: 9px; color: red;">x</span>')).toEqual(['style (span)']);
+  });
+
   it('keeps only styles the browser gives back unchanged', () => {
     expect([...styleDeclarations('text-align: Center; width:50%')!]).toEqual([['text-align', 'center'], ['width', '50%']]);
     expect(styleDeclarations('color: red')).toBeNull();

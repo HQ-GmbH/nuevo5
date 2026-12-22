@@ -67,7 +67,7 @@ const DivText = Node.create({
 const Span = Mark.create({
   name: 'span',
   excludes: '',
-  addAttributes: () => plain('class', 'id', 'lang'),
+  addAttributes: () => ({ ...plain('class', 'id', 'lang'), ...style }),
   parseHTML: () => [{ tag: 'span' }],
   renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
 });
@@ -155,7 +155,7 @@ const Table = Node.create({
 const TableRow = Node.create({
   name: 'tableRow',
   content: '(tableCell | tableHeader)*',
-  addAttributes: () => plain('class', 'id'),
+  addAttributes: () => plain('class', 'id', 'valign'),
   parseHTML: () => [{ tag: 'tr' }],
   renderHTML: ({ HTMLAttributes }) => ['tr', HTMLAttributes, 0],
 });

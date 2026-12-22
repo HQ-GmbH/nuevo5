@@ -434,7 +434,7 @@ final class DocumentTypeController
      */
     private function storesAllCharacters(): bool
     {
-        return $this->connection->fetchOne(
+        return (int) $this->connection->fetchOne(
             "SELECT COUNT(*) FROM information_schema.COLUMNS
              WHERE TABLE_SCHEMA = DATABASE() AND CHARACTER_SET_NAME <> 'utf8mb4'
              AND (TABLE_NAME = 's_core_documents' AND COLUMN_NAME = 'name' OR TABLE_NAME = 's_core_documents_box' AND COLUMN_NAME IN ('value', 'style'))"
