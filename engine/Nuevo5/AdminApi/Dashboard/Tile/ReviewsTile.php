@@ -24,7 +24,6 @@ use Nuevo5\AdminApi\Dashboard\Task\ReviewsTask;
 use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 
-
 /**
  * Reviews that wait for approval, oldest first, as the widget of the classic backend.
  */

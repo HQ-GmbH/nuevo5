@@ -56,9 +56,13 @@ Angemeldet mit Sitzung, Recht `customer` / `perform_order`, `X-CSRF-Token`; nich
 
 Rechte `customer` / `read` und `widgets` / `swag-merchant-widget` (wie die Händler-Freischaltung im Ext-JS-Backend). `decision` ist `accept` oder `reject`. Antwort: `customerId`, `name`, `company`, `email`, `customerGroup` (`key`, `name`) und `mail` mit `fromMail`, `fromName`, `subject`, `content` aus der Vorlage `sCUSTOMERGROUP<Gruppe>ACCEPTED` bzw. `…REJECTED` in der Sprache des Kunden. Ohne Vorlage sind Betreff und Text leer. `404` mit `code: no_request`, wenn keine Anfrage offen ist. Offene Anfragen findet die Kundenliste mit `filter[merchantRequest]=true`; `requestedGroup` nennt dort die Gruppe.
 
-## `POST /v1/customers/{id}/merchant-request/accept` und `…/reject` – Händleranfrage beantworten
+## `POST /v1/customers/{id}/merchant-request/accept` – Händler freischalten
 
-Rechte wie beim Lesen, mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `customerGroup` (die gelesene Gruppe), `fromMail`, `fromName`, `subject` und `content` (reiner Text, wird nicht noch einmal als Vorlage verarbeitet). Die E-Mail geht immer an die Adresse des Kunden. `accept` setzt die Kundengruppe, `reject` lässt sie, wie sie ist; beide schließen die Anfrage. Antwort `204`. `409` mit `code: changed` (der Kunde fragt inzwischen eine andere Gruppe an) oder `group_missing`; `422` je Feld; `502` mit `code: send_failed`, wenn die E-Mail nicht verschickt werden konnte. Dann bleibt die Anfrage offen.
+Rechte wie beim Lesen, mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `customerGroup` (die gelesene Gruppe), `fromMail`, `fromName`, `subject` und `content` (reiner Text, wird nicht noch einmal als Vorlage verarbeitet). Die E-Mail geht immer an die Adresse des Kunden. Der Kunde bekommt die angefragte Kundengruppe, die Anfrage ist geschlossen. Antwort `204`. `409` mit `code: changed` (der Kunde fragt inzwischen eine andere Gruppe an) oder `group_missing`; `422` je Feld; `502` mit `code: send_failed`, wenn die E-Mail nicht verschickt werden konnte. Dann bleibt die Anfrage offen.
+
+## `POST /v1/customers/{id}/merchant-request/reject` – Händleranfrage ablehnen
+
+Wie `accept`, der Kunde behält aber seine Kundengruppe. `group_missing` kommt nicht vor.
 
 ## `GET /v1/customers/{id}/addresses` – Adressen eines Kunden
 

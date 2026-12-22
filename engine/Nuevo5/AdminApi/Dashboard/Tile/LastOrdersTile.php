@@ -24,7 +24,6 @@ use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Math\Rounding;
 
-
 /**
  * The three newest orders, by the rules of the order list (GET /v1/orders): without orders that have no number or were
  * aborted, amounts in the currency of the order.

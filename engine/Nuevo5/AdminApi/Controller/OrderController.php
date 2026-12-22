@@ -44,18 +44,18 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class OrderController
 {
+    /**
+     * A withdrawal is not done as long as the order (alias "o") is neither cancelled (status 4) nor refunded (payment
+     * status 20). Also the rule of the start page (WithdrawalsTask).
+     */
+    public const WITHDRAWAL_PENDING = 'o.status <> 4 AND o.cleared <> 20';
+
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
      * Key of the document type "delivery note" (s_core_documents.key); the only type an order may be deleted with.
      */
     private const DELIVERY_NOTE = 'delivery_note';
-
-    /**
-     * A withdrawal is not done as long as the order (alias "o") is neither cancelled (status 4) nor refunded (payment
-     * status 20). Also the rule of the start page (WithdrawalsTask).
-     */
-    public const WITHDRAWAL_PENDING = 'o.status <> 4 AND o.cleared <> 20';
 
     public function __construct(
         private readonly Connection $connection,

@@ -23,7 +23,6 @@ use Nuevo5\AdminApi\Dashboard\DashboardTile;
 use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 
-
 /**
  * Own note of the user; saving: PUT /v1/dashboard/note.
  */

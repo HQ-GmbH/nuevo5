@@ -25,7 +25,6 @@ use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Math\Rounding;
 
-
 /**
  * Visitors of the last three minutes and the signed-in customers among them with the value of their basket in the default
  * currency, as the widget "Besucher online" of the classic backend.

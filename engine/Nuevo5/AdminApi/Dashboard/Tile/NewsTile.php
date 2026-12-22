@@ -23,7 +23,6 @@ use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\News\NewsProvider;
 
-
 /**
  * News of the project from the same source as the widget "nuevo5 News" (setting "nuevo5NewsFetch", cached).
  */

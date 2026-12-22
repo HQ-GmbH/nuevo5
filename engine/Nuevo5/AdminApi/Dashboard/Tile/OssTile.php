@@ -23,7 +23,6 @@ use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Datev\DatevStatus;
 
-
 /**
  * Threshold for sales to consumers in other EU countries (DATEV export). "active": the DATEV export is switched on; only
  * then the start page warns although the tile is hidden.

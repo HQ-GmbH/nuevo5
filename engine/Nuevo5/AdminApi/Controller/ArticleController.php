@@ -60,6 +60,11 @@ final class ArticleController
 {
     public const MAX_DELETE = 100;
 
+    /**
+     * Rule of the stock mail (plugin CronStock) and of the start page (LowStockTask).
+     */
+    public const BELOW_STOCK_MIN = 'd.stockmin > d.instock';
+
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
@@ -74,10 +79,6 @@ final class ArticleController
      */
     private const HAS_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img img WHERE img.articleID = a.id))';
     private const HAS_CATEGORY = '(EXISTS (SELECT 1 FROM s_articles_categories ac WHERE ac.articleID = a.id))';
-    /**
-     * Rule of the stock mail (plugin CronStock) and of the start page (LowStockTask).
-     */
-    public const BELOW_STOCK_MIN = 'd.stockmin > d.instock';
 
     private const HAS_BLOCK_PRICES = '(EXISTS (SELECT 1 FROM s_articles_prices bp WHERE bp.articledetailsID = d.id AND bp.`from` > 1))';
 

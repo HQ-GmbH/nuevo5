@@ -24,7 +24,6 @@ use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Math\Rounding;
 
-
 /**
  * Turnover, orders, new customers and visitors of today and yesterday, as the widget "Umsatz heute und gestern" of the
  * classic backend: gross amounts of all shops in the default currency, without cancelled orders (status 4) and aborted
