@@ -258,9 +258,12 @@ const { remove, busy, error: deleteError } = useDelete({
         <HtmlEditor v-model="edit.text2" :label="t('forms.field.text2')" :hint="t('forms.field.text2Hint')" :disabled="readonly" :error-messages="fieldTexts('text2')" />
       </v-card-text>
     </v-card>
+  </v-form>
 
-    <FormPreview :form-id="data.id" :values="previewValues(edit)" :version="version" @rendered="rendered" />
+  <!-- not part of a form: without the right to change it, the shop of the preview can still be chosen -->
+  <FormPreview v-if="data" :form-id="data.id" :values="previewValues(edit)" :version="version" @rendered="rendered" />
 
+  <v-form v-if="data" :readonly="readonly" @submit.prevent>
     <v-card tag="section" class="mb-4">
       <v-card-title tag="h2">{{ t('forms.section.seo') }}</v-card-title>
       <v-card-text>
