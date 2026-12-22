@@ -144,10 +144,8 @@ class ConfigTest extends ControllerTestCase
     public function testDeliveredDocumentTypesKeepTheirKeyAndStay(): void
     {
         $this->getContainer()->get('plugins')->Backend()->Auth()->setNoAuth();
-        // Without a login nothing sets the language; other tests leave one that is not stored
-        $locale = $this->getContainer()->get('models')->find(Locale::class, 1);
-        static::assertInstanceOf(Locale::class, $locale);
-        $this->getContainer()->get('snippets')->setLocale($locale);
+        // Another test may leave a user whose language it has removed
+        $this->getContainer()->get('auth')->clearIdentity();
         $connection = $this->getContainer()->get(Connection::class);
         $stored = $connection->fetchAssociative('SELECT * FROM s_core_documents WHERE id = 1');
         static::assertIsArray($stored);
