@@ -1,0 +1,783 @@
+# nuevo5 Admin API – OpenAPI description, module "search-settings"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: search-settings
+    description: Search fields and index, filters and sortings of categories and search; resource config
+paths:
+  /v1/search-fields:
+    get:
+      tags: [search-settings]
+      operationId: search_fields.list
+      summary: Search fields as a list (list schema, see /v1/search-fields/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name, table and column.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of search fields
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/SearchField'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [search-settings]
+      operationId: search_fields.create
+      summary: Create a search field
+      description: >-
+        Needs the privilege config/create. The table must be one of the search, the column must exist and must not be used by another search field (code taken).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/SearchFieldInput'}, {type: object, required: [name, relevance, tableId, field]}]}
+      responses:
+        '201':
+          description: The new search field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFieldSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-fields/schema:
+    get:
+      tags: [search-settings]
+      operationId: search_fields.schema
+      summary: Columns of the list
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-fields/form-options:
+    get:
+      tags: [search-settings]
+      operationId: search_fields.form_options
+      summary: Tables and columns to choose from
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: Tables of the search with their columns
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFieldFormOptions'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-fields/{id}:
+    get:
+      tags: [search-settings]
+      operationId: search_fields.detail
+      summary: One search field
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The search field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFieldDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [search-settings]
+      operationId: search_fields.update
+      summary: Change a search field
+      description: >-
+        Needs the privilege config/update. Fields left out keep their value. 409 with code "changed" if somebody else saved in the meantime, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/SearchFieldInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, description: save although somebody else saved in the meantime}}}]}
+      responses:
+        '200':
+          description: The changed search field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFieldSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [search-settings]
+      operationId: search_fields.delete
+      summary: Delete a search field
+      description: >-
+        Needs the privilege config/delete. The search no longer looks there.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/search-index:
+    get:
+      tags: [search-settings]
+      operationId: search_index.status
+      summary: State of the search index
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: State of the index
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchIndexStatus'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-index/rebuild:
+    post:
+      tags: [search-settings]
+      operationId: search_index.rebuild
+      summary: Rebuild the search index in the background
+      description: >-
+        Needs the privilege performance/update. A run that has not finished yet is returned instead of a second one. Progress at GET /v1/background-runs/search_index/{runId}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '202':
+          description: The run
+          content:
+            application/json:
+              schema: {type: object, required: [runId], properties: {runId: {type: integer}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-facets:
+    get:
+      tags: [search-settings]
+      operationId: search_facets.list
+      summary: All filters in their order
+      description: >-
+        Needs the privilege config/read. Not paged, because the order of all is set in this list.
+      responses:
+        '200':
+          description: All filters
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/SearchFacetListItem'}}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [search-settings]
+      operationId: search_facets.create
+      summary: Create a filter
+      description: >-
+        Needs the privilege config/create. Types: attribute (free text field) and combined (conditions or a product stream). The filter is put at the end of the list.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchFacetNewInput'}
+      responses:
+        '201':
+          description: The new filter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFacet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-facets/form-options:
+    get:
+      tags: [search-settings]
+      operationId: search_facets.form_options
+      summary: Choices of the forms
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFacetFormOptions'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-facets/order:
+    put:
+      tags: [search-settings]
+      operationId: search_facets.order
+      summary: Save the order of all filters
+      description: >-
+        Needs the privilege config/update. ids names every one exactly once; 409 with code "changed" if one was added or deleted in the meantime.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, items: {type: integer, minimum: 1}}}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-facets/preview:
+    post:
+      tags: [search-settings]
+      operationId: search_facets.preview
+      summary: What visitors of a shop see for a filter
+      description: >-
+        Needs the privilege config/read. Nothing is saved. With id the stored filter with the given settings, otherwise a new one of the type; label and parameter are not needed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchFacetPreviewInput'}
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFacetPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-facets/{id}:
+    get:
+      tags: [search-settings]
+      operationId: search_facets.detail
+      summary: One filter
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The filter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFacet'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [search-settings]
+      operationId: search_facets.update
+      summary: Change a filter
+      description: >-
+        Needs the privilege config/update. Fields and settings left out keep their value. 409 with code "changed" if somebody else saved in the meantime, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/SearchFacetInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, description: save although somebody else saved in the meantime}}}]}
+      responses:
+        '200':
+          description: The changed filter
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchFacet'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [search-settings]
+      operationId: search_facets.delete
+      summary: Delete a filter
+      description: >-
+        Needs the privilege config/delete. Delivered filters cannot be deleted (409, code "not_deletable"). 409 with code "in_use" if categories or the search show the filter; force=1 deletes it nevertheless and takes it out there.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/search-sortings:
+    get:
+      tags: [search-settings]
+      operationId: search_sortings.list
+      summary: All sortings in their order
+      description: >-
+        Needs the privilege config/read. Not paged, because the order of all is set in this list.
+      responses:
+        '200':
+          description: All sortings
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/SearchSortingListItem'}}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [search-settings]
+      operationId: search_sortings.create
+      summary: Create a sorting
+      description: >-
+        Needs the privilege config/create. The sorting is put at the end of the list.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchSortingNewInput'}
+      responses:
+        '201':
+          description: The new sorting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchSorting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-sortings/form-options:
+    get:
+      tags: [search-settings]
+      operationId: search_sortings.form_options
+      summary: Choices of the forms
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchSortingFormOptions'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/search-sortings/order:
+    put:
+      tags: [search-settings]
+      operationId: search_sortings.order
+      summary: Save the order of all sortings
+      description: >-
+        Needs the privilege config/update. ids names every one exactly once; 409 with code "changed" if one was added or deleted in the meantime.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, items: {type: integer, minimum: 1}}}}
+      responses:
+        '204': {description: Saved}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-sortings/preview:
+    post:
+      tags: [search-settings]
+      operationId: search_sortings.preview
+      summary: First articles in the order of the criteria
+      description: >-
+        Needs the privilege config/read. Nothing is saved. With id the criteria may name stored ones of the type unknown. With term as in the search for this text.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SearchSortingPreviewInput'}
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchSortingPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search-sortings/{id}:
+    get:
+      tags: [search-settings]
+      operationId: search_sortings.detail
+      summary: One sorting
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The sorting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchSorting'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [search-settings]
+      operationId: search_sortings.update
+      summary: Change a sorting
+      description: >-
+        Needs the privilege config/update. Fields and settings left out keep their value. 409 with code "changed" if somebody else saved in the meantime, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/SearchSortingInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, description: save although somebody else saved in the meantime}}}]}
+      responses:
+        '200':
+          description: The changed sorting
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchSorting'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [search-settings]
+      operationId: search_sortings.delete
+      summary: Delete a sorting
+      description: >-
+        Needs the privilege config/delete. 409 with code "in_use" if it is used. The sorting all listings start with (basic setting) always prevents it; otherwise force=1 deletes it, takes it out of categories and search, and product streams keep the order as their own.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    SearchField:
+      type: object
+      required: [id, name, relevance, tableId, table, field, doNotSplit]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        relevance: {type: integer, description: '0: the search does not look here'}
+        tableId: {type: integer}
+        table: {type: string}
+        field: {type: string}
+        doNotSplit: {type: boolean, description: 'the text is indexed as a whole instead of word by word'}
+    SearchFieldDetail:
+      type: object
+      required: [id, name, relevance, tableId, table, field, doNotSplit, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        relevance: {type: integer, description: '0: the search does not look here'}
+        tableId: {type: integer}
+        table: {type: string}
+        field: {type: string}
+        doNotSplit: {type: boolean, description: 'the text is indexed as a whole instead of word by word'}
+        changed: {type: string, description: 'state of the search field, to be sent back with PUT'}
+    SearchFieldSaved:
+      type: object
+      required: [id, name, relevance, tableId, table, field, doNotSplit, changed, rebuildNeeded]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        relevance: {type: integer, description: '0: the search does not look here'}
+        tableId: {type: integer}
+        table: {type: string}
+        field: {type: string}
+        doNotSplit: {type: boolean, description: 'the text is indexed as a whole instead of word by word'}
+        changed: {type: string}
+        rebuildNeeded: {type: boolean, description: 'the change works completely only after the index has been built again'}
+    SearchFieldInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        relevance: {type: integer, minimum: 0, maximum: 100000}
+        tableId: {type: integer}
+        field: {type: string, maxLength: 64, description: 'one of the columns of GET /v1/search-fields/form-options'}
+        doNotSplit: {type: boolean}
+    SearchFieldFormOptions:
+      type: object
+      required: [tables]
+      properties:
+        tables:
+          type: array
+          items:
+            type: object
+            required: [id, table, columns]
+            properties:
+              id: {type: integer}
+              table: {type: string}
+              columns:
+                type: array
+                items:
+                  type: object
+                  required: [name, text, label]
+                  properties:
+                    name: {type: string}
+                    text: {type: boolean, description: 'the column holds text'}
+                    label: {type: [string, 'null'], description: label of a free text field}
+    SearchIndexStatus:
+      type: object
+      required: [lastUpdate, runId, elasticsearch, enterpriseSearch]
+      properties:
+        lastUpdate: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss'}
+        runId: {type: [integer, 'null'], description: 'unfinished run (GET /v1/background-runs/search_index/{runId})'}
+        elasticsearch: {type: boolean, description: 'the shop searches with Elasticsearch or OpenSearch; this index is not used then'}
+        enterpriseSearch: {type: boolean, description: the plugin HQ Enterprise Search is active}
+    SearchArticleField:
+      type: object
+      required: [name, label, help, input, modes]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        help: {type: [string, 'null']}
+        input: {type: string, enum: [text, number, date, datetime, boolean, select, entity], description: 'entity: the field holds ids, the shop shows them as they are'}
+        modes: {type: array, items: {type: string, enum: [value_list, radio, boolean, range]}}
+    SearchFacetListItem:
+      type: object
+      required: [id, name, active, displayInCategories, deletable, type, className, label, field, mode, categoryCount, inSearch]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: only shown in the backend}
+        active: {type: boolean}
+        displayInCategories: {type: boolean, description: 'shown in every category without a choice of its own'}
+        deletable: {type: boolean, description: 'false: delivered with the shop'}
+        type: {type: string, enum: [category, manufacturer, price, shippingFree, immediateDelivery, voteAverage, property, variant, weight, length, height, width, attribute, combined, unknown]}
+        className: {type: [string, 'null'], description: 'only for the type unknown, e.g. of a plugin'}
+        label: {type: [string, 'null'], description: 'text in the shop; null: the shop decides'}
+        field: {type: [string, 'null'], description: free text field}
+        mode: {type: [string, 'null']}
+        categoryCount: {type: integer, description: categories that chose the filter themselves}
+        inSearch: {type: boolean, description: 'the search of at least one shop shows the filter (basic setting searchFacets)'}
+    SearchFacet:
+      type: object
+      required: [id, name, active, displayInCategories, deletable, type, className, changed, defaultLabel, settings]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: only shown in the backend}
+        active: {type: boolean}
+        displayInCategories: {type: boolean, description: 'shown in every category without a choice of its own'}
+        deletable: {type: boolean, description: 'false: delivered with the shop'}
+        type: {type: string, enum: [category, manufacturer, price, shippingFree, immediateDelivery, voteAverage, property, variant, weight, length, height, width, attribute, combined, unknown]}
+        className: {type: [string, 'null'], description: 'only for the type unknown, e.g. of a plugin'}
+        changed: {type: string, description: 'state of the filter, to be sent back with PUT'}
+        defaultLabel: {type: [string, 'null'], description: 'delivered label, which the shop shows in the language of each shop as long as it is unchanged'}
+        settings: {$ref: '#/components/schemas/SearchFacetSettings'}
+    SearchFacetSettings:
+      type: object
+      description: Only the settings of the type; empty for the type unknown
+      properties:
+        label: {type: string, maxLength: 255}
+        depth: {type: [integer, 'null'], minimum: 0, description: 'category: number of levels, 1 to 20'}
+        suffix: {type: string, maxLength: 255, description: 'unit of a range, e.g. kg'}
+        digits: {type: [integer, 'null'], minimum: 0, description: 'decimals of a range, 0 to 3'}
+        groupIds: {type: array, items: {type: integer}, description: 'variant: configurator groups'}
+        expandGroupIds: {type: array, items: {type: integer}, description: 'variant: groups whose variants are listed one by one, part of groupIds'}
+        field: {type: string, description: 'attribute: free text field'}
+        mode: {type: string, description: 'attribute: value_list, radio, boolean or range, as the field allows it'}
+        parameter: {type: string, maxLength: 100, description: 'attribute, combined: name in the address, pattern ^[a-z][a-z0-9_]+$'}
+        template: {type: [string, 'null'], description: 'attribute: own template, frontend/….tpl'}
+        streamId: {type: [integer, 'null'], description: 'combined: product stream instead of conditions'}
+        conditions: {type: array, items: {$ref: '#/components/schemas/ProductCondition'}, description: 'combined, as in product streams'}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'combined: stored conditions the API does not know; in a request: which of them to keep, all if missing'}
+    SearchFacetInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        active: {type: boolean}
+        displayInCategories: {type: boolean}
+        settings: {$ref: '#/components/schemas/SearchFacetSettings'}
+    SearchFacetNewInput:
+      type: object
+      required: [type, name, settings]
+      properties:
+        type: {type: string, enum: [attribute, combined]}
+        name: {type: string, maxLength: 255}
+        active: {type: boolean, default: true}
+        displayInCategories: {type: boolean, default: true}
+        settings: {$ref: '#/components/schemas/SearchFacetSettings'}
+    SearchFacetFormOptions:
+      type: object
+      required: [attributeFields, conditions, variantGroups, streams, currencies, customerGroups]
+      properties:
+        attributeFields: {type: array, items: {$ref: '#/components/schemas/SearchArticleField'}}
+        conditions: {$ref: '#/components/schemas/ProductConditionOptions'}
+        variantGroups: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        streams: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        currencies: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
+    SearchFacetPreviewInput:
+      type: object
+      required: [shopId]
+      properties:
+        id: {type: [integer, 'null']}
+        type: {type: string, enum: [attribute, combined], description: only without id}
+        settings: {$ref: '#/components/schemas/SearchFacetSettings'}
+        shopId: {type: integer}
+        currencyId: {type: [integer, 'null'], description: 'missing: currency of the shop'}
+        customerGroupKey: {type: [string, 'null'], description: 'missing: EK'}
+    SearchFacetPreview:
+      type: object
+      required: [available, facets, articles]
+      properties:
+        available: {type: boolean, description: 'false: the shop cannot create the filter, e.g. because its plugin is not active'}
+        facets:
+          type: array
+          description: 'what the filter shows; empty: no article fits, so the shop hides it'
+          items:
+            type: object
+            required: [kind, label, values, valueCount, min, max, suffix, digits]
+            properties:
+              kind: {type: string, enum: [list, radio, checkbox, range, tree, rating, other]}
+              label: {type: string}
+              values: {type: array, items: {type: string}, description: 'at most 20; rating: number of stars'}
+              valueCount: {type: integer}
+              min: {type: [number, 'null']}
+              max: {type: [number, 'null']}
+              suffix: {type: string}
+              digits: {type: integer}
+        articles: {anyOf: [{$ref: '#/components/schemas/SearchPreviewArticles'}, {type: 'null'}], description: only for combined filters}
+    SearchPreviewArticles:
+      type: object
+      required: [items, total, currency]
+      properties:
+        items: {type: array, items: {type: object, required: [id, number, name, stock, price], properties: {id: {type: integer}, number: {type: string}, name: {type: string}, stock: {type: integer}, price: {type: [number, 'null']}}}}
+        total: {type: integer}
+        currency: {type: string}
+    SearchSortingPreview:
+      type: object
+      required: [items, total, currency]
+      properties:
+        items: {type: array, items: {type: object, required: [id, number, name, stock, price], properties: {id: {type: integer}, number: {type: string}, name: {type: string}, stock: {type: integer}, price: {type: [number, 'null']}}}}
+        total: {type: integer}
+        currency: {type: string}
+    SearchSortingCriterion:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute, unknown]}
+        direction: {type: string, enum: [ASC, DESC]}
+        field: {type: string, description: 'attribute: free text field'}
+        key: {type: string, description: 'unknown: stored class name, e.g. of a plugin'}
+    SearchSortingListItem:
+      type: object
+      required: [id, label, defaultLabel, active, displayInCategories, criteria, categoryCount, inSearch]
+      properties:
+        id: {type: integer}
+        label: {type: string, description: 'text in the shop'}
+        defaultLabel: {type: boolean, description: 'delivered text, which the shop shows in the language of each shop'}
+        active: {type: boolean}
+        displayInCategories: {type: boolean}
+        criteria: {type: array, items: {$ref: '#/components/schemas/SearchSortingCriterion'}}
+        categoryCount: {type: integer, description: categories that chose the sorting themselves}
+        inSearch: {type: boolean, description: 'the search of at least one shop offers the sorting (basic setting searchSortings)'}
+    SearchSorting:
+      type: object
+      required: [id, label, defaultLabel, active, displayInCategories, criteria, changed, streamCount]
+      properties:
+        id: {type: integer}
+        label: {type: string, description: 'text in the shop'}
+        defaultLabel: {type: boolean, description: 'delivered text, which the shop shows in the language of each shop'}
+        active: {type: boolean}
+        displayInCategories: {type: boolean}
+        criteria: {type: array, items: {$ref: '#/components/schemas/SearchSortingCriterion'}}
+        changed: {type: string, description: 'state of the sorting, to be sent back with PUT'}
+        streamCount: {type: integer, description: product streams with this sorting}
+    SearchSortingInput:
+      type: object
+      properties:
+        label: {type: string, maxLength: 255, description: 'without HTML (code html)'}
+        active: {type: boolean}
+        displayInCategories: {type: boolean}
+        criteria: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SearchSortingCriterion'}, description: 'in their order; every type once, attribute once per field. Stored criteria of the type unknown stay even if they are missing here'}
+        removeUnsupported: {type: array, items: {type: string}, description: keys of criteria of the type unknown to remove}
+    SearchSortingNewInput:
+      type: object
+      required: [label, criteria]
+      properties:
+        label: {type: string, maxLength: 255}
+        active: {type: boolean, default: true}
+        displayInCategories: {type: boolean, default: true}
+        criteria: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/SearchSortingCriterion'}}
+    SearchSortingFormOptions:
+      type: object
+      required: [criteria, attributeFields, currencies, customerGroups]
+      properties:
+        criteria: {type: array, items: {type: object, required: [type, directions], properties: {type: {type: string, enum: [price, name, number, popularity, releaseDate, stock, searchRanking, manual, attribute]}, directions: {type: array, items: {type: string, enum: [ASC, DESC]}}}}}
+        attributeFields: {type: array, items: {$ref: '#/components/schemas/SearchArticleField'}}
+        currencies: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
+    SearchSortingPreviewInput:
+      type: object
+      required: [criteria, shopId]
+      properties:
+        id: {type: [integer, 'null']}
+        criteria: {type: array, items: {$ref: '#/components/schemas/SearchSortingCriterion'}}
+        removeUnsupported: {type: array, items: {type: string}}
+        term: {type: string, maxLength: 100}
+        shopId: {type: integer}
+        currencyId: {type: [integer, 'null'], description: 'missing: currency of the shop'}
+        customerGroupKey: {type: [string, 'null'], description: 'missing: EK'}

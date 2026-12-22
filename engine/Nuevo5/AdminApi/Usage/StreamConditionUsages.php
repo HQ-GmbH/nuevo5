@@ -22,7 +22,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * Product streams and customer streams that select by a record: the ids are in the stored conditions of the stream.
+ * Product streams, customer streams and combined filters that select by a record: the ids are in the stored conditions.
  * A category counts with all categories below it, because deleting a category deletes its subtree, a property with its
  * values.
  */
@@ -31,19 +31,25 @@ final class StreamConditionUsages implements UsageProvider
     private const CONDITIONS = [
         'manufacturer' => [
             'product-stream' => ['ManufacturerCondition', 'manufacturerIds'],
+            'facet' => ['ManufacturerCondition', 'manufacturerIds'],
             'customer-stream' => ['(?:Not)?OrderedProductOfManufacturerCondition', 'manufacturerIds'],
         ],
         'category' => [
             'product-stream' => ['CategoryCondition', 'categoryIds'],
+            'facet' => ['CategoryCondition', 'categoryIds'],
             'customer-stream' => ['(?:Not)?OrderedProductOfCategoryCondition', 'categoryIds'],
         ],
-        'property-group' => ['product-stream' => ['PropertyCondition', 'valueIds']],
-        'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds']],
+        'property-group' => ['product-stream' => ['PropertyCondition', 'valueIds'], 'facet' => ['PropertyCondition', 'valueIds']],
+        'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds'], 'facet' => ['PropertyCondition', 'valueIds']],
     ];
 
+    /**
+     * Type => table and column with the conditions
+     */
     private const TABLES = [
-        'product-stream' => 's_product_streams',
-        'customer-stream' => 's_customer_streams',
+        'product-stream' => ['s_product_streams', 'conditions'],
+        'customer-stream' => ['s_customer_streams', 'conditions'],
+        'facet' => ['s_search_custom_facet', 'facet'],
     ];
 
     public function __construct(private readonly Connection $connection, private readonly string $recordType)
@@ -61,7 +67,8 @@ final class StreamConditionUsages implements UsageProvider
         $usages = [];
         foreach (self::CONDITIONS[$this->recordType] as $type => [$class, $property]) {
             $streams = [];
-            $rows = $this->connection->fetchAllAssociative('SELECT id, conditions FROM ' . self::TABLES[$type] . ' WHERE conditions LIKE ? ORDER BY id', ['%' . $property . '%']);
+            [$table, $column] = self::TABLES[$type];
+            $rows = $this->connection->fetchAllAssociative(sprintf('SELECT id, %1$s AS conditions FROM %2$s WHERE %1$s LIKE ? ORDER BY id', $column, $table), ['%' . $property . '%']);
             foreach ($rows as $row) {
                 $selected = self::find(json_decode((string) $row['conditions'], true), $class, $property);
                 foreach ($records as $id => $deleted) {
@@ -114,7 +121,8 @@ final class StreamConditionUsages implements UsageProvider
     }
 
     /**
-     * Conditions are objects by class name, sometimes with a suffix, and can contain other conditions.
+     * Conditions are objects by class name, sometimes with a suffix, and can contain other conditions; a combined filter
+     * holds them as JSON text.
      *
      * @param string $class pattern of the class name without its namespace
      *
@@ -124,6 +132,9 @@ final class StreamConditionUsages implements UsageProvider
     {
         $found = [];
         foreach (\is_array($conditions) ? $conditions : [] as $name => $condition) {
+            if ($name === 'conditions' && \is_string($condition)) {
+                $condition = json_decode($condition, true);
+            }
             if (!\is_array($condition)) {
                 continue;
             }

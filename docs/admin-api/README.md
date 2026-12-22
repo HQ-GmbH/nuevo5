@@ -209,6 +209,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Grundeinstellungen | [`settings.md`](./settings.md) |
 | Steuern, Kundengruppen, Preisgruppen | [`taxes-customer-groups.md`](./taxes-customer-groups.md) |
 | Shops | [`shops.md`](./shops.md) |
+| Suche, Filter und Sortierungen | [`search-settings.md`](./search-settings.md) |
 | Product Streams | [`product-streams.md`](./product-streams.md) |
 | Benutzer, Rollen und Rechte | [`users-roles.md`](./users-roles.md) |
 
