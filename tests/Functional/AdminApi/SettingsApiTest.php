@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
@@ -281,18 +282,18 @@ class SettingsApiTest extends TestCase
     public function testPagesOfTheShopAreRefreshedOnRequest(): void
     {
         $this->signIn();
-        $cleared = 0;
-        $listener = new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_ClearCache', static function () use (&$cleared): void {
-            ++$cleared;
+        $cleared = new ArrayObject();
+        $listener = new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_ClearCache', static function () use ($cleared): void {
+            $cleared->append(true);
         });
         $events = $this->getContainer()->get('events');
         $events->registerListener($listener);
         try {
             $this->save('MasterData', 1, ['company' => 'Eins']);
-            static::assertSame(0, $cleared);
+            static::assertCount(0, $cleared);
             $form = $this->requestJson(200, 'GET', self::FORMS . '/MasterData');
             $this->requestJson(200, 'PUT', self::FORMS . '/MasterData', ['changed' => $form['changed'], 'values' => ['company' => 'Zwei']]);
-            static::assertSame(1, $cleared);
+            static::assertCount(1, $cleared);
         } finally {
             $events->removeListener($listener);
         }
