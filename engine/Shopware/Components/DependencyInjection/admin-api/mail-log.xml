@@ -19,7 +19,8 @@
 
         <service id="Nuevo5\AdminApi\MailLog\MailResender" class="Nuevo5\AdminApi\MailLog\MailResender" public="true">
             <argument type="service" id="models"/>
-            <argument type="service" id="Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder"/>
+            <!-- only when a mail is sent: the Admin API creates all controllers with every request, also at the sign-in -->
+            <argument type="service_closure" id="Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder"/>
             <argument type="service" id="corelogger"/>
         </service>
 

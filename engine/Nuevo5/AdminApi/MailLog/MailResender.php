@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\MailLog;
 
+use Closure;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Psr\Log\LoggerInterface;
@@ -40,9 +41,12 @@ class MailResender
      */
     public ?Zend_Mail_Transport_Abstract $transport = null;
 
+    /**
+     * @param Closure(): LogEntryMailBuilder $builder needs the mail settings of the shop, which may be broken
+     */
     public function __construct(
         private readonly ModelManager $models,
-        private readonly LogEntryMailBuilder $builder,
+        private readonly Closure $builder,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -65,7 +69,7 @@ class MailResender
             throw self::refused('The mail has no valid sender.', 'sender_missing');
         }
 
-        $mail = $this->builder->build($entry);
+        $mail = ($this->builder)()->build($entry);
         $mail->clearRecipients();
         foreach ($addresses as $address) {
             $mail->addTo($address);
