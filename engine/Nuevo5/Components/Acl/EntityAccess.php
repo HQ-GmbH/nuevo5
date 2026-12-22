@@ -231,6 +231,25 @@ class EntityAccess
     }
 
     /**
+     * Removes the filters and sortings on protected fields, both as a list with "property" and as property => value.
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function removeProtectedConditions(string $entity, mixed $conditions): array
+    {
+        if (!\is_array($conditions)) {
+            return [];
+        }
+        $allowed = array_filter($conditions, static function (mixed $condition, int|string $key) use ($entity): bool {
+            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
+
+            return !self::isProtectedField($entity, \is_scalar($property) ? (string) $property : '');
+        }, ARRAY_FILTER_USE_BOTH);
+
+        return array_is_list($conditions) ? array_values($allowed) : $allowed;
+    }
+
+    /**
      * Removes the protected fields from the rows of a core entity.
      *
      * @param array<array-key, mixed> $rows

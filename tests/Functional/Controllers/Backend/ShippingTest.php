@@ -140,5 +140,14 @@ class ShippingTest extends ControllerTestCase
             static::assertStringContainsString('"bindWeightTo":"1.000"', $answer, $path);
             static::assertStringNotContainsString('n5_hidden', $answer, $path);
         }
+
+        // A filter by the SQL has no effect: otherwise the answer would be empty
+        foreach (['Base/getDispatches' => 'bindSql', 'Order/getList' => 'dispatch.bindSql'] as $path => $property) {
+            $this->resetWithRights();
+            $this->getContainer()->reset('shopware_controllers_backend_' . strtolower(explode('/', $path)[0]));
+            $this->Request()->setQuery('filter', [['property' => $property, 'value' => 'no such text']]);
+            $this->dispatch('backend/' . $path);
+            static::assertNotEmpty($this->View()->getAssign('data'), $path);
+        }
     }
 }

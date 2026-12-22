@@ -9,7 +9,7 @@
   *Shipping surcharges and discounts limited to weekdays: Monday was treated as Sunday. An empty SQL condition no longer breaks the query.*
 
 ## CHANGELOG: Geändert
-- **Eigenes SQL von Versandarten** (2026-12-22; geändert `engine/Shopware/Controllers/Backend/Shipping.php`, `Order.php`, `Customer.php`, `Base.php`, `engine/Nuevo5/Components/Acl/EntityAccess.php`, `tests/Functional/Controllers/Backend/ShippingTest.php`, `tests/Unit/Components/Acl/EntityAccessTest.php`): Das neue und das klassische Modul „Versandkosten“ zeigen den SQL-Text Benutzern mit dem Recht `sql_rule`. Auswahllisten und Bestellungen im klassischen Backend enthalten ihn nicht mehr. Plugins, die `bindSql` oder `calculationSql` aus diesen Antworten lesen, verwenden stattdessen das Modell `Dispatch`.
+- **Eigenes SQL von Versandarten** (2026-12-22; geändert `engine/Shopware/Controllers/Backend/Shipping.php`, `Order.php`, `Customer.php`, `Base.php`, `engine/Shopware/Bundle/AttributeBundle/Controllers/Backend/EntitySearch.php`, `engine/Nuevo5/Components/Acl/EntityAccess.php`, `tests/Functional/Controllers/Backend/ShippingTest.php`, `tests/Unit/Components/Acl/EntityAccessTest.php`): Das neue und das klassische Modul „Versandkosten“ zeigen den SQL-Text Benutzern mit dem Recht `sql_rule`. Auswahllisten und Bestellungen im klassischen Backend enthalten ihn nicht mehr und lassen sich nicht danach filtern oder sortieren. Plugins, die `bindSql` oder `calculationSql` aus diesen Antworten lesen, verwenden stattdessen das Modell `Dispatch`.
   *Own SQL of shipping methods is shown to users with the privilege `sql_rule`, in the new and the classic module. Selection lists and orders of the classic backend no longer contain it.*
 
 ## FEATURELISTE: Backend

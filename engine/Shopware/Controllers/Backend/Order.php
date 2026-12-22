@@ -1537,7 +1537,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
      */
     protected function getList($filter, $sort, $offset, $limit)
     {
-        $sort = $this->resolveSortParameter($sort);
+        $filter = EntityAccess::removeProtectedConditions(Order::class, $filter);
+        $sort = $this->resolveSortParameter(EntityAccess::removeProtectedConditions(Order::class, $sort));
 
         if ($this->container->getParameter('shopware.es.backend.enabled')) {
             $repository = $this->container->get(AttributeOrderRepository::class);

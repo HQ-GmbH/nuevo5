@@ -315,8 +315,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $repository = $this->get('models')->getRepository(Dispatch::class);
 
         $query = $repository->getDispatchesQuery(
-            $this->Request()->getParam('filter', []),
-            $this->Request()->getParam('sort', []),
+            EntityAccess::removeProtectedConditions(Dispatch::class, $this->Request()->getParam('filter', [])),
+            EntityAccess::removeProtectedConditions(Dispatch::class, $this->Request()->getParam('sort', [])),
             $this->Request()->getParam('start'),
             $this->Request()->getParam('limit')
         );

@@ -47,8 +47,8 @@ class Shopware_Controllers_Backend_EntitySearch extends Shopware_Controllers_Bac
 
         try {
             $criteria = $this->createCriteria($this->Request());
-            $criteria->sortings = $this->removeProtectedConditions($entity, $criteria->sortings);
-            $criteria->conditions = $this->removeProtectedConditions($entity, $criteria->conditions);
+            $criteria->sortings = EntityAccess::removeProtectedConditions($entity, $criteria->sortings);
+            $criteria->conditions = EntityAccess::removeProtectedConditions($entity, $criteria->conditions);
 
             /** @var RegistryInterface $registry */
             $registry = $this->get('shopware_attribute.repository_registry');
@@ -73,17 +73,6 @@ class Shopware_Controllers_Backend_EntitySearch extends Shopware_Controllers_Bac
     {
         // The rights depend on the entity, see searchAction().
         $this->allowForSignedInUsers(['search']);
-    }
-
-    /**
-     * @return list<mixed>
-     */
-    private function removeProtectedConditions(string $entity, mixed $conditions): array
-    {
-        return array_values(array_filter(
-            \is_array($conditions) ? $conditions : [],
-            static fn ($condition): bool => !\is_array($condition) || !EntityAccess::isProtectedField($entity, (string) ($condition['property'] ?? ''))
-        ));
     }
 
     private function createCriteria(Request $request): SearchCriteria
