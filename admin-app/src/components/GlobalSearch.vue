@@ -14,7 +14,7 @@ import type { SearchGroup } from '../api/types/dashboard';
 import { askToClearCaches, CLEAR_RIGHTS } from '../clearCaches';
 import { returnFocus } from '../focus';
 import { buildNavigation } from '../navigation';
-import { functionText, type HitGroup, matchTexts, MIN_LENGTH, orderGroups, type SearchFunction, type SearchHit, type SearchNavEntry, searchPages, serverHits } from '../search';
+import { functionText, type HitGroup, matchTexts, MIN_LENGTH, mustWait, orderGroups, type SearchFunction, type SearchHit, type SearchNavEntry, searchPages, serverHits } from '../search';
 import { useSessionStore } from '../stores/session';
 
 const DELAY = 250;
@@ -91,10 +91,12 @@ function groupTitle(group: HitGroup): string {
 function kind(group: HitGroup): string {
   return answer.value.groups.some(({ name, plugin }) => name === group.name && plugin !== null) ? t('search.plugin') : t(`search.kind.${group.name}`);
 }
-const optionId = (hit: SearchHit): string => `${id}-${hit.key}`;
+const optionId = (hit: SearchHit): string => `${id}-${hit.key.replace(/\s/g, '_')}`;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let request = 0;
+/** Enter was pressed before the answer to the present text arrived */
+let openFirst = false;
 
 async function ask(text: string): Promise<void> {
   const own = ++request;
@@ -113,6 +115,7 @@ async function ask(text: string): Promise<void> {
 watch(trimmed, (text) => {
   clearTimeout(timer);
   active.value = 0;
+  openFirst = false;
   // Answers of earlier requests are dropped
   request += 1;
   if (text.length < MIN_LENGTH) {
@@ -132,12 +135,21 @@ watch(open, (value) => {
     term.value = '';
   } else {
     clearTimeout(timer);
+    openFirst = false;
     request += 1;
   }
 });
 onBeforeUnmount(() => clearTimeout(timer));
 
+watch(loading, (value) => {
+  if (!value && openFirst) {
+    openFirst = false;
+    choose(current.value);
+  }
+}, { flush: 'post' });
+
 function move(step: number): void {
+  openFirst = false;
   if (hits.value.length === 0) {
     return;
   }
@@ -161,6 +173,10 @@ function onEnter(event: KeyboardEvent): void {
   // Enter that finishes a composed character, e.g. an accent
   if (!event.isComposing) {
     event.preventDefault();
+    if (loading.value && mustWait(current.value, trimmed.value)) {
+      openFirst = true;
+      return;
+    }
     choose(current.value);
   }
 }

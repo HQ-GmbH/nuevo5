@@ -25,7 +25,6 @@ use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
 use Nuevo5\AdminApi\Dashboard\QueryTooSlowException;
 use Nuevo5\AdminApi\Dashboard\Tile\NoteTile;
 use Nuevo5\AdminApi\Dashboard\Tile\TodoTile;
-use Nuevo5\AdminApi\Dashboard\TileInfo;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -70,8 +69,10 @@ final class DashboardController
     public function tiles(Request $request, AdminApiContext $context): array
     {
         $language = self::language($context);
-        /** @var array<string, array{info: TileInfo, plugin: string|null}> $tiles */
-        $tiles = $this->todo->isAllowed($context) ? [TodoTile::NAME => ['info' => $this->todo->info(), 'plugin' => null]] : [];
+        $tiles = [];
+        if ($this->todo->isAllowed($context)) {
+            $tiles[TodoTile::NAME] = ['info' => $this->todo->info(), 'plugin' => null];
+        }
         foreach ($this->registry->tiles() as $name => $tile) {
             if ($name === TodoTile::NAME || !RegisteredRights::isAllowed($context, $tile->rights())) {
                 continue;

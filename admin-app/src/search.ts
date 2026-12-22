@@ -190,6 +190,14 @@ export function serverHits(group: SearchGroup, { t, locale, menu, hasRoute }: Co
   }
 }
 
+/**
+ * Whether Enter has to wait for the server: records on the list still belong to the previous text, and for a number the
+ * records come first. Pages and functions are always up to date.
+ */
+export function mustWait(hit: SearchHit | null, term: string): boolean {
+  return hit === null || /\d/.test(term) || !/^(?:page|function)-/.test(hit.key);
+}
+
 /** Groups in the order they are shown: with a digit it is probably a number, so records come first. */
 export function orderGroups(groups: readonly HitGroup[], term: string): HitGroup[] {
   const local = ['pages', 'functions'];

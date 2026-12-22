@@ -5,7 +5,7 @@ import type { MenuItem } from '../src/api/types/common';
 import type { SearchGroup } from '../src/api/types/dashboard';
 import { i18n, loadSearchMessages } from '../src/i18n';
 import texts from '../src/i18n/globalSearch';
-import { functionText, matchTexts, orderGroups, searchPages, type SearchNavEntry, serverHits } from '../src/search';
+import { functionText, matchTexts, mustWait, orderGroups, searchPages, type SearchNavEntry, serverHits } from '../src/search';
 
 const item = (id: number, label: string, controller: string | null, children: MenuItem[] = [], shortcut: string | null = null): MenuItem => ({
   id, label, icon: null, controller, action: controller === null ? null : 'Index', shortcut, target: 'legacy', hasLegacyHandler: false, children,
@@ -67,6 +67,14 @@ describe('hits of the server', () => {
     const groups = [{ name: 'pages', hits: [hit], failed: false }, { name: 'orders', hits: [hit], failed: false }, { name: 'articles', hits: [], failed: false }, { name: 'customers', hits: [], failed: true }];
     expect(orderGroups(groups, 'best').map(({ name }) => name)).toEqual(['pages', 'orders', 'customers']);
     expect(orderGroups(groups, '2004').map(({ name }) => name)).toEqual(['orders', 'customers', 'pages']);
+  });
+
+  it('does not open a record of the previous text', () => {
+    const hit = (key: string) => ({ key, label: 'x', place: '' });
+    expect(mustWait(hit('order-5'), 'beis')).toBe(true);
+    expect(mustWait(hit('page-orders'), 'best')).toBe(false);
+    expect(mustWait(hit('page-orders'), '20047')).toBe(true);
+    expect(mustWait(null, 'best')).toBe(true);
   });
 
   it('has the same texts in German and English', () => {

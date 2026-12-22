@@ -197,10 +197,11 @@ class MerchantRequests
     {
         $mail = clone $this->container->get('mail');
         $mail->IsHTML(false);
-        $mail->From = $text['fromMail'];
-        $mail->FromName = $text['fromName'];
-        $mail->Subject = $text['subject'];
-        $mail->Body = $text['content'];
+        $mail->clearFrom();
+        $mail->setFrom($text['fromMail'], $text['fromName']);
+        $mail->clearSubject();
+        $mail->setSubject($text['subject']);
+        $mail->setBodyText($text['content']);
         $mail->clearRecipients();
         $mail->addTo($recipient);
         try {

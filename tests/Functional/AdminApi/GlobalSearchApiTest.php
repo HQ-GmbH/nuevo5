@@ -100,7 +100,7 @@ class GlobalSearchApiTest extends TestCase
         $marker = 'zz' . bin2hex(random_bytes(4));
         $article = $this->connection->fetchAssociative('SELECT a.id, d.ordernumber FROM s_articles a INNER JOIN s_articles_details d ON d.id = a.main_detail_id ORDER BY a.id LIMIT 1');
         static::assertIsArray($article);
-        $this->connection->update('s_articles', ['name' => 'Becher blau ' . $marker], ['id' => $article['id']]);
+        $this->connection->update('s_articles', ['name' => 'Becher blau ' . $marker], ['id' => (int) $article['id']]);
         $this->signIn();
 
         static::assertSame([(int) $article['id']], array_column($this->search($marker . ' becher')['articles'], 'id'));
