@@ -22,7 +22,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * Priority of the own addresses of the sitemap (docs/backend/caches.md): the sitemap protocol allows 0.0 to 1.0, the
  * column only whole numbers. Larger numbers were invalid and become 1.0, smaller ones 0.0.
  */
-class Migrations_Migration3203 extends AbstractMigration
+class Migrations_Migration3205 extends AbstractMigration
 {
     public function up($modus)
     {

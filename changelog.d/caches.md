@@ -9,7 +9,7 @@
   *New backend: sitemap with own addresses, exclusions and the state per shop.*
 
 ## CHANGELOG: Behoben
-- **Priorität eigener Adressen in der Sitemap** (2026-12-22; `_sql/migrations/3203-sitemap-priority-decimal.php`, `engine/Shopware/Models/Sitemap/CustomUrl.php`, `themes/Backend/ExtJs/backend/performance/model/sitemap/custom_urls.js`, `themes/Backend/ExtJs/backend/performance/view/tabs/settings/elements/sitemap_custom_urls.js`): Die Priorität war eine ganze Zahl; Werte wie 0,5 wurden zu 0 oder 1. Jetzt gelten 0,0 bis 1,0. Vorhandene größere Werte werden zu 1,0.
+- **Priorität eigener Adressen in der Sitemap** (2026-12-22; `_sql/migrations/3205-sitemap-priority-decimal.php`, `engine/Shopware/Models/Sitemap/CustomUrl.php`, `themes/Backend/ExtJs/backend/performance/model/sitemap/custom_urls.js`, `themes/Backend/ExtJs/backend/performance/view/tabs/settings/elements/sitemap_custom_urls.js`): Die Priorität war eine ganze Zahl; Werte wie 0,5 wurden zu 0 oder 1. Jetzt gelten 0,0 bis 1,0. Vorhandene größere Werte werden zu 1,0.
   *The priority of own sitemap addresses now keeps one decimal (0.0 to 1.0).*
 - **Eigene Adressen und Ausschlüsse der Sitemap** (2026-12-22; `engine/Shopware/Bundle/SitemapBundle/ConfigHandler/Database.php`): Schlug das Speichern einer Zeile fehl, war danach die ganze Liste leer. Die Liste wird jetzt in einer Transaktion ersetzt.
   *A failed save no longer empties the lists of own sitemap addresses and exclusions.*
