@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\Article;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\AdminApi\Controller\ArticleController;
 use Nuevo5\AdminApi\Filter\ConditionGroup;
 use Nuevo5\AdminApi\Filter\ConditionTree;
 use Nuevo5\AdminApi\Filter\FilterField;
@@ -177,6 +178,7 @@ final class ArticleFilterFields
             new FilterField('mainVariant', $boolean, '(d.kind = 1)', group: 'variant'),
             new FilterField('inStock', $integer, 'd.instock', group: 'variant'),
             new FilterField('stockMin', $integer, 'd.stockmin', group: 'variant'),
+            new FilterField('belowStockMin', $boolean, '(' . ArticleController::BELOW_STOCK_MIN . ')', group: 'variant'),
             new FilterField('lastStock', $boolean, 'd.laststock', group: 'variant'),
             new FilterField('shippingTime', $text, 'd.shippingtime', group: 'variant'),
             new FilterField('releaseDate', $date, 'd.releasedate', group: 'variant'),

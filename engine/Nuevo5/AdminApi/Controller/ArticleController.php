@@ -74,6 +74,11 @@ final class ArticleController
      */
     private const HAS_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img img WHERE img.articleID = a.id))';
     private const HAS_CATEGORY = '(EXISTS (SELECT 1 FROM s_articles_categories ac WHERE ac.articleID = a.id))';
+    /**
+     * Rule of the stock mail (plugin CronStock) and of the start page (LowStockTask).
+     */
+    public const BELOW_STOCK_MIN = 'd.stockmin > d.instock';
+
     private const HAS_BLOCK_PRICES = '(EXISTS (SELECT 1 FROM s_articles_prices bp WHERE bp.articledetailsID = d.id AND bp.`from` > 1))';
 
     /**
@@ -130,6 +135,7 @@ final class ArticleController
             new ListColumn('tax', 't.tax', filterable: false),
             new ListColumn('inStock', 'd.instock', ListColumn::TYPE_INTEGER),
             new ListColumn('stockMin', 'd.stockmin', ListColumn::TYPE_INTEGER),
+            new ListColumn('belowStockMin', '(' . self::BELOW_STOCK_MIN . ')', ListColumn::TYPE_BOOLEAN, sortable: false),
             new ListColumn('lastStock', 'd.laststock', ListColumn::TYPE_BOOLEAN),
             new ListColumn('highlight', 'a.topseller', ListColumn::TYPE_BOOLEAN),
             new ListColumn('ean', 'd.ean', operators: ['eq', 'contains']),

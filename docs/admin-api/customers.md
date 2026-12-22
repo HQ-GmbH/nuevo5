@@ -4,7 +4,7 @@ Modul `customers` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Li
 
 ## `GET /v1/customers` – Kunden
 
-Angemeldet, Recht `customer` / `read` (wie die Kundenübersicht im Ext-JS-Backend). Liste nach dem Listen-Schema mit den Spalten der Kundenübersicht: `id`, `active`, `number`, `email`, `salutation`, `title`, `company`, `firstname`, `lastname`, `zipcode`, `city`, `countryId`, `country`, `customerGroupId`, `customerGroup`, `shopId`, `shop`, `firstLogin`, `lastLogin`, `guest`, `newsletter`, `lockedUntil`, `birthday`. Firma, Postleitzahl, Ort und Land stammen aus der Standard-Rechnungsadresse. `firstLogin` und `birthday` sind Daten (`YYYY-MM-DD`), die übrigen Zeitangaben ISO 8601; leere Daten sind `null`. Suche in Kundennummer, E-Mail-Adresse, Vor- und Nachname, Firma, Postleitzahl und Ort. Standardsortierung `-id` (neueste zuerst). Passwörter und Passwort-Hashes liefert die API nie.
+Angemeldet, Recht `customer` / `read` (wie die Kundenübersicht im Ext-JS-Backend). Liste nach dem Listen-Schema mit den Spalten der Kundenübersicht: `id`, `active`, `number`, `email`, `salutation`, `title`, `company`, `firstname`, `lastname`, `zipcode`, `city`, `countryId`, `country`, `customerGroupId`, `customerGroup`, `shopId`, `shop`, `firstLogin`, `lastLogin`, `guest`, `newsletter`, `lockedUntil`, `birthday`, `requestedGroup` (Name der angefragten Händlergruppe; Filter dazu: `merchantRequest`). Firma, Postleitzahl, Ort und Land stammen aus der Standard-Rechnungsadresse. `firstLogin` und `birthday` sind Daten (`YYYY-MM-DD`), die übrigen Zeitangaben ISO 8601; leere Daten sind `null`. Suche in Kundennummer, E-Mail-Adresse, Vor- und Nachname, Firma, Postleitzahl und Ort. Standardsortierung `-id` (neueste zuerst). Passwörter und Passwort-Hashes liefert die API nie.
 
 ## `GET /v1/customers/schema` – Spalten der Kundenliste
 
@@ -51,6 +51,14 @@ Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Wie „Kont
 ## `POST /v1/customers/{id}/login-as` – Als Kunde einloggen
 
 Angemeldet mit Sitzung, Recht `customer` / `perform_order`, `X-CSRF-Token`; nicht mit Zugangsschlüssel (`403`). Wie „Bestellung durchführen“ im Ext-JS-Backend: Antwort `200` mit `url` (einmaliger Link `{Shop-URL}/loginascustomer?customerId=…&token=…` in den Sprach-Shop des Kunden), `expiresIn` (Sekunden, 60) und `shop` (`id`, `name`). Der Link meldet den Browser im Shop als Kunde an und leitet auf die Startseite; er gilt nur einmal und verfällt nach 60 Sekunden, auch ein gescheiterter Versuch (anderer Kunde, anderer Shop) verbraucht ihn. Gespeichert wird nur der SHA-256-Hash des Tokens, gebunden an Backend-Benutzer, Kunde und Shop. Beim Einlösen prüft der Shop erneut Benutzer, Recht und Kundenkonto. Jeder Vorgang steht im Backend-Log (`s_core_log`, „Login as customer“), ohne Token. Das Passwort des Kunden wird nicht verwendet. Fehler: `404` bei unbekanntem Kunden, `409` mit `code: inactive` (Konto inaktiv), `locked` (nach Fehlversuchen gesperrt) oder `shop_inactive` (Shop des Kunden inaktiv). `GET /v1/customers/{id}` meldet mit `canLoginAs`, ob der Benutzer die Aktion nutzen darf.
+
+## `GET /v1/customers/{id}/merchant-request` – Offene Händleranfrage
+
+Rechte `customer` / `read` und `widgets` / `swag-merchant-widget` (wie die Händler-Freischaltung im Ext-JS-Backend). `decision` ist `accept` oder `reject`. Antwort: `customerId`, `name`, `company`, `email`, `customerGroup` (`key`, `name`) und `mail` mit `fromMail`, `fromName`, `subject`, `content` aus der Vorlage `sCUSTOMERGROUP<Gruppe>ACCEPTED` bzw. `…REJECTED` in der Sprache des Kunden. Ohne Vorlage sind Betreff und Text leer. `404` mit `code: no_request`, wenn keine Anfrage offen ist. Offene Anfragen findet die Kundenliste mit `filter[merchantRequest]=true`; `requestedGroup` nennt dort die Gruppe.
+
+## `POST /v1/customers/{id}/merchant-request/accept` und `…/reject` – Händleranfrage beantworten
+
+Rechte wie beim Lesen, mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `customerGroup` (die gelesene Gruppe), `fromMail`, `fromName`, `subject` und `content` (reiner Text, wird nicht noch einmal als Vorlage verarbeitet). Die E-Mail geht immer an die Adresse des Kunden. `accept` setzt die Kundengruppe, `reject` lässt sie, wie sie ist; beide schließen die Anfrage. Antwort `204`. `409` mit `code: changed` (der Kunde fragt inzwischen eine andere Gruppe an) oder `group_missing`; `422` je Feld; `502` mit `code: send_failed`, wenn die E-Mail nicht verschickt werden konnte. Dann bleibt die Anfrage offen.
 
 ## `GET /v1/customers/{id}/addresses` – Adressen eines Kunden
 

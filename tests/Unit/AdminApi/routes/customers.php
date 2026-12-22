@@ -38,5 +38,9 @@ return [
     'customers.orders.chart' => ['GET /v1/customers/{id}/orders/chart', 'customer:detail'],
     'customers.unlock' => ['POST /v1/customers/{id}/unlock', 'customer:update'],
     'customers.convert_guest' => ['POST /v1/customers/{id}/convert-guest', 'customer:update'],
+    // The controller also checks widgets/swag-merchant-widget
+    'customers.merchant_request' => ['GET /v1/customers/{id}/merchant-request', 'customer:read'],
+    'customers.merchant_request.accept' => ['POST /v1/customers/{id}/merchant-request/accept', 'customer:read'],
+    'customers.merchant_request.reject' => ['POST /v1/customers/{id}/merchant-request/reject', 'customer:read'],
     'customers.login_as' => ['POST /v1/customers/{id}/login-as', 'customer:perform_order'],
 ];

@@ -1,0 +1,147 @@
+# nuevo5 Admin API – OpenAPI description, module "dashboard"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: dashboard
+    description: Start page of the new backend with its tiles and the own note
+  - name: search
+    description: Global search over articles, customers, orders, settings and records of plugins
+paths:
+  /v1/dashboard:
+    get:
+      tags: [dashboard]
+      operationId: dashboard.tiles
+      summary: Tiles of the start page the user may see
+      description: >-
+        Every signed-in user. Lists only tiles the role has the right for, in the default order; "visible" tells whether
+        a tile belongs to the default selection. The own selection and order is the user setting "nuevo5.home". Plugins
+        add tiles (docs/backend/dashboard.md); only these have a label and a hint here, the user interface has the texts
+        of the others.
+      responses:
+        '200':
+          description: Tiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tiles]
+                properties:
+                  tiles: {type: array, items: {$ref: '#/components/schemas/DashboardTile'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/dashboard/tiles/{name}:
+    get:
+      tags: [dashboard]
+      operationId: dashboard.tile
+      summary: Data of a tile
+      description: >-
+        One request per tile, so a slow or broken tile does not hold up the others. The form of "data" depends on the
+        tile and is described in docs/admin-api/dashboard.md. Without the right for the tile the answer is 404, as for an
+        unknown tile. 503 with code too_slow if the queries took too long. The tile "note" belongs to a person and is not
+        available with an access token (403, code session_required).
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,63}$', example: sales}}
+      responses:
+        '200':
+          description: Data of the tile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, data]
+                properties:
+                  name: {type: string}
+                  data: {type: object, additionalProperties: true}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/dashboard/note:
+    put:
+      tags: [dashboard]
+      operationId: dashboard.note
+      summary: Save the own note
+      description: >-
+        Needs the privilege widgets/swag-notice-widget and a backend session (not available with access tokens: 403, code
+        session_required). The note is the same as in the widget of the classic backend. At most 65,535 bytes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, changed]
+              properties:
+                text: {type: string}
+                changed: {type: [string, 'null'], description: 'value of the last read; another state is answered with 409 (code changed)'}
+                force: {type: boolean, default: false, description: save although the note was changed in the meantime}
+      responses:
+        '200':
+          description: Note as stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DashboardNote'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: Search over articles, customers, orders and settings
+      description: >-
+        Every signed-in user. A group appears only with its right: orders (order/read), articles (article/read), customers
+        (customer/read), settings (config/read); plugins add their own. At most five hits per group, the best first. A
+        group that fails or takes too long has "failed" true and does not hold up the others. Pages of the menu are not
+        searched here, the user interface knows them already. With less than two characters the list is empty.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}, description: 'start of a number, mail address, name or company; for articles also words in the name', example: '20047'}
+      responses:
+        '200':
+          description: Hits by group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: {type: array, items: {$ref: '#/components/schemas/SearchGroup'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    DashboardTile:
+      type: object
+      required: [name, plugin, label, hint, wide, visible]
+      properties:
+        name: {type: string, example: sales}
+        plugin: {type: [string, 'null'], description: 'name of the plugin the tile comes from, null for nuevo5'}
+        label: {type: [string, 'null'], description: 'null for tiles of nuevo5'}
+        hint: {type: [string, 'null']}
+        wide: {type: boolean, description: two columns instead of one}
+        visible: {type: boolean, description: part of the default selection}
+    DashboardNote:
+      type: object
+      required: [text, changed]
+      properties:
+        text: {type: string}
+        changed: {type: string, description: state for the next saving}
+    SearchGroup:
+      type: object
+      required: [name, plugin, failed, items]
+      properties:
+        name: {type: string, example: orders}
+        plugin: {type: [string, 'null']}
+        failed: {type: boolean}
+        items:
+          type: array
+          maxItems: 5
+          description: 'the properties depend on the group, see docs/admin-api/dashboard.md'
+          items: {type: object, additionalProperties: true}
