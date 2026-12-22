@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Caches, performance settings and sitemap (docs/backend/caches.md). Preview: rebuilding the indexes, repairing the
-// category tree and warming up the caches are still in the classic module.
+// Caches, performance settings and sitemap (docs/backend/caches.md). Rebuilding the indexes, repairing the categories
+// and warming up the caches: module "maintenance-runs".
 
 export default {
   routes: [
@@ -11,7 +11,7 @@ export default {
     { path: '/performance', name: 'performance-settings', component: () => import('./PerformanceView.vue') },
     { path: '/sitemap', name: 'sitemap', component: () => import('./SitemapView.vue') },
   ],
-  classicPages: [{ controller: 'Performance', action: 'Index', route: 'caches', preview: true }],
+  classicPages: [{ controller: 'Performance', action: 'Index', route: 'caches' }],
   extraPages: [
     { route: 'performance-settings', label: 'cachesNav.performance', after: [{ controller: 'Performance', action: 'Index' }], order: 10 },
     { route: 'sitemap', label: 'cachesNav.sitemap', after: [{ controller: 'Performance', action: 'Index' }], order: 20 },

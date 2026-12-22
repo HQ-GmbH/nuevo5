@@ -149,13 +149,24 @@ class MaintenanceRunsApiTest extends TestCase
         ];
     }
 
+    /**
+     * Same addresses as the functions of the core that the cron job uses.
+     */
     public function testSeoUrls(): void
     {
         $connection = $this->connection();
-        $target = $this->categoryPage();
-        $article = $this->articlePage();
-        $before = $connection->fetchOne('SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND subshopID = 1 AND main = 1', [$article]);
-        $connection->executeStatement('DELETE FROM s_core_rewrite_urls WHERE org_path IN (?, ?)', [$target, $article]);
+        $this->getContainer()->get('seoindex')->registerShop(1);
+        $modules = $this->getContainer()->get('modules');
+        $modules->Categories()->baseId = 3;
+        $table = $modules->RewriteTable();
+        $table->baseSetup();
+        $table->sCreateRewriteTableArticles('1900-01-01', 10000);
+        $table->sCreateRewriteTableCategories();
+        $select = "SELECT org_path, path FROM s_core_rewrite_urls WHERE subshopID = 1 AND main = 1 AND (org_path LIKE 'sViewport=detail&sArticle=%' OR org_path LIKE 'sViewport=cat&sCategory=%') ORDER BY org_path";
+        $expected = $connection->fetchAllKeyValue($select);
+        static::assertNotSame([], $expected);
+
+        $connection->executeStatement("DELETE FROM s_core_rewrite_urls WHERE org_path LIKE 'sViewport=detail&sArticle=%' OR org_path LIKE 'sViewport=cat&sCategory=%'");
         $connection->executeStatement("INSERT INTO s_core_rewrite_urls (org_path, path, main, subshopID) VALUES ('sViewport=detail&sArticle=99999999', 'n5-left-over', 1, 1)");
         $notified = [];
         $this->getContainer()->get('events')->addListener('Shopware_CronJob_RefreshSeoIndex_CreateRewriteTable', static function ($arguments) use (&$notified): void {
@@ -166,12 +177,7 @@ class MaintenanceRunsApiTest extends TestCase
         $run = $this->finish(MaintenanceKind::SEO, 1);
         static::assertSame($run['total'], $run['done']);
         static::assertSame([1], $notified, 'plugins write their own URLs');
-        static::assertNotFalse($connection->fetchOne('SELECT 1 FROM s_core_rewrite_urls WHERE org_path = ? AND subshopID = 1 AND main = 1', [$target]));
-        $path = $connection->fetchOne('SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND subshopID = 1 AND main = 1', [$article]);
-        static::assertNotFalse($path);
-        if ($before !== false) {
-            static::assertSame($before, $path);
-        }
+        static::assertSame([], array_diff_assoc($expected, $connection->fetchAllKeyValue($select)));
         static::assertFalse($connection->fetchOne("SELECT 1 FROM s_core_rewrite_urls WHERE path = 'n5-left-over'"));
         $overview = array_column($this->requestJson(200, 'GET', self::RUNS)['data'], null, 'kind');
         static::assertNotNull($overview['seo']['lastUpdate']);
@@ -186,11 +192,14 @@ class MaintenanceRunsApiTest extends TestCase
         $connection = $this->connection();
         $articles = array_map('intval', $connection->fetchFirstColumn('SELECT id FROM s_articles ORDER BY id LIMIT 3'));
         static::assertCount(3, $articles);
+        $orders = array_map('intval', $connection->fetchFirstColumn('SELECT id FROM s_order WHERE status >= 0 ORDER BY id LIMIT 2'));
+        static::assertCount(2, $orders);
+        $connection->executeStatement('UPDATE s_order SET ordertime = NOW() WHERE id IN (?, ?)', $orders);
         foreach ([$articles[0], $articles[1], $articles[1]] as $position => $id) {
-            $connection->insert('s_order_details', ['orderID' => 990000 + intdiv($position, 2), 'ordernumber' => 'n5', 'articleID' => $id, 'articleordernumber' => 'n5', 'name' => 'n5', 'quantity' => 1, 'price' => 1, 'modus' => 0]);
+            $connection->insert('s_order_details', ['orderID' => $orders[intdiv($position, 2)], 'ordernumber' => 'n5', 'articleID' => $id, 'articleordernumber' => 'n5', 'name' => 'n5', 'quantity' => 1, 'price' => 1, 'modus' => 0]);
             $connection->insert('s_emarketing_lastarticles', ['articleID' => $id, 'sessionID' => 'n5-' . $position % 2, 'time' => '2026-12-01 00:00:00', 'userID' => 0, 'shopID' => 1]);
         }
-        $connection->insert('s_order_details', ['orderID' => 990000, 'ordernumber' => 'n5', 'articleID' => $articles[2], 'articleordernumber' => 'n5', 'name' => 'n5', 'quantity' => 1, 'price' => 1, 'modus' => 0]);
+        $connection->insert('s_order_details', ['orderID' => $orders[0], 'ordernumber' => 'n5', 'articleID' => $articles[2], 'articleordernumber' => 'n5', 'name' => 'n5', 'quantity' => 1, 'price' => 1, 'modus' => 0]);
         $connection->insert('s_emarketing_lastarticles', ['articleID' => $articles[2], 'sessionID' => 'n5-0', 'time' => '2026-12-01 00:00:00', 'userID' => 0, 'shopID' => 1]);
 
         $connection->executeStatement('DELETE FROM ' . $table);
@@ -450,22 +459,6 @@ class MaintenanceRunsApiTest extends TestCase
         static::assertInstanceOf(CacheCleaner::class, $caches);
 
         return $caches;
-    }
-
-    private function categoryPage(): string
-    {
-        $id = $this->connection()->fetchOne("SELECT id FROM s_categories WHERE active = 1 AND blog = 0 AND (external IS NULL OR external = '') AND path LIKE '%|3|%' ORDER BY id LIMIT 1");
-        static::assertNotFalse($id);
-
-        return 'sViewport=cat&sCategory=' . $id;
-    }
-
-    private function articlePage(): string
-    {
-        $id = $this->connection()->fetchOne('SELECT a.id FROM s_articles a JOIN s_articles_categories_ro ac ON ac.articleID = a.id AND ac.categoryID = 3 WHERE a.active = 1 ORDER BY a.id LIMIT 1');
-        static::assertNotFalse($id);
-
-        return 'sViewport=detail&sArticle=' . $id;
     }
 
     private function connection(): Connection

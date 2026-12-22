@@ -259,7 +259,7 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
             $data['status'] !== self::OPEN,
             $data['background'],
             $data['backgroundError'],
-            ['kind' => $data['kind'], 'failed' => $data['failed'], 'removed' => $data['removed']],
+            ['kind' => $data['kind'], 'stage' => $data['stage']['name'] ?? null, 'stageShopId' => $data['stage']['shopId'] ?? null, 'failed' => $data['failed'], 'removed' => $data['removed']],
             $data['createdAt'],
             $data['finishedAt']
         );
