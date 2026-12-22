@@ -24,8 +24,12 @@ export interface Problem {
   /** Only with code "in_use": deleting works with ?force=1 after a confirmation. */
   forceable?: boolean;
   suggestion?: UsageSuggestion;
-  /** Only with code "plugin_form" (settings): name of the plugin the form belongs to. */
+  /** Plugin the form belongs to (code "plugin_form", settings) or that failed ("plugin_failed", "plugin_aborted"). */
   plugin?: string | null;
+  /** Only with code "plugin_failed": message of the plugin, plain text; null for program errors. */
+  reason?: string | null;
+  /** Only with code "required_by": active plugins that need this one. */
+  plugins?: Array<{ name: string; label: string }>;
   /** Only with code "template_error" (mail templates): texts Smarty cannot process. */
   templateErrors?: TemplateError[];
   /** Only with code "rate_limit" (test mails): seconds until the next attempt. */

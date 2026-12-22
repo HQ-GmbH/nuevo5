@@ -5,8 +5,6 @@
 const de = {
   plugins: {
     title: 'Plugins',
-    intro: 'Alle Plugins dieses Shops. Installieren, Aktivieren und Aktualisieren bleiben vorerst im Plugin-Manager.',
-    manager: 'Plugin-Manager öffnen',
     label: 'Bezeichnung',
     name: 'Technischer Name',
     version: 'Version',
@@ -103,8 +101,6 @@ const de = {
 const en: typeof de = {
   plugins: {
     title: 'Plugins',
-    intro: 'All plugins of this shop. Installing, activating and updating stay in the plugin manager for now.',
-    manager: 'Open plugin manager',
     label: 'Label',
     name: 'Technical name',
     version: 'Version',

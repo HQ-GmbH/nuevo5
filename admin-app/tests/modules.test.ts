@@ -19,6 +19,8 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
   ['legacy', '/legacy/:id(\\d+)', '/legacy/22', undefined],
   ['integration-tokens', '/integration-tokens', '/integration-tokens', 'integration-tokens'],
   ['plugins', '/plugins', '/plugins', 'plugins'],
+  ['plugin', '/plugins/:name([A-Za-z][A-Za-z0-9_]*)', '/plugins/HQTest_1', 'plugins'],
+  ['plugin-upload', '/plugin-upload', '/plugin-upload', 'plugins'],
   ['plugin-config', '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', '/plugin-config/HQTest_1', 'plugins'],
   ['plugin-migration', '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', '/plugin-migration/20261221-120000-0123456789abcdef', 'plugins'],
   ['customers', '/customers', '/customers', 'customers'],
@@ -52,7 +54,7 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
 ];
 
 /** Pages that take the parameters of their path as props */
-const WITH_PROPS = ['legacy', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
+const WITH_PROPS = ['legacy', 'plugin', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
 
 function duplicates(values: readonly string[]): string[] {
   return values.filter((value, index) => values.indexOf(value) !== index);
