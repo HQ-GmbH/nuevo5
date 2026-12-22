@@ -204,15 +204,21 @@ export function endOf(costs: readonly CostEdit[], index: number, calculation: Sh
 
 /**
  * Costs for a value (weight, price, quantity, own value) as the shop calculates them: the row with the highest start not
- * above the value, percent on top. null: no row applies or a number cannot be read.
+ * above the value, percent on top. A negative result means free of charge, except for surcharges and discounts. null: no
+ * row applies or a number cannot be read.
  */
-export function exampleCosts(costs: readonly CostEdit[], calculation: ShippingCalculation, value: number): number | null {
+export function exampleCosts(costs: readonly CostEdit[], calculation: ShippingCalculation, value: number, type: ShippingType = 0): number | null {
   const rounded = Math.round(value * 10 ** DECIMALS[calculation]) / 10 ** DECIMALS[calculation];
   const row = sortCosts(costs, calculation).filter(({ from }) => (parseFrom(from, calculation) ?? Number.POSITIVE_INFINITY) <= rounded).at(-1);
   const fixed = row ? send(row.value, parseAmount(row.value), 0) : null;
   const percent = row ? send(row.factor, parseAmount(row.factor), 0) : null;
 
-  return typeof fixed === 'number' && typeof percent === 'number' ? Math.round((fixed + rounded * percent / 100) * 100) / 100 : null;
+  if (typeof fixed !== 'number' || typeof percent !== 'number') {
+    return null;
+  }
+  const result = Math.round((fixed + rounded * percent / 100) * 100) / 100;
+
+  return type < 2 ? Math.max(0, result) : result;
 }
 
 /**
@@ -236,6 +242,20 @@ export function usedFields(type: ShippingType): { scope: boolean; tax: boolean; 
     tax: type < 2,
     customerTexts: type < 2,
   };
+}
+
+/** Label of the fields that the page does not show for a type; an error there would not be seen. */
+const HIDDEN_FALLBACK: Record<string, string> = {
+  countryIds: 'countries', paymentIds: 'payments', shopId: 'shop', customerGroupId: 'customerGroup', weekdayFrom: 'weekdays', weekdayTo: 'weekdays', timeFrom: 'time', timeTo: 'time',
+  weightFrom: 'weight', weightTo: 'weight', priceFrom: 'price', priceTo: 'price', categoryIds: 'categories', holidayIds: 'holidays', bindSql: 'bindSql',
+};
+const HIDDEN_SURCHARGE: Record<string, string> = { description: 'description', statusLink: 'statusLink', taxId: 'tax' };
+
+/** Text keys (shippingMethod.field.…) of the fields with an error the page does not show for the type, each once. */
+export function hiddenErrors(type: ShippingType, fields: readonly string[]): string[] {
+  const hidden = type === 1 ? HIDDEN_FALLBACK : type > 1 ? HIDDEN_SURCHARGE : {};
+
+  return [...new Set(fields.flatMap((field) => hidden[field] ?? []))];
 }
 
 /** Key of the text for an error code of a field: own ones of this module first. */

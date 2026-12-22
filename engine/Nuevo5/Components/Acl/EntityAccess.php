@@ -99,9 +99,10 @@ class EntityAccess
     ];
 
     /**
-     * Fields of core entities that searches never return and that cannot be used as a condition.
+     * Fields of core entities that searches never return and that cannot be used as a condition. The last two are the
+     * own SQL of shipping methods, which needs the privilege "sql_rule".
      */
-    private const PROTECTED_FIELDS = ['password', 'hashpassword', 'apikey', 'sessionid', 'accountnumber', 'iban', 'bic'];
+    private const PROTECTED_FIELDS = ['password', 'hashpassword', 'apikey', 'sessionid', 'accountnumber', 'iban', 'bic', 'bindsql', 'calculationsql'];
 
     /**
      * Attribute tables of the core: resource, privileges to read, privileges to save.

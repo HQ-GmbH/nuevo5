@@ -32,7 +32,7 @@ import { parseAmount } from '../payment-methods/payment';
 import { consequencesOf, useConsequences, useShippingDelete } from './confirmation';
 import CostTable from './CostTable.vue';
 import DuplicateDialog from './DuplicateDialog.vue';
-import { CALCULATIONS, emptyCosts, errorKey, LIMITS, offeredWeekdays, type ShippingBody, shippingBody, type ShippingEdit, shippingState, sortCosts, TYPES, usedFields } from './shipping';
+import { CALCULATIONS, emptyCosts, errorKey, hiddenErrors, LIMITS, offeredWeekdays, type ShippingBody, shippingBody, type ShippingEdit, shippingState, sortCosts, TYPES, usedFields } from './shipping';
 import SqlEditor from './SqlEditor.vue';
 
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
@@ -154,6 +154,7 @@ useUnsavedChanges(() => dirty.value && !removed.value);
 function fieldErrors(field: string): string[] {
   return errors.value.filter((error) => error.field === field).map(({ code }) => t(errorKey('shippingMethod', code, te)));
 }
+const hidden = computed(() => hiddenErrors(edit.value.type, errors.value.map(({ field }) => field)).map((name) => t(`shippingMethod.field.${name}`)));
 const attributeErrors = computed(() => Object.fromEntries(errors.value.filter((error) => error.field.startsWith('attributes.')).map((error) => [error.field.slice('attributes.'.length), error.code])));
 
 /** Saves; if customers could lose their shipping method, asks first and saves again. */
@@ -284,6 +285,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
   <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ deleteError }}</v-alert>
   <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="submit(true)" />
+  <v-alert v-if="hidden.length > 0" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ t('shippingMethod.problem.hidden', { names: hidden.join(', ') }) }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate :aria-label="t('shippingMethod.title')" />
   <DuplicateDialog v-if="data" :id="data.id" v-model="duplicating" :name="data.name" :unsaved="dirty" @created="(id) => router.push({ name: 'shipping-method', params: { id: String(id) } })" />
 

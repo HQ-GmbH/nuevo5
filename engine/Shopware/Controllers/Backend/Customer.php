@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\AccountBundle\Service\CustomerUnlockServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
@@ -150,7 +151,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
         $orderStatus = $this->getOrderRepository()->getOrderStatusQuery()->getArrayResult();
         $paymentStatus = $this->getOrderRepository()->getPaymentStatusQuery()->getArrayResult();
         $payment = $this->getPaymentRepository()->getAllPaymentsQuery()->getArrayResult();
-        $dispatch = $this->getDispatchRepository()->getDispatchesQuery()->getArrayResult();
+        $dispatch = EntityAccess::removeProtectedFields(Dispatch::class, $this->getDispatchRepository()->getDispatchesQuery()->getArrayResult());
         $shop = $this->getShopRepository()->getBaseListQuery()->getArrayResult();
         $country = $this->getCountryRepository()->getCountriesQuery()->getArrayResult();
         $customerGroups = $this->getRepository()->getCustomerGroupsQuery()->getArrayResult();

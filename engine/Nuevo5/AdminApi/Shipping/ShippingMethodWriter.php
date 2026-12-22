@@ -289,7 +289,8 @@ class ShippingMethodWriter
         $activated = ($values['active'] ?? false) || ($changed('type') && ($result['active'] ?? false));
         $errors = [];
         $condition = $result['bindSql'] ?? null;
-        if ($condition !== null && ($changed('bindSql') || $activated)) {
+        // The shop never runs the condition of the fallback method
+        if ($condition !== null && ($changed('bindSql') || ($activated && ($result['type'] ?? 0) !== ShippingMethodInput::TYPE_FALLBACK))) {
             $problem = $this->probe->condition($condition, $id)['problem'];
             if ($problem !== null) {
                 $errors[] = ['field' => 'bindSql', 'code' => 'sql_' . $problem['code']];

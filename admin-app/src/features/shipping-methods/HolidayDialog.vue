@@ -6,9 +6,10 @@
 // Name and rule of a holiday with its next dates, so a wrong rule is seen before saving.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ApiError } from '../../api/client';
 import type { Holiday, HolidayRule } from '../../api/types/shipping-methods';
 import SaveMessages from '../../components/SaveMessages.vue';
-import { useSave } from '../../composables/useSave';
+import { problemKey, useSave } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
 import { daysIn, MAX_OFFSET, nextDates } from './holidays';
 import { errorKey, LIMITS } from './shipping';
@@ -78,8 +79,17 @@ watch(open, (value) => {
 });
 
 async function reload(): Promise<void> {
-  if (current.value !== null) {
+  if (current.value === null) {
+    return;
+  }
+  try {
     show(await session.api().get<Holiday>(`/holidays/${current.value.id}`));
+  } catch (error) {
+    if (!(error instanceof ApiError)) {
+      throw error;
+    }
+    clear();
+    message.value = { type: 'error', text: t(problemKey(error.problem)) };
   }
 }
 async function submit(force = false): Promise<void> {

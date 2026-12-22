@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Shopware\Models\Dispatch\Dispatch;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -112,6 +113,26 @@ class ShippingTest extends ControllerTestCase
                 $method = array_column($this->View()->getAssign('data'), null, 'id')[9];
                 static::assertSame($expected, [$method['bindSql'], $method['calculationSql']], $action);
             }
+        }
+    }
+
+    /**
+     * Other modules offer the shipping methods for selection, also to users without rights in the shipping module.
+     */
+    public function testOtherModulesDoNotShowOwnSql(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE s_premium_dispatch SET bind_sql = ?, calculation_sql = ? WHERE id = 9', ['b.n5_hidden > 1', 'SUM(b.n5_hidden)']);
+        $connection->executeStatement('UPDATE s_order SET dispatchID = 9 WHERE status <> -1');
+        $this->signInWithRole($this->createRole(['order' => ['read'], 'customer' => ['read', 'detail']]));
+        $paths = ['Base/getDispatches', 'Order/loadStores', 'Order/getList', 'Customer/loadStores', 'EntitySearch/search?model=' . rawurlencode(Dispatch::class)];
+        foreach ($paths as $path) {
+            $this->resetWithRights();
+            $this->dispatch('backend/' . $path);
+            static::assertTrue($this->View()->getAssign('success'), $path);
+            $answer = json_encode($this->View()->getAssign('data'), JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR);
+            static::assertStringContainsString('Standard Versand', $answer, $path);
+            static::assertStringNotContainsString('n5_hidden', $answer, $path);
         }
     }
 }

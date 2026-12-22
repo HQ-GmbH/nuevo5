@@ -121,6 +121,9 @@ class ShippingMethodApiTest extends TestCase
         $method = $this->requestJson(200, 'GET', $path);
         $method = $this->requestJson(200, 'PUT', $path, ['active' => false, 'changed' => $method['changed']]);
         static::assertSame(['active' => 'sql_faulty'], $this->codes('PUT', $path, ['active' => true, 'changed' => $method['changed']]));
+        // The shop does not run the condition of the fallback method, but that of the standard method again
+        $method = $this->requestJson(200, 'PUT', $path, ['active' => true, 'type' => 1, 'changed' => $method['changed']]);
+        static::assertSame(['type' => 'sql_faulty'], $this->codes('PUT', $path, ['type' => 0, 'changed' => $method['changed']]));
     }
 
     #[DataProvider('trials')]
@@ -181,6 +184,10 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame('confirm_changes', $problem['code']);
         static::assertSame([['type' => 'countries_without_shipping', 'effect' => 'check', 'count' => 1, 'examples' => ['Deutschland']]], \array_slice($problem['consequences'], 0, 1));
 
+        // Only for one customer group: the others cannot order any more
+        $partly = $this->requestJson(409, 'PUT', $path, ['customerGroupId' => 1, 'changed' => $method['changed']]);
+        static::assertSame([['type' => 'countries_partly_without_shipping', 'effect' => 'check', 'count' => 1, 'examples' => ['Deutschland']]], $partly['consequences']);
+
         // With a fallback the customer gets that one
         $fallback = $this->create(['active' => true, 'type' => 1]);
         static::assertSame($fallback['id'], $this->requestJson(200, 'GET', '/v1/shipping-methods/coverage')['fallback']['id']);
@@ -223,6 +230,7 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame(['type' => 'other'], $holidays[18]['rule']);
 
         static::assertSame(['name' => 'required', 'rule.day' => 'leap_day'], $this->codes('POST', '/v1/holidays', ['name' => ' ', 'rule' => ['type' => 'fixed', 'month' => 2, 'day' => 29]]));
+        static::assertSame(['name' => 'characters'], $this->codes('POST', '/v1/holidays', ['name' => 'Party 🎉 day', 'rule' => ['type' => 'fixed', 'month' => 1, 'day' => 2]]));
         static::assertSame(['rule.type' => 'option'], $this->codes('POST', '/v1/holidays', ['name' => 'x', 'rule' => ['type' => 'other']]));
         $holiday = $this->requestJson(201, 'POST', '/v1/holidays', ['name' => 'n5 day', 'rule' => ['type' => 'fixed', 'month' => 9, 'day' => 20]]);
         static::assertSame("DATE('09-20')", $this->connection()->fetchOne('SELECT calculation FROM s_premium_holidays WHERE id = ?', [$holiday['id']]));

@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\ResultLimit;
@@ -338,7 +339,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $shops = $this->getShopRepository()->getBaseListQuery()->getArrayResult();
         $countries = $this->getCountryRepository()->getCountriesQuery(null, $countriesSort)->getArrayResult();
         $payments = $this->getPaymentRepository()->getAllPaymentsQuery()->getArrayResult();
-        $dispatches = $this->getDispatchRepository()->getDispatchesQuery()->getArrayResult();
+        $dispatches = EntityAccess::removeProtectedFields(Dispatch::class, $this->getDispatchRepository()->getDispatchesQuery()->getArrayResult());
         $documentTypes = $this->getRepository()->getDocumentTypesQuery()->getArrayResult();
 
         // Translate objects
@@ -1275,7 +1276,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
         $order = iterator_to_array($this->getModelManager()->createPaginator($query));
 
-        $order = $translationComponent->translateOrders($order);
+        $order = $translationComponent->translateOrders(array_map($this->withoutDispatchSql(...), $order));
 
         $this->View()->assign([
             'success' => true,
@@ -1582,6 +1583,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             }
             $order = $orders[$id];
 
+            $order = $this->withoutDispatchSql($order);
             $order['locale'] = $order['languageSubShop']['locale'];
 
             // Deprecated: use payment instance
@@ -1710,7 +1712,23 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query = $this->getRepository()->getOrdersQuery([['property' => 'orders.id', 'value' => $id]], []);
         $data = $query->getArrayResult();
 
-        return $data[0];
+        return $this->withoutDispatchSql($data[0]);
+    }
+
+    /**
+     * The own SQL of the shipping method is only for users with the privilege "sql_rule" of the shipping module.
+     *
+     * @param array<string, mixed> $order
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutDispatchSql(array $order): array
+    {
+        if (\is_array($order['dispatch'] ?? null)) {
+            $order['dispatch'] = EntityAccess::removeProtectedFields(Dispatch::class, $order['dispatch']);
+        }
+
+        return $order;
     }
 
     /**

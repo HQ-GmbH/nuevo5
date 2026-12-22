@@ -24,7 +24,7 @@ const countries = computed(() => (coverage.value?.countries ?? []).map(({ name, 
     ...(customerGroups.length > 0 ? [t('shippingMethod.coverage.groups', { names: customerGroups.join(', ') })] : []),
   ];
 
-  return everywhere || limits.length === 0 ? name : `${name} (${limits.join(', ')})`;
+  return everywhere ? name : `${name} (${limits.length === 0 ? t('shippingMethod.coverage.partly') : limits.join(', ')})`;
 }));
 const payments = computed(() => (coverage.value?.payments ?? []).map(({ name }) => name));
 

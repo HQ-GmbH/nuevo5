@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShippingMethod } from '../src/api/types/shipping-methods';
 import { easterSunday, nextDates } from '../src/features/shipping-methods/holidays';
 import texts from '../src/features/shipping-methods/i18n';
-import { emptyCosts, endOf, errorKey, exampleCosts, offeredWeekdays, shippingBody, shippingState, sortCosts } from '../src/features/shipping-methods/shipping';
+import { emptyCosts, endOf, errorKey, exampleCosts, hiddenErrors, offeredWeekdays, shippingBody, shippingState, sortCosts } from '../src/features/shipping-methods/shipping';
 
 const METHOD = {
   id: 9, name: 'Standard', description: '', comment: '', statusLink: '', active: true, position: 1, type: 0, calculation: 0, surchargeCalculation: 0, taxId: null, shippingFreeFrom: null,
@@ -54,6 +54,21 @@ describe('cost table', () => {
     expect(exampleCosts([{ from: '5', value: '1', factor: '0' }], 0, 4)).toBeNull();
     // weights have three decimals: 9.9999 kg are 10 kg
     expect(exampleCosts(rows, 0, 9.9999)).toBe(10.9);
+    // Below zero the shop charges nothing; a surcharge can be negative
+    const negative = [{ from: '0', value: '5', factor: '-10' }];
+    expect([exampleCosts(negative, 1, 20), exampleCosts(negative, 1, 100), exampleCosts(negative, 1, 100, 2)]).toEqual([3, 0, -5]);
+  });
+});
+
+describe('errors', () => {
+  it('names fields with an error that the type hides', () => {
+    expect(hiddenErrors(1, ['weightTo', 'weightFrom', 'bindSql', 'name'])).toEqual(['weight', 'bindSql']);
+    expect(hiddenErrors(2, ['description', 'weightTo'])).toEqual(['description']);
+    expect(hiddenErrors(0, ['bindSql'])).toEqual([]);
+    const known: Record<string, unknown> = texts.de.shippingMethod.field;
+    for (const name of [...hiddenErrors(1, ['countryIds', 'paymentIds', 'shopId', 'customerGroupId', 'weekdayFrom', 'timeFrom', 'priceFrom', 'categoryIds', 'holidayIds']), ...hiddenErrors(3, ['statusLink', 'taxId'])]) {
+      expect(known[name], name).toBeTypeOf('string');
+    }
   });
 });
 

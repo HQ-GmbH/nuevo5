@@ -94,7 +94,7 @@ export interface ShippingMethod {
 }
 
 export interface ShippingConsequence {
-  type: 'countries_without_shipping' | 'countries_only_fallback' | 'payments_without_shipping' | 'product_exports';
+  type: 'countries_without_shipping' | 'countries_partly_without_shipping' | 'countries_only_fallback' | 'payments_without_shipping' | 'product_exports';
   effect: 'check';
   count: number;
   examples: string[];

@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Dispatch\Holiday;
@@ -82,7 +83,12 @@ class Holidays
             $fields = new BodyFields($body, ['name', 'rule']);
             $holiday = $id !== null ? $this->models->find(Holiday::class, $id) ?? throw ProblemException::notFound('Unknown holiday.') : new Holiday();
             if (\array_key_exists('name', $body)) {
-                $holiday->setName($fields->text('name', 255));
+                $name = $fields->text('name', 255);
+                if (!TranslationStore::isStorable($name)) {
+                    // The database would cut the name off there
+                    $fields->error('name', 'characters');
+                }
+                $holiday->setName($name);
             }
             $current = $stored !== null ? HolidayRule::parse($stored['calculation']) : null;
             if (\array_key_exists('rule', $body) && $body['rule'] !== $current) {

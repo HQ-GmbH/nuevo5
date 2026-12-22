@@ -9,8 +9,8 @@
   *Shipping surcharges and discounts limited to weekdays: Monday was treated as Sunday. An empty SQL condition no longer breaks the query.*
 
 ## CHANGELOG: Geändert
-- **Eigenes SQL von Versandarten** (2026-12-22; geändert `engine/Shopware/Controllers/Backend/Shipping.php`, `tests/Functional/Controllers/Backend/ShippingTest.php`): Das neue und das klassische Modul zeigen den SQL-Text Benutzern mit dem Recht `sql_rule`.
-  *Own SQL of shipping methods is shown to users with the privilege `sql_rule`, in the new and the classic module.*
+- **Eigenes SQL von Versandarten** (2026-12-22; geändert `engine/Shopware/Controllers/Backend/Shipping.php`, `Order.php`, `Customer.php`, `Base.php`, `engine/Nuevo5/Components/Acl/EntityAccess.php`, `tests/Functional/Controllers/Backend/ShippingTest.php`, `tests/Unit/Components/Acl/EntityAccessTest.php`): Das neue und das klassische Modul „Versandkosten“ zeigen den SQL-Text Benutzern mit dem Recht `sql_rule`. Auswahllisten und Bestellungen im klassischen Backend enthalten ihn nicht mehr. Plugins, die `bindSql` oder `calculationSql` aus diesen Antworten lesen, verwenden stattdessen das Modell `Dispatch`.
+  *Own SQL of shipping methods is shown to users with the privilege `sql_rule`, in the new and the classic module. Selection lists and orders of the classic backend no longer contain it.*
 
 ## FEATURELISTE: Backend
 | Versandarten im neuen Backend: Liste mit Export und Reihenfolge, Kostentabelle mit Beispielrechnung, Erklärung leerer Zuordnungen, Warnung bei Ländern ohne Versandart, eigenes SQL mit Probelauf | in Arbeit | Betreiber | 2026-12-22 | [Versandarten und Feiertage](docs/handbuch/STICHPUNKTE.md#versandarten-und-feiertage-im-neuen-backend) |
@@ -22,7 +22,7 @@
 - Länder und Zahlungsarten: Ohne Auswahl gilt eine Versandart nirgends. Bei Shop und Kundengruppe bedeutet keine Auswahl „für alle“.
 - Kosten: Jede Zeile gilt ab ihrem Wert und endet, wo die nächste beginnt. „Beispiel ausrechnen“ zeigt, was der Shop berechnet.
 - Arten: Standard (wählbar), Ausweich-Versandart (springt ein, wenn nichts passt, und ignoriert alle Bedingungen), Aufschlag, Abschlag (Beträge ohne Minus) und Aufschlag als eigene Position.
-- Fehlende Versandarten: Über der Liste steht, welche aktiven Lieferländer und Zahlungsarten keine Versandart haben. Vor dem Speichern oder Löschen fragt das Backend nach, wenn eine solche Lücke entsteht.
+- Fehlende Versandarten: Über der Liste steht, welche aktiven Lieferländer und Zahlungsarten keine Versandart haben. Vor dem Speichern oder Löschen fragt das Backend nach, wenn eine solche Lücke entsteht, auch wenn sie nur einzelne Shops oder Kundengruppen betrifft.
 - Wochentage: Die Seite nennt die Tage, an denen die Versandart gilt. Beginnt der Zeitraum später in der Woche, als er endet, zählen erster und letzter Tag nicht mit.
 - Aufschläge mit Wochentagen: Montag zählt jetzt als Montag. Prüfe bestehende Aufschläge, die auf Tage begrenzt sind.
 - Eigenes SQL: nur mit dem Recht `sql_rule`. „Ausprobieren“ zeigt das Ergebnis an einem Beispiel, ohne etwas zu speichern. Fehlerhaftes SQL lässt sich nicht speichern.

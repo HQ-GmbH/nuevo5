@@ -24,7 +24,7 @@ Angemeldet, Recht `shipping` / `read`. Aktive Lieferländer und aktive Zahlungsa
 }
 ```
 
-`everywhere`: in allen Hauptshops und für alle Kundengruppen; sonst nennen `shops` und `customerGroups`, wo die Versandart fehlt (leer: überall). `fallback` ist die Ausweich-Versandart, die in diesen Fällen gilt, `null` ohne eine. Bedingungen wie Gewicht, Lagerbestand oder eigenes SQL zählen nicht mit.
+`everywhere`: in allen Hauptshops und für alle Kundengruppen; sonst nennen `shops` und `customerGroups`, wo die Versandart fehlt. Sind beide leer, fehlt sie nur in einzelnen Verbindungen aus Shop und Kundengruppe. `fallback` ist die Ausweich-Versandart, die in diesen Fällen gilt, `null` ohne eine. Bedingungen wie Gewicht, Lagerbestand oder eigenes SQL zählen nicht mit.
 
 ## `GET /v1/shipping-methods/{id}` – Versandart
 
@@ -36,7 +36,7 @@ Angemeldet, Recht `shipping` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 | Feld | Regel |
 |---|---|
-| `name`, `comment` | bis 255 Zeichen |
+| `name`, `comment` | bis 255 Zeichen, keine Emojis (`characters`) |
 | `description`, `statusLink` | HTML und Link zur Sendungsverfolgung, bis 65535 Byte; `{$offerPosition.trackingcode}` steht für die Sendungsnummer |
 | `active`, `position` | gilt im Shop; Stelle im Bestellabschluss |
 | `type` | 0 Standard, 1 Ausweich-Versandart, 2 Aufschlag, 3 Abschlag (Beträge ohne Minus), 4 Aufschlag als eigene Position |
@@ -68,7 +68,8 @@ Angemeldet, Recht `shipping` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 `409` mit `code: confirm_changes` und `consequences`, bis `confirmed: true` mitkommt:
 
-- `countries_without_shipping`: aktive Lieferländer, die danach in mindestens einem Shop oder für eine Kundengruppe keine Versandart mehr haben
+- `countries_without_shipping`: aktive Lieferländer, die danach in keinem Shop und für keine Kundengruppe mehr eine Versandart haben
+- `countries_partly_without_shipping`: aktive Lieferländer, denen sie danach in einzelnen Hauptshops oder für einzelne Kundengruppen fehlt
 - `countries_only_fallback`: dort bleibt nur die Ausweich-Versandart
 - `payments_without_shipping`: aktive Zahlungsarten ohne Versandart
 - `product_exports`: aktive Produktexporte, die den alten Namen verwenden
@@ -113,7 +114,7 @@ Angemeldet, Recht `shipping` / `read`. Ein Eintrag wie in der Liste, `404` bei u
 
 ## `POST /v1/holidays` – Feiertag anlegen
 
-Angemeldet, Recht `shipping` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht sind `name` und `rule`. Das Datum rechnet der Server aus. `201` wie `GET`.
+Angemeldet, Recht `shipping` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht sind `name` (bis 255 Zeichen, keine Emojis: `characters`) und `rule`. Das Datum rechnet der Server aus. `201` wie `GET`.
 
 ## `PUT /v1/holidays/{id}` – Feiertag ändern
 

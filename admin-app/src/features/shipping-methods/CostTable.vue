@@ -52,7 +52,7 @@ const exampleText = computed(() => {
   if (value === null || value < 0) {
     return null;
   }
-  const costs = exampleCosts(rows.value, props.calculation, value);
+  const costs = exampleCosts(rows.value, props.calculation, value, props.type);
 
   return costs === null
     ? t('shippingMethod.field.exampleNone')

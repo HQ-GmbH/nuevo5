@@ -11,7 +11,7 @@ Seiten: `/shipping-methods` (Liste), `/shipping-methods/new`, `/shipping-methods
 - Auf- und Abschläge zeigen keine Beschreibung, keinen Link, keinen Steuersatz und keinen Aufschlag der Zahlungsart, weil der Shop sie dort nicht verwendet. Bei der Ausweich-Versandart fehlen Länder, Zahlungsarten und Bedingungen aus demselben Grund. Gespeicherte Werte bleiben erhalten.
 - Eine Kopie übernimmt auch Übersetzungen und eigenes SQL und ist zunächst inaktiv.
 - Versandarten gelöschter Shops oder Kundengruppen bleiben erhalten und sind gekennzeichnet. Beim Lesen löscht das neue Backend nichts.
-- Das eigene SQL ist nur mit dem Recht `sql_rule` zu sehen und zu ändern. Ohne das Recht sagt die Seite nur, dass es hinterlegt ist, und der gespeicherte Text bleibt beim Speichern unverändert. Das klassische Modul zeigt es nach derselben Regel.
+- Das eigene SQL ist nur mit dem Recht `sql_rule` zu sehen und zu ändern. Ohne das Recht sagt die Seite nur, dass es hinterlegt ist, und der gespeicherte Text bleibt beim Speichern unverändert. Das klassische Modul zeigt es nach derselben Regel; Auswahllisten und Bestellungen im klassischen Backend enthalten es nie (`EntityAccess`).
 
 ## Was der Shop daraus macht
 
@@ -41,12 +41,12 @@ Ein Fehler im eigenen SQL einer einzigen Versandart lässt die Abfrage aller Ver
 
 - `SqlGuard` lässt nur einen einzelnen, lesenden Ausdruck zu: keine Semikolons, Kommentare, Platzhalter, Variablen, Schreibbefehle, wartenden oder sperrenden Funktionen, keine Dateien und keine Tabellen mit Zugangsdaten.
 - `SqlProbe` führt ihn in derselben Umgebung aus wie der Shop, für einen Gast und eine angemeldete Person, in einer nur lesenden Verbindung mit einer Zeitgrenze von zwei Sekunden. Gespeichert wird dabei nichts.
-- Ausprobiert wird beim Speichern von neuem SQL und beim Einschalten einer Versandart mit gespeichertem SQL. Unverändertes SQL einer bereits aktiven Versandart wird nicht neu geprüft, damit man andere Felder speichern kann.
+- Ausprobiert wird beim Speichern von neuem SQL und beim Einschalten einer Versandart mit gespeichertem SQL. Bei der Ausweich-Versandart wertet der Shop die Bedingung nicht aus, deshalb wird eine gespeicherte dort erst beim Wechsel der Art geprüft. Unverändertes SQL einer bereits aktiven Versandart wird nicht neu geprüft, damit man andere Felder speichern kann.
 - Produktexporte mit Versandkosten kennen weniger Felder des Warenkorbs. Scheitert der Text nur dort, warnt „Ausprobieren“, verhindert das Speichern aber nicht.
 
 ## Länder ohne Versandart
 
-`Coverage` prüft je aktivem Lieferland, Hauptshop und Kundengruppe, ob es eine aktive Standard-Versandart mit mindestens einer aktiven Zahlungsart gibt. Geht eine Abdeckung durch Speichern oder Löschen verloren, kommt `confirm_changes`; die Liste zeigt bestehende Lücken. Bedingungen wie Gewicht oder SQL und Länder, die nur an der Zahlungsart eingeschränkt sind, zählen nicht mit.
+`Coverage` prüft je aktivem Lieferland, Hauptshop und Kundengruppe, ob es eine aktive Standard-Versandart mit mindestens einer aktiven Zahlungsart gibt. Geht eine Abdeckung durch Speichern oder Löschen verloren, kommt `confirm_changes`, getrennt nach „nirgends mehr“ und „nur in einzelnen Shops oder für einzelne Kundengruppen“; die Liste zeigt bestehende Lücken. Bedingungen wie Gewicht oder SQL und Länder, die nur an der Zahlungsart eingeschränkt sind, zählen nicht mit.
 
 ## Feiertage
 

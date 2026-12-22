@@ -20598,7 +20598,7 @@ components:
       type: object
       required: [type, effect, count, examples]
       properties:
-        type: {type: string, enum: [countries_without_shipping, countries_only_fallback, payments_without_shipping, product_exports]}
+        type: {type: string, enum: [countries_without_shipping, countries_partly_without_shipping, countries_only_fallback, payments_without_shipping, product_exports]}
         effect: {type: string, enum: [check]}
         count: {type: integer}
         examples: {type: array, items: {type: string}, description: 'names'}

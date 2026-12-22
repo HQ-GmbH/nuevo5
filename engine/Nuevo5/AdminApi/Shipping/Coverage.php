@@ -164,8 +164,13 @@ class Coverage
         // Without the last fallback all countries with a gap are affected, not only new ones
         $new = self::hasFallback($before) && !$fallback ? $gaps : array_diff_key($gaps, self::countryGaps($before, $names));
         $countries = array_intersect_key($names['countries'], array_column($new, 'country', 'country'));
-        if ($countries !== []) {
-            $lost[] = self::entry($fallback ? 'countries_only_fallback' : 'countries_without_shipping', $countries);
+        $gapsOf = array_count_values(array_column($gaps, 'country'));
+        $all = \count($names['shops']) * \count($names['groups']);
+        $everywhere = array_filter($countries, static fn (int $id): bool => ($gapsOf[$id] ?? 0) === $all, \ARRAY_FILTER_USE_KEY);
+        foreach ($fallback ? ['countries_only_fallback' => $countries] : ['countries_without_shipping' => $everywhere, 'countries_partly_without_shipping' => array_diff_key($countries, $everywhere)] as $type => $affected) {
+            if ($affected !== []) {
+                $lost[] = self::entry($type, $affected);
+            }
         }
         $payments = array_diff(self::paymentGaps($after, $names), self::paymentGaps($before, $names));
         if ($payments !== []) {
