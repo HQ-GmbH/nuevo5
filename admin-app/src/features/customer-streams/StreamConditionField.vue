@@ -8,13 +8,11 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { mdiDelete } from '@mdi/js';
 import type { CustomerStreamFormOptions, StreamCondition } from '../../api/types/customer-streams';
-import { ATTRIBUTE_OPERATORS, COMPARE_OPERATORS, numberOrNull, PARAMETER_CHOICES, valueForOperator } from './customerStreams';
+import { ATTRIBUTE_OPERATORS, COMPARE_OPERATORS, numberOrNull, OPERATOR_KEYS, PARAMETER_CHOICES, valueForOperator } from './customerStreams';
 
 const props = defineProps<{ modelValue: StreamCondition; parameters: Record<string, string>; options: CustomerStreamFormOptions; errors: Record<string, string> }>();
 const emit = defineEmits<{ 'update:modelValue': [value: StreamCondition]; remove: [] }>();
 const { t, te } = useI18n();
-
-const OPERATOR_KEYS: Record<string, string> = { '=': 'eq', '!=': 'ne', '<': 'lt', '<=': 'lte', '>': 'gt', '>=': 'gte', IN: 'in', 'NOT IN': 'notIn', BETWEEN: 'between', STARTS_WITH: 'startsWith', ENDS_WITH: 'endsWith', CONTAINS: 'contains' };
 
 const title = computed(() => (te(`streams.type.${props.modelValue.type}`) ? t(`streams.type.${props.modelValue.type}`) : props.modelValue.type));
 const operator = computed(() => String(props.modelValue.operator ?? ''));
