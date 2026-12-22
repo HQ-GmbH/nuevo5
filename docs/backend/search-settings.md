@@ -54,7 +54,7 @@ Bedingungen kombinierter Filter prüft und zeigt der Bedingungseditor der [Produ
 
 ### Laufzeit
 
-Gemessen am 22.12.2026 mit MariaDB 10.11, 20.000 Artikeln und 300 Herstellern in einer Kategorie, erste Seite mit 24 Artikeln, ohne Zwischenspeicher, auf einem Server mit weiterer Last: Name 105 ms, Lagerbestand 100 ms, Hersteller 130 ms, Lieferzeit 190 ms je Richtung. Eine eigene Spalte oder ein Index ist dafür nicht nötig. Mit MySQL 8 ist die Laufzeit nicht gemessen; der Ausdruck nutzt nur Funktionen, die es in MySQL 8.0 und MariaDB 10.6 gibt.
+Gemessen am 22.12.2026 mit MariaDB 10.11, 20.000 Artikeln und 300 Herstellern in einer Kategorie, erste Seite mit 24 Artikeln, ohne Zwischenspeicher, auf einem Server mit weiterer Last: Name 105 ms, Lagerbestand 100 ms, Hersteller 130 ms, Lieferzeit 190 ms je Richtung. Danach kamen Prüfungen für Einheiten, Jahreszahlen und Kalenderwochen dazu: Der Ausdruck allein braucht für 20.000 Texte jetzt rund 165 statt 115 ms, falls kein Artikel sofort lieferbar ist. Eine eigene Spalte oder ein Index ist dafür nicht nötig. Mit MySQL 8 ist die Laufzeit nicht gemessen; der Ausdruck nutzt nur Funktionen, die es in MySQL 8.0 und MariaDB 10.6 gibt.
 
 ### Elasticsearch und OpenSearch
 
