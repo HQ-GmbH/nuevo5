@@ -174,7 +174,7 @@ class CronAlertApiTest extends TestCase
         $this->problems[] = self::problem('long', 7);
         static::assertNull($alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+30 minutes'))['mail']);
         static::assertSame('warning', $alert->run(CronAlert::VIA_CONSOLE, $this->now->modify('+80 minutes'))['mail']);
-        static::assertStringContainsString('Job 7', $this->sent[1]['body']);
+        static::assertSame([false, true], array_map(static fn (array $mail): bool => str_contains($mail['body'], 'Job 7'), $this->sent));
 
         $time = $this->now;
         for ($day = 1; $day <= 6; ++$day) {

@@ -153,13 +153,13 @@ class SystemCheckApiTest extends TestCase
 
             return $id;
         }, static fn (self $test, int $id) => $test->connection->update('s_articles_img', ['main' => 1], ['articleID' => $id])];
-        foreach (['no_reference' => ['purchaseunit' => 0.5, 'referenceunit' => null, 'unitID' => 1], 'no_unit' => ['purchaseunit' => 0.5, 'referenceunit' => 1, 'unitID' => null]] as $reason => $values) {
+        foreach (['no_reference' => ['purchaseunit' => '0.5', 'referenceunit' => null, 'unitID' => 1], 'no_unit' => ['purchaseunit' => '0.5', 'referenceunit' => '1', 'unitID' => null]] as $reason => $values) {
             yield 'base price: ' . $reason => ['article-base-price', $reason, $reason, static function (self $test) use ($values): int {
                 $id = $test->article()['variant'];
                 $test->connection->update('s_articles_details', $values, ['id' => $id]);
 
                 return $id;
-            }, static fn (self $test, int $id) => $test->connection->update('s_articles_details', ['purchaseunit' => 0.5, 'referenceunit' => 1, 'unitID' => $test->connection->fetchOne('SELECT MIN(id) FROM s_core_units')], ['id' => $id])];
+            }, static fn (self $test, int $id) => $test->connection->update('s_articles_details', ['purchaseunit' => '0.5', 'referenceunit' => '1', 'unitID' => (int) $test->connection->fetchOne('SELECT MIN(id) FROM s_core_units')], ['id' => $id])];
         }
         yield 'maximum below minimum' => ['article-purchase-limits', 'max_below_min', 'max_below_min', static function (self $test): int {
             $id = $test->article()['variant'];
@@ -168,7 +168,7 @@ class SystemCheckApiTest extends TestCase
             return $id;
         }, static fn (self $test, int $id) => $test->connection->update('s_articles_details', ['maxpurchase' => 5], ['id' => $id])];
         yield 'empty category' => ['category-empty', 'empty', 'empty', static fn (self $test): int => $test->insert('s_categories', ['parent' => 3, 'path' => '|3|', 'description' => 'n5 test', 'active' => 1]), static fn (self $test, int $id) => $test->connection->update('s_categories', ['cmstext' => 'Text'], ['id' => $id])];
-        yield 'stream with a missing manufacturer' => ['stream-references', 'not_found', 'not_found', static fn (self $test): int => $test->insert('s_product_streams', ['name' => 'n5 test', 'type' => 1, 'conditions' => json_encode(['Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition' => ['manufacturerIds' => [999999]]])]), static fn (self $test, int $id) => $test->connection->update('s_product_streams', ['conditions' => json_encode(['Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition' => ['manufacturerIds' => [(int) $test->connection->fetchOne('SELECT MIN(id) FROM s_articles_supplier')]]])], ['id' => $id])];
+        yield 'stream with a missing manufacturer' => ['stream-references', 'not_found', 'not_found', static fn (self $test): int => $test->insert('s_product_streams', ['name' => 'n5 test', 'type' => 1, 'conditions' => json_encode(['Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition' => ['manufacturerIds' => [999999]]])]), static fn (self $test, int $id) => $test->connection->update('s_product_streams', ['conditions' => json_encode(['Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition' => ['manufacturerIds' => [(int) $test->connection->fetchOne('SELECT MIN(id) FROM s_articles_supplier')]]], JSON_THROW_ON_ERROR)], ['id' => $id])];
         yield 'empty selection' => ['stream-references', 'empty_selection', 'empty_selection', static fn (self $test): int => $test->insert('s_product_streams', ['name' => 'n5 test', 'type' => 2]), static fn (self $test, int $id) => $test->insert('s_product_streams_selection', ['stream_id' => $id, 'article_id' => $test->article()['id']])];
         yield 'shipping without costs' => ['shipping-incomplete', 'no_costs', 'no_costs', static fn (self $test): int => $test->shipping(false, true), static fn (self $test, int $id) => $test->insert('s_premium_shippingcosts', ['dispatchID' => $id])];
         yield 'shipping without country' => ['shipping-incomplete', 'no_country', 'no_country', static fn (self $test): int => $test->shipping(true, false), static fn (self $test, int $id) => $test->connection->insert('s_premium_dispatch_countries', ['dispatchID' => $id, 'countryID' => 2])];
