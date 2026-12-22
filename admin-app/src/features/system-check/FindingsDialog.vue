@@ -147,11 +147,11 @@ function close(): void {
     <v-card v-if="entry" @keydown.esc.stop="close">
       <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ title(entry.key) }}</v-card-title>
       <!-- Outside of the part that scrolls: the form is at the end of a long list -->
-      <v-alert v-if="error" type="error" variant="tonal" density="compact" role="alert" class="mx-4 mb-2 flex-grow-0">
+      <v-alert v-if="error" type="error" variant="tonal" density="compact" role="alert" class="mx-4 mb-2 flex-0-0">
         {{ error }}
         <v-btn size="small" variant="text" @click="load">{{ t('systemChecks.retry') }}</v-btn>
       </v-alert>
-      <v-alert v-if="done" type="success" variant="tonal" density="compact" role="status" class="mx-4 mb-2 flex-grow-0">{{ done }}</v-alert>
+      <v-alert v-if="done" type="success" variant="tonal" density="compact" role="status" class="mx-4 mb-2 flex-0-0">{{ done }}</v-alert>
       <v-card-text>
         <v-progress-linear v-if="busy" indeterminate class="mb-3" :aria-label="t('systemChecks.loading')" />
 
