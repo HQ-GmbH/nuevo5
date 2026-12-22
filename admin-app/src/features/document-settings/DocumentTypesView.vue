@@ -17,7 +17,7 @@ import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import NewDocumentTypeDialog from './NewDocumentTypeDialog.vue';
 
-const { t, te, locale } = useI18n();
+const { t, te } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Config'));
@@ -77,7 +77,7 @@ const range = (name: string) => options.value?.numberRanges.find((item) => item.
         <td>{{ range(type.numbers)?.description || type.numbers }}</td>
         <!-- without thousands separators, as printed on documents -->
         <td class="text-end">{{ range(type.numbers)?.next ?? '–' }}</td>
-        <td class="text-end">{{ formatNumber(type.documentCount, locale) }}</td>
+        <td class="text-end">{{ formatNumber(type.documentCount) }}</td>
       </tr>
     </tbody>
   </v-table>

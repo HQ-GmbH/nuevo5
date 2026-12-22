@@ -45,7 +45,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const unsaved = computed(() => Object.keys(props.values).length > 0 || Object.keys(props.translation).length > 0);
 
 /** Stored state with GET (needs only reading), unsaved input with POST. */
-function call(name: 'preview' | 'preview-pdf'): ['GET', string] | ['POST', string, object] {
+function call(name: 'preview' | 'preview-pdf'): [method: 'GET' | 'POST', path: string, body?: object] {
   const path = `/document-types/${props.typeId}/${name}`;
   if (unsaved.value) {
     return ['POST', path, { shopId: props.shopId, multiplePages: multiplePages.value, values: props.values, translation: props.translation }];
