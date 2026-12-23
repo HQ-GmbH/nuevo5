@@ -28,6 +28,7 @@ Rechte `order` / `update` und `canceledorder` / `read`. Optional `refreshInStock
 
 - `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land.
 - `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`). Mehrere Positionen derselben Variante zählen zusammen.
+- Die Verbindung zur Sitzung des Besuchers wird gelöst. Ein individueller Gutscheincode der Bestellung gilt danach als eingelöst.
 
 ## `DELETE /v1/orders/cancelled/{id}` – Löschen
 

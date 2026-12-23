@@ -85,6 +85,8 @@ class CancelledOrders
             // next number of the order number range ("invoice"), taken atomically; the classic module read and wrote it
             $number = (string) $this->numbers->increment('invoice');
             $order->setNumber($number);
+            // The id of the visitor's session: the checkout deletes the order with this id when it is opened again
+            $order->setTemporaryId('');
             foreach ($order->getDetails() as $detail) {
                 \assert($detail instanceof Detail);
                 $detail->setNumber($number);
@@ -115,6 +117,7 @@ class CancelledOrders
             }
             $order->setOrderStatus($status);
             $this->models->flush();
+            $this->cashVoucherCode($id, (int) $customer->getId());
 
             return $number;
         });
@@ -215,6 +218,22 @@ class CancelledOrders
         }
 
         return $stock;
+    }
+
+    /**
+     * An individual voucher code in the order is used now, as after the checkout; otherwise it could be redeemed again or
+     * be sent to another customer.
+     */
+    private function cashVoucherCode(int $orderId, int $customerId): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE s_emarketing_voucher_codes c
+             INNER JOIN s_emarketing_vouchers v ON v.id = c.voucherID AND v.modus = 1
+             INNER JOIN s_order_details d ON d.articleID = c.id AND d.modus = 2 AND d.articleordernumber = v.ordercode
+             SET c.cashed = 1, c.userID = ?
+             WHERE d.orderID = ? AND c.cashed = 0',
+            [$customerId, $orderId]
+        );
     }
 
     private static function copyAddress(Address $address, Billing|Shipping $target): void

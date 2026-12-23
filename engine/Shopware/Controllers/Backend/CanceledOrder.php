@@ -112,6 +112,8 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         // Set new ordernumber to the order and its details
         $orderModel = $this->get('models')->find(Order::class, $orderId);
         $orderModel->setNumber((string) $newOrderNumber);
+        // nuevo5: The id of the visitor's session; the checkout deletes the order with this id when it is opened again.
+        $orderModel->setTemporaryId('');
         foreach ($orderModel->getDetails() as $detailModel) {
             $detailModel->setNumber((string) $newOrderNumber);
         }

@@ -160,7 +160,7 @@ class CancelledOrderApiTest extends TestCase
     {
         $this->signIn();
         $regular = $this->order(['status' => 0]);
-        $id = $this->order();
+        $id = $this->order(['temporaryID' => 'n5session']);
         $path = '/v1/orders/cancelled/' . $id . '/convert';
         $this->requestJson(403, 'POST', $path, [], false);
         $this->requestJson(404, 'POST', '/v1/orders/cancelled/' . $regular . '/convert', []);
@@ -171,11 +171,30 @@ class CancelledOrderApiTest extends TestCase
         static::assertSame($id, $result['id']);
         static::assertEquals(['ordernumber' => $result['number'], 'status' => 1], $this->connection->fetchAssociative('SELECT ordernumber, status FROM s_order WHERE id = ?', [$id]));
         static::assertSame($result['number'], (string) $this->connection->fetchOne('SELECT ordernumber FROM s_order_details WHERE orderID = ?', [$id]));
+        static::assertSame('', $this->connection->fetchOne('SELECT temporaryID FROM s_order WHERE id = ?', [$id]), 'the checkout would delete the order of the session');
         foreach (['s_order_billingaddress', 's_order_shippingaddress'] as $table) {
             static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE orderID = ?', [$id]));
         }
         $this->requestJson(404, 'POST', $path, []);
         $this->requestJson(404, 'DELETE', '/v1/orders/cancelled/' . $id);
+    }
+
+    public function testVoucherCodeOfAConvertedOrderIsUsed(): void
+    {
+        $this->signIn();
+        $voucher = $this->voucher(['N5-H', 'N5-I']);
+        $this->connection->update('s_emarketing_vouchers', ['ordercode' => 'n5code'], ['id' => $voucher]);
+        $codes = $this->connection->fetchFirstColumn('SELECT id FROM s_emarketing_voucher_codes WHERE voucherID = ? ORDER BY id', [$voucher]);
+        $id = $this->order();
+        $position = $this->connection->fetchAssociative('SELECT * FROM s_order_details WHERE orderID = ?', [$id]);
+        static::assertIsArray($position);
+        unset($position['id']);
+        $this->insert('s_order_details', ['articleordernumber' => 'n5code', 'articleID' => $codes[0], 'modus' => 2, 'quantity' => 1, 'price' => -5] + $position);
+        // The same id as a product is no code
+        $this->connection->update('s_order_details', ['articleID' => $codes[1], 'modus' => 0], ['orderID' => $id, 'articleordernumber' => $position['articleordernumber']]);
+
+        $this->requestJson(200, 'POST', '/v1/orders/cancelled/' . $id . '/convert', []);
+        static::assertEquals([['cashed' => 1, 'userID' => 1], ['cashed' => 0, 'userID' => null]], $this->connection->fetchAllAssociative('SELECT cashed, userID FROM s_emarketing_voucher_codes WHERE voucherID = ? ORDER BY id', [$voucher]));
     }
 
     public function testStockIsCheckedForAllPositions(): void

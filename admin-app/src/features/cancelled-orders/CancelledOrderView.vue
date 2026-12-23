@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // One cancelled order: customer, positions, mails to the customer, converting and deleting.
 import { mdiDeleteOutline, mdiDotsVertical, mdiEmailOutline, mdiTicketPercentOutline } from '@mdi/js';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
@@ -78,9 +78,22 @@ function contact(type: ContactType): void {
   message.value = null;
   contactOpen.value = true;
 }
-function sent(): void {
+/** The button that opened the dialog is gone after sending or converting; the keyboard goes on at the result. */
+const result = ref<HTMLElement | null>(null);
+async function focusResult(): Promise<void> {
+  await nextTick();
+  result.value?.focus();
+}
+async function sent(): Promise<void> {
   message.value = t(`cancelledOrders.contact.sent.${contactType.value}`);
-  void load();
+  await load();
+  await focusResult();
+}
+async function done(order: { id: number; number: string }): Promise<void> {
+  message.value = null;
+  converted.value = order;
+  await nextTick();
+  await focusResult();
 }
 
 const { remove, busy, error: deleteError } = useDelete({
@@ -108,11 +121,13 @@ const { remove, busy, error: deleteError } = useDelete({
     </template>
   </PageHeader>
 
-  <v-alert v-if="converted" type="success" variant="tonal" class="mb-4" role="status">
-    {{ t('cancelledOrders.converted', { number: converted.number }) }}
-    <router-link v-if="session.can('order', 'read')" :to="{ name: 'order', params: { id: String(converted.id) } }">{{ t('cancelledOrders.openOrder') }}</router-link>
-  </v-alert>
-  <v-alert v-if="message" type="success" variant="tonal" density="compact" class="mb-4" role="status">{{ message }}</v-alert>
+  <div ref="result" tabindex="-1">
+    <v-alert v-if="converted" type="success" variant="tonal" class="mb-4" role="status">
+      {{ t('cancelledOrders.converted', { number: converted.number }) }}
+      <router-link v-if="session.can('order', 'read')" :to="{ name: 'order', params: { id: String(converted.id) } }">{{ t('cancelledOrders.openOrder') }}</router-link>
+    </v-alert>
+    <v-alert v-if="message" type="success" variant="tonal" density="compact" class="mb-4" role="status">{{ message }}</v-alert>
+  </div>
   <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-4" role="alert">{{ deleteError }}</v-alert>
   <v-progress-linear v-if="loading && data === null" indeterminate :aria-label="t('cancelledOrders.single')" />
@@ -195,7 +210,7 @@ const { remove, busy, error: deleteError } = useDelete({
       </v-card-text>
     </v-card>
 
-    <ConvertDialog v-model:open="convertOpen" :order="data" @converted="converted = $event" @gone="load" />
+    <ConvertDialog v-model:open="convertOpen" :order="data" @converted="done" @gone="load" />
     <ContactDialog v-model:open="contactOpen" :order="data" :type="contactType" @sent="sent" />
   </template>
 </template>

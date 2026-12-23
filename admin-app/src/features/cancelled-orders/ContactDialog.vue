@@ -6,7 +6,7 @@
 // Shows the mail to the customer of a cancelled order before it is sent. Sending needs the confirmation that the customer
 // has agreed to such mails; the shop cannot know it (docs/backend/cancelled-orders.md).
 import { mdiSend } from '@mdi/js';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { CancelledOrderDetail, ContactPreview, ContactType, ContactVoucher } from '../../api/types/cancelled-orders';
@@ -33,6 +33,7 @@ const consent = ref(false);
 const loading = ref(false);
 const sending = ref(false);
 const problem = ref<string | null>(null);
+const cancelButton = ref<{ $el: HTMLElement } | null>(null);
 
 const items = computed(() => (vouchers.value ?? []).map((voucher) => ({ value: voucher.id, title: voucherTitle(voucher, currency.value, locale.value, t) })));
 const chosen = computed(() => vouchers.value?.find((voucher) => voucher.id === voucherId.value) ?? null);
@@ -100,6 +101,12 @@ watch(voucherId, (value) => {
   }
 });
 
+/** The question has no field to start with: as in every dialog with consequences, "cancel" comes first. */
+function focusCancel(): void {
+  if (props.type === 'question') {
+    void nextTick(() => cancelButton.value?.$el.focus());
+  }
+}
 function close(): void {
   if (!sending.value) {
     open.value = false;
@@ -119,7 +126,7 @@ async function send(): Promise<void> {
 
 <template>
   <!-- persistent: while the dialog opens, a click would go to the page behind -->
-  <v-dialog :model-value="open" persistent max-width="760" scrollable :aria-labelledby="`${id}-title`" @update:model-value="(value: boolean) => { if (!value) close(); }">
+  <v-dialog :model-value="open" persistent max-width="760" scrollable :aria-labelledby="`${id}-title`" @update:model-value="(value: boolean) => { if (!value) close(); }" @after-enter="focusCancel">
     <v-card @keydown.esc.stop="close">
       <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ t(`cancelledOrders.contact.action.${type}`) }}</v-card-title>
       <v-card-text>
@@ -161,7 +168,7 @@ async function send(): Promise<void> {
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="outlined" :disabled="sending" :autofocus="type === 'question'" @click="close">{{ t('cancelledOrders.cancel') }}</v-btn>
+        <v-btn ref="cancelButton" variant="outlined" :disabled="sending" @click="close">{{ t('cancelledOrders.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :prepend-icon="mdiSend" :loading="sending" :disabled="!ready" @click="send">{{ t('cancelledOrders.contact.send') }}</v-btn>
       </v-card-actions>
     </v-card>

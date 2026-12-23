@@ -22,6 +22,8 @@ Modul `cancelled-orders` des neuen Backends (23.12.2026). Es übernimmt das klas
 | Umwandeln: Nummer | gelesen und getrennt geschrieben | in einem Schritt vergeben, keine Nummer doppelt |
 | Umwandeln: Lagerbestand | prüft nur die erste Position | prüft alle Positionen, gleiche Varianten zusammen |
 | Umwandeln: Adressen | immer neu angelegt | nur, wenn die Bestellung keine hat |
+| Umwandeln: Sitzung | Bestellung blieb mit der Sitzung des Besuchers verbunden und wurde gelöscht, sobald er die Kasse wieder öffnete | Verbindung wird gelöst (jetzt auch klassisch) |
+| Umwandeln: Gutschein mit individuellem Code | Code blieb frei | Code gilt als eingelöst |
 | Löschen | Bestellung mit allem | Bestellungen mit aufbewahrungspflichtigen Belegen bleiben |
 | Rückfrage | überschreibt den Kommentar der Bestellung | ergänzt ihn |
 | E-Mails | ohne Vorschau, mehrfach möglich | Vorschau, bestätigte Einwilligung, je Bestellung und Art einmal |
@@ -31,7 +33,7 @@ Modul `cancelled-orders` des neuen Backends (23.12.2026). Es übernimmt das klas
 | Artikel | nach Bezeichnung zusammengefasst | nach Artikelnummer, mit heutigem Namen |
 | Ausstiegsseiten | technischer Name | Name der Seite, der technische daneben |
 
-Unverändert: Kommentare „Frage gesendet“ und „Gutschein gesendet“ kennzeichnen, was der Kunde bekommen hat. Beide Module erkennen die Einträge des anderen. Das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
+Unverändert: Kommentare „Frage gesendet“ und „Gutschein gesendet“ kennzeichnen, was der Kunde bekommen hat. Beide Module erkennen die Einträge des anderen. Steht im Kommentar noch etwas anderes, bietet das klassische Modul keine E-Mail mehr an und meldet einen gesendeten Gutschein; es vergleicht den ganzen Kommentar. Das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
 
 Shops sind wie in den Auswertungen Sprachshops. Warenkörbe speichern keinen Shop; dort gibt es deshalb keine Auswahl.
 
