@@ -70,14 +70,14 @@ Neue Versionen können Arten von Datensätzen, Änderungen und Herkunft ergänze
 - Lade die Daten selbst. Der Datensatz kann sich inzwischen wieder geändert haben oder gelöscht sein.
 - Ab 5.000 Datensätzen in einem Aufruf oder Arbeitsschritt entfallen die Feldnamen.
 
-**Nicht gemeldet** werden abgebrochene Bestellungen (Status -1; wird eine echte daraus, gilt sie als angelegt), Anmeldungen, Fehlversuche und Sperren von Kunden, der Zeitpunkt der letzten Änderung allein, der Bestellverlauf, Zuordnungen, die sich nur durch eine Änderung an einer Kategorie ergeben, und Änderungen am Aufbau eines Freitextfelds.
+**Nicht gemeldet** werden abgebrochene Bestellungen (Status -1; wird eine echte daraus, gilt sie als angelegt), Anmeldungen, Fehlversuche und Sperren von Kunden, der Zeitpunkt der letzten Änderung allein, der Bestellverlauf, Zuordnungen, die sich nur durch eine Änderung an einer Kategorie ergeben, was mit einem gelöschten Shop oder Sprachshop wegfällt (Einstellungen, Übersetzungen), und Änderungen am Aufbau eines Freitextfelds.
 
 ## 3. Wann Zuhörer laufen
 
 - nach dem Senden der Antwort,
 - in Hintergrundläufen nach jedem Arbeitsschritt,
 - am Ende eines Konsolenbefehls,
-- sonst beim Herunterfahren von PHP, zum Beispiel wenn ein Zahlungs-Plugin den Aufruf mit `exit` beendet.
+- sonst beim Herunterfahren von PHP, zum Beispiel wenn ein Zahlungs-Plugin den Aufruf mit `exit` beendet oder eine Transaktion offen gelassen hat; die offene Transaktion wird vorher zurückgerollt.
 
 Vorher wird die Sitzung geschlossen und der EntityManager geleert. Halte Zuhörer trotzdem kurz: Ohne PHP-FPM kann der Browser auf sie warten, und auf der Konsole wartet der Befehl. Aufrufe anderer Server gehören in einen Hintergrundlauf. Ab 2 Sekunden steht ein Zuhörer im Log.
 
@@ -87,7 +87,7 @@ Eine Ausnahme wird mit Plugin und Dienst protokolliert, die übrigen Zuhörer la
 
 ## 4. Herkunft und Schleifen
 
-`origin->kind` ist `user` (Benutzer des Backends, auch in Hintergrundläufen), `token` (Zugangsschlüssel der Admin-API), `plugin`, `shop` oder `console`; `origin->name` ist der Benutzername, der Name des Schlüssels oder des Plugins, `origin->tokenId` die ID des Schlüssels. Bei Artikelimporten und Massenänderungen im Hintergrund, die ein Schlüssel gestartet hat, fehlt die ID.
+`origin->kind` ist `user` (Benutzer des Backends, auch in Hintergrundläufen), `token` (Zugangsschlüssel der Admin-API), `plugin`, `shop` oder `console` (Befehl oder Cronjob, auch wenn der Cronjob über seine Adresse gestartet wird); `origin->name` ist der Benutzername, der Name des Schlüssels oder des Plugins, `origin->tokenId` die ID des Schlüssels. Bei Artikelimporten und Massenänderungen im Hintergrund, die ein Schlüssel gestartet hat, fehlt die ID.
 
 Was ein Zuhörer selbst speichert, meldet der Shop den Zuhörern desselben Plugins nicht, anderen schon. Für eigene Änderungen außerhalb eines Zuhörers, etwa in einem Abgleich:
 
