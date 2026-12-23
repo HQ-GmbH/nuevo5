@@ -3396,7 +3396,8 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         asort($groupPositions);
         $orders = [];
         foreach ($groupPositions as $id => $position) {
-            $orders[] = 'g' . $id . 'Position, o' . $id . 'Position';
+            // The ids of all options make the order unique, otherwise the steps could repeat or leave out variants
+            $orders[] = 'g' . $id . 'Position, o' . $id . 'Position, o' . $id . 'Id';
         }
         $orderBy = ' ORDER BY ' . implode(' , ', $orders);
 

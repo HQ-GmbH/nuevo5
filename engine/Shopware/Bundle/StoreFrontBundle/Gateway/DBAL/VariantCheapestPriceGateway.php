@@ -324,6 +324,7 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
              */
             $cheapestPriceIdQuery->orderBy('cheapestPrices.price');
         }
+        $cheapestPriceIdQuery->addOrderBy('cheapestPrices.id');
 
         /*
          * Of several variants with this price always the same one, as in VariantHelper for the pseudo price

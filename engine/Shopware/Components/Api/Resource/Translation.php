@@ -411,6 +411,7 @@ class Translation extends Resource implements BatchInterface
         if (!empty($orderBy)) {
             $builder->addOrderBy($orderBy);
         }
+        $builder->addTieBreaker('translation.id');
 
         return $builder;
     }

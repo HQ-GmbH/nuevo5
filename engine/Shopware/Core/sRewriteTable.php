@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Query;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -641,11 +642,17 @@ class sRewriteTable implements Enlight_Hook
             ->andWhere('emotions.parentId IS NULL')
             ->andWhere('emotions.active = 1');
 
+        $queryBuilder->addTieBreaker('emotions.id');
+
         if ($limit !== null && $offset !== null) {
             $queryBuilder->setFirstResult((int) $offset)->setMaxResults((int) $limit);
         }
 
-        $campaigns = $queryBuilder->getQuery()->getArrayResult();
+        // The paginator counts landing pages, a plain limit would count the joined categories
+        /** @var Query<array<string, mixed>> $query */
+        $query = $queryBuilder->getQuery();
+        $query->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
+        $campaigns = iterator_to_array($this->modelManager->createPaginator($query));
         $routerCampaignTemplate = $this->config->get('routerCampaignTemplate');
 
         foreach ($campaigns as $campaign) {

@@ -136,6 +136,7 @@ class Variant extends Resource implements BatchInterface
                 ->innerJoin('detail.article', 'article')
                 ->addFilter($criteria)
                 ->addOrderBy($orderBy)
+                ->addTieBreaker('detail.id')
                 ->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
 

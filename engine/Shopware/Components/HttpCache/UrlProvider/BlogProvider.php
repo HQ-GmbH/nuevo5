@@ -49,6 +49,8 @@ class BlogProvider extends CategoryProvider
     {
         $qb = $this->getBaseQuery()
             ->addSelect('blog.id AS blogID', 'cat.id AS catID')
+            ->orderBy('blog.id', 'ASC')
+            ->addOrderBy('cat.id', 'ASC')
             ->setParameter('shop', $context->getShopId());
 
         if ($limit !== null && $offset !== null) {

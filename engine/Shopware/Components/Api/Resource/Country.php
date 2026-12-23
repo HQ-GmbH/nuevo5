@@ -103,6 +103,7 @@ class Country extends Resource
         $builder = $this->getRepository()->getCountriesWithStatesQueryBuilder();
         $builder->addFilter($criteria)
                 ->addOrderBy($orderBy)
+                ->addTieBreaker('countries.id')
                 ->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
 

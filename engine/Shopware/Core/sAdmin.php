@@ -806,14 +806,16 @@ class sAdmin implements \Enlight_Hook
                 FROM s_user WHERE email = ? AND active=1
                 AND (lockeduntil < now() OR lockeduntil IS NULL) '
                 . $addScopeSql
-                . $preHashedSql;
+                . $preHashedSql
+                . $this->getAccountOrderSql();
         } else {
             $sql = '
                 SELECT id, customergroup, password, encoder, password_change_date
                 FROM s_user
                 WHERE email = ? AND active=1 AND accountmode != 1
                 AND (lockeduntil < now() OR lockeduntil IS NULL) '
-                . $addScopeSql;
+                . $addScopeSql
+                . $this->getAccountOrderSql();
         }
 
         $getUser = $this->db->fetchRow($sql, [$email]) ?: [];
@@ -1446,7 +1448,7 @@ class sAdmin implements \Enlight_Hook
         }
 
         $result = $this->db->fetchOne(
-            "SELECT id FROM s_user WHERE email = ? AND accountmode != 1 $addScopeSql",
+            "SELECT id FROM s_user WHERE email = ? AND accountmode != 1 $addScopeSql" . $this->getAccountOrderSql(),
             [$email]
         );
 
@@ -2802,6 +2804,9 @@ class sAdmin implements \Enlight_Hook
             ]
         );
 
+        // Only the first of several methods with the same name is offered. Added last, after the orderings of plugins.
+        $queryBuilder->addOrderBy('d.id');
+
         $dispatches = $queryBuilder->executeQuery()->fetchAllAssociativeIndexed();
 
         if (empty($dispatches)) {
@@ -2818,7 +2823,7 @@ class sAdmin implements \Enlight_Hook
                 AND d.type=1
                 GROUP BY d.id
 
-                ORDER BY d.position, d.name
+                ORDER BY d.position, d.name, d.id
                 LIMIT 1
             ';
             $dispatches = $this->db->fetchAssoc($sql);
@@ -3550,6 +3555,15 @@ SQL;
         }
 
         return $userData;
+    }
+
+    /**
+     * An address can belong to several accounts, e.g. of shops with and without their own customers.
+     * The account of the current shop comes first, then the oldest one.
+     */
+    private function getAccountOrderSql(): string
+    {
+        return $this->db->quoteInto(' ORDER BY (subshopID = ?) DESC, id ASC LIMIT 1', $this->subshopId);
     }
 
     /**

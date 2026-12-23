@@ -87,6 +87,7 @@ class Filter
     public function getFilterQuery($tokens, $offset = null, $limit = null, $orderBy = null)
     {
         $builder = $this->getFilterQueryBuilder($tokens, $orderBy);
+        $builder->addTieBreaker('detail.id');
         if ($offset) {
             $builder->setFirstResult((int) $offset);
         }

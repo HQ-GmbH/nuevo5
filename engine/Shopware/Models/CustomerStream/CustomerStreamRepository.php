@@ -175,6 +175,8 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
             $query->setParameter('indexTime', $now->format('Y-m-d'));
         }
 
+        // The highest id of a step is the start of the next one
+        $query->orderBy('user.id', 'ASC');
         $query->setMaxResults(self::INDEXING_LIMIT);
 
         return $query->executeQuery()->fetchFirstColumn();

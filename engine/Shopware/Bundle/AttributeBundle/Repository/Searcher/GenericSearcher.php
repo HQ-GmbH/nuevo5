@@ -86,6 +86,7 @@ class GenericSearcher implements SearcherInterface
         if ($criteria->sortings) {
             $builder->addOrderBy($criteria->sortings);
         }
+        $builder->addTieBreaker($this->getIdentifierField());
 
         return $this->createResult($builder);
     }

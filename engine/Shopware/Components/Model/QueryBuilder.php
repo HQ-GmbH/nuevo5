@@ -337,6 +337,30 @@ class QueryBuilder extends BaseQueryBuilder
     }
 
     /**
+     * Adds a unique field as last ordering, so that rows with equal values keep the same order on every page.
+     *
+     * Call it after all other orderings. It takes over the direction of the last one, so an index of that column still
+     * delivers the complete order. Nothing is added if the result is already ordered by the field.
+     */
+    public function addTieBreaker(string $field): static
+    {
+        $orderings = [];
+        /** @var OrderBy $orderBy */
+        foreach ($this->getDQLPart('orderBy') as $orderBy) {
+            foreach (explode(',', implode(',', $orderBy->getParts())) as $ordering) {
+                $ordering = trim($ordering);
+                if (strtok($ordering, ' ') === $field) {
+                    return $this;
+                }
+                $orderings[] = $ordering;
+            }
+        }
+        $descending = $orderings !== [] && preg_match('/\sDESC$/i', $orderings[\count($orderings) - 1]) === 1;
+
+        return parent::addOrderBy($field, $descending ? 'DESC' : 'ASC');
+    }
+
+    /**
      * Overrides the original function to add the SQL_NO_CACHE parameter
      * for each doctrine orm query if the global shopware debug mode is activated.
      */

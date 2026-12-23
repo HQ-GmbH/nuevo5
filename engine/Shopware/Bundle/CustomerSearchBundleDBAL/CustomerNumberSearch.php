@@ -129,6 +129,8 @@ class CustomerNumberSearch implements CustomerNumberSearchInterface
             $handler = $this->handlerRegistry->getSortingHandler($sorting);
             $handler->handle($sorting, $query);
         }
+        // Customers with equal values keep the same order on every page
+        $query->addOrderBy('customer.id', 'ASC');
 
         $query->addSelect('customer.id, customer.customernumber, customer.email');
 
@@ -139,6 +141,7 @@ class CustomerNumberSearch implements CustomerNumberSearchInterface
     {
         $query->select('COUNT(DISTINCT customer.id)');
         $query->resetGroupBy();
+        $query->resetOrderBy();
         $query->setFirstResult(0);
         $query->setMaxResults(1);
 

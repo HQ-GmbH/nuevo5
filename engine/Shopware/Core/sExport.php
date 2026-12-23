@@ -1122,7 +1122,8 @@ class sExport implements Enlight_Hook
         ";
 
         if (!empty($this->sSettings['count_filter'])) {
-            $sql .= 'LIMIT ' . $this->sSettings['count_filter'];
+            // Without an order the database could choose other products each time
+            $sql .= 'ORDER BY a.id, d.id LIMIT ' . (int) $this->sSettings['count_filter'];
         }
 
         return $sql;

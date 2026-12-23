@@ -207,7 +207,7 @@ class Coverage
             ];
         }
         // The same order as in sAdmin::sGetPremiumDispatches()
-        $fallback = $this->connection->fetchAssociative('SELECT id, name FROM s_premium_dispatch WHERE active = 1 AND type = 1 ORDER BY position, name LIMIT 1');
+        $fallback = $this->connection->fetchAssociative('SELECT id, name FROM s_premium_dispatch WHERE active = 1 AND type = 1 ORDER BY position, name, id LIMIT 1');
 
         return [
             'countries' => $countries,

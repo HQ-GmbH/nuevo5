@@ -110,6 +110,7 @@ class Shop extends Resource
 
         $builder->addFilter($criteria)
                 ->addOrderBy($orderBy)
+                ->addTieBreaker('shop.id')
                 ->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
         /** @var Query<ShopModel|array<string, mixed>> $query */

@@ -131,6 +131,9 @@ class CheapestPriceESGateway extends CheapestPriceGateway
              */
             $subQuery->orderBy('prices.price');
         }
+        // Equal prices: the main variant first, its unit and pseudo price are shown
+        $subQuery->addOrderBy('variant.kind')
+            ->addOrderBy('prices.id');
 
         /**
          * Creates an outer query which allows to

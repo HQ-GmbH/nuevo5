@@ -192,6 +192,7 @@ class Customer extends Resource
 
         $builder->addFilter($criteria);
         $builder->addOrderBy($orderBy);
+        $builder->addTieBreaker('customer.id');
         $builder->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
 

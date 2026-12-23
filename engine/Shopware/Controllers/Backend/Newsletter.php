@@ -617,7 +617,10 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             ON u.default_billing_address_id=ub.id
             AND u.id = ub.user_id
             WHERE cm.email=?
+            ORDER BY (nd.groupID = cm.groupID) DESC, cm.id, nd.id, u.id
+            LIMIT 1
         ';
+        // The group and the personal data have to belong together, see the ordering
         $user = Shopware()->Db()->fetchRow($sql, [$email]);
 
         if (empty($user)) {

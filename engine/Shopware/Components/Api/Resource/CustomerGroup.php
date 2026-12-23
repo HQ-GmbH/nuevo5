@@ -102,6 +102,7 @@ class CustomerGroup extends Resource
             ->leftJoin('customerGroup.discounts', 'd')
             ->addFilter($criteria)
             ->addOrderBy($orderBy)
+            ->addTieBreaker('customerGroup.id')
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit));
         /** @var Query<Group|array<string, mixed>> $query */

@@ -165,6 +165,23 @@ class PremiumsTest extends TestCase
         static::assertSame(0, $this->countPremiumPositions());
     }
 
+    public function testPremiumOfTheShopComesBeforeTheOneOfAllShops(): void
+    {
+        $product = $this->getSimpleProduct();
+        $shopId = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext()->getShop()->getId();
+        $this->createPremium($product['ordernumber']);
+        $this->createPremium($product['ordernumber'], 0.0, $shopId);
+        $this->connection->update('s_addon_premiums', ['ordernumber_export' => 'NUEVO5-ALL'], ['subshopID' => 0]);
+        $this->connection->update('s_addon_premiums', ['ordernumber_export' => 'NUEVO5-SHOP'], ['subshopID' => $shopId]);
+
+        $this->addPremiumToBasket($product['ordernumber']);
+
+        static::assertSame('NUEVO5-SHOP', $this->connection->fetchOne(
+            'SELECT ordernumber FROM s_order_basket WHERE sessionID = ? AND modus = 1',
+            [$this->session->get('sessionId')]
+        ));
+    }
+
     public function testPremiumWithInactiveProductIsShownAndCanBeAddedToTheBasket(): void
     {
         $product = $this->getSimpleProduct();

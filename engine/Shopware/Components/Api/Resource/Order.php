@@ -167,6 +167,7 @@ class Order extends Resource
             ->leftJoin('orders.attribute', 'attribute')
             ->addFilter($criteria)
             ->addOrderBy($orderBy)
+            ->addTieBreaker('orders.id')
             ->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit))
             ->addSelect(['partial customer.{id,email}'])

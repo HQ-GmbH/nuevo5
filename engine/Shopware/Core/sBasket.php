@@ -611,7 +611,9 @@ class sBasket implements \Enlight_Hook
             AND ' . self::PREMIUM_START_PRICE . ' <= ?
             AND premium.ordernumber = detail2.ordernumber
             AND detail2.articleID = detail.articleID
-            AND detail.articleID = article.id',
+            AND detail.articleID = article.id
+            ORDER BY premium.subshopID DESC, premium.id
+            LIMIT 1',
             [
                 $addPremium,
                 $shopId,

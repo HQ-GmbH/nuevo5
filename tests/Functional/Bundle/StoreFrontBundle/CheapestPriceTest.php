@@ -26,7 +26,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
 
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Bundle\SearchBundle\Criteria;
+use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\CheapestPriceGateway;
+use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Product\Price;
+use Shopware\Bundle\StoreFrontBundle\Struct\Product\PriceRule;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class CheapestPriceTest extends TestCase
@@ -43,6 +49,55 @@ class CheapestPriceTest extends TestCase
         static::assertEquals(50, $cheapestPrice->getCalculatedPrice());
         static::assertEquals(60, $cheapestPrice->getCalculatedPseudoPrice());
         static::assertEquals(100, $cheapestPrice->getCalculatedReferencePrice());
+    }
+
+    /**
+     * Unit and pseudo price come from the main variant if several variants have the same price.
+     */
+    #[DataProvider('cheapestPriceGateways')]
+    public function testEqualPricesUseTheMainVariant(string $service): void
+    {
+        $context = $this->getContext();
+        [$productId, $variantIds] = $this->createProductWithEqualPrices('testEqualPrices', $context);
+        $connection = Shopware()->Container()->get(Connection::class);
+        $connection->update('s_articles_details', ['kind' => 2], ['articleID' => $productId]);
+        $connection->update('s_articles_details', ['kind' => 1, 'purchaseunit' => '0.25'], ['id' => $variantIds[2]]);
+        $connection->update('s_articles', ['main_detail_id' => $variantIds[2]], ['id' => $productId]);
+
+        $gateway = Shopware()->Container()->get($service);
+        static::assertInstanceOf(CheapestPriceGateway::class, $gateway);
+        $price = $gateway->get(new BaseProduct($productId, $variantIds[2], 'testEqualPrices'), $context, $context->getCurrentCustomerGroup());
+
+        static::assertInstanceOf(PriceRule::class, $price);
+        static::assertSame(0.25, $price->getUnit()?->getPurchaseUnit());
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function cheapestPriceGateways(): iterable
+    {
+        yield 'database' => ['shopware_storefront.cheapest_price_gateway'];
+        yield 'search index' => ['shopware_storefront.cheapest_price_es_gateway'];
+    }
+
+    /**
+     * A listing by variants uses the price with the lowest id.
+     */
+    public function testEqualPricesInListingsByVariants(): void
+    {
+        $context = $this->getContext();
+        [$productId, $variantIds] = $this->createProductWithEqualPrices('testEqualPrices', $context);
+        $connection = Shopware()->Container()->get(Connection::class);
+        $highest = (int) $connection->fetchOne('SELECT MAX(id) FROM s_articles_prices');
+        $connection->executeStatement('UPDATE s_articles_prices SET id = ? WHERE articledetailsID = ? AND `from` = 1', [$highest + 1, $variantIds[0]]);
+        $expected = (int) $connection->fetchOne('SELECT MIN(id) FROM s_articles_prices WHERE articleID = ? AND `from` = 1', [$productId]);
+
+        $prices = Shopware()->Container()->get('shopware_storefront.variant_cheapest_price_gateway')
+            ->getList([new BaseProduct($productId, $variantIds[0], 'testEqualPrices')], $context, $context->getCurrentCustomerGroup(), new Criteria());
+
+        static::assertCount(1, $prices);
+        static::assertSame($expected, current($prices)['price']->getId());
     }
 
     public function testCheapestWithInactiveVariants(): void
@@ -402,6 +457,24 @@ class CheapestPriceTest extends TestCase
         static::assertInstanceOf(Price::class, $listProduct->getCheapestPrice());
 
         static::assertEquals(9, $listProduct->getCheapestPrice()->getCalculatedPrice());
+    }
+
+    /**
+     * @return array{0: int, 1: list<int>} id of the product, ids of its variants
+     */
+    private function createProductWithEqualPrices(string $number, ShopContextInterface $context): array
+    {
+        $data = $this->getConfiguratorProduct($number, $context);
+        foreach ($data['variants'] as &$variant) {
+            $variant['prices'] = $this->helper->getGraduatedPrices($context->getCurrentCustomerGroup()->getKey());
+        }
+        unset($variant);
+        $productId = $this->helper->createProduct($data)->getId();
+
+        return [$productId, array_map('intval', Shopware()->Container()->get(Connection::class)->fetchFirstColumn(
+            'SELECT id FROM s_articles_details WHERE articleID = ? ORDER BY id',
+            [$productId]
+        ))];
     }
 
     /**

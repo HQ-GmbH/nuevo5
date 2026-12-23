@@ -189,6 +189,28 @@ class ExportTest extends TestCase
         }
     }
 
+    /**
+     * With a maximum number of products the database must not choose them by chance.
+     */
+    public function testLimitedExportHasAnOrder(): void
+    {
+        $sql = 'REPLACE INTO `s_export` (`id`, `name`, `last_export`, `active`, `hash`, `show`, `count_articles`, `expiry`, `interval`, `formatID`, `last_change`, `filename`, `encodingID`, `categoryID`, `currencyID`, `customergroupID`, `partnerID`, `languageID`, `active_filter`, `image_filter`, `stockmin_filter`, `instock_filter`, `price_filter`, `own_filter`, `header`, `body`, `footer`, `count_filter`, `multishopID`, `variant_export`, `cache_refreshed`, `dirty`) VALUES
+(99, \'Test\', \'2019-11-18 19:26:59\', 1, \'be825a3aec75a7793e11ccf74caffbb9\', 0, 52, \'2019-11-18 22:46:10\', 0, 1, \'2019-11-18 22:46:10\', \'test.csv\', 2, 3, 1, 1, \'\', 1, 1, 0, 0, 0, 0, \'\', \'\', \'{$sArticle.ordernumber}\', \'\', 100000, NULL, 2, \'2000-01-01 00:00:00\', 1);';
+        $this->connection->executeQuery($sql);
+
+        $productFeed = $this->repository->find(99);
+        static::assertInstanceOf(ProductFeed::class, $productFeed);
+        $this->setupExportState($productFeed);
+
+        $rows = $this->getContainer()->get('db')->query($this->export->sCreateSql())->fetchAll();
+        $products = array_map('intval', array_column($rows, 'articleID'));
+        $sorted = $products;
+        sort($sorted);
+
+        static::assertGreaterThan(1, \count(array_unique($products)));
+        static::assertSame($sorted, $products);
+    }
+
     public function testsGetPremiumDispatchSurchargeInactiveSurcharge(): void
     {
         $testSurcharge = new Dispatch();

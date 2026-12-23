@@ -141,6 +141,7 @@ class User extends Resource
             ->leftJoin('user.attribute', 'attribute')
             ->addFilter($criteria)
             ->addOrderBy($orderBy)
+            ->addTieBreaker('user.id')
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit));
 

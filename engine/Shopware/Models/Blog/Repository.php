@@ -60,6 +60,7 @@ class Repository extends ModelRepository
     public function getListQuery($blogCategoryIds, $offset = null, $limit = null, ?array $filter = null, $shopId = null)
     {
         $builder = $this->getListQueryBuilder($blogCategoryIds, $filter, $shopId);
+        $builder->addTieBreaker('blog.id');
         if (!empty($offset)) {
             $builder->setFirstResult((int) $offset);
         }

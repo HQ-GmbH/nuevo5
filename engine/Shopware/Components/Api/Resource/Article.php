@@ -280,6 +280,7 @@ class Article extends Resource implements BatchInterface
             ->leftJoin('mainDetail.attribute', 'attribute')
             ->addFilter($criteria)
             ->addOrderBy($orderBy)
+            ->addTieBreaker('article.id')
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit));
 

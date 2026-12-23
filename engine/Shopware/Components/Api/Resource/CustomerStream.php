@@ -153,6 +153,7 @@ class CustomerStream extends Resource
         if (!empty($orderBy)) {
             $builder->addOrderBy($orderBy);
         }
+        $builder->addTieBreaker('stream.id');
 
         /** @var Query<array<string, mixed>> $query */
         $query = $builder->getQuery();
