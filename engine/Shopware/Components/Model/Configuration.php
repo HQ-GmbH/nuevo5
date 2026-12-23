@@ -46,6 +46,7 @@ use DoctrineExtensions\Query\Mysql\IfNull;
 use DoctrineExtensions\Query\Mysql\Regexp;
 use DoctrineExtensions\Query\Mysql\Replace;
 use Exception;
+use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\Dbal\Types\JsonArrayType;
 use Nuevo5\Doctrine\Dbal\ObjectType;
@@ -281,15 +282,15 @@ class Configuration extends BaseConfiguration
      */
     public function setAttributeDir($dir)
     {
-        if (!is_dir($dir)) {
-            if (@mkdir($dir, 0777, true) === false && !is_dir($dir)) {
-                throw new RuntimeException(sprintf("Unable to create the doctrine attribute directory (%s)\n", $dir));
-            }
-        } elseif (!is_writable($dir)) {
+        if (!CacheDirectory::ensure($dir)) {
+            throw new RuntimeException(sprintf("Unable to create the doctrine attribute directory (%s)\n", $dir));
+        }
+        if (!CacheDirectory::isWritable($dir)) {
             throw new RuntimeException(sprintf("Unable to write in the doctrine attribute directory (%s)\n", $dir));
         }
 
-        $dir = rtrim((string) realpath($dir), '\\/') . DIRECTORY_SEPARATOR;
+        // No real path: the cache is being cleared right now
+        $dir = rtrim(realpath($dir) ?: $dir, '\\/') . DIRECTORY_SEPARATOR;
 
         $this->attributeDir = $dir;
 
@@ -313,11 +314,10 @@ class Configuration extends BaseConfiguration
      */
     public function setProxyDir($dir): void
     {
-        if (!is_dir($dir)) {
-            if (@mkdir($dir, 0777, true) === false && !is_dir($dir)) {
-                throw new RuntimeException(sprintf("Unable to create the doctrine proxy directory (%s)\n", $dir));
-            }
-        } elseif (!is_writable($dir)) {
+        if (!CacheDirectory::ensure($dir)) {
+            throw new RuntimeException(sprintf("Unable to create the doctrine proxy directory (%s)\n", $dir));
+        }
+        if (!CacheDirectory::isWritable($dir)) {
             throw new RuntimeException(sprintf("Unable to write in the doctrine proxy directory (%s)\n", $dir));
         }
 

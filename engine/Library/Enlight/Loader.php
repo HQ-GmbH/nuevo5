@@ -146,7 +146,10 @@ class Enlight_Loader
             return $path;
         }
 
-        return stream_resolve_include_path($path);
+        // PHP remembers resolved paths for a while, also of files that are gone
+        $resolved = stream_resolve_include_path($path);
+
+        return \is_string($resolved) && is_readable($resolved) ? $resolved : false;
     }
 
     /**

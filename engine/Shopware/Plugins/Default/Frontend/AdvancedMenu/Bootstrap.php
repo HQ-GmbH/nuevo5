@@ -152,9 +152,9 @@ class Shopware_Plugins_Frontend_AdvancedMenu_Bootstrap extends Shopware_Componen
 
         $cache = $this->get(Zend_Cache_Core::class);
 
-        if ($this->Config()->get('caching') && $cache->test($cacheKey)) {
-            $menu = $cache->load($cacheKey, true);
-        } else {
+        $menu = $this->Config()->get('caching') && $cache->test($cacheKey) ? $cache->load($cacheKey, true) : false;
+        // nuevo5: the cache can be cleared after the check
+        if (!\is_array($menu)) {
             $ids = $this->getCategoryIdsOfDepth($category, (int) $depth);
             $categories = $this->get(CategoryServiceInterface::class)->getList($ids, $context);
             $categoriesArray = $this->convertCategories($categories);

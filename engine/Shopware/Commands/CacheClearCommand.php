@@ -27,6 +27,7 @@
 
 namespace Shopware\Commands;
 
+use Nuevo5\Components\Cache\CacheDirectory;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -59,8 +60,7 @@ class CacheClearCommand extends ShopwareCommand
             throw new RuntimeException('Parameter kernel.cache_dir needs to be a string');
         }
 
-        // the old cache dir name must not be longer than the real one to avoid exceeding
-        // the maximum length of a directory or file path within it (esp. Windows MAX_PATH)
+        // Left behind by an interrupted call of an earlier version
         $oldCacheDir = substr($realCacheDir, 0, -1) . (substr($realCacheDir, -1) === '~' ? '+' : '~');
         $filesystem = $this->getContainer()->get('file_system');
 
@@ -75,13 +75,8 @@ class CacheClearCommand extends ShopwareCommand
         $kernel = $this->getContainer()->get('kernel');
         $io->comment(sprintf('Clearing the cache for the <info>%s</info> environment', $kernel->getEnvironment()));
 
-        $filesystem->rename($realCacheDir, $oldCacheDir);
-
-        if ($outputIsVerbose) {
-            $io->comment('Removing old cache directory...');
-        }
-
-        $filesystem->remove($oldCacheDir);
+        // Requests that are running or start in the meantime find an empty cache directory at every moment
+        CacheDirectory::clear($realCacheDir, $this->getSubdirectories($realCacheDir));
         if ($outputIsVerbose) {
             $io->comment('Finished');
         }
@@ -89,5 +84,34 @@ class CacheClearCommand extends ShopwareCommand
         $io->success(sprintf('Cache for the "%s" environment was successfully cleared.', $kernel->getEnvironment()));
 
         return 0;
+    }
+
+    /**
+     * @return list<string> cache directories of the configuration below the given one
+     */
+    private function getSubdirectories(string $cacheDir): array
+    {
+        $config = $this->getContainer()->get('kernel')->getConfig();
+        $directories = [
+            $config['cache']['backendOptions']['cache_dir'] ?? null,
+            $config['hook']['proxyDir'] ?? null,
+            $config['model']['attributeDir'] ?? null,
+            $config['model']['proxyDir'] ?? null,
+            $config['template']['compileDir'] ?? null,
+            $config['template']['cacheDir'] ?? null,
+            $config['httpcache']['cache_dir'] ?? null,
+            $config['mpdf']['defaultConfig']['tempDir'] ?? null,
+            $config['pdf']['tempDir'] ?? null,
+            $config['pdf']['fontCache'] ?? null,
+        ];
+
+        $result = [];
+        foreach ($directories as $directory) {
+            if (\is_string($directory) && str_starts_with($directory, $cacheDir . '/')) {
+                $result[] = trim(substr($directory, \strlen($cacheDir)), '/');
+            }
+        }
+
+        return array_values(array_unique($result));
     }
 }

@@ -31,6 +31,7 @@ use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\Mapping\Driver\MappingDriver;
 use Enlight_Loader;
+use Nuevo5\Components\Model\AttributeModelLoader;
 use Shopware\Components\Model\Configuration;
 use Shopware\Components\Model\LazyFetchModelEntity;
 use Shopware\Components\Model\ModelManager;
@@ -44,6 +45,8 @@ use Shopware\Components\Model\QueryOperatorValidator;
  */
 class Models
 {
+    private ?AttributeModelLoader $modelLoader = null;
+
     /**
      * Creates the entity manager for the application.
      *
@@ -80,6 +83,8 @@ class Models
 
         LazyFetchModelEntity::setEntityManager($entityManager);
 
+        // Also loads models whose file disappears while the request is running
+        $this->modelLoader = AttributeModelLoader::register($config->getAttributeDir(), $entityManager->createModelGenerator(...));
         $this->generateAttributeModels($entityManager);
 
         return $entityManager;
@@ -91,7 +96,9 @@ class Models
     protected function generateAttributeModels($entityManager)
     {
         // CustomerGroup model is arbitrarily chosen
-        if (!class_exists('Shopware\Models\Attribute\CustomerGroup')) {
+        $exists = class_exists('Shopware\Models\Attribute\CustomerGroup');
+        $this->modelLoader?->setStarted();
+        if (!$exists) {
             $entityManager->generateAttributeModels();
         }
     }

@@ -27,6 +27,7 @@
 
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
 use Shopware\Bundle\ContentTypeBundle\Services\TypeProvider;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Article\Supplier;
@@ -46,23 +47,14 @@ class Shopware_Components_SeoIndex extends Enlight_Class
      */
     public function refreshSeoIndex()
     {
-        list($cachedTime, $elementId, $shopId) = $this->getCachedTime();
-
-        $cache = (int) Shopware()->Config()->get('routerCache');
-        $cache = $cache < 360 ? 86400 : $cache;
-        $currentTime = date('Y-m-d H:i:s');
-
-        if (strtotime($cachedTime) < time() - $cache) {
-            $this->setCachedTime($currentTime, $elementId, $shopId);
-
-            $resultTime = Shopware()->Modules()->RewriteTable()->sCreateRewriteTable($cachedTime);
-            if ($resultTime === $cachedTime) {
-                $resultTime = $currentTime;
-            }
-            if ($resultTime !== $currentTime) {
-                $this->setCachedTime($resultTime, $elementId, $shopId);
-            }
+        if (!$this->isRefreshDue($this->getCachedTime()[0])) {
+            return;
         }
+
+        // nuevo5: one request refreshes the index, the others go on. All of them at once ended with a deadlock.
+        MaintenanceKind::whileFree(Shopware()->Container()->get('dbal_connection'), MaintenanceKind::SEO, function (): void {
+            $this->refreshDueSeoIndex();
+        });
     }
 
     /**
@@ -349,5 +341,32 @@ class Shopware_Components_SeoIndex extends Enlight_Class
     public function countContentTypes(): int
     {
         return (int) \count(Shopware()->Container()->get(TypeProvider::class)->getTypes());
+    }
+
+    private function refreshDueSeoIndex(): void
+    {
+        list($cachedTime, $elementId, $shopId) = $this->getCachedTime();
+
+        $currentTime = date('Y-m-d H:i:s');
+
+        // Another request may have been faster
+        if ($this->isRefreshDue($cachedTime)) {
+            $this->setCachedTime($currentTime, $elementId, $shopId);
+
+            $resultTime = Shopware()->Modules()->RewriteTable()->sCreateRewriteTable($cachedTime);
+            if ($resultTime === $cachedTime) {
+                $resultTime = $currentTime;
+            }
+            if ($resultTime !== $currentTime) {
+                $this->setCachedTime($resultTime, $elementId, $shopId);
+            }
+        }
+    }
+
+    private function isRefreshDue(string $lastUpdate): bool
+    {
+        $cache = (int) Shopware()->Config()->get('routerCache');
+
+        return strtotime($lastUpdate) < time() - ($cache < 360 ? 86400 : $cache);
     }
 }

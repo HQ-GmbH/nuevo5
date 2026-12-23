@@ -27,6 +27,7 @@
 
 namespace Shopware\Components\HttpCache;
 
+use Nuevo5\Components\Cache\CacheDirectory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -99,7 +100,7 @@ class Store extends BaseStore
                 continue;
             }
 
-            unlink($file->getPathname());
+            @unlink($file->getPathname());
         }
 
         return true;
@@ -138,7 +139,7 @@ class Store extends BaseStore
                 continue;
             }
 
-            $headerData = file_get_contents($headerFile->getPathname());
+            $headerData = @file_get_contents($headerFile->getPathname());
             if (!\is_string($headerData)) {
                 continue;
             }
@@ -157,7 +158,7 @@ class Store extends BaseStore
                 }
                 $cacheKey = $header[1]['x-content-digest'][0];
                 if (file_exists($path = $this->getPath($cacheKey))) {
-                    unlink($path);
+                    @unlink($path);
                 }
                 $changed = true;
                 unset($headerData[$headerIndex]);
@@ -166,10 +167,10 @@ class Store extends BaseStore
             if ($changed) {
                 $result = true;
                 if (empty($headerData)) {
-                    unlink($headerFile->getPathname());
+                    @unlink($headerFile->getPathname());
                 } else {
                     $headerData = serialize($headerData);
-                    file_put_contents($headerFile->getPathname(), $headerData);
+                    @file_put_contents($headerFile->getPathname(), $headerData);
                 }
             }
         }
@@ -303,14 +304,13 @@ class Store extends BaseStore
      */
     private function createRecursiveFileIterator($path)
     {
-        $directoryIterator = new RecursiveDirectoryIterator(
-            $path,
-            RecursiveDirectoryIterator::SKIP_DOTS
-        );
+        // The cache can be cleared while its files are read
+        CacheDirectory::ensure($path);
 
         return new RecursiveIteratorIterator(
-            $directoryIterator,
-            RecursiveIteratorIterator::LEAVES_ONLY
+            new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::LEAVES_ONLY,
+            RecursiveIteratorIterator::CATCH_GET_CHILD
         );
     }
 

@@ -304,6 +304,20 @@ class Enlight_Template_Default extends Smarty_Internal_Template
     }
 
     /**
+     * nuevo5: survives clearing the cache at the same time.
+     *
+     * @param bool $force
+     *
+     * @return void
+     */
+    public function loadCompiled($force = false)
+    {
+        if ($force || !isset($this->compiled)) {
+            $this->compiled = \Nuevo5\Components\Template\CompiledTemplate::load($this);
+        }
+    }
+
+    /**
      * Sets the cache id.
      *
      * @param string|array<string>|null $cacheId

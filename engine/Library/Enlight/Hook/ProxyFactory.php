@@ -20,6 +20,7 @@
 use Laminas\Code\Generator\ClassGenerator;
 use Laminas\Code\Generator\PropertyGenerator;
 use Laminas\Code\Reflection\MethodReflection;
+use Nuevo5\Components\Cache\CacheDirectory;
 use ProxyManager\Generator\MethodGenerator;
 use ProxyManager\Generator\Util\ClassGeneratorUtils;
 use ProxyManager\ProxyGenerator\Assertion\CanProxyAssertion;
@@ -75,15 +76,15 @@ class Enlight_Hook_ProxyFactory extends Enlight_Class
         $this->hookManager = $hookManager;
         $this->proxyNamespace = $proxyNamespace;
 
-        if (!is_dir($proxyDir)) {
-            if (@mkdir($proxyDir, 0777, true) === false && !is_dir($proxyDir)) {
-                throw new \RuntimeException(sprintf("Unable to create the %s directory (%s)\n", 'Proxy', $proxyDir));
-            }
-        } elseif (!is_writable($proxyDir)) {
+        if (!CacheDirectory::ensure($proxyDir)) {
+            throw new \RuntimeException(sprintf("Unable to create the %s directory (%s)\n", 'Proxy', $proxyDir));
+        }
+        if (!CacheDirectory::isWritable($proxyDir)) {
             throw new \RuntimeException(sprintf("Unable to write in the %s directory (%s)\n", 'Proxy', $proxyDir));
         }
 
-        $proxyDir = rtrim((string) Enlight_Loader::realpath($proxyDir), '\\/') . DIRECTORY_SEPARATOR;
+        // No real path: the cache is being cleared right now
+        $proxyDir = rtrim(Enlight_Loader::realpath($proxyDir) ?: $proxyDir, '\\/') . DIRECTORY_SEPARATOR;
 
         $this->proxyDir = $proxyDir;
     }
@@ -109,20 +110,31 @@ class Enlight_Hook_ProxyFactory extends Enlight_Class
         $proxyFile = $this->getProxyFileName($class);
         $proxy = $this->getProxyClassName($class);
 
-        if (!is_readable($proxyFile)) {
-            if (!file_exists($this->proxyDir)) {
-                if (!mkdir($concurrentDirectory = $this->proxyDir) && !is_dir($concurrentDirectory)) {
-                    throw new \RuntimeException(sprintf('Directory "%s" was not created', $concurrentDirectory));
-                }
+        clearstatcache(true, $proxyFile);
+        if (is_readable($proxyFile) && class_exists($proxy)) {
+            if (!method_exists($proxy, 'executeParent')) {
+                @unlink($proxyFile);
             }
-            if (!is_writable($this->proxyDir)) {
+
+            return $proxy;
+        }
+
+        $content = $this->generateProxyClass($class);
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            if (!CacheDirectory::ensure($this->proxyDir)) {
+                throw new \RuntimeException(sprintf('Directory "%s" was not created', $this->proxyDir));
+            }
+            if (!CacheDirectory::isWritable($this->proxyDir)) {
                 throw new \RuntimeException(sprintf('The directory "%s" is not writable.', $this->proxyDir));
             }
 
-            $content = $this->generateProxyClass($class);
             $this->writeProxyClass($proxyFile, $content);
-        } elseif (!method_exists($proxy, 'executeParent')) {
-            @unlink($proxyFile);
+            // Load it at once: the cache can be cleared before the class is needed
+            $loaded = class_exists($proxy);
+            clearstatcache(true, $proxyFile);
+            if ($loaded || is_readable($proxyFile)) {
+                break;
+            }
         }
 
         return $proxy;
@@ -426,11 +438,18 @@ class Enlight_Hook_ProxyFactory extends Enlight_Class
      */
     protected function writeProxyClass($fileName, $content)
     {
-        $tmpFile = tempnam(\dirname($fileName), basename($fileName));
-        if (\is_string($tmpFile) && @file_put_contents($tmpFile, $content) !== false && @rename($tmpFile, $fileName)) {
-            @chmod($fileName, 0666 & ~umask());
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            CacheDirectory::ensure(\dirname($fileName));
+            $tmpFile = @tempnam(\dirname($fileName), basename($fileName));
+            if (!\is_string($tmpFile)) {
+                continue;
+            }
+            if (@file_put_contents($tmpFile, $content) !== false && @rename($tmpFile, $fileName)) {
+                @chmod($fileName, 0666 & ~umask());
 
-            return;
+                return;
+            }
+            @unlink($tmpFile);
         }
 
         throw new Enlight_Exception(sprintf('Unable to write file "%s"', $fileName));

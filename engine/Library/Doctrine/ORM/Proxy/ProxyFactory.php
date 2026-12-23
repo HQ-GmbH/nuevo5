@@ -9,7 +9,8 @@ declare(strict_types=1);
  *
  * Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-13:
  * native lazy objects (PHP 8.4+) that are no longer managed are filled from the managed object instead of
- * colliding with it in the identity map; references by join columns that are not the primary key no longer throw (marked "@shopware-overwrite"; replaces the former override of AbstractProxyFactory from doctrine/common, which Doctrine ORM 3 no longer uses).
+ * colliding with it in the identity map; references by join columns that are not the primary key no longer throw (marked "@shopware-overwrite"; replaces the former override of AbstractProxyFactory from doctrine/common, which Doctrine ORM 3 no longer uses);
+ * a proxy file is written again if the cache is cleared at the same time.
  * The modifications are licensed under the MIT license as well.
  */
 
@@ -26,6 +27,7 @@ use Doctrine\ORM\Utility\IdentifierFlattener;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\Proxy;
 use LogicException;
+use Nuevo5\Components\Cache\CacheDirectory;
 use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;
@@ -45,12 +47,9 @@ use function file_put_contents;
 use function filemtime;
 use function func_num_args;
 use function is_bool;
-use function is_dir;
 use function is_int;
-use function is_writable;
 use function ltrim;
 use function method_exists;
-use function mkdir;
 use function preg_match_all;
 use function random_bytes;
 use function rename;
@@ -62,6 +61,7 @@ use function strrpos;
 use function strtr;
 use function substr;
 use function ucfirst;
+use function unlink;
 
 use const DIRECTORY_SEPARATOR;
 use const PHP_VERSION_ID;
@@ -502,6 +502,16 @@ EOPHP;
             $this->generateProxyClass($class, $fileName, $proxyClassName);
         }
 
+        // @shopware-overwrite: the cache can be cleared before the file is loaded
+        for ($attempt = 0; $attempt < 3 && $this->autoGenerate !== self::AUTOGENERATE_NEVER; ++$attempt) {
+            @include $fileName;
+            if (class_exists($proxyClassName, false)) {
+                return $proxyClassName;
+            }
+
+            $this->generateProxyClass($class, $fileName, $proxyClassName);
+        }
+
         require $fileName;
 
         return $proxyClassName;
@@ -535,19 +545,25 @@ EOPHP;
 
         $parentDirectory = dirname($fileName);
 
-        if (! is_dir($parentDirectory) && ! @mkdir($parentDirectory, 0775, true)) {
-            throw ORMInvalidArgumentException::proxyDirectoryNotWritable($this->proxyDir);
+        // @shopware-overwrite: the cache can be cleared while the file is written
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            if (! CacheDirectory::ensure($parentDirectory, 0775) || ! CacheDirectory::isWritable($parentDirectory)) {
+                break;
+            }
+
+            $tmpFileName = $fileName . '.' . bin2hex(random_bytes(12));
+
+            if (@file_put_contents($tmpFileName, $proxyCode) !== false) {
+                @chmod($tmpFileName, 0664);
+                if (@rename($tmpFileName, $fileName)) {
+                    return;
+                }
+            }
+
+            @unlink($tmpFileName);
         }
 
-        if (! is_writable($parentDirectory)) {
-            throw ORMInvalidArgumentException::proxyDirectoryNotWritable($this->proxyDir);
-        }
-
-        $tmpFileName = $fileName . '.' . bin2hex(random_bytes(12));
-
-        file_put_contents($tmpFileName, $proxyCode);
-        @chmod($tmpFileName, 0664);
-        rename($tmpFileName, $fileName);
+        throw ORMInvalidArgumentException::proxyDirectoryNotWritable($this->proxyDir);
     }
 
     private function generateUseLazyGhostTrait(ClassMetadata $class): string

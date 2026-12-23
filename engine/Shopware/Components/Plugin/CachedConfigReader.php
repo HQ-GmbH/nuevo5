@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin;
@@ -61,7 +64,12 @@ class CachedConfigReader implements ConfigReader
         }
 
         if ($this->cache->test($cacheKey)) {
-            return $this->cache->load($cacheKey, true);
+            $config = $this->cache->load($cacheKey, true);
+
+            // nuevo5: the cache can be cleared after the check
+            if (\is_array($config)) {
+                return $config;
+            }
         }
 
         $config = $this->reader->getByPluginName($pluginName, $shop);

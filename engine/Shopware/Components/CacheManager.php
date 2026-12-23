@@ -30,6 +30,7 @@ namespace Shopware\Components;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Cache\CacheDirectory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Redis;
@@ -37,8 +38,6 @@ use Shopware\Components\Model\Configuration;
 use Shopware\Components\Theme\PathResolver;
 use Shopware_Components_Config;
 use SplFileInfo;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Finder\Finder;
 use Zend_Cache;
 use Zend_Cache_Backend_Apcu;
 use Zend_Cache_Backend_Redis;
@@ -576,25 +575,6 @@ class CacheManager
      */
     private function clearDirectory(string $dir): void
     {
-        if (!file_exists($dir)) {
-            return;
-        }
-
-        $fileSystem = new Filesystem();
-        $finder = new Finder();
-
-        $tempFileExtension = 'sw_bak';
-        $tempFileName = sprintf('%s_%s.%s', $dir, uniqid(), $tempFileExtension);
-
-        // Move the existing cache to a temporary new location prior to deletion, so it won't be written to in the meantime
-        $fileSystem->rename($dir, $tempFileName);
-
-        $finder->directories()
-            ->in(\dirname($dir, 1))
-            ->name(sprintf('*.%s', $tempFileExtension));
-
-        if ($finder->hasResults()) {
-            $fileSystem->remove($finder);
-        }
+        CacheDirectory::clear($dir);
     }
 }

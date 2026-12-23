@@ -27,6 +27,7 @@
 
 namespace Shopware\Components\DependencyInjection\Bridge;
 
+use Nuevo5\Components\Cache\CacheDirectory;
 use Shopware\Components\ShopwareReleaseStruct;
 use Zend_Cache;
 use Zend_Cache_Backend;
@@ -58,7 +59,7 @@ class Cache
         $backendOptions['release'] = $release;
         $frontendOptions = self::applyCacheFingerprint($frontendOptions, $cacheFingerprint);
 
-        $backend = $this->createBackend($backend, $backendOptions);
+        $backend = $this->createBackendWithDirectory($backend, $backendOptions);
         $cacheCore = $this->createCacheCore($frontendOptions);
 
         $cacheCore->setBackend($backend);
@@ -88,6 +89,36 @@ class Cache
         $frontendOptions['cache_id_prefix'] = md5((string) ($frontendOptions['cache_id_prefix'] ?? '') . $cacheFingerprint);
 
         return $frontendOptions;
+    }
+
+    /**
+     * Creates the directories of the cache if they are missing. The cache can be cleared while the backend checks them.
+     *
+     * @param string               $backend
+     * @param array<string, mixed> $backendOptions
+     *
+     * @throws Zend_Cache_Exception
+     */
+    private function createBackendWithDirectory($backend, $backendOptions): Zend_Cache_Backend
+    {
+        $directories = array_filter([
+            $backendOptions['cache_dir'] ?? null,
+            $backendOptions['slow_backend_options']['cache_dir'] ?? null,
+        ], '\is_string');
+
+        for ($attempt = 1;; ++$attempt) {
+            foreach ($directories as $directory) {
+                CacheDirectory::ensure($directory);
+            }
+
+            try {
+                return $this->createBackend($backend, $backendOptions);
+            } catch (Zend_Cache_Exception $exception) {
+                if ($attempt === 3) {
+                    throw $exception;
+                }
+            }
+        }
     }
 
     /**

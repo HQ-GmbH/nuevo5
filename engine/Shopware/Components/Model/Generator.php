@@ -31,6 +31,7 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Types\Type;
 use Exception;
+use Nuevo5\Components\Cache\CacheDirectory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -206,6 +207,11 @@ class %className% extends ModelEntity
     protected $modelPath = '';
 
     /**
+     * @var list<string>|null
+     */
+    private ?array $attributeTables = null;
+
+    /**
      * @param AbstractSchemaManager<AbstractPlatform> $schemaManager
      * @param string                                  $path
      * @param string                                  $modelPath
@@ -309,25 +315,42 @@ class %className% extends ModelEntity
         }
 
         $errors = [];
+        $otherTables = array_diff($tables, [self::LAST_TABLE]);
         try {
-            $otherTables = array_diff($tables, [self::LAST_TABLE]);
             foreach ($otherTables as $tableName) {
                 $this->generateModelFile($tableName, $errors);
             }
-            // The cache may have been cleared again in the meantime, with the first files
-            clearstatcache();
-            foreach (array_diff($otherTables, $errors) as $tableName) {
-                if (!file_exists($this->getModelFile($tableName))) {
-                    $this->generateModelFile($tableName, $errors);
-                }
-            }
+            $this->generateMissingModelFiles(array_diff($otherTables, $errors), $errors);
         } finally {
             if (\in_array(self::LAST_TABLE, $tables, true)) {
                 $this->generateModelFile(self::LAST_TABLE, $errors);
+                $this->generateMissingModelFiles(array_diff($otherTables, $errors), $errors);
             }
         }
 
         return ['success' => empty($errors), 'errors' => $errors];
+    }
+
+    /**
+     * Table of an attribute model by its class name without namespace, e.g. "Customer"; null if there is none.
+     */
+    public function getAttributeTableName(string $name): ?string
+    {
+        if (empty($this->tableMapping)) {
+            $this->tableMapping = $this->createTableMapping();
+        }
+        $this->attributeTables ??= array_values(array_filter(
+            $this->getSchemaManager()->listTableNames(),
+            fn (string $table): bool => $this->stringEndsWith($table, '_attributes')
+        ));
+
+        foreach ($this->attributeTables as $tableName) {
+            if ($this->getModelFile($tableName) === $this->getPath() . $name . '.php') {
+                return $tableName;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -346,7 +369,7 @@ class %className% extends ModelEntity
             return false;
         }
 
-        if (file_exists($file) && !is_writable($file)) {
+        if ($this->isReadOnly($file) && $this->isReadOnly($file)) {
             throw new Exception(sprintf('File: "%s" isn\'t writable, please check the file permissions for this model!', $file), 501);
         }
 
@@ -355,7 +378,7 @@ class %className% extends ModelEntity
         }
 
         // Requests that generate the models at the same time must not empty a file another one is loading
-        if (file_get_contents($file) === $sourceCode) {
+        if (@file_get_contents($file) === $sourceCode) {
             return true;
         }
 
@@ -457,11 +480,10 @@ class %className% extends ModelEntity
      */
     protected function createTargetDirectory($dir)
     {
-        if (!is_dir($dir)) {
-            if (@mkdir($dir, 0777, true) === false && !is_dir($dir)) {
-                throw new RuntimeException(sprintf("Unable to create directory (%s)\n", $dir));
-            }
-        } elseif (!is_writable($dir)) {
+        if (!CacheDirectory::ensure($dir)) {
+            throw new RuntimeException(sprintf("Unable to create directory (%s)\n", $dir));
+        }
+        if (!CacheDirectory::isWritable($dir)) {
             throw new RuntimeException(sprintf("Unable to write in directory (%s)\n", $dir));
         }
     }
@@ -955,6 +977,22 @@ class %className% extends ModelEntity
     }
 
     /**
+     * The cache may have been cleared again in the meantime, with the first files.
+     *
+     * @param array<string> $tableNames
+     * @param list<string>  $errors     tables without a model
+     */
+    private function generateMissingModelFiles(array $tableNames, array &$errors): void
+    {
+        clearstatcache();
+        foreach ($tableNames as $tableName) {
+            if (!file_exists($this->getModelFile($tableName))) {
+                $this->generateModelFile($tableName, $errors);
+            }
+        }
+    }
+
+    /**
      * @param list<string> $errors tables without a model
      */
     private function generateModelFile(string $tableName, array &$errors): void
@@ -980,16 +1018,30 @@ class %className% extends ModelEntity
     }
 
     /**
+     * Another request can create or delete the file between the two checks, so only the second result counts.
+     *
+     * @phpstan-impure
+     */
+    private function isReadOnly(string $file): bool
+    {
+        clearstatcache(true, $file);
+
+        return file_exists($file) && !is_writable($file);
+    }
+
+    /**
      * The new file appears with its whole content, never half written.
      */
     private function createFile(string $file, string $content): bool
     {
-        $temporaryFile = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
-        if (file_put_contents($temporaryFile, $content) === \strlen($content) && rename($temporaryFile, $file)) {
-            return true;
-        }
-        if (is_file($temporaryFile)) {
-            unlink($temporaryFile);
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            // The cache can be cleared at any time, with this directory
+            CacheDirectory::ensure(\dirname($file));
+            $temporaryFile = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
+            if (@file_put_contents($temporaryFile, $content) === \strlen($content) && @rename($temporaryFile, $file)) {
+                return true;
+            }
+            @unlink($temporaryFile);
         }
 
         return false;

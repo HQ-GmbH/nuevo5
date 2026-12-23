@@ -34,6 +34,7 @@ use LogicException;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Http\AdminPageHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
@@ -94,6 +95,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Dumper\XmlDumper;
 use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Form\DependencyInjection\FormPass;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -111,6 +113,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 class Kernel extends SymfonyKernel
 {
+    /**
+     * nuevo5: how often the container is generated and loaded if the cache is cleared at the same time
+     */
+    private const CONTAINER_ATTEMPTS = 5;
+
     /**
      * Shopware Version definition. Is being replaced by the correct release information in release packages.
      * Is available in the DIC as parameter 'shopware.release.*' or a Struct containing all the parameters below.
@@ -652,14 +659,36 @@ class Kernel extends SymfonyKernel
             true // always check for file modified time
         );
 
-        if (!$cache->isFresh()) {
-            $container = $this->buildContainer();
-            $container->compile();
+        // nuevo5: the cache can be cleared between writing and loading the container
+        for ($attempt = 1;; ++$attempt) {
+            if ($attempt > 1) {
+                // PHP also remembers where a link pointed to
+                clearstatcache(true);
+            }
 
-            $this->dumpContainer($cache, $container, $class, Container::class);
+            try {
+                if (!$cache->isFresh()) {
+                    $container = $this->buildContainer();
+                    $container->compile();
+                    $this->dumpContainer($cache, $container, $class, Container::class);
+                }
+            } catch (IOException $exception) {
+                if ($attempt === self::CONTAINER_ATTEMPTS) {
+                    throw $exception;
+                }
+
+                continue;
+            }
+
+            if ($attempt === self::CONTAINER_ATTEMPTS) {
+                require_once $cache->getPath();
+            } else {
+                @include_once $cache->getPath();
+            }
+            if (class_exists($class, false)) {
+                break;
+            }
         }
-
-        require_once $cache->getPath();
 
         $this->container = new $class();
         $this->container->set('kernel', $this);
@@ -697,7 +726,10 @@ class Kernel extends SymfonyKernel
         $xmlDumper = new XmlDumper($container);
         $xml = $xmlDumper->dump(['class' => $class, 'base_class' => $baseClass]);
 
-        file_put_contents($this->getCacheDir() . '/container.xml', $xml);
+        // Only for development tools
+        if (CacheDirectory::ensure($this->getCacheDir())) {
+            @file_put_contents($this->getCacheDir() . '/container.xml', $xml);
+        }
     }
 
     /**
@@ -721,11 +753,10 @@ class Kernel extends SymfonyKernel
         ];
 
         foreach ($runtimeDirectories as $name => $dir) {
-            if (!is_dir($dir)) {
-                if (@mkdir($dir, 0777, true) === false && !is_dir($dir)) {
-                    throw new RuntimeException(sprintf("Unable to create the %s directory (%s)\n", $name, $dir));
-                }
-            } elseif (!is_writable($dir)) {
+            if (!CacheDirectory::ensure($dir)) {
+                throw new RuntimeException(sprintf("Unable to create the %s directory (%s)\n", $name, $dir));
+            }
+            if (!CacheDirectory::isWritable($dir)) {
                 throw new RuntimeException(sprintf("Unable to write in the %s directory (%s)\n", $name, $dir));
             }
         }

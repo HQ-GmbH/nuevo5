@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Template;
 
+use Nuevo5\Components\Cache\CacheDirectory;
 use Smarty;
 use Smarty_Internal_Runtime_WriteFile;
 use SmartyException;
@@ -50,15 +51,27 @@ class WriteFile extends Smarty_Internal_Runtime_WriteFile
     public function writeFile($_filepath, $_contents, Smarty $smarty)
     {
         $directory = \dirname($_filepath);
-        if ($directory !== '.' && !is_dir($directory)) {
-            $umask = umask(0);
-            @mkdir($directory, $this->directoryPermissions, true);
-            umask($umask);
+        for ($attempt = 1;; ++$attempt) {
+            if ($directory !== '.') {
+                $umask = umask(0);
+                $exists = CacheDirectory::ensure($directory, $this->directoryPermissions);
+                umask($umask);
+                if (!$exists) {
+                    throw new SmartyException("unable to create directory {$directory}");
+                }
+            }
+
+            try {
+                $result = parent::writeFile($_filepath, $_contents, $smarty);
+                @chmod($_filepath, $this->filePermissions);
+
+                return $result;
+            } catch (SmartyException $exception) {
+                // The cache can be cleared while the file is written
+                if ($attempt === 3) {
+                    throw $exception;
+                }
+            }
         }
-
-        $result = parent::writeFile($_filepath, $_contents, $smarty);
-        @chmod($_filepath, $this->filePermissions);
-
-        return $result;
     }
 }

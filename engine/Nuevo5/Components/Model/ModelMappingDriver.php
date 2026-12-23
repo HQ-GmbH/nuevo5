@@ -25,9 +25,12 @@ use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\Mapping\Driver\ColocatedMappingDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriver;
 use Nuevo5\Components\BridgeDeprecation;
+use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Doctrine\Mapping\AnnotationDriver;
 use ReflectionAttribute;
 use ReflectionClass;
+use Throwable;
+use UnexpectedValueException;
 
 /**
  * Mapping driver of the core (service "modelannotations").
@@ -44,7 +47,9 @@ use ReflectionClass;
  */
 class ModelMappingDriver implements MappingDriver
 {
-    use ColocatedMappingDriver;
+    use ColocatedMappingDriver {
+        getAllClassNames as private readClassNames;
+    }
 
     private AttributeDriver $attributeDriver;
 
@@ -85,6 +90,24 @@ class ModelMappingDriver implements MappingDriver
         );
     }
 
+    /**
+     * The attribute models can disappear and come back while the directories are read, when the cache is cleared.
+     *
+     * @return list<class-string>
+     */
+    public function getAllClassNames(): array
+    {
+        for ($attempt = 1;; ++$attempt) {
+            try {
+                return $this->readClassNames();
+            } catch (Throwable $exception) {
+                if ($attempt === 3 || !$this->isPathMissing($exception)) {
+                    throw $exception;
+                }
+            }
+        }
+    }
+
     public function isTransient(string $className): bool
     {
         if ($this->usesAttributes($className)) {
@@ -92,6 +115,19 @@ class ModelMappingDriver implements MappingDriver
         }
 
         return $this->annotationDriver->isTransient($className);
+    }
+
+    /**
+     * Also creates missing directories again.
+     */
+    private function isPathMissing(Throwable $exception): bool
+    {
+        $missing = array_filter($this->paths, static fn (string $path): bool => !is_dir($path));
+        array_map(CacheDirectory::ensure(...), $missing);
+
+        return $missing !== []
+            || $exception instanceof UnexpectedValueException
+            || str_starts_with($exception->getMessage(), 'Failed opening required');
     }
 
     /**
