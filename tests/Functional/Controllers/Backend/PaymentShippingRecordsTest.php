@@ -90,11 +90,16 @@ class PaymentShippingRecordsTest extends Enlight_Components_Test_Controller_Test
         foreach (['multiShopId', 'customerGroupId'] as $field) {
             $this->assertRefused('Shipping/updateDispatch', [$field => $id] + $dispatch);
         }
+        // Text stands for the automatic tax rate
+        if (!\is_string($id)) {
+            $this->assertRefused('Shipping/updateDispatch', ['taxCalculation' => $id] + $dispatch);
+        }
         $this->assertRefused('Shipping/getCostsMatrix', ['dispatchId' => $id]);
         if ($id !== self::UNKNOWN) {
             $this->assertRefused('Shipping/getShippingCosts', ['id' => $id]);
+            $this->assertRefused('Shipping/getShippingCosts', ['dispatchID' => $id]);
         } else {
-            $this->assertRefused('Shipping/updateDispatch', ['taxCalculation' => $id] + $dispatch);
+            static::assertSame([], $this->assertAccepted('Shipping/getShippingCosts', ['id' => $id])['data']);
         }
         $this->assertRefused('Payment/updatePayments', ['pluginId' => $id] + $this->payment());
     }
@@ -118,12 +123,17 @@ class PaymentShippingRecordsTest extends Enlight_Components_Test_Controller_Test
         }
         $this->assertRefused('Payment/updatePayments', ['name' => 'invoice'] + $payment);
         $this->assertRefused('Shipping/getCostsMatrix', []);
+        foreach ([null, 0] as $id) {
+            $this->assertRefused('Shipping/updateDispatch', ['id' => $id] + $dispatch);
+        }
         foreach (['getPayments', 'getCountries'] as $action) {
             $this->assertRefused('Shipping/' . $action, ['filter' => json_encode([['property' => 'usedIds', 'value' => 'abc']], JSON_THROW_ON_ERROR)]);
             $this->assertRefused('Shipping/' . $action, ['filter' => json_encode([['property' => 'usedIds', 'value' => [[1]]]], JSON_THROW_ON_ERROR)]);
         }
-        foreach ([['abc'], [['from' => [1], 'value' => 1, 'factor' => 0]]] as $rows) {
+        $this->assertAccepted('Shipping/createCostsMatrix', ['dispatchId' => $dispatch['id'], 'from' => 0, 'value' => 5, 'factor' => '']);
+        foreach ([['abc'], [['from' => [1], 'value' => 1, 'factor' => 0]], [['from' => 0, 'value' => 'abc', 'factor' => 0]], [['value' => 1, 'factor' => 0]], [[]], 'abc', null] as $rows) {
             $this->assertRefused('Shipping/createCostsMatrix', ['dispatchId' => $dispatch['id'], 'costMatrix' => $rows]);
+            $this->assertRefused('Shipping/updateCostsMatrix', ['dispatchId' => $dispatch['id'], 'costMatrix' => $rows]);
         }
     }
 

@@ -62,6 +62,13 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
      */
     public function updateDispatchAction()
     {
+        // The module saves the copy of a dispatch with an empty id
+        $id = $this->Request()->getParam('id');
+        if ($id !== '' && RecordLookup::isNew($id)) {
+            $this->assignError(new InvalidRecordException('unknown_dispatch', self::UNKNOWN_DISPATCH));
+
+            return;
+        }
         $this->saveDispatch();
     }
 
@@ -355,7 +362,13 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
                 if (!\is_array($param)) {
                     throw new InvalidRecordException('invalid_values', 'The values are not valid.');
                 }
-                $this->records()->assertPlainFields(ShippingCost::class, $param);
+                // The database would turn text into 0
+                foreach (['from', 'value', 'factor'] as $field) {
+                    $number = $param[$field] ?? null;
+                    if ($number !== '' && !is_numeric($number)) {
+                        throw new InvalidRecordException('invalid_values', 'The values are not valid.');
+                    }
+                }
                 $param['dispatch'] = $dispatch;
                 $shippingCostModel = new ShippingCost();
                 $shippingCostModel->fromArray($param);
@@ -549,6 +562,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
 
             $records->assertReference(Shop::class, $params['multiShopId'], $dispatchModel->getMultiShopId(), 'unknown_shop', 'The selected shop does not exist.');
             $records->assertReference(Group::class, $params['customerGroupId'], $dispatchModel->getCustomerGroupId(), 'unknown_customer_group', 'The selected customer group does not exist.');
+            // The module may send the label of the entry for the automatic tax rate, which is stored as 0
             if (is_numeric($params['taxCalculation'] ?? null)) {
                 $records->assertReference(Tax::class, $params['taxCalculation'], $dispatchModel->getTaxCalculation(), 'unknown_tax', 'The selected tax rate does not exist.');
             }
