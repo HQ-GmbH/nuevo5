@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
@@ -30,12 +33,12 @@ if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
     }
 
     echo sprintf($template, 'Error');
-    echo 'Please execute "composer install --working-dir=' . __DIR__ . '" or "composer install" in the directory ' .
-        __DIR__ . " from the command line to install the required dependencies for the install/update application for Shopware 5\n";
+    echo 'Run "composer install --working-dir=' . __DIR__ . '" or "composer install" in the directory ' .
+        __DIR__ . " from the command line to install the required dependencies for the nuevo5 installer and updater\n";
 
     echo sprintf($template, 'Fehler');
-    echo 'Bitte führen Sie zuerst "composer install --working-dir=' . __DIR__ . '" oder "composer install" im Verzeichnis ' .
-        __DIR__ . " aus um alle von der Shopware 5 Installations-/Aktualisierungsanwendung benötigten Abhängigkeiten zu installieren.\n";
+    echo 'Führe zuerst "composer install --working-dir=' . __DIR__ . '" oder "composer install" im Verzeichnis ' .
+        __DIR__ . " aus. Das installiert die Pakete, die Installer und Updater von nuevo5 brauchen.\n";
 
     exit(1);
 }
