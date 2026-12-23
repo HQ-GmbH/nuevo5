@@ -92,7 +92,8 @@
         </service>
 
         <service id="shopware_search_es.price_condition_handler" class="Shopware\Bundle\SearchBundleES\ConditionHandler\PriceConditionHandler" >
-            <argument type="service" id="shopware_search_es.price_field_mapper"/>            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
+            <argument type="service" id="shopware_search_es.price_field_mapper"/>
+            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
 
             <tag name="shopware_search_es.search_handler" />
         </service>
@@ -181,12 +182,14 @@
         <service id="shopware_search_es.vote_average_facet_handler" class="Shopware\Bundle\SearchBundleES\FacetHandler\VoteAverageFacetHandler">
             <argument type="service" id="Shopware_Components_Snippet_Manager" />
             <argument type="service" id="Shopware\Components\QueryAliasMapper" />
+            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
 
             <tag name="shopware_search_es.search_handler" />
         </service>
 
         <service id="shopware_search_es.product_attribute_facet_handler" class="Shopware\Bundle\SearchBundleES\FacetHandler\ProductAttributeFacetHandler">
-            <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\CrudService" />            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
+            <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\CrudService" />
+            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
 
             <tag name="shopware_search_es.search_handler" />
         </service>
@@ -291,6 +294,8 @@
         </service>
 
         <service id="shopware_search_es.product_dimensions_facet_handler" class="Shopware\Bundle\SearchBundleES\FacetHandler\ProductDimensionsFacetHandler" >
+            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
+
             <tag name="shopware_search_es.search_handler"/>
         </service>
 
@@ -299,6 +304,8 @@
         </service>
 
         <service id="shopware_search_es.main_variant_condition_handler" class="Shopware\Bundle\SearchBundleES\ConditionHandler\MainVariantConditionHandler" >
+            <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantListing"/>
+
             <tag name="shopware_search_es.search_handler"/>
         </service>
 

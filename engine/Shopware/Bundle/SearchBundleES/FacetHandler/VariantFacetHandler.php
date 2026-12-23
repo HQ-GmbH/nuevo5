@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
@@ -86,10 +87,11 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
         $search->addAggregation($this->variantListing->restrictFacet($aggregation, $criteria));
 
         if ($field !== 'configuration.options.id') {
-            // For products of an index built before "listing" existed
-            $legacy = new TermsAggregation('variant_legacy', 'configuration.options.id');
-            $legacy->setParameters(['size' => 5000]);
-            $search->addAggregation($this->variantListing->restrictFacet($legacy, $criteria));
+            $values = new TermsAggregation('variant_legacy', 'configuration.options.id');
+            $values->setParameters(['size' => 5000]);
+            $legacy = new FilterAggregation('variant_legacy', $this->variantListing->getLegacyQuery());
+            $legacy->addAggregation($values);
+            $search->addAggregation($legacy);
         }
     }
 
@@ -107,7 +109,7 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
         $buckets = [];
         foreach (['variant', 'variant_legacy'] as $name) {
             // See VariantListing::restrictFacet()
-            $buckets = $buckets ?: $aggregations[$name][$name]['buckets'] ?? $aggregations[$name]['buckets'] ?? [];
+            array_push($buckets, ...$aggregations[$name][$name]['buckets'] ?? $aggregations[$name]['buckets'] ?? []);
         }
 
         if (empty($buckets)) {

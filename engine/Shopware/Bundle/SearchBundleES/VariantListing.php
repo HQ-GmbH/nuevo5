@@ -219,8 +219,7 @@ class VariantListing
      */
     public function withLegacy(BuilderInterface $query, ?BuilderInterface $legacy = null): BoolQuery
     {
-        $older = new BoolQuery();
-        $older->add($this->getIndexedQuery(), BoolQuery::MUST_NOT);
+        $older = $this->getLegacyQuery();
         if ($legacy !== null) {
             $older->add($legacy, BoolQuery::FILTER);
         }
@@ -230,6 +229,17 @@ class VariantListing
         $both->add($older, BoolQuery::SHOULD);
 
         return $both;
+    }
+
+    /**
+     * Products of an index built before the field "listing" existed. After changes such an index has products of both kinds.
+     */
+    public function getLegacyQuery(): BoolQuery
+    {
+        $query = new BoolQuery();
+        $query->add($this->getIndexedQuery(), BoolQuery::MUST_NOT);
+
+        return $query;
     }
 
     /**

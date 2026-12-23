@@ -62,7 +62,15 @@ class IsAvailableConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addQuery($this->getQuery($criteria), BoolQuery::FILTER);
+        if ($criteria->generatePartialFacets() || !$this->variantListing->isExpanded($criteria)) {
+            $search->addQuery($this->getQuery($criteria), BoolQuery::FILTER);
+
+            return;
+        }
+
+        // The filter values do not depend on the expanded variants: one available variant of the product is enough
+        $search->addQuery($this->getProductQuery(), BoolQuery::FILTER);
+        $search->addPostFilter($this->getQuery($criteria));
     }
 
     /**
@@ -79,12 +87,21 @@ class IsAvailableConditionHandler implements PartialConditionHandlerInterface
 
     private function getQuery(Criteria $criteria): BuilderInterface
     {
-        $legacy = new TermQuery('hasAvailableVariant', true);
         if ($this->variantListing->isExpanded($criteria)) {
-            return $this->variantListing->withLegacy(new TermQuery('listing.variantAvailable', true), $legacy);
+            return $this->variantListing->withLegacy(
+                new TermQuery('listing.variantAvailable', true),
+                new TermQuery('hasAvailableVariant', true)
+            );
         }
 
-        // As in the database search: without "hideNoInStock" every product with an active variant is available
-        return $this->variantListing->hidesSoldOut() ? $legacy : new MatchAllQuery();
+        return $this->getProductQuery();
+    }
+
+    /**
+     * As in the database search: without "hideNoInStock" every product with an active variant is available.
+     */
+    private function getProductQuery(): BuilderInterface
+    {
+        return $this->variantListing->hidesSoldOut() ? new TermQuery('hasAvailableVariant', true) : new MatchAllQuery();
     }
 }

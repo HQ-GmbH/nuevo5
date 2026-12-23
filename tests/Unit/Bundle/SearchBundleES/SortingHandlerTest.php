@@ -24,16 +24,21 @@ use ONGR\ElasticsearchDSL\Search;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ESIndexingBundle\IndexFactoryInterface;
 use Shopware\Bundle\ESIndexingBundle\Struct\ShopIndex;
+use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Sorting\DeliveryTimeSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ManualSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ProductAttributeSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductNumberSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\HandlerRegistry;
 use Shopware\Bundle\SearchBundleES\ProductNumberSearch;
 use Shopware\Bundle\SearchBundleES\SortingHandler\DeliveryTimeSortingHandler;
+use Shopware\Bundle\SearchBundleES\SortingHandler\ManualSortingHandler;
 use Shopware\Bundle\SearchBundleES\SortingHandler\ManufacturerSortingHandler;
+use Shopware\Bundle\SearchBundleES\SortingHandler\ProductAttributeSortingHandler;
 use Shopware\Bundle\SearchBundleES\SortingHandler\ProductNumberSortingHandler;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -80,6 +85,25 @@ class SortingHandlerTest extends TestCase
             ['numberSortName.sort' => ['unmapped_type' => 'keyword', 'missing' => '_last', 'order' => 'desc']],
             ['number.raw' => ['order' => 'desc']],
         ], $this->sort(new ProductNumberSortingHandler(), new ProductNumberSorting(SortingInterface::SORT_DESC)));
+    }
+
+    /**
+     * Products without a value come first in the database (NULL), those without a position at 99999.
+     */
+    public function testMissingValues(): void
+    {
+        foreach ([SortingInterface::SORT_ASC => '_first', SortingInterface::SORT_DESC => '_last'] as $direction => $missing) {
+            $order = strtolower($direction);
+            static::assertSame([
+                ['attributes.core.attr1.raw' => ['unmapped_type' => 'keyword', 'missing' => $missing, 'order' => $order]],
+                ['attributes.core.attr1' => ['missing' => $missing, 'order' => $order]],
+            ], $this->sort(new ProductAttributeSortingHandler(), new ProductAttributeSorting('attr1', $direction)));
+        }
+
+        $criteria = (new Criteria())->addBaseCondition(new CategoryCondition([3]));
+        $search = new Search();
+        (new ManualSortingHandler())->handle(new ManualSorting(SortingInterface::SORT_DESC), $criteria, $search, static::createStub(ShopContextInterface::class));
+        static::assertSame(99999, $search->toArray()['sort'][0]['manualSorting.position']['missing']);
     }
 
     /**

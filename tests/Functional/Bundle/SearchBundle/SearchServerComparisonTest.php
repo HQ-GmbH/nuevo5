@@ -40,6 +40,7 @@ use Shopware\Bundle\SearchBundle\Condition\ReleaseDateCondition;
 use Shopware\Bundle\SearchBundle\Condition\SalesCondition;
 use Shopware\Bundle\SearchBundle\Condition\ShippingFreeCondition;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
+use Shopware\Bundle\SearchBundle\Condition\VoteAverageCondition;
 use Shopware\Bundle\SearchBundle\Condition\WeightCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -61,6 +62,7 @@ use Shopware\Bundle\SearchBundle\Sorting\ManualSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
 use Shopware\Bundle\SearchBundle\Sorting\PopularitySorting;
 use Shopware\Bundle\SearchBundle\Sorting\PriceSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ProductAttributeSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductNameSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductNumberSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductStockSorting;
@@ -308,7 +310,13 @@ class SearchServerComparisonTest extends TestCase
                     // Of a plugin in the tests, only for the search server
                     continue;
                 }
-                $values[$facet->getFacetName()][$side] = json_encode($this->normalize($facet), JSON_THROW_ON_ERROR);
+                $value = $this->normalize($facet);
+                if ($facet->getFacetName() === 'vote_average') {
+                    // The number of products, which the shop does not show: the joins of the database query multiply it
+                    static::assertIsArray($value);
+                    $value['values'] = array_map(static fn (array $item): mixed => $item['id'], $value['values']);
+                }
+                $values[$facet->getFacetName()][$side] = json_encode($value, JSON_THROW_ON_ERROR);
             }
         }
         foreach ($values as $facet => $sides) {
@@ -375,6 +383,9 @@ class SearchServerComparisonTest extends TestCase
             'sales' => [new SalesCondition(1)],
             'attribute' => [new ProductAttributeCondition('attr1', '=', 'n5-a')],
             'release date' => [new ReleaseDateCondition(ReleaseDateCondition::DIRECTION_PAST, 20)],
+            'attribute, not equal' => [new ProductAttributeCondition('attr1', '!=', 'n5-a')],
+            'attribute, none of' => [new ProductAttributeCondition('attr1', 'NOT IN', ['n5-a', 'n5-x'])],
+            'rating' => [new VoteAverageCondition(3)],
         ];
         $variants = [
             'one colour' => [$condition(self::COLOR, 0, 1)],
@@ -423,6 +434,10 @@ class SearchServerComparisonTest extends TestCase
             }
         }
 
+        foreach ([SortingInterface::SORT_ASC, SortingInterface::SORT_DESC] as $direction) {
+            $sortings['attribute ' . $direction] = static fn (): SortingInterface => new ProductAttributeSorting('attr3', $direction);
+        }
+
         return $sortings;
     }
 
@@ -449,6 +464,7 @@ class SearchServerComparisonTest extends TestCase
             // Here the database only looks at the sizes of the variants with a pseudo price or in stock, the search server at all
             ...($partial && $someVariants ? [] : [new WeightFacet('Weight', 'kg', 2), new HeightFacet('Height', 'cm', 0)]),
             new ProductAttributeFacet('attr1', ProductAttributeFacet::MODE_VALUE_LIST_RESULT, 'attr1', 'Attribute'),
+            new ProductAttributeFacet('attr2', ProductAttributeFacet::MODE_BOOLEAN_RESULT, 'attr2', 'Yes or no'),
             $this->getContainer()->get(VariantHelperInterface::class)->getVariantFacet() ?? new VariantFacet(),
         ];
     }
@@ -552,6 +568,17 @@ class SearchServerComparisonTest extends TestCase
             'UPDATE s_articles_details SET weight = MOD(id * 3, 17) / 2, height = MOD(id, 9) WHERE MOD(id, 3) < 2',
             'UPDATE s_articles_details SET shippingfree = 1 WHERE articleID IN (SELECT id FROM s_articles WHERE MOD(id, 2) = 0)',
             "UPDATE s_articles_attributes SET attr1 = ELT(1 + MOD(articledetailsID, 3), 'n5-a', 'n5-b', NULL)",
+            // Empty and "0" are no "yes"; several words, empty and missing values for the sorting
+            "UPDATE s_articles_attributes SET attr2 = ELT(1 + MOD(articledetailsID, 4), '', '0', NULL, '1'), attr3 = ELT(1 + MOD(articledetailsID, 5), 'b a', 'a c', '', NULL, 'c')",
+            // More than ten different averages
+            "INSERT INTO s_articles_vote (articleID, name, headline, comment, points, datum, active, email, answer)
+             SELECT product.id, 'n5', '', '', IF(numbers.n <= MOD(product.id, 7), 5, 1), '2026-01-01', 1, '', ''
+               FROM s_articles product INNER JOIN (SELECT 1 AS n UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7) numbers ON numbers.n <= 1 + MOD(product.id, 6)
+              WHERE MOD(product.id, 8) > 0",
+            'INSERT INTO s_categories_manual_sorting (category_id, product_id, position) SELECT 3, id, MOD(id * 7, 40) FROM s_articles WHERE MOD(id, 3) = 1',
+            'INSERT IGNORE INTO s_articles_top_seller_ro (article_id, sales) SELECT id, MOD(id, 4) FROM s_articles',
+            // The main variant is sold out or inactive, others are not
+            'UPDATE s_articles_details SET instock = 0, laststock = 1 WHERE kind = 1 AND MOD(articleID, 5) = 2',
         ];
         foreach ($statements as $statement) {
             // The time of PHP, which the searches use too: the database can be in another time zone

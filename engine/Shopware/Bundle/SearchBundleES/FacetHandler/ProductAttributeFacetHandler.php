@@ -31,7 +31,11 @@ use Exception;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\ValueCountAggregation;
+use ONGR\ElasticsearchDSL\BuilderInterface;
+use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\ExistsQuery;
+use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
+use ONGR\ElasticsearchDSL\Query\TermLevel\TermsQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -191,7 +195,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
                 $count->setField($field);
 
                 $aggregation = new FilterAggregation($criteriaPart->getName());
-                $aggregation->setFilter(new ExistsQuery($field));
+                $aggregation->setFilter($this->createFilledQuery($field, $type));
                 $aggregation->addAggregation($count);
                 break;
 
@@ -205,6 +209,28 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
                 return;
         }
         $search->addAggregation($this->variantListing->restrictFacet($aggregation, $criteria));
+    }
+
+    /**
+     * Products with a value that counts as "yes": as in the database search neither empty nor "0".
+     */
+    private function createFilledQuery(string $field, ?string $type): BuilderInterface
+    {
+        if ($type === 'boolean') {
+            return new TermQuery($field, true);
+        }
+        $empty = match ($type) {
+            'string' => new TermsQuery($field . '.raw', ['', '0']),
+            'long', 'double' => new TermQuery($field, 0),
+            default => null,
+        };
+        $filled = new BoolQuery();
+        $filled->add(new ExistsQuery($field), BoolQuery::FILTER);
+        if ($empty !== null) {
+            $filled->add($empty, BoolQuery::MUST_NOT);
+        }
+
+        return $filled;
     }
 
     private function switchTemplate(string $type, FacetResultInterface $result, ProductAttributeFacet $facet): void

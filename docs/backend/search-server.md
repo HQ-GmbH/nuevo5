@@ -91,7 +91,7 @@ Der Shop behält den PHP-Client `elasticsearch/elasticsearch` 7.17. Er prüft ni
 
 Suchserver und Datenbank zeigen dieselben Artikel und Varianten, dieselben Preise und Filterwerte in derselben Reihenfolge. Das gilt auch für Shops, die Varianten einzeln in der Liste zeigen. Maßgeblich ist die Datenbank.
 
-Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 51 Filtern, 19 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
+Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Bewertungen, Handsortierung, leere und fehlende Freitextfelder, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 54 Filtern, 21 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
 
 ### Wie der Index die gezeigte Variante kennt
 
@@ -108,11 +108,11 @@ Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedri
 
 Bei Filtern nach mehreren nicht aufgefächerten Gruppen, nach Freitextfeldern oder mit Bedingungen von Plugins steht die erste Variante nicht vorab fest. Dann fragt `VariantSelector` sie mit einer zusätzlichen Anfrage ab. Benutzt werden nur Funktionen, die OpenSearch 3 und Elasticsearch 7 kennen.
 
-Ändert sich Preis, Bestand oder Zustand einer Variante, auch durch eine Bestellung, schreibt `sw:es:backlog:sync` alle Varianten des Artikels neu. Bei Artikeln mit sehr vielen Varianten dauert der Abgleich deshalb länger.
+Ändert sich Preis, Bestand oder Zustand einer Variante, auch durch eine Bestellung, schreibt `sw:es:backlog:sync` alle Varianten des Artikels neu. Bei Artikeln mit sehr vielen Varianten dauert der Abgleich deshalb länger. Die Admin-API merkt Änderungen am Ende jeder schreibenden Anfrage vor (`AdminApiHandler`), das klassische Backend am Ende der Dispatch-Schleife.
 
 ### Nach einem Update
 
-Ein Index ohne `listing` funktioniert weiter wie bisher, mit den alten Abweichungen bei Varianten. Neu aufbauen: `bin/console sw:es:index:populate`, danach `bin/console sw:es:index:cleanup`. Die Systemprüfung meldet einen alten Index (`_meta.nuevo5_version` kleiner als `ProductMapping::VERSION`).
+Ein Index ohne `listing` funktioniert weiter, mit den alten Abweichungen bei Varianten. Gleicht der Shop vor dem Neuaufbau schon Änderungen ab, stehen Artikel mit und ohne `listing` nebeneinander; auch damit rechnen Suche und Filterwerte. Neu aufbauen: `bin/console sw:es:index:populate`, danach `bin/console sw:es:index:cleanup`. Die Systemprüfung meldet einen alten Index (`_meta.nuevo5_version` kleiner als `ProductMapping::VERSION`).
 
 Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsartikel ohne Bestand nicht anzeigen“, an den Einstellungen zum günstigsten Preis und an Kunden- oder Preisgruppen.
 
@@ -120,6 +120,10 @@ Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsart
 
 - **Filter „Pseudopreis“ bei aufgefächerten Varianten:** Die Datenbank sieht den Pseudopreis einer beliebigen Variante des Eintrags an; welche, legt die Abfrage nicht fest. Der Index zeigt jeden Eintrag, in dem eine zählende Variante einen Pseudopreis hat, also eher mehr.
 - **Mehrere der Filter „Sofort lieferbar“, Pseudopreis, Gewicht und Maße zugleich, ohne Auffächern:** In der Datenbank muss dieselbe Variante alle erfüllen, im Index genügt je Filter eine Variante des Artikels. Aus demselben Grund können die Grenzen der Schieberegler für Gewicht und Maße im Index weiter sein.
+- **Groß- und Kleinschreibung in Freitextfeldern und bei der Bedingung „Artikelnummer“:** Die Datenbank unterscheidet sie nicht, der Index schon. Das betrifft Product Streams und eigene Filter oder Sortierungen nach Freitextfeldern.
+- **Namen, die für die Datenbank gleich sind** (nur Groß- und Kleinschreibung, Akzente oder Leerzeichen am Ende verschieden): Die Reihenfolge dieser Artikel untereinander kann abweichen.
+- **Gezeigte Variante im Einzelfall:** Die Datenbank legt nicht fest, welche von mehreren passenden Varianten ein Eintrag zeigt. Fast immer ist es die mit der niedrigsten ID, wie im Index.
+- **Anzahl der Bewertungen im Filter:** Die Datenbank zählt je Variante mehrfach, der Index nicht. Der Shop zeigt die Zahl nicht an.
 - **Ohne Sortierung** ordnet der Index zuerst nach der ID des Artikels. Die Sitemap braucht das.
 - **Suchbegriffe** bewertet der Suchserver selbst. Treffer und Reihenfolge der Suche sind deshalb nicht dieselben wie mit der Datenbank.
 

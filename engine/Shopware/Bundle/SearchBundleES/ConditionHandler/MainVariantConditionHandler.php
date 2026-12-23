@@ -34,10 +34,15 @@ use Shopware\Bundle\SearchBundle\Condition\MainVariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundleES\PartialConditionHandlerInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class MainVariantConditionHandler implements PartialConditionHandlerInterface
 {
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     public function supports(CriteriaPartInterface $criteriaPart)
     {
         return $criteriaPart instanceof MainVariantCondition;
@@ -49,7 +54,7 @@ class MainVariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addQuery($this->getQuery(), BoolQuery::FILTER);
+        $this->addFilter($search);
     }
 
     public function handlePostFilter(
@@ -58,12 +63,16 @@ class MainVariantConditionHandler implements PartialConditionHandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        // Also for the filter values: other variants are not in the list, and only those of main variants count
-        $search->addQuery($this->getQuery(), BoolQuery::FILTER);
+        $this->addFilter($search);
     }
 
-    private function getQuery(): TermQuery
+    /**
+     * Also for the filter values: other variants are not in the list, and only those of main variants count. In an index
+     * built before "listing" existed only all variants together have all options of the product.
+     */
+    private function addFilter(Search $search): void
     {
-        return new TermQuery('isMainVariant', true);
+        $search->addQuery($this->variantListing->withLegacy(new TermQuery('isMainVariant', true)), BoolQuery::FILTER);
+        $search->addPostFilter(new TermQuery('isMainVariant', true));
     }
 }

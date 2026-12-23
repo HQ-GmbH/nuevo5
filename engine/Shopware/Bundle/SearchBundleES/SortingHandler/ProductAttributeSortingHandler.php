@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\SortingHandler;
@@ -51,13 +54,15 @@ class ProductAttributeSortingHandler implements HandlerInterface
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addSort($this->getSorting($criteriaPart));
-    }
-
-    private function getSorting(ProductAttributeSorting $criteriaPart): FieldSort
-    {
+        if (!$criteriaPart instanceof ProductAttributeSorting) {
+            return;
+        }
         $field = 'attributes.core.' . $criteriaPart->getField();
-
-        return new FieldSort($field, strtolower($criteriaPart->getDirection()));
+        $direction = strtolower($criteriaPart->getDirection());
+        // The database sorts products without a value (NULL) before all others
+        $missing = $direction === 'desc' ? '_last' : '_first';
+        // The whole text; the field itself only has its single words. Numbers, dates and checkboxes have no such subfield
+        $search->addSort(new FieldSort($field . '.raw', $direction, ['unmapped_type' => 'keyword', 'missing' => $missing]));
+        $search->addSort(new FieldSort($field, $direction, ['missing' => $missing]));
     }
 }

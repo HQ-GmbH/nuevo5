@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\StatsAggregation;
 use ONGR\ElasticsearchDSL\Search;
@@ -41,11 +42,16 @@ use Shopware\Bundle\SearchBundle\FacetResult\RangeFacetResult;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorInterface
 {
     private const AGGREGATION_SIZE = 10000;
+
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
 
     public function supports(CriteriaPartInterface $criteriaPart)
     {
@@ -71,8 +77,9 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
         } else {
             $search->addAggregation(new StatsAggregation($name . '_variants', 'listing.' . $name));
         }
-        // Products of an index built before "listing" existed
-        $search->addAggregation(new StatsAggregation($name, $name));
+        $legacy = new FilterAggregation($name, $this->variantListing->getLegacyQuery());
+        $legacy->addAggregation(new StatsAggregation($name, $name));
+        $search->addAggregation($legacy);
     }
 
     public function hydrate(
@@ -130,13 +137,18 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
                 return ['min' => (float) min($values), 'max' => (float) max($values)];
             }
         }
-        foreach ([$name . '_variants', $name] as $key) {
-            if (isset($aggregations[$key]['min'], $aggregations[$key]['max'])) {
-                return ['min' => (float) $aggregations[$key]['min'], 'max' => (float) $aggregations[$key]['max']];
+        // Both: an older index gets products with "listing" one after the other
+        $stats = null;
+        foreach ([$aggregations[$name . '_variants'] ?? [], $aggregations[$name][$name] ?? []] as $data) {
+            if (isset($data['min'], $data['max'])) {
+                $stats = [
+                    'min' => min((float) $data['min'], $stats['min'] ?? INF),
+                    'max' => max((float) $data['max'], $stats['max'] ?? -INF),
+                ];
             }
         }
 
-        return null;
+        return $stats;
     }
 
     /**

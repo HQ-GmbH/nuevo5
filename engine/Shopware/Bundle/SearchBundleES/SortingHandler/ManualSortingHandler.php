@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\SortingHandler;
@@ -69,6 +72,8 @@ class ManualSortingHandler implements HandlerInterface
         // @see: https://www.elastic.co/guide/en/elasticsearch/reference/6.8/search-request-sort.html#_nested_sorting_examples
         return new FieldSort('manualSorting.position', strtolower($criteriaPart->getDirection()), [
             'unmapped_type' => 'integer',
+            // Products without a position: the value of the database search, also for the descending order
+            'missing' => 99999,
             'nested' => [
                 'path' => 'manualSorting',
                 'filter' => (new TermsQuery('manualSorting.category_id', [$categoryId]))->toArray(),
