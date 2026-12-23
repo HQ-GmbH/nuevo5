@@ -79,6 +79,10 @@ class PluginContainerTest extends TestCase
             . '<service id="acme.base" class="AcmeOutdated\Base" abstract="true"/>'
             . '<service id="acme.decorator" class="AcmeOutdated\Decorator" decorates="core.report"/>'
             . '<service id="other.decorator" class="stdClass" decorates="acme.autowired"/>'
+            // No tag and no class of their own: Symfony would stop without the parent
+            . '<service id="acme.alias" alias="acme.autowired"/>'
+            . '<service id="acme.heir" parent="acme.alias"/>'
+            . '<service id="acme.heir_of_heir" parent="acme.heir"/>'
             // Refers to a service that is left out
             . '<service id="acme.other" class="ArrayObject" public="true"><argument type="service" id="acme.autowired"/></service>'
             . '<service id="acme.free" class="stdClass" public="true"/>'

@@ -23,7 +23,8 @@ use Attribute;
 /**
  * Marks a class, an interface or an enum as part of the plugin SDK: plugins may rely on its public and protected
  * members within one major version of the SDK ({@see SdkVersion}). Interfaces with this attribute get no new methods
- * within a major version. Everything without the attribute is internal and may change at any time.
+ * within a major version. Classes without the attribute are internal and may change at any time. The names of the
+ * service tags ({@see Tags}) are public as well.
  */
 #[Attribute(Attribute::TARGET_CLASS)]
 final class PluginApi

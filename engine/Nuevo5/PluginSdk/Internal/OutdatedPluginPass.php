@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace Nuevo5\PluginSdk\Internal;
 
 use InvalidArgumentException;
-use Nuevo5\PluginSdk\SdkVersion;
 use Nuevo5\PluginSdk\Tags;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -71,7 +70,7 @@ final class OutdatedPluginPass implements CompilerPassInterface
             }
         }
 
-        foreach (array_keys($this->withDecorators($container, $withdrawn)) as $id) {
+        foreach (array_keys($this->withDependants($container, $withdrawn)) as $id) {
             $container->setDefinition($id, (new Definition())->setSynthetic(true)->setPublic(true));
             $container->log($this, sprintf('The service "%s" is left out, the SDK version of its plugin does not fit.', $id));
         }
@@ -136,13 +135,14 @@ final class OutdatedPluginPass implements CompilerPassInterface
     }
 
     /**
-     * Symfony refuses to decorate a synthetic service, so services of other plugins that decorate one go as well.
+     * Symfony stops with an error if a service decorates a synthetic one or takes its class from a parent without one.
+     * Services that do so go as well, also those of other plugins.
      *
      * @param array<string, true> $withdrawn by service id
      *
      * @return array<string, true>
      */
-    private function withDecorators(ContainerBuilder $container, array $withdrawn): array
+    private function withDependants(ContainerBuilder $container, array $withdrawn): array
     {
         if ($withdrawn === []) {
             return [];
@@ -150,8 +150,12 @@ final class OutdatedPluginPass implements CompilerPassInterface
         do {
             $count = \count($withdrawn);
             foreach ($container->getDefinitions() as $id => $definition) {
+                $needed = $definition instanceof ChildDefinition ? $definition->getParent() : null;
+                while ($needed !== null && $container->hasAlias($needed)) {
+                    $needed = (string) $container->getAlias($needed);
+                }
                 $decorated = $definition->getDecoratedService()[0] ?? null;
-                if ($decorated !== null && isset($withdrawn[$decorated])) {
+                if (isset($withdrawn[$needed ?? '']) || isset($withdrawn[$decorated ?? ''])) {
                     $withdrawn[$id] = true;
                 }
             }
@@ -175,7 +179,7 @@ final class OutdatedPluginPass implements CompilerPassInterface
         $versions = array_values(array_filter(\is_array($versions) ? $versions : [$versions], '\is_string'));
 
         try {
-            return SdkVersion::status($versions) !== SdkVersion::OK;
+            return SdkStatus::of($versions) !== SdkStatus::OK;
         } catch (InvalidArgumentException) {
             return false;
         }

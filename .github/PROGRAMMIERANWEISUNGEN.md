@@ -27,11 +27,12 @@ Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben
 | Eingebettete Bibliotheken (`engine/Library/*`, `themes/Frontend/Responsive/frontend/_public/vendors/*`) | Lizenz der jeweiligen Bibliothek (Smarty/TinyMCE LGPL, Zend/Enlight BSD-3-Clause, Doctrine MIT …) | `THIRD-PARTY-NOTICES.md` Abschnitte 1, 2 |
 | Dateien mit eigenem Lizenzkopf | Lizenz dieses Kopfs | Dateikopf |
 | Eigenständige eigene Codebeispiele (Dokumentation/Handbuch, Beispiel-Plugins, Plugin-Vorlagen) der HQ GmbH oder berechtigter Mitwirkender | **MIT-0** (SPDX `MIT-0`, Hinweis am Codeblock „MIT-0: frei kopierbarer eigener Beispielcode“) | `LICENSES/MIT-0.txt`, `CONTRIBUTING.md` 5.4a |
+| Eigene Dateien des Plugin-SDK in `plugin-sdk/admin/` und `plugin-sdk/webhook/` (Typen und Helfer, die Hersteller übernehmen) | **MIT** (SPDX `MIT`) | `LICENSES/MIT.txt`, `plugin-sdk/README.md`, `CONTRIBUTING.md` 5.4a |
 | Codebeispiele mit übernommenen oder abgeleiteten Shopware-Bestandteilen | **AGPL-3.0** (Hinweis „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“); bei gemischten Beispielen MIT-0 nur für eindeutig abgrenzbare eigene Teile | `CONTRIBUTING.md` 5.4a |
 
 Regeln:
 - **Codebeispiele:** MIT-0 nur nach der Abgrenzungsregel (`CONTRIBUTING.md` 5.4a), keine Einzelbewertung, sondern Kennzeichnung am Codeblock bzw. per SPDX. Bestehende Beispiele nicht pauschal umkennzeichnen; sie bleiben AGPL, bis Shopware-Fragmente identifiziert sind.
-- **Nur `AGPL-3.0-only`** (Ausnahme: Codebeispiele nach 5.4a), nie „or later“, nie „Dual License“, nie „proprietär“, keine zusätzliche Lizenz. Die proprietäre Lizenz der shopware AG gilt hier nicht und kann nicht vergeben werden.
+- **Nur `AGPL-3.0-only`** (Ausnahme: Codebeispiele und Dateien des Plugin-SDK nach 5.4a), nie „or later“, nie „Dual License“, nie „proprietär“, keine zusätzliche Lizenz. Die proprietäre Lizenz der shopware AG gilt hier nicht und kann nicht vergeben werden.
 - **Zwei getrennte Plugin-Erlaubnisse nach § 7**, nie vermischen:
   - Die **Zusatzerlaubnis der shopware AG** in `license.txt` ist wortgleich zu erhalten, ebenso die Erläuterung dazu. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und wird **nicht** auf Beiträge zu nuevo5 ausgedehnt.
   - Die **nuevo5-Plugin-Erlaubnis** in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` erteilen die HQ GmbH und die Mitwirkenden für ihre eigenen Beiträge (Beitragserklärung, `CONTRIBUTING.md` Abschnitt 8). Sie gilt für vollständig selbst geschriebene Plugins und Themes (Name und SPDX-Kennung bleiben trotz der Erweiterung auf Themes). Sie gilt nicht für Material der shopware AG und nicht für Material Dritter.

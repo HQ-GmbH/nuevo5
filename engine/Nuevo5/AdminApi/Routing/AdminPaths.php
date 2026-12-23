@@ -31,7 +31,7 @@ final class AdminPaths
      */
     private const RESERVED = ['api', 'backend', 'frontend', 'widgets', 'recovery', 'web', 'media', 'files', 'templates',
         'themes', 'engine', 'custom', 'var', 'vendor', 'bin', 'sitemap', 'robots', 'admin-app', 'build', 'docs',
-        'tests', 'snippets', 'tools', 'sbom', 'licenses', 'shopware'];
+        'tests', 'snippets', 'tools', 'plugin-sdk', 'sbom', 'licenses', 'shopware'];
 
     private readonly string $adminPath;
 

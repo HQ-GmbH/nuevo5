@@ -122,9 +122,9 @@ Eigene Copyright-Zeilen der beitragenden Person sind zulässig (z. B. `Copyright
 
 Nicht betroffen: Upstream-Dateien der shopware AG behalten ihren Kopf (nur Änderungsvermerk nach 5.2); die nuevo5-Plugin-Erlaubnis für die nuevo5-Änderungen darin ergibt sich aus dem Geltungsbereich in der Lizenzdatei. Dateien unter eigener Lizenz (eingebettete Bibliotheken, Themes unter MIT, Ext-JS-Backend unter GPL-3.0) behalten ihre Lizenz; neue Dateien im Ext-JS-Backend siehe `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 3.
 
-### 5.4a Codebeispiele (MIT-0 oder AGPL-3.0)
+### 5.4a Codebeispiele (MIT-0 oder AGPL-3.0) und Plugin-SDK (MIT)
 
-Für Codebeispiele gilt eine Abgrenzungsregel:
+Für Codebeispiele und die Dateien des Plugin-SDK gilt eine Abgrenzungsregel:
 
 - **MIT-0** (`LICENSES/MIT-0.txt`): ausschließlich eigenständige, von der HQ GmbH oder berechtigten Mitwirkenden geschaffene Codebeispiele (Dokumentation und Handbuch, Beispiel-Plugins, Plugin-Vorlagen).
 - **MIT** (`LICENSES/MIT.txt`): nur die eigenen Dateien in `plugin-sdk/admin/` und `plugin-sdk/webhook/`. Welche Lizenz in welchem Ordner von `plugin-sdk/` gilt, steht in [`plugin-sdk/README.md`](./plugin-sdk/README.md).
@@ -133,7 +133,7 @@ Für Codebeispiele gilt eine Abgrenzungsregel:
 
 Umsetzung ohne Einzelbewertung jedes Beispiels, durch Kennzeichnung:
 - In der Dokumentation steht direkt am Codeblock ein Hinweis, z. B. „MIT-0: frei kopierbarer eigener Beispielcode“ bzw. „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“.
-- Dateien tragen die SPDX-Kennung `MIT-0` bzw. ihre jeweilige Kennung.
+- Dateien tragen die SPDX-Kennung `MIT-0`, `MIT` bzw. ihre jeweilige Kennung.
 - **Nicht rückwirkend:** Bestehende Beispiele bleiben ungekennzeichnet und damit unter der AGPL, bis Shopware-Codefragmente darin identifiziert sind (offener Punkt in `docs/ROADMAP.md`, C4).
 
 ### 5.5 Rechtliche Hinweise in Oberflächen (AGPLv3 § 5 d)

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\PluginSdk;
 
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\Internal\SdkStatus;
 use Nuevo5\PluginSdk\SdkVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -38,7 +39,7 @@ class SdkVersionTest extends TestCase
     #[DataProvider('versions')]
     public function testStatus(string|array $versions, string $status): void
     {
-        static::assertSame($status, SdkVersion::status($versions));
+        static::assertSame($status, SdkStatus::of($versions));
     }
 
     /**
@@ -50,14 +51,14 @@ class SdkVersionTest extends TestCase
         $newer = (SdkVersion::MAJOR + 1) . '.0';
         $nextMinor = SdkVersion::MAJOR . '.' . (SdkVersion::MINOR + 1);
 
-        yield 'same version' => [SdkVersion::current(), SdkVersion::OK];
-        yield 'first version of this major version' => [SdkVersion::MAJOR . '.0', SdkVersion::OK];
-        yield 'needs a newer minor version' => [$nextMinor, SdkVersion::TOO_OLD];
-        yield 'needs a newer major version' => [$newer, SdkVersion::TOO_OLD];
-        yield 'made for an older major version' => [$older, SdkVersion::TOO_NEW];
-        yield 'one of several fits' => [[$older, SdkVersion::current(), $newer], SdkVersion::OK];
-        yield 'none fits, an update helps' => [[$newer, $older], SdkVersion::TOO_OLD];
-        yield 'a high minor version is a number, not a text' => [SdkVersion::MAJOR . '.10', SdkVersion::TOO_OLD];
+        yield 'same version' => [SdkVersion::current(), SdkStatus::OK];
+        yield 'first version of this major version' => [SdkVersion::MAJOR . '.0', SdkStatus::OK];
+        yield 'needs a newer minor version' => [$nextMinor, SdkStatus::TOO_OLD];
+        yield 'needs a newer major version' => [$newer, SdkStatus::TOO_OLD];
+        yield 'made for an older major version' => [$older, SdkStatus::TOO_NEW];
+        yield 'one of several fits' => [[$older, SdkVersion::current(), $newer], SdkStatus::OK];
+        yield 'none fits, an update helps' => [[$newer, $older], SdkStatus::TOO_OLD];
+        yield 'a high minor version is a number, not a text' => [SdkVersion::MAJOR . '.10', SdkStatus::TOO_OLD];
     }
 
     /**
@@ -67,7 +68,7 @@ class SdkVersionTest extends TestCase
     public function testInvalidVersions(string|array $versions): void
     {
         $this->expectException(InvalidArgumentException::class);
-        SdkVersion::status($versions);
+        SdkStatus::of($versions);
     }
 
     /**
