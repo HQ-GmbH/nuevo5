@@ -21,15 +21,12 @@ namespace Shopware\Bundle\ESIndexingBundle\Product;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\DeliveryTime\DeliveryTimeKey;
-use Transliterator;
 
 /**
  * Values of the index that only exist for the sortings by delivery time, manufacturer and number.
  */
 class ProductSortingLoader
 {
-    private ?Transliterator $transliterator = null;
-
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -62,30 +59,41 @@ class ProductSortingLoader
     }
 
     /**
-     * Name without upper case and accents, to sort like the collation of the database; null without a name.
+     * Names and numbers as the database compares them, so that the index has the same order: without upper case and
+     * accents, special characters in the order of the collation.
+     *
+     * @param list<int> $variantIds
+     *
+     * @return array<int, array{name: string|null, number: string|null, manufacturer: string|null, changeTime: int|null}> by variant
      */
-    public function getManufacturerSortName(?string $name): ?string
+    public function getSortKeys(array $variantIds, int $shopId): array
     {
-        return $this->getSortName($name);
-    }
+        $rows = $this->connection->executeQuery(
+            "SELECT variant.id,
+                    HEX(WEIGHT_STRING(RTRIM(IFNULL(translation.name, product.name)))) AS name,
+                    HEX(WEIGHT_STRING(RTRIM(variant.ordernumber))) AS number,
+                    HEX(WEIGHT_STRING(RTRIM(manufacturer.name))) AS manufacturer,
+                    TIMESTAMPDIFF(SECOND, '1970-01-01', product.changetime) AS changeTime
+               FROM s_articles_details variant
+               INNER JOIN s_articles product ON product.id = variant.articleID
+               LEFT JOIN s_articles_supplier manufacturer ON manufacturer.id = product.supplierID
+               LEFT JOIN s_articles_translations translation
+                      ON translation.articleID = product.id AND translation.languageID = :shopId AND translation.name != ''
+              WHERE variant.id IN (:ids)",
+            ['ids' => $variantIds, 'shopId' => $shopId],
+            ['ids' => ArrayParameterType::INTEGER]
+        )->fetchAllAssociative();
 
-    /**
-     * As getManufacturerSortName(): the database does not distinguish "sw-1" and "SW-1" either.
-     */
-    public function getNumberSortName(?string $number): ?string
-    {
-        return $this->getSortName($number);
-    }
-
-    private function getSortName(?string $name): ?string
-    {
-        $name = trim((string) $name);
-        if ($name === '') {
-            return null;
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row['id']] = [
+                'name' => $row['name'] === null ? null : (string) $row['name'],
+                'number' => $row['number'] === null ? null : (string) $row['number'],
+                'manufacturer' => $row['manufacturer'] === null ? null : (string) $row['manufacturer'],
+                'changeTime' => $row['changeTime'] === null ? null : (int) $row['changeTime'],
+            ];
         }
-        $this->transliterator ??= Transliterator::create('NFC; Latin-ASCII; Lower()');
-        $sortName = $this->transliterator?->transliterate($name);
 
-        return \is_string($sortName) ? $sortName : mb_strtolower($name);
+        return $result;
     }
 }

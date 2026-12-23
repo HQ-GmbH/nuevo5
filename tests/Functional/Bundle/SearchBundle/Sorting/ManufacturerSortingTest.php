@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Sorting;
 
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Sorting\ManufacturerSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ProductNameSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
@@ -29,7 +28,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-#[Group('skipElasticsearch')]
 class ManufacturerSortingTest extends TestCase
 {
     use DatabaseTransactionBehaviour;

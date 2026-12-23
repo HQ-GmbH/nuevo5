@@ -29,14 +29,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Condition\ImmediateDeliveryCondition;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[Group('elasticSearch')]
 class ImmediateDeliveryConditionTest extends TestCase
 {
     public function testNoStock(): void
@@ -85,7 +83,7 @@ class ImmediateDeliveryConditionTest extends TestCase
                 'fourth' => ['inStock' => 1, 'minPurchase' => 1, 'createVariants' => true],
                 'fifth' => ['inStock' => 2, 'minPurchase' => 1],
             ],
-            ['third', 'fifth'],
+            ['third', 'fourth', 'fifth'],
             null,
             [$condition]
         );

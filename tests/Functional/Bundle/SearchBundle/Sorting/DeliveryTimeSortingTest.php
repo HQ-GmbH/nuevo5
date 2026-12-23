@@ -20,7 +20,6 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle\Sorting;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\ESIndexingBundle\Product\ProductProvider;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
@@ -37,7 +36,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-#[Group('skipElasticsearch')]
 class DeliveryTimeSortingTest extends TestCase
 {
     use DatabaseTransactionBehaviour;
@@ -79,6 +77,7 @@ class DeliveryTimeSortingTest extends TestCase
             $products['n5-' . $number] = ['shippingTime' => $number < 15 ? '3' : 'auf Anfrage'];
         }
         $this->createProducts($products, $context, $category);
+        $this->refreshSearchServer($context);
         foreach ([SortingInterface::SORT_ASC, SortingInterface::SORT_DESC] as $direction) {
             $numbers = [];
             foreach ([0, 4, 8] as $offset) {
@@ -127,10 +126,12 @@ class DeliveryTimeSortingTest extends TestCase
                 $this->getContainer()->get(ProductNumberSearchInterface::class)->search($criteria, $context)->getProducts()
             ));
         };
-        static::assertSame(['n5-other', 'n5-variant-'], $order(new DeliveryTimeSorting(), null));
         $expanded = new VariantCondition($options, true, (int) $configurator['groups'][0]['id']);
+        $restoreVariantFacet = $this->refreshSearchServer($context, [$expanded]);
+        static::assertSame(['n5-other', 'n5-variant-'], $order(new DeliveryTimeSorting(), null));
         static::assertSame(['n5-variant-3', 'n5-variant-1', 'n5-variant-2'], $order(new DeliveryTimeSorting(), $expanded));
         static::assertSame(['n5-variant-2', 'n5-variant-1', 'n5-variant-3'], $order(new DeliveryTimeSorting(SortingInterface::SORT_DESC), $expanded));
+        $restoreVariantFacet();
     }
 
     public function testIndexHasTheSameValues(): void
@@ -143,8 +144,6 @@ class DeliveryTimeSortingTest extends TestCase
         static::assertSame(['sortKey' => 14, 'releaseDay' => null], $indexed['n5-weeks']->getDeliveryTime());
         $document = json_decode(json_encode($indexed['n5-weeks'], JSON_THROW_ON_ERROR), true);
         static::assertSame(['sortKey' => 14, 'releaseDay' => null], $document['deliveryTime']);
-        static::assertSame(mb_strtolower($document['manufacturer']['name']), $document['manufacturerSortName']);
-        static::assertSame('n5-weeks', $document['numberSortName']);
     }
 
     /**

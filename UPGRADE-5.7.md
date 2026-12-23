@@ -2,6 +2,17 @@
 
 This changelog references changes done in Shopware 5.7 patch versions.
 
+## nuevo5
+
+_Added by the nuevo5 project (HQ GmbH and contributors), not part of the original file._
+
+### Search server
+
+* Rebuild the search index once after the update: `bin/console sw:es:index:populate`, then `bin/console sw:es:index:cleanup`. Listings with variants are only like those of the database with the new field `listing`. An older index keeps working as before; the system check reports it.
+* `Shopware\Bundle\ESIndexingBundle\Product\ProductSortingLoader` has `getSortKeys()` instead of `getManufacturerSortName()` and `getNumberSortName()`.
+* Several condition, facet and sorting handlers in `Shopware\Bundle\SearchBundleES` need `Shopware\Bundle\SearchBundleES\VariantListing` in the constructor. This only concerns extensions that create or extend these classes themselves; own handlers and mappings work as before.
+* Variants without a row in `s_articles_attributes` are no longer indexed, the database search does not find them either.
+
 ## 5.7.20
 
 [View all changes from v5.7.19...v5.7.20](https://github.com/shopware5/shopware/compare/v5.7.19...v5.7.20)

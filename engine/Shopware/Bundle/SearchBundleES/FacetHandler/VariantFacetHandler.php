@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
@@ -37,6 +41,7 @@ use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ConfiguratorOptionsGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Configurator\Group;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -48,12 +53,16 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
 
     private string $fieldName;
 
+    private VariantListing $variantListing;
+
     public function __construct(
         ConfiguratorOptionsGatewayInterface $gateway,
-        QueryAliasMapper $queryAliasMapper
+        QueryAliasMapper $queryAliasMapper,
+        VariantListing $variantListing
     ) {
         $this->fieldName = $queryAliasMapper->getShortAlias('variants') ?? 'var';
         $this->gateway = $gateway;
+        $this->variantListing = $variantListing;
     }
 
     public function supports(CriteriaPartInterface $criteriaPart)
@@ -67,10 +76,23 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
         Search $search,
         ShopContextInterface $context
     ) {
+        // As in the database search: only expanded variants stand for themselves, products have the options of all variants
+        $field = 'configuration.options.id';
+        if (!$criteria->generatePartialFacets() || !$this->variantListing->isExpanded($criteria)) {
+            $field = $this->variantListing->hidesSoldOut() ? 'listing.availableOptions' : 'listing.options';
+        }
         $aggregation = new TermsAggregation('variant');
-        $aggregation->setField('configuration.options.id');
+        $aggregation->setField($field);
         $aggregation->setParameters(['size' => 5000]);
-        $search->addAggregation($aggregation);
+        $search->addAggregation($this->variantListing->restrictFacet($aggregation, $criteria));
+
+        if ($field !== 'configuration.options.id') {
+            $values = new TermsAggregation('variant_legacy', 'configuration.options.id');
+            $values->setParameters(['size' => 5000]);
+            $legacy = new FilterAggregation('variant_legacy', $this->variantListing->getLegacyQuery());
+            $legacy->addAggregation($values);
+            $search->addAggregation($legacy);
+        }
     }
 
     public function hydrate(
@@ -83,7 +105,12 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
             return;
         }
 
-        $buckets = $elasticResult['aggregations']['variant']['buckets'];
+        $aggregations = $elasticResult['aggregations'];
+        $buckets = [];
+        foreach (['variant', 'variant_legacy'] as $name) {
+            // See VariantListing::restrictFacet()
+            array_push($buckets, ...$aggregations[$name][$name]['buckets'] ?? $aggregations[$name]['buckets'] ?? []);
+        }
 
         if (empty($buckets)) {
             return;
@@ -103,6 +130,9 @@ class VariantFacetHandler implements HandlerInterface, ResultHydratorInterface
         $groups = array_filter($groups, function (Group $group) use ($facet) {
             return \in_array($group->getId(), $facet->getGroupIds(), true);
         });
+        if ($groups === []) {
+            return;
+        }
 
         $actives = $this->getFilteredValues($criteria);
         $facet = $this->createCollectionResult($facet, $groups, $actives);

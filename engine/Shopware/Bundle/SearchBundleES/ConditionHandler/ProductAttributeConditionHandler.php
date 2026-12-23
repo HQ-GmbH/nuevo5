@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
@@ -124,13 +127,17 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
                 return new TermQuery($field, $value);
 
             case ProductAttributeCondition::OPERATOR_NEQ:
+                // The field itself only has the single words of a text
+                if ($type === 'string') {
+                    $field .= '.raw';
+                }
                 if ($value === null) {
                     return new ExistsQuery($field);
                 }
                 if (\is_array($value)) {
                     throw new RuntimeException('Invalid value for TermQuery provided');
                 }
-                $filter = new BoolQuery();
+                $filter = $this->createHasValueQuery($field);
                 $filter->add(new TermQuery($field, $value), BoolQuery::MUST_NOT);
 
                 return $filter;
@@ -169,7 +176,7 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
                 if ($type === 'string') {
                     $field .= '.raw';
                 }
-                $filter = new BoolQuery();
+                $filter = $this->createHasValueQuery($field);
                 $filter->add(new TermsQuery($field, $value), BoolQuery::MUST_NOT);
 
                 return $filter;
@@ -210,5 +217,16 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
             default:
                 throw new RuntimeException(sprintf('Operator %s is not supported in elastic search', $criteriaPart->getOperator()));
         }
+    }
+
+    /**
+     * As in the database, a product without a value (NULL) does not fit "unequal" or "not in"; an empty text does.
+     */
+    private function createHasValueQuery(string $field): BoolQuery
+    {
+        $filter = new BoolQuery();
+        $filter->add(new ExistsQuery($field), BoolQuery::FILTER);
+
+        return $filter;
     }
 }

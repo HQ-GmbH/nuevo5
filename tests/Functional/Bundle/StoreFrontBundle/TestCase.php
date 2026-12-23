@@ -22,19 +22,30 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
 
+use Closure;
+use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_TestCase;
+use ReflectionProperty;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
+use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
+use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
 use Shopware\Bundle\SearchBundle\FacetInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundle\SortingInterface;
 use Shopware\Bundle\SearchBundle\VariantSearch;
+use Shopware\Bundle\SearchBundleDBAL\VariantHelper;
+use Shopware\Bundle\SearchBundleDBAL\VariantHelperInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\Core\ContextService;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Currency;
 use Shopware\Bundle\StoreFrontBundle\Struct\Customer\Group as CustomerGroupStruct;
@@ -125,7 +136,7 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
 
         $this->createProducts($products, $context, $category);
 
-        $this->helper->refreshSearchIndexes($context->getShop());
+        $restoreVariantFacet = $this->refreshSearchServer($context, $conditions);
 
         $criteria = new Criteria();
 
@@ -151,9 +162,55 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
             $config->offsetSet($key, $value);
         }
 
+        $restoreVariantFacet();
+
         $this->assertSearchResult($result, $expectedNumbers);
 
         return $result;
+    }
+
+    /**
+     * Builds the index for a search with these conditions; does nothing without a search server.
+     *
+     * @param ConditionInterface[] $conditions
+     *
+     * @return Closure(): void to call after the search
+     */
+    protected function refreshSearchServer(TestContext $context, array $conditions = []): Closure
+    {
+        $this->addPricesOfDefaultGroup($context);
+        // The index has the prices for the currency of the shop
+        if (!$context->getShop()->getCurrency() instanceof Currency) {
+            $context->getShop()->setCurrency($context->getCurrency());
+        }
+
+        // The search server only knows the variants if the shop has the variant filter
+        $variantConditions = array_values(array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof VariantCondition));
+        $former = $variantConditions === [] ? null : $this->setVariantFacet($this->createVariantFacet($variantConditions));
+        $this->helper->refreshSearchIndexes($context->getShop());
+
+        return function () use ($variantConditions, $former): void {
+            if ($variantConditions !== []) {
+                $this->setVariantFacet($former);
+            }
+        };
+    }
+
+    /**
+     * Setting of the variant filter as saved for a shop, until it is set back.
+     *
+     * @param VariantFacet|false|null $facet false: read it from the database
+     *
+     * @return VariantFacet|false|null the former setting
+     */
+    protected function setVariantFacet($facet)
+    {
+        $helper = $this->getContainer()->get(VariantHelperInterface::class);
+        $property = new ReflectionProperty(VariantHelper::class, 'variantFacet');
+        $former = $property->getValue($helper);
+        $property->setValue($helper, $facet);
+
+        return $former;
     }
 
     protected function addCategoryBaseCondition(Criteria $criteria, Category $category): void
@@ -301,5 +358,42 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
         }
 
         return array_merge($product, $additionally);
+    }
+
+    /**
+     * The products of the tests only have prices of the customer group of the test, which is its own fallback. In a shop
+     * the fallback always is "EK", and the index is built for shops: without such prices it has none for lists.
+     */
+    private function addPricesOfDefaultGroup(TestContext $context): void
+    {
+        $fallback = $context->getFallbackCustomerGroup()->getKey();
+        if ($fallback === ContextService::FALLBACK_CUSTOMER_GROUP) {
+            return;
+        }
+        $this->getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO s_articles_prices (pricegroup, `from`, `to`, articleID, articledetailsID, price, pseudoprice, percent)
+             SELECT :default, price.`from`, price.`to`, price.articleID, price.articledetailsID, price.price, price.pseudoprice, price.percent
+               FROM s_articles_prices price
+               LEFT JOIN s_articles_prices existing ON existing.articledetailsID = price.articledetailsID AND existing.pricegroup = :default
+              WHERE price.pricegroup = :fallback AND existing.id IS NULL',
+            ['default' => ContextService::FALLBACK_CUSTOMER_GROUP, 'fallback' => $fallback]
+        );
+    }
+
+    /**
+     * @param list<VariantCondition> $conditions
+     */
+    private function createVariantFacet(array $conditions): VariantFacet
+    {
+        $groups = [];
+        $expandGroups = [];
+        foreach ($conditions as $condition) {
+            $groups[] = $condition->getGroupId();
+            if ($condition->expandVariants()) {
+                $expandGroups[] = $condition->getGroupId();
+            }
+        }
+
+        return new VariantFacet($groups, $expandGroups);
     }
 }

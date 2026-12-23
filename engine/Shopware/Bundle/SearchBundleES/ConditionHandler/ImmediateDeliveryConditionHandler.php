@@ -20,21 +20,31 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
 
+use ONGR\ElasticsearchDSL\BuilderInterface;
+use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
 use ONGR\ElasticsearchDSL\Search;
+use Shopware\Bundle\ESIndexingBundle\Struct\ProductListing;
 use Shopware\Bundle\SearchBundle\Condition\ImmediateDeliveryCondition;
-use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundleES\PartialConditionHandlerInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class ImmediateDeliveryConditionHandler implements PartialConditionHandlerInterface
 {
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -52,7 +62,7 @@ class ImmediateDeliveryConditionHandler implements PartialConditionHandlerInterf
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->handle($criteria, $search);
+        $search->addQuery($this->getQuery($criteria), BoolQuery::FILTER);
     }
 
     /**
@@ -64,42 +74,18 @@ class ImmediateDeliveryConditionHandler implements PartialConditionHandlerInterf
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->handle($criteria, $search);
+        $search->addPostFilter($this->getQuery($criteria));
     }
 
-    private function handle(Criteria $criteria, Search $search): void
+    private function getQuery(Criteria $criteria): BuilderInterface
     {
-        $groupBy = $this->buildGroupBy($criteria);
-
-        if ($groupBy) {
-            $search->addPostFilter(new TermQuery($groupBy, true));
-
-            return;
+        if (!$this->variantListing->isExpanded($criteria)) {
+            return $this->variantListing->withLegacy(new TermQuery('listing.inStock', true), new TermQuery('hasStock', true));
         }
 
-        $search->addPostFilter(
-            new TermQuery('hasStock', true)
+        return $this->variantListing->withLegacy(
+            new TermQuery('hasStock', true),
+            new TermQuery('availability.' . ProductListing::groupKey($this->variantListing->getExpandedGroups($criteria)), true)
         );
-    }
-
-    private function buildGroupBy(Criteria $criteria): ?string
-    {
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
-
-        $conditions = array_filter($conditions, function (VariantCondition $condition) {
-            return $condition->expandVariants();
-        });
-
-        $groups = array_map(function (VariantCondition $condition) {
-            return $condition->getGroupId();
-        }, $conditions);
-
-        if (empty($conditions)) {
-            return null;
-        }
-
-        sort($groups, SORT_NUMERIC);
-
-        return 'availability.g' . implode('-', $groups);
     }
 }

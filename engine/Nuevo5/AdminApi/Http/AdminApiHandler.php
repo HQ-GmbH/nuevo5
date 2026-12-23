@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use Psr\Log\LoggerInterface;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
 use Shopware\Models\User\Role;
 use Shopware_Components_Auth;
 use stdClass;
@@ -67,6 +68,7 @@ final class AdminApiHandler
         private readonly BackendSessionManager $sessionManager,
         private readonly LoggerInterface $logger,
         private readonly ?ChangeLog $changeLog = null,
+        private readonly ?ORMBacklogSaveSubscriber $searchIndexBacklog = null,
     ) {
         foreach ($controllers as $controller) {
             $this->controllers[$controller::class] = $controller;
@@ -132,12 +134,30 @@ final class AdminApiHandler
             $response = ResponseFactory::problem(new ProblemException(500, 'Internal Server Error'));
         }
 
+        $this->saveSearchIndexBacklog($request);
+
         $current = $this->container->initialized('backendsession') ? $this->container->get('backendsession') : $session;
         if ($current instanceof Enlight_Components_Session_Namespace && $current->isStarted()) {
             $current->save();
         }
 
         return $response;
+    }
+
+    /**
+     * Changed models are noted for the search index at the end of the dispatch loop, which the Admin API does not run.
+     * Also after an error: a request can have saved some of its changes before.
+     */
+    private function saveSearchIndexBacklog(Request $request): void
+    {
+        if ($this->searchIndexBacklog === null || \in_array($request->getMethod(), self::SAFE_METHODS, true)) {
+            return;
+        }
+        try {
+            $this->searchIndexBacklog->onTerminate();
+        } catch (Throwable $exception) {
+            $this->logger->error('Admin API: search index backlog not written', ['exception' => $exception]);
+        }
     }
 
     /**

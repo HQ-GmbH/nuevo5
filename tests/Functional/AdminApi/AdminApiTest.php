@@ -28,9 +28,14 @@ use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
+use Shopware\Models\Article\Detail;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Auth;
+use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -389,6 +394,45 @@ class AdminApiTest extends TestCase
     }
 
     /**
+     * The Admin API does not run the dispatch loop, at whose end the noted changes were saved for the search index.
+     */
+    public function testChangedVariantIsNotedForTheSearchIndex(): void
+    {
+        $container = $this->getContainer();
+        $connection = $container->get(Connection::class);
+        $connection->executeStatement('DELETE FROM s_es_backlog');
+        $settings = new Container();
+        $settings->setParameter('shopware.es.enabled', true);
+        $settings->setParameter('shopware.es.write_backlog', true);
+        $settings->set(BacklogProcessorInterface::class, $container->get('shopware_elastic_search.backlog_processor'));
+        $subscriber = new ORMBacklogSubscriber($settings);
+        $models = $container->get('models');
+        $models->getEventManager()->addEventSubscriber($subscriber);
+
+        try {
+            $handler = new AdminApiHandler(
+                [new AclFixtureController()],
+                $container,
+                $container->get(AdminPaths::class),
+                $container->get(BackendSessionManager::class),
+                new NullLogger(),
+                null,
+                new ORMBacklogSaveSubscriber($subscriber, $settings)
+            );
+            $token = $this->decode($this->login('demo', 'demo'))['csrfToken'];
+            $response = $handler->handle($this->createRequest('POST', '/v1/fixture/stock', $this->sessionCookie(), ['HTTP_X_CSRF_TOKEN' => $token]));
+        } finally {
+            $models->getEventManager()->removeEventSubscriber($subscriber);
+        }
+
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame(
+            [['event' => ORMBacklogSubscriber::EVENT_VARIANT_UPDATED, 'payload' => json_encode(['number' => $this->decode($response)['number']])]],
+            $connection->fetchAllAssociative("SELECT event, payload FROM s_es_backlog WHERE event LIKE 'variant%'")
+        );
+    }
+
+    /**
      * The Ext JS sign-in (Shopware_Controllers_Backend_Login) uses this to set the cookie for the Admin API path.
      */
     public function testApiCookieForTheExtJsSignIn(): void
@@ -499,5 +543,19 @@ final class AclFixtureController
     public function unknown(Request $request, AdminApiContext $context): array
     {
         return ['ok' => true];
+    }
+
+    /**
+     * @return array{number: string|null}
+     */
+    #[AdminRoute(path: '/fixture/stock', methods: ['POST'], name: 'fixture.stock', acl: 'article:save')]
+    public function stock(Request $request, AdminApiContext $context): array
+    {
+        $variant = Shopware()->Models()->getRepository(Detail::class)->findOneBy([]);
+        TestCase::assertInstanceOf(Detail::class, $variant);
+        $variant->setInStock($variant->getInStock() + 1);
+        Shopware()->Models()->flush();
+
+        return ['number' => $variant->getNumber()];
     }
 }

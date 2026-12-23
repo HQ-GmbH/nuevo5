@@ -1407,6 +1407,9 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Der Suchserver darf nie aus dem Internet erreichbar sein.
 - Umzug von Elasticsearch: Adresse ändern, Cache leeren, Index neu aufbauen. Der Index entsteht immer aus der Datenbank, es ist nichts zu übertragen.
 - Die Systemprüfung meldet im Bereich „Server“, wenn der Suchserver nicht antwortet oder seine Version veraltet ist.
+- Nach dem Update auf diese Version den Suchindex einmal neu aufbauen: `bin/console sw:es:index:populate`, danach `bin/console sw:es:index:cleanup`. Bis dahin läuft der Shop weiter, Listen mit Varianten können aber falsche Preise, Filter und Reihenfolgen zeigen. Die Systemprüfung meldet einen alten Index.
+- Auch Shops, die Varianten einzeln in der Liste zeigen, bekommen mit dem Suchserver dieselben Listen wie mit der Datenbank.
+- Nach dem Umschalten von „Abverkaufsartikel ohne Bestand nicht anzeigen“ oder der Einstellungen zum günstigsten Preis den Suchindex neu aufbauen.
 
 ### Banner im neuen Backend
 
@@ -3173,3 +3176,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Technik und Regeln: `docs/backend/software-updates.md`. Schlüssel erzeugen, Paket unterschreiben, Beschreibung erneuern, Schlüssel wechseln: `build/update/README.md`.
 - Vor dem ersten Release: öffentlichen Schlüssel, Adresse und Versionsnummer nach `docs/RELEASE-CHECKLISTE.md`, Abschnitt 2b, eintragen.
+
+### Suchserver
+
+- Das Feld `listing` eines Artikels im Index (`Shopware\Bundle\ESIndexingBundle\Struct\ProductListing`) sagt, für welche Listen die Variante steht. Abfragen dafür baut `Shopware\Bundle\SearchBundleES\VariantListing`.
+- Eigene Bedingungen von Plugins gelten auch bei Varianten: Der Shop fragt dann zuerst, welche Variante je Eintrag die erste passende ist (`VariantSelector`).
+- Braucht eine neue Version ein weiteres Feld im Index: `ProductMapping::VERSION` erhöhen, dann meldet die Systemprüfung alte Indizes.

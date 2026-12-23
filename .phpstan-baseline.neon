@@ -44677,40 +44677,40 @@ parameters:
 			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::assertPrices() has parameter $prices with no value type specified in iterable type array.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::assertPrices() has parameter $prices with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::buildConfigurator() has parameter $expected with no value type specified in iterable type array.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::buildConfigurator() has parameter $expected with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::createCondition() has parameter $options with no value type specified in iterable type array.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::createCondition() has parameter $options with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::getProduct() has parameter $data with no value type specified in iterable type array.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::getProduct() has parameter $data with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::getSearchResult() has parameter $expanded with no type specified.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::getSearchResult() has parameter $expanded with no type specified.'
 			identifier: missingType.parameter
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
-			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactor::mapOptions() return type has no value type specified in iterable type array.'
+			rawMessage: 'Method Shopware\Tests\Functional\Bundle\SearchBundle\Condition\VariantConditionWithCurrencyFactorTest::mapOptions() return type has no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
-			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactor.php
+			path: tests/Functional/Bundle/SearchBundle/Condition/VariantConditionWithCurrencyFactorTest.php
 
 		-
 			rawMessage: 'Cannot call method getCalculatedPrice() on Shopware\Bundle\StoreFrontBundle\Struct\Product\Price|null.'

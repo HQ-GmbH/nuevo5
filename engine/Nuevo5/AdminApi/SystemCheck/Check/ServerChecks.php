@@ -224,6 +224,14 @@ final class ServerChecks implements SystemCheckProvider
                 params: ['server' => $version->name(), 'version' => $version->number]
             );
         }
+        try {
+            $oldIndex = $searchServer->hasOldProductIndex();
+        } catch (Throwable) {
+            return;
+        }
+        if ($oldIndex) {
+            yield CheckFinding::of('old_index', Severity::Warning);
+        }
     }
 
     /**

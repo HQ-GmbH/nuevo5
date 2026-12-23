@@ -31,7 +31,6 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle;
 
 use Doctrine\DBAL\Connection;
 use OutOfBoundsException;
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\BatchProductNumberSearch;
 use Shopware\Bundle\SearchBundle\BatchProductNumberSearchRequest;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
@@ -43,7 +42,6 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[Group('elasticSearch')]
 class BatchProductNumberSearchTest extends TestCase
 {
     /**

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-22; see CHANGELOG.md and the Git history for details. -->
 <project name="Shopware" basedir="../" default="build">
 
     <property name="build.dir" location="${basedir}/build"/>
@@ -246,6 +247,13 @@
             <arg value="--exclude-group=skipElasticSearch"/>
             <arg value="--group=elasticSearch"/>
             <arg value="--log-junit=${log.dir}/junit.xml"/>
+        </exec>
+
+        <!-- nuevo5: the tests of search and listings have to pass with the search server as well as with the database -->
+        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.shopware}">
+            <arg value="--exclude-group=skipElasticSearch"/>
+            <arg value="--exclude-group=elasticSearch"/>
+            <arg value="Functional/Bundle/SearchBundle"/>
         </exec>
     </target>
 

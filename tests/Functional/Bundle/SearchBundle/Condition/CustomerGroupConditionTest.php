@@ -35,7 +35,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Models\Customer\Group;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[\PHPUnit\Framework\Attributes\Group('elasticSearch')]
 class CustomerGroupConditionTest extends TestCase
 {
     public function testSingleCustomerGroup(): void

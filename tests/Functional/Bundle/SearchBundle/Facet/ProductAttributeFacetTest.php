@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Facet;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\Condition\ProductAttributeCondition;
 use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
@@ -37,7 +36,6 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-#[Group('elasticSearch')]
 class ProductAttributeFacetTest extends TestCase
 {
     public function testEmptyFilesGetFilteredOut(): void

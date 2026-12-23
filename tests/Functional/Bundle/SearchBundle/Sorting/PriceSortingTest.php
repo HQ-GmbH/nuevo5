@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Sorting;
 
-use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundle\Sorting\PriceSorting;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -37,7 +36,6 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestContext;
 
-#[Group('elasticSearch')]
 class PriceSortingTest extends TestCase
 {
     public function testCurrentCustomerGroupPriceSorting(): void
@@ -87,7 +85,6 @@ class PriceSortingTest extends TestCase
         );
     }
 
-    #[Group('skipElasticSearch')]
     public function testFallbackAndCurrentCustomerGroupPriceSorting(): void
     {
         $sorting = new PriceSorting();
@@ -112,7 +109,6 @@ class PriceSortingTest extends TestCase
         );
     }
 
-    #[Group('skipElasticSearch')]
     public function testCustomerGroupDiscount(): void
     {
         $sorting = new PriceSorting();

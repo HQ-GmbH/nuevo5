@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
@@ -28,7 +31,11 @@ use Exception;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\ValueCountAggregation;
+use ONGR\ElasticsearchDSL\BuilderInterface;
+use ONGR\ElasticsearchDSL\Query\Compound\BoolQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\ExistsQuery;
+use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
+use ONGR\ElasticsearchDSL\Query\TermLevel\TermsQuery;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -47,6 +54,7 @@ use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundle\TemplateSwitchable;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorInterface
@@ -60,8 +68,11 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
 
     private CrudServiceInterface $crudService;
 
-    public function __construct(CrudServiceInterface $crudService)
+    private VariantListing $variantListing;
+
+    public function __construct(CrudServiceInterface $crudService, VariantListing $variantListing)
     {
+        $this->variantListing = $variantListing;
         $this->crudService = $crudService;
     }
 
@@ -82,7 +93,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
         Search $search,
         ShopContextInterface $context
     ) {
-        $this->addFacet($criteriaPart, $search);
+        $this->addFacet($criteriaPart, $criteria, $search);
     }
 
     /**
@@ -105,6 +116,8 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
             if (!isset($aggregations[$key])) {
                 continue;
             }
+            // See VariantListing::restrictFacet()
+            $aggregations[$key] = $aggregations[$key][$key] ?? $aggregations[$key];
 
             $attribute = $this->crudService->get('s_articles_attributes', $criteriaPart->getField());
 
@@ -112,7 +125,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
 
             if (\is_array($aggregations[$key]['buckets'])) {
                 $aggregations[$key]['buckets'] = array_filter($aggregations[$key]['buckets'], function ($item) {
-                    return $item['key'] !== '';
+                    return !\in_array($item['key'], ['', '0', 0], true);
                 });
             }
 
@@ -150,7 +163,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
         }
     }
 
-    private function addFacet(ProductAttributeFacet $criteriaPart, Search $search): void
+    private function addFacet(ProductAttributeFacet $criteriaPart, Criteria $criteria, Search $search): void
     {
         $field = 'attributes.core.' . $criteriaPart->getField();
         $type = null;
@@ -174,6 +187,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
                 $aggregation = new TermsAggregation($criteriaPart->getName());
                 $aggregation->setField($field);
                 $aggregation->addParameter('size', self::AGGREGATION_SIZE);
+                $aggregation->addParameter('order', ['_key' => 'asc']);
                 break;
 
             case ProductAttributeFacet::MODE_BOOLEAN_RESULT:
@@ -181,7 +195,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
                 $count->setField($field);
 
                 $aggregation = new FilterAggregation($criteriaPart->getName());
-                $aggregation->setFilter(new ExistsQuery($field));
+                $aggregation->setFilter($this->createFilledQuery($field, $type));
                 $aggregation->addAggregation($count);
                 break;
 
@@ -194,7 +208,29 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
             default:
                 return;
         }
-        $search->addAggregation($aggregation);
+        $search->addAggregation($this->variantListing->restrictFacet($aggregation, $criteria));
+    }
+
+    /**
+     * Products with a value that counts as "yes": as in the database search neither empty nor "0".
+     */
+    private function createFilledQuery(string $field, ?string $type): BuilderInterface
+    {
+        if ($type === 'boolean') {
+            return new TermQuery($field, true);
+        }
+        $empty = match ($type) {
+            'string' => new TermsQuery($field . '.raw', ['', '0']),
+            'long', 'double' => new TermQuery($field, 0),
+            default => null,
+        };
+        $filled = new BoolQuery();
+        $filled->add(new ExistsQuery($field), BoolQuery::FILTER);
+        if ($empty !== null) {
+            $filled->add($empty, BoolQuery::MUST_NOT);
+        }
+
+        return $filled;
     }
 
     private function switchTemplate(string $type, FacetResultInterface $result, ProductAttributeFacet $facet): void

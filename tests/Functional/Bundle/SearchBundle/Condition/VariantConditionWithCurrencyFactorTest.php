@@ -37,7 +37,7 @@ use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestContext;
 
-class VariantConditionWithCurrencyFactor extends TestCase
+class VariantConditionWithCurrencyFactorTest extends TestCase
 {
     /**
      * @var Group[]

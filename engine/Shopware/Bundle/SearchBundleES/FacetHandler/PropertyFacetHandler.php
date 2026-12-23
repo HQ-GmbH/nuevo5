@@ -52,6 +52,7 @@ use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
 use Shopware\Bundle\SearchBundleES\StructHydrator;
+use Shopware\Bundle\StoreFrontBundle\Gateway\PropertyGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Property\Group;
 use Shopware\Bundle\StoreFrontBundle\Struct\Property\Option;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -73,13 +74,16 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
 
     private ?PropertySliderFacets $sliderFacets;
 
+    private ?PropertyGatewayInterface $propertyGateway;
+
     public function __construct(
         QueryAliasMapper $queryAliasMapper,
         Client $client,
         Connection $connection,
         StructHydrator $hydrator,
         IndexFactoryInterface $indexFactory,
-        ?PropertySliderFacets $sliderFacets = null
+        ?PropertySliderFacets $sliderFacets = null,
+        ?PropertyGatewayInterface $propertyGateway = null
     ) {
         $this->queryAliasMapper = $queryAliasMapper;
         $this->client = $client;
@@ -87,6 +91,7 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
         $this->hydrator = $hydrator;
         $this->indexFactory = $indexFactory;
         $this->sliderFacets = $sliderFacets;
+        $this->propertyGateway = $propertyGateway;
     }
 
     /**
@@ -110,6 +115,10 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
         $aggregation->setField('properties.id');
         $aggregation->addParameter('size', self::AGGREGATION_SIZE);
         $search->addAggregation($aggregation);
+
+        $sets = new TermsAggregation('property_sets', 'listing.propertySetId');
+        $sets->addParameter('size', self::AGGREGATION_SIZE);
+        $search->addAggregation($sets);
     }
 
     /**
@@ -132,6 +141,20 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
         $ids = array_column($data, 'key');
 
         if (empty($ids)) {
+            return;
+        }
+
+        $setIds = array_map(\intval(...), array_column($elasticResult['aggregations']['property_sets']['buckets'] ?? [], 'key'));
+        if ($this->propertyGateway !== null && $setIds !== []) {
+            // Properties and values in the order of the property sets, as in the database search
+            $groups = [];
+            foreach ($this->propertyGateway->getList(array_map(\intval(...), $ids), $context, $setIds) as $set) {
+                array_push($groups, ...array_values($set->getGroups()));
+            }
+            if ($groups !== []) {
+                $result->addFacet($this->createCollectionResult($groups, $this->getFilteredValues($criteria), $criteria, $context));
+            }
+
             return;
         }
 
@@ -226,7 +249,9 @@ class PropertyFacetHandler implements HandlerInterface, ResultHydratorInterface
 
         foreach ($groups as $group) {
             if (isset($sliders[$group->getId()])) {
+                // Once, even if several sets of the listing have the property
                 array_push($results, ...$sliders[$group->getId()]);
+                $sliders[$group->getId()] = [];
                 continue;
             }
 

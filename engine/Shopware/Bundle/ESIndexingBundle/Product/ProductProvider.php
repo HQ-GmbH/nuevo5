@@ -49,6 +49,7 @@ use Shopware\Bundle\StoreFrontBundle\Service\VoteServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Configurator\Group;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
+use Shopware\Bundle\StoreFrontBundle\Struct\Product\Price;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware_Components_Config;
@@ -142,6 +143,10 @@ class ProductProvider implements ProviderInterface
 
     private ?ProductSortingLoader $sortingLoader;
 
+    private ?ProductListingLoader $listingLoader;
+
+    private ?ProductListingPriceLoader $listingPriceLoader;
+
     public function __construct(
         ListProductGatewayInterface $productGateway,
         CheapestPriceServiceInterface $cheapestPriceService,
@@ -159,7 +164,9 @@ class ProductProvider implements ProviderInterface
         CrudServiceInterface $crudService,
         ProductManualPositionLoaderInterface $manualPositionLoader,
         Shopware_Components_Config $config,
-        ?ProductSortingLoader $sortingLoader = null
+        ?ProductSortingLoader $sortingLoader = null,
+        ?ProductListingLoader $listingLoader = null,
+        ?ProductListingPriceLoader $listingPriceLoader = null
     ) {
         $this->productGateway = $productGateway;
         $this->cheapestPriceService = $cheapestPriceService;
@@ -178,6 +185,8 @@ class ProductProvider implements ProviderInterface
         $this->manualPositionLoader = $manualPositionLoader;
         $this->config = $config;
         $this->sortingLoader = $sortingLoader;
+        $this->listingLoader = $listingLoader;
+        $this->listingPriceLoader = $listingPriceLoader;
     }
 
     /**
@@ -192,7 +201,6 @@ class ProductProvider implements ProviderInterface
         );
 
         $availability = null;
-        $listingPrices = null;
         $combinations = null;
         $configurations = null;
         $variantConfiguration = null;
@@ -219,19 +227,35 @@ class ProductProvider implements ProviderInterface
 
             $combinations = $this->configurationLoader->getCombinations($productIds);
 
-            $listingPrices = $this->listingVariationLoader->getListingPrices($shop, $products, $variantConfiguration, $variantFacet);
-
             $availability = $this->listingVariationLoader->getAvailability($products, $variantConfiguration, $variantFacet);
         }
 
+        $listings = null;
+        $listingPrices = [];
+        $prices = [];
+        if ($this->listingLoader !== null && $this->listingPriceLoader !== null) {
+            $variantOptions = $this->listingLoader->getVariantOptions(array_values(array_unique(array_map(\intval(...), $productIds))));
+            $listings = $this->listingLoader->load($variantOptions, $variantFacet);
+            $prices = $this->listingPriceLoader->load($variantOptions, array_values($this->getPriceContexts($shop)), $variantFacet);
+            foreach ($products as $product) {
+                $listingPrices[$product->getNumber()] = $prices[(int) $product->getVariantId()]['entries'] ?? [];
+            }
+        } elseif ($variantFacet) {
+            $listingPrices = $this->listingVariationLoader->getListingPrices($shop, $products, $variantConfiguration ?? [], $variantFacet);
+        }
+
         $manualPositions = $this->manualPositionLoader->get($productIds);
-        $deliveryTimes = $this->sortingLoader?->getDeliveryTimes(array_values(array_map(
-            static fn (ListProduct $product): int => (int) $product->getVariantId(),
-            $products
-        ))) ?? [];
+        $variantIds = array_values(array_map(static fn (ListProduct $product): int => (int) $product->getVariantId(), $products));
+        $deliveryTimes = $this->sortingLoader?->getDeliveryTimes($variantIds) ?? [];
+        $sortKeys = $this->sortingLoader?->getSortKeys($variantIds, (int) $shop->getId()) ?? [];
 
         $result = [];
         foreach ($products as $listProduct) {
+            $listing = $listings[(int) $listProduct->getVariantId()] ?? null;
+            if ($listings !== null && $listing === null) {
+                // Not found by the database search either, for example without a row in s_articles_attributes
+                continue;
+            }
             $product = Product::createFromListProduct($listProduct);
             $number = $product->getNumber();
             $id = $product->getId();
@@ -242,7 +266,7 @@ class ProductProvider implements ProviderInterface
                 $this->addVariantSearchDetails($product, $configurations, $variantFacet, $variantConfiguration, $combinations, $listingPrices, $availability);
             } elseif (!$product->isMainVariant()) {
                 continue;
-            } elseif (!$listProduct->isAvailable()) {
+            } elseif ($listing === null && !$listProduct->isAvailable()) {
                 $product->setHasAvailableVariant(false);
             }
 
@@ -251,7 +275,13 @@ class ProductProvider implements ProviderInterface
             }
 
             if (isset($calculated[$number])) {
-                $product->setCalculatedPrices($calculated[$number]);
+                $product->setCalculatedPrices($this->useListingPrices($calculated[$number], $prices[(int) $product->getVariantId()]['product'] ?? []));
+            }
+            if ($listing !== null) {
+                $listing->pseudoPrices = $prices[(int) $product->getVariantId()]['pseudoPrices'] ?? [];
+                $listing->nameSort = $sortKeys[(int) $product->getVariantId()]['name'] ?? null;
+                $listing->changeTime = $sortKeys[(int) $product->getVariantId()]['changeTime'] ?? null;
+                $product->setListing($listing);
             }
             if (isset($categories[$id])) {
                 $product->setCategoryIds($categories[$id]);
@@ -265,8 +295,8 @@ class ProductProvider implements ProviderInterface
             }
 
             $product->setDeliveryTime($deliveryTimes[(int) $product->getVariantId()] ?? null);
-            $product->setManufacturerSortName($this->sortingLoader?->getManufacturerSortName($listProduct->getManufacturer()?->getName()));
-            $product->setNumberSortName($this->sortingLoader?->getNumberSortName($number));
+            $product->setManufacturerSortName($sortKeys[(int) $product->getVariantId()]['manufacturer'] ?? null);
+            $product->setNumberSortName($sortKeys[(int) $product->getVariantId()]['number'] ?? null);
 
             $product->setFormattedCreatedAt(
                 $this->formatDate($product->getCreatedAt())
@@ -359,6 +389,24 @@ class ProductProvider implements ProviderInterface
                 $product->setAvailability($availability[$number]);
             }
         }
+    }
+
+    /**
+     * Lists are sorted and filtered by the price the database search uses. It differs from the calculated one for
+     * customer groups that have own prices for some of the variants only.
+     *
+     * @param array<string, Price> $calculated
+     * @param array<string, float> $listingPrices
+     *
+     * @return array<string, Price>
+     */
+    private function useListingPrices(array $calculated, array $listingPrices): array
+    {
+        foreach (array_intersect_key($listingPrices, $calculated) as $key => $price) {
+            $calculated[$key]->setCalculatedPrice($price);
+        }
+
+        return $calculated;
     }
 
     private function formatDate(?DateTimeInterface $date = null): ?string

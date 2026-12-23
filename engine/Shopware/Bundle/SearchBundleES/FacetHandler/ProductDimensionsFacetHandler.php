@@ -20,10 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
+use ONGR\ElasticsearchDSL\Aggregation\Bucketing\TermsAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\StatsAggregation;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -37,10 +42,17 @@ use Shopware\Bundle\SearchBundle\FacetResult\RangeFacetResult;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorInterface
 {
+    private const AGGREGATION_SIZE = 10000;
+
+    public function __construct(private readonly VariantListing $variantListing)
+    {
+    }
+
     public function supports(CriteriaPartInterface $criteriaPart)
     {
         return $criteriaPart instanceof WeightFacet
@@ -56,9 +68,18 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addAggregation(
-            new StatsAggregation($criteriaPart->getName(), $criteriaPart->getName())
-        );
+        $name = $criteriaPart->getName();
+        if ($criteria->generatePartialFacets() && $criteria->hasCondition($name)) {
+            // Of the variants of a product only those within the chosen range count: see getStats()
+            $aggregation = new TermsAggregation($name . '_values', 'listing.' . $name);
+            $aggregation->addParameter('size', self::AGGREGATION_SIZE);
+            $search->addAggregation($aggregation);
+        } else {
+            $search->addAggregation(new StatsAggregation($name . '_variants', 'listing.' . $name));
+        }
+        $legacy = new FilterAggregation($name, $this->variantListing->getLegacyQuery());
+        $legacy->addAggregation(new StatsAggregation($name, $name));
+        $search->addAggregation($legacy);
     }
 
     public function hydrate(
@@ -84,7 +105,10 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
                 continue;
             }
 
-            $data = $elasticResult['aggregations'][$criteriaFacet->getName()];
+            $data = $this->getStats($elasticResult['aggregations'], $criteriaFacet->getName(), $criteria);
+            if ($data === null) {
+                continue;
+            }
 
             $facetResult = $this->createRangeFacet($criteriaFacet, $data, $criteria);
             if (!$facetResult) {
@@ -96,8 +120,40 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
     }
 
     /**
+     * @param array<string, array<string, mixed>> $aggregations
+     *
+     * @return array{min: float, max: float}|null
+     */
+    private function getStats(array $aggregations, string $name, Criteria $criteria): ?array
+    {
+        $values = array_column($aggregations[$name . '_values']['buckets'] ?? [], 'key');
+        if ($values !== []) {
+            $condition = $criteria->getCondition($name);
+            $getter = ucfirst($name);
+            $min = (float) $condition?->{'getMin' . $getter}();
+            $max = (float) $condition?->{'getMax' . $getter}();
+            $values = array_filter($values, static fn ($value): bool => $value >= $min && ($max <= 0 || $value <= $max));
+            if ($values !== []) {
+                return ['min' => (float) min($values), 'max' => (float) max($values)];
+            }
+        }
+        // Both: an older index gets products with "listing" one after the other
+        $stats = null;
+        foreach ([$aggregations[$name . '_variants'] ?? [], $aggregations[$name][$name] ?? []] as $data) {
+            if (isset($data['min'], $data['max'])) {
+                $stats = [
+                    'min' => min((float) $data['min'], $stats['min'] ?? INF),
+                    'max' => max((float) $data['max'], $stats['max'] ?? -INF),
+                ];
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
      * @param WeightFacet|WidthFacet|LengthFacet|HeightFacet $facet
-     * @param array<string, string>                          $stats
+     * @param array{min: float, max: float}                  $stats
      */
     private function createRangeFacet(FacetInterface $facet, array $stats, Criteria $criteria): ?RangeFacetResult
     {
@@ -106,8 +162,8 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
         $minField = 'min' . ucfirst($name);
         $maxField = 'max' . ucfirst($name);
 
-        $min = (float) $stats['min'];
-        $max = (float) $stats['max'];
+        $min = round($stats['min'], $facet->getDigits());
+        $max = round($stats['max'], $facet->getDigits());
 
         $activeMin = $min;
         $activeMax = $max;
@@ -124,6 +180,9 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
             return null;
         }
 
+        $activeMin = round((float) $activeMin, $facet->getDigits());
+        $activeMax = round((float) $activeMax, $facet->getDigits());
+
         $label = $facet->getLabel() ?? '';
 
         return new RangeFacetResult(
@@ -138,7 +197,7 @@ class ProductDimensionsFacetHandler implements HandlerInterface, ResultHydratorI
             $maxField,
             [],
             $facet->getSuffix(),
-            3,
+            $facet->getDigits(),
             'frontend/listing/filter/facet-range.tpl'
         );
     }

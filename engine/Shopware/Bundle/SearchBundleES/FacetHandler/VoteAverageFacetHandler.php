@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
@@ -35,22 +38,29 @@ use Shopware\Bundle\SearchBundle\FacetResult\ValueListItem;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleES\HandlerInterface;
 use Shopware\Bundle\SearchBundleES\ResultHydratorInterface;
+use Shopware\Bundle\SearchBundleES\VariantListing;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\QueryAliasMapper;
 use Shopware_Components_Snippet_Manager;
 
 class VoteAverageFacetHandler implements HandlerInterface, ResultHydratorInterface
 {
+    private const AGGREGATION_SIZE = 10000;
+
     private Shopware_Components_Snippet_Manager $snippetManager;
 
     private QueryAliasMapper $queryAliasMapper;
 
+    private VariantListing $variantListing;
+
     public function __construct(
         Shopware_Components_Snippet_Manager $snippetManager,
-        QueryAliasMapper $queryAliasMapper
+        QueryAliasMapper $queryAliasMapper,
+        VariantListing $variantListing
     ) {
         $this->snippetManager = $snippetManager;
         $this->queryAliasMapper = $queryAliasMapper;
+        $this->variantListing = $variantListing;
     }
 
     /**
@@ -70,9 +80,10 @@ class VoteAverageFacetHandler implements HandlerInterface, ResultHydratorInterfa
         Search $search,
         ShopContextInterface $context
     ) {
-        $search->addAggregation(
-            new TermsAggregation('vote_average', 'voteAverage.average')
-        );
+        $aggregation = new TermsAggregation('vote_average', 'voteAverage.average');
+        // Every average is a bucket of its own; the default of 10 would lose ratings
+        $aggregation->addParameter('size', self::AGGREGATION_SIZE);
+        $search->addAggregation($this->variantListing->restrictFacet($aggregation, $criteria));
     }
 
     /**
@@ -91,7 +102,8 @@ class VoteAverageFacetHandler implements HandlerInterface, ResultHydratorInterfa
             return;
         }
 
-        $data = $elasticResult['aggregations']['vote_average'];
+        // See VariantListing::restrictFacet()
+        $data = $elasticResult['aggregations']['vote_average']['vote_average'] ?? $elasticResult['aggregations']['vote_average'];
         if (empty($data['buckets'])) {
             return;
         }
