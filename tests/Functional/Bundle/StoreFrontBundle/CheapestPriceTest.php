@@ -95,13 +95,13 @@ class CheapestPriceTest extends TestCase
         $gateway = Shopware()->Container()->get('shopware_storefront.variant_cheapest_price_gateway');
         $product = new BaseProduct($productId, $variantIds[0], 'testEqualPrices');
 
-        // Once with ascending and once with descending price ids: the choice must follow the id, not the variant
+        // Once with ascending and once with descending price ids: the choice must follow the variant, as the pseudo price filter does
         foreach ([$variantIds, array_reverse($variantIds)] as $order) {
             $next = (int) $connection->fetchOne('SELECT MAX(id) FROM s_articles_prices');
             foreach ($order as $variantId) {
                 $connection->executeStatement('UPDATE s_articles_prices SET id = ? WHERE articledetailsID = ? AND `from` = 1', [++$next, $variantId]);
             }
-            $expected = (int) $connection->fetchOne('SELECT MIN(id) FROM s_articles_prices WHERE articleID = ? AND `from` = 1', [$productId]);
+            $expected = (int) $connection->fetchOne('SELECT id FROM s_articles_prices WHERE articledetailsID = ? AND `from` = 1', [min($variantIds)]);
 
             $prices = $gateway->getList([$product], $context, $context->getCurrentCustomerGroup(), new Criteria());
 
