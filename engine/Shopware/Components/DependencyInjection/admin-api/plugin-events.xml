@@ -27,9 +27,12 @@
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
             <argument type="service" id="dbal_connection"/>
         </service>
-        <!-- Created with the database connection (dbal_connection), so it must not need that itself -->
+        <!--
+            Created with the database connection (dbal_connection), so it must not need that itself. It only asks the locator
+            whether there are listeners; ChangeDispatcher gets them from nuevo5.plugin_sdk.services.change_listener.
+        -->
         <service id="Nuevo5\PluginSdk\Internal\ChangeCollector" class="Nuevo5\PluginSdk\Internal\ChangeCollector" public="true">
-            <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener"/>
+            <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener" default-index-method="getNuevo5ServiceId"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
             <argument type="service_closure" id="Nuevo5\PluginSdk\Internal\ChangeDispatcher"/>
         </service>
@@ -48,7 +51,7 @@
         </service>
         <service id="Nuevo5\PluginSdk\Internal\ChangeDispatcher" class="Nuevo5\PluginSdk\Internal\ChangeDispatcher" public="true">
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
-            <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.change_listener"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\CancelledOrders"/>

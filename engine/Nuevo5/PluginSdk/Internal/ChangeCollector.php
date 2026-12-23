@@ -62,7 +62,8 @@ final class ChangeCollector implements TransactionObserver
     private bool $shutdownRegistered = false;
 
     /**
-     * @param ServiceProviderInterface<ChangeListener> $listeners
+     * @param ServiceProviderInterface<ChangeListener> $listeners  only their number counts: this service is created with
+     *                                                             the database connection, which {@see PluginServices} needs
      * @param Closure(): ChangeDispatcher              $dispatcher delivers at the end of PHP what is left then
      */
     public function __construct(ServiceProviderInterface $listeners, private readonly OriginStack $origins, private readonly Closure $dispatcher)

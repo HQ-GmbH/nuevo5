@@ -17,6 +17,7 @@
             <argument type="service" id="nuevo5.plugin_sdk.services.background_run_handler"/>
             <argument type="service" id="nuevo5.plugin_sdk.faults"/>
             <argument type="service" id="config"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeDispatcher"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber" class="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber">

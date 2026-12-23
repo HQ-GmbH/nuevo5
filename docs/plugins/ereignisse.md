@@ -81,7 +81,7 @@ Neue Versionen können Arten von Datensätzen, Änderungen und Herkunft ergänze
 
 Vorher wird die Sitzung geschlossen und der EntityManager geleert. Halte Zuhörer trotzdem kurz: Ohne PHP-FPM kann der Browser auf sie warten, und auf der Konsole wartet der Befehl. Aufrufe anderer Server gehören in einen Hintergrundlauf. Ab 2 Sekunden steht ein Zuhörer im Log.
 
-Eine Ausnahme wird mit Plugin und Dienst protokolliert, die übrigen Zuhörer laufen weiter. Nach drei Ausnahmen bekommt der Zuhörer in dieser Zustellung nichts mehr. Eine offen gelassene Transaktion wird zurückgerollt.
+Lässt sich ein Zuhörer nicht erzeugen, fehlt nur er. Eine Ausnahme wird mit Plugin und Dienst protokolliert, die übrigen Zuhörer laufen weiter. Nach drei Ausnahmen bekommt der Zuhörer in dieser Zustellung nichts mehr. Eine offen gelassene Transaktion wird zurückgerollt.
 
 **Keine garantierte Zustellung:** Bricht PHP zwischen dem Speichern und der Zustellung hart ab, geht die Meldung verloren. Wer jede Änderung braucht, gleicht zusätzlich regelmäßig ab.
 

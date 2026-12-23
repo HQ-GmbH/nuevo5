@@ -26,11 +26,16 @@ use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber;
 use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Event\ChangeType;
+use Nuevo5\PluginSdk\Event\EntityChange;
+use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Tests\Unit\PluginSdk\ChangeWorld;
 use Shopware_Components_Config;
 
 /**
@@ -90,6 +95,28 @@ class BackgroundRunsTest extends TestCase
         static::assertSame(['busy' => false, 'runs' => 2, 'rows' => 30, 'stopped' => null], $result);
         static::assertSame(['start console', 'finish console 2 30'], $this->beats);
         static::assertSame(0, $this->runs[1]['background'], 'a finished run leaves the background on the next pass');
+    }
+
+    public function testListenersOfPluginsHearOfEachStepBeforeTheNext(): void
+    {
+        $this->runs = [1 => ['type' => 'test', 'status' => 'open', 'background' => 1, 'error' => null]];
+        $calls = [];
+        $changes = new ChangeWorld(['Acme' => static function (EntityChange $change) use (&$calls): void {
+            $calls[] = 'listener ' . ChangeWorld::line($change);
+        }]);
+        $handler = new FakeHandler(function (int $runId) use (&$calls, $changes): int {
+            $calls[] = 'step';
+            $changes->collector->record(ChangedEntity::Article, ChangeType::Updated, [\count($calls)], ['name']);
+            if (\count($calls) > 2) {
+                $this->runs[$runId]['status'] = 'done';
+            }
+
+            return 1;
+        });
+
+        $this->worker([$handler], $changes->dispatcher)->work(30, BackgroundRuns::VIA_CRON);
+
+        static::assertSame(['step', 'listener article updated 1 name', 'step', 'listener article updated 3 name'], $calls);
     }
 
     public function testBusyRunsAreSkippedAndBrokenRunsStopped(): void
@@ -207,12 +234,12 @@ class BackgroundRunsTest extends TestCase
     /**
      * @param list<BackgroundRunHandler> $handlers
      */
-    private function worker(array $handlers): BackgroundRuns
+    private function worker(array $handlers, ?ChangeDispatcher $changes = null): BackgroundRuns
     {
         $models = static::createStub(ModelManager::class);
         $models->method('isOpen')->willReturn(true);
 
-        return new BackgroundRuns($this->connection(), $models, $handlers, new NullLogger());
+        return new BackgroundRuns($this->connection(), $models, $handlers, new NullLogger(), changes: $changes);
     }
 
     private function connection(): Connection

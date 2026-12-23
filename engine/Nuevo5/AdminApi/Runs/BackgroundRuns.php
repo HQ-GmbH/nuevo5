@@ -23,6 +23,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
@@ -88,6 +89,7 @@ final class BackgroundRuns
         iterable $handlers,
         private readonly LoggerInterface $logger,
         private readonly ?Shopware_Components_Config $config = null,
+        private readonly ?ChangeDispatcher $changes = null,
     ) {
         foreach ($handlers as $handler) {
             $plugin = ServiceClasses::pluginOf($handler::class);
@@ -154,6 +156,8 @@ final class BackgroundRuns
                         break 2;
                     }
                     $done = $this->step($run['id'], $run['type'], $run['status']);
+                    // What this step saved, before the next one; a listener can close the entity manager as well
+                    $this->changes?->deliver();
                     if ($done !== null) {
                         $progress = true;
                         $rows += $done;

@@ -28,7 +28,6 @@ use Nuevo5\PluginSdk\Event\ChangeOriginKind;
 use Nuevo5\PluginSdk\Event\EntityChange;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Contracts\Service\ServiceProviderInterface;
 use Throwable;
 
 /**
@@ -65,11 +64,11 @@ final class ChangeDispatcher
     private array $waiting = [];
 
     /**
-     * @param ServiceProviderInterface<ChangeListener> $listeners
+     * @param PluginServices<ChangeListener> $listeners a listener that cannot be created only loses itself
      */
     public function __construct(
         private readonly ChangeCollector $collector,
-        private readonly ServiceProviderInterface $listeners,
+        private readonly PluginServices $listeners,
         private readonly ServiceClasses $classes,
         private readonly OriginStack $origins,
         private readonly CancelledOrders $cancelledOrders,
@@ -154,7 +153,7 @@ final class ChangeDispatcher
         $this->cancelledOrders->removeFrom($set);
         $changes = $set->changes(new DateTimeImmutable());
         if ($changes !== []) {
-            $this->waiting = array_fill_keys(array_map(strval(...), array_keys($this->listeners->getProvidedServices())), $changes);
+            $this->waiting = array_fill_keys($this->listeners->ids(), $changes);
         }
 
         return true;
@@ -168,6 +167,10 @@ final class ChangeDispatcher
         $this->clearModels();
         try {
             $listener = $this->listeners->get($id);
+            if ($listener === null) {
+                // Named in the log by PluginServices
+                return;
+            }
             $plugin = $this->plugin($id, $listener);
             $entities = $listener->entities();
         } catch (Throwable $exception) {

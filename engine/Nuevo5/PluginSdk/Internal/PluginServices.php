@@ -40,6 +40,13 @@ use Traversable;
 final class PluginServices implements IteratorAggregate
 {
     /**
+     * Plugins by service id
+     *
+     * @var array<string, string>
+     */
+    private array $missing = [];
+
+    /**
      * @param ServiceProviderInterface<T> $services
      */
     public function __construct(
@@ -55,21 +62,54 @@ final class PluginServices implements IteratorAggregate
      */
     public function getIterator(): Traversable
     {
-        $ofPlugins = [];
-        foreach (array_keys($this->services->getProvidedServices()) as $id) {
-            $plugin = $this->classes->plugin($id);
-            if ($plugin === null) {
-                yield $id => $this->services->get($id);
-            } else {
-                $ofPlugins[$id] = $plugin;
-            }
-        }
-        foreach ($ofPlugins as $id => $plugin) {
-            $service = $this->create($id, $plugin);
+        foreach ($this->ids() as $id) {
+            $service = $this->get($id);
             if ($service !== null) {
                 yield $id => $service;
             }
         }
+    }
+
+    /**
+     * Ids of all services, those of the core first. Creates none.
+     *
+     * @return list<string>
+     */
+    public function ids(): array
+    {
+        $ids = array_map(strval(...), array_keys($this->services->getProvidedServices()));
+        $isOfPlugin = fn (string $id): bool => $this->classes->plugin($id) !== null;
+
+        return [...array_filter($ids, static fn (string $id): bool => !$isOfPlugin($id)), ...array_filter($ids, $isOfPlugin)];
+    }
+
+    /**
+     * One service, null if it is left out.
+     *
+     * @return T|null
+     */
+    public function get(string $id): ?object
+    {
+        $plugin = $this->classes->plugin($id);
+        if ($plugin === null) {
+            return $this->services->get($id);
+        }
+        $service = $this->create($id, $plugin);
+        if ($service === null) {
+            $this->missing[$id] = $plugin;
+        }
+
+        return $service;
+    }
+
+    /**
+     * Services left out so far.
+     *
+     * @return array<string, string> plugin by service id
+     */
+    public function missing(): array
+    {
+        return $this->missing;
     }
 
     /**

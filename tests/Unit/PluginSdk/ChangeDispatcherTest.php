@@ -57,6 +57,23 @@ class ChangeDispatcherTest extends TestCase
         static::assertFalse($world->dispatcher->isRunning());
     }
 
+    public function testAListenerThatCannotBeCreatedOnlyLosesItself(): void
+    {
+        $heard = [];
+        $world = new ChangeWorld([
+            'AcmeBroken' => new RuntimeException('Broken.'),
+            'AcmeWorks' => static function (EntityChange $change) use (&$heard): void {
+                $heard[] = ChangeWorld::line($change);
+            },
+        ]);
+        $world->collector->record(ChangedEntity::Article, ChangeType::Updated, [1], ['name']);
+        $world->dispatcher->deliver();
+
+        static::assertSame(['article updated 1 name'], $heard);
+        static::assertCount(1, $world->log);
+        static::assertStringStartsWith('AcmeBroken Plugin AcmeBroken: ', $world->log[0]);
+    }
+
     public function testAPluginDoesNotHearOfItsOwnChanges(): void
     {
         $world = new ChangeWorld([

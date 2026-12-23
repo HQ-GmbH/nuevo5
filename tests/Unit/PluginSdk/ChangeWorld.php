@@ -24,16 +24,20 @@ use Nuevo5\Components\Dbal\Connection;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeListener;
 use Nuevo5\PluginSdk\Event\EntityChange;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Extension\PluginFolders;
 use Nuevo5\PluginSdk\Internal\CancelledOrders;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
 use Nuevo5\PluginSdk\Internal\OriginStack;
+use Nuevo5\PluginSdk\Internal\PluginServices;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Stringable;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ServiceLocator;
+use Throwable;
 
 /**
  * The services behind the events of the plugin SDK with a connection that has transactions but no database. Also used
@@ -57,16 +61,18 @@ final class ChangeWorld
     public array $log = [];
 
     /**
-     * @param array<string, callable(EntityChange, self): void> $listeners by name of the plugin
+     * @param array<string, (callable(EntityChange, self): void)|Throwable> $listeners by name of the plugin; an error: its service cannot be created
      */
     public function __construct(array $listeners)
     {
         $services = [];
         $plugins = [];
         foreach ($listeners as $plugin => $listener) {
-            $services[$plugin . '.listener'] = fn (): ChangeListener => $this->listener($listener);
+            $services[$plugin . '.listener'] = fn (): ChangeListener => $listener instanceof Throwable ? throw $listener : $this->listener($listener);
             $plugins[$plugin . '.listener'] = $plugin . '\\Listener';
         }
+        $classes = new ServiceClasses($plugins);
+        $logger = $this->logger();
         $locator = new ServiceLocator($services);
         $container = new Container();
         $this->origins = new OriginStack($container);
@@ -78,12 +84,12 @@ final class ChangeWorld
         $this->collector->observe();
         $this->dispatcher = new ChangeDispatcher(
             $this->collector,
-            $locator,
-            new ServiceClasses($plugins),
+            new PluginServices($locator, $classes, new ExtensionRegistry(new PluginFolders([], [], [], '/'), $this->connection, $logger), $logger),
+            $classes,
             $this->origins,
             new CancelledOrders($this->connection),
             $this->connection,
-            $this->logger(),
+            $logger,
             $container
         );
     }

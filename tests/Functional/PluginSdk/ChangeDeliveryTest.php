@@ -22,10 +22,12 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeRecorder;
 use Nuevo5\PluginSdk\Event\ChangeType;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use Nuevo5\PluginSdk\Internal\CancelledOrders;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
 use Nuevo5\PluginSdk\Internal\OriginStack;
+use Nuevo5\PluginSdk\Internal\PluginServices;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\TestCase;
@@ -110,10 +112,16 @@ class ChangeDeliveryTest extends TestCase
         $container = Shopware()->Container();
         $listener = new NotingListener();
         $connection = $container->get(Connection::class);
+        $classes = new ServiceClasses(['acme.listener' => 'AcmeNotes\Listener']);
         $container->set(ChangeDispatcher::class, new ChangeDispatcher(
             $container->get(ChangeCollector::class),
-            new ServiceLocator(['acme.listener' => static fn (): NotingListener => $listener]),
-            new ServiceClasses(['acme.listener' => 'AcmeNotes\Listener']),
+            new PluginServices(
+                new ServiceLocator(['acme.listener' => static fn (): NotingListener => $listener]),
+                $classes,
+                $container->get(ExtensionRegistry::class),
+                new NullLogger()
+            ),
+            $classes,
             $container->get(OriginStack::class),
             new CancelledOrders($connection),
             $connection,
