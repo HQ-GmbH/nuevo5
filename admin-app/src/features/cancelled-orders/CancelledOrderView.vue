@@ -82,7 +82,9 @@ function contact(type: ContactType): void {
 const result = ref<HTMLElement | null>(null);
 async function focusResult(): Promise<void> {
   await nextTick();
-  result.value?.focus();
+  // in the middle, because the head of the page covers what is at the top
+  result.value?.scrollIntoView({ block: 'center' });
+  result.value?.focus({ preventScroll: true });
 }
 async function sent(): Promise<void> {
   message.value = t(`cancelledOrders.contact.sent.${contactType.value}`);
