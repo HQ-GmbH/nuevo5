@@ -82,6 +82,12 @@ html:has(.v-theme--dark.v-application) {
   font-size: inherit;
   line-height: inherit;
 }
+/* Titles of notices like those of cards; the height of the line stays that of the symbol beside it */
+.v-alert-title {
+  font-family: var(--v-font-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
 .v-dialog .v-card-title {
   padding: 24px 24px 8px;
   font-size: 1.375rem;

@@ -36,6 +36,7 @@ const conflict = ref(false);
 const errors = ref<Record<string, string>>({});
 const message = ref<{ type: 'success' | 'error' | 'warning' | 'info'; text: string } | null>(null);
 const announcement = ref('');
+/** Addresses that could not be loaded: a missing thumbnail or a missing file */
 const failedPreviews = ref(new Set<string>());
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragIndex = ref<number | null>(null);
@@ -74,14 +75,15 @@ async function load(): Promise<void> {
   }
 }
 
-function previewOf(image: Pick<ImageEdit, 'key' | 'previewPath' | 'path'>): string | null {
-  // The thumbnail may be missing (e.g. imported images); then the original file
-  return failedPreviews.value.has(image.key) ? mediaSrc(config.baseUrl, image.path) : mediaSrc(config.baseUrl, image.previewPath) ?? mediaSrc(config.baseUrl, image.path);
+function previewOf(image: Pick<ImageEdit, 'previewPath' | 'path'>): string | null {
+  // The thumbnail may be missing (e.g. imported images), then the original file; without both a text
+  return [image.previewPath, image.path].map((path) => mediaSrc(config.baseUrl, path)).find((address) => address !== null && !failedPreviews.value.has(address)) ?? null;
 }
 
-function previewFailed(key: string): void {
-  if (!failedPreviews.value.has(key)) {
-    failedPreviews.value = new Set([...failedPreviews.value, key]);
+function previewFailed(image: Pick<ImageEdit, 'previewPath' | 'path'>): void {
+  const address = previewOf(image);
+  if (address !== null) {
+    failedPreviews.value = new Set([...failedPreviews.value, address]);
   }
 }
 
@@ -437,7 +439,7 @@ onMounted(load);
                     :src="previewOf(image)!"
                     :alt="t('articleImages.preview', { name: label(image) })"
                     loading="lazy"
-                    @error="previewFailed(image.key)"
+                    @error="previewFailed(image)"
                   />
                   <span v-else class="text-caption">{{ t('articleImages.noPreview') }}</span>
                 </div>
@@ -556,10 +558,11 @@ onMounted(load);
             <li v-for="media in mediaItems" :key="media.mediaId" class="media-item">
               <div class="preview">
                 <img
-                  v-if="mediaSrc(config.baseUrl, media.previewPath) ?? mediaSrc(config.baseUrl, media.path)"
-                  :src="(mediaSrc(config.baseUrl, media.previewPath) ?? mediaSrc(config.baseUrl, media.path))!"
+                  v-if="previewOf(media)"
+                  :src="previewOf(media)!"
                   :alt="t('articleImages.preview', { name: `${media.name}.${media.extension}` })"
                   loading="lazy"
+                  @error="previewFailed(media)"
                 />
                 <span v-else class="text-caption">{{ t('articleImages.noPreview') }}</span>
               </div>
