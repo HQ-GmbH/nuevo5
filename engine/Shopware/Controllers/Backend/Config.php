@@ -30,6 +30,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Shop\ShopData;
 use Nuevo5\AdminApi\Shop\ShopReader;
@@ -1015,6 +1016,24 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             return;
         }
+        if ($model instanceof Tax) {
+            $this->deleteUnlessUsed($model, 'tax', (int) $model->getId(), 'tax_in_use');
+
+            return;
+        }
+        if ($model instanceof CustomerGroup) {
+            if (CustomerGroupKeyUsage::isDefault((int) $model->getId(), (string) $model->getKey())) {
+                $this->View()->assign([
+                    'success' => false,
+                    'message' => $this->get('snippets')->getNamespace('backend/config/controller/main')->get('form/message/customer_group_default'),
+                ]);
+
+                return;
+            }
+            $this->deleteUnlessUsed($model, 'customer-group', (int) $model->getId(), 'customer_group_in_use');
+
+            return;
+        }
 
         try {
             $manager->remove($model);
@@ -1190,6 +1209,33 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             return;
         }
         $this->get(ShopWriter::class)->clearCaches($deleted, null);
+
+        $this->View()->assign(['success' => true]);
+    }
+
+    /**
+     * What keeps the record from being deleted is the same as in the new backend, e.g. articles, customers or orders.
+     *
+     * @param CustomerGroup|Tax $model
+     * @param string            $type  type of the usage check
+     */
+    private function deleteUnlessUsed(ModelEntity $model, string $type, int $id, string $message): void
+    {
+        try {
+            $this->get('dbal_connection')->transactional(function () use ($model, $type, $id): void {
+                $this->get(UsageCheck::class)->assertDeletable($type, $id, true);
+                $models = $this->get('models');
+                $models->remove($model);
+                $models->flush();
+            });
+        } catch (ProblemException) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->get('snippets')->getNamespace('backend/config/controller/main')->get('form/message/' . $message),
+            ]);
+
+            return;
+        }
 
         $this->View()->assign(['success' => true]);
     }
