@@ -128,6 +128,9 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Warnung vor dem Einschalten, wenn der Server Plugins nicht vorab ausprobieren kann, mit Prüfung in der Systemprüfung | in Arbeit | Betreiber | 2026-12-22 | [Plugins verwalten](docs/handbuch/STICHPUNKTE.md#plugins-verwalten) |
 | Produktexporte im neuen Backend (Vorschau): Liste, Einstellungen, Filter, Vorlagen mit Vorschau, eigener Filter mit Probelauf, Erzeugen im Hintergrund, neue Adresse | in Arbeit | Betreiber | 2026-12-22 | [Produktexporte im neuen Backend](docs/handbuch/STICHPUNKTE.md#produktexporte-im-neuen-backend) |
 | Auswertungen im neuen Backend: Übersicht je Tag und 21 weitere Berichte mit Diagramm und Export | in Arbeit | Betreiber | 2026-12-22 | [Auswertungen](docs/handbuch/STICHPUNKTE.md#auswertungen) |
+| Abgebrochene Bestellungen und Warenkörbe im neuen Backend: Auswertungen mit Export, Umwandeln, Löschen, Rückfrage und Gutschein per E-Mail | in Arbeit | Betreiber | 2026-12-23 | [Abgebrochene Bestellungen](docs/handbuch/STICHPUNKTE.md#abgebrochene-bestellungen) |
+| Einrichtung im neuen Backend (Vorschau): Checkliste mit zehn Punkten, Kachel auf der Startseite, „nicht nötig“ mit Grund | in Arbeit | Betreiber | 2026-12-23 | [Einrichtung](docs/handbuch/STICHPUNKTE.md#einrichtung-des-shops) |
+| Updates von nuevo5 aus dem Backend: signierte Pakete, Prüfung der Voraussetzungen, Übergabe an den Updater; aus, bis der Betreiber es einschaltet, und gesperrt, bis der Schlüssel des Projekts feststeht | in Arbeit | Betreiber | 2026-12-23 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |
 
 ## PDF und Belege
 

@@ -145,7 +145,7 @@ describe('texts and tabs', () => {
 
 describe('figures', () => {
   it('shows a report inside the page, with one heading and the step', async () => {
-    get.mockImplementation((path: string) => Promise.resolve({
+    get.mockImplementation(() => Promise.resolve({
       report: { name: 'baskets-daily', plugin: null, label: 'Warenkörbe', hint: '', note: null, group: 'visitors', shops: false, amounts: true, maxDays: 731, listed: false, searchable: true },
       from: '2026-12-01', to: '2026-12-02', shops: [], amount: 'gross', currency: 'EUR', columns: [], rows: [], totals: {}, sort: null, chart: null, drills: [], path: [], page: 1, limit: 25, total: 0,
     }));

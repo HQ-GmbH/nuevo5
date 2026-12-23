@@ -1471,6 +1471,46 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Ein Passwortschutz vor dem Shop verhindert die Abmeldung per Knopf.
 - Testmails und Vorschau enthalten den Link ohne Adresse und keinen Knopf.
 
+### Abgebrochene Bestellungen im neuen Backend
+
+<a id="abgebrochene-bestellungen"></a>
+- Was: Bestellungen und Warenkörbe, die nicht abgeschlossen wurden. Ersetzt das klassische Modul „Abbruch-Analyse“.
+- Wo: Bestellungen > Abgebrochene Bestellungen.
+- Bestellungen: Liste mit Filtern für Zeit, Zahlungsart, Betrag, Shop und gesendete E-Mails, mit Export. Ein Klick öffnet Kunde und Positionen.
+- Umwandeln: Die Bestellung bekommt die nächste Bestellnummer, auf Wunsch sinkt der Lagerbestand. Der Kunde hat sie nicht abgeschickt: nur umwandeln, wenn er sie bestätigt hat. Steht eine Transaktionsnummer dabei, zuerst beim Zahlungsanbieter prüfen, ob bezahlt wurde.
+- Nach dem Grund fragen, Gutschein senden: mit Vorschau, an die Adresse des Kundenkontos, je Bestellung nur einmal. Für einen Gutschein braucht es einen gültigen Gutschein mit individuellen Codes. Texte: E-Mail-Vorlagen `sCANCELEDQUESTION` und `sCANCELEDVOUCHER`.
+- Einwilligung: Solche E-Mails gelten in der Regel als Werbung. Nur an Kunden senden, die Werbung per E-Mail zugestimmt haben; das Backend verlangt diese Bestätigung. Keine Rechtsberatung.
+- Löschen: einzeln oder mehrere ausgewählte, nach Rückfrage und endgültig. Gelöschte Bestellungen fehlen auch in den Auswertungen. Bestellungen mit Belegen bleiben erhalten.
+- Auswertungen: Verlauf, Zahlungsarten, Warenkörbe, Artikel, Ausstiegsseiten, jeweils mit Zeitraum, Diagramm und Export. Warenkörbe, die in den letzten 24 Stunden geändert wurden, zählen noch nicht.
+- Rechte „canceledorder“: lesen (ansehen), bearbeiten (E-Mails), löschen. Umwandeln braucht zusätzlich „order“ bearbeiten.
+
+### Einrichtung des Shops
+
+- Was: Checkliste für neue und umgestellte Shops: Shopdaten, Rechtstexte, E-Mail-Absender, Logo, Steuern, Versand, Zahlung, erster Artikel, HTTPS, Cronjobs.
+- Wo: neues Backend, Kachel „Einrichtung“ auf der Startseite oder „Alle Einstellungen“ > „Einrichtung“. Recht `config` / `read`, für „nicht nötig“ `config` / `update`.
+- Erledigtes erkennt der Shop selbst, nach einer Änderung „Erneut prüfen“. Die Liste sagt nur, was fehlt oder noch aus der Auslieferung stammt. Ob Texte und Angaben rechtlich oder steuerlich stimmen, prüft sie nicht.
+- „Nicht nötig“ verlangt einen Grund und gilt für alle Benutzer. Der Punkt lässt sich wieder aufnehmen.
+- Fehlt später wieder etwas, erscheint die Kachel erneut.
+- Der Assistent im klassischen Backend und `sw:firstrunwizard:disable` funktionieren weiter.
+
+### Updates aus dem Backend
+
+<a id="updates-aus-dem-backend"></a>
+- Was: Neue Versionen von nuevo5 im Backend suchen, prüfen und installieren. Nichts geschieht von allein.
+- Wo: Einstellungen → „Updates“.
+- Voraussetzung: Der Server braucht die PHP-Erweiterung „sodium“. Kann der Shop keine Updates installieren, nennt die Seite jeden Grund.
+- Einschalten: „Updates über das Backend erlauben“, dann Passwort eingeben. Vorher fragt der Shop keinen anderen Server. Auf Wunsch sucht er einmal täglich und zeigt ein Update auf der Startseite.
+- So geht es: „Jetzt nach Updates suchen“, herunterladen, Voraussetzungen prüfen, Sicherung bestätigen, installieren. Danach führt der Updater durch die restlichen Schritte.
+- Sicherung: Der Shop legt sie nicht an. Sichere vorher Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops.
+- Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
+- Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
+- Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
+- „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
+- Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.
+- Von Hand geht es weiterhin: Dateien des Pakets hochladen, `/recovery/update/` aufrufen.
+- Plugins aktualisierst du auf der Seite „Plugins“.
+- Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -3090,3 +3130,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Aufbau, Sperre, Zustelldaten und Hooks: `docs/backend/newsletters.md`; Endpunkte: `docs/admin-api/newsletters.md`.
 - Läufe der Art `newsletters` verarbeitet der Cronjob „Nuevo5BackgroundRuns“ oder `nuevo5:runs:work`.
+
+### Updates signieren
+
+- Technik und Regeln: `docs/backend/software-updates.md`. Schlüssel erzeugen, Paket unterschreiben, Beschreibung erneuern, Schlüssel wechseln: `build/update/README.md`.
+- Vor dem ersten Release: öffentlichen Schlüssel, Adresse und Versionsnummer nach `docs/RELEASE-CHECKLISTE.md`, Abschnitt 2b, eintragen.
