@@ -87,15 +87,26 @@ export function useDelete(options: DeleteOptions): {
   const ask = useConfirm();
   const busy = ref(false);
   const error = ref<string | null>(null);
+  let running = false;
+
+  /** The page shows no progress while the question waits for its answer. */
+  async function confirm(question: Parameters<typeof ask>[0]): Promise<boolean> {
+    busy.value = false;
+    const confirmed = await ask(question);
+    busy.value = confirmed;
+
+    return confirmed;
+  }
 
   async function remove(id: number, label: string): Promise<boolean> {
-    if (busy.value) {
+    if (running) {
       return false;
     }
+    running = true;
     busy.value = true;
     error.value = null;
     try {
-      const result = await deleteRecord(session.api(), { type: typeof options.type === 'function' ? options.type() : options.type, id, path: options.path(id) }, (findings) => ask({
+      const result = await deleteRecord(session.api(), { type: typeof options.type === 'function' ? options.type() : options.type, id, path: options.path(id) }, (findings) => confirm({
         title: t(findings.forceable ? 'confirm.deleteTitle' : 'confirm.blockedTitle', { label }),
         text: findings.forceable ? options.text?.() ?? t('confirm.deleteText') : t('confirm.blockedText'),
         confirmLabel: t('confirm.delete'),
@@ -117,6 +128,7 @@ export function useDelete(options: DeleteOptions): {
 
       return false;
     } finally {
+      running = false;
       busy.value = false;
     }
   }
