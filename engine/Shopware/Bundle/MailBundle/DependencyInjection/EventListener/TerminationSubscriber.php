@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\DependencyInjection\EventListener;
@@ -35,15 +38,9 @@ class TerminationSubscriber implements \Enlight\Event\SubscriberInterface
      */
     private $logService;
 
-    /**
-     * @var bool
-     */
-    private $active;
-
-    public function __construct(LogServiceInterface $logservice, bool $active)
+    public function __construct(LogServiceInterface $logservice)
     {
         $this->logService = $logservice;
-        $this->active = $active;
     }
 
     /**
@@ -59,10 +56,8 @@ class TerminationSubscriber implements \Enlight\Event\SubscriberInterface
 
     public function onTermination(): void
     {
-        if (!$this->active) {
-            return;
-        }
-
+        // nuevo5: whether a mail is logged was decided when it was sent; the log may have been switched on or off since the
+        // process started. Without entries this does nothing.
         $this->logService->flush();
     }
 }

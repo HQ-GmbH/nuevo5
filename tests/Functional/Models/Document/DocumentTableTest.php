@@ -46,6 +46,7 @@ class DocumentTableTest extends TestCase
         static::assertSame(1, preg_match(self::RULE, $html));
         static::assertSame($cells, substr_count($html, 'class="head number"'), 'headings');
         static::assertSame(1, substr_count($html, 'class="head description"'));
+        static::assertSame(1, substr_count($html, 'class="head articleid"'));
         preg_match_all('~<tr>(.*?)</tr>~s', $html, $rows);
         $positions = array_filter($rows[1], static fn (string $row): bool => str_contains($row, 'class="description"'));
         static::assertNotEmpty($positions);
@@ -74,6 +75,7 @@ class DocumentTableTest extends TestCase
         $html = $this->html(1, false);
         static::assertStringContainsString('padding: 2px;', $html);
         static::assertStringNotContainsString('td.number', $html);
+        static::assertStringNotContainsString('td.articleid', $html);
         static::assertStringNotContainsString('td.description', $html);
     }
 

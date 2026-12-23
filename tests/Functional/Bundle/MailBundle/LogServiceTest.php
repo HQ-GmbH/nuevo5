@@ -34,6 +34,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Enlight_Event_EventArgs;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailSubscriber;
+use Shopware\Bundle\MailBundle\DependencyInjection\EventListener\TerminationSubscriber;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilderInterface;
@@ -173,6 +174,20 @@ class LogServiceTest extends TestCase
         $subscriber->onSendMail($event);
     }
 
+    /**
+     * The log was off when the process started and switched on later: what was logged is written at the end.
+     */
+    public function testEntriesAreWrittenAtTheEndOfTheProcess(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $before = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM s_mail_log');
+        $this->logService->log($this->createSimpleMail());
+
+        (new TerminationSubscriber($this->logService))->onTermination();
+
+        static::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_mail_log WHERE id > ?', [$before]));
+    }
+
     public function testKindsLeftOutAreSwitchedWhileTheProcessRuns(): void
     {
         $config = static::createStub(Shopware_Components_Config::class);
@@ -202,5 +217,31 @@ class LogServiceTest extends TestCase
 
         static::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_mail_log_recipient WHERE log_id = (SELECT MAX(id) FROM s_mail_log)'));
         static::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_mail_log_contact WHERE mail_address = 'n5case@example.org'"));
+    }
+
+    /**
+     * The collation of the column takes both addresses for the same; they are different recipients.
+     */
+    public function testAccentsMakeAnotherRecipient(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->insert('s_mail_log_contact', ['mail_address' => 'n5muller@example.org']);
+        $entry = new Log();
+        $entry->setSubject('N5 accent');
+        $entry->setSender('info@example.org');
+        $entry->setSentAt(new DateTime());
+        $contact = new Contact();
+        $contact->setMailAddress('n5müller@example.org');
+        $entry->setRecipients(new ArrayCollection([$contact]));
+        $builder = static::createStub(LogEntryBuilderInterface::class);
+        $builder->method('build')->willReturn($entry);
+        $service = new LogService($connection, $builder, []);
+
+        $service->log($this->createSimpleMail());
+        $service->flush();
+
+        static::assertSame('n5müller@example.org', $connection->fetchOne(
+            'SELECT c.mail_address FROM s_mail_log_contact c JOIN s_mail_log_recipient r ON r.contact_id = c.id WHERE r.log_id = (SELECT MAX(id) FROM s_mail_log)'
+        ));
     }
 }

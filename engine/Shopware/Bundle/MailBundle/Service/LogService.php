@@ -170,7 +170,8 @@ class LogService implements LogServiceInterface
     private function contactId(string $address): int
     {
         $address = mb_strtolower(trim($address));
-        $id = $this->connection->fetchOne('SELECT id FROM s_mail_log_contact WHERE mail_address = ? ORDER BY id LIMIT 1', [$address]);
+        // CAST: for the collation of the column "müller" and "muller" are the same
+        $id = $this->connection->fetchOne('SELECT id FROM s_mail_log_contact WHERE mail_address = ? AND CAST(LOWER(mail_address) AS BINARY) = CAST(? AS BINARY) ORDER BY id LIMIT 1', [$address, $address]);
         if ($id !== false) {
             return (int) $id;
         }

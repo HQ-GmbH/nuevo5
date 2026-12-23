@@ -45,6 +45,23 @@ td {
     {$Containers.Td.style}
 }
 
+{* nuevo5: space between the columns, whose headings touched each other; long names wrap instead of pushing the others
+   together. Only with the shipped style of the cells: documents with own CSS stay as they are. The space is on the side
+   the text is not aligned to, so own templates that replace single cells stay in line with the headings. *}
+{if $Containers.Td.style|default:''|regex_replace:'/\s+/':'' == 'white-space:nowrap;padding:5px0;'}
+td.number {
+    padding-left: 3mm;
+}
+
+td.articleid {
+    padding-right: 2mm;
+}
+
+td.description {
+    white-space: normal;
+}
+{/if}
+
 td.name {
     {$Containers.Td_Name.style}
 }
@@ -72,19 +89,6 @@ td.head  {
 #info {
     {$Containers.Content_Info.style}
 }
-
-{* nuevo5: space between the columns, whose headings touched each other; long names wrap instead of pushing the others
-   together. Only with the shipped style of the cells: documents with own CSS stay as they are. *}
-{if $Containers.Td.style|regex_replace:'/\s+/':'' == 'white-space:nowrap;padding:5px0;'}
-td.number {
-    padding-left: 3mm;
-}
-
-td.description {
-    padding-left: 2mm;
-    white-space: normal;
-}
-{/if}
 {/block}
 </style>
 </head>
@@ -186,7 +190,7 @@ td.description {
                     </td>
                 {/block}
                 {block name="document_index_table_head_nr"}
-                    <td align="left" width="10%" class="head">
+                    <td align="left" width="10%" class="head articleid">
                         <strong>{s name="DocumentIndexHeadArticleID"}{/s}</strong>
                     </td>
                 {/block}
@@ -235,7 +239,7 @@ td.description {
             </td>
         {/block}
         {block name="document_index_table_nr"}
-            <td align="left" width="10%" valign="top">
+            <td align="left" width="10%" valign="top" class="articleid">
                 {$position.articleordernumber|truncate:14:""}
             </td>
         {/block}

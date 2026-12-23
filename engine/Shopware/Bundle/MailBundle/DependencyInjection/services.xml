@@ -67,7 +67,6 @@
 
         <service id="Shopware\Bundle\MailBundle\DependencyInjection\EventListener\TerminationSubscriber">
             <argument type="service" id="Shopware\Bundle\MailBundle\Service\LogServiceInterface"/>
-            <argument type="expression">service('config').offsetGet('mailLogActive')</argument>
 
             <tag name="shopware.event_subscriber"/>
         </service>
