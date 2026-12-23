@@ -31,7 +31,7 @@ use Shopware_Components_Config;
  * VariantHelper for lists with a variant filter. Every price is calculated by ListingPriceHelper in the database,
  * with tax, discounts, currency and rounding.
  *
- * @phpstan-type PriceRow array{variant: int, product: int, cheapest: bool, single: bool, available: bool, pseudoPrice: float, prices: array<string, float>}
+ * @phpstan-type PriceRow array{variant: int, product: int, cheapest: bool, single: bool, available: bool, id: int, order: float, pseudoPrice: float, prices: array<string, float>}
  */
 class ProductListingPriceLoader
 {
@@ -80,7 +80,8 @@ class ProductListingPriceLoader
     private function addPrices(array &$result, array $rows, array $variants, string $customerGroup, ?VariantFacet $facet): void
     {
         $productPrices = $this->cheapest(array_filter($rows, fn (array $row): bool => $row['cheapest'] && ($row['available'] || !$this->config->get('hideNoInStock'))));
-        $pseudoPrice = $this->hasPseudoPrice($rows);
+        // Without expanded groups one variant with a pseudo price is enough
+        $pseudoPrice = array_filter($rows, static fn (array $row): bool => $row['pseudoPrice'] > 0) !== [];
         $entries = [];
         $rowsByExpanded = [];
         foreach ($variants as $variantId => $options) {
@@ -155,30 +156,26 @@ class ProductListingPriceLoader
     {
         $available = array_filter($rows, static fn (array $row): bool => $row['cheapest'] && $row['available']);
         if ($available !== []) {
-            return ['prices' => $this->cheapest($available), 'pseudoPrice' => $this->hasPseudoPrice($available)];
+            return ['prices' => $this->cheapest($available), 'pseudoPrice' => $this->hasPseudoPrice($available, true)];
         }
 
         // Nothing available: VariantHelper::createOnSaleListingPriceTable() takes the highest price
         $rows = array_filter($rows, static fn (array $row): bool => $row['single']);
 
-        return ['prices' => $this->cheapest($rows, true), 'pseudoPrice' => $this->hasPseudoPrice($rows)];
+        return ['prices' => $this->cheapest($rows, true), 'pseudoPrice' => $this->hasPseudoPrice($rows, false)];
     }
 
     /**
-     * One variant is enough. For expanded entries the database search looks at one of the variants, but does not say
-     * which (columns outside of GROUP BY), so it can find fewer entries.
+     * True if the price the shop shows for the entry has a pseudo price: the cheapest one, or the one of the first
+     * variant. The same order as in VariantHelper.
      *
      * @param array<PriceRow> $rows
      */
-    private function hasPseudoPrice(array $rows): bool
+    private function hasPseudoPrice(array $rows, bool $cheapest): bool
     {
-        foreach ($rows as $row) {
-            if ($row['pseudoPrice'] > 0) {
-                return true;
-            }
-        }
+        usort($rows, static fn (array $a, array $b): int => [$cheapest ? $a['order'] : 0, $a['variant'], $a['id']] <=> [$cheapest ? $b['order'] : 0, $b['variant'], $b['id']]);
 
-        return false;
+        return ($rows[0]['pseudoPrice'] ?? 0) > 0;
     }
 
     /**
@@ -218,6 +215,8 @@ class ProductListingPriceLoader
                 'availableVariant.articleID AS productId',
                 'availableVariant.laststock * availableVariant.instock >= availableVariant.laststock * availableVariant.minpurchase AS available',
                 'prices.`from` = 1 AS single',
+                'prices.id AS priceId',
+                'prices.price' . ($this->config->get('calculateCheapestPriceWithMinPurchase') ? ' * availableVariant.minpurchase' : '') . ' AS priceOrder',
                 'prices.pseudoprice AS pseudoPrice',
             )
             ->from('s_articles', 'product')
@@ -255,6 +254,8 @@ class ProductListingPriceLoader
                 'cheapest' => (bool) $row['cheapest'],
                 'single' => (bool) $row['single'],
                 'available' => (bool) $row['available'],
+                'id' => (int) $row['priceId'],
+                'order' => (float) $row['priceOrder'],
                 'pseudoPrice' => (float) $row['pseudoPrice'],
                 'prices' => $prices,
             ];

@@ -152,21 +152,11 @@ class SearchServerComparisonTest extends TestCase
                 $expected = $database->search($create(), $context);
                 $actual = $server->search($create(), $context);
                 ++$compared;
-                if ($this->isAmbiguous($conditions)) {
-                    $missing = array_diff($this->ids($expected), $this->ids($actual));
-                    if ($missing !== []) {
-                        $differences[] = $filter . ' | ' . $sorting . ': missing ' . implode(' ', $missing);
-                    }
-                    continue;
-                }
                 $this->compareProducts($filter . ' | ' . $sorting, $expected, $actual, $createSorting !== null, $differences);
             }
             foreach ([true, false] as $partial) {
                 $create = fn (): Criteria => $this->criteria($context, $conditions, [], $this->facets($conditions, $partial), $partial);
                 ++$compared;
-                if ($partial && $this->isAmbiguous($conditions)) {
-                    continue;
-                }
                 $this->compareFacets($filter . ' | ' . ($partial ? 'filter values for the result' : 'all filter values'), $database->search($create(), $context), $server->search($create(), $context), $differences);
             }
             $this->comparePages($filter, $context, $conditions, $server, $differences);
@@ -225,19 +215,6 @@ class SearchServerComparisonTest extends TestCase
         $models->remove($variant);
         $models->flush();
         static::assertNotSame($afterOrder, $this->synchronizeAndCompare($context));
-    }
-
-    /**
-     * Filter by pseudo price with expanded variants: the database takes the pseudo price from any variant of an entry
-     * (a column outside of GROUP BY). The search server finds all entries with such a variant, never fewer.
-     *
-     * @param list<ConditionInterface> $conditions
-     */
-    private function isAmbiguous(array $conditions): bool
-    {
-        $expanded = array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof VariantCondition && $condition->expandVariants());
-
-        return $expanded !== [] && array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof HasPseudoPriceCondition) !== [];
     }
 
     /**
@@ -417,6 +394,9 @@ class SearchServerComparisonTest extends TestCase
                 $filters[$variant . ', ' . $name] = [...$variants[$variant], $other];
             }
         }
+        $filters['manufacturer and stream'] = [new CombinedCondition([new ManufacturerCondition([$manufacturers[0]])]), new ManufacturerCondition($manufacturers)];
+        $filters['rating and stream'] = [new CombinedCondition([new VoteAverageCondition(2)]), new VoteAverageCondition(3)];
+        $filters['three colours, price, pseudo price'] = [...$variants['three colours'], $others['price'], $others['pseudo price']];
         $filters['colours and sizes, price, immediate delivery'] = [...$variants['colours and sizes'], $others['price'], $others['immediate delivery']];
 
         return $filters;
@@ -448,14 +428,10 @@ class SearchServerComparisonTest extends TestCase
      */
     private function facets(array $conditions, bool $partial): array
     {
-        $expanded = array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof VariantCondition && $condition->expandVariants());
-        $prices = array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof PriceCondition || $condition instanceof HasPseudoPriceCondition);
-
         $someVariants = array_filter($conditions, static fn (ConditionInterface $condition): bool => $condition instanceof HasPseudoPriceCondition || $condition instanceof ImmediateDeliveryCondition) !== [];
 
         return [
-            // The price facet of the database search joins the expanded groups twice in this case and fails (NonUniqueAlias)
-            ...($partial && $expanded !== [] && $prices !== [] ? [] : [new PriceFacet()]),
+            new PriceFacet(),
             new ManufacturerFacet(),
             new PropertyFacet(),
             new ImmediateDeliveryFacet(),

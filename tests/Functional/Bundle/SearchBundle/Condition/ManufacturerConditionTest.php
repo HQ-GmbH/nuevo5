@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
+use Shopware\Bundle\SearchBundle\Condition\CombinedCondition;
 use Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Article\Supplier;
@@ -73,6 +74,27 @@ class ManufacturerConditionTest extends TestCase
             ['first', 'second'],
             null,
             [$condition]
+        );
+    }
+
+    public function testFilterTogetherWithTheConditionOfAStream(): void
+    {
+        $manufacturer = $this->helper->createManufacturer();
+        $second = $this->helper->createManufacturer();
+        $third = $this->helper->createManufacturer();
+
+        $this->search(
+            [
+                'first' => $manufacturer,
+                'second' => $second,
+                'third' => $third,
+            ],
+            ['second'],
+            null,
+            [
+                new CombinedCondition([new ManufacturerCondition([$manufacturer->getId(), $second->getId()])]),
+                new ManufacturerCondition([$second->getId(), $third->getId()]),
+            ]
         );
     }
 

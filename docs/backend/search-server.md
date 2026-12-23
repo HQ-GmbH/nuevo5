@@ -91,7 +91,7 @@ Der Shop behält den PHP-Client `elasticsearch/elasticsearch` 7.17. Er prüft ni
 
 Suchserver und Datenbank zeigen dieselben Artikel und Varianten, dieselben Preise und Filterwerte in derselben Reihenfolge. Das gilt auch für Shops, die Varianten einzeln in der Liste zeigen. Maßgeblich ist die Datenbank.
 
-Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Bewertungen, Handsortierung, leere und fehlende Freitextfelder, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 54 Filtern, 21 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
+Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Bewertungen, Handsortierung, leere und fehlende Freitextfelder, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 57 Filtern, 21 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
 
 ### Wie der Index die gezeigte Variante kennt
 
@@ -118,7 +118,6 @@ Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsart
 
 ### Verbleibende Unterschiede
 
-- **Filter „Pseudopreis“ bei aufgefächerten Varianten:** Die Datenbank sieht den Pseudopreis einer beliebigen Variante des Eintrags an; welche, legt die Abfrage nicht fest. Der Index zeigt jeden Eintrag, in dem eine zählende Variante einen Pseudopreis hat, also eher mehr.
 - **Mehrere der Filter „Sofort lieferbar“, Pseudopreis, Gewicht und Maße zugleich, ohne Auffächern; Gewicht und Maße zugleich auch mit:** In der Datenbank muss dieselbe Variante alle erfüllen, im Index genügt je Filter eine Variante des Artikels. Aus demselben Grund können die Grenzen der Schieberegler für Gewicht und Maße im Index weiter sein.
 - **Groß- und Kleinschreibung in Freitextfeldern und bei der Bedingung „Artikelnummer“:** Die Datenbank unterscheidet sie nicht, der Index schon. Das betrifft Product Streams und eigene Filter oder Sortierungen nach Freitextfeldern.
 - **Namen, die für die Datenbank gleich sind** (nur Groß- und Kleinschreibung, Akzente oder Leerzeichen am Ende verschieden): Die Reihenfolge dieser Artikel untereinander kann abweichen.

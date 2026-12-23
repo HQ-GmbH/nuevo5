@@ -67,6 +67,15 @@ class VoteAverageConditionHandler implements ConditionHandlerInterface
         QueryBuilder $query,
         ShopContextInterface $context
     ): void {
+        if ($query->hasState(VoteAverageCondition::STATE_INCLUDES_VOTE_TABLE)) {
+            // Filter of the customer together with a condition of a product stream
+            $key = 'average' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+            $query->andWhere('voteAverage.average >= :' . $key);
+            $query->setParameter($key, (float) $condition->getAverage());
+
+            return;
+        }
+
         $shopCondition = '';
         if ($this->config->get('displayOnlySubShopVotes')) {
             $shopCondition = ' AND (vote.shop_id = :voteAverageShopId OR vote.shop_id IS NULL)';

@@ -224,15 +224,10 @@ class VariantHelper implements VariantHelperInterface
             'listing_price.product_id = variant.articleId',
         ];
 
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
-        /** @var VariantCondition $condition */
-        foreach ($conditions as $condition) {
-            if ($condition->expandVariants()) {
-                $this->joinVariantCondition($query, $condition);
+        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
+            $this->joinVariantCondition($query, $condition);
 
-                $tableKey = $condition->getName();
-                $variantCondition[] = 'listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
-            }
+            $variantCondition[] = 'listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
         }
 
         $priceTable = $this->createListingPriceTable($criteria, $context);
@@ -275,19 +270,13 @@ class VariantHelper implements VariantHelperInterface
             'onsale_listing_price.product_id = variant.articleId',
         ];
 
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
+        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
+            $this->joinVariantCondition($query, $condition);
+            $this->joinVariantCondition($subQuery, $condition);
 
-        /** @var VariantCondition $condition */
-        foreach ($conditions as $condition) {
-            if ($condition->expandVariants()) {
-                $this->joinVariantCondition($query, $condition);
-                $this->joinVariantCondition($subQuery, $condition);
-
-                $tableKey = $condition->getName();
-                $variantCondition[] = 'listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
-                $variantOnSaleCondition[] = 'onsale_listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
-                $subQuery->addSelect('IFNULL(listing_price.' . $tableKey . '_id, onsale_listing_price.' . $tableKey . '_id) AS ' . $tableKey . '_id');
-            }
+            $variantCondition[] = 'listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
+            $variantOnSaleCondition[] = 'onsale_listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
+            $subQuery->addSelect('IFNULL(listing_price.' . $tableKey . '_id, onsale_listing_price.' . $tableKey . '_id) AS ' . $tableKey . '_id');
         }
 
         $priceTable = $this->createListingPriceTable($criteria, $context);
@@ -349,8 +338,10 @@ class VariantHelper implements VariantHelperInterface
 
         $query = $this->connection->createQueryBuilder();
 
+        // Of the variant the shop shows the price of, see VariantCheapestPriceGateway
+        $price = 'prices.price' . ($this->config->get('calculateCheapestPriceWithMinPurchase') ? ' * availableVariant.minpurchase' : '');
         $query->select(
-            'prices.*',
+            $this->getPriceTableColumns($price . ', prices.articledetailsID, prices.id'),
             'MIN(' . $selection . ') AS cheapest_price',
             'COUNT(DISTINCT price) as different_price_count',
         );
@@ -370,15 +361,7 @@ class VariantHelper implements VariantHelperInterface
 
         $this->listingPriceHelper->joinPriceGroup($query);
 
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
-
-        /** @var VariantCondition $condition */
-        foreach ($conditions as $condition) {
-            if (!$condition->expandVariants()) {
-                continue;
-            }
-
-            $tableKey = $condition->getName();
+        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
             $column = $tableKey . '.option_id AS ' . $tableKey . '_id';
             $query->innerJoin('prices', 's_article_configurator_option_relations', $tableKey, $tableKey . '.article_id = prices.articledetailsID');
             $query->addSelect($column);
@@ -412,8 +395,9 @@ class VariantHelper implements VariantHelperInterface
 
         $query = $this->connection->createQueryBuilder();
 
+        // Without an available variant the shop shows the price of the first one
         $query->select(
-            'prices.*',
+            $this->getPriceTableColumns('prices.articledetailsID, prices.id'),
             'MAX(' . $selection . ') AS cheapest_price',
             'COUNT(DISTINCT price) as different_price_count',
         );
@@ -436,15 +420,7 @@ class VariantHelper implements VariantHelperInterface
 
         $this->listingPriceHelper->joinPriceGroup($query);
 
-        $conditions = $criteria->getConditionsByClass(VariantCondition::class);
-
-        /** @var VariantCondition $condition */
-        foreach ($conditions as $condition) {
-            if (!$condition->expandVariants()) {
-                continue;
-            }
-
-            $tableKey = $condition->getName();
+        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
             $column = $tableKey . '.option_id AS ' . $tableKey . '_id';
             $query->innerJoin('prices', 's_article_configurator_option_relations', $tableKey, $tableKey . '.article_id = prices.articledetailsID');
             $query->addSelect($column);
@@ -485,5 +461,38 @@ class VariantHelper implements VariantHelperInterface
             'availableVariant.articleID = product.id
              AND availableVariant.active = 1 ' . $stockCondition
         );
+    }
+
+    /**
+     * Every condition once: the same one can be a base condition and a condition of the customer.
+     *
+     * @return array<string, VariantCondition> by name
+     */
+    private function getExpandedConditions(Criteria $criteria): array
+    {
+        $conditions = [];
+        foreach ($criteria->getConditionsByClass(VariantCondition::class) as $condition) {
+            if ($condition->expandVariants()) {
+                $conditions[$condition->getName()] ??= $condition;
+            }
+        }
+
+        return $conditions;
+    }
+
+    /**
+     * Columns of ListingPriceHelper::getPriceTable() for a grouped query. The pseudo price is the one of the first row
+     * in the given order; it has to belong to the price of the group.
+     */
+    private function getPriceTableColumns(string $order): string
+    {
+        $columns = [];
+        foreach ([...$this->listingPriceHelper->getPriceColumns(), '`product_id`', '`variant_id`'] as $column) {
+            $columns[] = $column === '`pseudoprice`'
+                ? 'SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(prices.pseudoprice, 0) ORDER BY ' . $order . " SEPARATOR ','), ',', 1) + 0 AS pseudoprice"
+                : 'prices.' . $column;
+        }
+
+        return implode(', ', $columns);
     }
 }

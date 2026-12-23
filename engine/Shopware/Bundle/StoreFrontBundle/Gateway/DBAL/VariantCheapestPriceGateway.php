@@ -224,7 +224,8 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
              IF (prices.articleID IS NULL, defaultPrices.articleID, prices.articleID) as articleID,
              IF (prices.price IS NULL, defaultPrices.price, prices.price) as price,
 
-            variant.minpurchase'
+            variant.minpurchase,
+            variant.id as variantId'
         )
             ->from('s_articles_details', 'variant');
 
@@ -323,6 +324,12 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
              */
             $cheapestPriceIdQuery->orderBy('cheapestPrices.price');
         }
+
+        /*
+         * Of several variants with this price always the same one, as in VariantHelper for the pseudo price
+         */
+        $cheapestPriceIdQuery->addOrderBy('cheapestPrices.variantId')
+            ->addOrderBy('cheapestPrices.id');
 
         $cheapestPriceIdQuery->setMaxResults(1);
 

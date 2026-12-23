@@ -36,6 +36,8 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 
 class ManufacturerConditionHandler implements ConditionHandlerInterface
 {
+    private const STATE_INCLUDES_MANUFACTURER_TABLE = 'manufacturer';
+
     /**
      * {@inheritdoc}
      */
@@ -59,13 +61,19 @@ class ManufacturerConditionHandler implements ConditionHandlerInterface
     {
         $key = 'manufacturer' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
-        $query->innerJoin(
-            'product',
-            's_articles_supplier',
-            'manufacturer',
-            'manufacturer.id = product.supplierID
-             AND product.supplierID IN (:' . $key . ')'
-        );
+        if ($query->hasState(self::STATE_INCLUDES_MANUFACTURER_TABLE)) {
+            // Filter of the customer together with a condition of a product stream
+            $query->andWhere('product.supplierID IN (:' . $key . ')');
+        } else {
+            $query->innerJoin(
+                'product',
+                's_articles_supplier',
+                'manufacturer',
+                'manufacturer.id = product.supplierID
+                 AND product.supplierID IN (:' . $key . ')'
+            );
+            $query->addState(self::STATE_INCLUDES_MANUFACTURER_TABLE);
+        }
 
         $query->setParameter(
             $key,

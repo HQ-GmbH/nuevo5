@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
+use Shopware\Bundle\SearchBundle\Condition\CombinedCondition;
 use Shopware\Bundle\SearchBundle\Condition\VoteAverageCondition;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -62,6 +63,26 @@ class VoteAverageConditionTest extends TestCase
             $context,
             ['displayOnlySubShopVotes' => false]
         );
+    }
+
+    public function testFilterTogetherWithTheConditionOfAStream(): void
+    {
+        foreach ([[2, 4], [4, 2]] as $index => [$stream, $filter]) {
+            $this->search(
+                [
+                    'first' . $index => [1 => [1, 2]],
+                    'second' . $index => [1 => [4, 5]],
+                    'third' . $index => [1 => [3, 3]],
+                ],
+                ['second' . $index],
+                null,
+                [new CombinedCondition([new VoteAverageCondition($stream)]), new VoteAverageCondition($filter)],
+                [],
+                [],
+                null,
+                ['displayOnlySubShopVotes' => false]
+            );
+        }
     }
 
     public function testSubShopVotes(): void

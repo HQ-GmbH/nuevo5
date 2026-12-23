@@ -46,9 +46,9 @@ class ProductMapping implements MappingInterface
     public const META_VERSION = 'nuevo5_version';
 
     /**
-     * Raise it when lists need a value that an older index does not have.
+     * Raise it when lists need a value that an older index does not have or calculated differently.
      */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     private const DYNAMIC_MAPPING = [
         'type' => 'object',

@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle\Sorting;
 
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundle\Sorting\ManualSorting;
+use Shopware\Bundle\SearchBundle\Sorting\ProductNumberSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Article\Article;
@@ -83,6 +84,22 @@ class ManualSortingTest extends TestCase
             [],
             [],
             [$sorting]
+        );
+    }
+
+    public function testKeepsTheSortingBefore(): void
+    {
+        $this->search(
+            [
+                'first' => 3,
+                'second' => 20,
+                'third' => 1,
+            ],
+            ['first', 'second', 'third'],
+            $this->category,
+            [],
+            [],
+            [new ProductNumberSorting(), new ManualSorting()]
         );
     }
 
