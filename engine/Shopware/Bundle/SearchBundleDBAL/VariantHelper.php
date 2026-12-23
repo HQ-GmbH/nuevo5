@@ -259,25 +259,34 @@ class VariantHelper implements VariantHelperInterface
             return;
         }
 
-        $subQuery = new QueryBuilder($this->connection);
-        $subQuery->from('s_articles_details', 'variant');
+        // Every entry of the list once, whatever the number of its variants: the prices are per entry. All columns of
+        // the joins below have to come from one table, otherwise the database looks up the prices only by product.
+        // The grouping of the sub query stops the database from resolving it and comparing every variant with every entry.
+        $entryQuery = new QueryBuilder($this->connection);
+        $entryQuery->select('variant.articleID AS product_id');
+        $entryQuery->from('s_articles_details', 'variant');
 
         $variantCondition = [
             'listing_price.product_id = variant.articleId',
         ];
 
-        $variantOnSaleCondition = [
-            'onsale_listing_price.product_id = variant.articleId',
+        $entryCondition = [
+            '%s.product_id = entry.product_id',
         ];
 
-        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
-            $this->joinVariantCondition($query, $condition);
-            $this->joinVariantCondition($subQuery, $condition);
+        $subQuery = new QueryBuilder($this->connection);
 
+        $expandedConditions = $this->getExpandedConditions($criteria);
+        foreach ($expandedConditions as $tableKey => $condition) {
+            $this->joinVariantCondition($query, $condition);
+            $this->joinVariantCondition($entryQuery, $condition);
+
+            $entryQuery->addSelect($tableKey . '.option_id AS ' . $tableKey . '_id');
             $variantCondition[] = 'listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
-            $variantOnSaleCondition[] = 'onsale_listing_price.' . $tableKey . '_id = ' . $tableKey . '.option_id';
+            $entryCondition[] = '%s.' . $tableKey . '_id = entry.' . $tableKey . '_id';
             $subQuery->addSelect('IFNULL(listing_price.' . $tableKey . '_id, onsale_listing_price.' . $tableKey . '_id) AS ' . $tableKey . '_id');
         }
+        $entryQuery->addGroupBy('variant.articleID');
 
         $priceTable = $this->createListingPriceTable($criteria, $context);
         $onSalePriceTable = $this->createOnSaleListingPriceTable($criteria, $context);
@@ -290,9 +299,14 @@ class VariantHelper implements VariantHelperInterface
             'IFNULL(listing_price.product_id, onsale_listing_price.product_id) AS product_id',
         );
 
-        $subQuery->leftJoin('variant', '(' . $priceTable->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
-        $subQuery->leftJoin('variant', '(' . $onSalePriceTable->getSQL() . ')', 'onsale_listing_price', implode(' AND ', $variantOnSaleCondition));
-        $subQuery->resetGroupBy();
+        $subQuery->from('(' . $entryQuery->getSQL() . ')', 'entry');
+        foreach (['listing_price' => $priceTable, 'onsale_listing_price' => $onSalePriceTable] as $alias => $table) {
+            $subQuery->leftJoin('entry', '(' . $table->getSQL() . ')', $alias, str_replace('%s', $alias, implode(' AND ', $entryCondition)));
+        }
+        $subQuery->groupBy('entry.product_id');
+        foreach ($expandedConditions as $tableKey => $condition) {
+            $subQuery->addGroupBy('entry.' . $tableKey . '_id');
+        }
 
         $query->addSelect('listing_price.*');
         $query->leftJoin('variant', '(' . $subQuery->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
@@ -418,7 +432,7 @@ class VariantHelper implements VariantHelperInterface
         $this->joinAvailableVariant($query);
         $query->andWhere('prices.articledetailsID = availableVariant.id');
 
-        $this->listingPriceHelper->joinPriceGroup($query);
+        $this->listingPriceHelper->joinSinglePiecePriceGroup($query);
 
         foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
             $column = $tableKey . '.option_id AS ' . $tableKey . '_id';

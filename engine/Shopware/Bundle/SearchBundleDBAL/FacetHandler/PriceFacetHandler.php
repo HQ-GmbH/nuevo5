@@ -92,19 +92,15 @@ class PriceFacetHandler implements PartialFacetHandlerInterface
     ): ?RangeFacetResult {
         $query = $this->buildQuery($reverted, $criteria, $context);
 
-        $query->orderBy('listing_price.cheapest_price', 'ASC');
+        // Both in one query, the prices of all products are the expensive part. A product without a price counts as 0
+        $prices = $query->getConnection()->fetchAssociative(
+            'SELECT MIN(IFNULL(prices.cheapest_price, 0)) AS min_price, MAX(prices.cheapest_price) AS max_price FROM (' . $query->getSQL() . ') prices',
+            $query->getParameters(),
+            $query->getParameterTypes()
+        );
 
-        $statement = $query->executeQuery();
-
-        $min = (float) $statement->fetchOne();
-
-        $query = $this->buildQuery($reverted, $criteria, $context);
-
-        $query->orderBy('listing_price.cheapest_price', 'DESC');
-
-        $statement = $query->executeQuery();
-
-        $max = (float) $statement->fetchOne();
+        $min = (float) ($prices['min_price'] ?? 0);
+        $max = (float) ($prices['max_price'] ?? 0);
 
         $activeMin = $min;
         $activeMax = $max;
@@ -154,8 +150,6 @@ class PriceFacetHandler implements PartialFacetHandlerInterface
 
         $this->listingPriceSwitcher->joinPrice($query, $criteria, $context);
         $query->select('listing_price.cheapest_price');
-        $query->setFirstResult(0);
-        $query->setMaxResults(1);
         $query->addGroupBy('product.id');
 
         return $query;

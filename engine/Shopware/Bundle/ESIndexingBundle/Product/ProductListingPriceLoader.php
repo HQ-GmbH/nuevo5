@@ -205,6 +205,27 @@ class ProductListingPriceLoader
      */
     private function fetchPrices(array $productIds, array $contexts): array
     {
+        if (!$this->config->get('useLastGraduationForCheapestPrice')) {
+            return $this->fetchPriceRows($productIds, $contexts, true, true);
+        }
+
+        // The highest discount of a price group, and the one of a single piece for entries without stock
+        return [
+            ...$this->fetchPriceRows($productIds, $contexts, true, false),
+            ...$this->fetchPriceRows($productIds, $contexts, false, true),
+        ];
+    }
+
+    /**
+     * @param list<int>                  $productIds
+     * @param list<ShopContextInterface> $contexts   of one customer group
+     * @param bool                       $cheapest   rows count for entries with available variants
+     * @param bool                       $single     rows count for entries without
+     *
+     * @return list<PriceRow>
+     */
+    private function fetchPriceRows(array $productIds, array $contexts, bool $cheapest, bool $single): array
+    {
         $context = $contexts[0];
         $priceTable = $this->listingPriceHelper->getPriceTable($context);
         $priceTable->andWhere('defaultPrice.articleID IN (:products)');
@@ -230,7 +251,7 @@ class ProductListingPriceLoader
         if ($context->getCurrentCustomerGroup()->getId() !== $context->getFallbackCustomerGroup()->getId()) {
             $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
-        $this->listingPriceHelper->joinPriceGroup($query);
+        $cheapest ? $this->listingPriceHelper->joinPriceGroup($query) : $this->listingPriceHelper->joinSinglePiecePriceGroup($query);
         $query->addSelect($this->config->get('useLastGraduationForCheapestPrice')
             ? "IF(priceGroup.id IS NOT NULL, prices.`from` = 1, prices.`to` = 'beliebig') AS cheapest"
             : 'prices.`from` = 1 AS cheapest');
@@ -251,8 +272,8 @@ class ProductListingPriceLoader
             $rows[] = [
                 'variant' => (int) $row['variantId'],
                 'product' => (int) $row['productId'],
-                'cheapest' => (bool) $row['cheapest'],
-                'single' => (bool) $row['single'],
+                'cheapest' => $cheapest && $row['cheapest'],
+                'single' => $single && $row['single'],
                 'available' => (bool) $row['available'],
                 'id' => (int) $row['priceId'],
                 'order' => (float) $row['priceOrder'],

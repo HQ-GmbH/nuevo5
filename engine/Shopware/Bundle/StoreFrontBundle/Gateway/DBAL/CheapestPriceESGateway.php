@@ -110,7 +110,7 @@ class CheapestPriceESGateway extends CheapestPriceGateway
 
         $graduation = 'prices.from = 1';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig')";
+            $graduation = 'IF(priceGroup.id IS NOT NULL OR ' . $this->getLaterDiscountCondition() . ", prices.from = 1, prices.to = 'beliebig')";
         }
 
         $subQuery->where('prices.pricegroup = :customerGroup')
@@ -147,6 +147,7 @@ class CheapestPriceESGateway extends CheapestPriceGateway
             ->where('outerPrices.articleID IN (:products)')
             ->setParameter('products', $ids, ArrayParameterType::INTEGER)
             ->setParameter('priceGroupCustomerGroup', $customerGroup->getId())
+            ->setParameter('discountCustomerGroup', $this->discountCustomerGroupId ?? $customerGroup->getId())
             ->groupBy('outerPrices.articleID')
             ->having('priceId IS NOT NULL');
 

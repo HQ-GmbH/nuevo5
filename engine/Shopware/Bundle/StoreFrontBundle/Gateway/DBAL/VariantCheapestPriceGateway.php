@@ -225,7 +225,8 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
              IF (prices.price IS NULL, defaultPrices.price, prices.price) as price,
 
             variant.minpurchase,
-            variant.id as variantId'
+            variant.id as variantId,
+            variant.articleID as productId'
         )
             ->from('s_articles_details', 'variant');
 
@@ -254,12 +255,19 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
             'product.id = variant.articleID'
         );
 
+        /*
+         * The discounts of a price group replace the graduated prices and are based on the first one,
+         * also if they start at a higher quantity
+         */
         $cheapestPriceQuery->leftJoin(
             'product',
             's_core_pricegroups_discounts',
             'priceGroup',
             'priceGroup.groupID = product.pricegroupID
-             AND priceGroup.discountstart = 1
+             AND priceGroup.discountstart = (
+                SELECT MIN(firstDiscount.discountstart) FROM s_core_pricegroups_discounts firstDiscount
+                 WHERE firstDiscount.groupID = product.pricegroupID AND firstDiscount.customergroupID = :priceGroupCustomerGroup
+             )
              AND priceGroup.customergroupID = :priceGroupCustomerGroup
              AND product.pricegroupActive = 1'
         );
@@ -285,7 +293,11 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
          */
         $cheapestPriceIdQuery = $this->connection->createQueryBuilder();
 
-        $joinCondition = ' cheapestPrices.articleID = details.articleID ';
+        /*
+         * The column "productId" has an index, "articleID" of the chosen price has none:
+         * without it the database reads all variants of the shop for every shown one
+         */
+        $joinCondition = ' cheapestPrices.articleID = details.articleID AND cheapestPrices.productId = details.articleID ';
         foreach ($criteria->getConditionsByClass(VariantCondition::class) as $condition) {
             if ($condition->expandVariants()) {
                 $joinCondition = $this->joinVariantCondition($mainQuery, $cheapestPriceIdQuery, $cheapestPriceQuery, $condition) . $joinCondition;

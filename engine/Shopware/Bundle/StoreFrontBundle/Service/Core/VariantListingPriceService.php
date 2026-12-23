@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
@@ -84,15 +87,16 @@ class VariantListingPriceService implements VariantListingPriceServiceInterface
             $number = $product->getNumber();
 
             if (!\array_key_exists($number, $cheapestPriceData)) {
+                // Nothing available: the price of a single piece, which already contains the discount of the price group
                 $cheapestPriceRule = $product->getPriceRules()[0];
                 $displayFromPrice = $product->displayFromPrice();
             } else {
                 $cheapestPriceRule = $cheapestPriceData[$number]['price'];
                 $displayFromPrice = $cheapestPriceData[$number]['different_price_count'] > 1;
-            }
 
-            if ($product->isPriceGroupActive()) {
-                $cheapestPriceRule = $this->calculatePriceGroupDiscounts($product, $cheapestPriceRule, $context);
+                if ($product->isPriceGroupActive()) {
+                    $cheapestPriceRule = $this->calculatePriceGroupDiscounts($product, $cheapestPriceRule, $context);
+                }
             }
 
             $product->setCheapestPriceRule($cheapestPriceRule);

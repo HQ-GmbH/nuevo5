@@ -91,7 +91,7 @@ Der Shop behält den PHP-Client `elasticsearch/elasticsearch` 7.17. Er prüft ni
 
 Suchserver und Datenbank zeigen dieselben Artikel und Varianten, dieselben Preise und Filterwerte in derselben Reihenfolge. Das gilt auch für Shops, die Varianten einzeln in der Liste zeigen. Maßgeblich ist die Datenbank.
 
-Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Bewertungen, Handsortierung, leere und fehlende Freitextfelder, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sechs Einstellungen mit je 57 Filtern, 21 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
+Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (Ausverkauf, eigene Preise je Variante, Staffeln, Preisgruppen, Kundengruppe mit Rabatt, Pseudopreise, Bewertungen, Handsortierung, leere und fehlende Freitextfelder, Namen und Nummern mit Sonderzeichen) und stellt beiden Suchen dieselben Fragen. Sieben Einstellungen mit je 57 Filtern, 21 Sortierungen und beiden Arten von Filterwerten, dazu Seitenwechsel, Preisänderung, Bestellung und gelöschte Variante.
 
 ### Wie der Index die gezeigte Variante kennt
 

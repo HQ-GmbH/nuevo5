@@ -105,12 +105,14 @@ class ListingPriceHelper
         }
 
         $priceTable->select($this->getPriceSwitchColumns());
+        // "+ 0" keeps the database from using the index of the product: it would read the prices of all variants of the
+        // product for every single variant
         $priceTable->leftJoin(
             'defaultPrice',
             's_articles_prices',
             'customerPrice',
             'customerPrice.articledetailsID = defaultPrice.articledetailsID
-            AND customerPrice.articleID = defaultPrice.articleID
+            AND customerPrice.articleID + 0 = defaultPrice.articleID
             AND customerPrice.pricegroup = :currentCustomerGroup'
         );
 
@@ -124,15 +126,16 @@ class ListingPriceHelper
             $discountStart = '(SELECT MAX(discountstart) FROM s_core_pricegroups_discounts subPriceGroup WHERE subPriceGroup.id = priceGroup.id AND subPriceGroup.customergroupID = :priceGroupCustomerGroup)';
         }
 
-        $query->leftJoin(
-            'product',
-            's_core_pricegroups_discounts',
-            'priceGroup',
-            'priceGroup.groupID = product.pricegroupID
-             AND priceGroup.discountstart = ' . $discountStart . '
-             AND priceGroup.customergroupID = :priceGroupCustomerGroup
-             AND product.pricegroupActive = 1'
-        );
+        $this->joinPriceGroupDiscount($query, $discountStart);
+    }
+
+    /**
+     * The discount for a single piece, whatever "useLastGraduationForCheapestPrice" says. The shop shows this price if
+     * nothing is available.
+     */
+    public function joinSinglePiecePriceGroup(\Doctrine\DBAL\Query\QueryBuilder $query): void
+    {
+        $this->joinPriceGroupDiscount($query, '1');
     }
 
     /**
@@ -151,6 +154,19 @@ class ListingPriceHelper
             '`pseudoprice`',
             '`percent`',
         ];
+    }
+
+    private function joinPriceGroupDiscount(\Doctrine\DBAL\Query\QueryBuilder $query, string $discountStart): void
+    {
+        $query->leftJoin(
+            'product',
+            's_core_pricegroups_discounts',
+            'priceGroup',
+            'priceGroup.groupID = product.pricegroupID
+             AND priceGroup.discountstart = ' . $discountStart . '
+             AND priceGroup.customergroupID = :priceGroupCustomerGroup
+             AND product.pricegroupActive = 1'
+        );
     }
 
     /**

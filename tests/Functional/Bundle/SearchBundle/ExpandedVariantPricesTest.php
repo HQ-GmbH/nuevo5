@@ -30,8 +30,11 @@ use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
 use Shopware\Bundle\SearchBundle\FacetResult\RangeFacetResult;
 use Shopware\Bundle\SearchBundle\ProductSearchInterface;
 use Shopware\Bundle\SearchBundle\ProductSearchResult;
+use Shopware\Bundle\SearchBundle\Sorting\PriceSorting;
+use Shopware\Bundle\SearchBundle\SortingInterface;
 use Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ProductServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Product\Price;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -151,6 +154,88 @@ class ExpandedVariantPricesTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, bool, bool, bool}>
+     */
+    public static function priceGroupSettings(): array
+    {
+        return [
+            'single variants' => ['EK', true, false, false],
+            'single variants, sold out shown' => ['EK', true, false, true],
+            'single variants, last graduation' => ['EK', true, true, false],
+            'single variants, last graduation, sold out shown' => ['EK', true, true, true],
+            'single variants, last graduation, sold out shown, merchants' => ['H', true, true, true],
+            'products, last graduation' => ['EK', false, true, false],
+            'products, last graduation, merchants' => ['H', false, true, false],
+        ];
+    }
+
+    /**
+     * The list shows, sorts and filters by a price of the product page: the one of a single piece, with "last
+     * graduation" the last one if something is available.
+     */
+    #[DataProvider('priceGroupSettings')]
+    public function testPriceGroupWithPricesOfTheProductPage(string $customerGroup, bool $expand, bool $lastGraduation, bool $showSoldOut): void
+    {
+        $container = $this->getContainer();
+        $connection = $container->get(Connection::class);
+        $groups = $connection->fetchAllKeyValue("SELECT groupkey, id FROM s_core_customergroups WHERE groupkey IN ('EK', 'H')");
+        $connection->executeStatement('DELETE FROM s_core_pricegroups_discounts');
+        // From one piece on, from a higher quantity on, only for merchants
+        foreach ([[1, 'EK', 1, 5], [1, 'EK', 10, 20], [1, 'H', 1, 10], [1, 'H', 5, 30], [2, 'EK', 5, 30], [2, 'H', 3, 25], [3, 'H', 4, 12]] as [$id, $key, $quantity, $discount]) {
+            $connection->executeStatement('INSERT IGNORE INTO s_core_pricegroups (id, description) VALUES (?, ?)', [$id, 'n5 ' . $id]);
+            $connection->insert('s_core_pricegroups_discounts', ['groupID' => $id, 'customergroupID' => (int) $groups[$key], 'discountstart' => $quantity, 'discount' => $discount]);
+        }
+        $connection->executeStatement('UPDATE s_articles SET pricegroupID = 1 + MOD(id, 3), pricegroupActive = IF(MOD(id, 4) > 0, 1, 0)');
+        // One price for all variants of a product, with graduated prices of its own; every second one also for merchants
+        $connection->executeStatement('DELETE FROM s_articles_prices');
+        foreach (["'EK', 1, '3'" => [20, 0], "'EK', 4, 'beliebig'" => [15, 0], "'H', 1, '3'" => [18, 1], "'H', 4, 'beliebig'" => [12, 1]] as $columns => [$price, $modulo]) {
+            $connection->executeStatement('INSERT INTO s_articles_prices (pricegroup, `from`, `to`, articleID, articledetailsID, price, pseudoprice, percent)
+                SELECT ' . $columns . ', articleID, id, ' . $price . ' + MOD(articleID * 7, 50) / 10, 0, 0 FROM s_articles_details WHERE ' . $modulo . ' = 0 OR MOD(articleID, 2) = 1');
+        }
+
+        $context = $this->prepare($customerGroup, [
+            'hideNoInStock' => !$showSoldOut,
+            'useLastGraduationForCheapestPrice' => $lastGraduation,
+            'calculateCheapestPriceWithMinPurchase' => false,
+        ]);
+        $options = [];
+        foreach ($connection->fetchAllNumeric('SELECT relation.article_id, o.id FROM s_article_configurator_option_relations relation INNER JOIN s_article_configurator_options o ON o.id = relation.option_id AND o.group_id = ?', [self::COLOR]) as [$variantId, $optionId]) {
+            $options[(int) $variantId] = (int) $optionId;
+        }
+        $available = [];
+        foreach ($connection->fetchAllKeyValue('SELECT id, articleID FROM s_articles_details WHERE active = 1 AND laststock * instock >= laststock * minpurchase') as $variantId => $productId) {
+            $available[$productId . ($expand ? '/' . ($options[$variantId] ?? '') : '')] = true;
+        }
+
+        $result = $this->find($context, [], true, $expand, new PriceSorting());
+        $shown = [];
+        $expected = [];
+        $soldOut = 0;
+        foreach ($result->getProducts() as $number => $product) {
+            $page = $container->get(ProductServiceInterface::class)->get((string) $number, $context);
+            static::assertNotNull($page);
+            $prices = $page->getPrices();
+            $isAvailable = isset($available[$product->getId() . ($expand ? '/' . $options[$product->getVariantId()] : '')]);
+            $soldOut += $isAvailable ? 0 : 1;
+            $expected[$number] = round($prices[$lastGraduation && $isAvailable ? array_key_last($prices) : 0]->getCalculatedPrice(), 2);
+            $shown[$number] = round($this->listingPrice($product)->getCalculatedPrice(), 2);
+        }
+        static::assertGreaterThan(20, \count($shown));
+        static::assertSame($showSoldOut, $soldOut > 5);
+        static::assertSame($expected, $shown);
+
+        $sorted = array_values($shown);
+        sort($sorted);
+        static::assertEqualsWithDelta($sorted, array_values($shown), 0.011, 'Order');
+        $facet = $result->getFacets()[0] ?? null;
+        static::assertInstanceOf(RangeFacetResult::class, $facet);
+        static::assertEqualsWithDelta([min($shown), max($shown)], [$facet->getMin(), $facet->getMax()], 0.011);
+        $limit = $sorted[intdiv(\count($sorted), 2)] + 0.011;
+        $found = $this->find($context, [new PriceCondition(0.0, $limit)], false, $expand)->getProducts();
+        static::assertCount(\count(array_filter($shown, static fn (float $price): bool => $price <= $limit)), $found);
+    }
+
+    /**
      * @param array<string, bool> $configs
      */
     private function prepare(string $customerGroup, array $configs): ShopContextInterface
@@ -167,7 +252,7 @@ class ExpandedVariantPricesTest extends TestCase
     /**
      * @param list<ConditionInterface> $conditions
      */
-    private function find(ShopContextInterface $context, array $conditions, bool $priceFilter = false, bool $expand = true): ProductSearchResult
+    private function find(ShopContextInterface $context, array $conditions, bool $priceFilter = false, bool $expand = true, ?SortingInterface $sorting = null): ProductSearchResult
     {
         $container = $this->getContainer();
         $optionIds = array_map(intval(...), $container->get(Connection::class)->fetchFirstColumn('SELECT id FROM s_article_configurator_options WHERE group_id = ? ORDER BY id', [self::COLOR]));
@@ -175,6 +260,9 @@ class ExpandedVariantPricesTest extends TestCase
         static::assertInstanceOf(Criteria::class, $criteria);
         foreach ([...($expand ? [new VariantCondition($optionIds, true, self::COLOR)] : []), ...$conditions] as $condition) {
             $criteria->addCondition($condition);
+        }
+        if ($sorting !== null) {
+            $criteria->addSorting($sorting);
         }
         if ($priceFilter) {
             $criteria->addFacet(new PriceFacet());

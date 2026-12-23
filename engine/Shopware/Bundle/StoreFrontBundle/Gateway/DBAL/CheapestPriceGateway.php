@@ -39,6 +39,11 @@ use Shopware_Components_Config;
 
 class CheapestPriceGateway implements CheapestPriceGatewayInterface
 {
+    /**
+     * nuevo5: the customer group whose price group discounts apply, also to prices of the fallback customer group
+     */
+    protected ?int $discountCustomerGroupId = null;
+
     private PriceHydrator $priceHydrator;
 
     /**
@@ -98,6 +103,8 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
         ShopContextInterface $context,
         Group $customerGroup
     ) {
+        $this->discountCustomerGroupId = $context->getCurrentCustomerGroup()->getId();
+
         /**
          * Contains the cheapest price logic which product price should be selected.
          */
@@ -186,7 +193,7 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
 
         $graduation = 'prices.from = 1';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig')";
+            $graduation = 'IF(priceGroup.id IS NOT NULL OR ' . $this->getLaterDiscountCondition() . ", prices.from = 1, prices.to = 'beliebig')";
         }
 
         $subQuery->where('prices.pricegroup = :customerGroup')
@@ -237,9 +244,22 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
             ->where('outerPrices.articleID IN (:products)')
             ->setParameter('products', $ids, ArrayParameterType::INTEGER)
             ->setParameter('priceGroupCustomerGroup', $customerGroup->getId())
+            ->setParameter('discountCustomerGroup', $this->discountCustomerGroupId ?? $customerGroup->getId())
             ->groupBy('outerPrices.articleID')
             ->having('priceId IS NOT NULL');
 
         return $query->executeQuery()->fetchFirstColumn();
+    }
+
+    /**
+     * True for products whose price group only has discounts from a higher quantity on. Like all discounts of a price
+     * group they replace the graduated prices of the product and are based on the first one.
+     */
+    protected function getLaterDiscountCondition(): string
+    {
+        return '(product.pricegroupActive = 1 AND (
+            SELECT MIN(laterDiscount.discountstart) FROM s_core_pricegroups_discounts laterDiscount
+             WHERE laterDiscount.groupID = product.pricegroupID AND laterDiscount.customergroupID = :discountCustomerGroup
+        ) > 1)';
     }
 }

@@ -48,7 +48,7 @@ class ProductMapping implements MappingInterface
     /**
      * Raise it when lists need a value that an older index does not have or calculated differently.
      */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     private const DYNAMIC_MAPPING = [
         'type' => 'object',

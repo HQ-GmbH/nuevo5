@@ -122,6 +122,7 @@ class SearchServerComparisonTest extends TestCase
             'colour expanded, sold out hidden' => [[self::COLOR], $hide, 1, 1, 'EK'],
             'colour expanded, sold out shown' => [[self::COLOR], $show, 1, 1, 'EK'],
             'colour and size expanded, last graduation, merchants' => [[self::COLOR, self::SIZE], ['useLastGraduationForCheapestPrice' => true] + $hide, 1, 1, 'H'],
+            'colour expanded, last graduation, sold out shown, merchants' => [[self::COLOR], ['useLastGraduationForCheapestPrice' => true] + $show, 1, 1, 'H'],
             'size expanded, minimum purchase, US dollar' => [[self::SIZE], ['calculateCheapestPriceWithMinPurchase' => true] + $show, 1, 2, 'EK'],
             'nothing expanded, sold out hidden, language shop' => [[], $hide, 2, 1, 'EK'],
             'nothing expanded, sold out shown, merchants' => [[], $show, 1, 1, 'H'],
@@ -529,7 +530,9 @@ class SearchServerComparisonTest extends TestCase
                FROM s_articles_prices WHERE pricegroup = 'EK' AND MOD(articledetailsID, 5) < 2",
             "UPDATE s_core_customergroups SET mode = 1, discount = 7.5 WHERE groupkey = 'H'",
             'UPDATE s_articles SET pricegroupID = 1, pricegroupActive = 1 WHERE MOD(id, 9) = 0',
-            'INSERT INTO s_core_pricegroups_discounts (groupID, customergroupID, discount, discountstart) VALUES (1, 1, 5, 1), (1, 1, 20, 10), (1, 2, 10, 1), (1, 2, 30, 5)',
+            "INSERT IGNORE INTO s_core_pricegroups (id, description) VALUES (2, 'n5')",
+            'UPDATE s_articles SET pricegroupID = 2, pricegroupActive = 1 WHERE MOD(id, 9) IN (2, 4)',
+            'INSERT INTO s_core_pricegroups_discounts (groupID, customergroupID, discount, discountstart) VALUES (1, 1, 5, 1), (1, 1, 20, 10), (1, 2, 10, 1), (1, 2, 30, 5), (2, 1, 15, 3), (2, 2, 25, 4)',
             // Names and numbers of all kinds
             'UPDATE s_articles SET name = LOWER(name) WHERE MOD(id, 4) = 0',
             "UPDATE s_articles SET name = CONCAT(ELT(1 + MOD(id, 9), 'Ärmel ', 'éclair ', 'Öl-', '(', '\"', '1.5 ', 'ß_', '&', 'Zz! '), name) WHERE MOD(id, 5) = 0",
