@@ -109,7 +109,7 @@ export default {
         expiresSecurity: 'Letzter Tag, höchstens 180 Tage ab heute.',
         expiresInvalid: 'Bitte wähle einen Tag ab heute, bei Sicherheitshinweisen höchstens 180 Tage voraus.',
         mark: 'Einen Fund als gewollt kennzeichnen | {count} Funde als gewollt kennzeichnen',
-        markNone: 'Bitte oben etwas auswählen',
+        markNone: 'Bitte wähle oben etwas aus',
         marked: 'Als gewollt gekennzeichnet.',
         takenBack: 'Die Kennzeichnung ist aufgehoben. Der Fund zählt wieder mit.',
         outdated: 'Einiges davon gibt es nicht mehr. Bitte lade die Liste neu.',
@@ -325,7 +325,7 @@ export default {
         'search-server': {
           title: 'Suchserver',
           meaning: 'Ist ein Suchserver eingerichtet, kommen Suche und Artikellisten von dort. Antwortet er nicht, finden Kunden keine Artikel.',
-          advice: 'Frag deinen Hoster. Empfohlen ist OpenSearch 3; nach einem Wechsel den Suchindex neu aufbauen. Soll der Shop ohne Suchserver laufen, setze in der Datei „config.php“ im Bereich „es“ den Wert „enabled“ auf „false“ und leere den Cache.',
+          advice: 'Frag deinen Hoster. Empfohlen ist OpenSearch 3; baue nach einem Wechsel den Suchindex neu auf. Soll der Shop ohne Suchserver laufen, setze in der Datei „config.php“ im Bereich „es“ den Wert „enabled“ auf „false“ und leere den Cache.',
           finding: {
             unreachable: 'Der Suchserver ist eingeschaltet, antwortet aber nicht.',
             outdated: '{server} {version} funktioniert, bekommt aber keine Sicherheitsupdates mehr.',

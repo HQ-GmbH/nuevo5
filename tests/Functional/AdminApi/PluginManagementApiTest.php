@@ -41,6 +41,7 @@ use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
 use Nuevo5\AdminApi\Theme\ThemeFileManager;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use PDO;
@@ -796,7 +797,8 @@ class PluginManagementApiTest extends TestCase
                 $actions,
                 new PluginSafeMode($records, $actions, $this->loadCheck),
                 $passwords,
-                $this->loadCheck ?? $this->world->loadCheck(['state' => 'passed'])
+                $this->loadCheck ?? $this->world->loadCheck(['state' => 'passed']),
+                new ThemeNames($container->get(ModelManager::class), $container->get('theme_service'))
             ),
             new PluginUploadController(new PluginUploads(
                 new PluginPackageInspector($this->connection, $directories, static::createStub(RequirementValidator::class), $release),

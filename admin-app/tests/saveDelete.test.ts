@@ -89,7 +89,7 @@ describe('useSave', () => {
   it('gives errors to their fields', async () => {
     const { save, fieldErrors, clear } = await setup({ put: () => Promise.reject(problem(invalid)) });
     await save({});
-    expect(fieldErrors('name')).toEqual(['Bitte ausfüllen.']);
+    expect(fieldErrors('name')).toEqual(['Bitte fülle dieses Feld aus.']);
     expect(fieldErrors('positions.2.articleId')).toEqual(['Diesen Eintrag gibt es nicht mehr.']);
     expect(fieldErrors('other')).toEqual([]);
     clear();

@@ -98,7 +98,7 @@ export default {
         fixed: 'fester Platz',
         place: 'Platz',
         placeOf: 'Platz von {name}',
-        placeInvalid: 'Bitte eine Zahl von 1 bis {total} eingeben.',
+        placeInvalid: 'Bitte gib eine Zahl von 1 bis {total} ein.',
         select: '{name} auswählen',
         drag: 'Mit der Maus ziehen',
         earlier: '{name} einen Platz nach vorn',

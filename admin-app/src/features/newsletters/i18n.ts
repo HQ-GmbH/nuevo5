@@ -20,7 +20,7 @@ const de = {
     deleteText: 'Der Newsletter und seine Auswertung werden gelöscht. Bereits verschickte E-Mails bleiben bei den Empfängern. Das lässt sich nicht rückgängig machen.',
     editRecord: '{name} bearbeiten',
     deleteRecord: '{name} löschen',
-    invalidMail: 'Bitte eine gültige E-Mail-Adresse eintragen.',
+    invalidMail: 'Bitte trage eine gültige E-Mail-Adresse ein.',
     readOnly: 'Du kannst diesen Newsletter ansehen, aber nicht ändern. Dir fehlt das Recht dazu.',
     lockedReleased: 'Der Newsletter ist freigegeben und deshalb gesperrt, damit alle denselben Text erhalten. Nimm die Freigabe zurück, um etwas zu ändern.',
     lockedSent: 'Der Newsletter ist verschickt. Du kannst nur noch festlegen, ob er im Newsletter-Archiv des Shops steht. Zum Wiederverwenden duplizierst du ihn.',

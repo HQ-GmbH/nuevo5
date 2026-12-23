@@ -6,11 +6,11 @@
 const de = {
   importExport: {
     heading: 'Artikel importieren',
-    intro: 'Neue Artikel anlegen und bestehende ändern, aus einer CSV- oder Excel-Datei (XLSX). Erkannt wird jeder Artikel an seiner Artikelnummer. Vor dem Speichern zeigt ein Testlauf jede Änderung; gespeichert wird erst, wenn du den Import bestätigst.',
+    intro: 'Lege neue Artikel an und ändere bestehende, aus einer CSV- oder Excel-Datei (XLSX). Erkannt wird jeder Artikel an seiner Artikelnummer. Vor dem Speichern zeigt ein Testlauf jede Änderung; gespeichert wird erst, wenn du den Import bestätigst.',
     help: 'Hilfe: {label}',
     loadFailed: 'Die Felder konnten nicht geladen werden.',
     forbidden: 'Dafür fehlt dir ein Recht (Artikelübersicht: Import bzw. Export, zum Importieren auch Artikel speichern).',
-    busy: 'Der Lauf wird gerade in einem anderen Fenster bearbeitet. Bitte kurz warten.',
+    busy: 'Der Lauf wird gerade in einem anderen Fenster bearbeitet. Bitte warte kurz.',
     failed: 'Das hat nicht geklappt: {reason}',
     file: {
       title: '1. Datei wählen',
@@ -30,9 +30,9 @@ const de = {
     },
     csv: {
       delimiter: 'Trennzeichen',
-      delimiterHelp: 'Zeichen zwischen den Spalten. Wird beim Hochladen erkannt; stimmen die Spalten unten nicht, hier ändern.',
+      delimiterHelp: 'Zeichen zwischen den Spalten. Wird beim Hochladen erkannt; stimmen die Spalten unten nicht, ändere es hier.',
       encoding: 'Zeichensatz',
-      encodingHelp: 'UTF-8 ist üblich. Ältere Excel-Versionen speichern CSV als Windows-1252 – stimmen Umlaute nicht, diesen wählen.',
+      encodingHelp: 'UTF-8 ist üblich. Ältere Excel-Versionen speichern CSV als Windows-1252 – stimmen Umlaute nicht, wähle diesen.',
       decimal: 'Dezimaltrennzeichen',
       decimalHelp: 'Trennzeichen für Nachkommastellen in Zahlen und Preisen, die als Text in der Datei stehen („19,99“ oder „19.99“). Zahlen in Excel-Zellen sind davon nicht betroffen.',
       reread: 'Neu lesen',

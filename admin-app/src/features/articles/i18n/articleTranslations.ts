@@ -88,7 +88,7 @@ const de = {
     previewHint: 'Öffnet den Artikel im gewählten Shop in einem neuen Tab. Der Link gilt einmal und 60 Sekunden; niemand wird angemeldet.',
     previewShop: 'Shop für die Vorschau',
     previewOpened: 'Die Vorschau wurde in einem neuen Tab geöffnet.',
-    previewBlocked: 'Der Browser hat den neuen Tab blockiert. Bitte Pop-ups für das Backend erlauben und erneut versuchen.',
+    previewBlocked: 'Der Browser hat den neuen Tab blockiert. Bitte erlaube Pop-ups für das Backend und versuche es noch einmal.',
     previewNotInShop: 'Hinweis: Der Artikel ist keiner Kategorie dieses Shops zugeordnet.',
     previewUnavailable: 'Die Vorschau gibt es nur mit einer Anmeldung im Backend, nicht mit einem Zugangsschlüssel.',
   },

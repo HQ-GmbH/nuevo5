@@ -19,7 +19,9 @@ import type { FieldValue } from '../../api/types/common';
 import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, type ArticleEdit, type PriceEdit } from './articleDetail';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
+import { provideDirtyParts } from '../../composables/useDirtyParts';
 import { useRecordChanges } from '../../composables/useRecordChanges';
+import { useDiscardQuestion } from '../../composables/useUnsavedChanges';
 import ArticlePriceEditor from './components/ArticlePriceEditor.vue';
 import VariantsTab from './components/VariantsTab.vue';
 // C3c4 categories and C3c5 images: own cards with their own save
@@ -91,7 +93,10 @@ const attributeFields = computed(() => (options.value ? attributeFormFields(with
 const unsupportedAttributes = computed(() => withoutLegalAttributes(options.value?.attributes.unsupported ?? []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
-useRecordChanges({ dirty, saving, creating });
+// The cards below and the variants save on their own; one question covers the whole page
+const dirtyCards = provideDirtyParts();
+useRecordChanges({ dirty: computed(() => dirty.value || dirtyCards.value > 0), saving, creating });
+const confirmDiscard = useDiscardQuestion(() => true);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
 const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...localPriceErrors.value }));
 const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
@@ -198,6 +203,17 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+/** The button in the message of a conflict throws away the input of its own place; ask if there is more. */
+async function reload(more: boolean): Promise<void> {
+  if (!more || await confirmDiscard()) {
+    await load();
+  }
+}
+
+function reloadFromCard(): void {
+  void reload(dirty.value || dirtyCards.value > 1);
 }
 
 async function save(force = false): Promise<void> {
@@ -330,7 +346,7 @@ onMounted(load);
     </router-link>
     <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
       <template #actions>
-        <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
+        <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || dirtyCards > 0 || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
         <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
       </template>
     </PageHeader>
@@ -340,7 +356,7 @@ onMounted(load);
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
     {{ t('article.conflict') }}
     <template #append>
-      <v-btn variant="text" @click="load()">{{ t('article.reload') }}</v-btn>
+      <v-btn variant="text" @click="reload(dirtyCards > 0)">{{ t('article.reload') }}</v-btn>
       <v-btn variant="text" color="warning" @click="save(true)">{{ t('article.overwrite') }}</v-btn>
     </template>
   </v-alert>
@@ -522,15 +538,15 @@ onMounted(load);
         </v-card>
       </v-form>
       <template v-if="article && !creating">
-        <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-        <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
+        <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
         <!-- C3c7 to C3c9 -->
-        <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-        <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
+        <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
         <ArticleBlogTab v-if="session.can('blog', 'read')" :key="`blog-${article.id}`" :article-id="article.id" />
-        <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
         <!-- C3c10 -->
-        <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="reloadFromCard" />
         <ArticleSeoTab :key="`seo-${article.id}`" :article-id="article.id" :changed="article.changed" />
         <!-- C3c11 -->
         <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />

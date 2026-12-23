@@ -13,7 +13,7 @@ const de = {
     unchanged: 'Keine Änderung: {number}.',
     cancelled: 'Bearbeitung von {number} verworfen.',
     warnings: 'Hinweis: Staffelpreise sind nicht niedriger als die vorige Staffel.',
-    invalid: 'Bitte die markierten Felder prüfen.',
+    invalid: 'Bitte prüfe die markierten Felder.',
     forbidden: 'Zum Bearbeiten fehlt das Recht (Artikelübersicht: Einzelnen Artikel bearbeiten, Artikel: Speichern).',
     failed: 'Die Zeile konnte nicht gespeichert werden.',
     conflict: 'Der Artikel wurde inzwischen gespeichert, z. B. in einer anderen Zeile oder auf der Artikelseite. Liste neu laden, um die aktuellen Werte zu sehen, oder trotzdem speichern.',

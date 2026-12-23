@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Mass editing of the article overview (C3c12): filter of the list as conditions, changes, runs in steps.
 import { FLAG_FILTERS, type ArticleFilterState } from './articles';
+import { formatDate, formatDateTime } from '../../format';
 import { allOf, parseNumber, type ApiCondition, type ApiGroup, type FilterFieldDescription } from '../../filterBuilder';
 
 /** Answer of GET /v1/articles/filter-fields. */
@@ -254,7 +255,7 @@ export function runProgress(run: Pick<MassEditRun, 'status' | 'total' | 'counts'
 }
 
 /** Value of a change for display. */
-export function formatValue(value: unknown, locale: string, yes: string, no: string): string {
+export function formatValue(value: unknown, locale: string, yes: string, no: string, type?: MassEditField['type']): string {
   if (value === null || value === undefined || value === '') {
     return '–';
   }
@@ -267,5 +268,8 @@ export function formatValue(value: unknown, locale: string, yes: string, no: str
   if (Array.isArray(value)) {
     return value.map(String).join(', ');
   }
-  return String(value);
+  if (type === 'date') {
+    return formatDate(String(value), locale);
+  }
+  return type === 'datetime' ? formatDateTime(String(value), locale) : String(value);
 }

@@ -48,7 +48,7 @@ const de = {
       examples: 'Zum Beispiel: {names}',
       effect: {
         adjusted: 'Wird mit geändert',
-        check: 'Bitte danach selbst prüfen',
+        check: 'Bitte prüfe danach selbst',
         info: 'Bleibt, wie es ist',
       },
       type: {

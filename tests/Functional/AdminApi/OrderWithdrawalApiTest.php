@@ -103,8 +103,8 @@ class OrderWithdrawalApiTest extends TestCase
         $orderId = $this->createOrder($this->connection, $number, 1);
         $otherId = $this->createOrder($this->connection, 'N5W' . bin2hex(random_bytes(4)), 1);
         $service = $this->getContainer()->get(WithdrawalService::class);
-        $first = $service->submit(new WithdrawalInput('Max Mustermann', 'max@example.com', $number, '', []), 1, 1)['id'];
-        $second = $service->submit(new WithdrawalInput('Max Mustermann', 'max@example.com', $number, '', []), 1, 1)['id'];
+        $first = (int) $service->submit(new WithdrawalInput('Max Mustermann', 'max@example.com', $number, '', []), 1, 1)['id'];
+        $second = (int) $service->submit(new WithdrawalInput('Max Mustermann', 'max@example.com', $number, '', []), 1, 1)['id'];
         $path = '/v1/orders/' . $orderId . '/withdrawals/';
         static::assertSame(401, $this->request('PUT', $path . $first, [], [], ['processed' => true])->getStatusCode());
 

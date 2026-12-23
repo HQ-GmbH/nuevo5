@@ -288,11 +288,6 @@ export function configuratorBody(edit: ConfiguratorEdit, data: ConfiguratorTrans
   };
 }
 
-/** Shop name with language, e.g. "English (en_GB)". */
-export function shopLabel(shop: { name: string; locale: string | null }): string {
-  return shop.locale ? `${shop.name} (${shop.locale})` : shop.name;
-}
-
 /** Plain text of an HTML original for the display next to the field (never inserted as HTML), shortened. */
 export function plainText(html: string | null, max = 300): string {
   if (!html) {

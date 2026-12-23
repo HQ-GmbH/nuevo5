@@ -17,6 +17,7 @@ import {
   type ArticleImages, type ArticleMedia, type ImageEdit,
 } from '../articleImages';
 import type { AdminConfig } from '../../../config';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { useSessionStore } from '../../../stores/session';
 
 const props = defineProps<{ articleId: number; changed: string | null }>();
@@ -43,6 +44,7 @@ const fileOver = ref(false);
 
 const canSave = computed(() => data.value?.canSave ?? false);
 const dirty = computed(() => data.value !== null && imagesSignature(images.value) !== original.value);
+reportDirtyPart(() => dirty.value);
 const hintCount = computed(() => missingAltCount(images.value));
 watch(dirty, (value) => emit('dirty', value));
 watch(hintCount, (value) => emit('hints', value), { immediate: true });

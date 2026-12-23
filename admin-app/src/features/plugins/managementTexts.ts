@@ -21,7 +21,7 @@ const de = {
     updateTo: 'Update auf {version}',
     by: 'von {author}',
     unknown: 'Dieses Plugin gibt es nicht oder es gehört fest zum Shop.',
-    running: 'Bitte warten. Das kann einige Minuten dauern; lass die Seite geöffnet.',
+    running: 'Bitte warte. Das kann einige Minuten dauern; lass die Seite geöffnet.',
     readOnly: 'Du darfst Plugins ansehen, aber nicht ändern.',
     messageOfPlugin: 'Meldung:',
     untested: 'Der Server konnte das Plugin nicht vorab ausprobieren. Prüfe jetzt, ob Shop und Backend noch funktionieren, und schalte es sonst wieder aus.',

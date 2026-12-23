@@ -171,7 +171,7 @@ const de = {
       patternHint: '%s steht für einen zufälligen Buchstaben, %d für eine zufällige Ziffer. Alles andere steht in jedem Code, zum Beispiel SOMMER-%s%s%s%s%d%d%d%d.',
       invalid: 'Mindestens ein %s oder %d, sonst nur Buchstaben ohne Umlaute, Ziffern und . _ + # * ! : / - (höchstens 100 Zeichen).',
       too_simple: 'Zu leicht zu erraten: Für so viele Codes braucht der Aufbau mehr %s oder %d.',
-      countInvalid: 'Bitte eine ganze Zahl von 1 bis 1.000.000 eingeben.',
+      countInvalid: 'Bitte gib eine ganze Zahl von 1 bis 1.000.000 ein.',
       examples: 'So können die Codes aussehen',
       otherExamples: 'Andere Beispiele',
       submit: 'Jetzt erzeugen',

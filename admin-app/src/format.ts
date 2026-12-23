@@ -45,6 +45,23 @@ export function formatDateTime(value: Maybe<string>, locale: string = currentLoc
   return dateText(value, { dateStyle: 'medium', timeStyle }, locale);
 }
 
+/** "01.01.2026 – 31.01.2026", for a single day only this day. */
+export function formatDateRange(from: Maybe<string>, to: Maybe<string>, locale: string = currentLocale()): string {
+  const [first, last] = [formatDate(from, locale), formatDate(to, locale)];
+
+  return first === last ? first : `${first} – ${last}`;
+}
+
+/** Value of any kind, e.g. of a setting: days and times ("2026-01-15 08:05:00") readable, everything else as it is. */
+export function formatStored(value: unknown, locale: string = currentLocale()): string {
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return formatDate(text, locale);
+  }
+
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text) ? formatDateTime(text, locale) : text;
+}
+
 function numberText(value: Maybe<number>, options: Intl.NumberFormatOptions, locale: string): string {
   return value === null || value === undefined || !Number.isFinite(value) ? NONE : new Intl.NumberFormat(locale, options).format(value);
 }

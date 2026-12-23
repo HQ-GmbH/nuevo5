@@ -10,12 +10,13 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../../api/client';
 import type { ArticleMedia } from '../articleImages';
+import { formatDate } from '../../../format';
 import { useSessionStore } from '../../../stores/session';
 
 const props = defineProps<{ purpose: 'download' | 'label'; canUpload: boolean }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ chosen: [file: ArticleMedia] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const session = useSessionStore();
 
 const search = ref('');
@@ -116,7 +117,7 @@ watch(open, (value) => {
                 </div>
               </td>
               <td>{{ file.album ?? '' }}</td>
-              <td>{{ file.created ?? '' }}</td>
+              <td>{{ file.created ? formatDate(file.created, locale) : '' }}</td>
               <td class="text-end">
                 <v-btn size="small" variant="tonal" :disabled="file.file === null" :aria-label="`${t('articleTabs.media.choose')}: ${file.name}`" @click="choose(file)">{{ t('articleTabs.media.choose') }}</v-btn>
               </td>

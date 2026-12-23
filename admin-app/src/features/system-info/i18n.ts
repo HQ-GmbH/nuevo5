@@ -426,15 +426,15 @@ export default {
         blocked: 'Der letzte Lauf hängt. Gib ihn zuerst frei.',
       },
       error: {
-        required: 'Bitte ausfüllen.',
-        min: 'Bitte eine ganze Zahl ab 1 eingeben.',
+        required: 'Bitte fülle dieses Feld aus.',
+        min: 'Bitte gib eine ganze Zahl ab 1 ein.',
         max: 'Dieser Wert ist zu groß.',
         length: 'Dieser Text ist zu lang.',
         type: 'Dieser Wert passt nicht.',
         format: 'Nur Buchstaben, Ziffern und Unterstriche, am Anfang ein Buchstabe.',
         taken: 'Für diese Aktion gibt es schon einen Cronjob.',
         unknown_record: 'Diese E-Mail-Vorlage gibt es nicht.',
-        email: 'Bitte eine gültige E-Mail-Adresse eingeben.',
+        email: 'Bitte gib eine gültige E-Mail-Adresse ein.',
         invalid: 'Bitte prüfe diese Eingabe.',
       },
       setup: {

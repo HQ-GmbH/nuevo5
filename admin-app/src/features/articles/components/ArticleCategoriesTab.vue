@@ -15,6 +15,7 @@ import {
   type ArticleCategories, type ArticleCategory, type CategoryNode, type CategoryTreeLevel, type SeoCategory, type TreeEntry,
 } from '../articleCategories';
 import ArticleCategoryTree from './ArticleCategoryTree.vue';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { useSessionStore } from '../../../stores/session';
 
 const props = defineProps<{ articleId: number; changed: string | null }>();
@@ -41,6 +42,7 @@ const canSave = computed(() => data.value?.canSave ?? false);
 const assignedIds = computed(() => new Set(categories.value.map((category) => category.id)));
 const body = computed(() => categoriesBody(categories.value, seo.value));
 const dirty = computed(() => data.value !== null && JSON.stringify(body.value) !== original.value);
+reportDirtyPart(() => dirty.value);
 watch(dirty, (value) => emit('dirty', value));
 
 function apply(result: ArticleCategories): void {

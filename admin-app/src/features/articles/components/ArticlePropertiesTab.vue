@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import {
   addPropertyValue, foreignValues, propertiesBody, propertyState, type ArticleProperties, type PropertyEdit, type PropertyGroup, type PropertyValueEdit,
 } from '../articleTabs';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { useSessionStore } from '../../../stores/session';
 import { useTabSave } from './useTabSave';
 
@@ -32,6 +33,7 @@ const canSave = computed(() => stored.value?.canSave ?? false);
 const body = computed(() => propertiesBody(groupId.value, state.value, group.value));
 const storedBody = computed(() => (stored.value ? propertiesBody(stored.value.groupId, propertyState(stored.value), groups.value.find((item) => item.id === stored.value?.groupId) ?? null) : null));
 const dirty = computed(() => storedBody.value !== null && JSON.stringify(body.value) !== JSON.stringify(storedBody.value));
+reportDirtyPart(() => dirty.value);
 const foreign = computed(() => foreignValues(state.value, group.value));
 
 const { saving, conflict, message, save, fieldError, problemText } = useTabSave<ArticleProperties>(

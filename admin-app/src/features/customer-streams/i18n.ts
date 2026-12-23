@@ -173,9 +173,9 @@ const de = {
     weekday: { monday: 'Montag', tuesday: 'Dienstag', wednesday: 'Mittwoch', thursday: 'Donnerstag', friday: 'Freitag', saturday: 'Samstag', sunday: 'Sonntag' },
     device: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Smartphone' },
     error: {
-      required: 'Bitte ausfüllen.',
+      required: 'Bitte fülle dieses Feld aus.',
       option: 'Dieser Wert ist nicht zulässig.',
-      type: 'Bitte einen gültigen Wert eingeben.',
+      type: 'Bitte gib einen gültigen Wert ein.',
       unknown: 'Unbekannte Angabe.',
       duplicate: 'Diese Bedingung ist doppelt.',
       length: 'Zu lang oder zu viele Werte.',

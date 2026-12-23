@@ -196,6 +196,31 @@ html:has(.v-theme--dark.v-application) {
   display: none;
 }
 
+/* The same for switches, checkboxes and radio buttons: grey and flat without shadow, hover circle and hand; position, tick
+   and dot still show the state */
+.v-input--readonly:not(.v-input--disabled):is(.v-switch, .v-checkbox, .v-radio-group) {
+  --v-theme-primary: var(--v-theme-muted);
+}
+.v-input--readonly:is(.v-switch, .v-checkbox, .v-radio-group) .v-selection-control__wrapper {
+  pointer-events: none;
+}
+.v-input--readonly:is(.v-switch, .v-checkbox, .v-radio-group) .v-selection-control .v-label {
+  cursor: default;
+}
+.v-input--readonly:is(.v-checkbox, .v-radio-group) .v-selection-control__input {
+  color: rgb(var(--v-theme-muted));
+  opacity: 0.75;
+}
+.v-input--readonly.v-switch .v-switch__thumb {
+  box-shadow: none;
+}
+.v-input--readonly.v-switch .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
+  border: 1px solid rgb(var(--v-theme-muted));
+}
+.v-input--readonly.v-switch .v-switch__track {
+  opacity: 0.3;
+}
+
 /* Info symbol: on the middle of the field in the same row, behind the text of a switch instead of at the far edge */
 :is(.v-input--density-default:not(.media-field, .html-editor), :has(> .v-input--density-default:first-child:not(.media-field, .html-editor), > .entity-field > .v-input--density-default:first-child)) + .info-hint.info-hint {
   align-items: center;

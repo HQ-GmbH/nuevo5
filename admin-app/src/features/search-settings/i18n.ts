@@ -249,9 +249,9 @@ const de = {
     },
     error: {
       html: 'HTML und die Zeichen < > " sind hier nicht erlaubt.',
-      template: 'Bitte einen Pfad wie frontend/listing/filter/name.tpl angeben.',
+      template: 'Bitte gib einen Pfad wie frontend/listing/filter/name.tpl an.',
       parameter: 'Nur Kleinbuchstaben, Ziffern und Unterstrich, mindestens zwei Zeichen, vorn ein Buchstabe.',
-      reserved: 'Diesen Namen nutzt der Shop schon selbst. Bitte einen anderen wählen.',
+      reserved: 'Diesen Namen nutzt der Shop schon selbst. Bitte wähle einen anderen.',
     },
   },
 };

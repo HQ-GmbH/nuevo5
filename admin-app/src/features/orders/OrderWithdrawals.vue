@@ -83,7 +83,7 @@ onMounted(async () => {
           <dt>{{ t('withdrawal.receipt') }}</dt>
           <dd>{{ item.receiptSentAt ? formatTime(item.receiptSentAt) : t('withdrawal.receiptMissing') }}</dd>
           <dt>{{ t('withdrawal.state') }}</dt>
-          <dd role="status">{{ stateText(item) }}</dd>
+          <dd><span role="status">{{ stateText(item) }}</span></dd>
         </dl>
         <v-btn
           v-if="canUpdate"

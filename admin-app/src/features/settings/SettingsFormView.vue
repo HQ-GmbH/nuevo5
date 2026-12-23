@@ -21,6 +21,7 @@ import { useSave } from '../../composables/useSave';
 import { useShops } from '../../composables/useShops';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { changedValues, errorsByField, initialValues } from '../../forms';
+import { formatStored } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import FieldPreview from './components/FieldPreview.vue';
@@ -234,7 +235,7 @@ onMounted(open);
         <template v-for="field in form.locked" :key="field.name">
           <dt class="font-weight-medium">{{ field.label }}</dt>
           <dd class="mb-4">
-            <span class="locked">{{ field.value === null || field.value === '' ? t('settings.lockedEmpty') : String(field.value) }}</span>
+            <span class="locked">{{ field.value === null || field.value === '' ? t('settings.lockedEmpty') : formatStored(field.value) }}</span>
             <span v-if="field.help" class="d-block text-body-2 text-medium-emphasis">{{ field.help }}</span>
           </dd>
         </template>

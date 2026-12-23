@@ -9,6 +9,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { EntityItem } from '../../../api/types/common';
 import EntityField from '../../../components/EntityField.vue';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { formatDateTime } from '../../../format';
 import { useSessionStore } from '../../../stores/session';
 import { type ArticleBlog, blogBody } from '../articleTabs';
@@ -25,6 +26,7 @@ const loadError = ref<string | null>(null);
 const canSave = computed(() => data.value?.canSave ?? false);
 const body = computed(() => blogBody(ids.value, data.value));
 const dirty = computed(() => body.value !== null);
+reportDirtyPart(() => dirty.value);
 const records = computed<EntityItem[]>(() => (data.value?.blogArticles ?? []).map((item) => ({ id: item.id, value: item.id, label: item.title, description: item.category, active: item.active, image: null })));
 
 const { saving, conflict, message, save, fieldError, problemText } = useTabSave<ArticleBlog>(path, () => data.value?.changed ?? null, apply, () => undefined);

@@ -9,7 +9,7 @@
 // of the article page, free text fields), main variant, deleting, new numbers and "Stammdaten übernehmen".
 // Endpoints: /v1/articles/configurator/*, /v1/articles/{id}/configurator*, /v1/articles/{id}/variants*.
 // Images per variant belong to C3c5: after generating, the event "variants-generated" names the new variant ids.
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { mdiArrowDown, mdiArrowLeft, mdiArrowRight, mdiArrowUp, mdiClose, mdiDelete, mdiPencil, mdiPlus, mdiStar, mdiStarOutline } from '@mdi/js';
 import { ApiError } from '../../../api/client';
@@ -26,6 +26,8 @@ import { attributeFormFields } from '../../customers/customers';
 import { changedValues, initialValues } from '../../../forms';
 import { listQuery } from '../../../lists';
 import { formatNumber } from '../../../format';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
+import { useDiscardQuestion } from '../../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../../stores/session';
 import ConfigForm from '../../../components/ConfigForm.vue';
 import ArticlePriceEditor from './ArticlePriceEditor.vue';
@@ -114,7 +116,7 @@ const canDelete = computed(() => configurator.value?.canDelete ?? false);
 const editable = computed(() => props.canSave && !busy.value);
 const groupsById = computed(() => new Map(allGroups.value.map((group) => [group.id, group])));
 const optionNames = computed(() => new Map(allGroups.value.flatMap((group) => group.options.map((option) => [option.id, option.name] as const))));
-const configDirty = computed(() => JSON.stringify(configuratorBody(edit.value)) !== original.value);
+const configDirty = computed(() => configurator.value !== null && JSON.stringify(configuratorBody(edit.value)) !== original.value);
 const combinations = computed(() => combinationCount(edit.value.groups.filter((group) => group.options.length > 0)));
 const availableGroups = computed(() =>
   allGroups.value.filter((group) => !edit.value.groups.some((item) => item.id === group.id)).map((group) => ({ title: group.name, value: group.id })),
@@ -125,6 +127,8 @@ const selectedOptionItems = computed(() =>
 const typeItems = computed(() => [0, 1, 2].map((type) => ({ title: t(`variants.configurator.types.${type}`), value: type })));
 const setItems = computed(() => sets.value.map((set) => ({ title: set.name, value: set.id })));
 const changedRows = computed(() => batchRows(rows.value, rowEdits.value));
+reportDirtyPart(() => props.canSave && (configDirty.value || changedRows.value.length > 0 || Object.keys(variantRequest.value).length > 0));
+const confirmRows = useDiscardQuestion(() => props.canSave && changedRows.value.length > 0);
 const otherVariants = computed(() => plan.value?.otherVariants ?? 0);
 const priceGroupName = computed(() => props.options.customerGroups.find((group) => group.key === listMeta.value.priceGroup)?.name ?? listMeta.value.priceGroup);
 const headers = computed(() => [
@@ -643,13 +647,11 @@ function dialogFieldError(field: string): string[] {
   return fieldErrorText(variantDialog.value?.errors.article[field], field === 'number' ? 'article.numberError' : 'article.error');
 }
 
-async function saveVariant(): Promise<void> {
+/** What the dialog would save; empty without a change. */
+const variantRequest = computed<Record<string, unknown>>(() => {
   const dialog = variantDialog.value;
   if (!dialog) {
-    return;
-  }
-  if (Object.keys(priceErrors(dialog.prices, dialogRequired.value)).length > 0) {
-    return;
+    return {};
   }
   const request: Record<string, unknown> = changedFields(dialog.original, variantBody(dialog.edit));
   if (dialog.active !== dialog.detail.active) {
@@ -663,6 +665,19 @@ async function saveVariant(): Promise<void> {
   if (Object.keys(attributes).length > 0) {
     request.attributes = attributes;
   }
+
+  return request;
+});
+
+async function saveVariant(): Promise<void> {
+  const dialog = variantDialog.value;
+  if (!dialog) {
+    return;
+  }
+  if (Object.keys(priceErrors(dialog.prices, dialogRequired.value)).length > 0) {
+    return;
+  }
+  const request = variantRequest.value;
   if (Object.keys(request).length === 0) {
     variantDialog.value = null;
     return;
@@ -688,15 +703,28 @@ async function saveVariant(): Promise<void> {
   }
 }
 
-function updateList(next: { page: number; itemsPerPage: number; sortBy: Array<{ key: string; order: 'asc' | 'desc' }> }): void {
-  listOptions.value = { page: next.page, itemsPerPage: next.itemsPerPage, sortBy: next.sortBy };
+async function updateList(next: { page: number; itemsPerPage: number; sortBy: Array<{ key: string; order: 'asc' | 'desc' }> }): Promise<void> {
+  const [stored, wanted] = [listOptions.value, { page: next.page, itemsPerPage: next.itemsPerPage, sortBy: next.sortBy }];
+  if (JSON.stringify(wanted) === JSON.stringify(stored)) {
+    return;
+  }
+  listOptions.value = wanted;
+  if (!await confirmRows()) {
+    // the table has moved on already; this takes it back
+    await nextTick();
+    listOptions.value = stored;
+    return;
+  }
   void loadList();
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
+  searchTimer = setTimeout(async () => {
+    if (!await confirmRows()) {
+      return;
+    }
     listOptions.value = { ...listOptions.value, page: 1 };
     void loadList();
   }, 300);

@@ -51,7 +51,7 @@ const de = {
       original: 'Ursprüngliche Empfänger',
       noOriginal: 'Keine gespeichert.',
       others: 'Weitere Adressen',
-      othersHint: 'Nur wenn nötig, z. B. bei einem Tippfehler in der alten Adresse. Mehrere mit Komma trennen.',
+      othersHint: 'Nur wenn nötig, z. B. bei einem Tippfehler in der alten Adresse. Trenne mehrere mit Komma.',
       secret: 'Die E-Mail enthält persönliche Links, z. B. zum Ändern des Passworts. Sie kann deshalb nur an ihre ursprünglichen Empfänger gehen. Solche Links laufen ab; meist hilft es mehr, wenn die Person sie neu anfordert.',
       to: 'Geht an: {recipients}',
       attachments: 'Anhänge: {files}',
@@ -90,7 +90,7 @@ const de = {
       ageHint: 'Gilt nur, wenn automatisch gelöscht wird.',
       days: 'Tage',
       save: 'Speichern',
-      running: 'Der Cronjob löscht gerade alte E-Mails. Bitte in einer Minute noch einmal speichern.',
+      running: 'Der Cronjob löscht gerade alte E-Mails. Bitte speichere in einer Minute noch einmal.',
     },
     kind: {
       AdministrativeMailFilter: { label: 'Technische E-Mails', hint: 'Z. B. Fehlermeldungen des Shops an dich.' },

@@ -111,8 +111,8 @@ const de = {
       session_required: 'Diese Änderung geht nur angemeldet im Backend.',
     },
     error: {
-      host_format: 'Bitte nur die Domain eingeben, z. B. www.mein-shop.de.',
-      path_format: 'Bitte so eingeben: /en. Erlaubt sind Buchstaben ohne Umlaute, Ziffern, „-“, „_“, „.“ und „~“.',
+      host_format: 'Bitte gib nur die Domain ein, z. B. www.mein-shop.de.',
+      path_format: 'Bitte gib den Pfad so ein: /en. Erlaubt sind Buchstaben ohne Umlaute, Ziffern, „-“, „_“, „.“ und „~“.',
       path_reserved: 'Diesen Pfad nutzt der Shop schon selbst, z. B. für Warenkorb oder Backend. Bitte wähle einen anderen.',
       address_taken: 'Ein anderer aktiver Shop hat diese Adresse.',
       host_is_alias: 'Diese Domain ist bei einem anderen Shop als weitere Domain eingetragen.',

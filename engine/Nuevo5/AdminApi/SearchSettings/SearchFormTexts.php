@@ -37,10 +37,10 @@ final class SearchFormTexts implements SettingsFormExtension
      * Field => group, label and help, German and English each
      */
     private const FIELDS = [
-        'searchFacets' => ['results', ['Filter auf der Ergebnisseite', 'Filters on the result page'], ['Die Suche zeigt nur die Filter aus dieser Liste, in dieser Reihenfolge. Neue Filter hier hinzufügen, sonst erscheinen sie nur in Kategorien.', 'The search shows only the filters of this list, in this order. Add new filters here, otherwise they appear in categories only.']],
+        'searchFacets' => ['results', ['Filter auf der Ergebnisseite', 'Filters on the result page'], ['Die Suche zeigt nur die Filter aus dieser Liste, in dieser Reihenfolge. Füge neue Filter hier hinzu, sonst erscheinen sie nur in Kategorien.', 'The search shows only the filters of this list, in this order. Add new filters here, otherwise they appear in categories only.']],
         'searchSortings' => ['results', ['Sortierungen auf der Ergebnisseite', 'Sortings on the result page'], ['Die erste Sortierung gilt zu Beginn, die übrigen stehen zur Auswahl.', 'The first sorting applies at the beginning, the others can be chosen.']],
         'searchProductBoxLayout' => ['results', ['Darstellung der Artikel', 'Look of the articles'], null],
-        'fuzzysearchselectperpage' => ['results', ['Auswahl: Artikel pro Seite', 'Choice: articles per page'], ['Zahlen mit senkrechtem Strich trennen, z. B. 12|24|36.', 'Separate numbers with a vertical bar, e.g. 12|24|36.']],
+        'fuzzysearchselectperpage' => ['results', ['Auswahl: Artikel pro Seite', 'Choice: articles per page'], ['Trenne die Zahlen mit einem senkrechten Strich, z. B. 12|24|36.', 'Separate numbers with a vertical bar, e.g. 12|24|36.']],
         'minsearchlenght' => ['input', ['Mindestlänge des Suchworts', 'Minimum length of a search word'], ['Kürzere Eingaben lösen keine Suche aus.', 'Shorter input starts no search.']],
         'maxlivesearchresults' => ['input', ['Vorschläge während der Eingabe', 'Suggestions while typing'], ['Höchstzahl der Artikel in der Vorschau unter dem Suchfeld.', 'Largest number of articles in the preview below the search field.']],
         'badwords' => ['input', ['Wörter, die die Suche übergeht', 'Words the search ignores'], ['Füllwörter wie „und“ oder „der“, mit Komma getrennt.', 'Fill words such as “and” or “the”, separated by commas.']],

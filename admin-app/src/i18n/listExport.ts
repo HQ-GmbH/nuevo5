@@ -27,9 +27,9 @@ export default {
       errors: {
         forbidden: 'Für diesen Export fehlt das Recht.',
         no_rows: 'Die Liste hat keine Treffer.',
-        too_many: 'Die Liste hat zu viele Treffer (höchstens 200.000). Bitte die Filter enger setzen.',
-        too_many_open: 'Es laufen bereits drei Exporte. Bitte warten oder einen davon löschen.',
-        busy: 'Der Export wird gerade bearbeitet. Bitte gleich noch einmal versuchen.',
+        too_many: 'Die Liste hat zu viele Treffer (höchstens 200.000). Bitte setze die Filter enger.',
+        too_many_open: 'Es laufen bereits drei Exporte. Bitte warte oder lösche einen davon.',
+        busy: 'Der Export wird gerade bearbeitet. Bitte versuche es gleich noch einmal.',
         failed: 'Der Export ist fehlgeschlagen.',
       },
     },

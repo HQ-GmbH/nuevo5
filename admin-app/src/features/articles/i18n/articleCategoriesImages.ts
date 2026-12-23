@@ -53,7 +53,7 @@ const de = {
     intro: 'Reihenfolge wie im Shop. Die Beschreibung ist der Alternativtext, den Screenreader im Shop vorlesen; ohne sie nennt der Shop nur den Artikelnamen.',
     none: 'Der Artikel hat noch keine Bilder.',
     upload: 'Bilder hochladen',
-    uploadHint: 'Oder Dateien hierher ziehen. Sie landen im Album „Artikel“ der Medienverwaltung; erlaubt sind Bilddateien im Rahmen der Grenzen der Medienverwaltung.',
+    uploadHint: 'Oder ziehe Dateien hierher. Sie landen im Album „Artikel“ der Medienverwaltung; erlaubt sind Bilddateien im Rahmen der Grenzen der Medienverwaltung.',
     dropZone: 'Bilddateien hier ablegen',
     uploading: 'Lade {name} hoch …',
     uploaded: '{count} Bild hochgeladen. Speichere die Bilder, um es zuzuordnen. | {count} Bilder hochgeladen. Speichere die Bilder, um sie zuzuordnen.',

@@ -13,6 +13,7 @@ import {
   crossSellingBody, crossSellingState, isWebLink, type ArticleCrossSelling, type ArticleReference, type ArticleStream, type CrossSellingEdit,
 } from '../articleTabs';
 import type { ArticleMedia } from '../articleImages';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { useSessionStore } from '../../../stores/session';
 import MediaPickerDialog from './MediaPickerDialog.vue';
 import { useTabSave } from './useTabSave';
@@ -38,6 +39,7 @@ const pickerRow = ref<number | null>(null);
 const canSave = computed(() => data.value?.canSave ?? false);
 const body = computed(() => (stored.value ? crossSellingBody(edit.value, stored.value) : {}));
 const dirty = computed(() => Object.keys(body.value).length > 0);
+reportDirtyPart(() => dirty.value);
 const linkErrors = computed(() => edit.value.links.map((link) => (link.link.trim() === '' || isWebLink(link.link.trim()) ? null : 'web_link')));
 const parts: ReferencePart[] = ['accessories', 'similar'];
 
