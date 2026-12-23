@@ -212,8 +212,8 @@ export default {
         place: 'Der Platz passt nicht ins Raster.',
       },
       form: {
-        loading: 'Formular wird geladen',
-        loadFailed: 'Das eigene Formular dieses Elements lässt sich nicht laden. Du siehst das allgemeine.',
+        general: 'Du siehst das allgemeine Formular. Deine Eingaben bleiben erhalten. Klappt es weiterhin nicht, speichere und lade die Seite neu.',
+        inputStays: 'Deine Eingaben bleiben erhalten. Klappt es weiterhin nicht, speichere und lade die Seite neu.',
         inactive: 'Das Plugin zu diesem Element fehlt oder ist nicht aktiv. Der Shop zeigt das Element vielleicht nicht an. Der Inhalt bleibt erhalten.',
         noFields: 'Zu diesem Element gibt es keine Felder mehr. Der Inhalt bleibt erhalten.',
         cssClass: 'CSS-Klasse',
@@ -540,8 +540,8 @@ export default {
         place: 'The place does not fit the grid.',
       },
       form: {
-        loading: 'Loading form',
-        loadFailed: 'The form of this element could not be loaded. You see the general one.',
+        general: 'You see the general form. Your input stays. If it still does not work, save and reload the page.',
+        inputStays: 'Your input stays. If it still does not work, save and reload the page.',
         inactive: 'The plugin of this element is missing or not active. The shop may not show the element. Its content stays.',
         noFields: 'There are no fields for this element any more. Its content stays.',
         cssClass: 'CSS class',

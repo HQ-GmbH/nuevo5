@@ -5,13 +5,15 @@
 <script setup lang="ts">
 // Content of an element: its own form (registry.ts) or the generic one with ConfigForm. Input is taken over at once, so
 // undo and the grid know it; "cancel" goes back to the state the form was opened with. A value nobody touched never
-// changes. What a form cannot show stays as it is and is shown as text.
+// changes. What a form cannot show stays as it is and is shown as text. If a form fails, the page and all input stay:
+// ExtensionBoundary puts the generic one in its place.
 import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import type { ConfigField, FieldValue } from '../../api/types/common';
 import type { EmotionFieldForm } from '../../api/types/emotions';
 import ConfigForm from '../../components/ConfigForm.vue';
+import ExtensionBoundary from '../../extensions/ExtensionBoundary.vue';
 import { dataOf, type DesignerField, entityOf, formValues, hasOrphans, missingFields, rawOf, rawText, shownFields } from './document';
 import { initialMedia } from './media';
 import { emotionRegistry } from './registry';
@@ -38,16 +40,10 @@ const locked = computed(() => props.readonly || props.designer.componentOf(props
 
 // Own form
 
-const own = shallowRef<Awaited<ReturnType<typeof emotionRegistry.form>>>({ component: null, failed: false });
-const ready = ref(false);
-watch(() => element.value.xType, async (xType) => {
-  ready.value = false;
-  const form = await emotionRegistry.form(xType);
-  if (xType === element.value.xType) {
-    own.value = form;
-    ready.value = true;
-  }
-}, { immediate: true });
+const ownForm = computed(() => emotionRegistry.type(element.value.xType)?.form);
+/** "component": the own form, "slot": the generic one, "none": neither works */
+const stage = ref<'loading' | 'component' | 'slot' | 'none'>('loading');
+const ready = computed(() => stage.value !== 'loading');
 
 const entityFor = (form: EmotionFieldForm): EmotionFieldForm['entity'] | null => entityOf(form, fields.value, current.value.values);
 
@@ -76,7 +72,7 @@ const ownFields = computed((): ElementField[] => fields.value.flatMap((field) =>
 
 const isOrphaned = (field: DesignerField): boolean => hasOrphans(field, fields.value, current.value.values);
 /** Whether the form shows the field. An own form gets all values that can be read, the generic one has no lists. */
-const isShown = (field: DesignerField): boolean => field.form !== null && !isDisplay(field) && field.name in current.value.values && (own.value.component !== null || field.form.type !== 'json') && !isOrphaned(field);
+const isShown = (field: DesignerField): boolean => field.form !== null && !isDisplay(field) && field.name in current.value.values && (stage.value === 'component' || field.form.type !== 'json') && !isOrphaned(field);
 /** Fields shown as text only, with the reason */
 const others = computed(() => visible.value.filter((field) => !isShown(field)).map((field) => {
   const value = current.value.values[field.name];
@@ -190,32 +186,31 @@ defineExpose({ focusField });
 
 <template>
   <form ref="root" novalidate @submit.prevent="apply">
-    <v-alert v-if="own.failed" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('designer.form.loadFailed') }}</v-alert>
-    <v-progress-linear v-if="!ready" indeterminate :aria-label="t('designer.form.loading')" />
-    <component
-      :is="own.component"
-      v-if="ready && own.component"
+    <ExtensionBoundary
       :key="elementKey"
+      :component="ownForm"
+      :plugin="designer.componentOf(elementKey)?.plugin?.label"
+      :note="t(ownForm && stage === 'slot' ? 'designer.form.general' : 'designer.form.inputStays')"
       :fields="ownFields"
       :model-value="values"
       :errors="errors"
       :element-id="element.id"
       :readonly="locked"
       :media="emotion?.media ?? {}"
+      @stage="(value) => { stage = value; }"
       @update:model-value="update"
-    />
-    <ConfigForm
-      v-else
-      :key="`${elementKey}-general`"
-      :model-value="(values as Record<string, FieldValue>)"
-      :fields="configFields"
-      :errors="errors"
-      :reset="new Set()"
-      :resettable="false"
-      hide-inherited
-      :initial-media="knownMedia"
-      @update:model-value="update"
-    />
+    >
+      <ConfigForm
+        :model-value="(values as Record<string, FieldValue>)"
+        :fields="configFields"
+        :errors="errors"
+        :reset="new Set()"
+        :resettable="false"
+        hide-inherited
+        :initial-media="knownMedia"
+        @update:model-value="update"
+      />
+    </ExtensionBoundary>
     <template v-if="ready">
       <div v-for="{ field, label, text, note, replaceable } in others" :key="field.name" class="mb-4" :data-field="field.name">
         <strong class="text-body-2 font-weight-medium">{{ label }}</strong>

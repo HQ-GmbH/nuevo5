@@ -26,6 +26,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // for tests that draw components: "@vitest-environment client-templates" at the top of the file
+    alias: { 'vitest-environment-client-templates': fileURLToPath(new URL('./tests/support/clientTemplates.ts', import.meta.url)) },
     include: ['tests/**/*.test.ts'],
   },
 });

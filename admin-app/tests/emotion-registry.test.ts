@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Element types and grid modes of the designer: core first, and no mistake of a plugin gets through.
 import { describe, expect, it, vi } from 'vitest';
-import type { Component } from 'vue';
 import { CORE_TYPES, createRegistry, type EmotionElementType, type EmotionLayoutMode } from '../src/features/emotion-designer/registry';
 
-const FORM: Component = { name: 'TestForm' };
 const RULES = { sections: 2, maxElementRows: null, resizeRow: true };
 
 function setup() {
@@ -62,19 +60,6 @@ describe('registration', () => {
 });
 
 describe('code of an element type', () => {
-  it('loads the form and falls back to the generic one', async () => {
-    const { registry, report } = setup();
-    registry.addType({ xType: 'good', form: () => Promise.resolve({ default: FORM }) });
-    registry.addType({ xType: 'none' });
-    registry.addType({ xType: 'offline', form: () => Promise.reject(new Error('404')) });
-    registry.addType({ xType: 'throws', form: () => { throw new Error('x'); } });
-    registry.addType({ xType: 'empty', form: () => Promise.resolve({} as { default: Component }) });
-    expect(await registry.form('good')).toEqual({ component: FORM, failed: false });
-    expect([await registry.form('none'), await registry.form('unknown')]).toEqual(Array(2).fill({ component: null, failed: false }));
-    expect([await registry.form('offline'), await registry.form('throws'), await registry.form('empty')]).toEqual(Array(3).fill({ component: null, failed: true }));
-    expect(report).toHaveBeenCalledTimes(3);
-  });
-
   it('survives errors and wrong answers and does not report values', () => {
     const { registry, report } = setup();
     registry.addType({ xType: 'good', summary: (values) => ({ text: String(values.title), mediaPath: 'media/image/a.jpg' }), validate: () => ({ title: 'required' }) });

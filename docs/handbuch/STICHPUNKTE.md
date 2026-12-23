@@ -1217,6 +1217,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: Ressource `config`: `read`, `create`, `update`, `delete`.
 - Reihenfolge (seit 23.12.2026): Ein Aufruf startet zuerst den Cronjob, der am längsten wartet. Endet einer mit einem Fehler, endet der Aufruf; die übrigen folgen beim nächsten. Ein Cronjob, der immer scheitert oder lange läuft, hält die anderen deshalb höchstens auf, aber nicht mehr dauerhaft ab. Je Aufruf läuft jeder Cronjob einmal.
 - Ein Cronjob, der arbeitet oder abgebrochen ist, wird von weiteren Aufrufen übersprungen. Bei einem Aufruf je Minute stört deshalb auch ein langer Lauf nicht.
+- Cronjobs von Plugins (seit 23.12.2026): Ein Plugin-Update behält „Aktiv“ und das eingestellte Intervall. Einen neuen Vorgabewert des Plugins übernimmt der Shop nicht von selbst, bei Bedarf hier eintragen.
 
 ### Blog im neuen Backend
 

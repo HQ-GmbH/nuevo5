@@ -9,5 +9,5 @@ export default {
   routes: [
     { path: '/emotions/:id(\\d+)/designer', name: 'emotion-designer', component: () => import('./EmotionDesignerPage.vue'), props: true, fluid: true },
   ],
-  messages: [() => import('./i18n'), () => import('../emotions/i18n/pages'), () => import('../emotions/i18n/hints'), () => import('../emotion-autofill/i18n'), () => import('../emotion-preview/i18n'), () => import('../emotion-elements-content/i18n'), () => import('../emotion-elements-catalog/i18n/banner'), () => import('../emotion-transfer/i18n'), () => import('../../i18n/shared')],
+  messages: [() => import('./i18n'), () => import('../emotions/i18n/pages'), () => import('../emotions/i18n/hints'), () => import('../emotion-autofill/i18n'), () => import('../emotion-preview/i18n'), () => import('../emotion-elements-content/i18n'), () => import('../emotion-elements-catalog/i18n/banner'), () => import('../emotion-transfer/i18n'), () => import('../../extensions/i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

@@ -11,7 +11,7 @@ export type ElementValues = Readonly<Record<string, ElementValue>>;
 
 export interface EmotionElementType {
   xType: string;
-  /** Form instead of the generic one; takes and returns values of the form (EmotionFormProps, update:modelValue) */
+  /** Form instead of the generic one, which takes over if it fails (ExtensionBoundary.vue). Takes and returns values of the form (EmotionFormProps, update:modelValue) */
   form?: () => Promise<{ default: Component }>;
   /** Only data, no component: the designer shows it as text and picture */
   summary?: (values: ElementValues) => { text?: string; mediaPath?: string };
@@ -72,8 +72,6 @@ export interface EmotionRegistry {
   modes(): readonly EmotionLayoutMode[];
   /** Rules of a mode; null: unknown, so the grid is shown only */
   rules(mode: string): ModeRules | null;
-  /** null: no form or it cannot be loaded, use the generic one */
-  form(xType: string): Promise<{ component: Component | null; failed: boolean }>;
   summary(xType: string, values: ElementValues): { text?: string; mediaPath?: string };
   validate(xType: string, values: ElementValues, saved?: ElementValues | null): Record<string, string>;
 }
@@ -138,22 +136,6 @@ export function createRegistry(report: (message: string) => void = (message) => 
     type: (xType) => types.get(xType) ?? null,
     modes: () => [...modes.values()],
     rules: (mode) => (Object.hasOwn(CORE_MODES, mode) ? CORE_MODES[mode] : modes.get(mode)?.rules) ?? null,
-    async form(xType) {
-      const load = types.get(xType)?.form;
-      if (load === undefined) {
-        return { component: null, failed: false };
-      }
-      try {
-        const component = (await load()).default as Component | undefined;
-        if (component) {
-          return { component, failed: false };
-        }
-      } catch {
-        // reported below
-      }
-      report(`Shopping world: the form of element type "${xType}" could not be loaded`);
-      return { component: null, failed: true };
-    },
     summary(xType, values) {
       const summary = types.get(xType)?.summary;
       const { text, mediaPath } = summary === undefined ? {} : safely(xType, 'summary', () => summary(values), {});

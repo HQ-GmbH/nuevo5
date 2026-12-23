@@ -17,6 +17,7 @@ Bausteine unter `admin-app/src/`, die Seiten mehrerer Module nutzen. Eine Seite 
 | Lauf im Hintergrund | [`RunProgress.vue`](#runprogress) |
 | HTML, Vorlagen, Vorschau | [`HtmlEditor.vue`](#htmleditor), [`CodeField.vue`](#codefield), [`SandboxPreview.vue`](#sandboxpreview) |
 | Datum, Beträge, Zahlen | [`format.ts`](#formatts) |
+| Fehler auf einen Bereich begrenzen | [`ExtensionBoundary.vue`](#extensionboundary) |
 
 ## Texte laden
 
@@ -318,7 +319,33 @@ formatFileSize(1536);                     // 1,5 KB
 
 Sprache ist die des Backends, sonst als letztes Argument. Fehlende Werte ergeben „–“. Tage ohne Uhrzeit werden nicht durch die Zeitzone verschoben.
 
+## ExtensionBoundary
+
+`extensions/ExtensionBoundary.vue` umgibt einen Teil einer Seite, der scheitern darf, z. B. das Formular eines Plugins. Ein Fehler darin ersetzt nie die Seite, Eingaben außerhalb bleiben.
+
+```vue
+<script setup lang="ts">
+const loadForm = () => import('./OwnForm.vue');
+</script>
+
+<ExtensionBoundary :component="loadForm" plugin="Größenberater" :note="t('…')" :model-value="values" @update:model-value="update">
+  <ConfigForm … />
+</ExtensionBoundary>
+```
+
+- `component` wird bei Bedarf geladen. Die Funktion gehört ins Skript: Im Template entstünde sie bei jedem Zeichnen neu, und der Bereich würde jedes Mal neu geladen. Die Komponente bekommt alle übrigen Attribute und Ereignisse. Der Inhalt des Slots springt ein, wenn sie fehlt oder scheitert. Ohne `component` schützt der Baustein nur den Slot.
+- Fehler in `setup()` und `data()`, beim Zeichnen, beim Laden oder nach 15 Sekunden ohne Antwort: Der Ersatz erscheint mit Meldung und „Erneut versuchen“. Scheitert auch der Slot, bleibt nur die Meldung. Trifft die Komponente nach der Zeitgrenze doch noch ein, wechselt die Anzeige nicht mehr.
+- Fehler in Klicks (auch in deren Promises), Watchern und `onMounted()`: Alles bleibt stehen, darüber steht eine schließbare Meldung mit „Bereich neu laden“. Fehler beim Entfernen stehen nur in der Konsole.
+- Ein neuer Versuch erzeugt die Komponente neu. Was sie nur selbst gehalten hat, ist dann weg; Eingaben deshalb sofort mit `update:modelValue` melden.
+- `mode="cell"` für Tabellen: nur Slot, bei einem Fehler „–“ mit Text für Screenreader.
+- `plugin` steht in der Meldung, `note` nennt die Folge für die Seite, `@stage` meldet, was zu sehen ist (`loading`, `component`, `slot`, `none`). Der Fehler selbst steht nur in der Konsole.
+- Verschwindet das Element mit dem Fokus, auch in einem Dialog des Bereichs, oder wird die Meldung geschlossen, geht der Fokus auf den Bereich.
+- Vue zeichnet den Inhalt in einem eigenen Schritt (`separateContent.ts`). Sonst bräche ein Fehler in `data()` das Zeichnen der ganzen Seite ab, und sie ließe sich nicht mehr bedienen.
+- Nicht erfasst: Promises und Zeitgeber, die eine Komponente ohne Vue startet, und ein asynchrones `setup()`; es zeigt nichts an.
+- Texte: `() => import('../../extensions/i18n')` in `messages` der `module.ts`.
+
 ## Tests
 
+- Vue-Tests, die nach einer Änderung neu zeichnen: erste Zeile `// @vitest-environment client-templates`, Zeichnen mit `tests/support/nodeTree.ts` (Vorbild `emotion-form-errors.test.ts`). Weiterhin ohne Browser.
 - `tests/fixtures/shared/`: Beispielantworten der gemeinsamen Endpunkte. Ändert sich eine Antwort der Admin-API, ändert sich die Datei mit.
-- Regeln stehen in eigenen Dateien ohne Vue (`lists.ts`, `forms.ts`, `trees.ts`, `media.ts` …) und werden dort geprüft. Die Vue-Tests rendern nur auf dem Server; Bedienung, Fokus und Aussehen im Browser prüfen.
+- Regeln stehen in eigenen Dateien ohne Vue (`lists.ts`, `forms.ts`, `trees.ts`, `media.ts` …) und werden dort geprüft. Die übrigen Vue-Tests rendern nur auf dem Server; Bedienung, Fokus und Aussehen im Browser prüfen.
