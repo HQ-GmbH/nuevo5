@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { OrderBatchResult } from '../src/api/types/orders';
-import { batchBody, batchChunks, batchHasWork, batchOutcome, emptyBatchForm } from '../src/features/orders/orders';
+import { batchBody, batchChunks, batchHasWork, batchMailState, batchOutcome, emptyBatchForm } from '../src/features/orders/orders';
 
 function result(changes: Partial<OrderBatchResult>): OrderBatchResult {
   return {
@@ -14,6 +14,7 @@ function result(changes: Partial<OrderBatchResult>): OrderBatchResult {
     document: null,
     documentSkipped: null,
     mail: null,
+    mailSkipped: null,
     mailError: false,
     attachments: [],
     error: null,
@@ -47,6 +48,12 @@ describe('batch processing (C3b7)', () => {
     expect(batchChunks([1, 2, 3])).toEqual([[1], [2], [3]]);
     expect(batchChunks([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
     expect(batchChunks([])).toEqual([]);
+  });
+
+  it('says why there is no mail', () => {
+    expect(batchMailState(result({}))).toBe('none');
+    expect(batchMailState(result({ mailError: true }))).toBe('failed');
+    expect(batchMailState(result({ mailSkipped: 'nothing_changed' }))).toBe('nothing_changed');
   });
 
   it('names the outcome of each order', () => {

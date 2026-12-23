@@ -217,6 +217,8 @@ export interface OrderBatchResult {
   document: { id: number; number: string } | null;
   documentSkipped: 'accounting_document_exists' | 'document_exists' | null;
   mail: OrderMailDraft | null;
+  /** The order had the status already and got no document */
+  mailSkipped: 'nothing_changed' | null;
   mailError: boolean;
   attachments: number[];
   error: { status: number; code: string | null; detail: string | null } | null;
@@ -232,7 +234,7 @@ export interface OrderBatchRun {
   total: number;
   processed: number;
   states: Record<OrderBatchRunItem['state'], number>;
-  mails: { draft: number; sent: number; failed: number; unclear: number; no_template: number };
+  mails: { draft: number; sent: number; failed: number; unclear: number; no_template: number; nothing_changed: number };
   operations: {
     orderStatus: { id: number; name: string } | null;
     paymentStatus: { id: number; name: string } | null;
@@ -256,7 +258,7 @@ export interface OrderBatchRunItem {
   state: 'open' | 'done' | 'warning' | 'failed' | 'unclear';
   document: { id: number; number: string } | null;
   documentSkipped: 'accounting_document_exists' | 'document_exists' | null;
-  mailState: 'none' | 'no_template' | 'draft' | 'sent' | 'failed' | 'unclear';
+  mailState: 'none' | 'no_template' | 'nothing_changed' | 'draft' | 'sent' | 'failed' | 'unclear';
   mailTemplate: string | null;
   attachments: number[];
   error: string | null;

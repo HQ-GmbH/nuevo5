@@ -18,11 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Shop;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
  * Removes what belongs to a shop only, before the shop itself is deleted: hardly any of these tables has a foreign key.
- * Statistics and reviews stay.
+ * Reviews and statistics stay, except those of the search.
  */
 final class ShopRemoval
 {
@@ -48,6 +49,20 @@ final class ShopRemoval
         's_articles_notification' => 'language',
     ];
 
+    /**
+     * Tables of the bundled plugin "HQ Enterprise Search". Those of the statistics and synonyms refer to the shop with a
+     * foreign key, which would keep it from being deleted. They exist as soon as the plugin was installed once, also
+     * while it is switched off, so the plugin cannot do this itself.
+     */
+    private const SEARCH_PLUGIN_TABLES = [
+        's_plugin_hq_enterprise_search_statistics',
+        's_plugin_hq_enterprise_search_synonym_groups',
+        's_plugin_hq_enterprise_search_relevance',
+        's_plugin_hq_enterprise_search_settings',
+    ];
+
+    private const SYNONYMS = 's_plugin_hq_enterprise_search_synonyms';
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -62,6 +77,31 @@ final class ShopRemoval
                 sprintf("UPDATE %s SET %s = REPLACE(%s, ?, '|') WHERE %s LIKE ?", $table, $column, $column, $column),
                 ['|' . $shopId . '|', '%|' . $shopId . '|%']
             );
+        }
+        $this->removeSearchData($shopId);
+    }
+
+    /**
+     * Search terms of the visitors, and the search settings, synonyms and relevance of the shop. Part of
+     * removeAssignments(). The REST API deletes a shop without that, but not without this.
+     */
+    public function removeSearchData(int $shopId): void
+    {
+        $this->connection->executeStatement('DELETE FROM s_statistics_search WHERE shop_id = ?', [$shopId]);
+
+        $existing = $this->connection->fetchFirstColumn(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (?)',
+            [[self::SYNONYMS, ...self::SEARCH_PLUGIN_TABLES]],
+            [ArrayParameterType::STRING]
+        );
+        if (\in_array(self::SYNONYMS, $existing, true)) {
+            $this->connection->executeStatement(
+                'DELETE FROM ' . self::SYNONYMS . ' WHERE synonymGroupId IN (SELECT id FROM s_plugin_hq_enterprise_search_synonym_groups WHERE shopId = ?)',
+                [$shopId]
+            );
+        }
+        foreach (array_intersect(self::SEARCH_PLUGIN_TABLES, $existing) as $table) {
+            $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE shopId = ?', [$shopId]);
         }
     }
 }

@@ -28,6 +28,7 @@
 namespace Shopware\Commands;
 
 use Exception;
+use Nuevo5\AdminApi\Plugin\PluginUpdateRecovery;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\ModelManager;
@@ -119,7 +120,7 @@ EOF
                 try {
                     $this->updatePlugin($pluginManager, $pluginName, $input, $output);
                 } catch (PluginLoadException $exception) {
-                    $this->writeUpdateProblem($output, $exception, $pluginName);
+                    $this->writeUpdateProblem($output, $exception, $pluginManager->getPluginByName($pluginName));
                     $failed = true;
                 }
             }
@@ -178,7 +179,7 @@ EOF
             try {
                 $updateContext = $pluginManager->updatePlugin($plugin);
             } catch (PluginLoadException $exception) {
-                $this->writeUpdateProblem($output, $exception, $plugin->getName());
+                $this->writeUpdateProblem($output, $exception, $plugin);
                 $failed = true;
                 continue;
             }
@@ -194,12 +195,21 @@ EOF
     }
 
     /**
-     * The new files are in place already, so a plugin that is switched on can stop the shop with its next request.
+     * The new files are in place already, so a plugin that is switched on would stop the shop with its next request.
      */
-    private function writeUpdateProblem(OutputInterface $output, PluginLoadException $exception, string $pluginName): void
+    private function writeUpdateProblem(OutputInterface $output, PluginLoadException $exception, Plugin $plugin): void
     {
+        $name = $plugin->getName();
         $this->writeLoadProblem($output, $exception);
-        $output->writeln(sprintf('If the plugin is switched on, put its former files back or switch it off: php bin/console nuevo5:plugin:rescue %s', $pluginName));
+        $recovered = $plugin->getActive() ? $this->container->get(PluginUpdateRecovery::class)->recover($name, $exception) : null;
+        $output->writeln(match ($recovered) {
+            PluginUpdateRecovery::RESTORED => sprintf('The former files of %s are back; the plugin stays switched on in version %s. The new files are kept in the directory "withdrawn" of the plugin management.', $name, $plugin->getVersion()),
+            PluginUpdateRecovery::SWITCHED_OFF => [
+                sprintf('<error>%s was switched on and is now switched off, so that the shop keeps running.</error>', $name),
+                sprintf('Once the plugin is repaired or its former files are back: php bin/console sw:plugin:activate %s', $name),
+            ],
+            default => sprintf('The plugin stays switched off. If its files stop the shop: php bin/console nuevo5:plugin:rescue %s', $name),
+        });
     }
 
     /**

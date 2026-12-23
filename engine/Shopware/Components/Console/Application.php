@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Tools\Console\ConsoleRunner as DoctrineConsoleRunner;
 use Doctrine\ORM\Tools\Console\EntityManagerProvider\SingleManagerProvider;
 use Exception;
+use Nuevo5\Commands\PluginRescueCommand;
 use Nuevo5\Components\Console\EntityManagerHelper;
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
 use Shopware\Components\Model\ModelManager;
@@ -40,7 +41,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\DependencyInjection\AddConsoleCommandPass;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 class Application extends BaseApplication
 {
@@ -83,12 +86,22 @@ class Application extends BaseApplication
     public function doRun(InputInterface $input, OutputInterface $output): int
     {
         try {
-            $this->kernel->boot();
-        } catch (Exception $e) {
-            $this->kernel->boot(true);
-            $formatter = $this->getHelperSet()->get('formatter');
-            $output->writeln($formatter->formatBlock('WARNING! ' . $e->getMessage() . ' in ' . $e->getFile(), 'error'));
-            $this->skipDatabase = true;
+            try {
+                $this->kernel->boot();
+            } catch (Exception $e) {
+                $this->kernel->boot(true);
+                $formatter = $this->getHelperSet()->get('formatter');
+                $output->writeln($formatter->formatBlock('WARNING! ' . $e->getMessage() . ' in ' . $e->getFile(), 'error'));
+                $this->skipDatabase = true;
+            }
+        } catch (Throwable $e) {
+            // nuevo5: e.g. broken new files of an active plugin; then no command starts, not even sw:plugin:update
+            ($output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output)->writeln([
+                '<error>The shop does not start. If a plugin is the reason, e.g. after its files were replaced:</error>',
+                sprintf('  php bin/console %s                    lists the plugins, the last changed first', PluginRescueCommand::NAME),
+                sprintf('  php bin/console %s \\<Name> --withdraw  switches one off and puts its former files back, or moves its files away', PluginRescueCommand::NAME),
+            ]);
+            throw $e;
         }
 
         if (!$this->commandsRegistered) {

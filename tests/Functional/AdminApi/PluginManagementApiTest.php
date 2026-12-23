@@ -299,6 +299,21 @@ class PluginManagementApiTest extends TestCase
         static::assertSame(['version' => '1.1.0', 'update_version' => null], $row);
     }
 
+    public function testUpdateDoesNotUseStoredMetadataOfTheFormerModels(): void
+    {
+        $cache = $this->getContainer()->get(ModelManager::class)->getConfiguration()->getMetadataCache();
+        static::assertNotNull($cache);
+        $this->markInstalled(self::PLUGIN, true);
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $this->signIn();
+        $cache->save($cache->getItem('n5former')->set('former'));
+        static::assertTrue($cache->getItem('n5former')->isHit());
+
+        $this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/update');
+
+        static::assertFalse($cache->getItem('n5former')->isHit());
+    }
+
     public function testFailedUpdateLeavesThePluginAsActiveAsBefore(): void
     {
         $this->markInstalled(self::PLUGIN, true);

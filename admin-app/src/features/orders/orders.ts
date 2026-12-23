@@ -514,7 +514,15 @@ export function batchChunks(ids: number[], size = 1): number[][] {
 }
 
 /** State of the mail of one order in the batch. */
-export type BatchMailState = 'none' | 'draft' | 'sent' | 'failed';
+export type BatchMailState = 'none' | 'nothing_changed' | 'draft' | 'sent' | 'failed';
+
+/** State of the mail right after the order was processed. */
+export function batchMailState(item: OrderBatchResult): BatchMailState {
+  if (item.mail !== null) {
+    return 'draft';
+  }
+  return item.mailSkipped ?? (item.mailError ? 'failed' : 'none');
+}
 
 /** Message key and parameters for the outcome of one order in the batch. */
 export function batchOutcome(item: OrderBatchResult): { key: string; params: Record<string, string> } {

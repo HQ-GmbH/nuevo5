@@ -56,6 +56,10 @@ final class OrderBatchItem
 
     public const MAIL_NONE = 'none';
     public const MAIL_NO_TEMPLATE = 'no_template';
+    /**
+     * See OrderBatchOperations::leavesNothingToTell()
+     */
+    public const MAIL_NOTHING_CHANGED = 'nothing_changed';
     public const MAIL_DRAFT = 'draft';
     public const MAIL_SENT = 'sent';
     public const MAIL_FAILED = 'failed';

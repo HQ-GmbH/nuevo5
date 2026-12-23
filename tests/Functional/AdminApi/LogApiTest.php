@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Controller\LogController;
+use Nuevo5\AdminApi\ListExport\ListExportLog;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -80,7 +81,8 @@ class LogApiTest extends TestCase
         static::assertSame(LogController::KEY_DELETED, $trace['module']);
         static::assertStringStartsWith('2 entries', $trace['text']);
 
-        static::assertSame(['deleted' => 0, 'kept' => 1], $this->requestJson(200, 'POST', '/v1/logs/backend/delete', ['ids' => [$trace['id']]]));
+        $export = $this->insert(ListExportLog::KEY, 'created');
+        static::assertSame(['deleted' => 0, 'kept' => 2], $this->requestJson(200, 'POST', '/v1/logs/backend/delete', ['ids' => [$trace['id'], $export]]));
         $this->requestJson(400, 'POST', '/v1/logs/backend/delete', ['ids' => []]);
     }
 

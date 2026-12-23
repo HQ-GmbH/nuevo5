@@ -44,8 +44,10 @@ Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Sche
 Ablauf (`PluginLoadCheck`):
 
 1. `check-plugins.php` startet einen Kernel mit Konfiguration und Datenbank des Shops, in dem das Plugin als aktiv gilt (`CheckKernel`, `CheckPluginInitializer`). Er baut den Container neu, startet alle Plugins und lädt die Konsole mit allen Befehlen. Container, Proxys und Caches landen in einem eigenen Ordner unter `var/cache/…/plugin-check` und werden danach gelöscht; an der Datenbank ändert der Probestart selbst nichts.
-2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen. Ausnahme: Scheitert vor einer Aktualisierung nur eine Datenbankabfrage, legt vielleicht erst `update()` die Tabelle an. Dann läuft die Aktualisierung, und der Probestart folgt danach; scheitert er wieder, ist das Plugin aktualisiert, bleibt in beiden Backends aber aus.
+2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen. Ausnahme: Scheitert vor einer Aktualisierung nur eine Datenbankabfrage, legt vielleicht erst `update()` die Tabelle an. Dann läuft die Aktualisierung, und der Probestart folgt danach; scheitert er wieder, ist das Plugin aktualisiert, bleibt aber aus.
 3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`). Die Konsole nennt den Grund dazu.
+
+Vor `install()` und `update()` leert `InstallerService` den Zwischenspeicher der Doctrine-Metadaten. Sonst legte ein Plugin seine Tabellen nach den Modellen der vorigen Version an. Auf der Konsole betrifft das nicht den APCu-Speicher des Webservers; den leert `sw:cache:clear` ebenso wenig, ein Neustart von PHP-FPM schon.
 
 ### Wenn kein Probestart möglich ist
 
@@ -82,7 +84,7 @@ Grenzen:
 - Der Probestart führt `build()` und `boot()` des Plugins aus, aber keine Seite des Shops. Fehler, die erst ein einzelnes Ereignis oder eine einzelne Seite auslöst, findet er nicht.
 - Plugins mit `Bootstrap.php` lädt der Shop erst bei Bedarf; für sie gibt es keinen Probestart. Ihre Hauptdatei lädt die Installation ohnehin.
 - Die Hauptdatei jedes Plugin-Ordners lädt der Shop auch bei ausgeschalteten Plugins. Ist sie nach dem Kopieren per FTP defekt, hilft nur der Notfall-Zugang mit `--withdraw`. Beim Hochladen im neuen Backend fällt das schon im Probestart auf.
-- Bei `sw:plugin:update` liegen die neuen Dateien schon im Ordner. Ein aktives Plugin bleibt dabei aktiv; die Konsole nennt den Befehl zum Ausschalten.
+- Bei `sw:plugin:update` liegen die neuen Dateien schon im Ordner. Scheitert der Probestart eines aktiven Plugins, holt `PluginUpdateRecovery` die aufgehobenen Dateien zurück, wenn es sie in genau der installierten Version gibt (nach einem Hochladen im neuen Backend) und `update()` noch nicht lief; das Plugin bleibt aktiv, die neuen Dateien liegen in `withdrawn`. Sonst wird es ausgeschaltet. Die Konsole sagt beides und nennt den Befehl zum Einschalten, der Exitcode ist 1. Sind die neuen Dateien so defekt, dass schon die Konsole nicht startet (z. B. eine fehlende Klasse in der Hauptdatei), kommt es nicht so weit: Jeder Befehl endet dann mit dem Fehler und nennt `nuevo5:plugin:rescue <Name> --withdraw`. Im klassischen Backend steht das Ausschalten in der Fehlermeldung.
 
 ## Upload
 

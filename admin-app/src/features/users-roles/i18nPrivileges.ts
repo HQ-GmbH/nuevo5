@@ -54,6 +54,7 @@ const de = {
       customer: { label: 'Kunden', text: 'Kundenkonten mit Adressen und persönlichen Daten', privilege: {
         detail: 'Kundendetails ansehen',
         perform_order: 'Im Namen von Kunden bestellen',
+        export: 'Kundenliste exportieren',
       } },
       customerstream: { label: 'Customer Streams', text: 'Gruppen von Kunden nach Regeln, z. B. Stammkunden', privilege: {
         search_index: 'Kundensuche neu aufbauen',
@@ -61,6 +62,7 @@ const de = {
       } },
       order: { label: 'Bestellungen', text: 'Bestellungen, Zahlungs- und Lieferstatus, Belege', privilege: {
         deleteDocument: 'Belege löschen',
+        export: 'Bestellliste exportieren',
       } },
       canceledorder: { label: 'Abgebrochene Bestellungen', text: 'Warenkörbe, die nicht zu einer Bestellung wurden' },
       datev: { label: 'DATEV-Export', text: 'Buchungsdaten für die Steuerberatung', privilege: {
@@ -213,6 +215,7 @@ const en = {
       customer: { label: 'Customers', text: 'Customer accounts with addresses and personal data', privilege: {
         detail: 'See customer details',
         perform_order: 'Order on behalf of customers',
+        export: 'Export the list of customers',
       } },
       customerstream: { label: 'Customer streams', text: 'Groups of customers by rules, e.g. regular customers', privilege: {
         search_index: 'Rebuild the customer search',
@@ -220,6 +223,7 @@ const en = {
       } },
       order: { label: 'Orders', text: 'Orders, payment and delivery status, documents', privilege: {
         deleteDocument: 'Delete documents',
+        export: 'Export the list of orders',
       } },
       canceledorder: { label: 'Cancelled orders', text: 'Shopping carts that did not become an order' },
       datev: { label: 'DATEV export', text: 'Booking data for the tax adviser', privilege: {

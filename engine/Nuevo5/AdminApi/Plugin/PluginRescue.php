@@ -105,6 +105,11 @@ final class PluginRescue
         if ($plugin['id'] !== null) {
             $this->records->forceInactive($plugin['id']);
         }
+        $this->clearCaches();
+    }
+
+    public function clearCaches(): void
+    {
         $this->caches->clear(self::CACHES);
     }
 
@@ -146,7 +151,7 @@ final class PluginRescue
                 $names[] = $plugin['name'];
             }
         }
-        $this->caches->clear(self::CACHES);
+        $this->clearCaches();
 
         return $names;
     }

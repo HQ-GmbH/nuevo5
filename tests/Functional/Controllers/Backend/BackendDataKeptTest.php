@@ -101,6 +101,39 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_translations WHERE objectlanguage = ?', [(string) $child]));
     }
 
+    public function testTaxesInUseAreNotDeleted(): void
+    {
+        $this->connection->insert('s_core_tax', ['tax' => '3', 'description' => 'n5 tax']);
+        $tax = (int) $this->connection->lastInsertId();
+        $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
+        $before = (int) $this->connection->fetchOne('SELECT taxID FROM s_articles WHERE id = ?', [$article]);
+
+        $this->connection->update('s_articles', ['taxID' => $tax], ['id' => $article]);
+        static::assertSame($this->message('tax_in_use'), $this->deleteValue('tax', $tax));
+        static::assertNotFalse($this->connection->fetchOne('SELECT 1 FROM s_core_tax WHERE id = ?', [$tax]));
+
+        $this->connection->update('s_articles', ['taxID' => $before], ['id' => $article]);
+        static::assertSame('', $this->deleteValue('tax', $tax));
+        static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_core_tax WHERE id = ?', [$tax]));
+    }
+
+    public function testCustomerGroupsInUseAreNotDeleted(): void
+    {
+        $this->connection->insert('s_core_customergroups', ['groupkey' => 'N5G', 'description' => 'n5 group', 'tax' => 1, 'taxinput' => 1, 'mode' => 0, 'discount' => 0, 'minimumorder' => 0, 'minimumordersurcharge' => 0]);
+        $group = (int) $this->connection->lastInsertId();
+        $customer = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_user');
+        $before = (string) $this->connection->fetchOne('SELECT customergroup FROM s_user WHERE id = ?', [$customer]);
+
+        static::assertSame($this->message('customer_group_default'), $this->deleteValue('customerGroup', 1));
+        $this->connection->update('s_user', ['customergroup' => 'N5G'], ['id' => $customer]);
+        static::assertSame($this->message('customer_group_in_use'), $this->deleteValue('customerGroup', $group));
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_customergroups WHERE id IN (1, ?)', [$group]));
+
+        $this->connection->update('s_user', ['customergroup' => $before], ['id' => $customer]);
+        static::assertSame('', $this->deleteValue('customerGroup', $group));
+        static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_core_customergroups WHERE id = ?', [$group]));
+    }
+
     public function testSavingATaxKeepsTheIdsOfItsRules(): void
     {
         $taxId = (int) $this->connection->fetchOne('SELECT id FROM s_core_tax ORDER BY id LIMIT 1');
@@ -210,10 +243,18 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
      */
     private function deleteShop(int $id): string
     {
+        return $this->deleteValue('shop', $id);
+    }
+
+    /**
+     * @return string message, empty if the record is deleted
+     */
+    private function deleteValue(string $repository, int $id): string
+    {
         $this->resetRequest()->resetResponse();
         $this->Request()->setMethod('POST');
         $this->Request()->setPost(['id' => $id]);
-        $this->dispatch('backend/Config/deleteValues?_repositoryClass=shop');
+        $this->dispatch('backend/Config/deleteValues?_repositoryClass=' . $repository);
         static::assertSame($this->View()->getAssign('message') === null, $this->View()->getAssign('success'));
 
         return (string) $this->View()->getAssign('message');

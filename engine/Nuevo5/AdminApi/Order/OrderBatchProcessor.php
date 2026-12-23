@@ -186,6 +186,12 @@ final class OrderBatchProcessor
 
             return;
         }
+        if ($operations->leavesNothingToTell($item->mailTemplate, $item->documentId !== null, $item->attachments)) {
+            $item->mailState = OrderBatchItem::MAIL_NOTHING_CHANGED;
+            $this->finish($item, OrderBatchItem::STATE_DONE);
+
+            return;
+        }
         try {
             $template = $item->mailTemplate;
             if ($template === null && $operations->type !== null && $this->actions->hasTemplate('document_' . $operations->type['key'])) {

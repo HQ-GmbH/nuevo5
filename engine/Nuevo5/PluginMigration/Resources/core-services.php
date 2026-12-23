@@ -391,6 +391,7 @@ return [
         'Nuevo5\AdminApi\Plugin\PluginRecords',
         'Nuevo5\AdminApi\Plugin\PluginRescue',
         'Nuevo5\AdminApi\Plugin\PluginSafeMode',
+        'Nuevo5\AdminApi\Plugin\PluginUpdateRecovery',
         'Nuevo5\AdminApi\Plugin\PluginUploads',
         'Nuevo5\AdminApi\ProductExport\ExportDetails',
         'Nuevo5\AdminApi\ProductExport\ExportEngine',

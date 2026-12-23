@@ -16,7 +16,7 @@ function run(changes: Partial<OrderBatchRun>): OrderBatchRun {
     total: 200,
     processed: 50,
     states: { open: 150, done: 50, warning: 0, failed: 0, unclear: 0 },
-    mails: { draft: 0, sent: 0, failed: 0, unclear: 0, no_template: 0 },
+    mails: { draft: 0, sent: 0, failed: 0, unclear: 0, no_template: 0, nothing_changed: 0 },
     operations: { orderStatus: null, paymentStatus: null, document: null, overwrite: false, mail: false, attachDocument: false, sendMail: false },
     mergeParts: 0,
     background: true,

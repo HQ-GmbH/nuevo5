@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderBatchActions;
 use Nuevo5\AdminApi\Order\OrderBatchInput;
+use Nuevo5\AdminApi\Order\OrderBatchItem;
 use Nuevo5\AdminApi\Order\OrderBatchOperations;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
@@ -150,6 +151,7 @@ final class OrderBatchController
             'document' => null,
             'documentSkipped' => null,
             'mail' => null,
+            'mailSkipped' => null,
             'mailError' => false,
             'attachments' => [],
             'error' => null,
@@ -163,12 +165,13 @@ final class OrderBatchController
         $item['number'] = $number;
 
         try {
-            $template = null;
+            $statusTemplate = null;
             if ($operations->changesStatus()) {
                 $before = $this->actions->statuses($orderId);
                 $this->actions->changeStatus($orderId, $operations->orderStatusId, $operations->paymentStatusId);
-                $template = OrderBatchOperations::statusTemplate($before, [$operations->orderStatusId ?? $before[0], $operations->paymentStatusId ?? $before[1]]);
+                $statusTemplate = OrderBatchOperations::statusTemplate($before, [$operations->orderStatusId ?? $before[0], $operations->paymentStatusId ?? $before[1]]);
             }
+            $template = $statusTemplate;
             $type = $operations->type;
             if ($type !== null) {
                 $result = $this->actions->locked($orderId, function () use ($orderId, $type, $operations, $context): array {
@@ -191,7 +194,9 @@ final class OrderBatchController
                     $item['attachments'] = $newest === null ? [] : [$newest['id']];
                 }
             }
-            if ($operations->mail) {
+            if ($operations->mail && $operations->leavesNothingToTell($statusTemplate, $item['document'] !== null, $item['attachments'])) {
+                $item['mailSkipped'] = OrderBatchItem::MAIL_NOTHING_CHANGED;
+            } elseif ($operations->mail) {
                 // null without template for the new status, as PUT /orders/{id}/status
                 try {
                     $item['mail'] = $this->actions->draft($orderId, $template ?? OrderStatusController::DEFAULT_TEMPLATE);

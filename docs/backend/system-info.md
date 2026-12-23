@@ -24,7 +24,7 @@ Modulname `system-info`. Endpunkte: [`../admin-api/system-info.md`](../admin-api
 - Nicht protokolliert werden Anmeldung, Vorschauen, Prüfungen und die Schritte von Läufen. Maßgeblich ist der Routenname: letzter Teil `preview`, `preview_draft`, `check`, `analyze` oder `step`.
 - Schreibt ein Modul einen ausführlicheren Eintrag, steht seine Route in `ChangeLog::OWN_ENTRY`.
 - Scheitert das Protokollieren, gelingt die Anfrage trotzdem; der Fehler steht im Systemprotokoll `core`.
-- Aufbewahrung: Einstellung `nuevo5BackendLogDays` (Formular `Log`, Standard 30 Tage wie bisher, 0 = nie löschen), angewendet vom Cronjob „Aufräumen“. Ihn bedient das mitgelieferte Plugin `CronRefresh`; ist es nicht installiert, bleiben die Einträge stehen.
+- Aufbewahrung: Einstellung `nuevo5BackendLogDays` (Formular `Log`, Standard 30 Tage wie bisher, 0 = nie löschen), angewendet vom Cronjob „Aufräumen“. Ihn bedient das mitgelieferte Plugin `CronRefresh`; ist es nicht installiert, bleiben die Einträge stehen. Einträge über Exporte personenbezogener Daten haben eine eigene Frist (`nuevo5ExportLogDays`, siehe [`list-exports.md`](list-exports.md)).
 
 ## Systemprotokolle
 

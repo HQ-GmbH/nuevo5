@@ -197,7 +197,7 @@ export default {
       deleteTitle: 'Eintrag löschen? | {count} Einträge löschen?',
       deleteText: 'Danach lässt sich nicht mehr nachvollziehen, wer das geändert hat. Das Löschen selbst wird vermerkt.',
       deleted: 'Ein Eintrag gelöscht. | {count} Einträge gelöscht.',
-      kept: 'Vermerke über frühere Löschungen bleiben stehen.',
+      kept: 'Vermerke über frühere Löschungen und über Exporte personenbezogener Daten bleiben stehen.',
       action: {
         create: 'Angelegt',
         update: 'Geändert',
@@ -787,7 +787,7 @@ export default {
       deleteTitle: 'Delete entry? | Delete {count} entries?',
       deleteText: 'After this, nobody can tell who made these changes. The deletion itself is noted.',
       deleted: 'One entry deleted. | {count} entries deleted.',
-      kept: 'Notes about earlier deletions are kept.',
+      kept: 'Notes about earlier deletions and about exports of personal data are kept.',
       action: {
         create: 'Created',
         update: 'Changed',
