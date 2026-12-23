@@ -156,6 +156,13 @@ describe('figures', () => {
     expect(html).toContain('type="search"');
     expect(html).toContain('CSV-Datei');
   });
+
+  it('offers the export only with the right to export', async () => {
+    get.mockResolvedValue({ data: [], columns: [], filters: [], meta: { total: 0, page: 1, limit: 25, next: null } });
+    expect(await page('/orders/cancelled')).toContain('Exportieren</button>');
+    rights = (resource, privilege) => !(resource === 'canceledorder' && privilege === 'export');
+    expect(await page('/orders/cancelled')).not.toContain('Exportieren</button>');
+  });
 });
 
 describe('one order', () => {
