@@ -133,11 +133,15 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(1, $active());
 
         // An error in the code of the plugin is not hidden
+        $buffers = ob_get_level();
         try {
             $this->update(new Error('Call to undefined function'));
             static::fail('The error must reach the error handler.');
         } catch (Error $error) {
             static::assertSame('Call to undefined function', $error->getMessage());
+        }
+        while (ob_get_level() > $buffers) {
+            ob_end_clean();
         }
         static::assertSame(1, $active());
 
