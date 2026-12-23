@@ -33,6 +33,7 @@ use HQGmbHEnterpriseSearch\Models\Settings;
 use HQGmbHEnterpriseSearch\Models\Statistics;
 use HQGmbHEnterpriseSearch\Models\SynonymGroups;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Shop\ShopWriter;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Bundle\SearchBundle\Condition\SearchTermCondition;
@@ -42,6 +43,7 @@ use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchTermLoggerInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
+use Shopware\Components\Api\Resource\Shop as ShopResource;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch\PluginAutoloader;
@@ -101,6 +103,7 @@ class StatisticsTest extends TestCase
                 $this->connection->executeStatement('DROP TABLE IF EXISTS ' . $table);
             }
             $this->connection->executeStatement('DELETE FROM s_statistics_search WHERE searchterm LIKE ?', [self::TERM . '%']);
+            $this->connection->executeStatement('DELETE FROM s_core_shops WHERE name = ?', [self::TERM]);
         }
         parent::tearDown();
     }
@@ -114,6 +117,51 @@ class StatisticsTest extends TestCase
 
         // This is the error: three searches of the first shop without results, none of the second shop
         static::assertSame([[$this->first, 3, 0]], $this->rows());
+    }
+
+    /**
+     * The tables of a new installation refer to the shop with a foreign key.
+     */
+    public function testDeletedShopTakesItsSearchDataAlong(): void
+    {
+        $this->update();
+        static::assertNotSame([], $this->foreignKeys());
+        $tables = ['s_statistics_search' => 'shop_id', $this->table => 'shopId', $this->groups => 'shopId', 's_plugin_hq_enterprise_search_relevance' => 'shopId', 's_plugin_hq_enterprise_search_settings' => 'shopId'];
+        $count = fn (string $table, int $shop): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $tables[$table] . ' = ?', [$shop]);
+        $synonyms = 's_plugin_hq_enterprise_search_synonyms';
+
+        $delete = [
+            'new backend and classic form' => fn (int $id) => $this->getContainer()->get(ShopWriter::class)->delete($id),
+            'REST API' => function (int $id): void {
+                $resource = $this->getContainer()->get(ShopResource::class);
+                $resource->setManager($this->getContainer()->get(ModelManager::class));
+                $resource->delete($id);
+            },
+        ];
+        foreach ($delete as $way => $action) {
+            $this->connection->insert('s_core_shops', [
+                'name' => self::TERM, 'host' => 'n5-search.test', 'hosts' => '', 'active' => 0, 'locale_id' => 1, 'currency_id' => 1, 'category_id' => 3, 'customer_group_id' => 1,
+            ]);
+            $shop = (int) $this->connection->lastInsertId();
+            foreach ([$shop, $this->first] as $id) {
+                $this->insert($id, self::TERM . ' ' . $way, 1, 0, '2026-01-01 10:00:00', '2026-05-01 10:00:00');
+                $this->log($id, self::TERM . ' ' . $way, 0, 1, '2026-01-01 10:00:00');
+                $this->fill($this->groups, ['shopId' => $id, 'groupName' => self::TERM]);
+                $this->fill($synonyms, ['synonymGroupId' => (int) $this->connection->lastInsertId(), 'name' => self::TERM]);
+                $this->fill('s_plugin_hq_enterprise_search_relevance', ['shopId' => $id, 'name' => self::TERM, 'field' => 'name' . $id . $way, 'queryType' => 'match']);
+                $this->fill('s_plugin_hq_enterprise_search_settings', ['shopId' => $id]);
+            }
+            $synonymsBefore = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $synonyms);
+
+            $action($shop);
+
+            static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_core_shops WHERE id = ?', [$shop]), $way);
+            foreach (array_keys($tables) as $table) {
+                static::assertSame(0, $count($table, $shop), $way . ': ' . $table);
+                static::assertGreaterThan(0, $count($table, $this->first), $way . ': ' . $table);
+            }
+            static::assertSame($synonymsBefore - 1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $synonyms), $way);
+        }
     }
 
     public function testEveryShopCountsItsOwnSearches(): void
@@ -410,6 +458,23 @@ class StatisticsTest extends TestCase
         $shop->setId($id);
 
         return $shop;
+    }
+
+    /**
+     * Inserts a row; every column without a default that is not given gets 0 or an empty text.
+     *
+     * @param array<string, int|string> $values
+     */
+    private function fill(string $table, array $values): void
+    {
+        $columns = $this->connection->fetchAllKeyValue(
+            "SELECT COLUMN_NAME, DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND IS_NULLABLE = 'NO' AND COLUMN_DEFAULT IS NULL AND EXTRA NOT LIKE '%auto_increment%'",
+            [$table]
+        );
+        foreach ($columns as $column => $type) {
+            $values[(string) $column] ??= \in_array($type, ['varchar', 'text', 'longtext'], true) ? '' : 0;
+        }
+        $this->connection->insert($table, array_combine(array_map($this->connection->quoteIdentifier(...), array_keys($values)), $values));
     }
 
     private function insert(int $shopId, string $term, int $searches, int $hits, string $firstDate, string $lastDate): void

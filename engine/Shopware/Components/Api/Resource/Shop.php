@@ -29,6 +29,7 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\AdminApi\Shop\ShopRemoval;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -206,8 +207,12 @@ class Shop extends Resource
             throw new NotFoundException(sprintf('Shop by id %s not found', $id));
         }
 
-        $this->getManager()->remove($shop);
-        $this->flush();
+        $connection = $this->getManager()->getConnection();
+        $connection->transactional(function () use ($connection, $shop): void {
+            (new ShopRemoval($connection))->removeSearchData((int) $shop->getId());
+            $this->getManager()->remove($shop);
+            $this->flush();
+        });
 
         return $shop;
     }
