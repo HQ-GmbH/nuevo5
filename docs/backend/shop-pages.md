@@ -22,7 +22,7 @@ Seiten mit derselben übergeordneten Seite haben eine gemeinsame Reihenfolge üb
 
 ## Seiten mit festen Nummern
 
-Der Shop verlinkt AGB, Versandkosten, Datenschutz und Widerruf über die Nummer der Seite, z. B. `{url controller=custom sCustom=4}` in Textbausteinen des Bestellabschlusses. `Nuevo5\AdminApi\ShopPage\PageLinkUsages` sucht solche Links in Textbausteinen, Shopseiten, Kategorien, Blog, Formularen, E-Mail-Vorlagen, Einkaufswelten, Herstellern, Zahlungs- und Versandarten, Einstellungen des Shops und des Themes und deren Übersetzungen, dazu die SEO-URL in Einstellungen für Links (Datenschutzerklärung im Cookie-Hinweis). Löschen und Deaktivieren fragen dann nach und nennen die Stellen (`Usage::EFFECT_BREAKS`). Nicht durchsucht werden Artikelbeschreibungen, Freitextfelder und Vorlagen des Themes.
+Der Shop verlinkt AGB, Versandkosten, Datenschutz und Widerruf über die Nummer der Seite, z. B. `{url controller=custom sCustom=4}` in Textbausteinen des Bestellabschlusses. `Nuevo5\AdminApi\ShopPage\PageLinkUsages` sucht solche Links in Textbausteinen, Shopseiten, Kategorien, Blog, Formularen, E-Mail-Vorlagen, Einkaufswelten samt Übersetzungen, Bannern, Herstellern, Zahlungs- und Versandarten, Einstellungen des Shops und des Themes und deren Übersetzungen, dazu die SEO-URL in Einstellungen für Links (Datenschutzerklärung im Cookie-Hinweis). Löschen und Deaktivieren fragen dann nach und nennen die Stellen (`Usage::EFFECT_BREAKS`). Nicht durchsucht werden Artikelbeschreibungen, Freitextfelder und Vorlagen des Themes.
 
 ## Cache und SEO
 

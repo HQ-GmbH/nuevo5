@@ -1,0 +1,942 @@
+# nuevo5 Admin API – OpenAPI description, module "emotions"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: emotions
+    description: Shopping worlds with their elements, and the templates they use
+paths:
+  /v1/emotions:
+    get:
+      tags: [emotions]
+      operationId: emotions.list
+      summary: List of the shopping worlds
+      description: >-
+        Needs the privilege emotion/read. Search (q) in names and names of the categories. filter[categoryId] also finds
+        shopping worlds of the categories below, filter[shopId] also those that belong to every shop. Copies made for the
+        preview are left out.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of shopping worlds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EmotionListItem'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [emotions]
+      operationId: emotions.create
+      summary: Create a shopping world
+      description: >-
+        Needs the privilege emotion/create. settings.name is required, a normal shopping world also needs
+        settings.categoryIds; other settings that are not sent get the defaults of form-options. All elements are new
+        ones (id null). Body up to 8 MiB.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionInput'}
+      responses:
+        '201':
+          description: The new shopping world
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/schema:
+    get:
+      tags: [emotions]
+      operationId: emotions.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: Needs the privilege emotion/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/batch-delete:
+    post:
+      tags: [emotions]
+      operationId: emotions.batch.delete
+      summary: Delete several shopping worlds
+      description: >-
+        Needs the privilege emotion/delete. Each shopping world is checked and deleted on its own, landing pages for other
+        devices before the one they belong to; one that stays does not stop the others.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false, description: also with usages that do not block deleting}
+      responses:
+        '200':
+          description: One result per id, in the order of the ids
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, status]
+                      properties:
+                        id: {type: integer}
+                        status: {type: string, enum: [deleted, blocked, not_found, failed], description: 'failed: unexpected error, see the log'}
+                        forceable: {type: boolean, description: 'only with blocked: whether force would delete it'}
+                        suggestion: {type: [string, 'null'], description: only with blocked}
+                        usages: {type: array, description: 'only with blocked: where the shopping world is used', items: {$ref: '#/components/schemas/Usage'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/{id}/status:
+    patch:
+      tags: [emotions]
+      operationId: emotions.status
+      summary: Switch a shopping world on or off, change its position
+      description: >-
+        Needs the privilege emotion/update. Only the fields sent change. A landing page can only be switched on with a shop
+        (422, shopIds required). 409 with code changed if one of the two fields was changed since statusChanged was read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null'], description: statusChanged of the last read}
+                force: {type: boolean, description: save although someone else changed the fields}
+                active: {type: boolean}
+                position: {type: integer, minimum: 1, maximum: 2147483647}
+      responses:
+        '200':
+          description: The shopping world as in the list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/EmotionListItem'}
+                  - type: object
+                    required: [warnings]
+                    properties:
+                      warnings: {type: array, description: as after saving, items: {$ref: '#/components/schemas/EmotionWarning'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/form-options:
+    get:
+      tags: [emotions]
+      operationId: emotions.form_options
+      summary: Choices and presets for the settings of a shopping world
+      description: Needs the privilege emotion/read.
+      responses:
+        '200':
+          description: The choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionFormOptions'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/components:
+    get:
+      tags: [emotions]
+      operationId: emotions.components
+      summary: Kinds of elements with their fields
+      description: >-
+        Needs the privilege emotion/read. All elements of the core and of plugins, also those of inactive plugins, because
+        shopping worlds can contain them. Texts are in the language of the user.
+      responses:
+        '200':
+          description: The elements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EmotionComponent'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/{id}:
+    get:
+      tags: [emotions]
+      operationId: emotions.detail
+      summary: A whole shopping world with its elements
+      description: Needs the privilege emotion/read. Copies made for the preview are not found.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The shopping world
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Emotion'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [emotions]
+      operationId: emotions.update
+      summary: Save a whole shopping world
+      description: >-
+        Needs the privilege emotion/update. Blocks and settings that are not sent stay as they are; elements is the
+        complete list, elements missing in it are deleted. Only what differs from the stored state is checked and
+        written. changed is required (value of the last read); 409 with code changed if someone else saved in the
+        meantime, unless force is true. Body up to 8 MiB.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/EmotionInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: value of the last read}
+                    force: {type: boolean, description: 'overwrite the change of someone else'}
+      responses:
+        '200':
+          description: The saved shopping world
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [emotions]
+      operationId: emotions.delete
+      summary: Delete a shopping world
+      description: >-
+        Needs the privilege emotion/delete. Deletes its elements, assignments, free text fields, translations and the copy
+        made for the preview. 409 with code in_use if it is used; landing pages that belong to it and settings such as the
+        page for unknown addresses always prevent it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: also with usages that do not block deleting, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/{id}/duplicate:
+    post:
+      tags: [emotions]
+      operationId: emotions.duplicate
+      summary: Copy a shopping world
+      description: >-
+        Needs the privilege emotion/create. Copies settings, assignments, free text fields, all elements and the
+        translations. The copy is always inactive. The copy of a landing page belongs to it, that of a landing page for
+        other devices to the same landing page. created is empty.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, maxLength: 255, description: 'missing: the name of the original with "(Kopie)"'}
+                devices: {$ref: '#/components/schemas/EmotionDevices'}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionSaved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/{id}/elements/{elementId}/translations/{shopId}:
+    get:
+      tags: [emotions]
+      operationId: emotions.element_translation
+      summary: Translation of an element for one shop
+      description: >-
+        Needs the privilege emotion/read. Only fields with a text of their own in each language. 422 with default_shop for
+        the default shop, which has the original.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: elementId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionElementTranslation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [emotions]
+      operationId: emotions.element_translation.update
+      summary: Translate an element for one shop
+      description: >-
+        Needs the privilege emotion/update. Fields that are not sent stay as they are, null removes the translation of a
+        field. changed is required (value of the last read); 409 with code changed if someone else saved in the meantime,
+        unless force is true, and with code unreadable if the stored translation cannot be read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: elementId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null'], description: value of the last read}
+                force: {type: boolean, description: 'overwrite the change of someone else'}
+                values:
+                  type: object
+                  description: 'raw text by name of the field, null or empty: as the original; an empty text that was read stays, null removes it'
+                  additionalProperties: {type: [string, 'null']}
+      responses:
+        '200':
+          description: The saved translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionElementTranslation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-templates:
+    get:
+      tags: [emotions]
+      operationId: emotions.templates
+      summary: Templates of the shopping worlds
+      description: Needs the privilege emotion/read.
+      responses:
+        '200':
+          description: All templates, by id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EmotionTemplate'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [emotions]
+      operationId: emotions.templates.create
+      summary: Create a template
+      description: Needs the privilege emotion/create. name and file are required; the file does not need to exist yet.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionTemplateInput'}
+      responses:
+        '201':
+          description: The new template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-templates/{id}:
+    get:
+      tags: [emotions]
+      operationId: emotions.templates.detail
+      summary: One template
+      description: Needs the privilege emotion/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [emotions]
+      operationId: emotions.templates.update
+      summary: Change a template
+      description: >-
+        Needs the privilege emotion/update. Only the fields sent are changed. changed is required (value of the last read); 409
+        with code changed if someone else saved in the meantime, unless force is true.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/EmotionTemplateInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: value of the last read}
+                    force: {type: boolean, description: 'overwrite the change of someone else'}
+      responses:
+        '200':
+          description: The changed template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [emotions]
+      operationId: emotions.templates.delete
+      summary: Delete a template
+      description: >-
+        Needs the privilege emotion/delete. 409 with code protected for the template 1, with code in_use if shopping worlds use
+        the template.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: also with usages that do not block deleting (of plugins), schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-templates/{id}/duplicate:
+    post:
+      tags: [emotions]
+      operationId: emotions.templates.duplicate
+      summary: Copy a template
+      description: Needs the privilege emotion/create. The copy has the same file.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-templates/batch-delete:
+    post:
+      tags: [emotions]
+      operationId: emotions.templates.batch.delete
+      summary: Delete several templates
+      description: Needs the privilege emotion/delete. Each template is checked on its own; one that stays does not stop the others.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: One result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, status]
+                      properties:
+                        id: {type: integer}
+                        status: {type: string, enum: [deleted, blocked, protected, not_found]}
+                        usages: {type: array, description: 'only with blocked: where the template is used', items: {$ref: '#/components/schemas/Usage'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    Emotion:
+      type: object
+      required: [id, changed, modifiedAt, createdAt, settings, autofill, attributes, elements, children, addresses, media]
+      properties:
+        id: {type: integer}
+        changed: {type: string, description: 'opaque value for the next change; covers settings, elements, assignments and free text fields'}
+        modifiedAt: {type: [string, 'null'], format: date-time}
+        createdAt: {type: [string, 'null'], format: date-time}
+        settings: {$ref: '#/components/schemas/EmotionSettings'}
+        autofill:
+          description: 'articles in free areas; null: none, or stored settings that cannot be read'
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/EmotionAutofillSettings'}
+        attributes: {type: object, additionalProperties: true, description: free text fields}
+        elements: {type: array, description: 'by row, column and id', items: {$ref: '#/components/schemas/EmotionElement'}}
+        children:
+          type: array
+          description: landing pages for other devices that belong to this one
+          items:
+            type: object
+            required: [id, name, devices, active]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              devices: {$ref: '#/components/schemas/EmotionDevices'}
+              active: {type: boolean}
+        addresses:
+          type: array
+          description: 'only for landing pages: address per shop, for a child that of its master; empty if the master is inactive or has no shop'
+          items:
+            type: object
+            required: [shopId, shop, url, seo]
+            properties:
+              shopId: {type: integer}
+              shop: {type: string}
+              url: {type: string}
+              seo: {type: boolean, description: 'false: no SEO URL yet, url is the technical address'}
+        media:
+          type: object
+          description: 'media of the elements by the stored path; a medium that does not exist is missing'
+          additionalProperties: {$ref: '#/components/schemas/EmotionMedium'}
+        warnings: {type: array, description: 'what the shop will not show as expected, as after saving; missing in answers of older versions', items: {$ref: '#/components/schemas/EmotionWarning'}}
+    EmotionSaved:
+      allOf:
+        - {$ref: '#/components/schemas/Emotion'}
+        - type: object
+          required: [created, warnings]
+          properties:
+            created:
+              type: object
+              description: ids of the new elements by the key the client sent
+              additionalProperties: {type: integer}
+            warnings: {type: array, description: 'what the shop will not show as expected; the shopping world is saved', items: {$ref: '#/components/schemas/EmotionWarning'}}
+    EmotionWarning:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string, enum: [no_shop, parent_inactive, replacement_without_streams, stream_list_empty, stream_missing, same_category_device, outside_grid, value_missing]}
+        elementIds: {type: array, items: {type: integer}, description: outside_grid and value_missing}
+        fields: {type: array, items: {type: string}, description: 'value_missing: names of the required fields without a value'}
+        emotions:
+          type: array
+          description: 'same_category_device: other active shopping worlds'
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+    EmotionInput:
+      type: object
+      properties:
+        settings: {type: object, additionalProperties: true, description: 'fields of EmotionSettings; only those that change. customerStreamIds null: for everybody, also with the warning stream_list_empty'}
+        autofill:
+          description: 'articles in free areas, all fields; null removes them; missing: as stored'
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/EmotionAutofillSettings'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields; only those that change'}
+        elements: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/EmotionElementInput'}}
+    EmotionElementInput:
+      type: object
+      properties:
+        id: {type: [integer, 'null'], description: 'null or missing: a new element'}
+        key: {type: string, pattern: '^[A-Za-z0-9_-]{1,40}$', description: 'required for new elements, unique; created names the id by it'}
+        copyOf: {type: [integer, 'null'], description: 'only new elements: stored element of the same shopping world whose translations and values are taken over; values sent replace its values'}
+        componentId: {type: integer, description: 'required for new elements, cannot be changed'}
+        cssClass: {type: [string, 'null']}
+        position: {$ref: '#/components/schemas/EmotionPosition'}
+        viewports:
+          type: object
+          description: 'by view (xs, s, m, l, xl); views that are not sent stay as they are'
+          additionalProperties: true
+        values:
+          type: array
+          maxItems: 200
+          description: values that are not sent stay as they are, in new elements they get their preset
+          items:
+            type: object
+            required: [fieldId, value]
+            properties:
+              fieldId: {type: integer}
+              name: {type: string}
+              value: {description: 'as read; null empties the value'}
+              invalid: {type: boolean, description: ignored}
+    EmotionElementTranslation:
+      type: object
+      required: [shopId, changed, fields]
+      properties:
+        shopId: {type: integer}
+        changed: {type: [string, 'null'], description: 'opaque value for the next change, null without a translation'}
+        fields:
+          type: array
+          description: in the order of the fields of the element
+          items:
+            type: object
+            required: [name, fieldId, value, original, inherited]
+            properties:
+              name: {type: string}
+              fieldId: {type: integer}
+              value: {type: [string, 'null'], description: 'raw text for this shop, null: not translated'}
+              original: {type: [string, 'null']}
+              inherited: {type: [string, 'null'], description: text of the fallback shop}
+    EmotionListItem:
+      type: object
+      required: [id, name, landingPage, parentId, parentName, childCount, active, position, statusChanged, state, validFrom, validTo, devices, categories, categoryCount, shops, streams, modifiedAt, mode, editable, templateId, template, listingVisibility]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        landingPage: {type: boolean}
+        parentId: {type: [integer, 'null'], description: landing page this one belongs to}
+        parentName: {type: [string, 'null']}
+        childCount: {type: integer, description: landing pages for other devices that belong to this one}
+        active: {type: boolean}
+        position: {type: integer}
+        statusChanged: {type: string, description: 'opaque value for PATCH …/status, covers active and position'}
+        state: {type: string, enum: [active, inactive, scheduled, expired], description: active with the period of validity at the time of the answer}
+        validFrom: {type: [string, 'null'], format: date-time}
+        validTo: {type: [string, 'null'], format: date-time}
+        devices: {$ref: '#/components/schemas/EmotionDevices'}
+        categories: {type: array, maxItems: 5, description: the first five by name, items: {$ref: '#/components/schemas/EmotionListReference'}}
+        categoryCount: {type: integer, description: all categories}
+        shops:
+          type: array
+          description: >-
+            assigned shops, for a landing page for other devices those of its master; empty means every shop, for a landing
+            page none
+          items: {$ref: '#/components/schemas/EmotionListReference'}
+        streams: {type: boolean, description: only for customers of customer streams}
+        modifiedAt: {type: [string, 'null'], format: date-time}
+        mode: {type: string}
+        editable: {type: boolean, description: 'false: a grid the new backend cannot edit, e.g. masonry'}
+        templateId: {type: [integer, 'null']}
+        template: {type: [string, 'null'], description: name of the template}
+        listingVisibility: {type: [string, 'null'], description: 'null for landing pages, where it has no effect'}
+    EmotionListReference:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+    EmotionDevices:
+      type: array
+      description: 'views: 0 desktop (xl), 1 tablet landscape (l), 2 tablet portrait (m), 3 phone landscape (s), 4 phone portrait (xs)'
+      items: {type: integer, minimum: 0}
+    EmotionSettings:
+      type: object
+      required: [name, active, position, landingPage, parentId, categoryIds, shopIds, showListing, listingVisibility, validFrom, validTo, devices, customerStreamIds, replacementIds, seoTitle, seoKeywords, seoDescription, mode, templateId, fullscreen, cols, rows, cellSpacing, cellHeight, articleHeight]
+      properties:
+        name: {type: string}
+        active: {type: boolean}
+        position: {type: integer}
+        landingPage: {type: boolean}
+        parentId: {type: [integer, 'null'], description: 'landing page this one belongs to, for other devices'}
+        categoryIds: {type: array, items: {type: integer}}
+        shopIds: {type: array, items: {type: integer}, description: shops of a landing page}
+        showListing: {type: boolean, description: show the articles of the category below}
+        listingVisibility: {type: string, description: 'only_start, start_and_listing or only_listing'}
+        validFrom: {type: [string, 'null'], format: date-time}
+        validTo: {type: [string, 'null'], format: date-time}
+        devices: {$ref: '#/components/schemas/EmotionDevices'}
+        customerStreamIds: {type: array, items: {type: integer}, description: 'only for customers of these streams, empty: everybody'}
+        replacementIds: {type: array, items: {type: integer}, description: shopping worlds this one replaces for the customer streams}
+        seoTitle: {type: string}
+        seoKeywords: {type: string}
+        seoDescription: {type: string}
+        mode: {type: string, description: 'fluid, resize or rows; old shopping worlds can have others, e.g. masonry'}
+        templateId: {type: [integer, 'null']}
+        fullscreen: {type: boolean}
+        cols: {type: integer}
+        rows: {type: integer}
+        cellSpacing: {type: integer, description: in pixels}
+        cellHeight: {type: integer, description: in pixels}
+        articleHeight: {type: integer, description: without effect in the themes of the core}
+    EmotionPosition:
+      type: object
+      description: Cells of the grid, counted from 1, the last ones included
+      required: [startRow, startCol, endRow, endCol]
+      properties:
+        startRow: {type: integer}
+        startCol: {type: integer}
+        endRow: {type: integer}
+        endCol: {type: integer}
+    EmotionElement:
+      type: object
+      required: [id, componentId, xType, cssClass, position, viewports, values, unknownValues, translatedShopIds]
+      properties:
+        id: {type: integer}
+        componentId: {type: integer, description: id of GET /v1/emotions/components}
+        xType: {type: [string, 'null'], description: 'null: the kind of element does not exist any more'}
+        cssClass: {type: [string, 'null']}
+        position: {$ref: '#/components/schemas/EmotionPosition'}
+        viewports:
+          type: object
+          description: 'by view (xs, s, m, l, xl), only the stored ones; position applies to the others'
+          additionalProperties:
+            type: object
+            required: [startRow, startCol, endRow, endCol, visible]
+            properties:
+              startRow: {type: integer}
+              startCol: {type: integer}
+              endRow: {type: integer}
+              endCol: {type: integer}
+              visible: {type: boolean}
+        values:
+          type: array
+          description: in the order of the fields; a field without a stored value is missing
+          items:
+            type: object
+            required: [fieldId, name, value]
+            properties:
+              fieldId: {type: integer}
+              name: {type: string}
+              value: {description: 'stored text or null; decoded for fields with the value type json'}
+              invalid: {type: boolean, enum: [true], description: 'JSON that cannot be read; value is the stored text and may be sent back unchanged'}
+        unknownValues: {type: integer, description: number of stored values whose field does not exist any more}
+        translatedShopIds: {type: array, items: {type: integer}, description: shops with a translation of the element}
+    EmotionMedium:
+      type: object
+      required: [id, name, url, path, thumbnail, width, height]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        url: {type: [string, 'null'], description: public address}
+        path: {type: [string, 'null'], description: 'path below the installation, null if the media are not stored locally'}
+        thumbnail: {type: [string, 'null'], description: 'path of a small image below the installation, null if there is none'}
+        width: {type: [integer, 'null'], description: original size in pixels}
+        height: {type: [integer, 'null']}
+    EmotionFormOptions:
+      type: object
+      required: [modes, listingVisibilities, devices, templates, sortings, defaults, attributes]
+      properties:
+        modes: {type: array, items: {type: string}}
+        listingVisibilities: {type: array, items: {type: string}}
+        devices:
+          type: array
+          description: views from wide to narrow
+          items:
+            type: object
+            required: [id, alias, minWidth]
+            properties:
+              id: {type: integer, description: number in devices}
+              alias: {type: string, description: name in viewports}
+              minWidth: {type: integer, description: width of the window in pixels from which the shop uses the view}
+        templates: {$ref: '#/components/schemas/IdNameList'}
+        sortings:
+          type: array
+          description: orders for the categories in autofill, first the one the shop offers first
+          items:
+            type: object
+            required: [id, name, active, random]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              active: {type: boolean}
+              random: {type: boolean, description: a random order cannot be combined with loadMore}
+        defaults:
+          type: object
+          description: settings of a new shopping world that are not sent
+          additionalProperties: true
+        attributes:
+          type: object
+          required: [fields, unsupported]
+          properties:
+            fields: {type: array, items: {$ref: '#/components/schemas/AttributeField'}}
+            unsupported:
+              type: array
+              items:
+                type: object
+                required: [name, label, reason]
+                properties:
+                  name: {type: string}
+                  label: {type: string}
+                  reason: {type: string}
+    EmotionComponent:
+      type: object
+      required: [id, xType, name, cls, plugin, limits, fields]
+      properties:
+        id: {type: integer}
+        xType: {type: string, description: 'names the kind of element, independent of the installation'}
+        name: {type: string}
+        cls: {type: string}
+        plugin:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [name, label, active]
+              properties:
+                name: {type: string, description: 'empty: the plugin does not exist any more'}
+                label: {type: string}
+                active: {type: boolean, description: 'false: the shop does not show the element, and it cannot be added'}
+        limits:
+          type: object
+          required: [minCols, minRows, maxCols, maxRows, known]
+          properties:
+            minCols: {type: integer}
+            minRows: {type: integer}
+            maxCols: {type: [integer, 'null']}
+            maxRows: {type: [integer, 'null']}
+            known: {type: boolean, description: 'false: the element has no definition of its limits'}
+        fields: {type: array, items: {$ref: '#/components/schemas/EmotionComponentField'}}
+    EmotionComponentField:
+      type: object
+      required: [id, name, xType, valueType, label, supportText, helpTitle, helpText, defaultValue, required, translatable, position, store, displayField, valueField, form, reason]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        xType: {type: string, description: form field of the Ext JS backend}
+        valueType: {type: string, description: 'json: values are decoded'}
+        label: {type: string}
+        supportText: {type: string}
+        helpTitle: {type: string}
+        helpText: {type: string}
+        defaultValue: {type: string, description: raw value}
+        required: {type: boolean, description: as stored; form says what applies}
+        translatable: {type: boolean}
+        position: {type: [integer, 'null']}
+        store: {type: string}
+        displayField: {type: string}
+        valueField: {type: string}
+        form:
+          description: 'null: the new backend cannot show the field, see reason'
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/EmotionFieldForm'}
+        reason: {type: [string, 'null'], enum: [unknown_type, unknown_store, invalid_store, radio_group, null], description: 'radio_group: another choice of the field of the same name before'}
+    EmotionFieldForm:
+      type: object
+      description: Field description as for configurations and free text fields; values are those of the form, not the raw ones
+      required: [name, type, label, help, required, scope, default, readOnly, translatable]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, html, boolean, integer, float, select, date, time, media, entity, json], description: 'date as Y-m-d, time as H:i:s; json: list of rows, see format'}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean}
+        scope: {type: string, enum: [record]}
+        default: {description: value for a new element}
+        readOnly: {type: boolean}
+        hidden: {type: boolean, description: 'hidden field of a plugin, the value is kept'}
+        translatable: {type: boolean}
+        code: {type: boolean, description: 'program code that runs in the shop, never here'}
+        format: {type: string, enum: [url, youtube-id, css-color, banner-link, banner-areas, banner-slides, manufacturers]}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean}
+        maxItems: {type: integer}
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: string}
+              label: {type: string}
+              fieldId: {type: integer, description: 'only for radio buttons: the field the value is stored with'}
+              entityType: {type: string, description: 'only for content types: type of GET /v1/entities'}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
+        entityTypeFrom: {type: string, description: 'field whose chosen option names the type of the records (entityType)'}
+        visibleWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+        requiredWhen: {type: array, items: {$ref: '#/components/schemas/FieldCondition'}}
+    EmotionTemplate:
+      type: object
+      required: [id, name, file, protected, usageCount, missingIn, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        file: {type: string, description: 'file in widgets/emotion/ of the theme'}
+        protected: {type: boolean, description: cannot be deleted}
+        usageCount: {type: integer, description: number of shopping worlds}
+        missingIn: {type: array, items: {type: string}, description: 'themes of active shops without the file; a plugin may still add it'}
+        changed: {type: string, description: opaque value for the next change}
+    EmotionTemplateInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        file: {type: string, maxLength: 104, pattern: '^[A-Za-z0-9_-]{1,100}\.tpl$', description: a name without a path}

@@ -18931,12 +18931,6 @@ parameters:
 			path: engine/Shopware/Components/Emotion/EmotionExporter.php
 
 		-
-			rawMessage: 'Parameter #1 $string of method Shopware\Components\Slug\SlugInterface::slugify() expects string, string|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Components/Emotion/EmotionExporter.php
-
-		-
 			rawMessage: 'Method Shopware\Components\Emotion\EmotionImporter::checkRequiredPlugins() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -19101,7 +19095,7 @@ parameters:
 		-
 			rawMessage: Foreach key variable $key is never read.
 			identifier: foreach.unusedKey
-			count: 2
+			count: 1
 			path: engine/Shopware/Components/Emotion/Preset/ComponentHandler/BannerSliderComponentHandler.php
 
 		-

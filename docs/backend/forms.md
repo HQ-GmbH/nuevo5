@@ -30,7 +30,7 @@ Zwei Namen haben im Shop eine Bedeutung: `sordernumber` füllt der Shop mit dem 
 
 ## Verwendungen
 
-`FormUsages` sucht Links auf das Formular (`sFid`) mit derselben Suche wie bei den Shopseiten (`Nuevo5\AdminApi\Usage\LinkSearch`) in Textbausteinen, Shopseiten, Kategorien, Blog, anderen Formularen, E-Mail-Vorlagen, Einkaufswelten, Herstellern, Zahlungs- und Versandarten, Einstellungen und Übersetzungen, dazu die SEO-URL in den Links von Shopseiten und Einstellungen. Außerdem zählt die Einstellung „Anfrageformular“ (`inquiryid`) mit dem Wert, der je Shop gilt. Nicht durchsucht werden Artikelbeschreibungen, Freitextfelder und Vorlagen des Themes.
+`FormUsages` sucht Links auf das Formular (`sFid`) mit derselben Suche wie bei den Shopseiten (`Nuevo5\AdminApi\Usage\LinkSearch`) in Textbausteinen, Shopseiten, Kategorien, Blog, anderen Formularen, E-Mail-Vorlagen, Einkaufswelten samt Übersetzungen, Bannern, Herstellern, Zahlungs- und Versandarten, Einstellungen und Übersetzungen, dazu die SEO-URL in den Links von Shopseiten und Einstellungen. Außerdem zählt die Einstellung „Anfrageformular“ (`inquiryid`) mit dem Wert, der je Shop gilt. Nicht durchsucht werden Artikelbeschreibungen, Freitextfelder und Vorlagen des Themes.
 
 ## Vorschau
 

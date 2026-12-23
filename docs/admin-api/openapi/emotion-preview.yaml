@@ -1,0 +1,82 @@
+# nuevo5 Admin API – OpenAPI description, module "emotion-preview"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: emotion-preview
+    description: Preview of a shopping world with changes that are not saved yet
+paths:
+  /v1/emotions/{id}/preview:
+    post:
+      tags: [emotion-preview]
+      operationId: emotions.preview
+      summary: Show a draft in the shop without saving it
+      description: >-
+        Needs the privilege emotion/update. Body as for saving, without changed and force; what is missing is taken as
+        stored. The same checks as when saving, body up to 8 MiB. The shopping world itself stays as it is. Each call
+        replaces the previous preview of the same shopping world and its addresses. The addresses contain a secret:
+        whoever knows one sees the draft without signing in.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionInput'}
+      responses:
+        '200':
+          description: Addresses of the preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [emotion-preview]
+      operationId: emotions.preview.remove
+      summary: End the preview
+      description: >-
+        Needs the privilege emotion/update. Also succeeds without a preview. Saving and deleting the shopping world end it
+        as well, otherwise a cron job after 24 hours.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Ended}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    EmotionPreview:
+      type: object
+      required: [previewId, expiresAt, shops, devices]
+      properties:
+        previewId: {type: integer}
+        expiresAt: {type: string, format: date-time}
+        shops:
+          type: array
+          description: 'active shops, only the assigned ones if there are any'
+          items:
+            type: object
+            required: [shopId, name, url, embeddable]
+            properties:
+              shopId: {type: integer}
+              name: {type: string}
+              url: {type: string}
+              embeddable: {type: boolean, description: 'scheme, host and port are those of the backend'}
+        devices:
+          type: array
+          description: width of the window in pixels by view
+          items:
+            type: object
+            required: [alias, width]
+            properties:
+              alias: {type: string, enum: [xl, l, m, s, xs]}
+              width: {type: integer}

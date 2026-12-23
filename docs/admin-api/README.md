@@ -244,6 +244,10 @@ Je Modul eine Seite mit allen Endpunkten:
 | Abgebrochene Bestellungen | [`cancelled-orders.md`](./cancelled-orders.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
 | Einrichtung | [`setup-checklist.md`](./setup-checklist.md) |
+| Einkaufswelten und Templates | [`emotions.md`](./emotions.md) |
+| Freie Flächen einer Einkaufswelt füllen | [`emotion-autofill.md`](./emotion-autofill.md) |
+| Vorschau einer Einkaufswelt | [`emotion-preview.md`](./emotion-preview.md) |
+| Vorlagen, Export und Import von Einkaufswelten | [`emotion-transfer.md`](./emotion-transfer.md) |
 | Updates | [`software-updates.md`](./software-updates.md) |
 
 <!-- Ende der Liste -->

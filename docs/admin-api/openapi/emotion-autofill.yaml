@@ -1,0 +1,143 @@
+# nuevo5 Admin API – OpenAPI description, module "emotion-autofill"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: emotion-autofill
+    description: Free areas of a shopping world filled with articles
+paths:
+  /v1/emotions/autofill/preview:
+    post:
+      tags: [emotion-autofill]
+      operationId: emotions.autofill.preview
+      summary: Articles for the free areas and their places
+      description: >-
+        Needs the privilege emotion/read, and productstream/read as soon as a source is a product stream. Calculates with
+        the classes of the shop for the given shop (without one that of the categories), currency (that of the shop if missing) and customer group (EK if
+        missing). Nothing is saved.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionAutofillPreviewInput'}
+      responses:
+        '200':
+          description: The articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionAutofillPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    EmotionAutofillArea:
+      type: object
+      description: Cells of the grid, counted from 1, the last ones included
+      required: [startRow, startCol, endRow, endCol]
+      properties:
+        startRow: {type: integer, minimum: 1}
+        startCol: {type: integer, minimum: 1}
+        endRow: {type: integer, minimum: 1}
+        endCol: {type: integer, minimum: 1}
+    EmotionAutofillSettings:
+      type: object
+      description: Settings of the free areas; all fields are required
+      required: [active, rows, tiles, sources, onlyAvailable, imageOnly, noBorder, loadMore]
+      properties:
+        active: {type: boolean}
+        rows: {type: integer, minimum: 1, maximum: 50, description: last row to fill}
+        tiles:
+          type: object
+          description: size of an article per view (xl, l, m, s, xs)
+          additionalProperties:
+            type: object
+            required: [cols, rows]
+            properties:
+              cols: {type: integer, minimum: 1}
+              rows: {type: integer, minimum: 1}
+        sources:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: {type: string, enum: [stream, category]}
+              streamId: {type: integer, description: only for stream}
+              categoryId: {type: [integer, 'null'], description: 'only for category; null: the categories of the shopping world'}
+              sortingId: {type: [integer, 'null'], description: 'only for category; null: the first active sorting'}
+        onlyAvailable: {type: boolean}
+        imageOnly: {type: boolean}
+        noBorder: {type: boolean}
+        loadMore: {type: boolean}
+    EmotionAutofillPreviewInput:
+      type: object
+      required: [cols, mode, devices, categoryIds, autofill]
+      properties:
+        cols: {type: integer, minimum: 1, maximum: 12}
+        mode: {type: string, enum: [fluid, resize, rows, masonry], description: masonry only with inactive settings}
+        devices: {type: array, minItems: 1, maxItems: 5, items: {type: integer, minimum: 0, maximum: 4}}
+        categoryIds: {type: array, maxItems: 1000, items: {type: integer, minimum: 1}}
+        autofill: {$ref: '#/components/schemas/EmotionAutofillSettings'}
+        elements:
+          type: array
+          maxItems: 1000
+          description: fixed elements
+          items:
+            type: object
+            properties:
+              position:
+                description: area in the views without a named narrower one; without it the element is not there; rows up to 1000
+                $ref: '#/components/schemas/EmotionAutofillArea'
+              viewports:
+                type: object
+                description: area and "visible" by view (xl, l, m, s, xs); without visible true no area is needed; a view that is not named is like the next narrower one
+                additionalProperties:
+                  type: object
+                  required: [visible]
+                  properties:
+                    startRow: {type: integer, minimum: 1, maximum: 1000}
+                    startCol: {type: integer, minimum: 1, maximum: 1000}
+                    endRow: {type: integer, minimum: 1, maximum: 1000}
+                    endCol: {type: integer, minimum: 1, maximum: 1000}
+                    visible: {type: boolean}
+        articleNumbers: {type: array, maxItems: 1000, items: {type: string, maxLength: 255}, description: 'articles of the visible fixed elements, which must not appear again; unknown ones are ignored'}
+        shopId: {type: [integer, 'null'], minimum: 1, description: 'without it the shop the categories belong to, else the default shop'}
+        currencyId: {type: [integer, 'null']}
+        customerGroupKey: {type: [string, 'null']}
+    EmotionAutofillPreview:
+      type: object
+      required: [shopId, reference, slots, placed, currency, items, free, sources]
+      properties:
+        shopId: {type: integer, description: shop the preview was calculated for}
+        reference: {type: string, description: view whose free places decide on the number of articles}
+        slots: {type: integer, description: 'free places, at most 100'}
+        placed: {type: integer, description: articles found for them}
+        currency: {type: string, example: EUR}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, number, name, price, thumbnail, viewports]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              price: {type: [number, 'null']}
+              thumbnail: {type: [string, 'null'], description: path below the installation}
+              viewports: {type: object, description: place by view, additionalProperties: {$ref: '#/components/schemas/EmotionAutofillArea'}}
+        free: {type: object, description: cells by view that stay free above the last occupied row, additionalProperties: {type: integer}}
+        sources:
+          type: array
+          description: in the order of the request
+          items:
+            type: object
+            required: [state]
+            properties:
+              state: {type: string, enum: [ok, empty, missing, unused], description: 'missing: stream or category does not exist; unused: the sources before were enough, or nothing was searched'}

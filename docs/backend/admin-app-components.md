@@ -94,10 +94,12 @@ const body = changedValues(answer.fields, values.value); // ohne ausgeblendete F
 ```
 
 - Gruppen (`groups`, `field.group`) lassen sich auf- und zuklappen; eine Gruppe mit einem Fehler öffnet sich. Felder ohne bekannte Gruppe stehen oben.
-- `initialEntities` und `initialMedia` (je Feldname) ersparen Anfragen, wenn die Seite die gewählten Datensätze schon kennt. Beide Feldarten laden sonst alle Bezeichnungen einer Seite gesammelt.
+- `initialEntities` und `initialMedia` (je Feldname) ersparen Anfragen, wenn die Seite die gewählten Datensätze schon kennt. `entityNames` (je Feldname: Wert => Name) nennt gelöschte Datensätze mit ihrem gespeicherten Namen; am `EntityField` heißt es `names`. Beide Feldarten laden sonst alle Bezeichnungen einer Seite gesammelt.
 - `translation: { type, recordId }` bietet bei übersetzbaren Feldern die Übersetzung an.
 - `code: true` bei einem Feld `textarea` zeigt den Editor für Quelltext (`CodeField`).
 - Slot `field-extra` (`field`, `value`) unter jedem Feld, z. B. für eine Vorschau des Werts.
+- `errors` enthält je Feld einen Code (`form.error.*`) oder einen fertigen Text; Texte erkennt das Formular am Leerzeichen.
+- Jedes Feld trägt `data-field="<name>"`, damit eine Seite den Fokus dorthin setzen kann.
 
 ### Abhängige Felder
 
@@ -165,6 +167,8 @@ Wert: ID (`value-key="id"`, Standard) oder Nummer, mit `multiple` eine Liste. Ge
 ```
 
 Für noch nicht gespeicherte Datensätze (`null` oder `0`) ist die Schaltfläche gesperrt und nennt den Grund. Der Dialog zeigt je Shop Original und geerbten Text, sendet nur Änderungen und fragt vor dem Verlust ungespeicherter Eingaben. Bezeichnungen der Felder: `translation.field.<type>.<name>` in `i18n/shared.ts`.
+
+Hat ein Datensatz eigene Endpunkte statt `/v1/translations/{type}/{id}`, bekommt die Schaltfläche `:source` (`TranslationSource` in `translations.ts`: Übersicht, Adresse je Shop, Umrechnung von Antwort und Body, optional ein Hinweis). Laden, Konflikte und Fehler (`values.<Feld>`) laufen wie sonst. Beispiel: `emotion-elements-content/ElementTranslations.vue`. Felder mit `code: true` zeigt der Dialog im Code-Editor.
 
 ## TreeView
 
@@ -236,7 +240,7 @@ await remove(item.id, item.name);
 
 Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwendet wird, und löscht nach der Bestätigung. Verhindert eine Verwendung das Löschen, informiert der Dialog nur. Meldet der Server erst beim Löschen eine Verwendung (`409 in_use`), fragt er mit den neuen Angaben noch einmal. `type` darf eine Funktion sein, wenn die Seite den Typ erst mit den Daten erfährt. `text` (Funktion, damit die Sprache stimmt) ersetzt den allgemeinen Satz im Dialog, wenn das Löschen mehr mitnimmt, z. B. alle Unterkategorien.
 
-Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `cancelLabel` ändert den Text von „Abbrechen“, `suggestCancel` hebt diese Schaltfläche hervor. `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche.
+Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `cancelLabel` ändert den Text von „Abbrechen“, `suggestCancel` hebt diese Schaltfläche hervor. `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche. In der Komponente selbst nimmt der Slot `actions` einen zweiten Weg auf, z. B. „Speichern“ beim Verlassen einer Seite.
 
 ## useUnsavedChanges
 

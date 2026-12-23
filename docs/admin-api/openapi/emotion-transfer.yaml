@@ -1,0 +1,520 @@
+# nuevo5 Admin API – OpenAPI description, module "emotion-transfer"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: emotion-transfer
+    description: Presets, export and import of shopping worlds
+paths:
+  /v1/emotion-presets:
+    get:
+      tags: [emotion-transfer]
+      operationId: emotions.presets
+      summary: Presets of shopping worlds
+      description: >-
+        Needs the privilege emotion/read. Own presets first, then those of plugins; no pages. Label and description are
+        in the language of the user, else in German, else the first text.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}, description: 'part of the label or description'}
+        - {name: usable, in: query, schema: {type: string, enum: ['0', '1']}, description: '1: only presets whose plugins are all there, 0: only the others'}
+      responses:
+        '200':
+          description: The presets
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/EmotionPreset'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.create
+      summary: Save a shopping world as a preset
+      description: >-
+        Needs the privilege emotion/create. From the saved shopping world or, with source.draft, from an unsaved state
+        of it; the shopping world itself is not changed. Customer streams and replacements are not part of a preset that
+        is used. 422 label/exists if a preset of this name exists. Body up to 8 MiB.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionPresetCreateInput'}
+      responses:
+        '201':
+          description: The new preset
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionPresetDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-presets/{id}:
+    get:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.detail
+      summary: One preset
+      description: >-
+        Needs the privilege emotion/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The preset
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionPresetDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.update
+      summary: Change or overwrite an own preset
+      description: >-
+        Needs the privilege emotion/update. Only the fields sent are changed; with "source" the content is replaced. 409
+        "protected" for presets of plugins, 409 without a code if "changed" is out of date and "force" is not set.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionPresetInput'}
+      responses:
+        '200':
+          description: The preset
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionPresetDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.delete
+      summary: Delete an own preset
+      description: >-
+        Needs the privilege emotion/delete. Shopping worlds made from it stay. 409 "protected" for presets of plugins.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-presets/{id}/assets:
+    post:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.assets
+      summary: Copy the files of a preset into the media manager
+      description: >-
+        Needs the privilege emotion/create. One element per request; repeat it until "finished". Only necessary while
+        "assetsImported" is false. 409 "busy" if another request does the same, 409 "assets_failed" if a file cannot be
+        read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema: {type: object, required: [done, total, finished], properties: {done: {type: integer}, total: {type: integer}, finished: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-presets/{id}/draft:
+    get:
+      tags: [emotion-transfer]
+      operationId: emotions.presets.draft
+      summary: Content of a preset for a new shopping world
+      description: >-
+        Needs the privilege emotion/read. In the form of POST /v1/emotions, with new elements only; saves nothing. 409
+        "plugins_missing" with "plugins" and "components", 409 "assets_open" while the files are not in the media
+        manager, 409 "preset_invalid" if the content cannot be read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The content
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionPresetDraft'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotions/{id}/export:
+    post:
+      tags: [emotion-transfer]
+      operationId: emotions.export
+      summary: Download a shopping world as a ZIP file
+      description: >-
+        Needs the privilege emotion/read. The file can be imported by this and other shops, also in the Ext JS module.
+        409 "media_missing" with the paths in "media" and their number in "mediaCount" if pictures or videos are gone;
+        with "skipMissing" the file is made without them.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skipMissing: {type: boolean, default: false}
+      responses:
+        '200':
+          description: ZIP file
+          content:
+            application/zip:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-imports:
+    get:
+      tags: [emotion-transfer]
+      operationId: emotions.import.running
+      summary: Own imports that are still running
+      description: >-
+        Needs the privilege emotion/create. Only those of the user or access key, the latest 20.
+      responses:
+        '200':
+          description: The imports, the latest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, fileName, name, done, total, createdAt]
+                      properties:
+                        id: {type: integer}
+                        fileName: {type: string}
+                        name: {type: string}
+                        done: {type: integer, description: 'steps'}
+                        total: {type: integer, description: 'steps: one per element and one for the shopping world'}
+                        createdAt: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [emotion-transfer]
+      operationId: emotions.import.upload
+      summary: Upload and check a file with a shopping world
+      description: >-
+        Needs the privilege emotion/create. ZIP file up to 100 MB (1000 entries, 300 MB unpacked). Nothing is saved in
+        the shop yet. 422 with the code archive_invalid ("archive" names the reason), or for the field "file": format (no exported shopping world),
+        asset_invalid (something else than pictures and videos, names in "assets"). A file that is not imported is
+        deleted after a day.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: What the file contains
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionImport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-imports/{id}:
+    get:
+      tags: [emotion-transfer]
+      operationId: emotions.import.detail
+      summary: Content and progress of an import
+      description: >-
+        Needs the privilege emotion/create. Only for the user or access key that uploaded the file; 404 for everybody
+        else.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionImport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [emotion-transfer]
+      operationId: emotions.import.remove
+      summary: Cancel or remove an import
+      description: >-
+        Needs the privilege emotion/create. A shopping world that was created and files that are in the media manager
+        stay. 409 "busy" while a step is running.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Removed
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/emotion-imports/{id}/start:
+    post:
+      tags: [emotion-transfer]
+      operationId: emotions.import.start
+      summary: Start an import
+      description: >-
+        Needs the privilege emotion/create. Every translation of the file has to be named in "translationShops", with
+        null to leave it out. Small files are finished with the answer, others go on in the background (type
+        emotion_import of /v1/background-runs). The new shopping world is inactive. 409 "plugins_missing", "closed" (started
+        already) or "busy".
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EmotionImportInput'}
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EmotionImport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    EmotionTransferPlugin:
+      type: object
+      required: [name, label, version, status]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        version: {type: [string, 'null'], description: 'at least this version'}
+        status: {type: string, enum: [ok, missing, inactive, outdated]}
+    EmotionTransferWarning:
+      type: object
+      description: >-
+        What the shopping world does not have in this shop. reference_removed: customer streams and replacements are left
+        out; setting_replaced: value not possible, preset used; field_missing: the element has no such field here;
+        field_unsupported: only the plugin of the element can set the value; asset_missing: picture or video is not
+        there, field empty; reference_missing: article, category etc. does not exist, the value stays;
+        value_invalid: list that cannot be read, field empty; characters_removed: characters this shop cannot store (e.g.
+        emojis) are left out, in fields of an element, or in the settings or translations given by names;
+        autofill_*: settings of the free areas. An import also names the warnings of a save (EmotionWarning).
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [reference_removed, setting_replaced, field_missing, field_unsupported, asset_missing, reference_missing, value_invalid, characters_removed, autofill_skipped, autofill_sources_missing, autofill_sorting_missing, no_shop, parent_inactive, replacement_without_streams, stream_list_empty, stream_missing, same_category_device, outside_grid, value_missing]
+        element: {type: integer, minimum: 1, description: 'number of the element in the file'}
+        key: {type: string, description: 'key of the element in the draft'}
+        component: {type: string, description: 'kind of the element'}
+        fields: {type: array, items: {type: string}, description: 'labels of the fields'}
+        names: {type: array, items: {type: string}, description: 'settings, records or shops of translations'}
+        shopId: {type: integer, description: 'shop of the translation'}
+        elementIds: {type: array, items: {type: integer}}
+        emotions: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+    EmotionPreset:
+      type: object
+      required: [id, name, label, description, thumbnail, thumbnailPath, preview, previewPath, custom, premium, assetsImported, requiredPlugins, usable, editable]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: 'technical name'}
+        label: {type: string}
+        description: {type: string}
+        thumbnail: {type: [string, 'null'], description: 'address of the picture'}
+        thumbnailPath: {type: [string, 'null'], description: 'path in the media manager'}
+        preview: {type: [string, 'null'], description: 'address of the picture'}
+        previewPath: {type: [string, 'null'], description: 'path in the media manager'}
+        custom: {type: boolean, description: 'own preset, not one of a plugin'}
+        premium: {type: boolean}
+        assetsImported: {type: boolean}
+        requiredPlugins: {type: array, items: {$ref: '#/components/schemas/EmotionTransferPlugin'}}
+        usable: {type: boolean, description: 'all plugins are there'}
+        editable: {type: boolean}
+    EmotionPresetText:
+      type: object
+      required: [locale, label, description]
+      properties:
+        locale: {type: string, examples: [de_DE]}
+        label: {type: string, maxLength: 255}
+        description: {type: string, maxLength: 10000}
+    EmotionPresetDetail:
+      type: object
+      required: [id, name, label, description, thumbnail, thumbnailPath, preview, previewPath, custom, premium, assetsImported, requiredPlugins, usable, editable, translations, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string, description: 'technical name'}
+        label: {type: string}
+        description: {type: string}
+        thumbnail: {type: [string, 'null'], description: 'address of the picture'}
+        thumbnailPath: {type: [string, 'null'], description: 'path in the media manager'}
+        preview: {type: [string, 'null'], description: 'address of the picture'}
+        previewPath: {type: [string, 'null'], description: 'path in the media manager'}
+        custom: {type: boolean, description: 'own preset, not one of a plugin'}
+        premium: {type: boolean}
+        assetsImported: {type: boolean}
+        requiredPlugins: {type: array, items: {$ref: '#/components/schemas/EmotionTransferPlugin'}}
+        usable: {type: boolean, description: 'all plugins are there'}
+        editable: {type: boolean}
+        translations: {type: array, items: {$ref: '#/components/schemas/EmotionPresetText'}}
+        changed: {type: string}
+    EmotionPresetSource:
+      type: object
+      required: [emotionId]
+      properties:
+        emotionId: {type: integer, minimum: 1}
+        draft: {$ref: '#/components/schemas/EmotionInput'}
+    EmotionPresetInput:
+      type: object
+      properties:
+        label: {type: string, minLength: 1, maxLength: 255, description: 'in the language of the user'}
+        description: {type: string, maxLength: 10000}
+        thumbnail: {type: [string, 'null'], description: 'path of a picture in the media manager'}
+        preview: {type: [string, 'null'], description: 'path of a picture in the media manager'}
+        translations: {type: array, description: 'texts of further languages; languages that are not sent stay', items: {$ref: '#/components/schemas/EmotionPresetText'}}
+        source: {$ref: '#/components/schemas/EmotionPresetSource'}
+        changed: {type: string}
+        force: {type: boolean}
+    EmotionPresetCreateInput:
+      type: object
+      required: [label, source]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 255, description: 'in the language of the user'}
+        description: {type: string, maxLength: 10000}
+        thumbnail: {type: [string, 'null'], description: 'path of a picture in the media manager'}
+        preview: {type: [string, 'null'], description: 'path of a picture in the media manager'}
+        translations: {type: array, items: {$ref: '#/components/schemas/EmotionPresetText'}}
+        source: {$ref: '#/components/schemas/EmotionPresetSource'}
+    EmotionPresetDraft:
+      type: object
+      required: [settings, autofill, elements, media, warnings]
+      properties:
+        settings: {type: object, additionalProperties: true, description: 'as in EmotionInput, without name, active, categories, shops and master'}
+        autofill:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/EmotionAutofillSettings'}
+        elements:
+          type: array
+          items:
+            type: object
+            required: [id, key, componentId, xType, cssClass, position, viewports, values]
+            properties:
+              id: {type: 'null'}
+              key: {type: string}
+              componentId: {type: integer}
+              xType: {type: string}
+              cssClass: {type: [string, 'null']}
+              position: {$ref: '#/components/schemas/EmotionPosition'}
+              viewports: {type: object, additionalProperties: true}
+              values:
+                type: array
+                items:
+                  type: object
+                  required: [fieldId, name, value]
+                  properties:
+                    fieldId: {type: integer}
+                    name: {type: string}
+                    value: {description: 'as in EmotionElementInput'}
+        media: {type: object, additionalProperties: {$ref: '#/components/schemas/EmotionMedium'}}
+        warnings: {type: array, items: {$ref: '#/components/schemas/EmotionTransferWarning'}}
+    EmotionImportInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'that of the file if missing'}
+        translationShops:
+          type: object
+          description: shop by the key of each translation, null to leave it out
+          additionalProperties: {type: [integer, 'null']}
+        landingPage: {type: boolean}
+        categoryIds: {type: array, items: {type: integer}}
+        shopIds: {type: array, items: {type: integer}}
+    EmotionImport:
+      type: object
+      description: plugins, components, translations, shops, startable, landingPage and assetCount only before the start
+      required: [id, status, fileName, name, elementCount, done, total, emotionId, mediaCount, warnings, createdAt, finishedAt, background, backgroundError]
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [checked, running, done, failed]}
+        fileName: {type: string}
+        name: {type: string}
+        elementCount: {type: integer}
+        done: {type: integer, description: 'steps'}
+        total: {type: integer, description: 'steps: one per element and one for the shopping world'}
+        emotionId: {type: [integer, 'null']}
+        mediaCount: {type: integer, description: 'files put into the media manager, also after an error'}
+        warnings: {type: array, items: {$ref: '#/components/schemas/EmotionTransferWarning'}}
+        createdAt: {type: string}
+        finishedAt: {type: [string, 'null']}
+        background: {type: boolean}
+        backgroundError: {type: [string, 'null']}
+        landingPage: {type: boolean}
+        assetCount: {type: integer}
+        plugins: {type: array, items: {$ref: '#/components/schemas/EmotionTransferPlugin'}}
+        components:
+          type: object
+          required: [missing]
+          properties:
+            missing: {type: array, items: {type: string}, description: 'kinds of elements this shop does not have'}
+        translations:
+          type: array
+          items:
+            type: object
+            required: [key, locale, shopName, suggestedShopId]
+            properties:
+              key: {type: string}
+              locale: {type: string}
+              shopName: {type: string}
+              suggestedShopId: {type: [integer, 'null']}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, locale]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              locale: {type: string}
+        startable: {type: boolean}

@@ -34,7 +34,7 @@ Typen des Kerns:
 | `blog-article` | Blogartikel | angemeldet | `active`, `categoryId` | id |
 | `shop-page` | Shopseiten | angemeldet | `active` | id |
 | `form` | Formulare | angemeldet | `active` | id |
-| `emotion` | Einkaufswelten | angemeldet | `active`, `landingPage` | id |
+| `emotion` | Einkaufswelten | angemeldet | `active`, `landingPage`, `master` (übergeordnete Landingpage) | id |
 | `premium` | Prämienartikel | angemeldet | `shopId` | id |
 | `shop` | Shops | angemeldet | `active`, `main` | id |
 | `customer` | Kunden | `customer:read`, `customer:detail` oder `order:read` | `active`, `shopId` | id |
@@ -111,7 +111,7 @@ Angemeldet, Schreibrecht des Typs; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 ## `GET /v1/usages/{type}` – Verwendung vor dem Löschen
 
-Angemeldet, Recht des Typs wie bei `entities`. `ids[]` (1 bis 100, Pflicht). Typen: `manufacturer`, `category`, `customer-group`, `tax`, `country`, `currency`, `locale`, `unit`, `payment-method`, `shipping-method`, `product-stream`, `property-set`, `property-group`, `property-value`, `shop`, `media` und Typen aus Modulen und Plugins.
+Angemeldet, Recht des Typs wie bei `entities`. `ids[]` (1 bis 100, Pflicht). Typen: `manufacturer`, `category`, `customer-group`, `tax`, `country`, `currency`, `locale`, `unit`, `payment-method`, `shipping-method`, `product-stream`, `property-set`, `property-group`, `property-value`, `shop`, `media`, `emotion` und Typen aus Modulen und Plugins.
 
 Je Datensatz `usages` mit `type`, `count`, `effect` (`blocks` verhindert das Löschen, `removes` entfernt die Verknüpfung mit, `resets` setzt auf Standard oder leer, `breaks` lässt Links ins Leere führen), `label` (nur bei Tabellen und Typen aus Plugins, sonst zeigt das neue Backend einen eigenen Text) und `examples` (höchstens fünf; leer, wenn der Benutzer den Typ nicht lesen darf), `forceable` (`false`, sobald eine Verwendung das Löschen verhindert) und `suggestion` (`deactivate`, `reassign` oder `null`). `missing` nennt IDs ohne Datensatz.
 

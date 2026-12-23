@@ -185,6 +185,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `dashboard` | Startseite, globale Suche |
 | `setup-checklist` | Einrichtungs-Checkliste mit Kachel auf der Startseite |
 | `emotions` | Einkaufswelten: Liste, Einstellungen, Templates |
+| `emotion-autofill` | Einkaufswelten: freie Flächen mit Artikeln füllen ([Anleitung für Betreiber](./emotion-autofill-guide.md)) |
 | `emotion-designer` | Einkaufswelten: Designer |
 | `emotion-elements-content` | Einkaufswelten: Text-, Medien- und Plugin-Elemente |
 | `emotion-elements-catalog` | Einkaufswelten: Banner, Artikel, Kategorien, Hersteller, Blog |

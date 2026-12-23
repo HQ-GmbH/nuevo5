@@ -1534,6 +1534,55 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nach dem Update: Im neuen Backend „Systemprüfung“ öffnen und „Befehle in E-Mail-Vorlagen“ prüfen. Jede genannte Vorlage verschickt der Shop erst wieder, wenn der Befehl entfernt ist. Die Vorschau der Vorlage zeigt Feld und Zeile.
 - Vorlage von einem Plugin: beim Hersteller nach einer neuen Fassung fragen. Bis dahin hilft eine Ausnahme in `config.php`, siehe [`docs/backend/mail-templates.md`](../backend/mail-templates.md#erlaubte-befehle).
 
+### Einkaufswelten: freie Flächen mit Artikeln füllen
+
+<a id="einkaufswelten-freie-flaechen"></a>
+- Was: Freie Flächen einer Einkaufswelt zeigen Artikel aus Product Streams oder Kategorien. Fest gesetzte Elemente bleiben an ihrem Platz.
+- Wo: im neuen Backend unter „Freie Flächen“ einer Einkaufswelt (Vorschau). Das klassische Modul zeigt die Einstellung nicht, behält sie aber beim Speichern und Kopieren.
+- Ein Artikel erscheint je Welt nur einmal, auch neben einem fest gesetzten.
+- Neue Artikel erscheinen spätestens nach einer Stunde, nach dem Leeren des Shop-Caches sofort.
+- Grenzen: nicht mit dem Aufbau „Mosaik“ (Masonry), höchstens fünf Quellen, 100 Artikel auf einmal, 500 insgesamt.
+- Danach muss die Einkaufswelt aktiv sein, sonst zeigt der Shop sie nicht.
+- Product Streams auszuwählen braucht das Recht, sie zu sehen. Ohne dieses Recht bleiben gewählte Streams erhalten, die Auswahl nennt den Grund.
+- Schritt für Schritt: `docs/backend/emotion-autofill-guide.md`.
+
+### Einkaufswelten im neuen Backend (Vorschau)
+
+<a id="einkaufswelten-oberflaeche"></a>
+- Wo: im neuen Backend unter der Adresse `/admin/emotions`. Der Menüeintrag „Einkaufswelten“ öffnet weiterhin das klassische Modul.
+- Liste: Ansichten Aktiv, Geplant, Inaktiv, Abgelaufen und Landingpages. Den Schalter und die Position änderst du direkt in der Zeile. Bei mehreren Einkaufswelten auf einer Seite stehen kleinere Zahlen weiter oben.
+- Anlegen: Name und Kategorie oder „Als Landingpage“ wählen. Neue Einkaufswelten und Kopien sind inaktiv, bis du sie einschaltest.
+- Kopieren: mit denselben Geräten oder nur für Smartphone, Tablet oder Desktop. Die Kopie einer Landingpage wird Unterseite derselben Hauptseite.
+- Löschen: Unterseiten und Einstellungen wie die Seite für nicht gefundene Adressen schützen eine Landingpage. Die Rückfrage nennt den Grund und bietet „Deaktivieren“ an. Ist die Seite für nicht gefundene Adressen inaktiv, zeigt der Shop dort seine Startseite.
+- Einstellungen: Zuordnung, Zeitsteuerung, Zielgruppe, Geräte, Template und Freitextfelder. Aufbau und Spalten stellst du unter „Gestaltung“ ein.
+- „Der Shop zeigt sie niemandem“: Es ist eine leere Auswahl von Customer Streams gespeichert. „Für alle sichtbar machen“ behebt das; ist die Einkaufswelt aktiv, kann sie danach sofort im Shop erscheinen.
+- Templates: Name und Datei im Theme unter `widgets/emotion`. Löschen geht nur, wenn keine Einkaufswelt das Template verwendet.
+
+### Einkaufswelten: Vorschau
+
+- Was: ungespeicherte Änderungen im Shop ansehen, bevor Besucher sie sehen.
+- Wo: unter „Gestaltung“, „Einstellungen“ und „Freie Flächen“ einer Einkaufswelt oben rechts „Vorschau“. Shop wählen, dann das Gerät. Vorgewählt ist der Shop, zu dem die Kategorien gehören; die Vorschau öffnet sich in einem Fenster dieser Breite.
+- „Auf diesem Gerät im Shop nicht sichtbar“: Das Gerät ist in den Einstellungen nicht gewählt. Ansehen kannst du die Breite trotzdem.
+- Nach weiteren Änderungen erneut auf „Vorschau“ klicken und das Fenster neu öffnen.
+- Die Vorschau gilt höchstens einen Tag und endet, wenn du speicherst oder die Seite verlässt. Öffnet jemand anderes eine Vorschau derselben Einkaufswelt, ersetzt sie deine; „Vorschau erneuern“ holt deine zurück.
+- Wer die Adresse der Vorschau kennt, sieht den Entwurf ohne Anmeldung. Gib sie nur an Personen weiter, die ihn sehen dürfen.
+- Nach der Vorschau eines Sprachshops zeigt derselbe Browser den Shop in dieser Sprache, bis du sie dort umstellst.
+- Öffnet sich kein Fenster, blockiert der Browser Pop-ups für das Backend.
+
+### Einkaufswelten: Vorlagen, Export und Import
+
+<a id="einkaufswelten-vorlagen"></a>
+- Was: Aufbau, Einstellungen und Bilder einer Einkaufswelt als Vorlage speichern oder als ZIP-Datei in einen anderen Shop bringen.
+- Vorlage speichern: unter „Gestaltung“ über „Als Vorlage speichern“. Die Einkaufswelt selbst ändert sich nicht.
+- Wo: in der Liste der Einkaufswelten oben „Vorlagen“ und „Importieren“, in der Zeile „Exportieren“.
+- Vorlage verwenden: unter „Vorlagen“ oder beim Anlegen mit „Beginnen mit einer Vorlage“. Name und Kategorie wählen. Die neue Einkaufswelt ist inaktiv.
+- Vorlagen aus Plugins lassen sich verwenden, aber nicht ändern oder löschen. Fehlt ein Plugin, nennt die Vorlage es.
+- Artikel und Kategorien stehen nur als Verweis in der Datei. Nach dem Import nennt der Shop, was es hier nicht gibt.
+- Import: Übersetzungen werden Shops zugeordnet oder mit „nicht übernehmen“ weggelassen. Eine große Datei läuft im Hintergrund weiter; die Importseite zeigt deine laufenden Importe.
+- Freie Flächen: Streams, Kategorien und Sortierungen werden über den Namen gefunden, sonst ist das Füllen ausgeschaltet. Das klassische Modul übernimmt diese Einstellung nicht aus Vorlagen und Dateien.
+- Bilder, die in HTML-Texten eingebaut sind, sind nicht in der Datei.
+- Emojis und andere Sonderzeichen, die der Shop nicht speichern kann, entfallen; ein Hinweis nennt die Stellen. Nicht lesbare Listen bleiben leer.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2909,6 +2958,13 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `GET /api/users` liefert `apiKey`, `sessionId`, `password` und `encoder` nicht, ebenso die Ressource `Shopware\Components\Api\Resource\User` in Arrays. PHP-Code bekommt sie als Objekt (`HYDRATE_OBJECT`), wenn der Aufrufer die Rechte hat.
 - `DELETE /api/shops/{id}` und `Shopware\Components\Api\Resource\Shop::delete()` lehnen den Standardshop, aktive Shops und Shops in Verwendung ab: Status 409, `Nuevo5\Components\Api\RecordInUseException`. Aktive Shops vorher abschalten (`active: false`).
 
+### Einkaufswelten: Schaltfläche in eigenen Vorlagen
+
+- Eigene Vorlagen in `widgets/emotion/`, die `index.tpl` nicht erweitern, brauchen den Block `widgets/emotion/index/autofill_more` selbst.
+- Automatische Kacheln sind Artikel-Elemente mit negativer ID; `sEmotions` enthält sie wie feste Elemente.
+- Ereignisse: `plugin/swEmotionAutofill/onLoad`, `onLoaded`, `onFailed`, dazu `plugin/swEmotionLoader/onLoadEmotionFailed`.
+- Einzelheiten: `docs/backend/emotion-autofill.md`.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3182,3 +3238,33 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Das Feld `listing` eines Artikels im Index (`Shopware\Bundle\ESIndexingBundle\Struct\ProductListing`) sagt, für welche Listen die Variante steht. Abfragen dafür baut `Shopware\Bundle\SearchBundleES\VariantListing`.
 - Eigene Bedingungen von Plugins gelten auch bei Varianten: Der Shop fragt dann zuerst, welche Variante je Eintrag die erste passende ist (`VariantSelector`).
 - Braucht eine neue Version ein weiteres Feld im Index: `ProductMapping::VERSION` erhöhen, dann meldet die Systemprüfung alte Indizes.
+
+### Einkaufswelten in der Admin-API
+
+<a id="einkaufswelten-admin-api"></a>
+- Lesen: `GET /v1/emotions/{id}` liefert Einstellungen, Elemente, Ansichten, Werte und Medien. Vorschaukopien des klassischen Moduls werden nicht gefunden.
+- Speichern: `POST /v1/emotions` und `PUT /v1/emotions/{id}`. Nur Geändertes wird geprüft und geschrieben, `elements` ist die vollständige Liste. `warnings` nennt, was der Shop nicht wie erwartet zeigt.
+- Bausteine: `GET /v1/emotions/components` beschreibt alle Elemente, auch die von Plugins. Felder mit eigenem Ext-JS-Code haben `form: null` und bleiben im klassischen Modul bearbeitbar.
+- Templates: `/v1/emotion-templates` legt an, ändert, kopiert und löscht. Nur Dateinamen ohne Pfad; Template 1 und verwendete Templates bleiben. `missingIn` nennt Themes ohne die Datei.
+- Rechte: Ressource `emotion` mit `read`, `create`, `update` und `delete`.
+- Muster für eigene Clients: `tests/Unit/AdminApi/Emotion/fixtures/emotion.json`.
+- Liste: `GET /v1/emotions`, Filter und Spalten nennt `GET /v1/emotions/schema`. Ohne Shop-Zuordnung gilt eine Einkaufswelt in jedem Shop, eine Landingpage in keinem.
+- Umschalten: `PATCH /v1/emotions/{id}/status` mit `active`, `position` und dem Wert `statusChanged` aus der Liste.
+- Löschen: `DELETE /v1/emotions/{id}` und `POST /v1/emotions/batch-delete`. Untergeordnete Landingpages und Einstellungen sperren immer, Links und Ersetzungen nur ohne `force`.
+- Plugins: Ereignis `Nuevo5_AdminApi_Emotion_Deleted` mit `emotionId`.
+- Kopieren: `POST /v1/emotions/{id}/duplicate`, wahlweise mit `name` und `devices`. Die Kopie ist immer inaktiv, die einer Landingpage wird ihr untergeordnet.
+- Element übersetzen: `GET` und `PUT /v1/emotions/{id}/elements/{elementId}/translations/{shopId}`. `null` entfernt die Übersetzung eines Feldes.
+- Freie Flächen füllen: Feld `autofill` der Einkaufswelt, `null` entfernt die Einstellungen.
+- Löschen von Product Stream, Kategorie oder Sortierung meldet Einkaufswelten, die daraus Artikel holen. Dort zuerst eine andere Quelle wählen.
+- Hinweis `stream_list_empty`: Niemand sieht die Einkaufswelt. `customerStreamIds: null` speichern, dann sehen sie alle.
+- Vorschau freier Flächen: `POST /v1/emotions/autofill/preview` speichert nichts und rechnet wie der Shop, für Product Streams mit dem Recht `productstream:read`. Grenzen: 1000 Elemente, 1000 Artikelnummern, 100 Artikel je Antwort.
+
+### Einkaufswelten: Vorschau
+
+- Kopie in `s_emotion` mit `preview_id`, eine je Einkaufswelt, auch vom klassischen Modul benutzt. Eigene Abfragen auf `s_emotion` brauchen `preview_id IS NULL`.
+- Cronjob `Nuevo5EmotionPreviewCleanup` täglich, legt Migration 3231 an. Er löscht Kopien nach 24 Stunden und solche ohne Original.
+
+### Einkaufswelten: Import
+
+- Entpackte Dateien liegen bis zum Ende des Imports unter `plugin_management.directory`; der Cronjob `Nuevo5EmotionImportCleanup` räumt stündlich auf.
+- Dateiformat und Regeln: `docs/backend/emotion-transfer.md`.

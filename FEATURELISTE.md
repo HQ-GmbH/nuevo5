@@ -134,6 +134,9 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Widerrufe als bearbeitet markieren und danach filtern (neues Backend, Vorschau) | in Arbeit | Betreiber | 2026-12-23 | [Widerrufsfunktion](docs/handbuch/STICHPUNKTE.md#widerrufsfunktion) |
 | Eigene Rechte zum Exportieren von Kunden, Bestellungen und abgebrochenen Bestellungen, eigene Aufbewahrungsfrist für das Protokoll der Exporte | in Arbeit | Betreiber | 2026-12-23 | [Listen exportieren](docs/handbuch/STICHPUNKTE.md#listen-exportieren) |
 | Systemprüfung „Befehle in E-Mail-Vorlagen“: findet Vorlagen, die der Shop wegen eines gesperrten Befehls nicht verschickt | fertig | Betreiber | 2026-12-23 | [E-Mail-Vorlagen](docs/backend/mail-templates.md#erlaubte-befehle) |
+| Einkaufswelten im neuen Backend (Vorschau): Liste, Einstellungen, Landingpages, Designer mit Maus, Tastatur und Tabelle, Formulare aller Elemente, Übersetzung, Vorschau vor dem Speichern; der Menüeintrag bleibt klassisch | in Arbeit | Betreiber | 2026-12-23 | [Einkaufswelten im neuen Backend](docs/handbuch/STICHPUNKTE.md#einkaufswelten-oberflaeche) |
+| Einkaufswelten im neuen Backend (Vorschau): Vorlagen, Export und Import als ZIP-Datei mit Prüfung und Fortschritt | in Arbeit | Betreiber | 2026-12-23 | [Vorlagen, Export und Import](docs/handbuch/STICHPUNKTE.md#einkaufswelten-vorlagen) |
+| Einkaufswelten in der Admin-API: lesen, anlegen, speichern, kopieren, löschen, übersetzen, freie Flächen, Vorschau, Templates | in Arbeit | Entwicklung | 2026-12-23 | [Einkaufswelten in der Admin-API](docs/handbuch/STICHPUNKTE.md#einkaufswelten-admin-api) |
 
 ## PDF und Belege
 
@@ -164,6 +167,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Vorlage „Erklärung zur Barrierefreiheit“ als Shopseite in der Fußzeile (§ 14 BFSG mit Anlage 3), vom Betreiber anzupassen; bei Updates zunächst inaktiv | umgesetzt | Betreiber | 2026-12-18 | [Barrierefreiheit der Storefront](docs/handbuch/STICHPUNKTE.md#barrierefreiheit-der-storefront) |
 | Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de, Standard-Shopname „nuevo5 Demo“ statt „Shopware Demo“ (Migrationen 3004–3006) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
 | Blogartikel auf der Artikelseite: zugeordnete Beiträge mit Bild, Datum und Kurztext, Anzahl und Reihenfolge je Shop, standardmäßig aus | in Arbeit | Kunden, Betreiber | 2026-12-22 | [Blogartikel auf der Artikelseite](docs/handbuch/STICHPUNKTE.md#blog-am-artikel) |
+| Einkaufswelten füllen freie Flächen selbst mit Artikeln aus Product Streams oder Kategorien, auch mit Schaltfläche „Weitere Artikel laden“ | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-23 | [Freie Flächen füllen](docs/handbuch/STICHPUNKTE.md#einkaufswelten-freie-flaechen) |
 
 ## Demodaten
 

@@ -122,4 +122,4 @@ Angemeldet, Recht `config` / `read`. Speichert nichts. `shopId` und `criteria` s
 
 ## `DELETE /v1/search-sortings/{id}` – Sortierung löschen
 
-Angemeldet, Recht `config` / `delete`. Wird sie verwendet, kommt `409` mit `code: in_use`. Die Standardsortierung der Kategorien (Grundeinstellung) muss vorher gewechselt werden. Sonst löscht `?force=1` sie und nimmt sie aus Kategorien und Sucheinstellungen heraus; Product Streams behalten die Reihenfolge als eigene. Übersetzungen werden mit gelöscht. `204`.
+Angemeldet, Recht `config` / `delete`. Wird sie verwendet, kommt `409` mit `code: in_use`. Die Standardsortierung der Kategorien (Grundeinstellung) und die Sortierung automatisch gefüllter Einkaufswelten müssen vorher gewechselt werden. Sonst löscht `?force=1` sie und nimmt sie aus Kategorien und Sucheinstellungen heraus; Product Streams behalten die Reihenfolge als eigene. Übersetzungen werden mit gelöscht. `204`.
