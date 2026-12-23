@@ -20,7 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
+
+use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 
 class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 {
@@ -44,7 +49,14 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 
         $this->View()->assign('_POST', Shopware()->System()->_POST->toArray());
 
+        $request = $this->Request();
+        if ($request->isPost() || $request->get('sUnsubscribe') !== null || $request->get('sNewsletter') !== null || $request->get('sConfirmation') !== null) {
+            $this->protectAddress();
+        }
+
         if (!isset(Shopware()->System()->_POST['newsletter'])) {
+            $this->fillInAddress(NewsletterUnsubscribeLinks::FORM);
+
             return;
         }
 
@@ -99,6 +111,22 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
                 $this->View()->assign('sStatus', ['code' => 3, 'message' => Shopware()->Snippets()->getNamespace('frontend')->get('sMailConfirmation')]);
             }
         }
+    }
+
+    /**
+     * The address in the header "List-Unsubscribe" of a newsletter, opened in the browser: shows the form and changes
+     * nothing. The call of a mail program (POST) does not get here, see Nuevo5\Components\Newsletter\OneClickUnsubscribe.
+     */
+    public function unsubscribeAction(): void
+    {
+        $this->protectAddress();
+        $this->View()->loadTemplate('frontend/newsletter/index.tpl');
+        $this->View()->assign([
+            'voteConfirmed' => false,
+            'sUserLoggedIn' => Shopware()->Modules()->Admin()->sCheckUser(),
+            'sUnsubscribe' => true,
+        ]);
+        $this->fillInAddress(NewsletterUnsubscribeLinks::ONE_CLICK);
     }
 
     /**
@@ -281,5 +309,27 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         $customergroups = array_unique($customergroups);
 
         return $customergroups;
+    }
+
+    /**
+     * Fills in the address of the recipient whose link was opened. An invalid link shows the empty form.
+     *
+     * @param NewsletterUnsubscribeLinks::FORM|NewsletterUnsubscribeLinks::ONE_CLICK $purpose
+     */
+    private function fillInAddress(string $purpose): void
+    {
+        $reference = $this->Request()->get(NewsletterUnsubscribeLinks::PARAMETER);
+        $this->View()->assign('sUnsubscribeEmail', $this->container->get(NewsletterUnsubscribeLinks::class)->resolve($purpose, $reference));
+    }
+
+    /**
+     * The page may show an address, or its link leads to one: neither caches nor search engines nor other sites get it.
+     */
+    private function protectAddress(): void
+    {
+        $headers = $this->Response()->headers;
+        $headers->set('Cache-Control', 'no-store, private');
+        $headers->set('Referrer-Policy', 'same-origin');
+        $headers->set('X-Robots-Tag', 'noindex, nofollow');
     }
 }

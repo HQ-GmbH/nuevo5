@@ -1,0 +1,361 @@
+# nuevo5 Admin API – OpenAPI description, module "cancelled-orders"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: cancelled-orders
+    description: Orders that were not completed in the checkout; their figures are reports
+paths:
+  /v1/orders/cancelled:
+    get:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled
+      summary: Cancelled orders as a list
+      description: >-
+        Needs the privilege canceledorder/read. Orders with status -1 that were not completed in the checkout. Columns:
+        id, orderTime, invoiceAmount, paymentId, payment, shopId (language shop), customerId, email, lastname, firstname,
+        company, transactionId, deviceType, contact. Name and company come from the default billing address of the
+        customer account.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of cancelled orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CancelledOrder'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/schema:
+    get:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.schema
+      summary: Columns of the list of cancelled orders for sorting, filtering and search
+      description: Needs the privilege canceledorder/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/delete:
+    post:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.delete_many
+      summary: Delete several cancelled orders
+      description: >-
+        Needs the privilege canceledorder/delete. Orders that are no longer cancelled or have accounting documents stay
+        and are named in "kept".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, kept]
+                properties:
+                  deleted: {type: integer}
+                  kept: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}:
+    get:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.detail
+      summary: A cancelled order with its positions
+      description: Needs the privilege canceledorder/read. 404 if the order is not cancelled (any more).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Cancelled order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CancelledOrderDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.delete
+      summary: Delete a cancelled order
+      description: >-
+        Needs the privilege canceledorder/delete. 404 if the order is not cancelled (any more), 409 with code
+        "accounting_documents" if it has documents other than delivery notes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/convert:
+    post:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.convert
+      summary: Convert a cancelled order into an order
+      description: >-
+        Needs the privileges order/update and canceledorder/read. Next number of the order number range, status 1 ("in
+        progress"), billing and shipping address from the customer account if the order has none. refreshInStock takes the
+        quantities from the stock. 404 if the order is not cancelled (any more). 409 with code "customer_missing" without
+        customer account, billing address or country; 409 with code "not_enough_stock" and "numbers" if a product on sale
+        would drop below zero.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                refreshInStock: {type: boolean}
+      responses:
+        '200':
+          description: The order with its new number
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, number]
+                properties:
+                  id: {type: integer}
+                  number: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/vouchers:
+    get:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.vouchers
+      summary: Vouchers that can be sent to the customer
+      description: >-
+        Needs the privilege canceledorder/update. Vouchers with individual codes that are valid today for the shop, the
+        customer group and the customer streams of the customer and have a free code or one already reserved for the customer.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Vouchers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, currency]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, value, percental, minimumCharge, validFrom, validTo, free]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        value: {type: number}
+                        percental: {type: boolean}
+                        minimumCharge: {type: number}
+                        validFrom: {type: [string, 'null'], format: date}
+                        validTo: {type: [string, 'null'], format: date}
+                        free: {type: boolean, description: 'false: an unused code of the customer is sent again'}
+                  currency: {type: string, description: default currency, example: EUR}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/contact/preview:
+    post:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.contact.preview
+      summary: Preview of the mail to the customer
+      description: >-
+        Needs the privilege canceledorder/update. The mail in the language of the shop of the order, with an example code
+        instead of a voucher code. Nothing is sent, saved or reserved. 409 with code "voucher_unavailable" or
+        "template_missing".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CancelledOrderContactInput'}
+      responses:
+        '200':
+          description: Mail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [to, shopId, subject, fromMail, fromName, text, html, hiddenSettings, translatedFields, error]
+                properties:
+                  to: {type: string}
+                  shopId: {type: integer}
+                  subject: {type: [string, 'null']}
+                  fromMail: {type: [string, 'null']}
+                  fromName: {type: [string, 'null']}
+                  text: {type: [string, 'null']}
+                  html: {type: [string, 'null'], description: 'null for templates without HTML'}
+                  hiddenSettings: {type: array, items: {type: string}}
+                  translatedFields: {type: array, items: {type: string}}
+                  error:
+                    description: 'mistake in the template; the texts are null then'
+                    oneOf:
+                      - type: object
+                        required: [field, code, line, message]
+                        properties:
+                          field: {type: string}
+                          code: {type: string}
+                          line: {type: [integer, 'null']}
+                          message: {type: string}
+                      - {type: 'null'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/contact:
+    post:
+      tags: [cancelled-orders]
+      operationId: orders.cancelled.contact
+      summary: Send the question for the reason or a voucher to the customer
+      description: >-
+        Needs the privilege canceledorder/update. The mail goes to the address of the customer account, each type once per
+        order, no question after a voucher. "consent": true confirms that the customer has agreed to advertising by e-mail.
+        409 with code "already_sent", "customer_missing", "voucher_unavailable" or "template_missing"; 502 with code
+        "send_failed" if the mail server refused the mail, then it can be sent again.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CancelledOrderContactInput'}
+                - type: object
+                  required: [consent]
+                  properties:
+                    consent: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: What the customer has received
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contact]
+                properties:
+                  contact: {$ref: '#/components/schemas/CancelledOrderContactState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    CancelledOrderContactState: {type: string, enum: [none, question, voucher, both]}
+    CancelledOrderContactInput:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [question, voucher]}
+        voucherId: {type: integer, minimum: 1, description: required for a voucher}
+    CancelledOrder:
+      type: object
+      required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions, transactionId, deviceType, contact, questionSent, voucherSent]
+      properties:
+        id: {type: integer}
+        orderTime: {type: [string, 'null']}
+        invoiceAmount: {type: number}
+        currency: {type: string}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        customer:
+          oneOf:
+            - type: object
+              required: [id, email, company, firstname, lastname]
+              properties:
+                id: {type: integer}
+                email: {type: string}
+                company: {type: [string, 'null']}
+                firstname: {type: string}
+                lastname: {type: string}
+            - {type: 'null'}
+        positions: {type: integer}
+        transactionId: {type: string}
+        deviceType: {type: string, example: desktop}
+        contact: {$ref: '#/components/schemas/CancelledOrderContactState'}
+        questionSent: {type: boolean, description: 'As in contact, for exports'}
+        voucherSent: {type: boolean, description: 'As in contact, for exports'}
+    CancelledOrderDetail:
+      allOf:
+        - {$ref: '#/components/schemas/CancelledOrder'}
+        - type: object
+          required: [shipping, net, items, comment, customerComment, running, possibleContacts, otherContactedOrders]
+          properties:
+            shipping: {type: number}
+            net: {type: boolean, description: prices of the positions are net prices}
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, number, name, articleId, quantity, price, total]
+                properties:
+                  id: {type: integer}
+                  number: {type: string}
+                  name: {type: string}
+                  articleId: {type: [integer, 'null']}
+                  quantity: {type: integer}
+                  price: {type: number}
+                  total: {type: number}
+            comment: {type: string}
+            customerComment: {type: string}
+            running: {type: boolean, description: 'started within the last hour, the customer may still be ordering'}
+            possibleContacts: {type: array, items: {type: string, enum: [question, voucher]}}
+            otherContactedOrders: {type: integer, description: other cancelled orders of the last 90 days with a mail to the customer}

@@ -45,7 +45,9 @@
                         {$type = 'success'}
                         {$content = $sStatus.message}
                     {elseif $sStatus.code == 5}
-                        {$type = 'error'}
+                        {* Unsubscribed; with fields named, the code means that the form is incomplete *}
+                        {$type = 'success'}
+                        {if $sStatus.sErrorFlag}{$type = 'error'}{/if}
                         {$content = $sStatus.message}
                     {elseif $sStatus.code == 2}
                         {$type = 'warning'}
@@ -103,7 +105,7 @@
                             {block name="frontend_newsletter_form_input_email"}
                                 <div class="newsletter--email">
                                     <label for="newsletter_newsletter" class="field--label">{s name="sNewsletterPlaceholderMail"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
-                                    <input id="newsletter_newsletter"{if $sStatus.sErrorFlag.newsletter} aria-invalid="true" aria-describedby="newsletter_newsletter--error"{/if} name="newsletter" type="email" required="required" aria-required="true" value="{if $smarty.post.newsletter}{$smarty.post.newsletter|escape}{elseif $smarty.get.sNewsletter}{$smarty.get.sNewsletter|escape}{/if}" class="input--field is--required{if $sStatus.sErrorFlag.newsletter} has--error{/if}"/>
+                                    <input id="newsletter_newsletter"{if $sStatus.sErrorFlag.newsletter} aria-invalid="true" aria-describedby="newsletter_newsletter--error"{/if} name="newsletter" type="email" required="required" aria-required="true" value="{if $smarty.post.newsletter}{$smarty.post.newsletter|escape}{elseif $sUnsubscribeEmail}{$sUnsubscribeEmail|escape}{elseif $smarty.get.sNewsletter}{$smarty.get.sNewsletter|escape}{/if}" class="input--field is--required{if $sStatus.sErrorFlag.newsletter} has--error{/if}"/>
                                     {if $sStatus.sErrorFlag.newsletter}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_newsletter" message=$sStatus.sErrorFlag.newsletter}{/if}
                                 </div>
                             {/block}

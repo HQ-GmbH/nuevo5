@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import type { CheckEntry, RecordType } from '../src/api/types/system-check';
 import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
 import texts from '../src/features/system-check/i18n';
+import { requirementValue } from '../src/features/system-check/texts';
 
 const entry = (key: string, changes: Partial<CheckEntry> = {}): CheckEntry => ({
   key, group: 'server', status: 'ok', restricted: false, count: 0, details: [], acknowledged: 0, checkedAt: '2026-12-22T10:00:00+01:00',
-  live: false, onDemand: false, listed: false, acknowledgeable: true, ...changes,
+  live: false, onDemand: false, nightly: true, listed: false, acknowledgeable: true, ...changes,
 });
 
 const now = Date.parse('2026-12-22T10:10:00+01:00');
@@ -21,6 +22,8 @@ describe('system check', () => {
     expect(entries[0]?.key).toBe('a');
     expect(worst(entries)).toBe('error');
     expect(worst([])).toBe('ok');
+    expect(worst([entry('a'), entry('b', { status: null, onDemand: true, nightly: false })])).toBe('ok');
+    expect(worst([entry('a'), entry('b', { status: null, onDemand: true })])).toBe('unchecked');
     expect(statusOf(entry('c', { status: null }))).toBe('unchecked');
   });
 
@@ -78,12 +81,26 @@ describe('texts of the checks', () => {
     }
   });
 
+  it('says what a requirement needs instead of 1 and nothing', () => {
+    const both = (params: Record<string, string>): Array<string | null> => [requirementValue(params, 'required'), requirementValue(params, 'found')];
+    expect(both({ group: 'extension', required: '1', found: '' })).toEqual(['on', 'absent']);
+    expect(both({ group: 'config', required: '0', found: '1' })).toEqual(['off', 'on']);
+    expect(both({ group: 'config', required: '1', found: '' })).toEqual(['on', 'off']);
+    expect(both({ group: 'config', required: '256M', found: '128M' })).toEqual([null, null]);
+    expect(checks.requirements?.finding.not_met).toContain('{name}');
+  });
+
   // The test run without the PHP part of the repository has nothing to compare with
   it.skipIf(!available)('has a text for every check of the server', () => {
     const source = readdirSync(`${folder}Check`).map((file) => readFileSync(`${folder}Check/${file}`, 'utf8')).join('\n');
     const keys = [...source.matchAll(/(?:new ListCheck|this->(?:sql|check|web))\(\s*'([a-z][a-z0-9-]+)'/g)].map((match) => match[1] ?? '');
     expect(keys.length).toBeGreaterThan(10);
     expect(keys.filter((key) => !(key in checks))).toEqual([]);
+  });
+
+  it('names every reason why plugins cannot be tried', () => {
+    // Codes of PluginLoadObstacle
+    expect(Object.keys(checks['plugin-trial']?.finding ?? {})).toEqual(['disabled', 'functions_blocked', 'no_php', 'not_started', 'other_version', 'missing_extensions', 'shop_fails']);
   });
 
   it('knows a page for every kind of record', () => {

@@ -78,6 +78,8 @@ function reload(): void {
       </v-card-text>
     </v-card>
 
-    <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('mailLog.settings.save') }}</v-btn>
+    <div class="save-row">
+      <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('mailLog.settings.save') }}</v-btn>
+    </div>
   </v-form>
 </template>

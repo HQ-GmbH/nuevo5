@@ -24,8 +24,10 @@ export interface CheckEntry {
   acknowledged: number;
   checkedAt: string | null;
   live: boolean;
-  /** Takes longer: runs at night and only on request */
+  /** Takes longer: only runs on its own, on request */
   onDemand: boolean;
+  /** The cron job runs it, too */
+  nightly: boolean;
   listed: boolean;
   acknowledgeable: boolean;
 }

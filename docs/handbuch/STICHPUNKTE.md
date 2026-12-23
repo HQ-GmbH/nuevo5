@@ -1146,6 +1146,10 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Noch im klassischen Backend: Konfigurationsformulare mit eigenen Schaltflächen oder eigenem Code des Plugins.
 - Probestart: Vor dem Aktivieren und Aktualisieren probiert der Shop das Plugin in einem eigenen Prozess aus; das dauert einige Sekunden. Startet er damit nicht, bleibt das Plugin ausgeschaltet, der Shop läuft weiter und du siehst die Fehlermeldung für den Hersteller.
 - „Der Server konnte das Plugin nicht vorab ausprobieren“: Der Webserver darf keine Prozesse starten oder findet das passende PHP nicht. Das Plugin ist dann trotzdem aktiv; Shop und Backend gleich prüfen. Abhilfe: in `config.php` unter `plugin_management` → `load_check` → `php_binary` den Pfad zu PHP angeben.
+- Kein Probestart möglich: Dann steht schon vor dem Aktivieren und Aktualisieren eine Warnung im Dialog, beim Hochladen auf der Seite. Einschalten geht trotzdem. Lege vorher eine Datensicherung an. Geht danach etwas nicht mehr, hilft der abgesicherte Modus auf der Seite „Plugins“ oder die Notfall-Seite `/admin/plugin-rescue`.
+- Grund nachsehen: Einstellungen → „Systemprüfung“ → „Plugins vorher ausprobieren“. „Probestart für Plugins“ probiert es auf Wunsch wirklich aus.
+- Viele Hoster sperren PHP-Funktionen wie `proc_open`, damit eingeschleuster Code keine Programme starten kann. Diese Sperre schützt den Shop. Lass sie nur aufheben, wenn dir der Probestart wichtiger ist.
+- Ohne Freigabe: das Plugin auf der Konsole einschalten, `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver. Dort sind Prozesse oft erlaubt. Ob es auf deinem Server so ist, zeigt vorher `php -r "var_dump(function_exists('proc_open'));"` mit `bool(true)`. Konnte die Konsole das Plugin nicht ausprobieren, sagt sie das nach dem Einschalten mit dem Grund.
 
 ### Versandarten und Feiertage im neuen Backend
 
@@ -1394,6 +1398,118 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Der Suchserver darf nie aus dem Internet erreichbar sein.
 - Umzug von Elasticsearch: Adresse ändern, Cache leeren, Index neu aufbauen. Der Index entsteht immer aus der Datenbank, es ist nichts zu übertragen.
 - Die Systemprüfung meldet im Bereich „Server“, wenn der Suchserver nicht antwortet oder seine Version veraltet ist.
+
+### Banner im neuen Backend
+
+<a id="banner"></a>
+- Was: ein Bild oben auf der Seite einer Kategorie, mit oder ohne Link. Wo: Marketing > Banner.
+- Startseite: die Hauptkategorie des Shops wählen. Unterkategorien brauchen eigene Banner.
+- Bild: am besten aus dem Album „Banner“. Der Shop zeigt nur Bilder, für die es Vorschaubilder gibt; fehlen sie, steht ein Hinweis auf der Seite.
+- Beschreibung: sagt, was das Bild zeigt. Sie ist der Text für Suchmaschinen und Screenreader.
+- Mehrere aktive Banner in einer Kategorie: Der Shop zeigt zufällig eines.
+- Zeitraum: mit Uhrzeit. Speichert der Shop fertige Seiten zwischen (HTTP-Cache), greifen Anfang und Ende erst nach Ablauf der Cache-Zeit.
+- Zahlen: Klicks zählen immer, Einblendungen nur, wenn der Shop die Seite neu erzeugt.
+- Rechte: `banner` mit `read`, `create`, `update`, `delete`.
+
+### Partnerprogramm im neuen Backend
+
+<a id="partnerprogramm"></a>
+- Was: Partner werben mit einem eigenen Link, der Shop rechnet ihre Provision aus. Auszahlen musst du sie selbst. Wo: Marketing > Partnerprogramm.
+- So geht es: Firma, Tracking-Code und Provision eintragen, speichern, den angezeigten Link kopieren und dem Partner schicken.
+- Tracking-Code: später möglichst nicht ändern. Bestellungen hängen am Code und zählen sonst nicht mehr für den Partner.
+- „Link gilt“: wie lange der Browser sich den Partner merkt. Das geschieht mit einem Cookie; erwähne ihn in der Datenschutzerklärung.
+- Kundenkonto: Damit sieht der Partner im Shop seine eigene Statistik.
+- Statistik: Netto-Umsatz ohne Versandkosten in der Währung des Hauptshops, ohne stornierte Bestellungen. Die Provision rechnet immer mit dem aktuellen Satz, auch für alte Bestellungen.
+- Aufhören: Partner auf inaktiv schalten statt löschen, dann bleibt die Statistik. Der Browser merkt sich den Link dann nicht mehr; Bestellungen im selben Besuch nach dem Klick auf den Link zählen weiter.
+- Rechte: `partner` mit `read`, `create`, `update`, `delete`, `statistic`. Kundennamen in der Statistik nur mit Leserecht für Kunden oder Bestellungen.
+
+### Newsletter im neuen Backend
+
+<a id="newsletter-backend"></a>
+- Wo: Marketing > Newsletter; dort auch „Empfänger“ und „Gruppen und Absender“.
+- Ablauf: Text schreiben, Empfänger wählen, Vorschau und Testmail prüfen, speichern, freigeben. Vor der Freigabe steht, wie viele Adressen den Newsletter erhalten.
+- Termin: Ohne Termin beginnt der Versand sofort nach der Freigabe, sonst zum gewählten Zeitpunkt.
+- Versand: Der Shop verschickt im Hintergrund, du kannst die Seite verlassen. Dafür muss der Cronjob des Shops laufen. Die bisherige Cron-Adresse für Newsletter funktioniert weiter.
+- Zurücknehmen: Es geht keine weitere E-Mail hinaus. Nach einer neuen Freigabe erhalten ihn nur die, die ihn noch nicht haben.
+- Niemand erhält einen Newsletter doppelt. Wurde der Versand unterbrochen, kann eine Adresse als „unklar“ zählen; sie wird nicht noch einmal angeschrieben.
+- Tempo: „E-Mails je Durchlauf“ in den Grundeinstellungen unter „Newsletter“ begrenzt den Versand, im Hintergrund je Minute. Beachte die Grenzen deines E-Mail-Anbieters.
+- Hält der Versand an, weil der Mailserver ablehnt, prüfe die E-Mail-Einstellungen und wähle „Versand fortsetzen“.
+- Empfänger: „Bestätigt“ heißt, dass die Anmeldung per E-Mail bestätigt wurde (Double-Opt-in). Von Hand hinzugefügte Adressen sind nicht bestätigt; du brauchst einen eigenen Nachweis der Einwilligung.
+- Öffnungen und Klicks: Schalter in den Grundeinstellungen unter „Newsletter“. Kläre vor dem Einschalten, ob du eine Einwilligung brauchst. Ohne das Zählen gibt es auch keinen Umsatz je Newsletter.
+- Rechte: `newslettermanager` mit `read`, `write`, `delete`.
+
+### Produktexporte im neuen Backend
+
+- Was: Artikellisten für Preisvergleiche, Suchmaschinen und Marktplätze anlegen, prüfen und erzeugen.
+- Wo: neues Backend, Marketing > Produktexporte. Das klassische Modul bleibt über den Link in der Kopfzeile erreichbar.
+- Adresse: Die Adresse für das Portal steht oben zum Kopieren. Sie bleibt beim Speichern gleich, auch mit einem neuen Dateinamen. Wer sie kennt, kann die Datei abrufen. „Neue Adresse vergeben“ (Menü „Mehr“) macht die alte sofort ungültig; die neue muss dann bei allen Portalen eingetragen werden.
+- Vorlagen: Kopf (einmal), Artikel (für jeden Artikel) und Fuß (einmal). „Variable einfügen“ setzt Artikeldaten ein, „Beispiel einsetzen“ hilft beim Start. Leerzeichen, Tabulatoren und Zeilenumbrüche bleiben genau erhalten.
+- Vorschau: zeigt bis zu zehn Artikel als Tabelle oder Text, auch ohne zu speichern. Bei einem Fehler nennt sie Abschnitt und Zeile. Sie warnt, wenn Zeilen unterschiedlich viele Spalten haben.
+- Fehler in Vorlagen: Ein aktiver Export lässt sich damit nicht speichern, ein inaktiver nach Rückfrage als Entwurf.
+- Datei erzeugen: läuft im Hintergrund (Cronjob „Hintergrundverarbeitung“). Bis die neue Datei fertig ist, bekommen die Portale die bisherige.
+- Eigener Filter (SQL): nur mit dem Sonderrecht `sqli` der Produktexporte. „Ausprobieren“ prüft ihn, ohne zu speichern. Alle anderen sehen nur, dass es einen gibt.
+- Kopieren: Die Kopie ist inaktiv und hat eine eigene Adresse.
+- Noch im klassischen Backend: einen Schlüssel für die Adresse selbst festlegen.
+
+### Auswertungen im neuen Backend
+
+<a id="auswertungen"></a>
+- Was: „Übersicht“ zeigt Umsatz, Bestellungen, Besucher und Neukunden je Tag. „Statistiken / Diagramme“ enthält alle weiteren Berichte: Umsatz nach Monat, Woche, Wochentag, Uhrzeit, Land, Zahlungsart, Versandart, Gerät, Kundengruppe, Kategorie, Hersteller, Partner und Herkunft, dazu verkaufte Artikel, Artikelaufrufe, Neu- und Stammkunden, Alter, Besucher, Bestellquoten und Suchbegriffe.
+- Wo: Hauptbereich „Auswertungen“ (bisher Marketing > Auswertungen).
+- So geht es: Zeitraum und Shops wählen, „Anzeigen“. Mehrere gewählte Shops stehen nebeneinander. Über „Kennzahl“ wechselt das Diagramm, „Als Tabelle anzeigen“ zeigt seine Werte. Spaltenüberschriften sortieren. „Exportieren“ liefert alle Zeilen als CSV- oder Excel-Datei.
+- Beträge: brutto oder netto, immer in der Standardwährung, ohne stornierte Bestellungen. Unter der Tabelle steht, was die Spalten bedeuten.
+- Abweichungen vom klassischen Modul sind gewollt: Gewählte Shops begrenzen alle Werte, Tage ohne Bestellung zählen mit 0, Neukunden zählen einmal, Artikelumsätze sind einheitlich brutto oder netto. Vollständige Liste: `docs/backend/reports.md`.
+- Dauert ein Bericht länger als 20 Sekunden, bricht er ab. Dann einen kürzeren Zeitraum wählen. Berichte je Tag zeigen höchstens zwei Jahre.
+- „Suche ohne Treffer“ kommt mit dem Plugin HQ Enterprise Suche: Begriffe, die im Zeitraum zuletzt gesucht wurden, je Shop. Die Anzahl umfasst alle Suchen seit Beginn der Aufzeichnung.
+- Rechte: `overview` / `read` für die Übersicht, `analytics` / `read` für alle Berichte. Exporte von Suchbegriffen werden protokolliert.
+
+### Newsletter abmelden
+
+<a id="newsletter-abmelden"></a>
+- Der Link „Vom Newsletter abmelden“ öffnet das Formular mit eingetragener Adresse. Erst das Absenden meldet ab, das Öffnen nie.
+- Mailprogramme können zusätzlich einen eigenen Knopf zum Abmelden zeigen; er wirkt sofort. Dafür braucht der Shop https, und dein Mailserver muss die Kopfzeilen `List-Unsubscribe` und `List-Unsubscribe-Post` mit DKIM unterschreiben. Frage dazu deinen E-Mail-Anbieter. Ob der Knopf erscheint, entscheidet das Mailprogramm.
+- Ein Passwortschutz vor dem Shop verhindert die Abmeldung per Knopf.
+- Testmails und Vorschau enthalten den Link ohne Adresse und keinen Knopf.
+
+### Abgebrochene Bestellungen im neuen Backend
+
+<a id="abgebrochene-bestellungen"></a>
+- Was: Bestellungen und Warenkörbe, die nicht abgeschlossen wurden. Ersetzt das klassische Modul „Abbruch-Analyse“.
+- Wo: Bestellungen > Abgebrochene Bestellungen.
+- Bestellungen: Liste mit Filtern für Zeit, Zahlungsart, Betrag, Shop und gesendete E-Mails, mit Export. Ein Klick öffnet Kunde und Positionen.
+- Umwandeln: Die Bestellung bekommt die nächste Bestellnummer, auf Wunsch sinkt der Lagerbestand. Der Kunde hat sie nicht abgeschickt: nur umwandeln, wenn er sie bestätigt hat. Steht eine Transaktionsnummer dabei, zuerst beim Zahlungsanbieter prüfen, ob bezahlt wurde.
+- Nach dem Grund fragen, Gutschein senden: mit Vorschau, an die Adresse des Kundenkontos, je Bestellung nur einmal. Für einen Gutschein braucht es einen gültigen Gutschein mit individuellen Codes. Texte: E-Mail-Vorlagen `sCANCELEDQUESTION` und `sCANCELEDVOUCHER`.
+- Einwilligung: Solche E-Mails gelten in der Regel als Werbung. Nur an Kunden senden, die Werbung per E-Mail zugestimmt haben; das Backend verlangt diese Bestätigung. Keine Rechtsberatung.
+- Löschen: einzeln oder mehrere ausgewählte, nach Rückfrage und endgültig. Gelöschte Bestellungen fehlen auch in den Auswertungen. Bestellungen mit Belegen bleiben erhalten.
+- Auswertungen: Verlauf, Zahlungsarten, Warenkörbe, Artikel, Ausstiegsseiten, jeweils mit Zeitraum, Diagramm und Export. Warenkörbe, die in den letzten 24 Stunden geändert wurden, zählen noch nicht.
+- Rechte „canceledorder“: lesen (ansehen), bearbeiten (E-Mails), löschen. Umwandeln braucht zusätzlich „order“ bearbeiten.
+
+### Einrichtung des Shops
+
+- Was: Checkliste für neue und umgestellte Shops: Shopdaten, Rechtstexte, E-Mail-Absender, Logo, Steuern, Versand, Zahlung, erster Artikel, HTTPS, Cronjobs.
+- Wo: neues Backend, Kachel „Einrichtung“ auf der Startseite oder „Alle Einstellungen“ > „Einrichtung“. Recht `config` / `read`, für „nicht nötig“ `config` / `update`.
+- Erledigtes erkennt der Shop selbst, nach einer Änderung „Erneut prüfen“. Die Liste sagt nur, was fehlt oder noch aus der Auslieferung stammt. Ob Texte und Angaben rechtlich oder steuerlich stimmen, prüft sie nicht.
+- „Nicht nötig“ verlangt einen Grund und gilt für alle Benutzer. Der Punkt lässt sich wieder aufnehmen.
+- Fehlt später wieder etwas, erscheint die Kachel erneut.
+- Der Assistent im klassischen Backend und `sw:firstrunwizard:disable` funktionieren weiter.
+
+### Updates aus dem Backend
+
+<a id="updates-aus-dem-backend"></a>
+- Was: Neue Versionen von nuevo5 im Backend suchen, prüfen und installieren. Nichts geschieht von allein.
+- Wo: Einstellungen → „Updates“.
+- Voraussetzung: Der Server braucht die PHP-Erweiterung „sodium“. Kann der Shop keine Updates installieren, nennt die Seite jeden Grund.
+- Einschalten: „Updates über das Backend erlauben“, dann Passwort eingeben. Vorher fragt der Shop keinen anderen Server. Auf Wunsch sucht er einmal täglich und zeigt ein Update auf der Startseite.
+- So geht es: „Jetzt nach Updates suchen“, herunterladen, Voraussetzungen prüfen, Sicherung bestätigen, installieren. Danach führt der Updater durch die restlichen Schritte.
+- Sicherung: Der Shop legt sie nicht an. Sichere vorher Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops.
+- Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
+- Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
+- Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
+- „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
+- Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.
+- Von Hand geht es weiterhin: Dateien des Pakets hochladen, `/recovery/update/` aufrufen.
+- Plugins aktualisierst du auf der Seite „Plugins“.
+- Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
 
 ---
 
@@ -2416,8 +2532,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Rechtlicher Hinweis: keine Rechtsberatung; die Einordnung eigener Dokumentarten als Buchungsbeleg ist eine vorsichtige Annahme des Projekts.
 - Stapelverarbeitung (Schritt C3b7): in der Bestellliste Bestellungen mit den Kästchen wählen, dann „Stapelverarbeitung“. Wählbar: Bestellstatus, Zahlungsstatus, Dokument erzeugen (bei Lieferscheinen auch „vorhandene neu erzeugen“), E-Mail vorbereiten (Statusmail, sonst die Vorlage der Dokumentart, sonst die Standardvorlage), E-Mails sofort senden, Dokument anhängen, am Ende alle Dokumente als ein PDF. „Starten“ bearbeitet eine Bestellung nach der anderen mit Fortschrittsanzeige; „Anhalten“ stoppt nach der laufenden Bestellung, bereits bearbeitete bleiben gespeichert. Danach zeigt die Tabelle je Bestellung das Ergebnis; nicht gesendete E-Mails lassen sich einzeln ansehen, ändern und senden.
 - Im Stapel gilt für Dokumente: Buchungsbelege, die schon vorhanden sind, bleiben unverändert (Ergebnis „Beleg vorhanden“). Eine Stornorechnung bekommt die Nummer der neuesten Rechnung der jeweiligen Bestellung; Bestellungen ohne Rechnung melden „Keine Rechnung zum Stornieren“. Dokumente bekommen das Datum des Tages.
-- Abgebrochene Bestellungen (Schritt C3b7): „Abgebrochene Bestellungen (Vorschau)“ im Menü oder über der Bestellliste. Liste der im Bestellabschluss nicht abgeschlossenen Bestellungen mit Zeit, Kunde (aus dem Kundenkonto), Betrag, Zahlungsart, Anzahl der Positionen; Suche und Sortierung. „In Bestellung umwandeln“: die Bestellung bekommt die nächste Bestellnummer und den Status „In Bearbeitung (Wartet)“, Rechnungs- und Lieferadresse kommen aus dem Kundenkonto; auf Wunsch wird der Lagerbestand verringert (bei Abverkaufsartikeln ohne Bestand wird abgebrochen und die Artikelnummern genannt). Danach steht sie in der Bestellliste. Auswertungen, Gutscheine und Rückfragen per E-Mail bleiben im klassischen Modul „Abbruch-Analyse“.
-- Rechte für C3b7: Stapelverarbeitung mit „order“ bearbeiten; das PDF aller Dokumente mit „order“ lesen; abgebrochene Bestellungen sehen mit „canceledorder“ lesen, umwandeln zusätzlich mit „order“ bearbeiten.
+- Rechte für C3b7: Stapelverarbeitung mit „order“ bearbeiten; das PDF aller Dokumente mit „order“ lesen.
 - Rechte: wie im klassischen Backend „order“: lesen (Liste, Bestellung, Positionen, Dokumente öffnen, Statusverlauf), bearbeiten (auch Positionen, Artikelsuche, Dokumente erzeugen und Vorschau), löschen; Dokumente löschen mit dem Recht „deleteDocument“.
 - Für Plugin-Anbieter: Dokumente entstehen wie bisher über `Shopware_Components_Document`; die Ereignisse `Shopware_Models_Order_Document_Filter_Config`, `Shopware_Components_Document_Render_FilterHtml`, `…_FilterMpdfConfig` und `Shopware_Controllers_Order_OpenPdf_FilterName` laufen auch im neuen Backend. Neu: `renderHtml()` und `renderPdf(string $html)` liefern HTML bzw. PDF ohne Ausgabe; `render()` verhält sich unverändert. Hooks auf `Shopware_Controllers_Backend_Order::createDocumentAction` oder `deleteDocumentAction` greifen im neuen Backend nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/OrderDocumentController.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchController.php`, `engine/Nuevo5/AdminApi/Order/OrderDocuments.php`, `admin-app/src/features/orders/OrderDocuments.vue`, `admin-app/src/features/orders/OrderBatchDialog.vue`, `admin-app/src/features/cancelled-orders/CancelledOrdersView.vue`; erzeugt wird über `engine/Shopware/Components/Document.php`.
@@ -2753,6 +2868,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Aufrufe mit `type` oder `include_type_name` und Mappings mit einem Typnamen weist OpenSearch ab. Ohne sie funktionieren sie auch mit Elasticsearch 7.
 - Der Client bleibt `Elasticsearch\Client` 7.17.
 
+### Newsletter-Abmeldung in Themes und Plugins
+
+- Beim Umstieg prüfen: Überschreibt ein Theme `newsletter/index/footer.tpl`, die Textfassung `newsletter/alt/index.tpl` oder `frontend/newsletter/index.tpl`, funktioniert der Abmeldelink weiter, aber ohne eingetragene Adresse. Die neuen Variablen und Blöcke stehen in `docs/backend/newsletters.md`, Abschnitt „Für eigene Themes“.
+- `Shopware_Modules_Admin_Newsletter_Unsubscribe` meldet jede Abmeldung, auch die mit einem Klick im Mailprogramm. Dabei gibt es keine Sitzung. Hooks auf `sAdmin::sNewsletterSubscription()` laufen dort nicht.
+- Code 5 von `sNewsletterSubscription()` bedeutet ohne `sErrorFlag` weiter „abgemeldet“.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3004,3 +3125,13 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Menü, Suche und Rahmen erweitern: `docs/backend/shell.md`. Module nennen ihren Platz im Hauptmenü in `module.ts` (`navPages`); Einträge in `s_core_menu` bleiben, wie sie sind.
 - Persönliche Einstellungen eines Moduls: `docs/backend/user-settings.md`. Sie liegen in `s_core_auth_config` unter Namen mit `nuevo5.`.
+
+### Newsletter-Versand
+
+- Aufbau, Sperre, Zustelldaten und Hooks: `docs/backend/newsletters.md`; Endpunkte: `docs/admin-api/newsletters.md`.
+- Läufe der Art `newsletters` verarbeitet der Cronjob „Nuevo5BackgroundRuns“ oder `nuevo5:runs:work`.
+
+### Updates signieren
+
+- Technik und Regeln: `docs/backend/software-updates.md`. Schlüssel erzeugen, Paket unterschreiben, Beschreibung erneuern, Schlüssel wechseln: `build/update/README.md`.
+- Vor dem ersten Release: öffentlichen Schlüssel, Adresse und Versionsnummer nach `docs/RELEASE-CHECKLISTE.md`, Abschnitt 2b, eintragen.

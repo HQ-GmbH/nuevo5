@@ -15,8 +15,13 @@ export function useRecordTabs(route: Pick<RouteLocationNormalizedLoaded, 'name' 
   watch(title, remember);
   watch(() => route.path, async (path, previous) => {
     // "new" becomes the saved record: the page replaces the address
-    if (previous.endsWith('/new') && window.history.state?.replaced === true && path.startsWith(previous.slice(0, -'new'.length))) {
-      store.replace(previous, path);
+    if (previous.endsWith('/new')) {
+      if (window.history.state?.replaced === true && path.startsWith(previous.slice(0, -'new'.length))) {
+        store.replace(previous, path);
+      } else {
+        // left without saving: nothing was typed, or the user has discarded it (useUnsavedChanges.ts)
+        store.close(previous);
+      }
     }
     // the title stays the same between two records of the same name, e.g. two customers "Max Muster"
     await nextTick();

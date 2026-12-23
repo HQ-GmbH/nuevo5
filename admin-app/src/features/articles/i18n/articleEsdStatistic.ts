@@ -51,7 +51,7 @@ const de = {
     save: 'Speichern',
     saved: 'Gespeichert.',
     lowSerials: 'Hinweis: Nur noch {free} freie Seriennummern. Ab {min} oder weniger schickt der Shop bei jedem Kauf die Mail „Seriennummern knapp“ (sNOSERIALS) an den Shopbetreiber.',
-    minSerialsInfo: 'Die Grenze für die Mail stellen Sie in den Grundeinstellungen ein (ESD-Min-Serials, derzeit {min}).',
+    minSerialsInfo: 'Die Grenze für die Mail stellst du in den Grundeinstellungen ein (ESD-Min-Serials, derzeit {min}).',
     serialsTitle: 'Seriennummern',
     counts: '{total} gesamt, {used} vergeben, {free} frei',
     addSerials: 'Seriennummern hinzufügen',

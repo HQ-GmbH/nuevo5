@@ -246,7 +246,7 @@ components:
   schemas:
     SystemCheckEntry:
       type: object
-      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, listed, acknowledgeable]
+      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, nightly, listed, acknowledgeable]
       properties:
         key: {type: string, example: article-price}
         group: {enum: [server, security, data, cron]}
@@ -257,7 +257,8 @@ components:
         acknowledged: {type: integer, description: Findings marked as intended}
         checkedAt: {type: [string, 'null'], format: date-time}
         live: {type: boolean, description: Read with every request}
-        onDemand: {type: boolean, description: 'Takes longer: runs at night and only on request'}
+        onDemand: {type: boolean, description: 'Takes longer: only runs on its own, on request'}
+        nightly: {type: boolean, description: 'The cron job runs it, too; others read values that only the web server has'}
         listed: {type: boolean, description: Has a list of findings worth showing}
         acknowledgeable: {type: boolean}
     SystemCheckDetail:

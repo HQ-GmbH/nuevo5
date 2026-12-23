@@ -98,6 +98,8 @@ class InstallContext implements JsonSerializable
      */
     private ?string $loadCheck = null;
 
+    private ?string $loadCheckReason = null;
+
     /**
      * @param string $shopwareVersion
      * @param string $currentVersion
@@ -176,10 +178,12 @@ class InstallContext implements JsonSerializable
      * nuevo5: whether the shop was started with the plugin before it was switched on or updated.
      *
      * @param PluginLoadResult::* $status
+     * @param string|null         $reason English text, why it was skipped
      */
-    public function setLoadCheck(string $status): void
+    public function setLoadCheck(string $status, ?string $reason = null): void
     {
         $this->loadCheck = $status;
+        $this->loadCheckReason = $reason;
     }
 
     /**
@@ -190,6 +194,14 @@ class InstallContext implements JsonSerializable
     public function getLoadCheck(): ?string
     {
         return $this->loadCheck;
+    }
+
+    /**
+     * nuevo5: why the shop was not started with the plugin, as an English text for the console.
+     */
+    public function getLoadCheckReason(): ?string
+    {
+        return $this->loadCheckReason;
     }
 
     /**

@@ -427,7 +427,9 @@ const remover = useDelete({
       {{ t(`shopForm.notice.${notice}`) }}
       <router-link v-if="canOpenRuns" :to="{ name: notice === 'cache_failed' ? 'caches' : 'maintenance-runs' }">{{ t(`shopForm.notice.${notice}_link`) }}</router-link>
     </v-alert>
-    <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('shopForm.save') }}</v-btn>
+    <div v-if="canSave" class="save-row">
+      <v-btn type="submit" color="primary" variant="flat" :loading="saver.saving.value" :disabled="!dirty">{{ t('shopForm.save') }}</v-btn>
+    </div>
   </form>
 
   <v-card v-if="shop && shop.languageShops.length > 0" variant="outlined" class="mt-6">

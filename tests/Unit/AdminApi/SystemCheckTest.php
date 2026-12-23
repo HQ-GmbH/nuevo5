@@ -34,6 +34,7 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckOverview;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -74,6 +75,14 @@ class SystemCheckTest extends TestCase
         yield 'never checked, but an error' => ['error', ['warning', null, 'error']];
         yield 'hint and unknown' => ['ok', ['ok', 'hint', 'unknown']];
         yield 'warning' => ['warning', ['ok', 'warning', 'unknown']];
+    }
+
+    public function testBlockedProcessesAreAHintAndAWrongPhpIsAWarning(): void
+    {
+        $find = static fn (?PluginLoadObstacle $obstacle): array => array_map(static fn (CheckFinding $finding): array => [$finding->code, $finding->severity, $finding->params], [...ServerChecks::pluginTrial($obstacle)]);
+        static::assertSame([], $find(null));
+        static::assertSame([['functions_blocked', Severity::Hint, ['functions' => 'proc_open']]], $find(new PluginLoadObstacle(PluginLoadObstacle::FUNCTIONS_BLOCKED, ['functions' => 'proc_open'])));
+        static::assertSame([['no_php', Severity::Warning, []]], $find(new PluginLoadObstacle(PluginLoadObstacle::NO_PHP)));
     }
 
     public function testResultSumsUpByKind(): void
@@ -150,6 +159,15 @@ class SystemCheckTest extends TestCase
             [['low', 'media', 476], ['critical', 'files', 95], ['no_answer', 'var/cache', null]],
             array_map(static fn (CheckFinding $finding): array => [$finding->code, $finding->label, $finding->params['megabytes'] ?? null], $findings)
         );
+    }
+
+    public function testUnmetRequirementsAreNamed(): void
+    {
+        $check = static fn (string $name, string $group, string $version, string $status): array => ['name' => $name, 'group' => $group, 'required' => '1', 'version' => $version, 'maxVersion' => null, 'status' => $status];
+        $findings = [...ServerChecks::unmetRequirements([$check('intl', 'extension', '', 'error'), $check('zip', 'extension', '1', 'ok'), $check('opcache.jit', 'core', 'on', 'warning')])];
+        static::assertCount(1, $findings);
+        static::assertSame('not_met', $findings[0]->code);
+        static::assertSame(['name' => 'intl', 'group' => 'extension', 'required' => '1', 'found' => '', 'newest' => ''], $findings[0]->params);
     }
 
     public function testOpcacheUsage(): void

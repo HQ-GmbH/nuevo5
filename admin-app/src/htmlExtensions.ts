@@ -6,7 +6,7 @@
 import { type Attributes, type Editor, Extension, type Extensions, Mark, mergeAttributes, Node } from '@tiptap/core';
 import { goToNextCell, tableEditing } from '@tiptap/pm/tables';
 import StarterKit from '@tiptap/starter-kit';
-import { allowedLink, mediaTagPath, styleDeclarations } from './html';
+import { allowedLink, mediaTagPath, plainTemplateTags, styleDeclarations } from './html';
 
 /** Attributes taken over as they are; missing ones stay missing. */
 function plain(...names: string[]): Attributes {
@@ -232,5 +232,5 @@ export function tableContent(rows: number, columns: number, header: boolean): ob
 export function editorHtml(editor: Pick<Editor, 'isEmpty' | 'getHTML'>): string {
   const html = editor.getHTML();
 
-  return editor.isEmpty && !/<(?:table|div)\b/.test(html) ? '' : tidyHtml(html);
+  return editor.isEmpty && !/<(?:table|div)\b/.test(html) ? '' : plainTemplateTags(tidyHtml(html));
 }

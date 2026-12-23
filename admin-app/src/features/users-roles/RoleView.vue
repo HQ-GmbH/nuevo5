@@ -272,7 +272,7 @@ watch(() => props.id, () => void load());
             <router-link :to="{ name: 'users', query: { role: String(role.id) } }">{{ t('access.role.users', role.users) }}</router-link>
           </p>
         </v-card-text>
-        <v-card-actions v-if="!readonly">
+        <v-card-actions v-if="!readonly" class="save-row">
           <v-btn v-if="role && !role.protected && !role.own && session.can('usermanager', 'delete')" variant="text" color="error" :prepend-icon="mdiDeleteOutline" :loading="removing" @click="remove(role.id, role.name)">{{ t('access.role.delete') }}</v-btn>
           <v-spacer />
           <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!creating && !detailsDirty">{{ t(creating ? 'access.role.create' : 'access.role.save') }}</v-btn>

@@ -25,6 +25,13 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Newsletter\NewsletterDeliveries;
+use Nuevo5\Components\Newsletter\NewsletterRecipients;
+use Nuevo5\Components\Newsletter\NewsletterSender;
+use Nuevo5\Components\Newsletter\NewsletterTracking;
+use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -123,6 +130,17 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             $template->assign('sUser', $user, true);
             $template->assign('sCampaignHash', $hash, true);
             $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['userID']), true);
+
+            // Only whoever has the link of the mail gets it here, too
+            $links = $this->get(NewsletterUnsubscribeLinks::class);
+            $reference = $this->Request()->getParam(NewsletterUnsubscribeLinks::PARAMETER);
+            if ($links->resolve(NewsletterUnsubscribeLinks::FORM, $reference) !== null) {
+                $template->assign('sUnsubscribeReference', $reference, true);
+                $template->assign('sUnsubscribeLink', $links->formUrl($this->get(RouterInterface::class), $reference), true);
+            }
+            $this->Response()->headers->set('Cache-Control', 'no-store, private');
+            $this->Response()->headers->set('Referrer-Policy', 'same-origin');
+            $this->Response()->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 
         $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);
@@ -138,9 +156,8 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         }
 
         if (empty($mailing['plaintext'])) {
-            if (!$this->Request()->getParam('id')) {
-                $body = $this->trackFilter($body, $mailing['id']);
-            }
+            // The preview of the backend must not count as opened
+            $body = $this->Request()->getParam('id') ? NewsletterTracking::withoutPixel((string) $body) : $this->trackFilter($body, $mailing['id']);
         } else {
             $this->Response()->headers->set('content-type', 'text/plain');
             $body = $this->altFilter($body);
@@ -158,161 +175,85 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         $mailingID = (int) $this->Request()->getParam('id');
 
-        if (!empty($mailingID) && !Shopware()->Container()->get('auth')->hasIdentity()) {
+        // Default cron operation - will automatically get a newsletter which needs to be send
+        if (empty($mailingID)) {
+            $this->sendNextBatch();
+
             return;
         }
 
-        // Default cron operation - will automatically get a newsletter which needs to be send
-        if (empty($mailingID)) {
-            $mailing = $this->initMailing();
-            if (empty($mailing)) {
-                echo "Nothing to do...\n";
-
-                return;
-            }
-
-            $subjectCurrentMailing = $mailing['subject'];
-
-            // Check lock time. Add a buffer of 30 seconds to the lock time (default request time)
-            if (!empty($mailing['locked']) && strtotime($mailing['locked']) > time() - 30) {
-                echo "Current mail: '" . $subjectCurrentMailing . "'\n";
-                echo 'Wait ' . (strtotime($mailing['locked']) + 30 - time()) . " seconds ...\n";
-
-                return;
-            }
-
-            // When entering the mail dispatch, set lock time to 15 minutes in the future *if* the
-            // last lock time is in the past
-            $sql = 'UPDATE s_campaigns_mailings SET locked=? WHERE id=? AND (locked < ? OR locked IS NULL)';
-            $result = Shopware()->Db()->query(
-                $sql,
-                [
-                    date('Y-m-d H:i:s', time() + 15 * 60),
-                    $mailing['id'],
-                    date('Y-m-d H:i:s'),
-                ]
-            );
-
-            // If no rows were affected, exit
-            if (!$result->rowCount()) {
-                echo "Lock condition detected ...\n";
-
-                return;
-            }
-
-            // Get mails for the current newsletter. If no mails are returned, set status=2 (completed)
-            $emails = $this->getMailingEmails($mailing['id']);
-            if (empty($emails)) {
-                $sql = 'UPDATE s_campaigns_mailings SET status=2 WHERE id=?';
-                Shopware()->Db()->query($sql, [$mailing['id']]);
-                echo "Current mail: '" . $subjectCurrentMailing . "'\n";
-                echo "Mailing completed\n";
-
-                return;
-            }
-
-            // Set lock time to 15 minutes in the future
-            // As the above getMailingEmails query might be quite slow, we need to lock the
-            // dispatch of newsletters before and after this query
-            $sql = 'UPDATE s_campaigns_mailings SET locked=? WHERE id=?';
-            Shopware()->Db()->query(
-                $sql,
-                [
-                    date('Y-m-d H:i:s', time() + 15 * 60),
-                    $mailing['id'],
-                ]
-            );
-
-            echo "Current mail: '" . $subjectCurrentMailing . "'\n";
-            echo \count($emails) . " Recipients fetched\n";
-        } else {
-            $mailing = $this->initMailing($mailingID);
-            $emails = [$this->Request()->getParam('testmail')];
+        if (!$this->mayWriteNewsletters()) {
+            return;
         }
 
+        $mailing = $this->initMailing($mailingID);
         if (!\is_array($mailing)) {
             return;
         }
 
         $template = $this->initTemplate($mailing);
-
-        $from = $template->fetch('string:' . $mailing['sendermail'], $template);
-        $fromName = $template->fetch('string:' . $mailing['sendername'], $template);
+        $user = $this->getMailingUserByEmail($this->Request()->getParam('testmail'));
 
         /** @var Enlight_Components_Mail $mail */
         $mail = clone Shopware()->Container()->get('mail');
-        $mail->setFrom($from, $fromName);
+        $mail->setFrom(
+            $template->fetch('string:' . $mailing['sendermail'], $template),
+            $template->fetch('string:' . $mailing['sendername'], $template)
+        );
+        // The template has an example code; codes of the voucher are for the recipients
+        $this->fillMail($mail, $template, $mailing, $user, false);
+        $mail->clearRecipients();
+        $mail->addTo($user['email']);
+        $mail->setAssociation(NewsletterMailFilter::NEWSLETTER_MAIL, true);
 
         $counter = 0;
-        foreach ($emails as $email) {
-            $user = $this->getMailingUserByEmail($email);
-            $template->assign('sUser', $user, true);
-            $hash = $this->createHash((int) $user['mailaddressID'], (int) $mailing['id']);
-            $template->assign('sCampaignHash', $hash, true);
-            $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['userID']), true);
-
-            /** @var array $voucher */
-            $voucher = $template->getTemplateVars('sVoucher');
-            if (!empty($voucher['id'])) {
-                $voucher['code'] = $this->getVoucherCode($voucher['id']);
-                $template->assign('sVoucher', $voucher, true);
+        if (!$this->container->get(EmailValidator::class)->isValid($user['email'])) {
+            echo "Skipped invalid email\n";
+        } else {
+            try {
+                $mail->send();
+                ++$counter;
+            } catch (Exception $e) {
+                echo $e->getMessage() . "\n";
             }
+        }
+        echo $counter . ' out of 1 Mails sent successfully';
+    }
 
-            if (empty($mailing['plaintext'])) {
-                $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);
-            }
-            $bodyText = $template->fetch('newsletter/alt/' . $mailing['template'], $template);
+    /**
+     * Puts the newsletter with the data of one recipient into the mail.
+     *
+     * @param Enlight_Template_Manager $template     template of {@see initTemplate()}
+     * @param array<string, mixed>     $mailing
+     * @param array<string, mixed>     $user         data of {@see getMailingUserByEmail()}
+     * @param bool                     $drawVouchers whether the recipient gets a code of the voucher
+     */
+    public function fillMail(Enlight_Components_Mail $mail, $template, array $mailing, array $user, bool $drawVouchers = true): void
+    {
+        $template->assign('sUser', $user, true);
+        $hash = $this->createHash((int) $user['mailaddressID'], (int) $mailing['id']);
+        $template->assign('sCampaignHash', $hash, true);
+        $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['userID']), true);
 
+        $voucher = $template->getTemplateVars('sVoucher');
+        if ($drawVouchers && !empty($voucher['id'])) {
+            $voucher['code'] = $this->getVoucherCode($voucher['id']);
+            $template->assign('sVoucher', $voucher, true);
+        }
+
+        if (empty($mailing['plaintext'])) {
+            $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);
             if (!empty($body)) {
-                $body = $this->trackFilter($body, $mailing['id']);
-                $mail->setBodyHtml($body);
-            }
-            if (!empty($bodyText)) {
-                $bodyText = $this->altFilter($bodyText);
-                $mail->setBodyText($bodyText);
-            }
-
-            $subject = $template->fetch('string:' . $mailing['subject'], $template);
-
-            $mail->clearSubject();
-            $mail->setSubject($subject);
-            $mail->clearRecipients();
-            $mail->addTo($user['email']);
-            $mail->setAssociation(NewsletterMailFilter::NEWSLETTER_MAIL, true);
-            $validator = $this->container->get(EmailValidator::class);
-            if (!$validator->isValid($user['email'])) {
-                echo "Skipped invalid email\n";
-            // SW-4526
-            // Don't `continue` with next iteration without setting user's lastmailing
-            // else the mailing.status will never be set to 2
-            // and sending the mail will block
-            } else {
-                try {
-                    $mail->send();
-                    ++$counter;
-                } catch (Exception $e) {
-                    echo $e->getMessage() . "\n";
-                }
-            }
-
-            if (empty($mailingID)) {
-                $sql = 'UPDATE s_campaigns_mailaddresses SET lastmailing=? WHERE email=?';
-                Shopware()->Db()->query($sql, [$mailing['id'], $user['email']]);
+                $mail->setBodyHtml($this->trackFilter($body, $mailing['id']));
             }
         }
-        echo $counter . ' out of ' . \count($emails) . ' Mails sent successfully';
-
-        // In cronmode: Once we are done, release the lock (by setting it 15 seconds to future)
-        if (empty($mailingID)) {
-            $sql = 'UPDATE s_campaigns_mailings SET locked=? WHERE id=?';
-            Shopware()->Db()->query(
-                $sql,
-                [
-                    date('Y-m-d H:i:s', time() + 15),
-                    $mailing['id'],
-                ]
-            );
+        $bodyText = $template->fetch('newsletter/alt/' . $mailing['template'], $template);
+        if (!empty($bodyText)) {
+            $mail->setBodyText($this->altFilter($bodyText));
         }
+
+        $mail->clearSubject();
+        $mail->setSubject($template->fetch('string:' . $mailing['subject'], $template));
     }
 
     /**
@@ -347,7 +288,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $mailing = (int) $this->Request()->getParam('mailing');
         $mail = (int) $this->Request()->getParam('mailaddress');
 
-        if (empty($mailing) || empty($mail)) {
+        if (empty($mailing) || empty($mail) || !$this->get(NewsletterTracking::class)->isEnabled()) {
             return;
         }
 
@@ -493,10 +434,11 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         FROM s_campaigns_mailings cm, s_campaigns_templates ct
         WHERE ct.id=cm.templateID
         AND ' . $where . '
-        AND (`timed_delivery` <= NOW()
+        AND (`timed_delivery` <= ?
         OR `timed_delivery` IS NULL)';
 
-        return Shopware()->Db()->fetchRow($sql);
+        // The time of PHP, as in the term: the clock of the database may have another time zone
+        return Shopware()->Db()->fetchRow($sql, [date('Y-m-d H:i:s')]);
     }
 
     /**
@@ -579,11 +521,12 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
      *
      * Returns the mailing email addresses based on the mailing id.
      *
-     * @param int $id
+     * @param int      $id
+     * @param int|null $limit null for the basic setting "MailCampaignsPerCall"
      *
      * @return array|false
      */
-    public function getMailingEmails($id)
+    public function getMailingEmails($id, $limit = null)
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
@@ -594,68 +537,11 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             return false;
         }
 
-        $customerGroups = [];
-        $recipientGroups = [];
-        $mailing['groups'] = unserialize($mailing['groups'], ['allowed_classes' => false]);
-
-        // The first element holds the selected customer groups for the current newsletter
-        foreach ($mailing['groups'][0] as $customerGroupKey => $customerGroupValue) {
-            $customerGroups[] = Shopware()->Db()->quoteInto('su.customergroup=?', $customerGroupKey);
-        }
-        $customerGroups = implode(' OR ', $customerGroups);
-
-        // The second element holds the selected *newsletter* groups for the current newsletter
-        foreach ($mailing['groups'][1] as $customerGroupKey => $customerGroupValue) {
-            $recipientGroups[] = Shopware()->Db()->quoteInto('sc.groupID=?', $customerGroupKey);
-        }
-        $recipientGroups = implode(' OR ', $recipientGroups);
-
-        // If no customer/recipient group was selected, force the condition to be false
-        if (empty($recipientGroups)) {
-            $recipientGroups = '1=2';
-        }
-        if (empty($customerGroups)) {
-            $customerGroups = '1=2';
+        if ($limit === null) {
+            $limit = !empty(Shopware()->Config()->get('MailCampaignsPerCall')) ? (int) Shopware()->Config()->get('MailCampaignsPerCall') : 1000;
         }
 
-        $limit = !empty(Shopware()->Config()->get('MailCampaignsPerCall')) ? (int) Shopware()->Config()->get('MailCampaignsPerCall') : 1000;
-        $limit = max(1, $limit);
-
-        $customerStreams = '1=2';
-        $ids = array_keys($mailing['groups'][2] ?? []);
-        if (!empty($ids)) {
-            $ids = array_map(function ($id) {
-                return (int) $id;
-            }, $ids);
-            $customerStreams = 'mapping.stream_id IN (' . implode(',', $ids) . ')';
-        }
-
-        /**
-         * Get mails belonging to selected customergroups of the selected subshop
-         * -OR- belonging to the selected newsletter groups
-         */
-        $sql = "
-            SELECT sc.email
-
-            FROM s_campaigns_mailaddresses sc
-
-            LEFT JOIN s_user su
-            ON sc.email=su.email
-
-            LEFT JOIN s_customer_streams_mapping mapping
-              ON mapping.customer_id = su.id
-
-            WHERE sc.lastmailing != ?
-            AND (
-              (su.language = ? AND ($customerGroups))
-              OR ($recipientGroups)
-              OR ($customerStreams)
-            )
-            GROUP BY sc.email
-        ";
-        $sql = Shopware()->Db()->limit($sql, $limit);
-
-        return Shopware()->Db()->fetchCol($sql, [$id, $mailing['languageID']]);
+        return Shopware()->Container()->get(NewsletterRecipients::class)->open((int) $id, NewsletterRecipients::decode($mailing['groups']), (int) $mailing['languageID'], $limit);
     }
 
     /**
@@ -735,22 +621,11 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $user = Shopware()->Db()->fetchRow($sql, [$email]);
 
         if (empty($user)) {
-            $sql = '
-                SELECT ' . $select . '
-                FROM s_campaigns_mailaddresses cm
-                LEFT JOIN s_campaigns_groups cg
-                ON cg.id=cm.groupID
-                LEFT JOIN s_campaigns_maildata nd
-                ON nd.email=cm.email
-                LEFT JOIN s_user u
-                ON u.email=cm.email
-                AND u.accountmode=0
-                LEFT JOIN s_user_addresses ub
-                ON u.default_billing_address_id=ub.id
-                AND u.id = ub.user_id
-                LIMIT 1
-            ';
-            $user = Shopware()->Db()->fetchRow($sql);
+            // Not a recipient, e.g. the address of a test mail
+            $user = array_fill_keys([
+                'group', 'salutation', 'title', 'firstname', 'lastname', 'street', 'zipcode', 'city',
+                'customer', 'lastmailing', 'lastread', 'mailaddressID', 'userID',
+            ], null);
             $user['email'] = $user['newsletter'] = $email;
         }
 
@@ -832,6 +707,10 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
+        if (!Shopware()->Container()->get(NewsletterTracking::class)->isEnabled()) {
+            return NewsletterTracking::withoutPixel((string) $source);
+        }
+
         $track = 'sPartner=sCampaign' . (int) $mailingID;
         $host = preg_quote(Shopware()->Config()->get('BasePath'), '#');
         $pattern = '#href="(https?://' . $host . '[^<]*[?][^<]+)"#Umsi';
@@ -858,6 +737,79 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $parts[] = $license;
 
         return md5(implode('|', $parts));
+    }
+
+    /**
+     * Sends the next batch of the released newsletter that is due. The background worker may send the same newsletter:
+     * both take the lock, and every address is claimed before its mail is sent (NewsletterDeliveries).
+     */
+    private function sendNextBatch(): void
+    {
+        $connection = Shopware()->Container()->get(Connection::class);
+        if (!ShopLock::acquire($connection, NewsletterDeliveries::LOCK)) {
+            echo "Lock condition detected ...\n";
+
+            return;
+        }
+
+        try {
+            $mailing = $this->initMailing();
+            if (empty($mailing)) {
+                echo "Nothing to do...\n";
+
+                return;
+            }
+            echo "Current mail: '" . $mailing['subject'] . "'\n";
+
+            // Short break between two calls; an aborted call no longer blocks the next ones, the lock ends with it
+            if (!empty($mailing['locked']) && strtotime($mailing['locked']) > time() - 30) {
+                echo 'Wait ' . (strtotime($mailing['locked']) + 30 - time()) . " seconds ...\n";
+
+                return;
+            }
+
+            $sender = Shopware()->Container()->get(NewsletterSender::class);
+            $emails = $this->getMailingEmails($mailing['id']) ?: [];
+            $result = null;
+            if ($emails !== []) {
+                echo \count($emails) . " Recipients fetched\n";
+                $result = $sender->send($this, $mailing, array_values($emails));
+                foreach ($result['messages'] as $message) {
+                    echo $message . "\n";
+                }
+                echo $result['sent'] . ' out of ' . \count($emails) . ' Mails sent successfully';
+            }
+
+            // Also if a plugin names only addresses that have the newsletter already
+            if ($result === null || ($result['claimed'] === 0 && $result['complete'])) {
+                $sender->complete((int) $mailing['id']);
+                echo "Mailing completed\n";
+
+                return;
+            }
+            if ($result['refused']) {
+                // The sender has set a longer break
+                return;
+            }
+
+            Shopware()->Db()->query(
+                'UPDATE s_campaigns_mailings SET locked=? WHERE id=?',
+                [date('Y-m-d H:i:s', time() + 15), $mailing['id']]
+            );
+        } finally {
+            ShopLock::release($connection, NewsletterDeliveries::LOCK);
+        }
+    }
+
+    private function mayWriteNewsletters(): bool
+    {
+        $auth = Shopware()->Container()->get('auth');
+        if (!$auth->hasIdentity()) {
+            return false;
+        }
+        $identity = $auth->getIdentity();
+
+        return Shopware()->Container()->get('acl')->isAllowed($identity->role ?? null, 'newslettermanager', 'write');
     }
 
     /**

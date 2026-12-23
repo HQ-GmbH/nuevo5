@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { OrderBatchResult } from '../src/api/types/orders';
-import { convertError } from '../src/features/cancelled-orders/cancelledOrders';
 import { batchBody, batchChunks, batchHasWork, batchOutcome, emptyBatchForm } from '../src/features/orders/orders';
 
 function result(changes: Partial<OrderBatchResult>): OrderBatchResult {
@@ -57,15 +56,5 @@ describe('batch processing (C3b7)', () => {
     expect(batchOutcome(result({ ok: false, error: { status: 422, code: 'invoice_missing', detail: 'x' } })).key).toBe('orderBatch.error.invoice_missing');
     expect(batchOutcome(result({ ok: false, error: { status: 500, code: 'failed', detail: 'Broken' } }))).toEqual({ key: 'orderBatch.error.failed', params: { detail: 'Broken' } });
     expect(batchOutcome(result({ ok: false, error: { status: 409, code: 'other', detail: null } })).key).toBe('orderBatch.error.failed');
-  });
-});
-
-describe('cancelled orders (C3b7)', () => {
-  it('explains why converting failed', () => {
-    expect(convertError({ type: 'about:blank', title: 'Conflict', status: 409, code: 'not_enough_stock', numbers: ['SW1', 'SW2'] })).toEqual({ key: 'cancelledOrders.notEnoughStock', params: { numbers: 'SW1, SW2' } });
-    expect(convertError({ type: 'about:blank', title: 'Conflict', status: 409, code: 'customer_missing' }).key).toBe('cancelledOrders.customerMissing');
-    expect(convertError({ type: 'about:blank', title: 'Forbidden', status: 403 }).key).toBe('cancelledOrders.forbidden');
-    expect(convertError({ type: 'about:blank', title: 'Not Found', status: 404 }).key).toBe('cancelledOrders.gone');
-    expect(convertError(null).key).toBe('cancelledOrders.convertFailed');
   });
 });

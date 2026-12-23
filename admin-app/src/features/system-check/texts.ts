@@ -10,6 +10,19 @@ export interface ShownFinding {
   params: Record<string, string | number>;
 }
 
+/** "1" and "0" of a requirement mean on and off; an extension without a version is missing. */
+export function requirementValue(params: ShownFinding['params'], name: 'required' | 'found'): 'on' | 'off' | 'absent' | null {
+  const [required, found, value] = [params.required, params.found, params[name]].map((item) => String(item ?? ''));
+  if (name === 'found' && value === '' && params.group === 'extension') {
+    return 'absent';
+  }
+  if (['0', '1'].includes(required ?? '') && ['0', '1', ''].includes(found ?? '')) {
+    return value === '1' ? 'on' : 'off';
+  }
+
+  return value === '' ? 'absent' : null;
+}
+
 /** To be called in setup(). */
 export function useCheckTexts(): {
   title: (key: string) => string;
@@ -30,6 +43,14 @@ export function useCheckTexts(): {
       const values: Record<string, string> = { count: formatNumber(item.count, 0) };
       for (const [name, value] of Object.entries(item.params)) {
         values[name] = name === 'until' || name === 'asOf' ? formatDate(String(value)) : name === 'since' ? (value === '' ? t('systemChecks.never') : formatDateTime(String(value))) : typeof value === 'number' ? formatNumber(value, 0) : value === '' ? t('systemChecks.missing') : value;
+      }
+      if (key === 'requirements') {
+        // results from before an update have no name yet
+        values.name ??= '–';
+        for (const name of ['required', 'found'] as const) {
+          const state = requirementValue(item.params, name);
+          values[name] = state === null ? String(item.params[name]) : t(`systemChecks.requirement.${state}`);
+        }
       }
 
       return te(path) ? t(path, values, item.count) : item.code;

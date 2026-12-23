@@ -17,7 +17,7 @@ export default {
     areas: { today: 'Heute', orders: 'Bestellungen', articles: 'Artikel', customers: 'Kunden', content: 'Inhalte', marketing: 'Marketing', reports: 'Auswertungen', settings: 'Einstellungen', more: 'Weitere' },
     short: {
       orders: 'Bestellungen, Widerrufe, DATEV', articles: 'Artikel, Kategorien, Bewertungen', customers: 'Kundenliste, Customer Streams', content: 'Shopseiten, Blog, Medien',
-      marketing: 'Einkaufswelten, Gutscheine', reports: 'Umsatz, Besucher, Abbrüche', settings: 'Shop, Verkauf, Plugins, System',
+      marketing: 'Einkaufswelten, Gutscheine', reports: 'Umsatz, Besucher, Suchbegriffe', settings: 'Shop, Verkauf, Plugins, System',
     },
     groups: { shop: 'Shop', sales: 'Verkauf', documents: 'Belege und E-Mails', access: 'Zugang', plugins: 'Plugins', system: 'System' },
     moreTitle: 'Weitere Bereiche',
@@ -34,15 +34,7 @@ export default {
     core: {
       payments: { label: 'Zahlungen', hint: 'Vorgänge der Zahlungsanbieter', was: 'Kunden' },
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
-      banners: { label: 'Banner', hint: 'Werbeflächen in Kategorien' },
-      newsletter: { label: 'Newsletter', hint: 'Empfänger, Inhalte, Versand' },
-      exports: { label: 'Produktexporte', hint: 'Daten für Preisportale' },
-      partners: { label: 'Partnerprogramm', hint: 'Partnerlinks und Provisionen' },
-      overview: { label: 'Übersicht', hint: 'Umsatz und Besucher je Tag', was: 'Marketing' },
-      analytics: { label: 'Statistiken / Diagramme', hint: 'Umsatz nach Artikel, Land und mehr', was: 'Marketing' },
-      cancellations: { label: 'Abbruch-Analyse', hint: 'Wo Bestellungen abbrechen', was: 'Marketing' },
       settings: { label: 'Grundeinstellungen', hint: 'Steuern, Länder, Storefront' },
-      updates: { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' },
     },
   },
   shell: {
@@ -116,7 +108,7 @@ export default {
   },
   favorites: {
     title: 'Favoriten auswählen',
-    intro: 'Favoriten stehen unter „Heute“. Du siehst nur Deine eigenen.',
+    intro: 'Favoriten stehen unter „Heute“. Du siehst nur deine eigenen.',
     search: 'Seite suchen',
     limit: 'Mehr als {n} Favoriten gehen nicht.',
     chosen: '{n} ausgewählt',
@@ -125,9 +117,9 @@ export default {
   },
   errorPage: {
     code: 'Fehler {status}',
-    title: { 403: 'Dafür fehlt Dir das Recht', 404: 'Diese Seite gibt es nicht', 500: 'Die Seite konnte nicht geöffnet werden' },
+    title: { 403: 'Dafür fehlt dir das Recht', 404: 'Diese Seite gibt es nicht', 500: 'Die Seite konnte nicht geöffnet werden' },
     text: {
-      403: 'Deine Rolle darf diese Seite nicht öffnen. Wende Dich an Deinen Administrator.',
+      403: 'Deine Rolle darf diese Seite nicht öffnen. Wende dich an deinen Administrator.',
       404: 'Vielleicht ist die Adresse falsch geschrieben oder die Seite ist umgezogen. Suche sie nach ihrem Namen, auch nach dem bisherigen.',
       500: 'Lade die Seite neu. Hilft das nicht, stehen Einzelheiten im Log des Shops.',
     },
@@ -149,7 +141,7 @@ export default {
     loadFailed: 'Die Liste konnte nicht geladen werden.',
     retry: 'Erneut versuchen',
     forbidden: 'Dir fehlt das Recht, diese Liste zu sehen.',
-    forbiddenRight: 'Nötiges Recht: {right}. Wende Dich an Deinen Administrator.',
+    forbiddenRight: 'Nötiges Recht: {right}. Wende dich an deinen Administrator.',
     empty: 'Keine Einträge gefunden.',
     noMatches: 'Keine Treffer. Ändere die Suche oder setze die Filter zurück.',
     loading: 'Wird geladen …',
@@ -181,7 +173,7 @@ export default {
     columns: 'Spalten und Sortierung',
     term: 'Suchbegriff „{term}“ mitspeichern',
     termHint: 'Suchbegriffe können Namen von Kunden enthalten.',
-    private: 'Die Ansicht siehst nur Du.',
+    private: 'Die Ansicht siehst nur du.',
     favorite: 'Unter „Heute“ als Favorit anzeigen',
     delete: 'Ansicht löschen',
     deleteTitle: 'Ansicht „{name}“ löschen?',

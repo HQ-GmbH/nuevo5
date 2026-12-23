@@ -10,5 +10,166 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- Reports, also of plugins: tag "nuevo5.admin_api.report" (docs/backend/reports.md) -->
+        <service id="Nuevo5\AdminApi\Report\ReportRegistry" class="Nuevo5\AdminApi\Report\ReportRegistry">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.report"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\ReportRunner" class="Nuevo5\AdminApi\Report\ReportRunner">
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\AnalyticsSource" class="Nuevo5\AdminApi\Report\AnalyticsSource">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ReferrerHosts" class="Nuevo5\AdminApi\Report\Core\ReferrerHosts">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\DailyReport" class="Nuevo5\AdminApi\Report\Core\DailyReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ConversionReport" class="Nuevo5\AdminApi\Report\Core\ConversionReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ManufacturersReport" class="Nuevo5\AdminApi\Report\Core\ManufacturersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ProductsSoldReport" class="Nuevo5\AdminApi\Report\Core\ProductsSoldReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ProductViewsReport" class="Nuevo5\AdminApi\Report\Core\ProductViewsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\SearchTermsReport" class="Nuevo5\AdminApi\Report\Core\SearchTermsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\VisitorsReport" class="Nuevo5\AdminApi\Report\Core\VisitorsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\PartnersReport" class="Nuevo5\AdminApi\Report\Core\PartnersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\NewCustomersReport" class="Nuevo5\AdminApi\Report\Core\NewCustomersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\CustomerAgeReport" class="Nuevo5\AdminApi\Report\Core\CustomerAgeReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ReferrerUrlsReport" class="Nuevo5\AdminApi\Report\Core\ReferrerUrlsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ReferrerSearchTermsReport" class="Nuevo5\AdminApi\Report\Core\ReferrerSearchTermsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\CategoriesReport" class="Nuevo5\AdminApi\Report\Core\CategoriesReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ReferrerTurnoverReport" class="Nuevo5\AdminApi\Report\Core\ReferrerTurnoverReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument type="service" id="Nuevo5\AdminApi\Report\Core\ReferrerHosts"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ReferrersReport" class="Nuevo5\AdminApi\Report\Core\ReferrersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument type="service" id="Nuevo5\AdminApi\Report\Core\ReferrerHosts"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <!-- Orders and turnover by one characteristic -->
+        <service id="nuevo5.admin_api.report.month" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>month</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.week" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>week</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.weekday" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>weekday</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.hour" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>hour</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.countries" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>countries</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.payment-methods" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>payment-methods</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.shipping-methods" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>shipping-methods</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.devices" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>devices</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.customer-groups" class="Nuevo5\AdminApi\Report\Core\AmountReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>customer-groups</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ReportController" class="Nuevo5\AdminApi\Controller\ReportController">
+            <argument type="service" id="Nuevo5\AdminApi\Report\ReportRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Report\ReportRunner"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\ListExport\ListExportLog"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

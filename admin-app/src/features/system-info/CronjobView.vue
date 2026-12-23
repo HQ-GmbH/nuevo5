@@ -321,7 +321,9 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
       </v-card>
 
       <SaveMessages :message="message" :conflict="conflict" @reload="clear(); load()" @force="save(true)" />
-      <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('cronjobs.save') }}</v-btn>
+      <div v-if="canSave" class="save-row">
+        <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('cronjobs.save') }}</v-btn>
+      </div>
     </form>
   </div>
 </template>

@@ -1,0 +1,422 @@
+# nuevo5 Admin API – OpenAPI description, module "product-exports"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: product-exports
+    description: Files with articles for price portals
+paths:
+  /v1/product-exports:
+    get:
+      tags: [product-exports]
+      operationId: product_exports.list
+      summary: Product exports as a list (list schema, see /v1/product-exports/schema)
+      description: >-
+        Needs the privilege productfeed/read. Search (q) in name and file name. The address for the portals is only in the
+        detail.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ProductExportSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [product-exports]
+      operationId: product_exports.create
+      summary: Create a product export
+      description: >-
+        Needs the privilege productfeed/create, with an own filter also productfeed/sqli. Required: name and fileName. Without
+        other fields it is inactive, has active main articles only and is generated once a day. The key of the address is made
+        by the server.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductExportInput'}
+      responses:
+        '201':
+          description: The new product export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/schema:
+    get:
+      tags: [product-exports]
+      operationId: product_exports.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege productfeed/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/test-sql:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.test_sql
+      summary: Try an own filter without saving it
+      description: >-
+        Needs the privilege productfeed/sqli. Runs the query of the export with the filter on a connection of its own, read-
+        only and for at most 5 seconds. The answer is 200 also if the SQL is faulty; "problem" then has a code.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sql]
+              properties:
+                sql: {type: string, maxLength: 65535}
+                id: {type: [integer, 'null'], description: 'stored product export whose other settings are used; null: those of a new one'}
+      responses:
+        '200':
+          description: Result of the trial
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExportSqlTrial'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/preview:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.preview_new
+      summary: Preview of a product export that is not saved yet
+      description: >-
+        Needs the privilege productfeed/create. Fields as for creating; name and fileName may be missing.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductExportInput'}
+      responses:
+        '200':
+          description: Start of the file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExportPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}:
+    get:
+      tags: [product-exports]
+      operationId: product_exports.detail
+      summary: One product export
+      description: >-
+        Needs the privilege productfeed/read. Without productfeed/sqli ownFilter is null; hasOwnFilter tells that there is
+        one.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The product export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [product-exports]
+      operationId: product_exports.update
+      summary: Change a product export
+      description: >-
+        Needs the privilege productfeed/update, for the own filter also productfeed/sqli. Only the fields sent are changed: a
+        missing list stays as it is, an empty one clears it. The address keeps its key. The own filter is tried before it is
+        saved or gets into use: 422 with a code beginning with sql_, and sql_faulty without the privilege. 409 with code
+        template_error and "templateErrors" if Smarty cannot process a template.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ProductExportInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed product export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [product-exports]
+      operationId: product_exports.delete
+      summary: Delete a product export
+      description: >-
+        Needs the privilege productfeed/delete. The generated file, the free text fields and the lists of blocked records go
+        with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: 'Deleted'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}/duplicate:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.duplicate
+      summary: Copy a product export
+      description: >-
+        Needs the privilege productfeed/create. The copy is inactive and has an address of its own; everything else is taken
+        over, also an own filter the user may not read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 255}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}/renew-key:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.renew_key
+      summary: New key for the address
+      description: >-
+        Needs the privilege productfeed/update. The old address stops working at once; portals need the new one.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The product export with the new address
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}/preview:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.preview
+      summary: Start of the file with up to ten articles
+      description: >-
+        Needs the privilege productfeed/read. The body can have changes that are not saved, which needs productfeed/update.
+        Nothing is saved. The answer is 200 also if the export fails; "reason" then has a code.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductExportInput'}
+      responses:
+        '200':
+          description: Start of the file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductExportPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}/runs:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.generate
+      summary: Generate the file in the background
+      description: >-
+        Needs the privilege productfeed/generate. Progress: GET /v1/background-runs/product_export/{id}. A run that is open
+        already is continued. The old file is delivered until the new one is complete. 409 with code inactive, or live if the
+        file is generated with every request.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {type: object, required: [id], properties: {id: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-exports/{id}/runs/{runId}/cancel:
+    post:
+      tags: [product-exports]
+      operationId: product_exports.cancel
+      summary: Stop generating the file
+      description: >-
+        Needs the privilege productfeed/generate. The old file stays.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: runId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: 'Stopped'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ProductExportInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        active: {type: boolean, description: 'only an active export has a file and an address that works'}
+        fileName: {type: string, maxLength: 200, description: 'last part of the address, without folders; the address also works with another file name'}
+        formatId: {type: integer, enum: [1, 2, 3, 4], description: '1 CSV with semicolons, 2 text with tabs, 3 XML, 4 text with vertical bars; decides the separators the templates can use'}
+        encodingId: {type: integer, enum: [1, 2], description: '1 ISO-8859-1, 2 UTF-8'}
+        interval: {type: integer, minimum: -1, maximum: 31536000, description: 'seconds until the file is generated again, at least 60; 0: with every request, -1: only by the cron job'}
+        shopId: {type: [integer, 'null'], description: 'shop for language, links and prices; null: default shop'}
+        categoryId: {type: [integer, 'null'], description: 'only articles of this category and those below; null: of the shop'}
+        customerGroupId: {type: [integer, 'null'], description: 'customer group of the prices; null: of the shop'}
+        currencyId: {type: [integer, 'null'], description: 'null: of the shop'}
+        partnerId: {type: string, maxLength: 255, description: 'code of a partner, added to the links of the articles'}
+        allVariants: {type: boolean, description: 'every variant as a row of its own; false: one row for each article'}
+        activeOnly: {type: boolean, description: 'only active articles'}
+        withImageOnly: {type: boolean, description: 'only articles with a picture'}
+        aboveMinStock: {type: boolean, description: 'only if the stock is at least the minimum stock of the article'}
+        minStock: {type: [integer, 'null'], minimum: 1, description: 'only with at least this stock; null: any'}
+        minPrice: {type: [number, 'null'], minimum: 0.01, description: 'only from this gross price on; null: any'}
+        limit: {type: [integer, 'null'], minimum: 1, description: 'most articles; null: all'}
+        ownFilter: {type: [string, 'null'], maxLength: 65535, description: 'further condition as an SQL expression; only with productfeed/sqli'}
+        header: {type: string, description: 'Smarty, once at the start; spaces, tabs and line breaks are kept'}
+        body: {type: string, description: 'Smarty, for each article; {$sArticle.name} and others'}
+        footer: {type: string, description: 'Smarty, once at the end'}
+        blockedCategoryIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'articles of these categories and those below are left out'}
+        blockedManufacturerIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'articles of these manufacturers are left out'}
+        blockedArticleIds: {type: array, maxItems: 50000, items: {type: integer}, description: 'these articles are left out'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields by column'}
+        ignoreTemplateErrors: {type: boolean, writeOnly: true, description: 'saves templates Smarty cannot process; only for an inactive export'}
+    ProductExport:
+      allOf:
+        - {$ref: '#/components/schemas/ProductExportInput'}
+        - type: object
+          required: [id, name, active, fileName, formatId, encodingId, interval, shopId, categoryId, customerGroupId, currencyId, partnerId, allVariants, activeOnly, withImageOnly, aboveMinStock, minStock, minPrice, limit, ownFilter, header, body, footer, blockedCategoryIds, blockedManufacturerIds, blockedArticleIds, hasOwnFilter, ownFilterEditable, url, lastExport, articleCount, shopInactive, categoryMissing, customerGroupMissing, currencyMissing, runId, attributes, changed]
+          properties:
+            id: {type: integer}
+            hasOwnFilter: {type: boolean, description: 'there is an own filter, also if the user may not read it'}
+            ownFilterEditable: {type: boolean, description: 'the user has the privilege productfeed/sqli'}
+            url: {type: string, description: 'address for the portals with the key; keep it like a password'}
+            lastExport: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null: never'}
+            articleCount: {type: integer, description: 'articles in the last file'}
+            shopInactive: {type: boolean, description: 'the shop is inactive or was deleted; the export then fails'}
+            categoryMissing: {type: boolean}
+            customerGroupMissing: {type: boolean}
+            currencyMissing: {type: boolean}
+            runId: {type: [integer, 'null'], description: 'run that generates the file at the moment'}
+            changed: {type: string, description: 'send it back when saving'}
+    ProductExportSummary:
+      type: object
+      required: [id, name, active, fileName, formatId, interval, shopId, shopName, articleCount, lastExport, hasOwnFilter]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        fileName: {type: string}
+        formatId: {type: integer}
+        interval: {type: integer}
+        shopId: {type: [integer, 'null'], description: 'null: default shop'}
+        shopName: {type: [string, 'null'], description: 'null with a shopId: the shop was deleted'}
+        articleCount: {type: integer}
+        lastExport: {type: [string, 'null']}
+        hasOwnFilter: {type: boolean}
+    ProductExportSqlProblem:
+      type: [object, 'null']
+      required: [code, term]
+      properties:
+        code: {type: string, enum: [not_allowed, quotes, parentheses, syntax, unknown_column, unknown_table, unknown_function, ambiguous, several_rows, several_columns, aggregate, parameters, timeout, settings, other], description: 'settings: shop, currency or customer group of the export are gone'}
+        term: {type: [string, 'null'], description: 'the word of the SQL the problem is about'}
+    ProductExportSqlTrial:
+      type: object
+      required: [problem, matches]
+      properties:
+        problem: {$ref: '#/components/schemas/ProductExportSqlProblem'}
+        matches: {type: boolean, description: 'the export has at least one article with this filter'}
+    ProductExportPreview:
+      type: object
+      required: [output, truncated, articles, limited, reason, templateError, sqlProblem, hiddenSettings]
+      properties:
+        output: {type: [string, 'null'], description: 'as UTF-8, also if the file has another encoding; null if the export failed'}
+        truncated: {type: boolean, description: 'the output is cut off after 200000 bytes'}
+        articles: {type: integer}
+        limited: {type: boolean, description: 'the file can have more articles'}
+        reason: {type: [string, 'null'], enum: [shop, settings, template, sql, directory, null], description: 'why the export failed'}
+        templateError:
+          type: [object, 'null']
+          required: [field, code, line, message]
+          properties:
+            field: {type: string, enum: [header, body, footer]}
+            code: {type: string, enum: [syntax, blocked, runtime]}
+            line: {type: [integer, 'null']}
+            message: {type: string}
+        sqlProblem: {$ref: '#/components/schemas/ProductExportSqlProblem'}
+        hiddenSettings: {type: array, items: {type: string}, description: 'shop settings the preview shows as [name]'}

@@ -68,6 +68,11 @@ describe('ConfirmDialog', () => {
     expect(html).not.toContain('variant="flat"');
   });
 
+  it('shows a risk below the text', async () => {
+    expect(await render(ConfirmDialog, { ...base, warning: 'Lege eine Datensicherung an.' })).toContain('Lege eine Datensicherung an.');
+    expect(await render(ConfirmDialog, base)).not.toContain('role="note"');
+  });
+
   it('waits for the required text', async () => {
     expect(await render(ConfirmDialog, { ...base, requireText: 'LÖSCHEN' })).toMatch(/variant="flat"[^>]* disabled/);
   });

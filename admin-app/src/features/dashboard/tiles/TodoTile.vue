@@ -29,6 +29,9 @@ function hint(task: DashboardTask): string {
   if (task.name === 'merchant-requests' && task.plugin === null && task.details.name) {
     return t('dashboard.task.merchant-requests.one', { name: task.details.name });
   }
+  if (task.name === 'software-update' && task.plugin === null && task.details.version) {
+    return t(task.details.security ? 'dashboard.task.software-update.security' : 'dashboard.task.software-update.version', { version: task.details.version });
+  }
 
   return task.hint ?? (te(`dashboard.task.${task.name}.hint`) ? t(`dashboard.task.${task.name}.hint`) : '');
 }

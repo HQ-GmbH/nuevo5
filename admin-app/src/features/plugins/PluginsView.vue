@@ -16,7 +16,7 @@ import { useConfirm } from '../../composables/confirm';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import { usePluginActions } from './management';
+import { oneAtATime, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 type View = 'all' | 'active' | 'inactive' | 'notInstalled' | 'updates' | 'system';
@@ -25,6 +25,8 @@ const { t, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
 const { busy, message, run, fail, finish, switchOff } = usePluginActions();
+const trial = usePluginTrial();
+const once = oneAtATime();
 
 /** As in the classic plugin manager */
 const SAFE_MODE_CACHES = ['config', 'router', 'template', 'theme', 'http', 'proxy'] as const;
@@ -92,12 +94,13 @@ async function loadSafeMode(): Promise<void> {
   safeMode.value = await session.api().get<PluginSafeMode>('/plugin-safe-mode').catch(() => null);
 }
 
-async function switchSafeMode(): Promise<void> {
+const switchSafeMode = once(async () => {
   const enabled = safeMode.value?.enabled !== true;
   const names = (enabled ? safeMode.value?.active : safeMode.value?.switchedOff) ?? [];
   const confirmed = await ask({
     title: t(enabled ? 'pluginSafeMode.onTitle' : 'pluginSafeMode.offTitle'),
     text: t(enabled ? 'pluginSafeMode.onText' : 'pluginSafeMode.offText', { names: names.map((entry) => entry.label).join(', ') }),
+    warning: enabled ? undefined : await trial.check(),
     confirmLabel: t(enabled ? 'pluginSafeMode.on' : 'pluginSafeMode.off'),
   });
   if (!confirmed) {
@@ -124,7 +127,7 @@ async function switchSafeMode(): Promise<void> {
   }
   // Also the theme and the addresses: plugins add styles, scripts and routes
   await askToClearCaches(SAFE_MODE_CACHES);
-}
+});
 
 async function rescue(name: string): Promise<void> {
   await switchOff(name);

@@ -11,6 +11,8 @@ export interface Problem {
   detail?: string;
   /** Reason of some endpoints, e.g. "plugin_exists" in the plugin migration. */
   code?: string;
+  /** Only with codes "period_too_long" and "too_many_rows" (reports): what is possible. */
+  max?: number;
   /** Only with code "accounting_documents" (deleting an order): numbers of the documents that keep it. */
   documents?: string[];
   /** Only with code "not_enough_stock" (converting a cancelled order, C3b7): numbers of the products. */
@@ -34,6 +36,8 @@ export interface Problem {
   archive?: { reason: string; entry: string | null };
   /** Only with code "template_error" (mail templates): texts Smarty cannot process. */
   templateErrors?: TemplateError[];
+  /** With code "template_error" of product exports: the draft can be saved with ignoreTemplateErrors. */
+  ignorable?: boolean;
   /** Only with code "rate_limit" (test mails): seconds until the next attempt. */
   retryAfter?: number;
 }

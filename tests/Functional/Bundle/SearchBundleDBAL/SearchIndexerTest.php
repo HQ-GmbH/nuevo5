@@ -27,6 +27,8 @@
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundleDBAL;
 
+use Doctrine\DBAL\DriverManager;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
@@ -90,5 +92,38 @@ class SearchIndexerTest extends TestCase
         Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
 
         static::assertContains('n5lastblock', $connection->fetchFirstColumn('SELECT keyword FROM s_search_keywords'));
+    }
+
+    public function testSimultaneousRequestsDoNotBuildTheIndexTwice(): void
+    {
+        $connection = Shopware()->Models()->getConnection();
+        $connection->executeStatement('DELETE FROM s_search_index');
+        $connection->executeStatement("DELETE FROM s_core_config_values WHERE element_id = (SELECT id FROM s_core_config_elements WHERE name = 'fuzzysearchlastupdate')");
+        $indexer = Shopware()->Container()->get('shopware_searchdbal.search_indexer');
+        // A connection of its own: the one of the shop wraps the shared PDO instance
+        $config = Shopware()->Container()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = DriverManager::getConnection(array_filter([
+            'driver' => 'pdo_mysql',
+            'host' => (string) $config['host'],
+            'port' => (int) ($config['port'] ?? 0),
+            'unix_socket' => (string) ($config['unix_socket'] ?? ''),
+            'dbname' => (string) $config['dbname'],
+            'user' => (string) $config['username'],
+            'password' => (string) $config['password'],
+        ]));
+
+        static::assertTrue(ShopLock::acquire($other, 'nuevo5_search_index'));
+        try {
+            $indexer->validate();
+            static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_search_index'));
+        } finally {
+            ShopLock::release($other, 'nuevo5_search_index');
+            $other->close();
+        }
+
+        $indexer->validate();
+        static::assertGreaterThan(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_search_index'));
+        static::assertSame(1, (int) $connection->fetchOne('SELECT IS_FREE_LOCK(' . sprintf(ShopLock::NAME, '?') . ')', ['nuevo5_search_index']));
     }
 }

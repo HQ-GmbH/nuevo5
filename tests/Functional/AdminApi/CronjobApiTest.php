@@ -130,7 +130,8 @@ class CronjobApiTest extends TestCase
     public function testRunWithTheNextCallKeepsTheRegularTimes(): void
     {
         $this->signIn();
-        $next = date('Y-m-d', time() + 86400) . ' 03:30:00';
+        // The next regular time after now: before 03:30 it is still today
+        $next = date('Y-m-d H:i:s', (int) strtotime(time() < strtotime('today 03:30') ? 'today 03:30' : 'tomorrow 03:30'));
         $id = $this->insert(['`next`' => $next, '`interval`' => 86400]);
         $job = $this->requestJson(200, 'POST', '/v1/cronjobs/' . $id . '/run', []);
         static::assertSame('due', $job['state']);

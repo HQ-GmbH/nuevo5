@@ -124,8 +124,18 @@ class UpdateCommand extends Command
         $ioService->writeln('');
         $ioService->writeln('');
         $ioService->writeln('<info>The update has been finished succesfuly.</info>');
-        $ioService->writeln('Your shop is currently in maintenance mode.');
-        $ioService->writeln(sprintf('Please delete <question>%s</question> to finish the update.', UPDATE_ASSET_PATH));
+        if (!UPDATE_IS_MANUAL && is_file(UPDATE_META_FILE)) {
+            // Same as the last page of the updater in the browser
+            if (@unlink(UPDATE_META_FILE)) {
+                $ioService->writeln('Your shop is open again.');
+            } else {
+                $ioService->writeln('Your shop is currently in maintenance mode.');
+                $ioService->writeln(sprintf('Please delete <question>%s</question> to finish the update.', UPDATE_META_FILE));
+            }
+        } else {
+            $ioService->writeln('Your shop is currently in maintenance mode.');
+            $ioService->writeln(sprintf('Please delete <question>%s</question> to finish the update.', UPDATE_ASSET_PATH));
+        }
         $ioService->writeln('');
 
         return 0;

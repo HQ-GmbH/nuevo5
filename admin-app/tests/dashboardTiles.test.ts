@@ -13,6 +13,7 @@ import OssTile from '../src/features/dashboard/tiles/OssTile.vue';
 import PluginTile from '../src/features/dashboard/tiles/PluginTile.vue';
 import ReviewsTile from '../src/features/dashboard/tiles/ReviewsTile.vue';
 import SalesTile from '../src/features/dashboard/tiles/SalesTile.vue';
+import SetupTile from '../src/features/dashboard/tiles/SetupTile.vue';
 import TodoTile from '../src/features/dashboard/tiles/TodoTile.vue';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { pageRoutes } from '../src/router';
@@ -66,16 +67,23 @@ describe('tiles', () => {
     expect(await render(TodoTile, { data: { tasks: [] } })).toContain('Zurzeit ist nichts zu erledigen.');
   });
 
+  it('shows how far the setup is and what comes next', async () => {
+    const html = await render(SetupTile, { data: { complete: false, counts: { open: 4, done: 5, skipped: 1, unknown: 0 }, next: ['shop-data', 'legal-pages', 'mail'] } });
+    expect(html).toContain('6 von 10 Punkten erledigt');
+    expect(html).toContain('Als Nächstes: Shopdaten, Impressum und Rechtstexte, E-Mail-Absender und ein weiterer Punkt');
+    expect(await render(SetupTile, { data: { complete: true, counts: { open: 0, done: 10, skipped: 0, unknown: 0 }, next: [] } })).not.toContain('Als Nächstes');
+  });
+
   it('shows the figures as a table, on phones as a band', async () => {
     const data = { currency: 'EUR', shops: 2, today: day, yesterday: { ...day, turnover: 0 } };
     const html = await render(SalesTile, { data });
     expect(html).toContain('1.235 €');
-    expect(html).toContain('<th scope="row" class="font-weight-regular">Neukunden</th>');
+    expect(html).toContain('<th scope="row" class="font-weight-regular">Neue Kundenkonten</th>');
     expect(html).toContain('Alle Shops zusammen');
     xs.value = true;
     const band = await render(SalesTile, { data });
     expect(band).toContain('Umsatz heute');
-    expect(band).not.toContain('Neukunden');
+    expect(band).not.toContain('Kundenkonten');
   });
 
   it('shows lists as text', async () => {

@@ -124,7 +124,15 @@ describe('shops', () => {
   it('filters and names them', () => {
     const list = shops.data as Shop[];
     expect(filterShops(list, { mainOnly: true }).map((shop) => shop.id)).toEqual([1]);
-    expect(filterShops(list, { excludeDefault: true }).map(shopTitle)).toEqual(['– Hauptshop Englisch (Englisch (Vereinigtes Königreich))']);
+    expect(filterShops(list, { excludeDefault: true }).map((shop) => shopTitle(shop, list))).toEqual(['– Hauptshop Englisch']);
+  });
+
+  it('says the language once and tells shops of the same name apart', () => {
+    const shop = (id: number, name: string, localeName: string): Shop => ({ ...(shops.data as Shop[])[0]!, id, name, localeName, mainId: null });
+    const titles = (...list: Shop[]): string[] => list.map((item) => shopTitle(item, list));
+    expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Strandladen', 'Englisch (Vereinigtes Königreich)'))).toEqual(['Deutsch', 'Strandladen (Englisch, Vereinigtes Königreich)']);
+    expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Deutsch', 'Deutsch (Österreich)'))).toEqual(['Deutsch (Deutschland)', 'Deutsch (Österreich)']);
+    expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Deutsch', 'Deutsch (Deutschland)'))).toEqual(['Deutsch (Deutschland), #1', 'Deutsch (Deutschland), #2']);
   });
 });
 

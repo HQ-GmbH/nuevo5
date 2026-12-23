@@ -33,6 +33,7 @@ namespace Shopware\Tests\Functional\Plugins\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use Enlight_Controller_Response_Response;
+use Nuevo5\Components\Newsletter\NewsletterTracking;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\TestReflectionHelper;
 use Shopware_Plugins_Frontend_Statistics_Bootstrap;
@@ -155,9 +156,18 @@ class StatisticsTest extends Enlight_Components_Test_Plugin_TestCase
 
         $response = $this->Response();
 
-        $this->Plugin()->refreshPartner($request, $response);
+        try {
+            Shopware()->Config()->offsetSet(NewsletterTracking::SETTING, false);
+            Shopware()->Session()->offsetUnset('sPartner');
+            $this->Plugin()->refreshPartner($request, $response);
+            static::assertNull(Shopware()->Session()->get('sPartner'));
 
-        static::assertSame('sCampaign1', Shopware()->Session()->get('sPartner'));
+            Shopware()->Config()->offsetSet(NewsletterTracking::SETTING, true);
+            $this->Plugin()->refreshPartner($request, $response);
+            static::assertSame('sCampaign1', Shopware()->Session()->get('sPartner'));
+        } finally {
+            Shopware()->Config()->offsetSet(NewsletterTracking::SETTING, null);
+        }
     }
 
     public function testRefreshBlogWorksWithoutVisits(): void

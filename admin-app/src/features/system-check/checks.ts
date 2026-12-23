@@ -29,7 +29,8 @@ export function sortEntries(entries: readonly CheckEntry[]): CheckEntry[] {
 }
 
 export function worst(entries: readonly CheckEntry[]): ShownStatus {
-  const first = sortEntries(entries)[0];
+  // Checks that only run on request must not keep a group from turning green
+  const first = sortEntries(entries.filter((entry) => entry.status !== null || !entry.onDemand || entry.nightly))[0];
 
   return first === undefined ? 'ok' : statusOf(first);
 }

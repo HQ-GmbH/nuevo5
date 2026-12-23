@@ -8,12 +8,16 @@ Kopfzeile, Hauptmenü, offene Vorgänge und Fehlerseiten um jede Seite (`admin-a
 - **Hell oder dunkel** gehört zum Benutzer. Eine Kopie im Browser (`nuevo5.theme`) sorgt dafür, dass Anmeldung und erster Aufbau nicht umspringen.
 - **Schrift:** Space Grotesk für Überschriften liegt im eigenen Paket, Fließtext nutzt die Schriften des Systems. Es wird nichts von fremden Servern geladen.
 - **Breiten:** unter 760 px Leiste unten mit „Menü“ als eigener Ansicht, bis 1279 px Seitenleiste mit überlagernder Liste, ab 1280 px Liste fest daneben.
-- **Überschriften:** `h1` steht nur im `PageHeader`, Karten haben `<v-card-title tag="h2">`, Abschnitte darin `h3`. Größen kommen aus der Ebene, nicht aus Klassen wie `text-h6`.
+- **Überschriften:** `h1` steht nur im `PageHeader`, Karten haben `<v-card-title tag="h2">`, Abschnitte darin `h3`. Größen kommen aus der Ebene, nicht aus Klassen wie `text-h6`. Abstände per Klasse (`mb-3`, `mt-4`) gelten auch an Überschriften, der Reset dafür liegt in einer CSS-Schicht unter Vuetify. Zwischen Kartenüberschrift und Inhalt setzt `backend.css` den Abstand.
+- **Anrede:** überall klein geschriebenes „du“.
+- **Speichern am Handy** ist ohne Wischen erreichbar: Der erste gefüllte Knopf im `PageHeader` einer Datensatzseite steht über der Leiste unten. Speichert eine Seite am Ende des Formulars, steht der Knopf in einem Element mit der Klasse `save-row`, das dort stehen bleibt.
+- **Nur lesbare Felder** (`readonly`) haben einen grauen Grund und keinen Auswahlpfeil. Schalter ohne Schreibrecht bekommen `disabled`, Vuetify kennzeichnet `readonly` an ihnen nicht.
+- **Breite Tabellen:** Ist eine Tabelle breiter als ihr Platz, zeigt sie einen Balken und einen Verlauf am Rand und lässt sich mit Tab und Pfeiltasten schieben. `scrollAreas.ts` erledigt das für alle `v-table` und `v-data-table`, eine Seite gibt nichts an.
 - **Klassische Module** laufen weiter im eingebetteten Rahmen unter `/legacy/<id>`. Adressen aller Seiten sind unverändert.
 
 ## Offene Vorgänge
 
-Seiten eines Datensatzes (Parameter in der Adresse oder Name auf `-new`) erscheinen als Reiter unter der Kopfzeile, höchstens 12. Der Titel ist die `h1` der Seite. Die Liste liegt je Benutzer-ID im `sessionStorage`, weil Titel Namen von Kunden enthalten können, und wird beim Abmelden gelöscht. Ein Reiter merkt sich die Adresse, nicht die Eingaben: Vor dem Wechsel mit ungespeicherten Änderungen fragt `useUnsavedChanges` nach und meldet den Zustand auch an den Reiter („ungespeichert“).
+Seiten eines Datensatzes (Parameter in der Adresse oder Name auf `-new`) erscheinen als Reiter unter der Kopfzeile, höchstens 12. Der Titel ist die `h1` der Seite. Die Liste liegt je Benutzer-ID im `sessionStorage`, weil Titel Namen von Kunden enthalten können, und wird beim Abmelden gelöscht. Seiten zum Anlegen (Adresse auf `/new`) sind nur ein Reiter, solange sie offen sind oder ungespeicherte Eingaben haben; nach dem Neuladen im Browser kommen sie nicht wieder. Ein Reiter merkt sich die Adresse, nicht die Eingaben: Vor dem Wechsel mit ungespeicherten Änderungen fragt `useUnsavedChanges` nach und meldet den Zustand auch an den Reiter („ungespeichert“).
 
 ## Suche
 
@@ -42,7 +46,7 @@ Die Kürzel des klassischen Backends (`Strg+Alt+Buchstabe`) kommen aus `s_core_m
 
 | Fall | Anzeige |
 |---|---|
-| Rolle ohne Recht der Seite (`rights` in `navPages`) | „Dafür fehlt Dir das Recht“ mit dem Namen des Rechts |
+| Rolle ohne Recht der Seite (`rights` in `navPages`) | „Dafür fehlt dir das Recht“ mit dem Namen des Rechts |
 | Antwort 403 einer Liste | Meldung über der Liste mit dem Namen des Rechts (`rights`, sonst Controller des klassischen Eintrags und `read`) |
 | Adresse unbekannt | „Diese Seite gibt es nicht“ mit Suche |
 | Fehler beim Öffnen | „Die Seite konnte nicht geöffnet werden“, neu laden, Verweis auf die Logfiles |

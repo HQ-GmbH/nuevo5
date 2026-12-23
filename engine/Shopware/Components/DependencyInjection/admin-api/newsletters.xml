@@ -5,10 +5,115 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "newsletters" (docs/backend/README.md):
-    newsletters, recipients and sending
+    newsletters with recipients, groups and senders; sending by the background worker and the cron address
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\Components\Newsletter\NewsletterTracking" class="Nuevo5\Components\Newsletter\NewsletterTracking" public="true">
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterRecipients" class="Nuevo5\Components\Newsletter\NewsletterRecipients" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterDeliveries" class="Nuevo5\Components\Newsletter\NewsletterDeliveries" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\Security\InstallationSecret" class="Nuevo5\Components\Security\InstallationSecret">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks" class="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Security\InstallationSecret"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterUnsubscriber" class="Nuevo5\Components\Newsletter\NewsletterUnsubscriber" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\OneClickUnsubscribe" class="Nuevo5\Components\Newsletter\OneClickUnsubscribe" public="true">
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscriber"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\Components\Newsletter\NewsletterSender" class="Nuevo5\Components\Newsletter\NewsletterSender" public="true">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
+            <argument type="service" id="validator.email"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\NewsletterShop" class="Nuevo5\AdminApi\Newsletter\NewsletterShop">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\NewsletterRuns" class="Nuevo5\AdminApi\Newsletter\NewsletterRuns" public="true">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterShop"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterSender"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\RecipientGroupUsages" class="Nuevo5\AdminApi\Newsletter\RecipientGroupUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\NewsletterDetails" class="Nuevo5\AdminApi\Newsletter\NewsletterDetails">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterRuns"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterTracking"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\NewsletterPreview" class="Nuevo5\AdminApi\Newsletter\NewsletterPreview">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterShop"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Newsletter\NewsletterWriter" class="Nuevo5\AdminApi\Newsletter\NewsletterWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterPreview"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterRecipients"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterRuns"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\NewsletterController" class="Nuevo5\AdminApi\Controller\NewsletterController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterDetails"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterPreview"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterRecipients"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterTracking"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\MailTestSender"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\NewsletterRecipientController" class="Nuevo5\AdminApi\Controller\NewsletterRecipientController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

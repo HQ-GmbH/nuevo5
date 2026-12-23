@@ -5,33 +5,39 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import type { LastOrdersData } from '../../../api/types/dashboard';
 import { formatDateTime, formatMoney } from '../../../format';
 import { useSessionStore } from '../../../stores/session';
 import { daysAgo } from '../dashboard';
 
-defineProps<{ data: LastOrdersData }>();
+const props = defineProps<{ data: LastOrdersData }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const { xs } = useDisplay();
+/** Phones have room for number, customer, value and time */
+const showsShop = computed(() => props.data.shops > 1 && !xs.value);
 const canOpen = computed(() => session.can('order', 'read'));
 
 /** Only the time for orders of today */
 function time(value: string): string {
-  return daysAgo(value) === 0
-    ? new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }).format(new Date(value.replace(' ', 'T')))
-    : formatDateTime(value, locale.value);
+  const at = new Date(value.replace(' ', 'T'));
+  if (daysAgo(value) === 0) return new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }).format(at);
+  if (!xs.value) return formatDateTime(value, locale.value);
+  // The year only costs the customer name its room on a phone
+  return new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
 }
 </script>
 
 <template>
   <p v-if="data.orders.length === 0" class="my-0">{{ t('dashboard.last.empty') }}</p>
-  <v-table v-else density="compact">
+  <v-table v-else density="compact" :class="{ phone: xs }">
     <thead>
       <tr>
         <th scope="col">{{ t('dashboard.last.time') }}</th>
         <th scope="col">{{ t('dashboard.last.number') }}</th>
         <th scope="col">{{ t('dashboard.last.customer') }}</th>
-        <th v-if="data.shops > 1" scope="col">{{ t('dashboard.last.shop') }}</th>
+        <th v-if="showsShop" scope="col">{{ t('dashboard.last.shop') }}</th>
         <th scope="col" class="text-end">{{ t('dashboard.last.amount') }}</th>
       </tr>
     </thead>
@@ -43,9 +49,22 @@ function time(value: string): string {
           <template v-else>{{ order.number }}</template>
         </td>
         <td>{{ order.customer || '–' }}</td>
-        <td v-if="data.shops > 1">{{ order.shop ?? '–' }}</td>
+        <td v-if="showsShop">{{ order.shop ?? '–' }}</td>
         <td class="text-end">{{ formatMoney(order.amount, order.currency, locale) }}</td>
       </tr>
     </tbody>
   </v-table>
 </template>
+
+<style scoped>
+.phone :is(th, td) {
+  padding-inline: 6px;
+}
+.phone td:nth-child(3) {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.phone td:last-child {
+  white-space: nowrap;
+}
+</style>

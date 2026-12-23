@@ -19,9 +19,9 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\Shipping\SqlProbe;
+use Nuevo5\AdminApi\Sql\SqlTrial;
 use PDOException;
 use PHPUnit\Framework\TestCase;
-use ReflectionMethod;
 
 /**
  * MySQL can cut off a subquery at the time limit without an error; the trial must not take that for a result.
@@ -30,11 +30,10 @@ class ShippingSqlProbeTest extends TestCase
 {
     public function testLateResultCountsAsTimeout(): void
     {
-        $inTime = new ReflectionMethod(SqlProbe::class, 'inTime');
-        static::assertSame('1', $inTime->invoke(null, static fn (): string => '1'));
+        static::assertSame('1', SqlTrial::inTime(SqlProbe::TIME_LIMIT, static fn (): string => '1'));
 
         try {
-            $inTime->invoke(null, static function (): bool {
+            SqlTrial::inTime(SqlProbe::TIME_LIMIT, static function (): bool {
                 usleep(SqlProbe::TIME_LIMIT * 1_000_000 + 10_000);
 
                 return false;

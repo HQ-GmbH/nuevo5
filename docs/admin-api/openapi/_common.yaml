@@ -198,10 +198,15 @@ components:
           type: array
           description: Only with code warnings and checks_failed, see PluginUpload
           items: {type: object, required: [code, level], properties: {code: {type: string}, level: {type: string}, detail: {type: [string, 'null']}}}
+        updateChecks:
+          type: array
+          description: Only with code warnings and checks_failed of software updates
+          items: {$ref: '#/components/schemas/SoftwareUpdateCheck'}
         templateErrors:
           type: array
-          description: Only with code template_error, the texts of a mail template Smarty cannot process
+          description: Only with code template_error, the texts of a mail template or product export Smarty cannot process
           items: {$ref: '#/components/schemas/TemplateError'}
+        ignorable: {type: boolean, description: 'Only with code template_error of product exports: ignoreTemplateErrors saves the draft anyway'}
         retryAfter: {type: integer, description: 'Only with status 429, seconds until the next attempt'}
         unknownParameters:
           type: array

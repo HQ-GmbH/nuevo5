@@ -69,7 +69,9 @@ async function addRow(): Promise<void> {
           </ul>
         </template>
         <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(true)" />
-        <v-btn v-if="!readonly" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('caches.sitemap.saveUrls') : t('settings.unchanged') }}</v-btn>
+        <div v-if="!readonly" class="save-row">
+          <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('caches.sitemap.saveUrls') : t('settings.unchanged') }}</v-btn>
+        </div>
         <p class="text-body-2 mt-2">{{ t('caches.sitemap.later') }}</p>
       </v-form>
     </v-card-text>

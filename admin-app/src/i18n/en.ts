@@ -17,7 +17,7 @@ export default {
     areas: { today: 'Today', orders: 'Orders', articles: 'Items', customers: 'Customers', content: 'Content', marketing: 'Marketing', reports: 'Analytics', settings: 'Settings', more: 'More' },
     short: {
       orders: 'Orders, withdrawals, DATEV', articles: 'Items, categories, reviews', customers: 'Customer list, Customer Streams', content: 'Shop pages, blog, media',
-      marketing: 'Shopping worlds, vouchers', reports: 'Revenue, visitors, cancellations', settings: 'Shop, sales, plugins, system',
+      marketing: 'Shopping worlds, vouchers', reports: 'Revenue, visitors, search terms', settings: 'Shop, sales, plugins, system',
     },
     groups: { shop: 'Shop', sales: 'Sales', documents: 'Documents and emails', access: 'Access', plugins: 'Plugins', system: 'System' },
     moreTitle: 'More from plugins',
@@ -34,15 +34,7 @@ export default {
     core: {
       payments: { label: 'Payments', hint: 'Payment provider transactions', was: 'Customers' },
       emotions: { label: 'Shopping worlds', hint: 'Design home and campaign pages' },
-      banners: { label: 'Banners', hint: 'Ad spaces in categories' },
-      newsletter: { label: 'Newsletter', hint: 'Recipients, content, sending' },
-      exports: { label: 'Product exports', hint: 'Data for price portals' },
-      partners: { label: 'Partner program', hint: 'Partner links and commissions' },
-      overview: { label: 'Overview', hint: 'Revenue and visitors per day', was: 'Marketing' },
-      analytics: { label: 'Statistics / charts', hint: 'Revenue by item, country and more', was: 'Marketing' },
-      cancellations: { label: 'Cancellation analysis', hint: 'Where orders are abandoned', was: 'Marketing' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },
-      updates: { label: 'Updates', hint: 'Check and update nuevo5' },
     },
   },
   shell: {

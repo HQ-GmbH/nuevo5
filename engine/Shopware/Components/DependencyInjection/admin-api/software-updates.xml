@@ -1,0 +1,73 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "software-updates" (docs/backend/README.md): signed updates of nuevo5 from the backend
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\Components\Update\UpdateKeys" class="Nuevo5\Components\Update\UpdateKeys"/>
+
+        <service id="Nuevo5\Components\Update\UpdateSource" class="Nuevo5\Components\Update\UpdateSource">
+            <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
+            <argument>%shopware.nuevo5_update%</argument>
+        </service>
+
+        <service id="Nuevo5\Components\Update\UpdateSettings" class="Nuevo5\Components\Update\UpdateSettings" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\Update\UpdatePackage" class="Nuevo5\Components\Update\UpdatePackage" public="true">
+            <argument>%kernel.root_dir%</argument>
+            <argument>%kernel.root_dir%/var/updates</argument>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSource"/>
+        </service>
+
+        <service id="Nuevo5\Components\Update\UpdateChecks" class="Nuevo5\Components\Update\UpdateChecks" public="true">
+            <argument>%kernel.root_dir%</argument>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemInfo\FileIntegrity"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdatePackage"/>
+        </service>
+
+        <service id="Nuevo5\Components\Update\SoftwareUpdates" class="Nuevo5\Components\Update\SoftwareUpdates" public="true">
+            <factory class="Nuevo5\Components\Update\SoftwareUpdates" method="create"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSettings"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSource"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateKeys"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdatePackage"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\Components\Update\UpdateSearchCronSubscriber" class="Nuevo5\Components\Update\UpdateSearchCronSubscriber">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSettings"/>
+            <argument type="service" id="Nuevo5\Components\Update\SoftwareUpdates"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\SoftwareUpdateTask" class="Nuevo5\AdminApi\Dashboard\Task\SoftwareUpdateTask">
+            <argument type="service" id="Nuevo5\Components\Update\SoftwareUpdates"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSettings"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SoftwareUpdateController" class="Nuevo5\AdminApi\Controller\SoftwareUpdateController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Update\SoftwareUpdates"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSettings"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateSource"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdatePackage"/>
+            <argument type="service" id="Nuevo5\Components\Update\UpdateChecks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

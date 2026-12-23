@@ -492,7 +492,7 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
-    <div class="d-flex align-center ga-4 mb-8" aria-live="polite">
+    <div class="save-row d-flex flex-wrap align-center ga-4 mb-8" aria-live="polite">
       <v-btn type="submit" color="primary" :loading="saving">{{ t('datev.save') }}</v-btn>
       <span v-if="dirty" class="text-body-2">{{ t('datev.unsaved') }}</span>
       <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" :role="message.type === 'error' ? 'alert' : 'status'">{{ message.text }}</v-alert>

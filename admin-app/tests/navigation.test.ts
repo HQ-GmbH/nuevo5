@@ -101,7 +101,7 @@ describe('main menu', () => {
       articles: ['articles', 'article-new', 'reviews'],
       customers: ['customers'],
       content: ['menu-127'],
-      reports: ['classic-cancellations', 'menu-302'],
+      reports: ['menu-59', 'menu-302'],
       settings: ['settings', 'classic-settings', 'roles', 'plugins', 'menu-120', 'plugin-migration', 'menu-301'],
     });
     expect(navigation.help.map((entry) => entry.key)).toEqual(['menu-303']);
@@ -158,7 +158,7 @@ describe('entry of the current page', () => {
   });
 
   it('is the entry of the classic module inside the frame', () => {
-    expect(active({ name: 'legacy', path: '/legacy/59', menuId: 59 })).toBe('classic-cancellations');
+    expect(active({ name: 'legacy', path: '/legacy/59', menuId: 59 })).toBe('menu-59');
     expect(active({ name: 'legacy', path: '/legacy/120', menuId: 120 })).toBe('menu-120');
   });
 });

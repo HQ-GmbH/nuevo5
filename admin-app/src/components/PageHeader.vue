@@ -5,7 +5,8 @@
 <script setup lang="ts">
 // Head of a page of the new backend: title, a short hint, the link to the classic module and the actions of the
 // page on the right (slot "actions", beside the title slot "status": one primary action, the rest in a menu). On pages of a single record the head stays
-// visible while scrolling and tells about unsaved input; on phones the actions are at the bottom.
+// visible while scrolling and tells about unsaved input; on phones the main action stays at the bottom, the others are
+// below the title.
 import { mdiOpenInApp } from '@mdi/js';
 import { computed } from 'vue';
 import { type RouteLocationRaw, useRoute } from 'vue-router';
@@ -115,25 +116,31 @@ const record = computed(() => route !== undefined && isRecordPage(route));
   .page-header--record {
     position: static;
   }
-  .page-header--record .page-header__actions {
+  /* The main action, e.g. saving, stays in view at the bottom over the whole width; all others are below the title.
+     Main is the first filled button: the others are "text", "tonal" or "outlined". */
+  .page-header--record .page-header__actions > :deep(:is(.v-btn--variant-flat, .v-btn--variant-elevated)) {
+    --v-btn-height: 48px;
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--shell-bottom, 0px) + 8px);
+    left: 16px;
+    z-index: 5;
+  }
+  .page-header--record .page-header__actions > :deep(:is(.v-btn--variant-flat, .v-btn--variant-elevated) ~ :is(.v-btn--variant-flat, .v-btn--variant-elevated)) {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+  }
+  .page-header--record .page-header__actions:has(> :is(.v-btn--variant-flat, .v-btn--variant-elevated))::after {
+    content: '';
     position: fixed;
     right: 0;
     bottom: var(--shell-bottom, 0px);
     left: 0;
     z-index: 4;
-    flex-wrap: nowrap;
-    padding: 8px 16px;
-    overflow-x: auto;
+    height: 65px;
     border-top: 1px solid rgb(var(--v-border-color));
     background: rgb(var(--v-theme-background));
-  }
-  .page-header--record .page-header__actions > :deep(.v-btn) {
-    --v-btn-height: 48px;
-    flex: 1 0 auto;
-  }
-  /* the main action, e.g. saving, comes first: with several buttons it would be outside of the screen */
-  .page-header--record .page-header__actions > :deep(.v-btn.bg-primary) {
-    order: -1;
   }
 }
 </style>

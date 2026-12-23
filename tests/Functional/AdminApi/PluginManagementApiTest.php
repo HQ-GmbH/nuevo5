@@ -369,6 +369,12 @@ class PluginManagementApiTest extends TestCase
         $this->useLoadCheck(null);
         $result = $this->requestJson(200, 'POST', $path . '/activate');
         static::assertSame([true, 'skipped'], [$result['active'], $result['loadCheck']], 'switched on as without the check');
+        static::assertSame(['possible' => false, 'reason' => 'not_started'], $this->requestJson(200, 'GET', '/v1/plugin-load-check'), 'the next question names the reason beforehand');
+
+        $this->useLoadCheck(['state' => 'passed']);
+        $this->requestJson(200, 'POST', $path . '/deactivate');
+        $this->requestJson(200, 'POST', $path . '/activate');
+        static::assertSame(['possible' => true, 'reason' => null], $this->requestJson(200, 'GET', '/v1/plugin-load-check'));
     }
 
     public function testEndOfTheSafeModeTriesAllPluginsAtOnce(): void
@@ -789,7 +795,8 @@ class PluginManagementApiTest extends TestCase
                 $directories,
                 $actions,
                 new PluginSafeMode($records, $actions, $this->loadCheck),
-                $passwords
+                $passwords,
+                $this->loadCheck ?? $this->world->loadCheck(['state' => 'passed'])
             ),
             new PluginUploadController(new PluginUploads(
                 new PluginPackageInspector($this->connection, $directories, static::createStub(RequirementValidator::class), $release),

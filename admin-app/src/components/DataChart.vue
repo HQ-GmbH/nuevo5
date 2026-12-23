@@ -10,7 +10,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath,
+  axisTicks, CHART_DASHES, CHART_PATTERNS, chartColor, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath,
   type ChartCategory, type ChartDetail, type ChartSeries,
 } from '../charts';
 
@@ -104,8 +104,11 @@ function onKey(event: KeyboardEvent): void {
   }
 }
 
+/** Operated with the finger: "mouse" and "arrow keys" would not help */
+const touch = ref(false);
 let observer: ResizeObserver | null = null;
 onMounted(() => {
+  touch.value = window.matchMedia('(pointer: coarse)').matches;
   observer = new ResizeObserver(([entry]) => {
     // Hidden (table view, closed tab): keep the last width
     if (entry && entry.contentRect.width > 0) {
@@ -135,7 +138,7 @@ onBeforeUnmount(() => observer?.disconnect());
         aria-valuemin="1"
         :aria-valuemax="Math.max(1, categories.length)"
         :aria-valuenow="(active ?? 0) + 1"
-        :aria-valuetext="readout ? readout.spoken : t('charts.hint')"
+        :aria-valuetext="readout ? readout.spoken : t(touch ? 'charts.hintTouch' : 'charts.hint')"
         @keydown="onKey"
         @focus="active = active ?? 0"
         @blur="active = null"
@@ -146,7 +149,7 @@ onBeforeUnmount(() => observer?.disconnect());
         <svg :width="width" :height="HEIGHT" :viewBox="`0 0 ${width} ${HEIGHT}`" aria-hidden="true" focusable="false">
           <defs v-if="type === 'columns'">
             <pattern v-for="(item, index) in shown" :id="`${id}-p${index}`" :key="item.key" width="8" height="8" patternUnits="userSpaceOnUse">
-              <rect width="8" height="8" :fill="CHART_COLORS[index]" />
+              <rect width="8" height="8" :fill="chartColor(index)" />
               <path v-if="CHART_PATTERNS[index]" :d="CHART_PATTERNS[index]" class="data-chart__stripes" />
             </pattern>
           </defs>
@@ -160,18 +163,18 @@ onBeforeUnmount(() => observer?.disconnect());
           <rect v-if="active !== null" class="data-chart__active" :x="left + active * slot" :y="PAD.top" :width="slot" :height="plotHeight" />
           <g v-if="type === 'columns'">
             <template v-for="(item, index) in shown" :key="item.key">
-              <path v-for="(path, category) in columns[index]" :key="category" :d="path" :fill="CHART_PATTERNS[index] ? `url(#${id}-p${index})` : CHART_COLORS[index]" :stroke="CHART_COLORS[index]" />
+              <path v-for="(path, category) in columns[index]" :key="category" :d="path" :fill="CHART_PATTERNS[index] ? `url(#${id}-p${index})` : chartColor(index)" :stroke="chartColor(index)" />
             </template>
           </g>
           <g v-else>
             <template v-for="(item, index) in shown" :key="item.key">
-              <path class="data-chart__line" :d="linePath(lines[index] ?? [])" :stroke="CHART_COLORS[index]" :stroke-dasharray="CHART_DASHES[index] || undefined" />
+              <path class="data-chart__line" :d="linePath(lines[index] ?? [])" :stroke="chartColor(index)" :stroke-dasharray="CHART_DASHES[index] || undefined" />
               <template v-for="(point, category) in lines[index]" :key="category">
                 <path
                   v-if="point && (markers || category === active || isSinglePoint(lines[index] ?? [], category))"
                   class="data-chart__marker"
                   :d="markerPath(index, point.x, point.y, category === active ? 6 : 4.5)"
-                  :fill="CHART_COLORS[index]"
+                  :fill="chartColor(index)"
                 />
               </template>
             </template>
@@ -181,19 +184,19 @@ onBeforeUnmount(() => observer?.disconnect());
       <!-- Legend and, for the chosen category, the values; spoken as the value of the slider above -->
       <div class="data-chart__legend" aria-hidden="true">
         <strong v-if="readout" class="data-chart__category">{{ readout.label }}</strong>
-        <span v-else class="data-chart__category text-medium-emphasis">{{ t('charts.hint') }}</span>
+        <span v-else class="data-chart__category text-medium-emphasis">{{ t(touch ? 'charts.hintTouch' : 'charts.hint') }}</span>
         <span v-for="(item, index) in shown" :key="item.key" class="data-chart__entry">
-          <svg v-if="type === 'columns'" width="14" height="14"><rect x="0.5" y="0.5" width="13" height="13" rx="2" :fill="CHART_PATTERNS[index] ? `url(#${id}-p${index})` : CHART_COLORS[index]" :stroke="CHART_COLORS[index]" /></svg>
+          <svg v-if="type === 'columns'" width="14" height="14"><rect x="0.5" y="0.5" width="13" height="13" rx="2" :fill="CHART_PATTERNS[index] ? `url(#${id}-p${index})` : chartColor(index)" :stroke="chartColor(index)" /></svg>
           <svg v-else width="34" height="14">
-            <line class="data-chart__line" x1="0" x2="34" y1="7" y2="7" :stroke="CHART_COLORS[index]" :stroke-dasharray="CHART_DASHES[index] || undefined" />
-            <path class="data-chart__marker" :d="markerPath(index, 17, 7, 4.5)" :fill="CHART_COLORS[index]" />
+            <line class="data-chart__line" x1="0" x2="34" y1="7" y2="7" :stroke="chartColor(index)" :stroke-dasharray="CHART_DASHES[index] || undefined" />
+            <path class="data-chart__marker" :d="markerPath(index, 17, 7, 4.5)" :fill="chartColor(index)" />
           </svg>
           <span>{{ item.name }}<template v-if="active !== null">: <strong>{{ text(item.values[active]) }}</strong></template></span>
         </span>
         <span v-for="entry in readout?.details ?? []" :key="entry" class="data-chart__entry">{{ entry }}</span>
       </div>
     </div>
-    <div v-if="!empty && table" class="data-chart__table" role="region" tabindex="0" :aria-label="title">
+    <div v-if="!empty && table" class="data-chart__table">
       <v-table density="compact">
         <caption class="data-chart__hidden">{{ title }}</caption>
         <thead>
@@ -281,9 +284,6 @@ onBeforeUnmount(() => observer?.disconnect());
 .data-chart__entry svg {
   flex: none;
 }
-.data-chart__table {
-  overflow-x: auto;
-}
 .data-chart__row {
   font-weight: inherit;
   white-space: nowrap;
@@ -300,7 +300,7 @@ onBeforeUnmount(() => observer?.disconnect());
   .data-chart__plot svg,
   .data-chart__entry svg {
     forced-color-adjust: none;
-    background: #fff;
+    background: rgb(var(--v-theme-surface));
   }
 }
 </style>

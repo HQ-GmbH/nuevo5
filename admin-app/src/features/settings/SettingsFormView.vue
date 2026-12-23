@@ -222,7 +222,9 @@ onMounted(open);
           <p>{{ t('settings.seoText') }}</p>
           <v-btn v-if="canOpenRuns" :to="{ name: 'maintenance-runs' }" variant="tonal" size="small" class="mt-2">{{ t('settings.seoOpen') }}</v-btn>
         </v-alert>
-        <v-btn v-if="canSave" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('settings.save') : t('settings.unchanged') }}</v-btn>
+        <div v-if="canSave" class="save-row">
+          <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ dirty ? t('settings.save') : t('settings.unchanged') }}</v-btn>
+        </div>
       </v-form>
     </template>
 

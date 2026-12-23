@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-22; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     'use strict';
 
@@ -14,6 +16,8 @@
 
             additionalFormSelector: '.newsletter--additional-form',
 
+            privacySelector: '.privacy-information',
+
             formSelector: 'form',
 
             submitButtonSelector: 'button[type=submit]'
@@ -27,6 +31,10 @@
             me.$checkMail = me.$el.find(me.opts.checkMailSelector);
             me.$addionalForm = me.$el.find(me.opts.additionalFormSelector);
             me.$captchaForm = me.$el.find(me.opts.captchaFormSelector);
+            // Already there without the picture of the captcha
+            me.$captchaField = me.$captchaForm.find(me.opts.captchaSelector);
+            me.$privacy = me.$el.find(me.opts.privacySelector);
+            me.$privacyCheckbox = me.$privacy.find('input[type="checkbox"][required]');
             me.$form = me.$el.find(me.opts.formSelector);
 
             me._on(me.$checkMail, 'change', $.proxy(me.refreshAction, me));
@@ -46,15 +54,20 @@
 
             if (val === '-1') {
                 me.$addionalForm.hide();
+                // Consent is needed to subscribe only
+                me.$privacy.hide();
+                me.$privacyCheckbox.prop('required', false).removeAttr('aria-required');
                 if (!me.opts.unsubscribeCaptchaRequired) {
                     me.$captchaForm.hide();
                     if (me.$captchaField) {
                         me.$captchaField.prop('required', false);
-                        me.$captchaField.prop('aria-required', false);
+                        me.$captchaField.removeAttr('aria-required');
                     }
                 }
             } else {
                 me.$addionalForm.show();
+                me.$privacy.show();
+                me.$privacyCheckbox.prop('required', true).attr('aria-required', 'true');
                 if (!me.opts.unsubscribeCaptchaRequired) {
                     me.$captchaForm.show();
                     if (me.$captchaField) {

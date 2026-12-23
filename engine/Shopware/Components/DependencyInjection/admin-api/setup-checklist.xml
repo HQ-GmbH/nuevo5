@@ -5,10 +5,41 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "setup-checklist" (docs/backend/README.md):
-    setup checklist and update notice
+    what is still missing after the installation or the change to nuevo5
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Setup\SetupItems" class="Nuevo5\AdminApi\Setup\SetupItems">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cronjob\CronStatus"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Setup\SetupSkips" class="Nuevo5\AdminApi\Setup\SetupSkips">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Setup\SetupChecklist" class="Nuevo5\AdminApi\Setup\SetupChecklist">
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupItems"/>
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupSkips"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\SetupTile" class="Nuevo5\AdminApi\Dashboard\Tile\SetupTile">
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupChecklist"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SetupChecklistController" class="Nuevo5\AdminApi\Controller\SetupChecklistController">
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupChecklist"/>
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupItems"/>
+            <argument type="service" id="Nuevo5\AdminApi\Setup\SetupSkips"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

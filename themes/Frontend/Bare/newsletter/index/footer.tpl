@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-22; see CHANGELOG.md and the Git history for details. *}
 {block name="newsletter_footer_table_upper"}
 <table width="560" border="0" cellspacing="0" cellpadding="0" style="color:#8c8c8c;width:560px; height:50px;font-family:Arial,Helvetica;">
     <tr>
@@ -35,7 +37,7 @@
     <tr>
         <td width="20" style="font-size:13px;margin:0;padding:0;padding-left:10px;">&rArr;&nbsp;</td>
         <td style="font-size:13px;margin:0;padding:0;">
-            <a href="{url module='frontend' controller='newsletter' sUnsubscribe=1}" target="_blank" style="color:#000 !important;">
+            <a href="{if $sUnsubscribeLink}{$sUnsubscribeLink|escapeHtml}{else}{url module='frontend' controller='newsletter' sUnsubscribe=1}{/if}" target="_blank" style="color:#000 !important;">
                 {s name='NewsletterFooterLinkUnsubscribe'}{/s}
             </a>
         </td>
@@ -43,7 +45,7 @@
     <tr>
         <td width="20" style="font-size:13px;margin:0;padding:0;padding-left:10px;">&rArr;&nbsp;</td>
         <td style="font-size:13px;margin:0;padding:0;">
-            <a href="{$sStart}/backend/newsletter?campaign={$sCampaign.id}&mailaddress={$sUser.mailaddressID}&hash={$sCampaignHash}" target="_blank" style="color:#000 !important;">
+            <a href="{$sStart}/backend/newsletter?campaign={$sCampaign.id}&mailaddress={$sUser.mailaddressID}&hash={$sCampaignHash}{if $sUnsubscribeReference}&sUnsubscribe={$sUnsubscribeReference|escapeHtml}{/if}" target="_blank" style="color:#000 !important;">
                 {s name='NewsletterFooterLinkNewWindow'}{/s}
             </a>
         </td>

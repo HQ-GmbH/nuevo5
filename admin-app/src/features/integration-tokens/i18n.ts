@@ -7,7 +7,7 @@ const de = {
     title: 'Zugangsschlüssel für Anbindungen',
     intro: 'Mit einem Zugangsschlüssel greifen Warenwirtschaft, Skripte oder Assistenten auf die Admin-API zu, mit den Rechten der gewählten Rolle. Für jede Anbindung einen eigenen Schlüssel und am besten eine eigene Rolle mit genau den nötigen Rechten anlegen.',
     roleExceeds: 'Diese Rolle hat Rechte, die du selbst nicht hast.',
-    forbidden: 'Für Zugangsschlüssel fehlen Ihrer Rolle die Rechte der Benutzerverwaltung.',
+    forbidden: 'Für Zugangsschlüssel fehlen deiner Rolle die Rechte der Benutzerverwaltung.',
     required: 'Bitte Name und Rolle angeben.',
     create: 'Neuer Zugangsschlüssel',
     name: 'Name',

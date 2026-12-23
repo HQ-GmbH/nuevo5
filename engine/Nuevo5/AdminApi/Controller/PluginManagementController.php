@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Plugin\PluginRecords;
 use Nuevo5\AdminApi\Plugin\PluginSafeMode;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use RuntimeException;
 use Shopware\Models\Shop\Locale;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,6 +57,7 @@ final class PluginManagementController
         private readonly PluginActions $actions,
         private readonly PluginSafeMode $safeMode,
         private readonly PasswordConfirmation $passwordConfirmation,
+        private readonly PluginLoadCheck $loadCheck,
     ) {
     }
 
@@ -214,6 +216,19 @@ final class PluginManagementController
         });
 
         return ResponseFactory::noContent();
+    }
+
+    /**
+     * Whether the shop can try plugins before they are switched on, for the question beforehand. Starts no process.
+     *
+     * @return array{possible: bool, reason: string|null}
+     */
+    #[AdminRoute(path: '/plugin-load-check', methods: ['GET'], name: 'plugins.load_check', acl: 'pluginmanager:read')]
+    public function loadCheck(Request $request, AdminApiContext $context): array
+    {
+        $obstacle = $this->loadCheck->knownObstacle();
+
+        return ['possible' => $obstacle === null, 'reason' => $obstacle?->code];
     }
 
     /**

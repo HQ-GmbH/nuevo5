@@ -24,6 +24,21 @@ body {
   font-family: var(--v-font-body);
   font-size: 16px;
 }
+/* The page itself has the ground of the design too, else a strip in the grey of the browser stays below short pages */
+html:has(.v-theme--dark.v-application) {
+  background: #0f2524;
+}
+
+/* Below the utilities of Vuetify: classes like "mb-2" and "mt-4" of an element still apply */
+@layer vuetify-core.nuevo5 {
+  :where(h1, h2, h3, h4) {
+    margin: 0;
+  }
+  .media-field,
+  .html-editor {
+    margin-bottom: 12px;
+  }
+}
 
 .v-application {
   font-size: 0.875rem;
@@ -37,7 +52,6 @@ body {
 
 /* Headings: the level decides, not a class */
 :where(h1, h2, h3, h4) {
-  margin: 0;
   font-family: var(--v-font-heading);
   font-weight: 600;
   letter-spacing: normal;
@@ -72,6 +86,25 @@ body {
   padding: 24px 24px 8px;
   font-size: 1.375rem;
   line-height: 1.75rem;
+}
+
+/* The name of an outlined field stands on its upper frame: without room it touches the heading above */
+.v-card-title + .v-card-text:not(.v-dialog *) {
+  padding-top: 12px;
+}
+.v-card-title + .v-card-text > :first-child:not(.v-row) {
+  margin-top: 0;
+}
+/* The same below other headings and texts; the margin joins the one of the heading */
+:not(.d-flex) > :is(h2, h3, h4, p) + :is(.v-input, .config-fields, :has(> .v-input:first-child, > :first-child > .v-input:first-child, > :first-child > :first-child > .v-input:first-child)):not(.v-switch, .v-checkbox, .v-radio-group) {
+  margin-top: 16px;
+}
+/* Hints of more than one line reached the name of the next field */
+.v-input:has(> .v-input__details .v-messages__message) > .v-input__details {
+  padding-bottom: 8px;
+}
+.v-radio-group > .v-input__control > .v-label {
+  white-space: normal;
 }
 
 /* Links in texts and tables */
@@ -109,6 +142,17 @@ body {
   --v-btn-height: 36px;
   font-size: 0.875rem;
 }
+/* Saving without changes: switched off, but still a button with a readable name */
+.v-btn--disabled:is(.v-btn--variant-flat, .v-btn--variant-elevated) {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.v-btn--disabled:is(.v-btn--variant-flat, .v-btn--variant-elevated) .v-btn__overlay {
+  opacity: 0;
+}
+.v-btn--disabled.v-btn--variant-tonal {
+  opacity: 0.62;
+}
 .v-btn--variant-outlined {
   border-color: rgb(var(--v-theme-muted));
 }
@@ -137,6 +181,33 @@ body {
 .v-theme--dark .v-field--variant-outlined:not(.v-field--disabled) {
   background: rgb(var(--v-theme-surface-light));
 }
+/* Fields that only show their value look different from those that can be changed; their text stays readable */
+.v-field--variant-outlined:not(.v-field--disabled):has(:is(input, textarea)[readonly]) {
+  --v-field-border-opacity: 0.3;
+  background: rgb(var(--v-theme-surface-light));
+}
+.v-theme--dark .v-field--variant-outlined:not(.v-field--disabled):has(:is(input, textarea)[readonly]) {
+  background: transparent;
+}
+.v-field:has(:is(input, textarea)[readonly]) :is(input, textarea, .v-field__input) {
+  cursor: default;
+}
+.v-field:has(input[readonly]) .v-select__menu-icon {
+  display: none;
+}
+
+/* Info symbol: on the middle of the field in the same row, behind the text of a switch instead of at the far edge */
+:is(.v-input--density-default:not(.media-field, .html-editor), :has(> .v-input--density-default:first-child:not(.media-field, .html-editor), > .entity-field > .v-input--density-default:first-child)) + .info-hint.info-hint {
+  align-items: center;
+  height: 56px;
+}
+:is(.v-input--density-compact, .date-range--compact, :has(> .v-input--density-compact:first-child)) + .info-hint.info-hint {
+  align-items: center;
+  height: 40px;
+}
+:is(.v-switch, .v-checkbox, :has(> :is(.v-switch, .v-checkbox):only-child)):has(+ .info-hint.info-hint.info-hint) {
+  flex: 0 1 auto;
+}
 
 /* Hints of a field that is switched off often say why: they stay readable */
 .v-input--disabled .v-input__details {
@@ -156,6 +227,58 @@ body {
 .v-table > .v-table__wrapper > table > thead > tr > th {
   background: rgb(var(--v-theme-surface-light));
   font-weight: 600;
+}
+/* Tables wider than the page (scrollAreas.ts): a visible bar, and the cut edge fades out as long as there is more */
+.v-table__wrapper[data-scroll]::-webkit-scrollbar {
+  height: 10px;
+}
+.v-table__wrapper[data-scroll]::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: rgb(var(--v-theme-muted)) content-box;
+}
+.v-table__wrapper[data-scroll] {
+  --fade-start: #000;
+  --fade-end: #000;
+  mask-image: linear-gradient(to right, var(--fade-start), #000 40px, #000 calc(100% - 40px), var(--fade-end));
+}
+.v-table__wrapper:is([data-scroll='start'], [data-scroll='middle']) {
+  --fade-end: rgb(0 0 0 / 15%);
+}
+.v-table__wrapper:is([data-scroll='end'], [data-scroll='middle']) {
+  --fade-start: rgb(0 0 0 / 15%);
+}
+.v-table__wrapper[data-scroll]:focus-visible {
+  mask-image: none;
+  outline-offset: -3px;
+}
+
+/* Saving at the end of a form: on phones it stays in view above the bar of the shell */
+@media (max-width: 759.98px) {
+  .v-card:has(.save-row) {
+    overflow: visible;
+  }
+  .save-row {
+    display: flex;
+    gap: 8px;
+    position: sticky;
+    bottom: var(--shell-bottom, 0px);
+    z-index: 4;
+    padding: 8px 0;
+    background: rgb(var(--v-theme-background));
+  }
+  .save-row > .v-btn {
+    --v-btn-height: 48px;
+    flex: 1 1 auto;
+  }
+  .save-row > .v-spacer {
+    display: none;
+  }
+  /* inside of a card: its frame stays visible beside the bar */
+  .v-card-actions.save-row {
+    margin-inline: 1px;
+    padding: 8px 16px;
+  }
 }
 
 /* A field on a phone must not make the browser zoom in */
