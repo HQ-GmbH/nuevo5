@@ -74,7 +74,7 @@ final class PluginRecords
     /**
      * Main shops that show a theme of the plugin or use it for documents, and themes that extend one.
      *
-     * @return array{usedBy: list<array{shopName: string}>, childNames: list<string>}
+     * @return array{usedBy: list<array{shopName: string}>, children: list<int>}
      */
     public function themeUses(int $pluginId): array
     {
@@ -83,13 +83,13 @@ final class PluginRecords
             [$pluginId]
         );
         $children = $this->connection->fetchFirstColumn(
-            'SELECT DISTINCT c.name FROM s_core_templates c JOIN s_core_templates t ON t.id = c.parent_id WHERE t.plugin_id = :plugin AND (c.plugin_id IS NULL OR c.plugin_id <> :plugin) ORDER BY c.name',
+            'SELECT DISTINCT c.id FROM s_core_templates c JOIN s_core_templates t ON t.id = c.parent_id WHERE t.plugin_id = :plugin AND (c.plugin_id IS NULL OR c.plugin_id <> :plugin) ORDER BY c.id',
             ['plugin' => $pluginId]
         );
 
         return [
             'usedBy' => array_map(static fn (mixed $name): array => ['shopName' => (string) $name], $shops),
-            'childNames' => array_map(strval(...), $children),
+            'children' => array_map(intval(...), $children),
         ];
     }
 

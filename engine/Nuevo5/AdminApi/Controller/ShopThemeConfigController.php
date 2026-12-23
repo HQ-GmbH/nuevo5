@@ -26,12 +26,11 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Theme\ThemeCatalog;
 use Nuevo5\AdminApi\Theme\ThemeConfigForm;
 use Nuevo5\AdminApi\Theme\ThemeConfigWriter;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 use Nuevo5\AdminApi\Theme\ThemeProblem;
 use Shopware\Components\Model\ModelManager;
-use Shopware\Components\Theme\Service;
 use Shopware\Models\Shop\Locale;
 use Shopware\Models\Shop\Shop;
-use Shopware\Models\Shop\Template;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -44,7 +43,7 @@ final class ShopThemeConfigController
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
-        private readonly Service $service,
+        private readonly ThemeNames $themeNames,
         private readonly ThemeCatalog $catalog,
         private readonly ThemeConfigForm $form,
         private readonly ThemeConfigWriter $writer,
@@ -111,14 +110,11 @@ final class ShopThemeConfigController
         $template = $this->catalog->usable($id);
         $shop = $this->shop($shopId);
         $locale = $context->getIdentity()->locale ?? null;
-        $themeName = static fn (Template $theme, Service $service): string => (string) $service->translateTheme($theme, [
-            'name' => $theme->getName(), 'description' => '', 'author' => '', 'license' => '',
-        ])['name'];
 
         return [
             'id' => $id,
             'key' => (string) $template->getTemplate(),
-            'name' => $themeName($template, $this->service),
+            'name' => $this->themeNames->name($template),
             'shopId' => $shopId,
             'usage' => match (true) {
                 $shop->getTemplate()?->getId() === $id => 'active',

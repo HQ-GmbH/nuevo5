@@ -8,6 +8,11 @@ import type { ShopConsequence, ShopDetail, ShopFormOptions, ShopProblem, ShopVal
 /** A language shop takes them from its main shop */
 export const MAIN_FIELDS = ['host', 'basePath', 'aliases', 'secure', 'templateId', 'documentTemplateId', 'customerScope', 'currencyIds'] as const;
 
+/** Name of a theme with its folder, unless both are the same word ("nuevo5", folder "Nuevo5"). */
+export function themeLabel(theme: ShopFormOptions['templates'][number]): string {
+  return theme.name.toLowerCase() === theme.directory.toLowerCase() ? theme.name : `${theme.name} (${theme.directory})`;
+}
+
 /** State of the input: number fields are text while typing, the aliases are one per line. */
 export interface ShopEdit extends Omit<ShopValues, 'aliases' | 'position'> {
   languageShop: boolean;

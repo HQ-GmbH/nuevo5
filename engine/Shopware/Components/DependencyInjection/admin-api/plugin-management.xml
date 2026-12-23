@@ -83,6 +83,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginSafeMode"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
             <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeNames"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

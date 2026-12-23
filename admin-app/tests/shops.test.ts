@@ -10,7 +10,7 @@ import { AdminApiClient, ApiError } from '../src/api/client';
 import type { ShopConsequence, ShopDetail } from '../src/api/types/shops';
 import texts from '../src/features/shops/i18n';
 import module from '../src/features/shops/module';
-import { aliasList, bodyOf, checkUrl, consequenceText, editOf, normalizeHost, normalizePath, shopProblemKey, shopUrl } from '../src/features/shops/shopForm';
+import { aliasList, bodyOf, checkUrl, consequenceText, editOf, normalizeHost, normalizePath, shopProblemKey, shopUrl, themeLabel } from '../src/features/shops/shopForm';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 
@@ -20,6 +20,13 @@ const SHOP: ShopDetail = {
   attributes: {}, changed: 'h:1', default: false, protected: false, url: 'https://Alt.example/en/', languageShops: [], notices: [],
 };
 const change = (type: string, values: Partial<ShopConsequence> = {}): ShopConsequence => ({ type, critical: false, from: null, to: null, count: 0, names: [], ...values });
+
+describe('the theme', () => {
+  it('has its folder in the choice only if that says more than the name', () => {
+    expect(themeLabel({ id: 1, name: 'nuevo5', directory: 'Nuevo5' })).toBe('nuevo5');
+    expect(themeLabel({ id: 2, name: 'Mein Theme', directory: 'MyTheme' })).toBe('Mein Theme (MyTheme)');
+  });
+});
 
 describe('the address', () => {
   it('takes the host out of what was pasted', () => {

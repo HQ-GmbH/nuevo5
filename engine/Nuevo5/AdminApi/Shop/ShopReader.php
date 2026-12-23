@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Shop;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 
 /**
  * Reads the shops with their currencies and page groups.
@@ -29,14 +30,13 @@ final class ShopReader
      * Reference => query for the name of a record
      */
     private const NAMES = [
-        'template' => 'SELECT name FROM s_core_templates WHERE id = ?',
         'category' => 'SELECT description FROM s_categories WHERE id = ?',
         'locale' => "SELECT CONCAT(language, IF(territory <> '', CONCAT(' (', territory, ')'), '')) FROM s_core_locales WHERE id = ?",
         'currency' => 'SELECT name FROM s_core_currencies WHERE id = ?',
         'customerGroup' => 'SELECT description FROM s_core_customergroups WHERE id = ?',
     ];
 
-    public function __construct(private readonly Connection $connection)
+    public function __construct(private readonly Connection $connection, private readonly ThemeNames $themeNames)
     {
     }
 
@@ -84,10 +84,13 @@ final class ShopReader
     }
 
     /**
-     * @param key-of<self::NAMES> $type
+     * @param key-of<self::NAMES>|'template' $type
      */
     public function name(string $type, ?int $id): ?string
     {
+        if ($type === 'template') {
+            return $id !== null ? $this->themeNames->byId($id) : null;
+        }
         $name = $id !== null ? $this->connection->fetchOne(self::NAMES[$type], [$id]) : false;
 
         return $name !== false ? (string) $name : null;
