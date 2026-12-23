@@ -25,6 +25,9 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Mail\BlockedMailCommandException;
+use Nuevo5\Components\Mail\MailTemplateEngine;
+
 /**
  * Shopware TemplateMail Component
  */
@@ -151,22 +154,38 @@ class Shopware_Components_StringCompiler
     }
 
     /**
+     * Runs a text that is edited in the backend: with the template engine of the view, but only the commands allowed in
+     * mail templates (MailTemplateEngine).
+     *
      * @param string $value
      * @param array  $context
      *
+     * @throws BlockedMailCommandException if the text uses another command
      * @throws Enlight_Exception
      *
      * @return string
      */
     public function compileSmartyString($value, $context)
     {
-        $templateEngine = $this->getView();
+        // Made for every text: plugins may register functions or directories at the view at any time
+        $templateEngine = MailTemplateEngine::create($this->getView());
+        $level = ob_get_level();
+        $template = null;
 
         try {
             $template = $templateEngine->createTemplate('string:' . $value);
             $template->assign($context);
-            $template = $template->fetch();
+
+            return $template->fetch();
         } catch (SmartyCompilerException $e) {
+            // Smarty leaves its buffers open if an included text or file fails
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+            if (BlockedMailCommandException::isBlocked($e)) {
+                throw BlockedMailCommandException::fromSmarty($e);
+            }
+
             $errorMessage = $e->getMessage();
 
             if (stripos($errorMessage, 'Syntax Error in template') === 0) {
@@ -178,9 +197,12 @@ class Shopware_Components_StringCompiler
             }
 
             throw new \Enlight_Exception($errorMessage, 0, $e);
+        } finally {
+            MailTemplateEngine::release($templateEngine);
+            if ($template instanceof Smarty_Internal_Template) {
+                MailTemplateEngine::release($template->smarty);
+            }
         }
-
-        return $template;
     }
 
     /**

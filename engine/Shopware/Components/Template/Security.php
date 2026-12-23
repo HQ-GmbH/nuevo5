@@ -35,9 +35,30 @@ class Security extends Smarty_Security
     /**
      * Smarty instance of the policy; Smarty 4 sets it as a dynamic property.
      *
-     * @var Smarty
+     * @var Smarty|null null only after \Nuevo5\Components\Mail\MailTemplateEngine::release()
      */
     public $smarty;
+
+    /**
+     * Exceptions for mail templates, see \Nuevo5\Components\Mail\MailTemplateEngine: PHP functions
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $mail_functions = [];
+
+    /**
+     * Exceptions for mail templates: classes whose static members may be used
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $mail_static_classes = [];
+
+    /**
+     * Exceptions for mail templates: PHP constants
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $mail_constants = [];
 
     public function __construct(Smarty $smarty, $config = [])
     {

@@ -26,6 +26,9 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\AdminApi\MailTemplate\MailPreviewEngine;
+use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
+use Nuevo5\Components\Mail\BlockedMailCommandException;
 use Shopware\Bundle\MailBundle\AutoCompleteResolver;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
 use Shopware\Components\Model\ModelManager;
@@ -352,6 +355,10 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             $templateMail->addTo($recipient);
             $templateMail->setAssociation(AdministrativeMailFilter::ADMINISTRATIVE_MAIL, true);
             $templateMail->send();
+        } catch (BlockedMailCommandException $e) {
+            $this->View()->assign(['success' => false, 'message' => $this->blockedMessage($e)]);
+
+            return;
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
 
@@ -388,15 +395,21 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             return;
         }
 
-        $compiler = new Shopware_Components_StringCompiler($this->View()->Engine());
-
         $shop = $this->get('models')->getRepository(Shop::class)->getActiveDefault();
         $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
 
-        $compiler->setContext(array_merge($this->getDefaultMailContext($shop), $mail->getContext()));
+        // The text is not saved yet: the same rules as for the preview of the new backend
+        $config = $this->get(Shopware_Components_Config::class);
+        $settings = new MailPreviewSettings(static fn (string $name): mixed => $config->get($name));
+        $compiler = new Shopware_Components_StringCompiler(MailPreviewEngine::create($this->View()->Engine(), $settings));
+        $compiler->setContext(array_merge($this->getDefaultMailContext($shop), $mail->getContext(), ['sConfig' => $settings]));
 
         try {
             $template = $compiler->compileString($value);
+        } catch (BlockedMailCommandException $e) {
+            $this->View()->assign(['success' => false, 'message' => $this->blockedMessage($e)]);
+
+            return;
         } catch (Enlight_Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
 
@@ -749,6 +762,22 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             'sShopURL' => ($shop->getSecure() ? 'https://' : 'http://') . $shop->getHost() . $shop->getBaseUrl(),
             'sConfig' => $this->container->get(Shopware_Components_Config::class),
         ];
+    }
+
+    private function blockedMessage(BlockedMailCommandException $exception): string
+    {
+        $namespace = $this->get('snippets')->getNamespace('backend/mail/controller/main');
+        $place = array_filter([
+            $exception->field !== '' ? $namespace->get('message_blocked_field_' . $exception->field, $exception->field) : null,
+            $exception->templateFile,
+            $exception->templateLine !== null ? sprintf((string) $namespace->get('message_blocked_line', 'line %d'), $exception->templateLine) : null,
+        ]);
+
+        return htmlspecialchars(sprintf(
+            (string) $namespace->get('message_blocked', 'Mail templates may not use the command "%1$s" for security reasons (%2$s). The shop does not send this email until the template is changed.'),
+            $exception->command,
+            implode(', ', $place)
+        ), ENT_QUOTES);
     }
 
     /**

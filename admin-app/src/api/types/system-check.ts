@@ -53,7 +53,7 @@ export interface CheckRun {
 }
 
 export type RecordType = 'article' | 'variant' | 'category' | 'product_stream' | 'shipping_method' | 'country' | 'payment_method'
-  | 'shop' | 'currency' | 'customer' | 'user' | 'integration_token' | 'cronjob';
+  | 'shop' | 'currency' | 'customer' | 'user' | 'integration_token' | 'cronjob' | 'mail_template';
 
 export interface CheckRecord {
   type: RecordType;

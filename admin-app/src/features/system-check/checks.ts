@@ -125,6 +125,7 @@ const RECORDS: Record<RecordType, [route: string, resource: string, privilege: s
   user: ['user', 'usermanager', 'read'],
   integration_token: ['integration-tokens', 'usermanager', 'read'],
   cronjob: ['cronjob', 'config', 'read'],
+  mail_template: ['mail-template', 'mail', 'read'],
 };
 
 export function recordPage(record: CheckRecord): PageLink {

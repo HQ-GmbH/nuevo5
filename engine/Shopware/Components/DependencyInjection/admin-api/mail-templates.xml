@@ -19,6 +19,13 @@
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts" class="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\MailTemplateRenderer"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\MailTemplate\MailTestSender" class="Nuevo5\AdminApi\MailTemplate\MailTestSender" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>

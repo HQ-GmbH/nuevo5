@@ -39,6 +39,7 @@ class RecordLabels
     public const USER = 'user';
     public const TOKEN = 'integration_token';
     public const CRONJOB = 'cronjob';
+    public const MAIL_TEMPLATE = 'mail_template';
 
     /**
      * record => [table, column with the name, column with the id of the page]
@@ -57,6 +58,7 @@ class RecordLabels
         self::USER => ['s_core_auth', 'username', 'id'],
         self::TOKEN => ['s_nuevo5_admin_api_token', 'name', 'id'],
         self::CRONJOB => ['s_crontab', 'name', 'id'],
+        self::MAIL_TEMPLATE => ['s_core_config_mails', 'name', 'id'],
     ];
 
     public function __construct(private readonly Connection $connection)

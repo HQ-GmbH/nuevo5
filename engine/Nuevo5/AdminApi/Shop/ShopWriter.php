@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Shop;
 use Closure;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Cache\CacheCleaner;
+use Nuevo5\AdminApi\Http\ProblemException;
 use Shopware\Components\Api\Resource\Shop as ShopResource;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Shop\Currency;
@@ -81,8 +82,11 @@ final class ShopWriter
      */
     public function delete(int $id): void
     {
+        $shop = $this->models->find(Shop::class, $id) ?? throw ProblemException::notFound('Unknown shop.');
         $this->removal->removeAssignments($id);
-        ($this->shops)()->delete($id);
+        // Not with the resource: that calls ShopDeletion
+        $this->models->remove($shop);
+        $this->models->flush();
     }
 
     /**

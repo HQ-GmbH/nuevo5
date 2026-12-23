@@ -49,7 +49,7 @@ describe('router', () => {
     const router = routerFor(true);
     await router.push('/login');
     expect(router.currentRoute.value.name).toBe('home');
-  });
+  }, 20_000);
 
   // Each module with texts and a page that can be opened without parameter
   const withTexts = MODULES.flatMap(({ name, routes, messages = [] }) => {

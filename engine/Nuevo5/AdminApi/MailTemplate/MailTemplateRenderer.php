@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Template_Manager;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Mail\Mail;
@@ -106,7 +107,7 @@ class MailTemplateRenderer
     }
 
     /**
-     * Checks the Smarty syntax with the policy of the shop, so that only what fails in the shop is reported.
+     * Checks syntax and commands with the rules the shop makes the mail with, so that only what fails there is reported.
      *
      * @param array<string, string> $values text by field
      *
@@ -116,7 +117,12 @@ class MailTemplateRenderer
     {
         $context = ['sShop' => '', 'sShopURL' => ''] + ($stored !== null ? $this->context($stored) : []);
 
-        return (new MailStringCompiler(clone $this->engine(), $context))->check($values);
+        $engine = MailTemplateEngine::create($this->engine());
+        try {
+            return (new MailStringCompiler($engine, $context))->check($values);
+        } finally {
+            MailTemplateEngine::release($engine);
+        }
     }
 
     /**

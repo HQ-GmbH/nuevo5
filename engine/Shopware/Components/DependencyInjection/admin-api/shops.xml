@@ -43,6 +43,13 @@
             <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Shop\ShopDeletion" class="Nuevo5\AdminApi\Shop\ShopDeletion" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shop\ShopWriter"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Shop\ShopUsages" class="Nuevo5\AdminApi\Shop\ShopUsages">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.usage_provider"/>

@@ -104,7 +104,7 @@ describe('texts of the checks', () => {
   });
 
   it('knows a page for every kind of record', () => {
-    const types: RecordType[] = ['article', 'variant', 'category', 'product_stream', 'shipping_method', 'country', 'payment_method', 'shop', 'currency', 'customer', 'user', 'integration_token', 'cronjob'];
+    const types: RecordType[] = ['article', 'variant', 'category', 'product_stream', 'shipping_method', 'country', 'payment_method', 'shop', 'currency', 'customer', 'user', 'integration_token', 'cronjob', 'mail_template'];
     expect(types.every((type) => recordPage({ type, id: 1 }).right.length === 2)).toBe(true);
   });
 });

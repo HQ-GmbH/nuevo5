@@ -170,4 +170,30 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('success', $jsonBody);
         static::assertTrue($jsonBody['success']);
     }
+
+    /**
+     * The text is not saved yet, so the rules are those of the preview in the new backend.
+     */
+    public function testPreviewUsesTheRulesForMails(): void
+    {
+        $config = Shopware()->Config();
+        $id = Shopware()->Db()->fetchOne("SELECT id FROM s_core_config_mails WHERE name = 'sREGISTERCONFIRMATION'");
+
+        static::assertStringContainsString($config->get('shopName') . ' 2', $this->verify((int) $id, '{config name=shopName} {strlen("ab")}'));
+        static::assertStringContainsString('[esdKey]', $this->verify((int) $id, '{config name=esdKey}'));
+        $message = $this->verify((int) $id, 'Line {array_map("strrev", ["a"])|count}', false);
+        static::assertStringContainsString('array_map', $message);
+        static::assertStringNotContainsString('Syntax Error', $message);
+    }
+
+    private function verify(int $id, string $value, bool $success = true): string
+    {
+        $this->resetRequest()->resetResponse();
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $id, 'value' => $value]);
+        $this->dispatch('/backend/mail/verifySmarty');
+        static::assertSame($success, $this->View()->getAssign('success'), (string) $this->View()->getAssign('message'));
+
+        return (string) $this->View()->getAssign('message');
+    }
 }

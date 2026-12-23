@@ -32,9 +32,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
 use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
 use Nuevo5\AdminApi\Http\ProblemException;
-use Nuevo5\AdminApi\Shop\ShopData;
-use Nuevo5\AdminApi\Shop\ShopReader;
-use Nuevo5\AdminApi\Shop\ShopWriter;
+use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\ResultLimit;
@@ -1187,28 +1185,17 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
      */
     private function deleteShop(Shop $shop): void
     {
-        $id = (int) $shop->getId();
-        $namespace = $this->get('snippets')->getNamespace('backend/config/controller/main');
-        if ($shop->getDefault() || $id === 1) {
-            $this->View()->assign(['success' => false, 'message' => $namespace->get('form/message/shop_default')]);
-
-            return;
-        }
-
         try {
-            $deleted = $this->get('dbal_connection')->transactional(function () use ($id): ?ShopData {
-                $data = $this->get(ShopReader::class)->all(true)[$id] ?? null;
-                $this->get(UsageCheck::class)->assertDeletable('shop', $id, true);
-                $this->get(ShopWriter::class)->delete($id);
-
-                return $data;
-            });
-        } catch (ProblemException) {
-            $this->View()->assign(['success' => false, 'message' => $namespace->get('form/message/shop_in_use')]);
+            $this->get(ShopDeletion::class)->delete((int) $shop->getId());
+        } catch (ProblemException $exception) {
+            $message = ($exception->toArray()['code'] ?? null) === 'default_shop' ? 'shop_default' : 'shop_in_use';
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->get('snippets')->getNamespace('backend/config/controller/main')->get('form/message/' . $message),
+            ]);
 
             return;
         }
-        $this->get(ShopWriter::class)->clearCaches($deleted, null);
 
         $this->View()->assign(['success' => true]);
     }

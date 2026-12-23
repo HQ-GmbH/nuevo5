@@ -26,9 +26,41 @@ Neue Vorlagen des Kerns brauchen einen Eintrag in `MailSampleData::known()`; `Ma
 
 `MailTemplate\MailTemplateRenderer` benutzt `Shopware_Components_TemplateMail::createMail()`, damit Ereignisse, Theme, Übersetzung und Rückfall auf den übergeordneten Shop wie im Shop wirken. Die Vorlage ist dabei eine Kopie, die Doctrine nicht kennt: Der Kern schreibt sonst die Daten jeder Mail in die Vorlage. Plugins können über `TemplateMail_CreateMail_MailContext` weiterhin eigene Werte ergänzen; sie sollten dafür keine Kundendaten nehmen, wenn die Mail keine Bestellung enthält.
 
-Smarty läuft mit der Sicherheitsrichtlinie des Kerns und weiteren Einschränkungen (`MailTemplate\MailPreviewEngine`), weil hier Texte ausgeführt werden, die noch niemand gespeichert hat: keine PHP-Funktionen, die andere Funktionen aufrufen, keine statischen Klassen außer `DateTime`, keine Konstanten, keine Tags, die Controller aufrufen oder Dateien und Adressen lesen. Einstellungen des Shops zeigt die Vorschau nur, wenn sie in Mails gehören (`MailPreviewSettings::VISIBLE`); alle anderen erscheinen als `[Name]`. Die Prüfung beim Speichern verwendet die Richtlinie des Shops ohne diese Einschränkungen und führt nichts aus. Eine Vorlage kann deshalb im Shop funktionieren, obwohl die Vorschau sie ablehnt; die Seite sagt das.
+Vorschau, Testmail, die Prüfung beim Speichern, das klassische Modul und der Versand verwenden dieselben Regeln, siehe [Erlaubte Befehle](#erlaubte-befehle). Die Vorschau (`MailTemplate\MailPreviewEngine`, auch im klassischen Modul) führt Texte aus, die noch niemand gespeichert hat. Einstellungen des Shops zeigt sie deshalb nur, wenn sie in Mails gehören (`MailPreviewSettings::VISIBLE`); alle anderen erscheinen als `[Name]`. Die Prüfung beim Speichern führt nichts aus.
 
 Die Vorschau im Browser steht in einem Rahmen ohne Skripte, Formulare und Links (`SandboxPreview`).
+
+## Erlaubte Befehle
+
+E-Mail-Vorlagen laufen mit der Sicherheitsrichtlinie des Shops (`template_security` in `config.php`) und zusätzlichen Regeln: `Nuevo5\Components\Mail\MailTemplateEngine`, eingesetzt von `Shopware_Components_StringCompiler`. Alle mitgelieferten Vorlagen ergeben denselben Text wie zuvor.
+
+| Erlaubt | Nicht erlaubt |
+|---|---|
+| Variablen, `{if}`, `{foreach}`, `{block}`, `{extends}`, `{include}`, `{config}`, `{s}`, `{url}`, `$smarty.now` | `{action}`, `{fetch}`, `{fetchContent}`, `{html_image}`, `{config_load}`, `{debug}`, `{compileLess}`, `{compileJavascript}`, `{include_php}`, `{insert}`, `{php}` |
+| PHP-Funktionen der Liste `smarty_functions.php` und eigene in `template_security`, als Funktion und als Modifier | davon alle, die andere Funktionen aufrufen (z. B. `array_map`, `array_filter`, `usort`), sowie `constant`, `filter_var`, `print_r`, `var_dump`, `unserialize`, `parse_str`, `php_strip_whitespace` und ähnliche |
+| Konstanten, die Schalter für Funktionen sind, z. B. `ENT_QUOTES`, `JSON_PRETTY_PRINT`, `DATE_ATOM` | alle anderen Konstanten, `$smarty.const`, `$smarty.server`, `$smarty.get`, `$smarty.session` und die übrigen globalen Werte |
+| `DateTime` und Klassen, die ein Plugin mit `registerClass()` anmeldet | andere statische Klassen |
+| Funktionen, Modifier und Blöcke, die ein Plugin mit `registerPlugin()` anmeldet oder in einem Plugin-Ordner von Smarty ablegt | |
+
+**Was passiert bei einem gesperrten Befehl?** Der Shop erstellt die Mail nicht. Er schreibt Vorlage, Feld, Befehl und Zeile ins Log des Kerns (`var/log/core_*.log`) und wirft `Nuevo5\Components\Mail\BlockedMailCommandException` (eine `Enlight_Exception`, wie bisher bei einem Schreibfehler). Eine leere Mail geht nie hinaus. Bestellung (`sORDER`) und Registrierung (`sREGISTERCONFIRMATION`) laufen ohne die Mail weiter. Wo der Vorgang die Mail braucht, bricht er ab wie bisher bei einem Schreibfehler, z. B. die Registrierung mit Bestätigungslink (`sOPTINREGISTER`), das Zurücksetzen des Passworts oder die Meldung über fehlende Seriennummern (`sNOSERIALS`) während einer Bestellung. Nach einem Update deshalb zuerst die Systemprüfung starten. Vorschau, Testmail und Speichern melden den Befehl im Backend.
+
+**Vorlagen von Plugins prüfen:** Die Systemprüfung „Befehle in E-Mail-Vorlagen“ (`mail-template-commands`) prüft alle gespeicherten Vorlagen, ihre Übersetzungen und die Texte für Kopf und Fuß, jede Nacht und auf Wunsch. Nicht enthalten: Dateien, die eine Vorlage mit `{include}` einbindet, und weitere gesperrte Befehle nach dem ersten einer Vorlage oder nach einem Schreibfehler. Sie erscheinen, sobald der erste behoben ist.
+
+**Ausnahmen** für einen Shop stehen in `config.php`. Sie gelten nur für E-Mail-Vorlagen, auch in der Vorschau. Wer Vorlagen ändern darf, kann die freigegebenen Befehle dann benutzen; Funktionen, die andere Funktionen aufrufen, sollten deshalb gesperrt bleiben.
+
+```php
+'template_security' => [
+    'mail_functions' => ['print_r'],
+    'mail_static_classes' => ['MeinPlugin\\Text'],
+    'mail_constants' => ['PHP_VERSION'],
+],
+```
+
+Plugins brauchen keine Ausnahme: Sie melden an, was ihre Vorlagen brauchen, z. B. im Ereignis `TemplateMail_CreateMail_MailContext`.
+
+```php
+Shopware()->Container()->get('template')->registerPlugin('modifier', 'mein_format', [$this, 'format']);
+```
 
 ## Testmail
 

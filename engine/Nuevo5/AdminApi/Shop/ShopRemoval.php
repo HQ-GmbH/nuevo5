@@ -43,6 +43,7 @@ final class ShopRemoval
         's_articles_categories_seo' => 'shop_id',
         's_emarketing_lastarticles' => 'shopID',
         's_benchmark_config' => 'shop_id',
+        's_nuevo5_not_found' => 'shop_id',
         // Text columns, and the copy of the article translations for the search
         's_core_translations' => 'objectlanguage',
         's_articles_translations' => 'languageID',
@@ -82,10 +83,9 @@ final class ShopRemoval
     }
 
     /**
-     * Search terms of the visitors, and the search settings, synonyms and relevance of the shop. Part of
-     * removeAssignments(). The REST API deletes a shop without that, but not without this.
+     * Search terms of the visitors, and the search settings, synonyms and relevance of the shop
      */
-    public function removeSearchData(int $shopId): void
+    private function removeSearchData(int $shopId): void
     {
         $this->connection->executeStatement('DELETE FROM s_statistics_search WHERE shop_id = ?', [$shopId]);
 

@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Mail\BlockedMailCommandException;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Mail;
@@ -267,9 +268,7 @@ class Shopware_Components_TemplateMail
      */
     public function loadValues(Enlight_Components_Mail $mail, Mail $mailModel, $overrideConfig = [])
     {
-        $stringCompiler = $this->getStringCompiler();
-
-        $subject = $stringCompiler->compileString($mailModel->getSubject());
+        $subject = $this->compileField($mailModel, 'subject', $mailModel->getSubject());
         if (!empty($subject)) {
             $mail->setSubject($subject);
         }
@@ -277,13 +276,13 @@ class Shopware_Components_TemplateMail
         if (!empty($overrideConfig['fromMail'])) {
             $fromMail = $overrideConfig['fromMail'];
         } else {
-            $fromMail = $stringCompiler->compileString($mailModel->getFromMail());
+            $fromMail = $this->compileField($mailModel, 'fromMail', $mailModel->getFromMail());
         }
 
         if (!empty($overrideConfig['fromName'])) {
             $fromName = $overrideConfig['fromName'];
         } else {
-            $fromName = $stringCompiler->compileString($mailModel->getFromName());
+            $fromName = $this->compileField($mailModel, 'fromName', $mailModel->getFromName());
         }
 
         if (!empty($fromMail) && !empty($fromName)) {
@@ -292,11 +291,11 @@ class Shopware_Components_TemplateMail
             $mail->setFrom($fromMail);
         }
 
-        $bodyText = $stringCompiler->compileString($mailModel->getContent());
+        $bodyText = $this->compileField($mailModel, 'content', $mailModel->getContent());
         $mail->setBodyText($bodyText);
 
         if ($mailModel->isHtml()) {
-            $mail->setBodyHtml($stringCompiler->compileString($mailModel->getContentHtml()));
+            $mail->setBodyHtml($this->compileField($mailModel, 'contentHtml', $mailModel->getContentHtml()));
         }
 
         /** @var \Shopware\Models\Mail\Attachment $attachment */
@@ -322,5 +321,27 @@ class Shopware_Components_TemplateMail
         }
 
         return $mail;
+    }
+
+    /**
+     * A command that is not allowed stops the mail. The log names the template and the place, whoever catches the
+     * exception.
+     *
+     * @param string $text
+     *
+     * @throws \Enlight_Exception
+     *
+     * @return string
+     */
+    private function compileField(Mail $mailModel, string $field, $text)
+    {
+        try {
+            return $this->getStringCompiler()->compileString($text);
+        } catch (BlockedMailCommandException $exception) {
+            $exception = $exception->inField((string) $mailModel->getName(), $field);
+            Shopware()->Container()->get('corelogger')->error($exception->getMessage());
+
+            throw $exception;
+        }
     }
 }

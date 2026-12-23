@@ -87,7 +87,7 @@ const de = {
     error: {
       title: 'Die E-Mail lässt sich so nicht erstellen',
       syntax: 'Im Feld „{field}“ ist ein Schreibfehler in einer Variable oder einem Befehl.',
-      blocked: 'Das Feld „{field}“ verwendet einen Befehl, der in Vorschau und Testmail aus Sicherheitsgründen gesperrt ist. Im Shop kann er trotzdem funktionieren.',
+      blocked: 'Das Feld „{field}“ verwendet einen Befehl, der in E-Mail-Vorlagen aus Sicherheitsgründen nicht erlaubt ist. Der Shop verschickt die E-Mail erst, wenn du ihn entfernst.',
       runtime: 'Beim Erstellen der E-Mail ist ein Fehler aufgetreten. Feld: {field}.',
       unknownField: 'unbekannt',
       translated: 'Der Fehler steht in der Übersetzung für diesen Shop. Du behebst ihn über „Übersetzen“.',
@@ -251,7 +251,7 @@ const en = {
     error: {
       title: 'The e-mail cannot be created like this',
       syntax: 'The field “{field}” has a typing mistake in a variable or a command.',
-      blocked: 'The field “{field}” uses a command that is blocked in previews and test mails for security reasons. It may still work in the shop.',
+      blocked: 'The field “{field}” uses a command that is not allowed in email templates for security reasons. The shop does not send the email until you remove it.',
       runtime: 'An error occurred while creating the e-mail. Field: {field}.',
       unknownField: 'unknown',
       translated: 'The mistake is in the translation for this shop. Correct it with “Translate”.',

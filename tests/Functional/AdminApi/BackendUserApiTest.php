@@ -32,6 +32,7 @@ use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Api\Resource\User as UserResource;
 use Shopware\Models\User\Role;
+use Shopware\Models\User\User;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -490,10 +491,35 @@ class BackendUserApiTest extends TestCase
             }
             $this->getContainer()->get('models')->clear();
         }
-        static::assertArrayNotHasKey('apiKey', (array) $resource->getOne($admin));
         $users = array_column($resource->getList(0, 1000)['data'], null, 'id');
-        static::assertArrayNotHasKey('apiKey', $users[$admin]);
-        static::assertArrayHasKey('apiKey', $users[$target]);
+        foreach ([$admin, $target] as $id) {
+            foreach ([(array) $resource->getOne($id), $users[$id]] as $user) {
+                static::assertSame([$id], [$user['id']]);
+                static::assertSame([], array_intersect(['apiKey', 'sessionId', 'password', 'encoder'], array_keys($user)));
+            }
+        }
+        static::assertSame(1, $resource->getList(0, 1000, ['id' => $target], [['property' => 'username', 'direction' => 'ASC']])['total']);
+        foreach ([
+            [['apiKey' => 'n5-admin-key'], []],
+            [[['property' => 'user.password', 'value' => 'n5']], []],
+            [[], [['property' => 'sessionId', 'direction' => 'ASC']]],
+        ] as [$filter, $sort]) {
+            try {
+                $resource->getList(0, 1000, $filter, $sort);
+                static::fail('The list was made');
+            } catch (CustomValidationException) {
+                static::addToAssertionCount(1);
+            }
+        }
+
+        // Objects for PHP code: emptied without the right to see them, and never saved like that
+        $resource->setResultMode(UserResource::HYDRATE_OBJECT);
+        $object = $resource->getOne($admin);
+        static::assertInstanceOf(User::class, $object);
+        static::assertSame('', (string) $object->getApiKey());
+        $this->getContainer()->get('models')->flush();
+        static::assertSame('n5-admin-key', $this->connection()->fetchOne('SELECT apiKey FROM s_core_auth WHERE id = ?', [$admin]));
+        $resource->setResultMode(UserResource::HYDRATE_ARRAY);
 
         // Only the fields sent change: password and language stay, and with them the session
         $login = 'SELECT password, encoder, localeID, sessionID FROM s_core_auth WHERE id = ?';

@@ -27,7 +27,9 @@
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use Nuevo5\Components\Api\RecordInUseException;
 use Shopware\Components\Api\Exception\CustomValidationException;
+use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Resource\Shop;
 use Shopware\Models\Shop\Shop as ShopModel;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -89,5 +91,57 @@ class ShopTest extends TestCase
 
         $this->expectException(CustomValidationException::class);
         $resource->update($id, ['pages' => [['id' => 999999]]]);
+    }
+
+    public function testDeleteFollowsTheRulesOfTheBackend(): void
+    {
+        $resource = new Shop();
+        $resource->setManager(Shopware()->Models());
+        $connection = Shopware()->Container()->get('dbal_connection');
+        $params = ['name' => 'n5 REST', 'host' => 'n5-rest.test', 'active' => false, 'localeId' => 1, 'currencyId' => 1, 'customerGroupId' => 1, 'categoryId' => 3];
+        $id = (int) $resource->create($params)->getId();
+        $exists = static fn (int $id): bool => $connection->fetchOne('SELECT 1 FROM s_core_shops WHERE id = ?', [$id]) !== false;
+
+        $connection->insert('s_order', [
+            'ordernumber' => 'n5-50', 'userID' => 1, 'language' => (string) $id, 'subshopID' => $id, 'invoice_amount_net' => 0, 'invoice_shipping_net' => 0,
+            'transactionID' => '', 'comment' => '', 'customercomment' => '', 'internalcomment' => '', 'net' => 0, 'taxfree' => 0, 'temporaryID' => '', 'referer' => '',
+            'trackingcode' => '', 'dispatchID' => 9, 'currency' => 'EUR', 'currencyFactor' => 1,
+        ]);
+        foreach ([1 => 'default shop', $id => 'order (1)'] as $kept => $reason) {
+            try {
+                $resource->delete($kept);
+                static::fail('Shop ' . $kept . ' was deleted');
+            } catch (RecordInUseException $exception) {
+                static::assertSame(409, $exception->getCode());
+                static::assertStringContainsString($reason, $exception->getMessage());
+            }
+            static::assertTrue($exists($kept));
+        }
+
+        $connection->delete('s_order', ['ordernumber' => 'n5-50']);
+        // The new backend asks for the password here
+        $resource->update($id, ['active' => true]);
+        try {
+            $resource->delete($id);
+            static::fail('The active shop was deleted');
+        } catch (RecordInUseException $exception) {
+            static::assertStringContainsString('active', $exception->getMessage());
+        }
+        static::assertTrue($exists($id));
+        $resource->update($id, ['active' => false]);
+
+        $connection->insert('s_core_translations', ['objecttype' => 'article', 'objectdata' => 'a:0:{}', 'objectkey' => 1, 'objectlanguage' => (string) $id]);
+        foreach ([$id, 1] as $shopId) {
+            $connection->insert('s_nuevo5_not_found', [
+                'shop_id' => $shopId, 'address_hash' => sha1('n5-rest'), 'path' => '/n5-rest', 'first_seen_at' => '2026-12-01 10:00:00', 'last_seen_at' => '2026-12-01 10:00:00',
+            ]);
+        }
+        static::assertInstanceOf(ShopModel::class, $resource->delete($id));
+        static::assertEquals([1], $connection->fetchFirstColumn('SELECT shop_id FROM s_nuevo5_not_found WHERE path = ?', ['/n5-rest']));
+        static::assertFalse($exists($id));
+        static::assertFalse($connection->fetchOne('SELECT 1 FROM s_core_translations WHERE objectlanguage = ?', [(string) $id]));
+
+        $this->expectException(NotFoundException::class);
+        $resource->delete($id);
     }
 }

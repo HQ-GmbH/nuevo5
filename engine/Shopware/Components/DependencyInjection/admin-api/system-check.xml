@@ -81,6 +81,12 @@
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\MailTemplateChecks" class="Nuevo5\AdminApi\SystemCheck\Check\MailTemplateChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\SystemCheck\Check\CronChecks" class="Nuevo5\AdminApi\SystemCheck\Check\CronChecks">
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Cron\CronWatch"/>

@@ -25,6 +25,7 @@
  * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Api\RecordInUseException;
 use Shopware\Components\Api\Exception\BatchInterfaceNotImplementedException;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NonUniqueIdentifierUsedException;
@@ -151,6 +152,7 @@ return array_replace_recursive([
             OrmException::class,
             ParameterMissingException::class,
             PrivilegeException::class,
+            RecordInUseException::class,
             ValidationException::class,
         ],
     ],
@@ -426,6 +428,11 @@ return array_replace_recursive([
     'template_security' => [
         'php_modifiers' => include __DIR__ . '/smarty_functions.php',
         'php_functions' => include __DIR__ . '/smarty_functions.php',
+        // nuevo5: exceptions for mail templates only, where fewer commands are allowed (docs/backend/mail-templates.md).
+        // Names of PHP functions, of classes whose static members may be used, and of PHP constants
+        'mail_functions' => [],
+        'mail_static_classes' => [],
+        'mail_constants' => [],
     ],
     'search' => [
         'indexer' => [

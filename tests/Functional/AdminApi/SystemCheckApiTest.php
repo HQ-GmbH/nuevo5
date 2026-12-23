@@ -108,6 +108,38 @@ class SystemCheckApiTest extends TestCase
         static::assertSame([], $details());
     }
 
+    public function testMailTemplatesTheShopCannotSendAreFound(): void
+    {
+        $key = 'mail-template-commands';
+        $id = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_mails WHERE name = 'sORDER'");
+        $codes = fn (): string => implode(', ', $this->reasonsOf($key, $id));
+        static::assertSame('', $codes());
+        $content = (string) $this->connection->fetchOne('SELECT content FROM s_core_config_mails WHERE id = ?', [$id]);
+
+        // A tag nobody knows may belong to a plugin that registers it in the shop only
+        $this->connection->update('s_core_config_mails', ['content' => $content . '{n5_unknown}'], ['id' => $id]);
+        $this->getContainer()->get('models')->clear();
+        static::assertSame('', $codes());
+
+        $this->connection->update('s_core_config_mails', ['content' => $content . '{array_map("strrev", ["a"])|count}'], ['id' => $id]);
+        $this->getContainer()->get('models')->clear();
+        static::assertSame('blocked', $codes());
+
+        $this->connection->update('s_core_config_mails', ['content' => $content], ['id' => $id]);
+        $this->connection->delete('s_core_translations', ['objecttype' => 'config_mails', 'objectkey' => $id]);
+        $this->connection->insert('s_core_translations', [
+            'objecttype' => 'config_mails', 'objectkey' => $id, 'objectlanguage' => '2', 'objectdata' => serialize(['subject' => '{PHP_VERSION}']),
+        ]);
+        $this->getContainer()->get('models')->clear();
+        static::assertSame('blocked_translation', $codes());
+
+        $element = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'emailfooterplain'");
+        $this->connection->executeStatement('DELETE FROM s_core_config_values WHERE element_id = ?', [$element]);
+        $this->connection->insert('s_core_config_values', ['element_id' => $element, 'shop_id' => 1, 'value' => serialize('{fetch file="n5"}')]);
+        static::assertSame(['setting_emailfooterplain' => 'blocked_setting'], $this->reasonsOf($key, 0));
+        $this->getContainer()->get('models')->clear();
+    }
+
     /**
      * @param callable(self): int        $break  creates the broken record and returns its id
      * @param callable(self, int): mixed $repair

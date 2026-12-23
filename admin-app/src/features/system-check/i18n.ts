@@ -668,6 +668,16 @@ export default {
             factor_one: 'Der Umrechnungskurs ist 1. Vermutlich wurde er nie eingetragen. | Bei {count} Währungen ist der Umrechnungskurs 1. Vermutlich wurde er nie eingetragen.',
           },
         },
+        'mail-template-commands': {
+          title: 'Befehle in E-Mail-Vorlagen',
+          meaning: 'Aus Sicherheitsgründen sind in E-Mail-Vorlagen nicht alle Befehle erlaubt. Eine Vorlage mit einem gesperrten Befehl verschickt der Shop nicht.',
+          advice: 'Öffne die Vorlage: Die Vorschau zeigt Feld und Zeile. Entferne den Befehl oder frage den Hersteller des Plugins, von dem die Vorlage stammt.',
+          finding: {
+            blocked: 'Ein Befehl ist nicht erlaubt, die E-Mail wird nicht verschickt (Zeile {line}). | {count} Vorlagen enthalten einen Befehl, der nicht erlaubt ist, und werden nicht verschickt.',
+            blocked_translation: 'Die Übersetzung enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Übersetzungen enthalten einen Befehl, der nicht erlaubt ist.',
+            blocked_setting: 'Kopf oder Fuß aller E-Mails enthält einen Befehl, der nicht erlaubt ist (Grundeinstellungen). | {count} Texte für Kopf oder Fuß aller E-Mails enthalten einen Befehl, der nicht erlaubt ist.',
+          },
+        },
         'customer-records': {
           title: 'Kundenkonten vollständig',
           meaning: 'Ein Konto braucht eine gültige Kundengruppe, sonst stimmen die Preise nicht. Ohne Standardadresse muss der Kunde sie beim nächsten Einkauf ergänzen.',
@@ -1361,6 +1371,16 @@ export default {
             no_customer_group: 'The customer group is missing. | The customer group of {count} shops is missing.',
             factor_zero: 'The exchange rate is 0. Prices are not converted. | The exchange rate of {count} currencies is 0.',
             factor_one: 'The exchange rate is 1. It was probably never entered. | The exchange rate of {count} currencies is 1. It was probably never entered.',
+          },
+        },
+        'mail-template-commands': {
+          title: 'Commands in e-mail templates',
+          meaning: 'For security reasons, not every command is allowed in e-mail templates. The shop does not send a template with a blocked command.',
+          advice: 'Open the template: the preview shows the field and the line. Remove the command, or ask the vendor of the plugin the template comes from.',
+          finding: {
+            blocked: 'A command is not allowed, the e-mail is not sent (line {line}). | {count} templates contain a command that is not allowed and are not sent.',
+            blocked_translation: 'The translation contains a command that is not allowed (line {line}). | {count} translations contain a command that is not allowed.',
+            blocked_setting: 'The header or footer of all e-mails contains a command that is not allowed (basic settings). | {count} texts for the header or footer of all e-mails contain a command that is not allowed.',
           },
         },
         'customer-records': {

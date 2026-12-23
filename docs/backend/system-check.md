@@ -73,6 +73,7 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `stream-references` | Product Streams, deren Regeln auf Gelöschtes zeigen |
 | `shipping-incomplete`, `country-without-shipping`, `payment-unusable` | was an der Kasse nie erscheint. Auf- und Abschläge zählen nicht als Versandart; die Länderliste zählt sie mit |
 | `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |
+| `mail-template-commands` | E-Mail-Vorlage, Übersetzung oder Text für Kopf und Fuß mit einem Befehl, der nicht erlaubt ist (Fehler: Der Shop verschickt die Mail nicht), siehe [`mail-templates.md`](./mail-templates.md#erlaubte-befehle) |
 | `customer-records` | Kundengruppe oder Standardadresse fehlt |
 
 Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Preisen, 300.000 Kunden und 5.000 Kategorien:

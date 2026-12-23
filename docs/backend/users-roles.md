@@ -45,3 +45,4 @@ Fehlt die Bestätigung, antwortet die API `403` mit `code: password_required`. D
 - Die übergeordnete Rolle wird angezeigt, ist aber nicht änderbar.
 - Der API-Schlüssel wird nur beim Anlegen angezeigt.
 - Die Regeln zu Rechteausweitung, letztem Administrator und Sitzungen gelten auch im klassischen Modul und in der bisherigen REST-API (`/api/users`).
+- `GET /api/users` und `GET /api/users/{id}` liefern `apiKey`, `sessionId`, `password` und `encoder` nie, auch nicht an Administratoren. Filter und Sortierung nach diesen Feldern beantwortet die REST-API mit Status 400. Setzen lassen sich API-Schlüssel und Passwort; ein beim Anlegen erzeugtes Passwort steht einmal in der Antwort.

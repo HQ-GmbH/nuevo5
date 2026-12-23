@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\MailTemplate;
 
+use Nuevo5\Components\Mail\BlockedMailCommandException;
 use RuntimeException;
 use SmartyCompilerException;
 use Throwable;
@@ -49,7 +50,7 @@ final class MailTemplateError extends RuntimeException
         if ($exception instanceof SmartyCompilerException) {
             // The message starts with the template itself
             $message = trim((string) preg_replace('/^Syntax error in template ".*?"\s+on line \d+\s*/is', '', $exception->getMessage()));
-            $reason = preg_match('/by security setting|Security:|secure mode/', $exception->getMessage()) === 1 ? 'blocked' : 'syntax';
+            $reason = BlockedMailCommandException::isBlocked($exception) ? 'blocked' : 'syntax';
 
             return new self($field, $reason, $exception->getLine() > 0 ? $exception->getLine() : null, self::shorten($message), $exception);
         }

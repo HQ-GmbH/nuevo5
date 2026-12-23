@@ -29,7 +29,10 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
 use Exception;
-use Nuevo5\AdminApi\Shop\ShopRemoval;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Shop\ShopDeletion;
+use Nuevo5\AdminApi\Usage\Usage;
+use Nuevo5\Components\Api\RecordInUseException;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -44,6 +47,7 @@ use Shopware\Models\Shop\Repository;
 use Shopware\Models\Shop\Shop as ShopModel;
 use Shopware\Models\Shop\Template;
 use Shopware\Models\Site\Group as PageGroup;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Shop API Resource
@@ -186,10 +190,13 @@ class Shop extends Resource
     }
 
     /**
+     * Deletes a shop with its settings, translations and texts, with the rules of the new backend (ShopDeletion).
+     *
      * @param int $id
      *
      * @throws NotFoundException
      * @throws ParameterMissingException
+     * @throws RecordInUseException      if it is the default shop, active or in use, e.g. by orders, customers or language shops
      *
      * @return ShopModel
      */
@@ -207,12 +214,27 @@ class Shop extends Resource
             throw new NotFoundException(sprintf('Shop by id %s not found', $id));
         }
 
-        $connection = $this->getManager()->getConnection();
-        $connection->transactional(function () use ($connection, $shop): void {
-            (new ShopRemoval($connection))->removeSearchData((int) $shop->getId());
-            $this->getManager()->remove($shop);
-            $this->flush();
-        });
+        try {
+            $this->getContainer()->get(ShopDeletion::class)->delete((int) $shop->getId(), true);
+        } catch (ProblemException $exception) {
+            $problem = $exception->toArray();
+            if ($exception->getStatus() !== Response::HTTP_CONFLICT) {
+                throw new NotFoundException(sprintf('Shop by id %s not found', $id));
+            }
+            if (($problem['code'] ?? null) === 'default_shop') {
+                throw new RecordInUseException('The default shop and the first shop cannot be deleted.');
+            }
+            if (($problem['code'] ?? null) === 'active') {
+                throw new RecordInUseException('The shop is active. Deactivate it before you delete it.');
+            }
+            $usages = [];
+            foreach ($problem['usages'] ?? [] as $usage) {
+                if ($usage['effect'] === Usage::EFFECT_BLOCKS) {
+                    $usages[(string) $usage['type']] = ($usages[(string) $usage['type']] ?? 0) + (int) $usage['count'];
+                }
+            }
+            throw new RecordInUseException('The shop cannot be deleted. Deactivate it instead, or change what uses it.', $usages);
+        }
 
         return $shop;
     }

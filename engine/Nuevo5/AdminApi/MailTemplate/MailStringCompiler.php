@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\MailTemplate;
 
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Shopware_Components_StringCompiler;
 use Smarty_Internal_Template;
 use Throwable;
@@ -88,7 +89,11 @@ final class MailStringCompiler extends Shopware_Components_StringCompiler
                 $template = $this->getView()->createTemplate('eval:' . $this->compileCompatibilityMode($value, $this->getContext()));
                 if ($template instanceof Smarty_Internal_Template) {
                     $template->loadCompiler();
-                    $template->compiler->compileTemplateSource($template);
+                    try {
+                        $template->compiler->compileTemplateSource($template);
+                    } finally {
+                        MailTemplateEngine::release($template->smarty);
+                    }
                 }
             } catch (Throwable $exception) {
                 $errors[] = MailTemplateError::fromThrowable($field, $exception);

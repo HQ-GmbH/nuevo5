@@ -47,9 +47,14 @@ use Zend_Acl_Resource_Interface;
 
 /**
  * User API Resource
- * ` */
+ */
 class User extends Resource
 {
+    /**
+     * Not part of an answer, whatever rights the caller has
+     */
+    private const SECRET_FIELDS = ['apiKey', 'sessionId', 'password', 'encoder'];
+
     /**
      * @return UserRepository
      */
@@ -96,17 +101,19 @@ class User extends Resource
             throw new NotFoundException(sprintf('User by id %s not found', $id));
         }
 
-        $roleId = (int) (\is_array($user) ? $user['roleId'] : $user->getRoleId());
+        if (\is_array($user)) {
+            return self::withoutSecrets($user);
+        }
+
+        // Objects are for PHP code only: the REST API answers with arrays
         if ((!$this->hasPrivilege('create', 'usermanager') && !$this->hasPrivilege('update', 'usermanager'))
-            || !$this->hasRightsOfRole($roleId, $this->getContainer()->get(BackendAccess::class)->roleRights())) {
-            if (\is_array($user)) {
-                unset($user['apiKey'], $user['sessionId'], $user['password'], $user['encoder']);
-            } else {
-                $user->setApiKey('');
-                $user->setSessionId('');
-                $user->setPassword('');
-                $user->setEncoder('');
-            }
+            || !$this->hasRightsOfRole((int) $user->getRoleId(), $this->getContainer()->get(BackendAccess::class)->roleRights())) {
+            // Without this the next flush() would save the emptied values
+            $this->getManager()->detach($user);
+            $user->setApiKey('');
+            $user->setSessionId('');
+            $user->setPassword('');
+            $user->setEncoder('');
         }
 
         return $user;
@@ -118,11 +125,15 @@ class User extends Resource
      * @param int $offset
      * @param int $limit
      *
+     * @throws ApiException\CustomValidationException if the list is to be filtered or sorted by a secret field
+     *
      * @return array
      */
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read', 'usermanager');
+        self::denySecretFields($criteria);
+        self::denySecretFields($orderBy);
 
         $builder = $this->getRepository()->createQueryBuilder('user')
             ->join('user.role', 'role')
@@ -139,16 +150,10 @@ class User extends Resource
 
         $paginator = $this->getManager()->createPaginator($query);
 
-        $users = iterator_to_array($paginator);
-
-        $mayChange = $this->hasPrivilege('create', 'usermanager') || $this->hasPrivilege('update', 'usermanager');
-        $rights = $this->getContainer()->get(BackendAccess::class)->roleRights();
-        foreach ($users as &$user) {
-            if (\is_array($user) && (!$mayChange || !$this->hasRightsOfRole((int) $user['roleId'], $rights))) {
-                unset($user['apiKey'], $user['sessionId'], $user['password'], $user['encoder']);
-            }
-        }
-        unset($user);
+        $users = array_map(
+            static fn ($user) => \is_array($user) ? self::withoutSecrets($user) : $user,
+            iterator_to_array($paginator)
+        );
 
         return [
             'total' => $paginator->count(),
@@ -399,6 +404,35 @@ class User extends Resource
         }
 
         return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutSecrets(array $user): array
+    {
+        return array_diff_key($user, array_flip(self::SECRET_FIELDS));
+    }
+
+    /**
+     * Lists are filtered and sorted by fields of the answer only.
+     *
+     * @param array<array-key, mixed> $conditions filter or sorting, see \Shopware\Components\Model\QueryBuilder
+     *
+     * @throws ApiException\CustomValidationException
+     */
+    private static function denySecretFields(array $conditions): void
+    {
+        $secret = array_map(strtolower(...), self::SECRET_FIELDS);
+        foreach ($conditions as $key => $condition) {
+            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
+            $path = explode('.', \is_scalar($property) ? (string) $property : '');
+            if (\in_array(strtolower(trim(end($path))), $secret, true)) {
+                throw new ApiException\CustomValidationException(sprintf('Users cannot be filtered or sorted by "%s".', end($path)));
+            }
+        }
     }
 
     /**
