@@ -78,11 +78,12 @@ final class ShopRemoval
                 ['|' . $shopId . '|', '%|' . $shopId . '|%']
             );
         }
+        $this->removeSearchData($shopId);
     }
 
     /**
-     * Search terms of the visitors, and the search settings, synonyms and relevance of the shop. The REST API deletes a
-     * shop without removeAssignments(), but not without this.
+     * Search terms of the visitors, and the search settings, synonyms and relevance of the shop. Part of
+     * removeAssignments(). The REST API deletes a shop without that, but not without this.
      */
     public function removeSearchData(int $shopId): void
     {
