@@ -17,6 +17,7 @@ import RunProgress from '../../components/RunProgress.vue';
 import { useConfirm } from '../../composables/confirm';
 import { formatDateTime, formatFileSize, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { pluginCheckText } from '../../usages';
 import { errorCode, openRunId, runPhase, selectable, sourceKey } from './media';
 
 const { t, te, locale } = useI18n();
@@ -52,6 +53,10 @@ const selectableHere = computed(() => (run.value === null ? [] : items.value.fil
 const results = computed(() => (run.value === null ? [] : (['done', 'undone', 'used', 'changed', 'failed'] as const).filter((name) => run.value!.counts.results[name] > 0)));
 
 function errorText(failure: unknown): string {
+  const check = pluginCheckText(failure);
+  if (check !== null) {
+    return check;
+  }
   const code = errorCode(failure);
 
   return t(te(`mediaManager.error.${code}`) ? `mediaManager.error.${code}` : 'mediaManager.error.failed');

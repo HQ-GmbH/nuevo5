@@ -35,20 +35,22 @@ final class ServiceFiles
     private const FILE = 'Resources/services.xml';
 
     /**
-     * @param list<string> $tagged classes of services with a tag of the SDK
-     * @param list<string> $fatal  places that would stop the shop with an outdated plugin
-     * @param list<string> $risky  prototypes that may load tagged classes as well
+     * @param list<string> $tagged  classes of services with a tag of the SDK
+     * @param list<string> $fatal   places that would stop the shop with an outdated plugin
+     * @param list<string> $risky   prototypes that may load tagged classes as well
+     * @param list<string> $untyped classes of usage providers whose tag does not name the type of record
      */
     private function __construct(
         public readonly array $tagged,
         public readonly array $fatal,
         public readonly array $risky,
+        public readonly array $untyped,
     ) {
     }
 
     public static function read(string $pluginDirectory): self
     {
-        $tagged = $fatal = $prototypes = [];
+        $tagged = $fatal = $prototypes = $untyped = [];
         $open = [$pluginDirectory . '/' . self::FILE];
         $seen = [];
         while ($open !== []) {
@@ -77,8 +79,12 @@ final class ServiceFiles
                 foreach (self::elements($document, '//*[local-name()="' . $kind . '"]') as $element) {
                     $hasTag = self::hasTag($element);
                     if ($kind === 'service') {
+                        $class = ltrim($element->getAttribute('class') ?: $element->getAttribute('id'), '\\');
                         if ($hasTag) {
-                            $tagged[] = ltrim($element->getAttribute('class') ?: $element->getAttribute('id'), '\\');
+                            $tagged[] = $class;
+                        }
+                        if (self::hasTag($element, [Tags::USAGE_PROVIDER], true)) {
+                            $untyped[] = $class;
                         }
                     } elseif ($kind === 'prototype' && !$hasTag) {
                         $prototypes[] = [$name, $element];
@@ -101,13 +107,19 @@ final class ServiceFiles
             }
         }
 
-        return new self(array_values(array_unique($tagged)), $fatal, $risky);
+        return new self(array_values(array_unique($tagged)), $fatal, $risky, $untyped);
     }
 
-    private static function hasTag(DOMElement $element): bool
+    /**
+     * @param list<string> $tags
+     * @param bool         $untyped only tags without a type of record
+     */
+    private static function hasTag(DOMElement $element, array $tags = Tags::ALL, bool $untyped = false): bool
     {
         foreach ($element->childNodes as $child) {
-            if ($child instanceof DOMElement && $child->localName === 'tag' && \in_array($child->getAttribute('name') ?: trim($child->textContent), Tags::ALL, true)) {
+            if ($child instanceof DOMElement && $child->localName === 'tag' && \in_array($child->getAttribute('name') ?: trim($child->textContent), $tags, true)
+                && (!$untyped || ($child->getAttribute('record-type') === '' && $child->getAttribute('record_type') === ''))
+            ) {
                 return true;
             }
         }

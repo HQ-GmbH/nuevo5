@@ -24,6 +24,7 @@ import MediaAlbumDialog from './MediaAlbumDialog.vue';
 import MediaDetailDialog from './MediaDetailDialog.vue';
 import MediaUpload from './MediaUpload.vue';
 import MediaUsageDialog from './MediaUsageDialog.vue';
+import { pluginCheckText } from '../../usages';
 import { albumOptions, albumPath, errorCode, findAlbum, LIMITS, mediaListQuery, moveMedia, openRunId, searchAlbums, type MediaViewKind, TRASH_ALBUM } from './media';
 
 const { t, te, locale } = useI18n();
@@ -73,6 +74,10 @@ const exportColumns = computed(() => ['name', 'extension', 'description', 'type'
 const listState = computed(() => ({ page: page.value, limit: limit.value, sort: sort.value, search: search.value, albumId: albumId.value, type: type.value }));
 
 function errorText(failure: unknown): string {
+  const check = pluginCheckText(failure);
+  if (check !== null) {
+    return check;
+  }
   const code = errorCode(failure);
 
   return t(te(`mediaManager.error.${code}`) ? `mediaManager.error.${code}` : 'mediaManager.error.failed');

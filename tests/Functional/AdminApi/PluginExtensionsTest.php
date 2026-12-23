@@ -87,6 +87,7 @@ class PluginExtensionsTest extends TestCase
                 self::route('/shops', 'plugin.n5_routes.core', 'core')
                 . self::route('/plugins/n5-good/hello', 'plugin.n5_good.hello', 'foreign')
                 . self::route('/plugins/n5-routes/works', 'plugin.n5_routes.works', 'works')
+                . self::route('/n5-old/works', 'n5_old.works', 'fromBefore')
                 . self::route('/plugins/n5-routes/again', 'plugin.n5_routes.works', 'sameName')
                 . self::route('/plugins/n5-routes/config', 'plugin.n5_routes.config', 'hiddenByCore')
                 . self::route('/plugins/n5-routes/x/{id}/{id}', 'plugin.n5_routes.pattern', 'sameVariable')
@@ -138,6 +139,7 @@ class PluginExtensionsTest extends TestCase
         }
         static::assertSame(['N5SdkGood', 'hello'], $this->call(200, 'GET', '/v1/plugins/n5-good/hello')['by']);
         static::assertSame(['N5SdkRoutes', 'works'], $this->call(200, 'GET', '/v1/plugins/n5-routes/works')['by']);
+        static::assertSame(['N5SdkRoutes', 'fromBefore'], $this->call(200, 'GET', '/v1/n5-old/works')['by'], 'a plugin without extension.json');
         $this->call(403, 'GET', '/v1/plugins/n5-good/locked');
         foreach (['n5-broken/hello', 'n5-routes/again', 'n5-routes/other', 'n5-good/same'] as $path) {
             $this->call(404, 'GET', '/v1/plugins/' . $path);
@@ -158,6 +160,7 @@ class PluginExtensionsTest extends TestCase
 
         $answer = $this->call(200, 'GET', '/v1/extensions');
         static::assertSame([true, '1.0'], [$answer['enabled'], $answer['sdk']]);
+        static::assertNull($this->call(200, 'GET', '/v1/me')['extensions']);
         static::assertSame($answer['state'], $this->call(200, 'GET', '/v1/menu')['extensions']);
         static::assertSame(['N5SdkGood', 'N5SdkOutdated', 'N5SdkSame'], array_column($answer['data'], 'plugin'));
         // The plugins of the test are outside the directory of the shop
@@ -218,6 +221,9 @@ class PluginExtensionsTest extends TestCase
             static::assertStringContainsString($text, $routes);
         }
 
+        static::assertStringNotContainsString('n5_old.works', $routes);
+        static::assertStringContainsString('"n5_old.works" (/v1/n5-old/works) does not follow the rules', implode('', $probe->hints('N5SdkRoutes')));
+
         static::assertCount(1, $faults['N5SdkOutdated']);
         static::assertStringStartsWith('warning: Plugin N5SdkOutdated: its extension of the backend stays off.', $faults['N5SdkOutdated'][0], 'the rest of an outdated plugin works');
         static::assertStringStartsWith('error: ', $faults['N5SdkSame'][0]);
@@ -233,6 +239,8 @@ class PluginExtensionsTest extends TestCase
         static::assertSame(1, $tester->execute(['plugin' => 'N5SdkBroken']));
         static::assertStringContainsString('N5 cannot start', $tester->getDisplay());
         static::assertStringContainsString('does not name its version', $tester->getDisplay());
+        $tester->execute(['plugin' => 'N5SdkRoutes']);
+        static::assertStringContainsString('n5_old.works', $tester->getDisplay());
         static::assertSame(1, $tester->execute(['plugin' => 'N5SdkOutdated']));
         static::assertStringContainsString('SDK version 0.9', $tester->getDisplay());
         static::assertSame(1, $tester->execute(['plugin' => 'N5SdkUnknown']));

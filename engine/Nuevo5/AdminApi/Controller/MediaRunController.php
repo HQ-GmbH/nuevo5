@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Media\MediaRuns;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Runs\RunUsers;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -48,7 +49,7 @@ final class MediaRunController
 
     private const REMOVING = [MediaRuns::CLEANUP, MediaRuns::TRASH];
 
-    public function __construct(private readonly Connection $connection, private readonly MediaRuns $runs, private readonly MediaLibrary $library)
+    public function __construct(private readonly Connection $connection, private readonly MediaRuns $runs, private readonly MediaLibrary $library, private readonly UsageCheck $usages)
     {
     }
 
@@ -77,6 +78,10 @@ final class MediaRunController
         $albumIds = $type === MediaRuns::CLEANUP ? $this->albumIds($body['albumIds'] ?? null, $errors) : null;
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
+        }
+        if ($type === MediaRuns::TRASH) {
+            // The search of the run finds what the core and the tables of plugins need, but not what a plugin would answer
+            $this->usages->assertComplete('media', $context);
         }
         $user = RunUsers::of($context);
         $runId = $type === MediaRuns::TRASH ? $this->runs->createTrash($mediaIds, $user) : $this->runs->createCleanup($albumIds, $user);
@@ -154,6 +159,9 @@ final class MediaRunController
     public function apply(Request $request, AdminApiContext $context): array
     {
         $runId = $this->id($request, self::REMOVING);
+        if (($this->runs->find($runId)['type'] ?? null) === MediaRuns::TRASH) {
+            $this->usages->assertComplete('media', $context);
+        }
         $this->runs->confirm($runId, RunUsers::of($context));
 
         return $this->one($runId);

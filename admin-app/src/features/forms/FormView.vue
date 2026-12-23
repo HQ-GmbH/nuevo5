@@ -22,6 +22,7 @@ import { useDelete } from '../../composables/useDelete';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { realUsages } from '../../usages';
 import FormFields from './FormFields.vue';
 import FormMail from './FormMail.vue';
 import FormPreview from './FormPreview.vue';
@@ -155,7 +156,7 @@ async function loadUsages(id: number): Promise<void> {
   try {
     const answer = await session.api().get<UsagePreview>(`/usages/form?${new URLSearchParams({ 'ids[]': String(id) })}`);
     if (data.value?.id === id) {
-      usages.value = answer.data.find((item) => item.id === id)?.usages ?? [];
+      usages.value = realUsages(answer.data.find((item) => item.id === id)?.usages ?? []);
     }
   } catch {
     // only a hint: deleting checks again on the server

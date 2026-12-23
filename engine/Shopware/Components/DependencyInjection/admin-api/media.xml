@@ -81,6 +81,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Media\MediaRuns"/>
             <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

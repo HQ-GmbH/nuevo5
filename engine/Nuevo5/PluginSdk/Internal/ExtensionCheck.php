@@ -21,6 +21,7 @@ namespace Nuevo5\PluginSdk\Internal;
 use InvalidArgumentException;
 use Nuevo5\PluginSdk\Extension\ExtensionFiles;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
+use Nuevo5\PluginSdk\Tags;
 
 /**
  * Checks the files of a plugin against the rules of the SDK (docs/admin-api/plugins.md) without running its code.
@@ -111,6 +112,9 @@ final class ExtensionCheck
         }
         foreach ($services->risky as $place) {
             $this->add('warning', $place . ' also covers classes with a tag of the SDK. Exclude their directory: otherwise a new major version of the SDK can stop the whole shop.');
+        }
+        foreach ($services->untyped as $class) {
+            $this->add('warning', \sprintf('The tag %s of %s has no attribute "record-type", e.g. "manufacturer". Without it, a mistake in the plugin can stop deleting records of every type.', Tags::USAGE_PROVIDER, $class));
         }
         if ($manifest === null && ($services->tagged !== [] || $services->fatal !== [])) {
             $this->add('warning', \sprintf('The plugin uses the SDK, but does not name its version. Add %s/%s.', ExtensionManifest::DIRECTORY, ExtensionManifest::FILE));

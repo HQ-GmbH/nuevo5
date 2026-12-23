@@ -621,7 +621,8 @@ paths:
       summary: Confirm the selection
       description: >-
         Needs the privilege mediamanager/delete. The worker searches again and then moves the selected media to the trash or
-        deletes them. 409 with code closed or nothing_selected.
+        deletes them. 409 with code closed or nothing_selected; in the trash, as when creating the run, also with code in_use
+        and a usage plugin-check if a plugin cannot say whether it still needs media.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}

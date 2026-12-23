@@ -20,6 +20,7 @@ import { problemKey } from '../../composables/useSave';
 import { findMenuItemByController } from '../../legacy';
 import { isExternalAddress } from '../../media';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 import { chunks, deletePlan, sendParts } from './manufacturers';
 
 const { t } = useI18n();
@@ -60,7 +61,7 @@ async function deleteSelected(): Promise<void> {
     const plan = deletePlan(ids, usages);
     const count = plan.free.length + plan.assigned.length;
     const confirmed = await ask(count === 0
-      ? { title: t('manufacturers.confirm.noneTitle'), text: t('manufacturers.confirm.noneText'), confirmLabel: '', blocked: true }
+      ? { title: t('manufacturers.confirm.noneTitle'), text: t('manufacturers.confirm.noneText'), confirmLabel: '', blocked: true, usages: pluginChecks(usages) }
       : {
           title: t('manufacturers.confirm.title', count),
           text: [

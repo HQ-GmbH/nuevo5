@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Usage;
 
 use LogicException;
+use Nuevo5\AdminApi\Controller\DashboardController;
 use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -28,16 +29,29 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Checks before deleting whether other records use a record.
+ * Checks before deleting whether other records use a record. A plugin that should answer and cannot
+ * ({@see MissingUsageProviders}) counts as a usage that blocks: otherwise the shop would delete what is still needed.
  *
  * @phpstan-type Described array{forceable: bool, suggestion: string|null, usages: list<array<string, mixed>>}
  */
 final class UsageCheck
 {
     /**
+     * Type of the usage that stands for plugins that cannot answer; its label is a whole sentence
+     */
+    public const PLUGIN_CHECK = 'plugin-check';
+
+    /**
      * @var array<string, list<UsageProvider>>|null
      */
     private ?array $byType = null;
+
+    /**
+     * Plugins that cannot answer, by type; '' for all types
+     *
+     * @var array<string, array<string, string>>
+     */
+    private array $silent = [];
 
     /**
      * @param iterable<UsageProvider>       $providers
@@ -48,6 +62,7 @@ final class UsageCheck
         private readonly EntityTypeRegistry $types,
         private readonly iterable $sources = [],
         private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ?MissingUsageProviders $missing = null,
     ) {
     }
 
@@ -63,7 +78,7 @@ final class UsageCheck
 
     public function supports(string $type): bool
     {
-        return isset($this->providers()[$type]) && $this->types->get($type) !== null;
+        return (isset($this->providers()[$type]) || $this->silentPlugins($type) !== []) && $this->types->get($type) !== null;
     }
 
     /**
@@ -79,7 +94,21 @@ final class UsageCheck
             return;
         }
 
-        throw new ProblemException(409, 'Conflict', 'The record is still in use.', 'about:blank', [], null, ['code' => 'in_use'] + $described);
+        $silent = $this->silentPlugins($type);
+        $detail = $silent !== [] ? $this->missing?->explain($silent, 'en') : null;
+
+        throw new ProblemException(409, 'Conflict', $detail ?? 'The record is still in use.', 'about:blank', [], null, ['code' => 'in_use'] + $described);
+    }
+
+    /**
+     * Throws a 409 if a plugin cannot answer for this type, for places that find the usages another way.
+     */
+    public function assertComplete(string $type, ?AdminApiContext $context = null): void
+    {
+        $this->providers();
+        if ($this->silentPlugins($type) !== []) {
+            $this->assertDeletable($type, 0, false, $context);
+        }
     }
 
     /**
@@ -91,13 +120,23 @@ final class UsageCheck
      */
     public function describe(string $type, array $ids, ?AdminApiContext $context): array
     {
-        $providers = $this->providers()[$type] ?? throw new LogicException(sprintf('No usage provider for "%s".', $type));
+        $providers = $this->providers()[$type] ?? [];
+        $silent = $this->silentPlugins($type);
+        if ($providers === [] && $silent === []) {
+            throw new LogicException(sprintf('No usage provider for "%s".', $type));
+        }
         $usages = array_fill_keys($ids, []);
         foreach ($providers as $provider) {
             foreach ($provider->usages($ids) as $id => $found) {
                 if (isset($usages[$id])) {
                     array_push($usages[$id], ...$found);
                 }
+            }
+        }
+        if ($silent !== []) {
+            $label = $this->missing?->explain($silent, $context === null ? 'en' : DashboardController::language($context));
+            foreach ($ids as $id) {
+                $usages[$id][] = new Usage(self::PLUGIN_CHECK, \count($silent), Usage::EFFECT_BLOCKS, [], $label);
             }
         }
         $names = $this->names(array_merge(...array_values($usages)), $context);
@@ -155,6 +194,18 @@ final class UsageCheck
     }
 
     /**
+     * Plugins that should answer for this type and cannot.
+     *
+     * @return list<string>
+     */
+    private function silentPlugins(string $type): array
+    {
+        $this->providers();
+
+        return array_values(($this->silent[$type] ?? []) + ($this->silent[''] ?? []));
+    }
+
+    /**
      * @return array<string, list<UsageProvider>>
      */
     private function providers(): array
@@ -166,9 +217,15 @@ final class UsageCheck
                 static function (UsageProvider $provider) use (&$byType): void {
                     $byType[$provider->recordType()][] = $provider;
                 },
-                $this->logger
+                $this->logger,
+                function (string $plugin): void {
+                    $this->silent[''][$plugin] = $plugin;
+                }
             );
             $this->byType = $byType;
+            foreach ($this->missing?->all() ?? [] as ['plugin' => $plugin, 'type' => $type]) {
+                $this->silent[$type ?? ''][$plugin] = $plugin;
+            }
         }
 
         return $this->byType;

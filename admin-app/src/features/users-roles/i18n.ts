@@ -26,7 +26,7 @@ const de = {
       deleteText: 'Die Benutzer können sich danach nicht mehr anmelden. Das lässt sich nicht rückgängig machen. Wer nur vorübergehend keinen Zugang braucht, kann stattdessen deaktiviert werden.',
       deleted: '{n} Benutzer gelöscht. | {n} Benutzer gelöscht.',
       refused: 'Nicht gelöscht: {list}',
-      inUse: 'hat Blogartikel geschrieben, bitte lösche ihn einzeln',
+      inUse: 'wird noch gebraucht, bitte lösche ihn einzeln',
     },
     user: {
       unnamed: 'Benutzer {id}',
@@ -281,7 +281,7 @@ const en = {
       deleteText: 'The users cannot sign in any more afterwards. This cannot be undone. Anyone who only needs no access for a while can be deactivated instead.',
       deleted: '{n} user deleted. | {n} users deleted.',
       refused: 'Not deleted: {list}',
-      inUse: 'has written blog articles, please delete one by one',
+      inUse: 'is still needed, please delete one by one',
     },
     user: {
       unnamed: 'User {id}',

@@ -10,6 +10,7 @@ import { useConfirm } from '../../composables/confirm';
 import { deleteRecord } from '../../composables/useDelete';
 import { problemKey } from '../../composables/useSave';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 
 /** Consequences of a refused change; null: refused for another reason. */
 export function consequencesOf(problem: Problem): ShippingConsequence[] | null {
@@ -86,13 +87,15 @@ export function useShippingDelete(done: (count: number) => void): {
 
   async function removeMany(api: AdminApiClient, methods: ReadonlyArray<{ id: number; name: string }>): Promise<boolean> {
     const query = new URLSearchParams(methods.map(({ id }) => ['ids[]', String(id)]));
-    const used = new Set((await api.get<UsagePreview>(`/usages/shipping-method?${query}`)).data.filter(({ usages }) => usages.length > 0).map(({ id }) => id));
+    const records = (await api.get<UsagePreview>(`/usages/shipping-method?${query}`)).data;
+    const used = new Set(records.filter(({ usages }) => usages.length > 0).map(({ id }) => id));
     if (used.size > 0) {
       await ask({
         title: t('shippingMethod.remove.blockedTitle'),
         text: t('shippingMethod.remove.blockedMany', { names: methods.filter(({ id }) => used.has(id)).map(({ name }) => name).join(', ') }),
         confirmLabel: t('confirm.delete'),
         blocked: true,
+        usages: pluginChecks(records),
       });
 
       return false;

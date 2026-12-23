@@ -51,8 +51,9 @@ final class PluginEntries
     /**
      * @param list<array{0: object, 1: Closure(): iterable<object>}> $sources see of()
      * @param Closure                                                $add     gets the entry and its service, throws if the entry has a mistake
+     * @param (Closure(string): void)|null                           $leftOut gets the plugin of every mistake
      */
-    public static function add(array $sources, Closure $add, LoggerInterface $logger): void
+    public static function add(array $sources, Closure $add, LoggerInterface $logger, ?Closure $leftOut = null): void
     {
         $ofPlugins = [];
         foreach ($sources as [$service, $entries]) {
@@ -66,22 +67,23 @@ final class PluginEntries
             }
         }
         foreach ($ofPlugins as [$plugin, $service, $entries]) {
+            $report = static function (Throwable $exception) use ($logger, $plugin, $service, $leftOut): void {
+                $logger->error(\sprintf('Plugin %s: an entry of %s is left out. %s', $plugin, $service::class, $exception->getMessage()), ['plugin' => $plugin, 'exception' => $exception]);
+                if ($leftOut !== null) {
+                    $leftOut($plugin);
+                }
+            };
             try {
                 foreach ($entries() as $entry) {
                     try {
                         $add($entry, $service);
                     } catch (Throwable $exception) {
-                        self::report($logger, $plugin, $service, $exception);
+                        $report($exception);
                     }
                 }
             } catch (Throwable $exception) {
-                self::report($logger, $plugin, $service, $exception);
+                $report($exception);
             }
         }
-    }
-
-    private static function report(LoggerInterface $logger, string $plugin, object $service, Throwable $exception): void
-    {
-        $logger->error(\sprintf('Plugin %s: an entry of %s is left out. %s', $plugin, $service::class, $exception->getMessage()), ['plugin' => $plugin, 'exception' => $exception]);
     }
 }

@@ -113,6 +113,8 @@ Angemeldet, Schreibrecht des Typs; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 Angemeldet, Recht des Typs wie bei `entities`. `ids[]` (1 bis 100, Pflicht). Typen: `manufacturer`, `category`, `customer-group`, `tax`, `country`, `currency`, `locale`, `unit`, `payment-method`, `shipping-method`, `product-stream`, `property-set`, `property-group`, `property-value`, `shop`, `media`, `emotion` und Typen aus Modulen und Plugins.
 
-Je Datensatz `usages` mit `type`, `count`, `effect` (`blocks` verhindert das Löschen, `removes` entfernt die Verknüpfung mit, `resets` setzt auf Standard oder leer, `breaks` lässt Links ins Leere führen), `label` (nur bei Tabellen und Typen aus Plugins, sonst zeigt das neue Backend einen eigenen Text) und `examples` (höchstens fünf; leer, wenn der Benutzer den Typ nicht lesen darf), `forceable` (`false`, sobald eine Verwendung das Löschen verhindert) und `suggestion` (`deactivate`, `reassign` oder `null`). `missing` nennt IDs ohne Datensatz.
+Je Datensatz `usages` mit `type`, `count`, `effect` (`blocks` verhindert das Löschen, `removes` entfernt die Verknüpfung mit, `resets` setzt auf Standard oder leer, `breaks` lässt Links ins Leere führen), `label` (nur bei Tabellen, Typen aus Plugins und `plugin-check`, sonst zeigt das neue Backend einen eigenen Text) und `examples` (höchstens fünf; leer, wenn der Benutzer den Typ nicht lesen darf), `forceable` (`false`, sobald eine Verwendung das Löschen verhindert) und `suggestion` (`deactivate`, `reassign` oder `null`). `missing` nennt IDs ohne Datensatz.
 
 Löschende Endpunkte prüfen selbst noch einmal und antworten bei Verwendung mit `409`, `code` `in_use` und denselben Angaben.
+
+Der Typ `plugin-check` ist keine Verwendung: Ein aktives Plugin müsste gefragt werden, ist aber fehlerhaft oder passt nicht zur Version von nuevo5. Dann ist `effect` immer `blocks`, und `label` ist ein ganzer Satz in der Sprache des Benutzers, der das Plugin nennt und sagt, was hilft.

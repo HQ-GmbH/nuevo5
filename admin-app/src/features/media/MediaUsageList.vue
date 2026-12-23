@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Usage } from '../../api/types/common';
 import { formatNumber } from '../../format';
+import { isPluginCheck } from '../../usages';
 import { usageName } from './media';
 
 const props = defineProps<{ usages: readonly Usage[] }>();
@@ -25,7 +26,7 @@ function names({ count, examples }: Usage): string {
 
 const places = computed(() => props.usages.map((usage) => ({
   type: usage.type,
-  title: `${usageName(usage, t, te)}: ${formatNumber(usage.count, undefined, locale.value)}`,
+  title: isPluginCheck(usage) ? usage.label : `${usageName(usage, t, te)}: ${formatNumber(usage.count, undefined, locale.value)}`,
   names: names(usage),
 })));
 </script>

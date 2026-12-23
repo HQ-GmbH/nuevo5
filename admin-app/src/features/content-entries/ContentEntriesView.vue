@@ -18,6 +18,7 @@ import { useDelete } from '../../composables/useDelete';
 import { problemKey } from '../../composables/useSave';
 import { findMenuItem } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 import { chunks, sendParts } from '../manufacturers/manufacturers';
 import { entryColumns, entryFilters, hiddenColumns, titleColumn } from './contentEntries';
 import EntryProblem from './EntryProblem.vue';
@@ -111,12 +112,14 @@ async function deleteIds(ids: number[]): Promise<void> {
   }
   const linked = usages.filter((item) => item.usages.length > 0);
   const linkedIds = linked.map((item) => item.id);
+  const checks = pluginChecks(usages);
   const confirmed = await ask({
     title: t('contentEntries.confirm.title', ids.length),
     text: [t('contentEntries.confirm.text'), ...(linked.length > 0 ? [t('contentEntries.confirm.linked', linked.length)] : [])].join(' '),
     confirmLabel: t('contentEntries.delete.action'),
     danger: true,
-    usages: linked.flatMap((item) => item.usages),
+    usages: checks.length > 0 ? checks : linked.flatMap((item) => item.usages),
+    blocked: checks.length > 0,
   });
   if (!confirmed) {
     return;

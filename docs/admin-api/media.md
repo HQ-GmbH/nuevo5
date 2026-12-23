@@ -122,7 +122,7 @@ Angemeldet, Recht `mediamanager` / `delete`, `X-CSRF-Token`. `mediaIds` (höchst
 
 ## `POST /v1/media/cleanup-runs/{id}/apply` – Auswahl bestätigen
 
-Angemeldet, Recht `mediamanager` / `delete`, `X-CSRF-Token`. Der Lauf sucht noch einmal (`rechecking`); was inzwischen verwendet wird, bleibt. Danach verschiebt oder löscht er (`applying`, `done`). `409` mit `closed` oder `nothing_selected`.
+Angemeldet, Recht `mediamanager` / `delete`, `X-CSRF-Token`. Der Lauf sucht noch einmal (`rechecking`); was inzwischen verwendet wird, bleibt. Danach verschiebt oder löscht er (`applying`, `done`). `409` mit `closed` oder `nothing_selected`, im Papierkorb wie schon beim Anlegen des Laufs auch mit `in_use`, wenn ein Plugin nicht sagen kann, ob es Medien noch braucht ([`plugin-check`](shared-records.md)).
 
 ## `POST /v1/media/cleanup-runs/{id}/undo` – Aufräumen rückgängig machen
 

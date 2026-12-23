@@ -18,6 +18,7 @@ import { problemKey } from '../../composables/useSave';
 import { formatMoney, formatNumber, formatPercent } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 import { chunks, deletePlan, sendParts } from '../manufacturers/manufacturers';
 import { STATUS_COLORS } from './vouchers';
 
@@ -65,7 +66,7 @@ async function deleteSelected(): Promise<void> {
     const plan = deletePlan(ids, usages);
     const count = plan.free.length + plan.assigned.length;
     const confirmed = await ask(count === 0
-      ? { title: t('vouchers.confirm.noneTitle'), text: t('vouchers.confirm.noneText'), confirmLabel: '', blocked: true }
+      ? { title: t('vouchers.confirm.noneTitle'), text: t('vouchers.confirm.noneText'), confirmLabel: '', blocked: true, usages: pluginChecks(usages) }
       : {
           title: t('vouchers.confirm.title', count),
           text: [

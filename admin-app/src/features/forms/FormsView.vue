@@ -20,6 +20,7 @@ import { shopTitle, useShops } from '../../composables/useShops';
 import { findMenuItemByController } from '../../legacy';
 import type { ListFilter } from '../../lists';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 import { chunks, deletePlan, sendParts } from '../manufacturers/manufacturers';
 import { copyName } from './forms';
 
@@ -107,7 +108,7 @@ function deleteSelected(): Promise<void> {
       confirmLabel: t('forms.delete.action'),
       danger: true,
       blocked: count === 0,
-      usages: usages.filter((item) => plan.assigned.includes(item.id)).flatMap((item) => item.usages),
+      usages: count === 0 ? pluginChecks(usages) : usages.filter((item) => plan.assigned.includes(item.id)).flatMap((item) => item.usages),
     });
     if (!confirmed || count === 0) {
       return;

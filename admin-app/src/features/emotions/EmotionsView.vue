@@ -21,6 +21,7 @@ import { focusIfLost, useRemovalFocus } from '../../focus';
 import { findMenuItemByController } from '../../legacy';
 import type { ListFilter } from '../../lists';
 import { useSessionStore } from '../../stores/session';
+import { pluginChecks } from '../../usages';
 import ExportDialog from '../emotion-transfer/ExportDialog.vue';
 import type { Target } from '../emotion-transfer/transfer';
 import UsePresetDialog from '../emotion-transfer/UsePresetDialog.vue';
@@ -300,7 +301,7 @@ async function deleteSelected(): Promise<void> {
     const plan = deletePlan(rows, usages);
     const kept = plan.kept.map(({ name, reason }) => t(`emotions.remove.kept.${reason}`, { name }));
     const confirmed = await ask(plan.count === 0
-      ? { title: t('emotions.remove.noneTitle'), text: kept.join(' '), confirmLabel: '', blocked: true }
+      ? { title: t('emotions.remove.noneTitle'), text: kept.join(' '), confirmLabel: '', blocked: true, usages: pluginChecks(usages) }
       : {
           title: t('emotions.remove.manyTitle', ids.length),
           text: [t('emotions.remove.manyCount', plan.count), ...kept, ...(plan.used.length > 0 ? [t('emotions.remove.manyUsed', { names: nameList(plan.used, t) })] : []), t('emotions.remove.manyText')].join(' '),

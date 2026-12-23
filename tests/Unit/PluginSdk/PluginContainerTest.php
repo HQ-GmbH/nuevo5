@@ -156,6 +156,27 @@ class PluginContainerTest extends TestCase
         static::assertNull($classes->plugin('unknown'));
     }
 
+    /**
+     * Deleting must know what it cannot ask any more, see UsageCheck.
+     */
+    public function testUsageProvidersOfOutdatedPluginsAreRemembered(): void
+    {
+        $this->manifest('AcmeOutdated', '{"sdk": "0.9"}');
+        $tag = '<tag name="nuevo5.admin_api.usage_provider" record-type="%s"/>';
+        $container = $this->build(
+            '<service id="acme.manufacturers" class="AcmeOutdated\Manufacturers">' . sprintf($tag, 'manufacturer') . '</service>'
+            . '<service id="acme.unknown" class="AcmeOutdated\Unknown"><tag name="nuevo5.admin_api.usage_provider"/></service>'
+            . '<service id="acme.report" class="AcmeOutdated\Report">' . self::REPORT . '</service>'
+            . '<service id="other.forms" class="ArrayObject">' . sprintf($tag, 'form') . '</service>'
+        );
+        $classes = $this->service($container, ServiceClasses::class);
+
+        static::assertInstanceOf(ServiceClasses::class, $classes);
+        static::assertSame(['acme.manufacturers' => 'AcmeOutdated', 'acme.unknown' => 'AcmeOutdated'], $classes->withdrawnUsageProviders());
+        static::assertSame(['manufacturer', null, 'form'], array_map($classes->recordType(...), ['acme.manufacturers', 'acme.unknown', 'other.forms']));
+        static::assertSame([], $this->requested);
+    }
+
     public function testServiceClassesCostNothingWithoutAUser(): void
     {
         static::assertFalse($this->build('', true, false)->has(ServiceClasses::class));
@@ -220,6 +241,9 @@ class PluginContainerTest extends TestCase
                         <argument type="collection"><argument key="locator" type="tagged_locator" tag="nuevo5.admin_api.report"/></argument>
                     </service>
                     <service id="' . ServiceClasses::class . '" class="' . ServiceClasses::class . '" public="' . ($publicClasses ? 'true' : 'false') . '">
+                        <argument type="collection"/>
+                        <argument type="collection"/>
+                        <argument type="collection"/>
                         <argument type="collection"/>
                     </service>
                     ' . $services . '

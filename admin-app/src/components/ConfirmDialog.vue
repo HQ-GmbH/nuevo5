@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import type { Usage, UsageSuggestion } from '../api/types/common';
 import { returnFocus } from '../focus';
 import { formatNumber } from '../format';
+import { isPluginCheck, realUsages } from '../usages';
 
 const props = defineProps<{
   title: string;
@@ -41,7 +42,7 @@ const id = useId();
 const typed = ref('');
 const cancelButton = ref<{ $el: HTMLElement } | null>(null);
 
-const usageItems = computed(() => (props.usages ?? []).map((usage) => {
+const usageItems = computed(() => realUsages(props.usages ?? []).map((usage) => {
   const key = `usage.type.${usage.type}`;
   return {
     key: usage.type,
@@ -51,6 +52,9 @@ const usageItems = computed(() => (props.usages ?? []).map((usage) => {
     more: usage.examples.length > 0 ? Math.max(0, usage.count - usage.examples.length) : 0,
   };
 }));
+/** Plugins that cannot answer. If nothing else is in the way, the texts about usages would be wrong. */
+const checks = computed(() => (props.usages ?? []).filter(isPluginCheck));
+const onlyChecks = computed(() => props.blocked === true && checks.value.length > 0 && usageItems.value.length === 0);
 const ready = computed(() => !props.requireText || typed.value.trim() === props.requireText);
 
 watch(open, (value) => {
@@ -92,9 +96,10 @@ function confirm(): void {
     @after-enter="focusCancel"
   >
     <v-card @keydown.esc.stop="cancel">
-      <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ title }}</v-card-title>
+      <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ onlyChecks ? t('confirm.uncheckedTitle') : title }}</v-card-title>
       <v-card-text :id="`${id}-text`">
-        <p v-if="text">{{ text }}</p>
+        <p v-if="text && !onlyChecks">{{ text }}</p>
+        <p v-for="check in checks" :key="check.label" :class="{ 'mt-3': !onlyChecks }">{{ check.label }}</p>
         <v-alert v-if="warning" type="warning" variant="tonal" density="compact" class="mt-3" role="note">{{ warning }}</v-alert>
         <template v-if="usageItems.length > 0">
           <p class="mt-3 mb-1 font-weight-medium">{{ t('usage.title') }}</p>
@@ -107,7 +112,7 @@ function confirm(): void {
             </li>
           </ul>
         </template>
-        <p v-if="suggestion" class="mt-3">{{ t(`usage.suggestion.${suggestion}`) }}</p>
+        <p v-if="suggestion && !onlyChecks" class="mt-3">{{ t(`usage.suggestion.${suggestion}`) }}</p>
         <slot />
         <v-text-field
           v-if="requireText && !blocked"

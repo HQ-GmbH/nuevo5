@@ -10,7 +10,7 @@ Module und Plugins ergänzen eigene Typen über Dienst-Tags und ändern dafür k
 | `nuevo5.admin_api.entity_type_provider` | `Nuevo5\AdminApi\Entity\EntityTypeProvider` | mehrere Typen, auch solche, deren Zahl erst zur Laufzeit feststeht |
 | `nuevo5.admin_api.translation_type` | `Nuevo5\AdminApi\Translation\TranslationType` | übersetzbare Felder |
 | `nuevo5.admin_api.translation_type_provider` | `Nuevo5\AdminApi\Translation\TranslationTypeProvider` | wie oben für mehrere Typen |
-| `nuevo5.admin_api.usage_provider` | `Nuevo5\AdminApi\Usage\UsageProvider` | Verwendung eines Datensatzes melden |
+| `nuevo5.admin_api.usage_provider` | `Nuevo5\AdminApi\Usage\UsageProvider` | Verwendung eines Datensatzes melden; mit dem Attribut `record-type`, siehe unten |
 | `nuevo5.admin_api.usage_provider_source` | `Nuevo5\AdminApi\Usage\UsageProviderSource` | wie oben für Typen, die erst zur Laufzeit feststehen |
 
 ## Rechte
@@ -68,6 +68,16 @@ final class RecipeTypes implements EntityTypeProvider
 `UsageCheck::assertDeletable($type, $id, $force, $context)` in der Transaktion aufrufen, die löscht. Die Methode wirft `409` mit `in_use`, sobald es eine Verwendung gibt; `$force` erlaubt nur Verwendungen, die entfernt oder zurückgesetzt werden, nie `blocks`. Mit `$context` nennt die Antwort Beispiele, soweit der Benutzer den Typ lesen darf. Mehrere Anbieter für denselben Typ werden zusammengeführt: Ein Plugin meldet so, dass es z. B. einen Hersteller verwendet.
 
 Medien prüft der Dienst über die Fundstellen des Aufräumdienstes, einschließlich der von Plugins gemeldeten. Nicht abgeschlossene Bestellungen (Status −1) zählen nicht.
+
+Plugins nennen die Art der Datensätze auch am Tag:
+
+```xml
+<service id="acme.usages" class="AcmeSizeAdvisor\Usage\ManufacturerUsage">
+    <tag name="nuevo5.admin_api.usage_provider" record-type="manufacturer"/>
+</service>
+```
+
+Ist das Plugin fehlerhaft oder passt seine SDK-Version nicht, lassen sich dann nur Hersteller nicht löschen, bis es aktualisiert oder ausgeschaltet ist. Ohne das Attribut kann das alle Arten treffen. Wer Verwendungen auf anderem Weg ermittelt, ruft vor dem Löschen `UsageCheck::assertComplete($type, $context)` auf.
 
 ## Gleichzeitige Änderungen
 

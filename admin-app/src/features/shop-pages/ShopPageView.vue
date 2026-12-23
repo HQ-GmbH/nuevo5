@@ -26,6 +26,7 @@ import type { AdminConfig } from '../../config';
 import { attributeFields, initialValues } from '../../forms';
 import { mediaSrc, resolveMedia } from '../../media';
 import { useSessionStore } from '../../stores/session';
+import { realUsages } from '../../usages';
 import {
   cut, embedCode, groupState, groupsWithoutParent, LIMITS, mediaPaths, pageBody, type PageBody, type PageEdit, pageState, possibleParents, previewHtml,
 } from './shopPages';
@@ -201,7 +202,7 @@ async function loadUsages(id: number): Promise<void> {
   try {
     const answer = await session.api().get<UsagePreview>(`/usages/shop-page?${new URLSearchParams({ 'ids[]': String(id) })}`);
     if (data.value?.id === id) {
-      usages.value = answer.data.find((item) => item.id === id)?.usages ?? [];
+      usages.value = realUsages(answer.data.find((item) => item.id === id)?.usages ?? []);
     }
   } catch {
     // only a hint: deleting checks again on the server

@@ -99,6 +99,7 @@ class ExtensionCheckTest extends TestCase
         yield 'prototype' => [['Resources/services.xml' => self::services('<prototype namespace="AcmeX\Report\" resource="../Report">' . $tag . '</prototype>')], 'error', '<prototype namespace="AcmeX\Report\">'];
         yield 'instanceof' => [['Resources/services.xml' => self::services('<instanceof id="Nuevo5\AdminApi\Report\Report">' . $tag . '</instanceof>')], 'error', '<instanceof id='];
         yield 'defaults' => [['Resources/services.xml' => self::services('<defaults>' . $tag . '</defaults>')], 'error', '<defaults>'];
+        yield 'usage provider without a type' => [['Resources/services.xml' => self::services('<service id="AcmeX\Usages"><tag name="nuevo5.admin_api.usage_provider"/></service>')], 'warning', 'has no attribute "record-type"'];
         yield 'prototype over tagged classes' => [['Resources/services.xml' => self::services('<service id="AcmeX\Report\A">' . $tag . '</service><prototype namespace="AcmeX\" resource="../"/>')], 'warning', 'Exclude their directory'];
         yield 'import of another file' => [[
             'Resources/services.xml' => '<container xmlns="http://symfony.com/schema/dic/services"><imports><import resource="services/*.xml"/></imports></container>',

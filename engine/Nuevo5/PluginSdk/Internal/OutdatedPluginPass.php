@@ -62,7 +62,7 @@ final class OutdatedPluginPass implements CompilerPassInterface
         foreach ($container->getDefinitions() as $id => $definition) {
             $class = $this->className($container, $id, $definition);
             $plugin = $class === null ? null : ServiceClasses::pluginOf($class);
-            if ($plugin === null || !isset($directories[$plugin]) || !$this->isTagged($container, $definition)) {
+            if ($plugin === null || !isset($directories[$plugin]) || $this->tags($container, $definition) === []) {
                 continue;
             }
             $outdated[$plugin] ??= $this->isOutdated($container, $directories[$plugin]);
@@ -71,14 +71,53 @@ final class OutdatedPluginPass implements CompilerPassInterface
                 $leftOut[$plugin] = ($leftOut[$plugin] ?? 0) + 1;
             }
         }
+        $withdrawn = $this->withDependants($container, $withdrawn);
         if ($leftOut !== [] && $container->hasDefinition(ServiceClasses::class)) {
             // For the list of plugins, see ExtensionPresenter
             $container->getDefinition(ServiceClasses::class)->setArgument(1, $leftOut);
+            $this->noteUsageProviders($container, array_keys($withdrawn), (string) array_key_first($leftOut));
         }
 
-        foreach (array_keys($this->withDependants($container, $withdrawn)) as $id) {
+        foreach (array_keys($withdrawn) as $id) {
             $container->setDefinition($id, (new Definition())->setSynthetic(true)->setPublic(true));
             $container->log($this, sprintf('The service "%s" is left out, the SDK version of its plugin does not fit.', $id));
+        }
+    }
+
+    /**
+     * Type of record in the tag of a usage provider: <tag name="nuevo5.admin_api.usage_provider" record-type="manufacturer"/>
+     *
+     * @param array<mixed> $attributes
+     */
+    public static function recordType(array $attributes): ?string
+    {
+        $type = $attributes['record-type'] ?? $attributes['record_type'] ?? null;
+
+        return \is_string($type) && $type !== '' ? $type : null;
+    }
+
+    /**
+     * Nobody can ask these any more whether the plugin still needs a record, see UsageCheck.
+     *
+     * @param list<string> $ids
+     * @param string       $plugin for services without a class of their own
+     */
+    private function noteUsageProviders(ContainerBuilder $container, array $ids, string $plugin): void
+    {
+        $providers = $types = [];
+        foreach ($ids as $id) {
+            $definition = $container->getDefinition($id);
+            $attributes = $this->tags($container, $definition)[Tags::USAGE_PROVIDER] ?? null;
+            if ($attributes !== null) {
+                $class = $this->className($container, $id, $definition);
+                $providers[$id] = ($class !== null ? ServiceClasses::pluginOf($class) : null) ?? $plugin;
+                $types[$id] = self::recordType($attributes);
+            }
+        }
+        if ($providers !== []) {
+            $container->getDefinition(ServiceClasses::class)
+                ->setArgument(2, array_filter($types))
+                ->setArgument(3, $providers);
         }
     }
 
@@ -120,20 +159,21 @@ final class OutdatedPluginPass implements CompilerPassInterface
     }
 
     /**
-     * True for services with a tag of the SDK and for decorators of such services, which get the tags later.
+     * Tags of the SDK a service has or, as a decorator of such a service, gets later.
+     *
+     * @return array<string, array<mixed>> attributes by tag
      */
-    private function isTagged(ContainerBuilder $container, Definition $definition): bool
+    private function tags(ContainerBuilder $container, Definition $definition): array
     {
         $seen = [];
         while (true) {
-            foreach (Tags::ALL as $tag) {
-                if ($definition->hasTag($tag)) {
-                    return true;
-                }
+            $tags = array_filter(array_combine(Tags::ALL, array_map(static fn (string $tag): ?array => $definition->getTag($tag)[0] ?? null, Tags::ALL)), '\is_array');
+            if ($tags !== []) {
+                return $tags;
             }
             $decorated = $definition->getDecoratedService()[0] ?? null;
             if ($decorated === null || isset($seen[$decorated]) || !$container->has($decorated)) {
-                return false;
+                return [];
             }
             $seen[$decorated] = true;
             $definition = $container->findDefinition($decorated);

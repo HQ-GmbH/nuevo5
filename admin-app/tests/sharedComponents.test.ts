@@ -68,6 +68,19 @@ describe('ConfirmDialog', () => {
     expect(html).not.toContain('variant="flat"');
   });
 
+  it('says that a plugin cannot answer instead of naming a use', async () => {
+    const check: Usage = { type: 'plugin-check', count: 1, effect: 'blocks', label: 'Der Shop kann nicht prüfen, ob „Größenberater“ …', examples: [] } as never;
+    const alone = await render(ConfirmDialog, { ...base, text: 'Ändere es erst dort', usages: [check], suggestion: 'deactivate', blocked: true });
+    expect(alone).toContain('Löschen ist zurzeit nicht möglich');
+    expect(alone).toContain('Größenberater');
+    for (const wrong of ['Löschen?', 'Ändere es erst dort', 'verhindert das Löschen', 'Wird verwendet von', 'deaktivieren']) {
+      expect(alone).not.toContain(wrong);
+    }
+    const both = await render(ConfirmDialog, { ...base, usages: [...inUse.usages as Usage[], check], blocked: true });
+    expect(both).toContain('Artikel: 128');
+    expect(both).toContain('Größenberater');
+  });
+
   it('shows a risk below the text', async () => {
     expect(await render(ConfirmDialog, { ...base, warning: 'Lege eine Datensicherung an.' })).toContain('Lege eine Datensicherung an.');
     expect(await render(ConfirmDialog, base)).not.toContain('role="note"');

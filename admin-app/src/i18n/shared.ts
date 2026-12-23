@@ -71,6 +71,7 @@ export default {
       deleteText: 'Das lässt sich nicht rückgängig machen.',
       blockedTitle: '„{label}“ wird noch verwendet',
       blockedText: 'Ändere es erst dort, dann kannst du löschen.',
+      uncheckedTitle: 'Löschen ist zurzeit nicht möglich',
       typeText: 'Zur Bestätigung „{text}“ eingeben',
     },
     usage: {
@@ -496,6 +497,7 @@ export default {
       deleteText: 'This cannot be undone.',
       blockedTitle: '"{label}" is still in use',
       blockedText: 'Change it there first, then delete it.',
+      uncheckedTitle: 'Deleting is not possible at the moment',
       typeText: 'Type "{text}" to confirm',
     },
     usage: {

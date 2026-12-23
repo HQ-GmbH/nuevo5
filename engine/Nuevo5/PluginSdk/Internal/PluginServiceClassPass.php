@@ -43,6 +43,7 @@ final class PluginServiceClassPass implements CompilerPassInterface
         }
 
         $classes = [];
+        $recordTypes = [];
         foreach ([...Tags::ALL, ...self::INTERNAL] as $tag) {
             foreach (array_keys($container->findTaggedServiceIds($tag)) as $id) {
                 $definition = $container->getDefinition($id);
@@ -51,15 +52,24 @@ final class PluginServiceClassPass implements CompilerPassInterface
                     continue;
                 }
                 $classes[$id] = $class;
+                $recordType = $tag === Tags::USAGE_PROVIDER ? OutdatedPluginPass::recordType($definition->getTag($tag)[0]) : null;
                 // A locator keeps the id of the decorated service and returns the decorator
                 $decorated = $definition->getTag('container.decorator')[0]['id'] ?? null;
                 if (\is_string($decorated)) {
                     $classes[$decorated] = $class;
                 }
+                if ($recordType !== null) {
+                    $recordTypes[\is_string($decorated) ? $decorated : $id] = $recordType;
+                }
             }
         }
         ksort($classes);
 
-        $container->getDefinition(ServiceClasses::class)->setArgument(0, $classes);
+        $definition = $container->getDefinition(ServiceClasses::class);
+        $definition->setArgument(0, $classes);
+        if ($recordTypes !== []) {
+            // Those of the services taken away before (OutdatedPluginPass) are there already
+            $definition->setArgument(2, (array) $definition->getArgument(2) + $recordTypes);
+        }
     }
 }

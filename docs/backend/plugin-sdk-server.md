@@ -9,21 +9,26 @@ Früher reichte ein Fehler im Konstruktor eines Controllers oder ein doppelter R
 | Fehler im Plugin | Folge |
 |---|---|
 | Dienst mit SDK-Tag lässt sich nicht erzeugen | nur dieser Dienst fehlt |
-| Route außerhalb von `/plugins/<präfix>/`, Name eines anderen, Adresse schon vergeben | nur diese Route fehlt |
+| Name oder Adresse einer Route schon vergeben; mit `extension.json` auch: Route außerhalb von `/plugins/<präfix>/` | nur diese Route fehlt |
 | Name einer Kachel, eines Berichts, eines Datensatztyps schon vergeben | der Eintrag des Plugins fehlt, der Kern geht vor |
 | Recht einer Route gibt es nicht | Route antwortet `403`, das Log nennt das fehlende Recht |
+| Zuhörer für Ereignisse lässt sich nicht erzeugen | nur er fehlt, die übrigen bekommen die Änderung |
+| Dienst für die Löschprüfung lässt sich nicht erzeugen oder seine SDK-Version passt nicht | Datensätze der betroffenen Art lassen sich nicht löschen, die Meldung nennt das Plugin |
 | Laufart eines Hintergrundlaufs schon vergeben oder Ausnahme bei der Abfrage | andere Läufe gehen weiter |
 | SDK-Version passt nicht, `extension.json` ungültig, Präfix vergeben | alle Dienste mit SDK-Tag fehlen, die Plugin-Liste nennt Zahl und Grund |
 
-Die übrigen Fehler der Tabelle stehen nur im Core-Log; der Prüfbefehl zeigt sie gesammelt.
+Die übrigen Fehler der Tabelle stehen nur im Core-Log; der Prüfbefehl zeigt sie gesammelt. Denselben Fehler schreibt der Shop höchstens einmal je Stunde ins Log; das merkt er sich im Cache. Nach dem Leeren des Caches erscheint er wieder. Ein Aufruf ohne Fehler fragt den Cache danach nicht.
 
-Ausnahme: Ein Fehler während einer Löschprüfung (`usages()`) bricht weiterhin das Löschen ab. Sonst würde etwas gelöscht, das noch gebraucht wird. Lässt sich der Dienst für die Löschprüfung dagegen gar nicht erzeugen, oder passt die SDK-Version nicht, prüft der Shop ohne ihn. Das Core-Log nennt es, die Plugin-Liste nur bei der SDK-Version.
+Plugins ohne `extension.json` stammen aus der Zeit vor diesen Regeln. Ihre Routen außerhalb von `/plugins/<präfix>/` bleiben in Betrieb, Einschalten und Aktualisieren gehen weiter; nur der Prüfbefehl weist darauf hin. Auch sie bekommen keine Route des Kerns und keinen Pfad unter dem Präfix eines anderen Plugins.
+
+Ausnahme Löschprüfung: Kann ein aktives Plugin nicht sagen, ob es einen Datensatz noch braucht, löscht der Shop ihn nicht. Ein Fehler in `usages()` bricht das Löschen ab. Fehlt der Dienst ganz, lehnt der Shop das Löschen mit einer Meldung ab: Plugin aktualisieren oder ausschalten. Welche Art von Datensätzen betroffen ist, sagt das Attribut `record-type` am Tag, sonst die Klasse, wenn sie sich laden lässt. Bleibt sie unbekannt, sind alle Arten betroffen; das Attribut lohnt sich also. Das endgültige Löschen aus dem Papierkorb der Medien gehört dazu, das Verschieben dorthin nicht.
 
 ## Bausteine
 
 - `Nuevo5\PluginSdk\Extension\`: `ExtensionManifest` liest `extension.json`, `ExtensionFiles` und `ExtensionHash` prüfen die Dateien, `ExtensionRegistry` entscheidet über Präfix und Zustand, `ExtensionPresenter` baut die Antworten.
 - `Nuevo5\PluginSdk\Internal\PluginServices`: ersetzt die Tag-Iteratoren der Register. Erzeugt Dienste einzeln, zuerst die des Kerns.
-- `Nuevo5\PluginSdk\Internal\PluginFaults`: Core-Log, das sich Fehler je Plugin merkt.
+- `Nuevo5\PluginSdk\Internal\PluginFaults`: Core-Log, das sich Fehler je Plugin merkt und Wiederholungen eine Stunde lang auslässt.
+- `Nuevo5\AdminApi\Usage\MissingUsageProviders`: Löschprüfungen, die der Shop nicht fragen kann.
 - `Nuevo5\AdminApi\Routing\PluginRouteGuard`: Regeln für Routen.
 - `Nuevo5\PluginSdk\Internal\AclSynchronizer`: gleicht `acl.xml` mit der Datenbank ab. Neue Rechte entstehen vor `install()` und `update()`, überzählige verschwinden erst nach einem gelungenen `update()`.
 

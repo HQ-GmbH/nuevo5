@@ -105,6 +105,15 @@
             <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
             <argument type="service" id="nuevo5.plugin_sdk.services.usage_provider_source"/>
             <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+            <argument type="service">
+                <service class="Nuevo5\AdminApi\Usage\MissingUsageProviders">
+                    <argument type="service" id="nuevo5.plugin_sdk.services.usage_provider"/>
+                    <argument type="service" id="nuevo5.plugin_sdk.services.usage_provider_source"/>
+                    <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
+                    <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+                    <argument type="service" id="dbal_connection"/>
+                </service>
+            </argument>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\UsageController" class="Nuevo5\AdminApi\Controller\UsageController">

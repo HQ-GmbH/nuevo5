@@ -27,11 +27,43 @@ final class ServiceClasses
     private const CORE = ['Nuevo5', 'Shopware'];
 
     /**
-     * @param array<string, string> $classes services of the core are not listed; empty if the class is not known
-     * @param array<string, int>    $leftOut number of services {@see OutdatedPluginPass} has taken away, by plugin
+     * @param array<string, string> $classes     services of the core are not listed; empty if the class is not known
+     * @param array<string, int>    $leftOut     number of services {@see OutdatedPluginPass} has taken away, by plugin
+     * @param array<string, string> $recordTypes attribute "record-type" of the tags of usage providers, by service id
+     * @param array<string, string> $withdrawn   plugin of the usage providers OutdatedPluginPass has taken away, by service id
      */
-    public function __construct(private readonly array $classes, private readonly array $leftOut = [])
+    public function __construct(
+        private readonly array $classes,
+        private readonly array $leftOut = [],
+        private readonly array $recordTypes = [],
+        private readonly array $withdrawn = [],
+    ) {
+    }
+
+    /**
+     * Class of a service of a plugin, null if it is not known.
+     */
+    public function className(string $serviceId): ?string
     {
+        return ($this->classes[$serviceId] ?? '') !== '' ? $this->classes[$serviceId] : null;
+    }
+
+    /**
+     * Type of record a usage provider belongs to, as its tag names it. Null if it does not.
+     */
+    public function recordType(string $serviceId): ?string
+    {
+        return $this->recordTypes[$serviceId] ?? null;
+    }
+
+    /**
+     * Usage providers the shop does not use because the SDK version of their plugin does not fit.
+     *
+     * @return array<string, string> plugin by service id
+     */
+    public function withdrawnUsageProviders(): array
+    {
+        return $this->withdrawn;
     }
 
     /**
