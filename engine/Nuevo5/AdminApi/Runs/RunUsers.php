@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Runs;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Internal\OriginStack;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Shop\Locale;
@@ -42,6 +43,7 @@ class RunUsers
         private readonly Container $container,
         private readonly Connection $connection,
         private readonly ModelManager $models,
+        private readonly OriginStack $origins,
     ) {
     }
 
@@ -98,7 +100,8 @@ class RunUsers
         $previous = $this->container->initialized('auth') ? $this->container->get('auth') : null;
         $this->container->set('auth', new RunAuth($identity));
         try {
-            return $work();
+            // Changes are reported to plugins as those of this user or access token
+            return $this->origins->during(OriginStack::of($context), $work);
         } finally {
             if ($previous !== null) {
                 $this->container->set('auth', $previous);

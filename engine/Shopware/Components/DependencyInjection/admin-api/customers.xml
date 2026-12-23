@@ -34,6 +34,7 @@
             <argument type="service" id="shopware.number_range_incrementer"/>
             <argument type="service" id="shopware_account.customer_unlock_service"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\CustomerPaymentInput"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

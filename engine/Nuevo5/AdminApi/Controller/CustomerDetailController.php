@@ -29,6 +29,8 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AccountBundle\Constraint\CustomerEmail;
 use Shopware\Bundle\AccountBundle\Service\CustomerUnlockServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -87,6 +89,7 @@ final class CustomerDetailController
         private readonly NumberRangeIncrementerInterface $numberIncrementer,
         private readonly CustomerUnlockServiceInterface $unlockService,
         private readonly CustomerPaymentInput $paymentInput,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -654,6 +657,7 @@ final class CustomerDetailController
         // Like the Ext JS backend, a customer without number gets one when saved if the shop manages the numbers
         if ($managedNumbers && (string) $this->connection->fetchOne('SELECT customernumber FROM s_user WHERE id = ?', [$id]) === '') {
             $this->connection->executeStatement('UPDATE s_user SET customernumber = ? WHERE id = ?', [(string) $this->numberIncrementer->increment('user'), $id]);
+            $this->changes?->updated(ChangedEntity::Customer, [$id], 'number');
         }
     }
 

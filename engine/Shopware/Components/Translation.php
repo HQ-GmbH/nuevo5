@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Components\Translation\ObjectTranslator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -51,9 +52,15 @@ class Shopware_Components_Translation
      */
     private $fallbackLocaleId;
 
-    public function __construct(Connection $connection, ContainerInterface $container)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(Connection $connection, ContainerInterface $container, ?ChangeReports $changes = null)
     {
         $this->connection = $connection;
+        $this->changes = $changes;
 
         // Default language in case no locale exists
         $this->localeId = 1;
@@ -327,7 +334,9 @@ class Shopware_Components_Translation
                 ->setParameter('objectKey', $key);
         }
 
-        $queryBuilder->executeStatement();
+        if ($queryBuilder->executeStatement() > 0 && $type && $key) {
+            $this->changes?->translation($type, $key);
+        }
     }
 
     /**
@@ -414,6 +423,9 @@ class Shopware_Components_Translation
                     'language' => $language,
                 ]
             );
+        }
+        if (!$merge) {
+            $this->changes?->translation($type, $key);
         }
         if ($type === 'article') {
             $this->fixArticleTranslation($language, $key, $serializedData);

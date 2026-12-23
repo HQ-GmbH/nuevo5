@@ -31,6 +31,8 @@ use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Customer\Group as CustomerGroup;
 use Shopware\Models\Price\Discount;
@@ -59,6 +61,7 @@ final class PriceGroupController
         private readonly ModelManager $models,
         private readonly UsageCheck $usageCheck,
         private readonly ContentRefresh $contentRefresh,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -165,7 +168,9 @@ final class PriceGroupController
             $this->stored($id, true);
             $this->usageCheck->assertDeletable('price-group', $id, $force, $context);
             // Articles that had it switched off would otherwise refer to a missing record
+            $articles = $this->changes?->ids('SELECT id FROM s_articles WHERE pricegroupID = ? AND pricegroupActive = 0', [$id]) ?? [];
             $this->connection->executeStatement('UPDATE s_articles SET pricegroupID = NULL WHERE pricegroupID = ? AND pricegroupActive = 0', [$id]);
+            $this->changes?->updated(ChangedEntity::Article, $articles, 'priceGroup');
             $this->models->remove($this->group($id));
             $this->models->flush();
         });

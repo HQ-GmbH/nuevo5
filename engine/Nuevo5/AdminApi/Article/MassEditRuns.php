@@ -27,6 +27,7 @@ use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\RunProgress;
 use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\PluginSdk\Internal\RunOrigin;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -45,6 +46,7 @@ final class MassEditRuns implements BackgroundRunHandler, RunProgressProvider
         private readonly ModelManager $models,
         private readonly ArticleMassEditor $editor,
         private readonly LoggerInterface $logger,
+        private readonly RunOrigin $origin,
     ) {
     }
 
@@ -60,7 +62,7 @@ final class MassEditRuns implements BackgroundRunHandler, RunProgressProvider
 
     public function workStep(int $runId, string $status): int
     {
-        return $status === 'restoring' ? $this->restore($runId, Runs::DEFAULT_STEP) : $this->step($runId, Runs::DEFAULT_STEP);
+        return $this->origin->during($runId, fn (): int => $status === 'restoring' ? $this->restore($runId, Runs::DEFAULT_STEP) : $this->step($runId, Runs::DEFAULT_STEP));
     }
 
     public function runRights(): array

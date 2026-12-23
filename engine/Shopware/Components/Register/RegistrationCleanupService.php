@@ -29,6 +29,8 @@ namespace Shopware\Components\Register;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware_Components_Config;
 
 class RegistrationCleanupService implements RegistrationCleanupServiceInterface
@@ -43,8 +45,14 @@ class RegistrationCleanupService implements RegistrationCleanupServiceInterface
      */
     private $connection;
 
-    public function __construct(Shopware_Components_Config $config, Connection $connection)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(Shopware_Components_Config $config, Connection $connection, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->config = $config;
         $this->connection = $connection;
     }
@@ -66,6 +74,12 @@ class RegistrationCleanupService implements RegistrationCleanupServiceInterface
                 ->setParameter('interval', $interval)
                 ->executeStatement();
 
+            $customers = $this->changes?->ids(
+                'SELECT id FROM s_user
+                 WHERE doubleOptinEmailSentDate < NOW() - INTERVAL ? DAY AND doubleOptinConfirmDate IS NULL
+                   AND doubleOptinRegister = 1 AND active = 0',
+                [$interval]
+            ) ?? [];
             $queryBuilder->delete('s_user')
                 ->where('doubleOptinEmailSentDate < NOW() - INTERVAL :interval DAY')
                 ->andWhere('doubleOptinConfirmDate IS NULL')
@@ -73,6 +87,8 @@ class RegistrationCleanupService implements RegistrationCleanupServiceInterface
                 ->andWhere('active = 0')
                 ->setParameter('interval', $interval)
                 ->executeStatement();
+
+            $this->changes?->deleted(ChangedEntity::Customer, $customers);
 
             $this->connection->commit();
         } catch (DBALException $exp) {

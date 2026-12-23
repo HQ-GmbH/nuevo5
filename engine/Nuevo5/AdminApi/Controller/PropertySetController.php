@@ -33,6 +33,8 @@ use Nuevo5\AdminApi\Property\PropertyInput;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Property\Group;
 use Shopware\Models\Property\Option;
@@ -67,6 +69,7 @@ final class PropertySetController
         private readonly PropertyWriter $writer,
         private readonly AttributeForm $attributeForm,
         private readonly UsageCheck $usages,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -179,6 +182,7 @@ final class PropertySetController
                 $models->flush();
             }
             $this->connection->executeStatement('UPDATE s_articles SET filtergroupID = NULL WHERE filtergroupID = ?', [$id]);
+            $this->changes?->updated(ChangedEntity::Article, $articles, 'propertyGroup');
             $this->writer->deleteTranslations(['propertygroup', self::ATTRIBUTE_TABLE], [$id]);
             $this->writer->indexArticles($articles);
 

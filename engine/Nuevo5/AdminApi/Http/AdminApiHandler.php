@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
+use Nuevo5\PluginSdk\Internal\OriginStack;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
@@ -111,6 +112,7 @@ final class AdminApiHandler
             }
 
             $context = new AdminApiContext($identity, $session, $this->container->get('acl'), $tokenId);
+            $this->container->get(OriginStack::class)->caller($context);
             if ($acl !== AdminRoute::ACL_PUBLIC && $acl !== AdminRoute::ACL_AUTHENTICATED) {
                 [$resource, $privilege] = explode(':', $acl, 2);
                 if (!$context->isAllowed($resource, $privilege)) {

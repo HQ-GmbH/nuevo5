@@ -49,6 +49,7 @@
             <argument type="service" id="Nuevo5\Components\Datev\OssTaxRules"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -69,6 +70,7 @@
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

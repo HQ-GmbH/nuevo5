@@ -36,6 +36,7 @@ use InvalidArgumentException;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\SchemaToolTableFilter;
 use Nuevo5\Components\Dbal\SharedPdoMySqlDriver;
+use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -119,7 +120,8 @@ class Db
         array $options,
         Configuration $config,
         EventManager $eventManager,
-        $pdo
+        $pdo,
+        ?ChangeCollector $changes = null
     ) {
         // DBAL 3 no longer accepts a user-provided PDO instance; SharedPdoMySqlDriver wraps the shared connection.
         $options[SharedPdoMySqlDriver::PARAM_PDO] = $pdo;
@@ -147,7 +149,13 @@ class Db
         $config->setSchemaAssetsFilter(new SchemaToolTableFilter($config->getSchemaAssetsFilter()));
 
         // Doctrine DBAL 4 no longer has an event manager; the argument stays for compatibility (used by the ORM only)
-        return DriverManager::getConnection($options, $config);
+        $connection = DriverManager::getConnection($options, $config);
+        if ($changes !== null && $changes->isActive() && $connection instanceof NuevoConnection) {
+            $connection->observeTransactions($changes);
+            $changes->observe();
+        }
+
+        return $connection;
     }
 
     /**

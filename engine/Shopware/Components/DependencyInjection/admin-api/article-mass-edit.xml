@@ -71,6 +71,7 @@
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\RunOrigin"/>
             <tag name="nuevo5.background_run_handler"/>
         </service>
     </services>

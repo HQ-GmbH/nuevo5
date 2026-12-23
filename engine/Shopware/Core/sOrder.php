@@ -26,6 +26,12 @@
  */
 
 use Nuevo5\Math\Rounding;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Event\ChangeType;
+use Nuevo5\PluginSdk\Event\StatusChange;
+use Nuevo5\PluginSdk\Internal\CancelledOrders;
+use Nuevo5\PluginSdk\Internal\ChangeCollector;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\CartBundle\CartKey;
@@ -241,6 +247,8 @@ class sOrder implements Enlight_Hook
      */
     private $modelManager;
 
+    private ChangeCollector $changes;
+
     /**
      * Injects all dependencies which are required for this class.
      *
@@ -260,6 +268,7 @@ class sOrder implements Enlight_Hook
         $this->attributeLoader = Shopware()->Container()->get(DataLoader::class);
         $this->attributePersister = Shopware()->Container()->get(DataPersister::class);
         $this->modelManager = $container->get(ModelManager::class);
+        $this->changes = $container->get(ChangeCollector::class);
     }
 
     /**
@@ -535,340 +544,8 @@ class sOrder implements Enlight_Hook
      */
     public function sSaveOrder()
     {
-        $this->sComment = stripslashes($this->sComment);
-        $this->sComment = stripcslashes($this->sComment);
-
-        $this->sShippingData[CartKey::AMOUNT_NUMERIC] = $this->sShippingData[CartKey::AMOUNT_NUMERIC] ?: '0';
-
-        if ($this->isTransactionExist($this->bookingId)) {
-            return false;
-        }
-
-        // Insert basic-data of the order
-        $orderNumber = $this->sGetOrderNumber();
-        $this->sOrderNumber = $orderNumber;
-
-        if (!$this->sShippingcostsNumeric) {
-            $this->sShippingcostsNumeric = 0.;
-        }
-
-        if (!$this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC]) {
-            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NUMERIC];
-        }
-
-        if ($this->isTaxFree($this->sSYSTEM->sUSERGROUPDATA['tax'], $this->sSYSTEM->sUSERGROUPDATA['id'])) {
-            $net = '1';
-        } else {
-            $net = '0';
-        }
-
-        if ($this->dispatchId) {
-            $dispatchId = $this->dispatchId;
-        } else {
-            $dispatchId = '0';
-        }
-
-        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = Rounding::round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
-
-        if (empty($this->sBasketData[CheckoutKey::CURRENCY_NAME])) {
-            $this->sBasketData[CheckoutKey::CURRENCY_NAME] = 'EUR';
-        }
-        if (empty($this->sBasketData[CheckoutKey::CURRENCY_FACTOR])) {
-            $this->sBasketData[CheckoutKey::CURRENCY_FACTOR] = '1';
-        }
-
-        $shop = Shopware()->Shop();
-        $mainShop = $shop->getMain() !== null ? $shop->getMain() : $shop;
-
-        $taxfree = '0';
-        if (!empty($this->sNet)) {
-            // Complete net delivery
-            $net = '1';
-            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC];
-            $this->sShippingcostsNumeric = $this->sShippingcostsNumericNet;
-            $taxfree = '1';
-        }
-
-        $partner = $this->getPartnerCode(
-            $this->sUserData['additional']['user']['affiliate']
-        );
-
-        $ip = Shopware()->Container()->get(IpAnonymizerInterface::class)
-            ->anonymize(
-                (string) Shopware()->Container()->get('request_stack')->getCurrentRequest()->getClientIp()
-            );
-        $orderParams = [
-            'ordernumber' => $orderNumber,
-            'userID' => $this->sUserData['additional']['user']['id'],
-            'invoice_amount' => $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC],
-            'invoice_amount_net' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
-            'invoice_shipping' => (float) $this->sShippingcostsNumeric,
-            'invoice_shipping_net' => (float) $this->sShippingcostsNumericNet,
-            'invoice_shipping_tax_rate' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 0 : $this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX],
-            'ordertime' => new Zend_Db_Expr('NOW()'),
-            'changed' => new Zend_Db_Expr('NOW()'),
-            'status' => 0,
-            'cleared' => 17,
-            'paymentID' => $this->getPaymentId(),
-            'transactionID' => (string) $this->bookingId,
-            'customercomment' => $this->sComment,
-            'net' => $net,
-            'taxfree' => $taxfree,
-            'partnerID' => (string) $partner,
-            'temporaryID' => (string) $this->uniqueID,
-            'referer' => (string) $this->getSession()->offsetGet('sReferer'),
-            'language' => $shop->getId(),
-            'dispatchID' => $dispatchId,
-            'currency' => $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'currencyFactor' => $this->sBasketData[CheckoutKey::CURRENCY_FACTOR],
-            'subshopID' => $mainShop->getId(),
-            'remote_addr' => $ip,
-            'deviceType' => $this->deviceType,
-            'is_proportional_calculation' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 1 : 0,
-        ];
-
-        $orderParams = $this->eventManager->filter(
-            'Shopware_Modules_Order_SaveOrder_FilterParams',
-            $orderParams,
-            ['subject' => $this]
-        );
-
-        try {
-            $this->db->beginTransaction();
-            $affectedRows = $this->db->insert('s_order', $orderParams);
-            $orderID = (int) $this->db->lastInsertId();
-            $this->db->commit();
-        } catch (Exception $e) {
-            $this->db->rollBack();
-            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
-        }
-
-        if (!$affectedRows || !$orderID) {
-            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s : No rows affected or no order id created.', $_SERVER['HTTP_HOST']), 0);
-        }
-
-        try {
-            $paymentData = Shopware()->Modules()->Admin()
-                ->sGetPaymentMeanById($this->getPaymentId(), Shopware()->Modules()->Admin()->sGetUserData());
-            $paymentClass = Shopware()->Modules()->Admin()->sInitiatePaymentClass($paymentData);
-            if ($paymentClass instanceof BasePaymentMethod) {
-                $paymentClass->createPaymentInstance(
-                    $orderID,
-                    $this->sUserData['additional']['user']['id'],
-                    $this->getPaymentId()
-                );
-            }
-        } catch (Exception $e) {
-            // Payment method code failure
-        }
-
-        $attributeData = $this->eventManager->filter(
-            'Shopware_Modules_Order_SaveOrder_FilterAttributes',
-            $this->orderAttributes,
-            [
-                'subject' => $this,
-                'orderID' => $orderID,
-                'orderParams' => $orderParams,
-            ]
-        );
-
-        $this->attributePersister->persist($attributeData, 's_order_attributes', $orderID);
-        $attributes = $this->attributeLoader->load('s_order_attributes', $orderID);
-        unset($attributes['id'], $attributes['orderID']);
-
-        $esdOrder = null;
-        foreach ($this->sBasketData[CartKey::POSITIONS] as $key => $basketRow) {
-            $basketRow = $this->formatBasketRow($basketRow);
-
-            $preparedQuery = '
-            INSERT INTO s_order_details
-                (orderID,
-                ordernumber,
-                articleID,
-                articleordernumber,
-                price,
-                quantity,
-                name,
-                status,
-                releasedate,
-                modus,
-                esdarticle,
-                taxID,
-                tax_rate,
-                ean,
-                unit,
-                pack_unit,
-                articleDetailID
-                )
-                VALUES (%d, %s, %d, %s, %f, %d, %s, %d, %s, %d, %d, %d, %f, %s, %s, %s, %s)
-            ';
-
-            $sql = sprintf(
-                $preparedQuery,
-                $orderID,
-                $this->db->quote((string) $orderNumber),
-                $basketRow['articleID'],
-                $this->db->quote((string) $basketRow['ordernumber']),
-                $basketRow['priceNumeric'],
-                $basketRow['quantity'],
-                $this->db->quote((string) $basketRow['articlename']),
-                0,
-                $this->db->quote((string) $basketRow['releasedate']),
-                $basketRow['modus'],
-                $basketRow['esdarticle'],
-                $basketRow['taxID'],
-                $basketRow['tax_rate'],
-                $this->db->quote((string) $basketRow['ean']),
-                $this->db->quote((string) $basketRow['itemUnit']),
-                $this->db->quote((string) $basketRow['packunit']),
-                $basketRow['additional_details']['articleDetailsID'] ?? 'null'
-            );
-
-            $sql = $this->eventManager->filter('Shopware_Modules_Order_SaveOrder_FilterDetailsSQL', $sql, [
-                'subject' => $this,
-                'row' => $basketRow,
-                'user' => $this->sUserData,
-                'order' => ['id' => $orderID, 'number' => $orderNumber],
-            ]);
-
-            // Check for individual voucher - code
-            if ($basketRow['modus'] == CartPositionsMode::VOUCHER) {
-                // reserve the basket voucher for the current user.
-                $this->reserveVoucher(
-                    $basketRow['ordernumber'],
-                    $this->sUserData['additional']['user']['id'],
-                    $basketRow['articleID']
-                );
-            }
-
-            if ($basketRow['esdarticle']) {
-                $esdOrder = true;
-            }
-
-            try {
-                $this->db->executeUpdate($sql);
-                $orderdetailsID = (int) $this->db->lastInsertId();
-            } catch (Exception $e) {
-                throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
-            }
-
-            $this->sBasketData[CartKey::POSITIONS][$key]['orderDetailId'] = $orderdetailsID;
-
-            // Save attributes
-            $attributeData = $this->attributeLoader->load('s_order_basket_attributes', $basketRow['id']);
-
-            $attributeData = $this->eventManager->filter(
-                'Shopware_Modules_Order_SaveOrder_FilterDetailAttributes',
-                $attributeData,
-                [
-                    'subject' => $this,
-                    'basketRow' => $basketRow,
-                    'orderdetailsID' => $orderdetailsID,
-                ]
-            );
-
-            $this->attributePersister->persist($attributeData, 's_order_details_attributes', $orderdetailsID);
-            $detailAttributes = $this->attributeLoader->load('s_order_details_attributes', $orderdetailsID);
-            unset($detailAttributes['id'], $detailAttributes['detailID']);
-            $this->sBasketData[CartKey::POSITIONS][$key]['attributes'] = $detailAttributes;
-
-            // Update sales and stock
-            if ($basketRow['priceNumeric'] >= 0) {
-                $this->refreshOrderedVariant(
-                    $basketRow['ordernumber'],
-                    $basketRow['quantity']
-                );
-            }
-
-            // For esd-products, assign serial number if needed
-            // Check if this product is esd-only (check in variants, too -> later)
-            if ($basketRow['esdarticle']) {
-                $basketRow = $this->handleESDOrder($basketRow, $orderID, $orderdetailsID);
-
-                // Add assignedSerials to basketcontent
-                if (!empty($basketRow['assignedSerials'])) {
-                    $this->sBasketData[CartKey::POSITIONS][$key]['serials'] = $basketRow['assignedSerials'];
-                }
-            }
-        } // For every product in basket
-
-        $this->eventManager->notify('Shopware_Modules_Order_SaveOrder_ProcessDetails', [
-            'subject' => $this,
-            'details' => $this->sBasketData[CartKey::POSITIONS],
-            'orderId' => $orderID,
-        ]);
-
-        // Save Billing and Shipping-Address to retrace in future
-        $this->sSaveBillingAddress($this->sUserData['billingaddress'], $orderID);
-        $this->sSaveShippingAddress($this->sUserData['shippingaddress'], $orderID);
-
-        $this->sUserData = $this->getUserDataForMail($this->sUserData);
-
-        $details = $this->getOrderDetailsForMail(
-            $this->sBasketData[CartKey::POSITIONS]
-        );
-
-        $variables = [
-            'sOrderDetails' => $details,
-            'billingaddress' => $this->sUserData['billingaddress'],
-            'shippingaddress' => $this->sUserData['shippingaddress'],
-            'additional' => $this->sUserData['additional'],
-            'sShippingCosts' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sShippingcosts) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'sAmount' => $this->sAmountWithTax ? $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmountWithTax) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME] : $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmount) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'sAmountNumeric' => $this->sAmountWithTax ? $this->sAmountWithTax : $this->sAmount,
-            'sAmountNet' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC]) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'sAmountNetNumeric' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
-            'sTaxRates' => $this->sBasketData[CheckoutKey::TAX_RATES],
-            'ordernumber' => $orderNumber,
-            'sOrderDay' => date('d.m.Y'),
-            'sOrderTime' => date('H:i'),
-            'sComment' => $this->sComment,
-            'attributes' => $attributes,
-            'sEsd' => $esdOrder,
-        ];
-
-        if ($dispatchId) {
-            $variables['sDispatch'] = $this->sSYSTEM->sMODULES['sAdmin']->sGetPremiumDispatch($dispatchId);
-        }
-        if ($this->bookingId) {
-            $variables['sBookingID'] = $this->bookingId;
-        }
-
-        // Completed - Garbage basket / temporary - order
-        $this->sDeleteTemporaryOrder();
-
-        $this->db->executeUpdate(
-            'DELETE FROM s_order_basket WHERE sessionID=?',
-            [$this->getSession()->offsetGet('sessionId')]
-        );
-
-        $confirmMailDeliveryFailed = false;
-        try {
-            $this->sendMail($variables);
-        } catch (Exception $e) {
-            $confirmMailDeliveryFailed = true;
-            $email = $this->sUserData['additional']['user']['email'];
-            $this->logOrderMailException($e, $orderNumber, $email);
-        }
-
-        // Check if voucher is affected
-        $this->sTellFriend();
-
-        if ($this->getSession()->offsetExists('sOrderVariables')) {
-            $variables = $this->getSession()->offsetGet('sOrderVariables');
-            $variables['sOrderNumber'] = $orderNumber;
-            $variables['confirmMailDeliveryFailed'] = $confirmMailDeliveryFailed;
-            $this->getSession()->offsetSet('sOrderVariables', $variables);
-        }
-
-        $this->eventManager->notify('Shopware_Modules_Order_SaveOrder_OrderCreated', [
-            'subject' => $this,
-            'details' => $this->sBasketData[CartKey::POSITIONS],
-            'orderId' => $orderID,
-            'orderNumber' => $orderNumber,
-        ]);
-
-        return $orderNumber;
+        // nuevo5: order, positions and addresses are saved one after the other; plugins hear of the finished order once
+        return $this->changes->group($this->saveOrder(...));
     }
 
     /**
@@ -1453,6 +1130,8 @@ class sOrder implements Enlight_Hook
             'orderId' => $orderId,
         ]);
 
+        $this->reportStatus($orderId, new StatusChange(null, null, (int) $previousStatusId, (int) $paymentStatusId));
+
         if ($sendStatusMail) {
             $mail = $this->createStatusMail($orderId, $paymentStatusId);
             if ($mail) {
@@ -1495,6 +1174,8 @@ class sOrder implements Enlight_Hook
             'comment' => $comment,
             'orderId' => $orderId,
         ]);
+
+        $this->reportStatus($orderId, new StatusChange((int) $previousStatusId, (int) $orderStatusId));
 
         if ($sendStatusMail) {
             $mail = $this->createStatusMail($orderId, $orderStatusId);
@@ -1734,6 +1415,348 @@ EOT;
     }
 
     /**
+     * @return string|false
+     */
+    private function saveOrder()
+    {
+        $this->sComment = stripslashes($this->sComment);
+        $this->sComment = stripcslashes($this->sComment);
+
+        $this->sShippingData[CartKey::AMOUNT_NUMERIC] = $this->sShippingData[CartKey::AMOUNT_NUMERIC] ?: '0';
+
+        if ($this->isTransactionExist($this->bookingId)) {
+            return false;
+        }
+
+        // Insert basic-data of the order
+        $orderNumber = $this->sGetOrderNumber();
+        $this->sOrderNumber = $orderNumber;
+
+        if (!$this->sShippingcostsNumeric) {
+            $this->sShippingcostsNumeric = 0.;
+        }
+
+        if (!$this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC]) {
+            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NUMERIC];
+        }
+
+        if ($this->isTaxFree($this->sSYSTEM->sUSERGROUPDATA['tax'], $this->sSYSTEM->sUSERGROUPDATA['id'])) {
+            $net = '1';
+        } else {
+            $net = '0';
+        }
+
+        if ($this->dispatchId) {
+            $dispatchId = $this->dispatchId;
+        } else {
+            $dispatchId = '0';
+        }
+
+        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = Rounding::round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
+
+        if (empty($this->sBasketData[CheckoutKey::CURRENCY_NAME])) {
+            $this->sBasketData[CheckoutKey::CURRENCY_NAME] = 'EUR';
+        }
+        if (empty($this->sBasketData[CheckoutKey::CURRENCY_FACTOR])) {
+            $this->sBasketData[CheckoutKey::CURRENCY_FACTOR] = '1';
+        }
+
+        $shop = Shopware()->Shop();
+        $mainShop = $shop->getMain() !== null ? $shop->getMain() : $shop;
+
+        $taxfree = '0';
+        if (!empty($this->sNet)) {
+            // Complete net delivery
+            $net = '1';
+            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC];
+            $this->sShippingcostsNumeric = $this->sShippingcostsNumericNet;
+            $taxfree = '1';
+        }
+
+        $partner = $this->getPartnerCode(
+            $this->sUserData['additional']['user']['affiliate']
+        );
+
+        $ip = Shopware()->Container()->get(IpAnonymizerInterface::class)
+            ->anonymize(
+                (string) Shopware()->Container()->get('request_stack')->getCurrentRequest()->getClientIp()
+            );
+        $orderParams = [
+            'ordernumber' => $orderNumber,
+            'userID' => $this->sUserData['additional']['user']['id'],
+            'invoice_amount' => $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC],
+            'invoice_amount_net' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
+            'invoice_shipping' => (float) $this->sShippingcostsNumeric,
+            'invoice_shipping_net' => (float) $this->sShippingcostsNumericNet,
+            'invoice_shipping_tax_rate' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 0 : $this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX],
+            'ordertime' => new Zend_Db_Expr('NOW()'),
+            'changed' => new Zend_Db_Expr('NOW()'),
+            'status' => 0,
+            'cleared' => 17,
+            'paymentID' => $this->getPaymentId(),
+            'transactionID' => (string) $this->bookingId,
+            'customercomment' => $this->sComment,
+            'net' => $net,
+            'taxfree' => $taxfree,
+            'partnerID' => (string) $partner,
+            'temporaryID' => (string) $this->uniqueID,
+            'referer' => (string) $this->getSession()->offsetGet('sReferer'),
+            'language' => $shop->getId(),
+            'dispatchID' => $dispatchId,
+            'currency' => $this->sBasketData[CheckoutKey::CURRENCY_NAME],
+            'currencyFactor' => $this->sBasketData[CheckoutKey::CURRENCY_FACTOR],
+            'subshopID' => $mainShop->getId(),
+            'remote_addr' => $ip,
+            'deviceType' => $this->deviceType,
+            'is_proportional_calculation' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 1 : 0,
+        ];
+
+        $orderParams = $this->eventManager->filter(
+            'Shopware_Modules_Order_SaveOrder_FilterParams',
+            $orderParams,
+            ['subject' => $this]
+        );
+
+        try {
+            $this->db->beginTransaction();
+            $affectedRows = $this->db->insert('s_order', $orderParams);
+            $orderID = (int) $this->db->lastInsertId();
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
+        }
+
+        if (!$affectedRows || !$orderID) {
+            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s : No rows affected or no order id created.', $_SERVER['HTTP_HOST']), 0);
+        }
+        $this->changes->record(ChangedEntity::Order, ChangeType::Created, [$orderID]);
+
+        try {
+            $paymentData = Shopware()->Modules()->Admin()
+                ->sGetPaymentMeanById($this->getPaymentId(), Shopware()->Modules()->Admin()->sGetUserData());
+            $paymentClass = Shopware()->Modules()->Admin()->sInitiatePaymentClass($paymentData);
+            if ($paymentClass instanceof BasePaymentMethod) {
+                $paymentClass->createPaymentInstance(
+                    $orderID,
+                    $this->sUserData['additional']['user']['id'],
+                    $this->getPaymentId()
+                );
+            }
+        } catch (Exception $e) {
+            // Payment method code failure
+        }
+
+        $attributeData = $this->eventManager->filter(
+            'Shopware_Modules_Order_SaveOrder_FilterAttributes',
+            $this->orderAttributes,
+            [
+                'subject' => $this,
+                'orderID' => $orderID,
+                'orderParams' => $orderParams,
+            ]
+        );
+
+        $this->attributePersister->persist($attributeData, 's_order_attributes', $orderID);
+        $attributes = $this->attributeLoader->load('s_order_attributes', $orderID);
+        unset($attributes['id'], $attributes['orderID']);
+
+        $esdOrder = null;
+        foreach ($this->sBasketData[CartKey::POSITIONS] as $key => $basketRow) {
+            $basketRow = $this->formatBasketRow($basketRow);
+
+            $preparedQuery = '
+            INSERT INTO s_order_details
+                (orderID,
+                ordernumber,
+                articleID,
+                articleordernumber,
+                price,
+                quantity,
+                name,
+                status,
+                releasedate,
+                modus,
+                esdarticle,
+                taxID,
+                tax_rate,
+                ean,
+                unit,
+                pack_unit,
+                articleDetailID
+                )
+                VALUES (%d, %s, %d, %s, %f, %d, %s, %d, %s, %d, %d, %d, %f, %s, %s, %s, %s)
+            ';
+
+            $sql = sprintf(
+                $preparedQuery,
+                $orderID,
+                $this->db->quote((string) $orderNumber),
+                $basketRow['articleID'],
+                $this->db->quote((string) $basketRow['ordernumber']),
+                $basketRow['priceNumeric'],
+                $basketRow['quantity'],
+                $this->db->quote((string) $basketRow['articlename']),
+                0,
+                $this->db->quote((string) $basketRow['releasedate']),
+                $basketRow['modus'],
+                $basketRow['esdarticle'],
+                $basketRow['taxID'],
+                $basketRow['tax_rate'],
+                $this->db->quote((string) $basketRow['ean']),
+                $this->db->quote((string) $basketRow['itemUnit']),
+                $this->db->quote((string) $basketRow['packunit']),
+                $basketRow['additional_details']['articleDetailsID'] ?? 'null'
+            );
+
+            $sql = $this->eventManager->filter('Shopware_Modules_Order_SaveOrder_FilterDetailsSQL', $sql, [
+                'subject' => $this,
+                'row' => $basketRow,
+                'user' => $this->sUserData,
+                'order' => ['id' => $orderID, 'number' => $orderNumber],
+            ]);
+
+            // Check for individual voucher - code
+            if ($basketRow['modus'] == CartPositionsMode::VOUCHER) {
+                // reserve the basket voucher for the current user.
+                $this->reserveVoucher(
+                    $basketRow['ordernumber'],
+                    $this->sUserData['additional']['user']['id'],
+                    $basketRow['articleID']
+                );
+            }
+
+            if ($basketRow['esdarticle']) {
+                $esdOrder = true;
+            }
+
+            try {
+                $this->db->executeUpdate($sql);
+                $orderdetailsID = (int) $this->db->lastInsertId();
+            } catch (Exception $e) {
+                throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
+            }
+
+            $this->sBasketData[CartKey::POSITIONS][$key]['orderDetailId'] = $orderdetailsID;
+
+            // Save attributes
+            $attributeData = $this->attributeLoader->load('s_order_basket_attributes', $basketRow['id']);
+
+            $attributeData = $this->eventManager->filter(
+                'Shopware_Modules_Order_SaveOrder_FilterDetailAttributes',
+                $attributeData,
+                [
+                    'subject' => $this,
+                    'basketRow' => $basketRow,
+                    'orderdetailsID' => $orderdetailsID,
+                ]
+            );
+
+            $this->attributePersister->persist($attributeData, 's_order_details_attributes', $orderdetailsID);
+            $detailAttributes = $this->attributeLoader->load('s_order_details_attributes', $orderdetailsID);
+            unset($detailAttributes['id'], $detailAttributes['detailID']);
+            $this->sBasketData[CartKey::POSITIONS][$key]['attributes'] = $detailAttributes;
+
+            // Update sales and stock
+            if ($basketRow['priceNumeric'] >= 0) {
+                $this->refreshOrderedVariant(
+                    $basketRow['ordernumber'],
+                    $basketRow['quantity']
+                );
+            }
+
+            // For esd-products, assign serial number if needed
+            // Check if this product is esd-only (check in variants, too -> later)
+            if ($basketRow['esdarticle']) {
+                $basketRow = $this->handleESDOrder($basketRow, $orderID, $orderdetailsID);
+
+                // Add assignedSerials to basketcontent
+                if (!empty($basketRow['assignedSerials'])) {
+                    $this->sBasketData[CartKey::POSITIONS][$key]['serials'] = $basketRow['assignedSerials'];
+                }
+            }
+        } // For every product in basket
+
+        $this->eventManager->notify('Shopware_Modules_Order_SaveOrder_ProcessDetails', [
+            'subject' => $this,
+            'details' => $this->sBasketData[CartKey::POSITIONS],
+            'orderId' => $orderID,
+        ]);
+
+        // Save Billing and Shipping-Address to retrace in future
+        $this->sSaveBillingAddress($this->sUserData['billingaddress'], $orderID);
+        $this->sSaveShippingAddress($this->sUserData['shippingaddress'], $orderID);
+
+        $this->sUserData = $this->getUserDataForMail($this->sUserData);
+
+        $details = $this->getOrderDetailsForMail(
+            $this->sBasketData[CartKey::POSITIONS]
+        );
+
+        $variables = [
+            'sOrderDetails' => $details,
+            'billingaddress' => $this->sUserData['billingaddress'],
+            'shippingaddress' => $this->sUserData['shippingaddress'],
+            'additional' => $this->sUserData['additional'],
+            'sShippingCosts' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sShippingcosts) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
+            'sAmount' => $this->sAmountWithTax ? $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmountWithTax) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME] : $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmount) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
+            'sAmountNumeric' => $this->sAmountWithTax ? $this->sAmountWithTax : $this->sAmount,
+            'sAmountNet' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC]) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
+            'sAmountNetNumeric' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
+            'sTaxRates' => $this->sBasketData[CheckoutKey::TAX_RATES],
+            'ordernumber' => $orderNumber,
+            'sOrderDay' => date('d.m.Y'),
+            'sOrderTime' => date('H:i'),
+            'sComment' => $this->sComment,
+            'attributes' => $attributes,
+            'sEsd' => $esdOrder,
+        ];
+
+        if ($dispatchId) {
+            $variables['sDispatch'] = $this->sSYSTEM->sMODULES['sAdmin']->sGetPremiumDispatch($dispatchId);
+        }
+        if ($this->bookingId) {
+            $variables['sBookingID'] = $this->bookingId;
+        }
+
+        // Completed - Garbage basket / temporary - order
+        $this->sDeleteTemporaryOrder();
+
+        $this->db->executeUpdate(
+            'DELETE FROM s_order_basket WHERE sessionID=?',
+            [$this->getSession()->offsetGet('sessionId')]
+        );
+
+        $confirmMailDeliveryFailed = false;
+        try {
+            $this->sendMail($variables);
+        } catch (Exception $e) {
+            $confirmMailDeliveryFailed = true;
+            $email = $this->sUserData['additional']['user']['email'];
+            $this->logOrderMailException($e, $orderNumber, $email);
+        }
+
+        // Check if voucher is affected
+        $this->sTellFriend();
+
+        if ($this->getSession()->offsetExists('sOrderVariables')) {
+            $variables = $this->getSession()->offsetGet('sOrderVariables');
+            $variables['sOrderNumber'] = $orderNumber;
+            $variables['confirmMailDeliveryFailed'] = $confirmMailDeliveryFailed;
+            $this->getSession()->offsetSet('sOrderVariables', $variables);
+        }
+
+        $this->eventManager->notify('Shopware_Modules_Order_SaveOrder_OrderCreated', [
+            'subject' => $this,
+            'details' => $this->sBasketData[CartKey::POSITIONS],
+            'orderId' => $orderID,
+            'orderNumber' => $orderNumber,
+        ]);
+
+        return $orderNumber;
+    }
+
+    /**
      * @return Enlight_Components_Session_Namespace
      */
     private function getSession()
@@ -1885,6 +1908,23 @@ EOT;
     }
 
     /**
+     * nuevo5: tells plugins about a changed status (plugin SDK).
+     *
+     * @param int|string $orderId
+     */
+    private function reportStatus($orderId, StatusChange $status): void
+    {
+        if ($status->orderFrom === CancelledOrders::STATUS) {
+            // A cancelled order becomes a real one
+            $this->changes->record(ChangedEntity::Order, ChangeType::Created, [$orderId]);
+
+            return;
+        }
+        $fields = array_keys(array_filter(['orderStatus' => $status->orderTo, 'paymentStatus' => $status->paymentTo], is_int(...)));
+        $this->changes->record(ChangedEntity::Order, ChangeType::Updated, [$orderId], $fields, $status);
+    }
+
+    /**
      * This function updates the data for an ordered variant.
      * The variant sales value will be increased by the passed quantity
      * and the variant stock value decreased by the passed quantity.
@@ -1904,6 +1944,8 @@ EOT;
              WHERE ordernumber = :number',
             ['quantity' => $quantity, 'number' => $orderNumber]
         );
+        $reports = Shopware()->Container()->get(ChangeReports::class);
+        $reports->updated(ChangedEntity::Variant, $reports->ids('SELECT id FROM s_articles_details WHERE ordernumber = ?', [$orderNumber]), 'inStock');
 
         $this->eventManager->notify(
             'product_stock_was_changed',

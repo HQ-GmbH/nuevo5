@@ -29,6 +29,8 @@ namespace Shopware\Components\Privacy;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 
 class PrivacyService implements PrivacyServiceInterface
 {
@@ -37,8 +39,14 @@ class PrivacyService implements PrivacyServiceInterface
      */
     private $connection;
 
-    public function __construct(Connection $connection)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(Connection $connection, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->connection = $connection;
     }
 
@@ -51,6 +59,12 @@ class PrivacyService implements PrivacyServiceInterface
             ->modify(sprintf('-%d months', $months))
             ->format('Y-m-d H:i:s');
 
+        $customers = $this->changes?->ids(
+            'SELECT u.id FROM s_user u
+             LEFT JOIN s_order o ON o.userID = u.id AND o.status <> -1
+             WHERE u.accountmode = 1 AND u.firstlogin < ? AND o.id IS NULL',
+            [$threshold]
+        ) ?? [];
         $query = <<<'SQL'
             DELETE u FROM `s_user` u
             LEFT JOIN `s_order` o ON o.`userID` = u.`id` AND o.`status` <> -1
@@ -59,6 +73,7 @@ class PrivacyService implements PrivacyServiceInterface
               AND o.`id` IS NULL
 SQL;
         $this->connection->executeStatement($query, ['threshold' => $threshold]);
+        $this->changes?->deleted(ChangedEntity::Customer, $customers);
     }
 
     /**

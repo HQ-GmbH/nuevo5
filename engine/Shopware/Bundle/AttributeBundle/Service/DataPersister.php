@@ -31,6 +31,7 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
 use Exception;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Model\DBAL\Types\DateStringType;
 use Shopware\Components\Model\DBAL\Types\DateTimeStringType;
 
@@ -51,8 +52,14 @@ class DataPersister implements DataPersisterInterface
      */
     private $dataLoader;
 
-    public function __construct(Connection $connection, TableMappingInterface $mapping, DataLoaderInterface $dataLoader)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(Connection $connection, TableMappingInterface $mapping, DataLoaderInterface $dataLoader, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->connection = $connection;
         $this->mapping = $mapping;
         $this->dataLoader = $dataLoader;
@@ -153,6 +160,7 @@ class DataPersister implements DataPersisterInterface
             ),
             array_values($translation)
         );
+        $this->changes?->translation($translation['objecttype'], $foreignKey);
     }
 
     /**
@@ -172,6 +180,7 @@ class DataPersister implements DataPersisterInterface
             $query->setParameter($key, $value);
         }
         $query->executeStatement();
+        $this->changes?->attributes($table, $foreignKey);
     }
 
     /**
@@ -193,6 +202,7 @@ class DataPersister implements DataPersisterInterface
         $query->where($foreignKeyColumn . ' = :_foreignKey');
         $query->setParameter('_foreignKey', $foreignKey);
         $query->executeStatement();
+        $this->changes?->attributes($table, $foreignKey);
     }
 
     /**

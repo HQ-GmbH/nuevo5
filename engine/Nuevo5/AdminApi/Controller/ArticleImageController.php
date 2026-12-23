@@ -28,6 +28,8 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Media\MediaLibrary;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ValidationException;
@@ -96,6 +98,7 @@ final class ArticleImageController
         private readonly Closure $articles,
         private readonly Closure $variants,
         private readonly MediaLibrary $media,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -427,6 +430,7 @@ final class ArticleImageController
                 continue;
             }
             $repository->getDeleteImageChildrenQuery($image->getId())->execute();
+            $this->changes?->updated(ChangedEntity::Article, [$articleId], 'images');
             foreach ($image->getMappings()->toArray() as $mapping) {
                 $image->getMappings()->removeElement($mapping);
             }

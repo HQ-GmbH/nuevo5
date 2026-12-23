@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Runs\RunProgress;
 use Nuevo5\AdminApi\Runs\RunProgressProvider;
+use Nuevo5\PluginSdk\Internal\RunOrigin;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -103,6 +104,7 @@ final class ArticleImportRuns implements BackgroundRunHandler, RunProgressProvid
         private readonly ImportExportFiles $files,
         private readonly ImportExportSettings $settings,
         private readonly LoggerInterface $logger,
+        private readonly RunOrigin $origin,
     ) {
     }
 
@@ -417,11 +419,11 @@ final class ArticleImportRuns implements BackgroundRunHandler, RunProgressProvid
 
     public function workStep(int $runId, string $status): int
     {
-        return match ($status) {
+        return $this->origin->during($runId, fn (): int => match ($status) {
             'checking' => $this->check($runId, self::DEFAULT_STEP),
             'restoring' => $this->restore($runId, self::DEFAULT_STEP),
             default => $this->execute($runId, self::DEFAULT_STEP),
-        };
+        });
     }
 
     public function runRights(): array

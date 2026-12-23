@@ -29,8 +29,10 @@ use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Doctrine\Dbal\Result;
 use Nuevo5\Doctrine\Dbal\Statement;
+use Nuevo5\PluginSdk\Internal\TransactionObserver;
 use PDO;
 use Stringable;
+use Throwable;
 
 /**
  * Connection class of the core (service "dbal_connection", class Doctrine\DBAL\Connection).
@@ -48,6 +50,9 @@ use Stringable;
  *   DBAL 3 ({@see Result}, {@see Statement}, {@see QueryBuilder}, {@see ExpressionBuilder}).
  *
  * Own method: afterCommit() for work that other requests may only notice once the data is saved.
+ *
+ * It also tells an observer about its transactions, so that changes are only reported to plugins once they are
+ * committed ({@see TransactionObserver}).
  */
 class Connection extends DbalConnection
 {
@@ -55,6 +60,16 @@ class Connection extends DbalConnection
      * @var list<Closure(): void>
      */
     private array $afterCommit = [];
+
+    private ?TransactionObserver $transactionObserver = null;
+
+    /**
+     * For the plugin SDK only; null: nobody
+     */
+    public function observeTransactions(?TransactionObserver $observer): void
+    {
+        $this->transactionObserver = $observer;
+    }
 
     /**
      * Runs the callback after the commit of the outermost transaction, at once without a transaction. After a rollback
@@ -83,9 +98,26 @@ class Connection extends DbalConnection
         $connection instanceof self ? $connection->afterCommit($callback) : $callback();
     }
 
+    public function beginTransaction(): void
+    {
+        parent::beginTransaction();
+        $this->transactionObserver?->transactionBegan($this->getTransactionNestingLevel());
+    }
+
     public function commit(): void
     {
-        parent::commit();
+        $level = $this->getTransactionNestingLevel();
+        // A transaction that can only be rolled back stays open: the parent throws, the rollback follows
+        $observer = $level === 0 || $this->isRollbackOnly() ? null : $this->transactionObserver;
+        $observer?->transactionCommitting($level);
+        try {
+            parent::commit();
+        } catch (Throwable $exception) {
+            $observer?->transactionLost($level);
+            $this->dropCallbacksWithoutTransaction();
+            throw $exception;
+        }
+        $observer?->transactionCommitted();
 
         if ($this->isTransactionActive()) {
             return;
@@ -100,13 +132,22 @@ class Connection extends DbalConnection
 
     public function rollBack(): void
     {
+        $level = $this->getTransactionNestingLevel();
         try {
             parent::rollBack();
         } finally {
-            if (!$this->isTransactionActive()) {
-                $this->afterCommit = [];
+            if ($level > 0) {
+                $this->transactionObserver?->transactionLost($level);
             }
+            $this->dropCallbacksWithoutTransaction();
         }
+    }
+
+    public function close(): void
+    {
+        parent::close();
+        $this->transactionObserver?->transactionLost(1);
+        $this->dropCallbacksWithoutTransaction();
     }
 
     public function executeQuery(
@@ -257,6 +298,16 @@ class Connection extends DbalConnection
         self::triggerRemovedMethod('getWrappedConnection', 'getNativeConnection');
 
         return $this->connect();
+    }
+
+    /**
+     * Nothing was saved: later transactions must not run callbacks of the lost one.
+     */
+    private function dropCallbacksWithoutTransaction(): void
+    {
+        if (!$this->isTransactionActive()) {
+            $this->afterCommit = [];
+        }
     }
 
     /**

@@ -143,14 +143,19 @@ class Application extends BaseApplication
             return (int) $event->getReturn();
         }
 
-        $exitCode = parent::doRunCommand($command, $input, $output);
+        try {
+            $exitCode = parent::doRunCommand($command, $input, $output);
 
-        $eventManager->notify('Shopware_Command_After_Run', [
-            'exitCode' => $exitCode,
-            'command' => $command,
-            'input' => $input,
-            'output' => $output,
-        ]);
+            $eventManager->notify('Shopware_Command_After_Run', [
+                'exitCode' => $exitCode,
+                'command' => $command,
+                'input' => $input,
+                'output' => $output,
+            ]);
+        } finally {
+            // nuevo5: change listeners of plugins (plugin SDK); a command that fails can have saved something before
+            $this->kernel->deliverChanges();
+        }
 
         return $exitCode;
     }

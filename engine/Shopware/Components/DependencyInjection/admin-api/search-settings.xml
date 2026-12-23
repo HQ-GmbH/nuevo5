@@ -29,6 +29,7 @@
             <argument type="service" id="Shopware\Components\CacheManager"/>
             <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
             <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="Nuevo5\AdminApi\SearchSettings\ListingPreview" class="Nuevo5\AdminApi\SearchSettings\ListingPreview">

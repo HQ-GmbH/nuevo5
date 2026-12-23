@@ -35,6 +35,8 @@ use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Datev\OssTaxRules;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Api\Resource\CustomerGroup as CustomerGroupResource;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -74,6 +76,7 @@ final class CustomerGroupController
         private readonly OssTaxRules $ossTaxRules,
         private readonly UsageCheck $usageCheck,
         private readonly ContentRefresh $contentRefresh,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -212,6 +215,8 @@ final class CustomerGroupController
             }
             $this->usageCheck->assertDeletable('customer-group', $id, $force, $context);
             ($this->customerGroups)()->delete($id);
+            $variants = $this->changes?->ids('SELECT DISTINCT articledetailsID FROM s_articles_prices WHERE pricegroup = ?', [$key]) ?? [];
+            $articles = $this->changes?->ids('SELECT DISTINCT articleID FROM s_articles_avoid_customergroups WHERE customergroupID = ?', [$id]) ?? [];
             // Nothing in the database refers to the group, so what belongs to it is removed by hand
             foreach ([
                 'DELETE FROM s_articles_prices WHERE pricegroup = :key',
@@ -229,6 +234,8 @@ final class CustomerGroupController
             ] as $sql) {
                 $this->connection->executeStatement($sql, ['id' => $id]);
             }
+            $this->changes?->updated(ChangedEntity::Variant, $variants, 'prices');
+            $this->changes?->updated(ChangedEntity::Article, $articles, 'customerGroups');
         });
         $this->contentRefresh->everything();
 

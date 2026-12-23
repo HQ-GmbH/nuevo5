@@ -29,6 +29,10 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Event\ChangeType;
+use Nuevo5\PluginSdk\Internal\ChangeCollector;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionIsBlacklistedException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
@@ -445,6 +449,8 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
                         WHERE s_articles.id = ?';
             Shopware()->Db()->query($sql, [$setId, $newProductId]);
         }
+        // nuevo5: tells plugins about the copy (plugin SDK)
+        $this->get(ChangeCollector::class)->record(ChangedEntity::Article, ChangeType::Created, [$newProductId]);
 
         $this->View()->assign([
             'success' => true,
@@ -491,6 +497,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
 
         $imageData = $query->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
         $this->getRepository()->getDeleteImageChildrenQuery($imageId)->execute();
+        $this->get(ChangeReports::class)->updated(ChangedEntity::Article, [(int) $image->getArticle()?->getId()], 'images');
 
         $mappingModels = [];
         foreach ($mappings as $mappingData) {
@@ -3104,6 +3111,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             ->setParameter(1, $detailIds)
             ->getQuery()
             ->execute();
+        $this->get(ChangeReports::class)->deleted(ChangedEntity::Variant, $detailIds);
     }
 
     /**
@@ -4332,6 +4340,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             $query = $this->getRepository()->getRemoveDetailQuery($detail['id']);
             $query->execute();
         }
+        $this->get(ChangeReports::class)->deleted(ChangedEntity::Variant, array_column($details, 'id'));
     }
 
     /**

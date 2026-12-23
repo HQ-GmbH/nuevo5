@@ -30,6 +30,8 @@ use Doctrine\ORM\OptimisticLockException;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Math\Rounding;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
 use Shopware\Bundle\OrderBundle\Service\OrderListProductServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -797,9 +799,10 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         // Check if this kind of document already exists
         $typID = $this->_typID;
 
+        $orderId = $this->_order->id;
         $checkForExistingDocument = Shopware()->Db()->fetchRow('
         SELECT id , docID , hash FROM s_order_documents WHERE userID = ? AND orderID = ? AND `type` = ?
-        ', [$this->_order->userID, $this->_order->id, $typID]);
+        ', [$this->_order->userID, $orderId, $typID]);
 
         if (!$this->_allowMultipleDocuments && !empty($checkForExistingDocument['id'])) {
             // nuevo5: a document exported finally to DATEV keeps its date and amount
@@ -920,6 +923,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 $bid = $nextNumber;
             }
         }
+        // nuevo5: tells plugins about the change (plugin SDK)
+        Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Order, [$orderId], 'documents');
         $this->_documentID = $bid;
         $this->_documentRowID = $rowID;
         $this->_documentHash = $hash;

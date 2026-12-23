@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\AdminApi;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\RunUsers;
+use Nuevo5\PluginSdk\Internal\OriginStack;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
@@ -128,6 +129,6 @@ class RunUsersTest extends TestCase
         $models = static::createStub(ModelManager::class);
         $models->method('find')->willReturnCallback(static fn (string $class): ?object => $class === Role::class ? $role : null);
 
-        return new RunUsers($container, $connection, $models);
+        return new RunUsers($container, $connection, $models, new OriginStack($container));
     }
 }

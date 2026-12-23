@@ -383,6 +383,7 @@
         <service id="translation" class="Shopware_Components_Translation">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="service_container"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="events" class="Shopware\Components\ContainerAwareEventManager">
@@ -436,6 +437,7 @@
             <argument type="service" id="Shopware\Components\Model\Configuration"/>
             <argument type="service" id="Doctrine\Common\EventManager"/>
             <argument type="service" id="PDO"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
         </service>
 
         <!-- This service listens to creation of dbal connection and creates also a zend db connection to ensure it's available to all zend components -->
@@ -583,6 +585,7 @@
             <argument type="service" id="multi_edit.product.filter"/>
             <argument type="service" id="multi_edit.product.queue"/>
             <argument type="service" id="Shopware_Components_Config"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="multi_edit.product.grammar" class="Shopware\Components\MultiEdit\Resource\Product\Grammar">
@@ -696,6 +699,7 @@
 
         <service id="config_writer" class="Shopware\Components\ConfigWriter">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="shopware.plugin.config_writer" class="Shopware\Components\Plugin\ConfigWriter">
@@ -852,6 +856,7 @@
                  class="Shopware\Components\Register\RegistrationCleanupService">
             <argument type="service" id="Shopware_Components_Config"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="optin_cleanup_cron_job_subscriber" class="Shopware\Components\Register\OptinCleanupSubscriber">
@@ -1103,6 +1108,7 @@
 
         <service id="shopware.components.privacy.privacy_service" class="Shopware\Components\Privacy\PrivacyService">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="shopware.components.privacy.ip_anonymizer" class="Shopware\Components\Privacy\ConfigDependentIpAnonymizer">
@@ -1256,6 +1262,7 @@
             <argument type="service" id="validator.email"/>
             <argument type="service" id="corelogger"/>
             <argument type="service" id="service_container"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <!-- nuevo5: e-invoice according to EN 16931 (Roadmap R3) -->

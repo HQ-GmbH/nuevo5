@@ -30,6 +30,8 @@ namespace Shopware\Components;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 
 class ConfigWriter
 {
@@ -38,8 +40,14 @@ class ConfigWriter
      */
     private $connection;
 
-    public function __construct(Connection $connection)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(Connection $connection, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->connection = $connection;
     }
 
@@ -76,11 +84,14 @@ class ConfigWriter
 
         if ($result !== false && $result['valueId']) {
             $this->update($value, $result['valueId']);
+            $this->changes?->updated(ChangedEntity::Setting, [$result['elementId']], $name);
 
             return;
         }
 
-        $this->insert($value, $shopId, $result['elementId']);
+        $elementId = $result['elementId'];
+        $this->insert($value, $shopId, $elementId);
+        $this->changes?->updated(ChangedEntity::Setting, [$elementId], $name);
     }
 
     /**

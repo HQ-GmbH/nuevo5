@@ -29,6 +29,8 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Exception\ORMException;
 use Nuevo5\Components\News\NewsProvider;
 use Nuevo5\Math\Rounding;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Validator\EmailValidatorInterface;
 use Shopware\Models\Mail\Mail;
@@ -756,6 +758,8 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
                 [$userId]
             );
         }
+        // nuevo5: tells plugins about the change (plugin SDK)
+        $this->get(ChangeReports::class)->updated(ChangedEntity::Customer, [$userId], ...($status == 'accepted' ? ['groupKey', 'validation'] : ['validation']));
 
         $this->View()->assign(['success' => true, 'message' => 'The mail was send successfully.']);
     }

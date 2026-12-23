@@ -29,6 +29,8 @@ use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +61,7 @@ final class OrderDocumentController
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
         private readonly EInvoiceService $eInvoices,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -206,6 +209,7 @@ final class OrderDocumentController
             ]);
         }
         $this->connection->delete('s_order_documents', ['id' => $document['id']]);
+        $this->changes?->updated(ChangedEntity::Order, [(int) $document['orderID']], 'documents');
         $file = OrderDocuments::file($document['hash']);
         if ($document['hash'] !== '' && $this->privateFiles->fileExists($file)) {
             $this->privateFiles->delete($file);

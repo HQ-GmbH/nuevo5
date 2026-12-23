@@ -33,6 +33,8 @@ use Doctrine\ORM\Query;
 use Exception;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -915,7 +917,8 @@ class Article extends Resource implements BatchInterface
     {
         $sql = 'SELECT id FROM s_articles_details WHERE articleID = ? AND kind != 1';
 
-        foreach (Shopware()->Db()->fetchAll($sql, [$article->getId()]) as $detail) {
+        $details = Shopware()->Db()->fetchAll($sql, [$article->getId()]);
+        foreach ($details as $detail) {
             $query = $this->getRepository()->getRemoveAttributesQuery($detail['id']);
             $query->execute();
 
@@ -934,6 +937,8 @@ class Article extends Resource implements BatchInterface
             $query = $this->getRepository()->getRemoveDetailQuery($detail['id']);
             $query->execute();
         }
+        // nuevo5: tells plugins about the change (plugin SDK)
+        Shopware()->Container()->get(ChangeReports::class)->deleted(ChangedEntity::Variant, array_column($details, 'id'));
     }
 
     /**
@@ -2218,10 +2223,14 @@ class Article extends Resource implements BatchInterface
         }
 
         $connection = $this->manager->getConnection();
-        $connection->executeStatement(
+        $removed = $connection->executeStatement(
             'DELETE FROM s_articles_categories WHERE articleID = :articleId',
             ['articleId' => $product->getId()]
         );
+        if ($removed > 0) {
+            // nuevo5: tells plugins about the change (plugin SDK)
+            Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Article, [$product->getId()], 'categories');
+        }
 
         $connection->executeStatement(
             'DELETE FROM s_articles_categories_ro WHERE articleID = :articleId',

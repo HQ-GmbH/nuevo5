@@ -38,6 +38,8 @@ use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
+use Nuevo5\PluginSdk\Internal\ChangeCollector;
+use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
 use Nuevo5\PluginSdk\Internal\OutdatedPluginPass;
 use Nuevo5\PluginSdk\Internal\PluginServiceClassPass;
 use PDO;
@@ -523,6 +525,21 @@ class Kernel extends SymfonyKernel
                 'postResponseEvent' => new TerminateEvent($this, $request, $response),
                 'container' => $this->container,
             ]);
+        }
+        // nuevo5: the answer is sent, now the change listeners of plugins run (plugin SDK)
+        $this->deliverChanges();
+    }
+
+    /**
+     * nuevo5: delivers the changes saved so far to the change listeners of plugins. Without listeners nothing happens.
+     */
+    public function deliverChanges(): void
+    {
+        // The collector exists as soon as there is a database connection
+        if ($this->container && $this->container->initialized(ChangeCollector::class)
+            && $this->container->get(ChangeCollector::class)->isActive()
+        ) {
+            $this->container->get(ChangeDispatcher::class)->deliver();
         }
     }
 

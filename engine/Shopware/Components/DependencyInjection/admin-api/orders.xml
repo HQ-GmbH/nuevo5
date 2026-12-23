@@ -77,6 +77,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -115,6 +116,7 @@
             <argument type="service" id="service_container"/>
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler" class="Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler">

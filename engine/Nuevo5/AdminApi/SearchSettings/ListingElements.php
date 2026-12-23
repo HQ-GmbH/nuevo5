@@ -22,6 +22,8 @@ use LogicException;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\AdminApi\Translation\TranslationTypeRegistry;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -49,6 +51,7 @@ final class ListingElements
         private readonly CacheManager $cacheManager,
         private readonly TranslationTypeRegistry $translationTypes,
         private readonly TranslationStore $translations,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -178,6 +181,10 @@ final class ListingElements
             // The first shop has no value of its own, so the default of the setting applies
             $this->connection->insert('s_core_config_values', ['element_id' => (int) $element['id'], 'shop_id' => 1, 'value' => serialize((string) self::without($default, $id))]);
             $changed = true;
+        }
+
+        if ($changed && $element !== false) {
+            $this->changes?->updated(ChangedEntity::Setting, [(int) $element['id']], $setting);
         }
 
         return $changed;

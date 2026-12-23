@@ -30,6 +30,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscriber;
 use Nuevo5\Math\Rounding;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AccountBundle\Form\Account\PersonalFormType;
 use Shopware\Bundle\AccountBundle\Service\OptInLoginService;
 use Shopware\Bundle\AccountBundle\Service\OptInLoginServiceInterface;
@@ -334,6 +336,7 @@ class sAdmin implements \Enlight_Hook
                 ['paymentID' => $resetPayment],
                 ['id = ?' => $user['additional']['user']['id']]
             );
+            Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Customer, [$user['additional']['user']['id']], 'paymentId');
             $data = ['id' => $resetPayment];
         }
 
@@ -671,6 +674,7 @@ class sAdmin implements \Enlight_Hook
         if ($this->db->getErrorMessage()) {
             throw new Enlight_Exception('sUpdatePayment #01: Could not save data (payment)' . $this->db->getErrorMessage());
         }
+        Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Customer, [$userId], 'paymentId');
 
         return true;
     }

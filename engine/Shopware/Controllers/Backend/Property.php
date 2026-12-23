@@ -25,6 +25,8 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Models\Media\Media;
 use Shopware\Models\Property\Group;
 use Shopware\Models\Property\Option;
@@ -602,7 +604,10 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
      */
     private function removeSetRelationsFromProducts($filterSetId)
     {
+        $changes = $this->get(ChangeReports::class);
+        $articleIds = $changes->ids('SELECT id FROM s_articles WHERE filtergroupID = ?', [$filterSetId]);
         $sql = 'UPDATE s_articles SET filtergroupID = null WHERE filtergroupID = ?';
         $this->get(\Doctrine\DBAL\Connection::class)->executeStatement($sql, [$filterSetId]);
+        $changes->updated(ChangedEntity::Article, $articleIds, 'propertyGroup');
     }
 }

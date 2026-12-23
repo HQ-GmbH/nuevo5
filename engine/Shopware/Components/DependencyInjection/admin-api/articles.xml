@@ -55,6 +55,7 @@
             <argument type="service_closure" id="shopware.api.article"/>
             <argument type="service_closure" id="shopware.api.variant"/>
             <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

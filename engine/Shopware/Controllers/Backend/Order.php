@@ -37,6 +37,8 @@ use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\ResultLimit;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use setasign\Fpdi\Fpdi;
 use Shopware\Bundle\AttributeBundle\Repository\OrderRepository as AttributeOrderRepository;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
@@ -1142,11 +1144,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 ->executeQuery()
                 ->fetchOne();
 
+            $changes = $this->container->get(ChangeReports::class);
+            $orderIds = $changes->ids('SELECT orderID FROM s_order_documents WHERE id = ?', [$documentId]);
             $queryBuilder = $connection->createQueryBuilder();
             $queryBuilder->delete('s_order_documents')
                 ->where('id = :documentId')
                 ->setParameter('documentId', $documentId)
                 ->executeStatement();
+            $changes->updated(ChangedEntity::Order, $orderIds, 'documents');
 
             $file = sprintf('documents/%s.pdf', $documentHash);
             if ($filesystem->has($file)) {

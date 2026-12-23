@@ -31,6 +31,8 @@ use Doctrine\ORM\Query\Expr\Literal;
 use Exception;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\Components\Dbal\Connection;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use RuntimeException;
 use Shopware\Components\MultiEdit\Resource\Product;
 use Shopware\Models\MultiEdit\Queue;
@@ -74,8 +76,14 @@ class BatchProcess
      */
     protected $configResource;
 
-    public function __construct(DqlHelper $dqlHelper, Filter $filter, Product\Queue $queue, Shopware_Components_Config $config)
+    /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    public function __construct(DqlHelper $dqlHelper, Filter $filter, Product\Queue $queue, Shopware_Components_Config $config, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->dqlHelper = $dqlHelper;
         $this->filterResource = $filter;
         $this->queueResource = $queue;
@@ -266,6 +274,7 @@ class BatchProcess
         }
 
         $builder->getQuery()->execute();
+        $this->report($prefix, $operations, $detailIds);
     }
 
     /**
@@ -361,5 +370,35 @@ class BatchProcess
             'done' => $remaining === 0,
             'processed' => $queue->getInitialSize() - $remaining,
         ];
+    }
+
+    /**
+     * nuevo5: tells plugins about the change (plugin SDK).
+     *
+     * @param array<array<string, mixed>> $operations of one entity
+     * @param int[]                       $detailIds
+     */
+    private function report(string $prefix, array $operations, array $detailIds): void
+    {
+        $fields = array_map(static fn (array $operation): string => explode('.', $operation['column'])[1], $operations);
+        switch (strtolower($prefix)) {
+            case 'article':
+                $this->changes?->updated(ChangedEntity::Article, $this->getDqlHelper()->getIdForForeignEntity('article', $detailIds), ...$fields);
+                break;
+            case 'supplier':
+                $this->changes?->updated(ChangedEntity::Manufacturer, $this->getDqlHelper()->getIdForForeignEntity('supplier', $detailIds), ...$fields);
+                break;
+            case 'detail':
+                $this->changes?->updated(ChangedEntity::Variant, $detailIds, ...$fields);
+                break;
+            case 'price':
+                $this->changes?->updated(ChangedEntity::Variant, $detailIds, 'prices');
+                break;
+            case 'attribute':
+                foreach ($detailIds as $detailId) {
+                    $this->changes?->attributes('s_articles_attributes', $detailId);
+                }
+                break;
+        }
     }
 }

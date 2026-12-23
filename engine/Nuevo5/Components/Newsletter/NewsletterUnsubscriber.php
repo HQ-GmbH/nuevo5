@@ -22,6 +22,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Enlight_Event_EventManager;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware_Components_Config;
 
 /**
@@ -33,6 +35,7 @@ class NewsletterUnsubscriber
         private readonly Connection $connection,
         private readonly Enlight_Event_EventManager $events,
         private readonly Shopware_Components_Config $config,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -49,7 +52,9 @@ class NewsletterUnsubscriber
         $groups = $this->connection->fetchFirstColumn('SELECT DISTINCT groupID FROM s_campaigns_mailaddresses WHERE email = ?', [$email]);
         $groups[] = $groupId ?? (int) $this->config->get('sNEWSLETTERDEFAULTGROUP');
         $removed = (int) $this->connection->delete('s_campaigns_mailaddresses', ['email' => $email]);
+        $customerIds = $this->changes?->ids('SELECT id FROM s_user WHERE email = ? AND newsletter <> 0', [$email]) ?? [];
         $customers = (int) $this->connection->update('s_user', ['newsletter' => 0], ['email' => $email]);
+        $this->changes?->updated(ChangedEntity::Customer, $customerIds, 'newsletter');
         $this->connection->executeStatement(
             'DELETE FROM s_campaigns_maildata WHERE email = ? AND groupID IN (?)',
             [$email, array_map(intval(...), $groups)],

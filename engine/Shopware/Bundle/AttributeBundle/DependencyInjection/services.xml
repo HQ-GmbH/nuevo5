@@ -46,6 +46,7 @@
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\TableMapping" />
             <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\DataLoader" />
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="shopware_attribute.media_repository" class="Shopware\Bundle\AttributeBundle\Repository\GenericRepository">

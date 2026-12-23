@@ -10,5 +10,51 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- For plugins -->
+        <service id="Nuevo5\PluginSdk\Event\ChangeOrigin" class="Nuevo5\PluginSdk\Event\ChangeOrigin" public="true">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Event\ChangeRecorder" class="Nuevo5\PluginSdk\Event\ChangeRecorder" public="true">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Internal\OriginStack" class="Nuevo5\PluginSdk\Internal\OriginStack" public="true">
+            <argument type="service" id="service_container"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\RunOrigin" class="Nuevo5\PluginSdk\Internal\RunOrigin">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <!-- Created with the database connection (dbal_connection), so it must not need that itself -->
+        <service id="Nuevo5\PluginSdk\Internal\ChangeCollector" class="Nuevo5\PluginSdk\Internal\ChangeCollector" public="true">
+            <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service_closure" id="Nuevo5\PluginSdk\Internal\ChangeDispatcher"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\ChangeReports" class="Nuevo5\PluginSdk\Internal\ChangeReports" public="true">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\DoctrineChanges" class="Nuevo5\PluginSdk\Internal\DoctrineChanges">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\CancelledOrders" class="Nuevo5\PluginSdk\Internal\CancelledOrders">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\ChangeDispatcher" class="Nuevo5\PluginSdk\Internal\ChangeDispatcher" public="true">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>
+            <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\CancelledOrders"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="service_container"/>
+        </service>
+    </services>
 </container>

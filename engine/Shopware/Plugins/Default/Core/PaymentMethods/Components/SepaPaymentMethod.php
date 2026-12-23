@@ -34,6 +34,8 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Controller_Request_Request;
 use Enlight_Exception;
 use Exception;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Customer\PaymentData;
@@ -124,6 +126,8 @@ class SepaPaymentMethod extends GenericPaymentMethod
 
             Shopware()->Db()->update('s_core_payment_data', $data, $where);
         }
+        // nuevo5: tells plugins about the change (plugin SDK)
+        Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Customer, [$userId], 'paymentData');
     }
 
     /**

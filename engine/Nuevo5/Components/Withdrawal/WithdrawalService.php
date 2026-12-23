@@ -22,6 +22,8 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Shopware\Components\DependencyInjection\Container;
@@ -74,6 +76,7 @@ class WithdrawalService
         private readonly EmailValidatorInterface $emailValidator,
         private readonly LoggerInterface $logger,
         private readonly Container $container,
+        private readonly ?ChangeReports $changes = null,
     ) {
     }
 
@@ -407,6 +410,7 @@ class WithdrawalService
             "UPDATE s_order SET internalcomment = TRIM(LEADING '\n' FROM CONCAT(COALESCE(internalcomment, ''), '\n', ?)), changed = ? WHERE id = ?",
             [$note, $now->format('Y-m-d H:i:s'), $orderId]
         );
+        $this->changes?->updated(ChangedEntity::Order, [$orderId], 'internalComment');
     }
 
     /**
