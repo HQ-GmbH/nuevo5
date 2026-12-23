@@ -59,7 +59,6 @@ final class PluginUpdateRecovery
         // Once update() ran, the former files may no longer fit the tables
         $restored = $exception->getAction() === PluginLoadException::UPDATE && $this->restoreFormerFiles($plugin['namespace'], $plugin['source'], $name, $plugin['version']);
         if ($restored) {
-            $this->records->forgetUpdate($name);
             $this->rescue->clearCaches();
         } else {
             $this->rescue->deactivate(['namespace' => $plugin['namespace'], 'source' => $plugin['source'], 'id' => $plugin['id']]);
@@ -87,6 +86,8 @@ final class PluginUpdateRecovery
 
             return false;
         }
+        // Whether the shop starts with them or not: the newer version is no longer there
+        $this->records->forgetUpdate($name);
 
         return $this->loadCheck->check([$name])->status !== PluginLoadResult::FAILED;
     }

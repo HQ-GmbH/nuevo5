@@ -41,6 +41,7 @@ use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Plugin\Context\InstallContext;
 use Shopware\Models\Plugin\Plugin;
 use Shopware_Controllers_Backend_ExtJs;
+use Throwable;
 
 class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 {
@@ -106,7 +107,7 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
             } else {
                 $result = $this->pluginManager->installPlugin($plugin);
             }
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $message = $e->getMessage();
             if ($active && $e instanceof PluginLoadException) {
                 $message .= ' ' . $this->get('snippets')->getNamespace('backend/plugin_manager/translation')->get(
@@ -119,6 +120,10 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
                     $connection->rollBack();
                 }
                 $connection->executeStatement('UPDATE s_core_plugins SET active = 1 WHERE id = ?', [$id]);
+            }
+            if (!$e instanceof Exception) {
+                // An error in the code of the plugin: its message can contain paths, the error handler decides what to show
+                throw $e;
             }
             $this->View()->assign([
                 'success' => false,

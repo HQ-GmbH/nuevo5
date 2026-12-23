@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use Error;
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use RuntimeException;
@@ -26,6 +27,7 @@ use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
+use Throwable;
 
 /**
  * Deleting and uploading plugins in the classic plugin manager, with plugin directories of its own.
@@ -130,6 +132,15 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame('No update', $this->update(new RuntimeException('No update')));
         static::assertSame(1, $active());
 
+        // An error in the code of the plugin is not hidden
+        try {
+            $this->update(new Error('Call to undefined function'));
+            static::fail('The error must reach the error handler.');
+        } catch (Error $error) {
+            static::assertSame('Call to undefined function', $error->getMessage());
+        }
+        static::assertSame(1, $active());
+
         // The shop does not start with the new files: off, and the message says so
         $message = $this->update(new PluginLoadException(self::PLUGIN, PluginLoadException::UPDATE, 'Class "X" not found'));
         static::assertStringContainsString('Class "X" not found', $message);
@@ -156,7 +167,7 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         return $this->View()->getAssign('success');
     }
 
-    private function update(RuntimeException $failure): string
+    private function update(Throwable $failure): string
     {
         $container = $this->getContainer();
         $container->get('models')->clear();

@@ -100,7 +100,8 @@ class PluginUpdateRecoveryTest extends TestCase
         $this->upload('1.0.0');
 
         static::assertSame(PluginUpdateRecovery::SWITCHED_OFF, $this->recovery(self::BROKEN)->recover(self::PLUGIN, self::failure()));
-        static::assertSame(0, $this->row()['active']);
+        static::assertSame(['active' => 0, 'version' => '1.0.0', 'update_version' => null], $this->row(), 'the new files are gone, there is nothing to update to');
+        static::assertStringContainsString('<version>1.0.0<', $this->manifest());
     }
 
     public function testAfterTheUpdateRanTheNewFilesStay(): void
