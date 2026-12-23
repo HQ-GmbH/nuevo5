@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/shipping/controller/default_form"}*/
@@ -142,6 +145,10 @@ Ext.define('Shopware.apps.Shipping.controller.DefaultForm', {
                     me.onCostsMatrixSave(button, rawData.data.id);
                 }
                 me.getStore('DispatchList').load();
+                if (!answerConfig.success) {
+                    me.showError(answer.getProxy());
+                    return;
+                }
                 Shopware.Notification.createGrowlMessage('', '{s name="growl_save_success"}The settings have been saved successfully.{/s}', '{s name="title"}{/s}');
             }
         });
@@ -294,13 +301,31 @@ Ext.define('Shopware.apps.Shipping.controller.DefaultForm', {
             element.phantom = true;
         });
 
+        // saving replaces all entries, so removed ones need no request of their own
+        costsMatrixStore.removed = [];
+
         // trash and refill the store.
         costsMatrixStore.sync({
-            callback: function() {
+            callback: function(batch) {
+                if (batch.hasException) {
+                    me.showError(costsMatrixStore.getProxy());
+                }
                 // Syncing is done, so reload the store
                 costsMatrixStore.load();
             }
         });
+    },
+
+    /**
+     * Shows the message of the server after a failed request
+     *
+     * @param [Ext.data.proxy.Proxy] proxy
+     * @return void
+     */
+    showError: function(proxy) {
+        var rawData = proxy.getReader().rawData;
+
+        Shopware.Notification.createGrowlMessage('', (rawData && rawData.errorMsg) || '{s name="growl_save_error"}The settings could not be saved.{/s}', '{s name="title"}{/s}');
     }
 });
 //{/block}

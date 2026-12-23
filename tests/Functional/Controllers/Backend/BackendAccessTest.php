@@ -17,6 +17,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
+use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
 use Nuevo5\Components\Acl\ActionRules;
@@ -27,6 +28,8 @@ use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Unit\Controllers\Backend\ControllerRules;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Zend_Mail_Transport_Abstract;
 
 /**
  * The classic backend with roles that do not have all rights: a role without the right is refused, a role with exactly
@@ -339,6 +342,137 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
             $this->call($url);
         }
         static::assertSame(200, $this->Response()->getHttpResponseCode());
+    }
+
+    public function testDeletingAPrivilegeNeedsTheRightToDelete(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        [$resourceId] = $this->privilegeIds('vote', 'read');
+        $connection->insert('s_core_acl_privileges', ['resourceID' => $resourceId, 'name' => 'n5_test']);
+        $id = (int) $connection->lastInsertId();
+        $this->createRole(['vote' => ['n5_test']]);
+        $count = static fn (): array => [
+            (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_privileges WHERE id = ?', [$id]),
+            (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_roles WHERE privilegeID = ?', [$id]),
+        ];
+
+        $this->signInWithRole($this->createRole(['usermanager' => ['read', 'create', 'update']]));
+        foreach (['UserManager/deletePrivilege', 'usermanager/deleteprivilege', 'UserManager/delete_privilege', 'UserManager/delete-privilege', 'USERMANAGER/DELETEPRIVILEGE'] as $path) {
+            $this->confirmPassword();
+            $this->assertDenied('backend/' . $path, ['id' => $id]);
+        }
+        static::assertSame([1, 1], $count());
+
+        $this->signInWithRole($this->createRole(['usermanager' => ['delete']]));
+        $this->confirmPassword();
+        $this->call('backend/UserManager/deletePrivilege', ['id' => $id]);
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame([0, 0], $count());
+    }
+
+    public function testReplacingAFileNeedsTheRightToUpdate(): void
+    {
+        $media = $this->getContainer()->get('shopware_media.media_service');
+        $name = 'n5_access_' . bin2hex(random_bytes(6));
+        $path = 'media/pdf/' . $name . '.pdf';
+        $media->write($path, 'old');
+        $upload = (string) tempnam(sys_get_temp_dir(), 'n5');
+        try {
+            $connection = $this->getContainer()->get(Connection::class);
+            $connection->insert('s_media', ['albumID' => -10, 'name' => $name, 'description' => '', 'path' => $path, 'type' => 'PDF', 'extension' => 'pdf', 'file_size' => 3, 'userID' => 0, 'created' => '2026-01-01']);
+            $id = (int) $connection->lastInsertId();
+            $replace = function (string $url) use ($id, $upload): void {
+                file_put_contents($upload, 'new');
+                $this->resetWithRights();
+                $this->Request()->setMethod('POST');
+                $this->Request()->setPost(['mediaId' => $id]);
+                $this->Request()->files->set('file', new UploadedFile($upload, 'n5.pdf', 'application/pdf', null, true));
+                $this->dispatch('backend/' . $url);
+            };
+
+            $this->signInWithRole($this->createRole(['mediamanager' => ['read', 'create', 'upload', 'delete']]));
+            foreach (['MediaManager/singleReplace', 'mediamanager/singlereplace', 'MediaManager/single_replace', 'MediaManager/single-replace', 'MEDIAMANAGER/SINGLEREPLACE'] as $url) {
+                try {
+                    $replace($url);
+                    static::fail($url . ' was not refused');
+                } catch (Enlight_Controller_Exception $exception) {
+                    static::assertSame(401, $exception->getCode(), $url);
+                }
+                static::assertSame('old', $media->read($path), $url);
+            }
+
+            $this->signInWithRole($this->createRole(['mediamanager' => ['update']]));
+            $replace('MediaManager/singleReplace');
+            static::assertTrue($this->View()->getAssign('success'), (string) $this->View()->getAssign('message'));
+            static::assertSame('new', $media->read($path));
+        } finally {
+            if ($media->has($path)) {
+                $media->delete($path);
+            }
+            if (is_file($upload)) {
+                unlink($upload);
+            }
+        }
+    }
+
+    public function testMailTemplatesAreTriedWithTheRightToUpdate(): void
+    {
+        $id = (int) $this->getContainer()->get(Connection::class)->fetchOne("SELECT id FROM s_core_config_mails WHERE name = 'sREGISTERCONFIRMATION'");
+        $params = ['id' => $id, 'value' => 'n5 {1+1}'];
+        $transport = new class() extends Zend_Mail_Transport_Abstract {
+            public int $sent = 0;
+
+            protected function _sendMail(): void
+            {
+                ++$this->sent;
+            }
+        };
+        $collectMails = fn () => $this->getContainer()->get('events')->addListener('Enlight_Components_Mail_Send', static fn () => Enlight_Components_Mail::setDefaultTransport($transport));
+
+        try {
+            $this->signInWithRole($this->createRole(['mail' => ['read', 'create', 'delete']]));
+            foreach (['Mail/sendTestmail', 'mail/sendtestmail', 'Mail/send_testmail', 'Mail/send-testmail', 'MAIL/SENDTESTMAIL', 'Mail/verifySmarty', 'mail/verifysmarty', 'Mail/verify_smarty', 'Mail/verify-smarty', 'MAIL/VERIFYSMARTY'] as $path) {
+                $this->resetWithRights();
+                $collectMails();
+                $this->Request()->setMethod('POST');
+                $this->Request()->setPost($params);
+                try {
+                    $this->dispatch('backend/' . $path);
+                    static::fail($path . ' was not refused');
+                } catch (Enlight_Controller_Exception $exception) {
+                    static::assertSame(401, $exception->getCode(), $path);
+                }
+            }
+            static::assertSame(0, $transport->sent);
+
+            $this->signInWithRole($this->createRole(['mail' => ['update']]));
+            $this->call('backend/Mail/verifySmarty', $params);
+            static::assertSame([true, 'n5 2'], [$this->View()->getAssign('success'), $this->View()->getAssign('message')]);
+
+            $this->resetWithRights();
+            $collectMails();
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost($params);
+            $this->dispatch('backend/Mail/sendTestmail');
+            static::assertTrue($this->View()->getAssign('success'), (string) $this->View()->getAssign('message'));
+            static::assertSame(1, $transport->sent);
+        } finally {
+            $this->getContainer()->reset('mailtransport');
+            $this->getContainer()->load('mailtransport');
+        }
+    }
+
+    public function testCountriesOfPaymentsNeedTheRightToRead(): void
+    {
+        $this->signInWithRole($this->createRole(['payment' => ['create', 'update', 'delete']]));
+        foreach (['Payment/getCountries', 'payment/getcountries', 'Payment/get_countries', 'Payment/get-countries', 'PAYMENT/GETCOUNTRIES'] as $path) {
+            $this->assertDenied('backend/' . $path);
+        }
+
+        $this->signInWithRole($this->createRole(['payment' => ['read']]));
+        $this->call('backend/Payment/getCountries');
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertNotEmpty($this->View()->getAssign('data'));
     }
 
     public function testListOfUsersContainsNoSecrets(): void

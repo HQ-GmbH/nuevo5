@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/shipping/controller/main"}*/
@@ -149,11 +152,8 @@ Ext.define('Shopware.apps.Shipping.controller.Main', {
                 }
                 store.remove(record);
                 store.sync({
-                    callback: function() {
-                        Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, '{s name="title"}{/s}');
-                        Ext.Error.handle = function() {
-                            Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure + e.message, '{s name="title"}{/s}');
-                        }
+                    callback: function(batch) {
+                        me.showDeleteResult(store, batch);
                         store.load();
                     }
                 });
@@ -190,16 +190,31 @@ Ext.define('Shopware.apps.Shipping.controller.Main', {
                 if (selection.length > 0) {
                     store.remove(selection);
                     store.sync({
-                        callback: function() {
-                            Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, '{s name="title"}{/s}');
+                        callback: function(batch) {
+                            me.showDeleteResult(store, batch);
                             store.load();
-                        },
-                        failure: function() {
-                            Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure + e.message, '{s name="title"}{/s}');
                         }
                     });
                 }
             });
+    },
+
+    /**
+     * Tells whether the dispatches were deleted, with the message of the server if not
+     *
+     * @param [Ext.data.Store] store
+     * @param [Ext.data.Batch] batch
+     * @return void
+     */
+    showDeleteResult: function(store, batch) {
+        var me = this,
+            rawData = store.getProxy().getReader().rawData,
+            message = me.messages.deleteDialogSuccess;
+
+        if (batch.hasException) {
+            message = me.messages.deleteDialogFailure + ' ' + ((rawData && rawData.message) || '');
+        }
+        Shopware.Msg.createGrowlMessage('', message, '{s name="title"}{/s}');
     },
 
     /**

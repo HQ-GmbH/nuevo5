@@ -80,6 +80,40 @@ class ShippingMethodApiTest extends TestCase
         $this->requestJson(404, 'GET', $path);
     }
 
+    public function testUnknownAndInvalidIds(): void
+    {
+        $this->signIn();
+        foreach (['999999', '9999999999', '0', '-1', 'abc'] as $id) {
+            $path = '/v1/shipping-methods/' . $id;
+            $this->requestJson(404, 'GET', $path);
+            $this->requestJson(404, 'PUT', $path, ['name' => 'x', 'changed' => '']);
+            $this->requestJson(404, 'DELETE', $path);
+            $this->requestJson(404, 'POST', $path . '/duplicate', ['name' => 'x']);
+        }
+
+        $method = $this->create();
+        $path = '/v1/shipping-methods/' . $method['id'];
+        foreach (['countryIds', 'paymentIds', 'categoryIds', 'holidayIds'] as $field) {
+            foreach ([[[999999], 'not_found'], [[0], 'type'], [[-1], 'type'], [['2'], 'type'], [[[2]], 'type'], ['abc', 'type'], [null, 'required']] as [$value, $code]) {
+                static::assertSame([$field => $code], $this->codes('PUT', $path, [$field => $value, 'changed' => $method['changed']]));
+                static::assertSame([$field => $code], $this->codes('POST', '/v1/shipping-methods', ['name' => 'n5 other', $field => $value]));
+            }
+        }
+        foreach (['shopId', 'customerGroupId', 'taxId'] as $field) {
+            foreach ([999999, 0, -1, 'abc', [1]] as $value) {
+                static::assertSame([$field], array_keys($this->codes('PUT', $path, [$field => $value, 'changed' => $method['changed']])));
+            }
+        }
+        foreach ([[null, 'required'], [[], 'required'], ['abc', 'type'], [[0], 'type'], [['abc'], 'type']] as [$ids, $code]) {
+            static::assertSame(['ids' => $code], $this->codes('POST', '/v1/shipping-methods/batch-delete', ['ids' => $ids]));
+        }
+        foreach ([[null, 'required'], ['abc', 'type'], [[0], 'type'], [['abc'], 'type']] as [$ids, $code]) {
+            static::assertSame(['ids' => $code], $this->codes('PUT', '/v1/shipping-methods/order', ['ids' => $ids]));
+        }
+        $this->requestJson(404, 'POST', '/v1/shipping-methods/batch-delete', ['ids' => [$method['id'], 999999], 'confirmed' => true]);
+        static::assertSame($method, $this->requestJson(200, 'GET', $path));
+    }
+
     public function testDuplicatesEverythingButInactive(): void
     {
         $this->signIn();

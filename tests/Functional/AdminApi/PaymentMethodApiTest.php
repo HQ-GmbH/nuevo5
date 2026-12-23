@@ -73,6 +73,30 @@ class PaymentMethodApiTest extends TestCase
         $this->requestJson(404, 'DELETE', $path);
     }
 
+    public function testUnknownAndInvalidIds(): void
+    {
+        $this->signIn();
+        foreach (['999999', '9999999999', '0', '-1', 'abc'] as $id) {
+            foreach (['GET', 'PUT', 'DELETE'] as $method) {
+                $this->requestJson(404, $method, '/v1/payment-methods/' . $id, $method === 'PUT' ? ['description' => 'x', 'changed' => ''] : null);
+            }
+        }
+
+        $payment = $this->create();
+        $path = '/v1/payment-methods/' . $payment['id'];
+        foreach (['countryIds', 'shopIds'] as $field) {
+            foreach ([[[999999], 'not_found'], [[0], 'type'], [[-1], 'type'], [['2'], 'type'], [[[2]], 'type'], ['abc', 'type'], [null, 'required']] as [$value, $code]) {
+                static::assertSame([$field => $code], $this->codes('PUT', $path, [$field => $value, 'changed' => $payment['changed']]));
+                static::assertSame([$field => $code], $this->codes('POST', '/v1/payment-methods', ['name' => 'n5_other', 'description' => 'x', $field => $value]));
+            }
+        }
+        static::assertSame(['description' => 'required', 'name' => 'required'], $this->codes('POST', '/v1/payment-methods', []));
+        foreach ([[null, 'required'], ['abc', 'type'], [[0], 'type'], [['abc'], 'type']] as [$ids, $code]) {
+            static::assertSame(['ids' => $code], $this->codes('PUT', '/v1/payment-methods/order', ['ids' => $ids]));
+        }
+        static::assertSame($payment, $this->requestJson(200, 'GET', $path));
+    }
+
     public function testPaymentMethodsOfPluginsAndOfTheShop(): void
     {
         $this->signIn();

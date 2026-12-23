@@ -27,17 +27,24 @@
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Backend\InvalidRecordException;
+use Nuevo5\Components\Backend\RecordLookup;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Country\Country;
+use Shopware\Models\Customer\Group;
 use Shopware\Models\Dispatch\Dispatch;
 use Shopware\Models\Dispatch\Holiday;
 use Shopware\Models\Dispatch\Repository;
 use Shopware\Models\Dispatch\ShippingCost;
 use Shopware\Models\Payment\Payment;
+use Shopware\Models\Shop\Shop;
+use Shopware\Models\Tax\Tax;
 
 class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend_ExtJs
 {
+    private const UNKNOWN_DISPATCH = 'The shipping method does not exist.';
+
     /**
      * Wrapper method to create a new dispatch entry
      *
@@ -78,6 +85,11 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
 
         if ($dispatchID === null) {
             $dispatchID = $this->Request()->getParam('id');
+        }
+        if (!RecordLookup::isNew($dispatchID) && RecordLookup::id($dispatchID) === null) {
+            $this->assignError(new InvalidRecordException('unknown_dispatch', self::UNKNOWN_DISPATCH));
+
+            return;
         }
 
         $query = $this->getRepository()->getShippingCostsQuery($dispatchID, $filter, $sort, $limit, $offset);
@@ -140,6 +152,20 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         $dispatchId = $this->Request()->getParam('dispatchId');
         $filter = $this->Request()->getParam('filter', []);
 
+        // A new dispatch has an empty id and no costs yet
+        if ($dispatchId === null || !RecordLookup::isNew($dispatchId)) {
+            try {
+                $this->findDispatch($dispatchId);
+            } catch (InvalidRecordException $e) {
+                $this->assignError($e);
+
+                return;
+            }
+        }
+        if (!is_numeric($minChange)) {
+            $minChange = null;
+        }
+
         if (\is_array($filter) && isset($filter[0]['value'])) {
             $filter = $filter[0]['value'];
         }
@@ -187,20 +213,23 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
     public function deleteCostsMatrixEntryAction()
     {
         $costsId = $this->Request()->getParam('id');
-        if ($costsId === null) {
+        $rows = $this->Request()->getParam('costMatrix');
+        if ($costsId === null && !\is_array($rows)) {
             $this->View()->assign(['success' => false, 'errorMsg' => 'No ID given to delete']);
+
+            return;
         }
 
-        $modelManager = $this->getModelManager();
         try {
-            $costsModel = $modelManager->find(ShippingCost::class, (int) $costsId);
-            if ($costsModel instanceof ShippingCost) {
-                $modelManager->remove($costsModel);
-                $modelManager->flush();
+            // The module sends several entries as a list
+            $costs = $this->findForDeletion(ShippingCost::class, $costsId === null ? $rows : [['id' => $costsId]], 'unknown_costs', 'The shipping costs entry does not exist.');
+            foreach ($costs as $cost) {
+                $this->getModelManager()->remove($cost);
             }
+            $this->getModelManager()->flush();
             $this->View()->assign(['success' => true]);
-        } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            $this->assignError($e);
         }
     }
 
@@ -227,31 +256,33 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
      */
     public function deleteAction()
     {
+        $connection = $this->getModelManager()->getConnection();
         try {
             // Get posted dispatch
             $dispatches = $this->Request()->getParam('dispatches', [['id' => $this->Request()->getParam('id')]]);
+            $entities = $this->findForDeletion(Dispatch::class, $dispatches, 'unknown_dispatch', self::UNKNOWN_DISPATCH);
 
-            // Iterate the customers and add the remove action
-            foreach ($dispatches as $dispatch) {
-                $entity = $this->getRepository()->find($dispatch['id']);
-                if (!$entity instanceof Dispatch) {
-                    continue;
+            $connection->beginTransaction();
+            try {
+                // Iterate the dispatches and add the remove action
+                foreach ($entities as $entity) {
+                    $this->getModelManager()->remove($entity);
+                    $this->deleteCostsMatrix((int) $entity->getId());
                 }
-                $this->getModelManager()->remove($entity);
-                $this->deleteCostsMatrix((int) $entity->getId());
+                // Performs all of the collected actions.
+                $this->getModelManager()->flush();
+                $connection->commit();
+            } catch (Throwable $e) {
+                $connection->rollBack();
+                throw $e;
             }
-            // Performs all of the collected actions.
-            $this->getModelManager()->flush();
             $this->View()->assign([
                 'success' => true,
                 'data' => $this->Request()->getParams(),
             ]);
-        } catch (Exception $e) {
-            $this->View()->assign([
-                'success' => false,
-                'data' => $this->Request()->getParams(),
-                'message' => $e->getMessage(),
-            ]);
+        } catch (Throwable $e) {
+            $this->assignError($e, 'message');
+            $this->View()->assign('data', $this->Request()->getParams());
         }
     }
 
@@ -289,7 +320,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
 
             return;
         }
-        $dispatchId = (int) $this->Request()->getParam('dispatchId');
+        $dispatchId = RecordLookup::id($this->Request()->getParam('dispatchId'));
         $costsMatrix = $this->Request()->getParam('costMatrix');
         $params = $this->Request()->getParams();
 
@@ -302,7 +333,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
 
             return;
         }
-        if ($dispatchId <= 0) {
+        if ($dispatchId === null) {
             $this->View()->assign(['success' => false, 'errorMsg' => 'No dispatch id given.']);
 
             return;
@@ -316,28 +347,40 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         }
 
         $manager = $this->getModelManager();
-
-        // Clear costs
-        $this->deleteCostsMatrix($dispatchId);
-
+        $connection = $manager->getConnection();
+        $costs = [];
         $data = [];
-        foreach ($costsMatrix as $param) {
-            $shippingCostModel = new ShippingCost();
-            $param['dispatch'] = $dispatch;
-            // Set data to model and overwrite the image field
-            $shippingCostModel->fromArray($param);
-
-            try {
-                $manager->persist($shippingCostModel);
-                $data[] = $this->getModelManager()->toArray($shippingCostModel);
-            } catch (Exception $e) {
-                $errorMsg = $e->getMessage();
-                $this->View()->assign(['success' => false, 'errorMsg' => $errorMsg]);
-
-                return;
+        try {
+            foreach ($costsMatrix as $param) {
+                if (!\is_array($param)) {
+                    throw new InvalidRecordException('invalid_values', 'The values are not valid.');
+                }
+                $this->records()->assertPlainFields(ShippingCost::class, $param);
+                $param['dispatch'] = $dispatch;
+                $shippingCostModel = new ShippingCost();
+                $shippingCostModel->fromArray($param);
+                $costs[] = $shippingCostModel;
             }
+
+            $connection->beginTransaction();
+            try {
+                // The new costs replace the old ones, which stay if anything goes wrong
+                $this->deleteCostsMatrix($dispatchId);
+                foreach ($costs as $shippingCostModel) {
+                    $manager->persist($shippingCostModel);
+                    $data[] = $manager->toArray($shippingCostModel);
+                }
+                $manager->flush();
+                $connection->commit();
+            } catch (Throwable $e) {
+                $connection->rollBack();
+                throw $e;
+            }
+        } catch (Throwable $e) {
+            $this->assignError($e);
+
+            return;
         }
-        $manager->flush();
 
         $this->View()->assign(['success' => true, 'data' => $data]);
     }
@@ -353,6 +396,9 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         $offset = (int) $this->Request()->getParam('start', 0);
         $sort = $this->Request()->getParam('sort', []);
         $filter = $this->Request()->getParam('filter', []);
+        if (!$this->isIdFilter($filter)) {
+            return;
+        }
 
         $query = $this->getRepository()->getPaymentQuery($filter, $sort, $limit, $offset);
 
@@ -372,6 +418,9 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         $offset = (int) $this->Request()->getParam('start', 0);
         $sort = $this->Request()->getParam('sort', []);
         $filter = $this->Request()->getParam('filter', []);
+        if (!$this->isIdFilter($filter)) {
+            return;
+        }
 
         $query = $this->getRepository()->getCountryQuery($filter, $sort, $limit, $offset);
 
@@ -462,127 +511,158 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
     private function saveDispatch(): void
     {
         $params = $this->Request()->getParams();
-        $dispatchModel = null;
-        $id = (int) $this->Request()->get('id');
-        $this->denyUnlessMaySave($id > 0 ? $id : null);
-        if ($id > 0) {
-            $dispatchModel = $this->getRepository()->find($id);
-        }
-        if ($dispatchModel === null) {
-            $dispatchModel = new Dispatch();
-            $this->getModelManager()->persist($dispatchModel);
-        }
-
-        // Clean up params and init some fields
-        $payments = $params['payments'];
-        $holidays = $params['holidays'];
-        $countries = $params['countries'];
-        $categories = $params['categories'];
-
-        if (!isset($params['shippingFree']) || $params['shippingFree'] === '' || $params['shippingFree'] === '0') {
-            $params['shippingFree'] = null;
-        } else {
-            $params['shippingFree'] = (float) str_replace(',', '.', $params['shippingFree']);
-        }
-
-        $params['payments'] = new ArrayCollection();
-        $params['holidays'] = new ArrayCollection();
-        $params['countries'] = new ArrayCollection();
-        $params['categories'] = new ArrayCollection();
-
-        $params['multiShopId'] = $this->cleanData($params['multiShopId']);
-        $params['customerGroupId'] = $this->cleanData($params['customerGroupId']);
-        $params['bindTimeFrom'] = $this->cleanData($params['bindTimeFrom']);
-        $params['bindTimeTo'] = $this->cleanData($params['bindTimeTo']);
-        $params['bindInStock'] = $this->cleanData($params['bindInStock']);
-        $params['bindWeekdayFrom'] = $this->cleanData($params['bindWeekdayFrom']);
-        $params['bindWeekdayTo'] = $this->cleanData($params['bindWeekdayTo']);
-        $params['bindWeightFrom'] = $this->cleanData($params['bindWeightFrom']);
-        $params['bindWeightTo'] = $this->cleanData($params['bindWeightTo']);
-        $params['bindPriceFrom'] = $this->cleanData($params['bindPriceFrom']);
-        $params['bindPriceTo'] = $this->cleanData($params['bindPriceTo']);
-        $params['bindSql'] = $this->cleanData($params['bindSql']);
-        $params['calculationSql'] = $this->cleanData($params['calculationSql']);
-
-        if (!empty($params['bindTimeFrom'])) {
-            $bindTimeFrom = new Zend_Date();
-            $bindTimeFrom->set((string) $params['bindTimeFrom'], Zend_Date::TIME_SHORT);
-            $bindTimeFrom = (int) $bindTimeFrom->get(Zend_Date::MINUTE) * 60 + (int) $bindTimeFrom->get(Zend_Date::HOUR) * 60 * 60;
-            $params['bindTimeFrom'] = $bindTimeFrom;
-        } else {
-            $params['bindTimeFrom'] = null;
-        }
-
-        if (!empty($params['bindTimeTo'])) {
-            $bindTimeTo = new Zend_Date();
-            $bindTimeTo->set((string) $params['bindTimeTo'], Zend_Date::TIME_SHORT);
-            $bindTimeTo = (int) $bindTimeTo->get(Zend_Date::MINUTE) * 60 + (int) $bindTimeTo->get(Zend_Date::HOUR) * 60 * 60;
-            $params['bindTimeTo'] = $bindTimeTo;
-        } else {
-            $params['bindTimeTo'] = null;
-        }
-
-        if (!$this->_isAllowed('sql_rule', 'shipping')) {
-            unset($params['calculationSql'], $params['bindSql']);
-        }
-
-        // Convert params to model
-        $dispatchModel->fromArray($params);
-
-        // Convert the payment array to the payment model
-        foreach ($payments as $paymentMethod) {
-            if (empty($paymentMethod['id'])) {
-                continue;
-            }
-            $paymentModel = $this->getModelManager()->find(Payment::class, $paymentMethod['id']);
-            if ($paymentModel instanceof Payment) {
-                $dispatchModel->getPayments()->add($paymentModel);
-            }
-        }
-
-        // Convert the countries to their country models
-        foreach ($countries as $country) {
-            if (empty($country['id'])) {
-                continue;
-            }
-            $countryModel = $this->getModelManager()->find(Country::class, $country['id']);
-            if ($countryModel instanceof Country) {
-                $dispatchModel->getCountries()->add($countryModel);
-            }
-        }
-
-        foreach ($categories as $category) {
-            if (empty($category['id'])) {
-                continue;
-            }
-
-            $categoryModel = $this->getModelManager()->find(Category::class, $category['id']);
-            if ($categoryModel instanceof Category) {
-                $dispatchModel->getCategories()->add($categoryModel);
-            }
-        }
-
-        foreach ($holidays as $holiday) {
-            if (empty($holiday['id'])) {
-                continue;
-            }
-
-            $holidayModel = $this->getModelManager()->find(Holiday::class, $holiday['id']);
-            if ($holidayModel instanceof Holiday) {
-                $dispatchModel->getHolidays()->add($holidayModel);
-            }
-        }
+        $id = $this->Request()->get('id');
+        $isNew = RecordLookup::isNew($id);
+        $this->denyUnlessMaySave($isNew ? null : $id);
 
         try {
+            $dispatchModel = $isNew ? new Dispatch() : $this->findDispatch($id);
+            $records = $this->records();
+            $records->assertPlainFields(Dispatch::class, $params);
+
+            if (!isset($params['shippingFree']) || $params['shippingFree'] === '' || $params['shippingFree'] === '0') {
+                $params['shippingFree'] = null;
+            } else {
+                $params['shippingFree'] = (float) str_replace(',', '.', $params['shippingFree']);
+            }
+
+            $params['multiShopId'] = $this->cleanData($params['multiShopId'] ?? null);
+            $params['customerGroupId'] = $this->cleanData($params['customerGroupId'] ?? null);
+            $params['bindTimeFrom'] = $this->cleanData($params['bindTimeFrom'] ?? null);
+            $params['bindTimeTo'] = $this->cleanData($params['bindTimeTo'] ?? null);
+            $params['bindInStock'] = $this->cleanData($params['bindInStock'] ?? null);
+            $params['bindWeekdayFrom'] = $this->cleanData($params['bindWeekdayFrom'] ?? null);
+            $params['bindWeekdayTo'] = $this->cleanData($params['bindWeekdayTo'] ?? null);
+            $params['bindWeightFrom'] = $this->cleanData($params['bindWeightFrom'] ?? null);
+            $params['bindWeightTo'] = $this->cleanData($params['bindWeightTo'] ?? null);
+            $params['bindPriceFrom'] = $this->cleanData($params['bindPriceFrom'] ?? null);
+            $params['bindPriceTo'] = $this->cleanData($params['bindPriceTo'] ?? null);
+            $params['bindSql'] = $this->cleanData($params['bindSql'] ?? null);
+            $params['calculationSql'] = $this->cleanData($params['calculationSql'] ?? null);
+
+            $params['bindTimeFrom'] = $this->secondsOfDay($params['bindTimeFrom']);
+            $params['bindTimeTo'] = $this->secondsOfDay($params['bindTimeTo']);
+
+            if (!$this->_isAllowed('sql_rule', 'shipping')) {
+                unset($params['calculationSql'], $params['bindSql']);
+            }
+
+            $records->assertReference(Shop::class, $params['multiShopId'], $dispatchModel->getMultiShopId(), 'unknown_shop', 'The selected shop does not exist.');
+            $records->assertReference(Group::class, $params['customerGroupId'], $dispatchModel->getCustomerGroupId(), 'unknown_customer_group', 'The selected customer group does not exist.');
+            if (is_numeric($params['taxCalculation'] ?? null)) {
+                $records->assertReference(Tax::class, $params['taxCalculation'], $dispatchModel->getTaxCalculation(), 'unknown_tax', 'The selected tax rate does not exist.');
+            }
+
+            // Rows without an id were never saved and are left out
+            $params['payments'] = new ArrayCollection($records->all(Payment::class, $params['payments'] ?? null, 'unknown_payment', 'A selected payment method does not exist.', true));
+            $params['holidays'] = new ArrayCollection($records->all(Holiday::class, $params['holidays'] ?? null, 'unknown_holiday', 'A selected holiday does not exist.', true));
+            $params['countries'] = new ArrayCollection($records->all(Country::class, $params['countries'] ?? null, 'unknown_country', 'A selected country does not exist.', true));
+            $params['categories'] = new ArrayCollection($records->all(Category::class, $params['categories'] ?? null, 'unknown_category', 'A selected category does not exist.', true));
+
+            // Convert params to model
+            $dispatchModel->fromArray($params);
+
+            $this->getModelManager()->persist($dispatchModel);
             $this->getModelManager()->flush();
             $params['id'] = $dispatchModel->getId();
-        } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            $this->assignError($e);
 
             return;
         }
 
         $this->View()->assign(['success' => true, 'data' => $params]);
+    }
+
+    /**
+     * @param int|float|string|null $time "HH:MM"
+     */
+    private function secondsOfDay($time): ?int
+    {
+        if (empty($time)) {
+            return null;
+        }
+        $date = new Zend_Date();
+        $date->set((string) $time, Zend_Date::TIME_SHORT);
+
+        return (int) $date->get(Zend_Date::MINUTE) * 60 + (int) $date->get(Zend_Date::HOUR) * 60 * 60;
+    }
+
+    private function records(): RecordLookup
+    {
+        return new RecordLookup($this->getModelManager());
+    }
+
+    private function findDispatch(mixed $id): Dispatch
+    {
+        return $this->records()->get(Dispatch::class, $id, 'unknown_dispatch', self::UNKNOWN_DISPATCH);
+    }
+
+    /**
+     * Records that are already gone are left out, unless there is nothing left to delete. An invalid id stops everything.
+     *
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return non-empty-list<T>
+     */
+    private function findForDeletion(string $class, mixed $rows, string $snippet, string $message): array
+    {
+        $records = [];
+        foreach (\is_array($rows) ? $rows : [] as $row) {
+            $id = RecordLookup::id(\is_array($row) ? $row['id'] ?? null : null);
+            if ($id === null) {
+                throw new InvalidRecordException($snippet, $message);
+            }
+            $record = $this->getModelManager()->find($class, $id);
+            if ($record !== null) {
+                $records[$id] = $record;
+            }
+        }
+        if ($records === []) {
+            throw new InvalidRecordException($snippet, $message);
+        }
+
+        return array_values($records);
+    }
+
+    /**
+     * Checks the lists of ids the selection of payments and countries filters by, and answers if one is not usable.
+     */
+    private function isIdFilter(mixed $filter): bool
+    {
+        foreach (\is_array($filter) ? $filter : [] as $entry) {
+            $value = \is_array($entry) ? $entry['value'] ?? [] : null;
+            $isValid = \is_array($entry) && isset($entry['property']);
+            if ($isValid && \in_array($entry['property'], ['usedIds', 'onlyIds'], true) && !empty($value)) {
+                $isValid = \is_array($value) && array_filter($value, \is_array(...)) === [];
+            }
+            if (!$isValid) {
+                $this->assignError(new InvalidRecordException('invalid_values', 'The values are not valid.'));
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Unexpected errors go to the log; the user gets a general message.
+     */
+    private function assignError(Throwable $error, string $key = 'errorMsg'): void
+    {
+        $namespace = $this->get('snippets')->getNamespace('backend/shipping/controller');
+        if ($error instanceof InvalidRecordException) {
+            $message = $namespace->get($error->snippet, $error->getMessage());
+        } else {
+            $this->get('corelogger')->error($error->getMessage(), ['exception' => $error]);
+            // Nothing that is still pending may be saved later in this request
+            $this->getModelManager()->clear();
+            $message = $namespace->get('not_saved', 'The change could not be saved. Details are in the log.');
+        }
+        $this->View()->assign(['success' => false, $key => $message]);
     }
 
     /**

@@ -25,8 +25,12 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Nuevo5\Components\Backend\InvalidRecordException;
+use Nuevo5\Components\Backend\RecordLookup;
 use Shopware\Models\Country\Country;
 use Shopware\Models\Payment\Payment;
+use Shopware\Models\Plugin\Plugin;
 use Shopware\Models\Shop\Shop;
 
 class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_ExtJs
@@ -105,33 +109,22 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
     public function createPaymentsAction()
     {
         try {
+            $records = new RecordLookup($this->get('models'));
             $params = $this->Request()->getParams();
             unset($params['action']);
-            $repository = $this->get('models')->getRepository(\Shopware\Models\Payment\Payment::class);
-            $existingModel = $repository->findByName($params['name']);
-
-            if ($existingModel) {
-                throw new \RuntimeException('The name is already in use.');
+            $records->assertPlainFields(Payment::class, $params);
+            if (trim((string) ($params['name'] ?? '')) === '') {
+                throw new InvalidRecordException('name_required', 'Please enter a name.');
             }
-            if ($params['source'] == 0) {
+            $this->assertNameIsFree($params['name'], null);
+            $records->assertReference(Plugin::class, $params['pluginId'] ?? null, null, 'unknown_plugin', 'The plugin does not exist.');
+            if (empty($params['source'])) {
                 $params['source'] = null;
             }
+            $params['countries'] = $this->findCountries($records, $params['countries'] ?? null);
+            $params['shops'] = $this->findShops($records, $params['shops'] ?? null);
 
             $paymentModel = new Payment();
-            $countries = $params['countries'];
-            $countryArray = [];
-            foreach ($countries as $country) {
-                $countryArray[] = $this->get('models')->find(\Shopware\Models\Country\Country::class, $country['id']);
-            }
-            $params['countries'] = $countryArray;
-
-            $shops = $params['shops'];
-            $shopArray = [];
-            foreach ($shops as $shop) {
-                $shopArray[] = $this->get('models')->find(\Shopware\Models\Shop\Shop::class, $shop['id']);
-            }
-            $params['shops'] = $shopArray;
-
             $paymentModel->fromArray($params);
 
             $this->get('models')->persist($paymentModel);
@@ -139,8 +132,8 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
 
             $params['id'] = $paymentModel->getId();
             $this->View()->assign(['success' => true, 'data' => $params]);
-        } catch (\Doctrine\ORM\Exception\ORMException|\RuntimeException $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            $this->assignError($e);
         }
     }
 
@@ -151,36 +144,28 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
     public function updatePaymentsAction()
     {
         try {
-            $id = $this->Request()->getParam('id');
-            /** @var Payment $payment */
-            $payment = $this->get('models')->find(Payment::class, $id);
+            $records = new RecordLookup($this->get('models'));
+            $payment = $this->findPayment($records, $this->Request()->getParam('id'));
             $action = $payment->getAction();
             $data = $this->Request()->getParams();
-            $data['surcharge'] = str_replace(',', '.', $data['surcharge']);
-            $data['debitPercent'] = str_replace(',', '.', $data['debitPercent']);
-
-            $countries = new \Doctrine\Common\Collections\ArrayCollection();
-            if (!empty($data['countries'])) {
-                // Clear all countries, to save the old and new ones then
-                $payment->getCountries()->clear();
-                foreach ($data['countries'] as $country) {
-                    $model = $this->get('models')->find(Country::class, $country['id']);
-                    $countries->add($model);
-                }
-                $data['countries'] = $countries;
+            $records->assertPlainFields(Payment::class, $data);
+            if (isset($data['name'])) {
+                $this->assertNameIsFree($data['name'], $payment);
             }
+            $records->assertReference(Plugin::class, $data['pluginId'] ?? null, $payment->getPluginId(), 'unknown_plugin', 'The plugin does not exist.');
+            $data['surcharge'] = str_replace(',', '.', (string) ($data['surcharge'] ?? ''));
+            $data['debitPercent'] = str_replace(',', '.', (string) ($data['debitPercent'] ?? ''));
 
-            $shops = new \Doctrine\Common\Collections\ArrayCollection();
-            if (!empty($data['shops'])) {
-                // Clear all shops, to save the old and new ones then
-                $payment->getShops()->clear();
-                foreach ($data['shops'] as $shop) {
-                    $model = $this->get('models')->find(Shop::class, $shop['id']);
-                    $shops->add($model);
-                }
-                $data['shops'] = $shops;
+            // An empty list removes the assignments, without the field they stay
+            $countries = $this->findCountries($records, $data['countries'] ?? null);
+            if (isset($data['countries'])) {
+                $data['countries'] = $countries === [] ? [] : new ArrayCollection($countries);
             }
-            $data['surchargeString'] = $this->filterSurchargeString($data['surchargeString'], $data['countries']);
+            $shops = $this->findShops($records, $data['shops'] ?? null);
+            if (isset($data['shops'])) {
+                $data['shops'] = $shops === [] ? [] : new ArrayCollection($shops);
+            }
+            $data['surchargeString'] = $this->filterSurchargeString((string) ($data['surchargeString'] ?? ''), $countries);
 
             $payment->fromArray($data);
 
@@ -203,15 +188,15 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             $this->get('models')->persist($payment);
             $this->get('models')->flush();
 
-            if ($data['active']) {
+            if (!empty($data['active'])) {
                 $data['iconCls'] = 'sprite-tick';
             } else {
                 $data['iconCls'] = 'sprite-cross';
             }
 
             $this->View()->assign(['success' => true, 'data' => $data]);
-        } catch (\Doctrine\ORM\Exception\ORMException $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            $this->assignError($e);
         }
     }
 
@@ -222,21 +207,69 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
 
             return;
         }
-        $repository = $this->get('models')->getRepository(Payment::class);
-        $id = $this->Request()->get('id');
-        /** @var Payment $model */
-        $model = $repository->find($id);
-        if ($model->getSource() == 1) {
-            try {
-                $this->get('models')->remove($model);
-                $this->get('models')->flush();
-                $this->View()->assign(['success' => true]);
-            } catch (Exception $e) {
-                $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+        try {
+            $model = $this->findPayment(new RecordLookup($this->get('models')), $this->Request()->get('id'));
+            if ($model->getSource() != 1) {
+                $this->View()->assign(['success' => false, 'errorMsg' => 'Default payments can not be deleted']);
+
+                return;
             }
-        } else {
-            $this->View()->assign(['success' => false, 'errorMsg' => 'Default payments can not be deleted']);
+            $this->get('models')->remove($model);
+            $this->get('models')->flush();
+            $this->View()->assign(['success' => true]);
+        } catch (Throwable $e) {
+            $this->assignError($e);
         }
+    }
+
+    private function findPayment(RecordLookup $records, mixed $id): Payment
+    {
+        return $records->get(Payment::class, $id, 'unknown_payment', 'The payment method does not exist.');
+    }
+
+    /**
+     * @return list<Country>
+     */
+    private function findCountries(RecordLookup $records, mixed $rows): array
+    {
+        return $records->all(Country::class, $rows, 'unknown_country', 'A selected country does not exist.');
+    }
+
+    /**
+     * @return list<Shop>
+     */
+    private function findShops(RecordLookup $records, mixed $rows): array
+    {
+        return $records->all(Shop::class, $rows, 'unknown_shop', 'A selected shop does not exist.');
+    }
+
+    /**
+     * @param Payment|null $payment the payment that gets the name, null for a new one
+     */
+    private function assertNameIsFree(mixed $name, ?Payment $payment): void
+    {
+        foreach ($this->get('models')->getRepository(Payment::class)->findBy(['name' => $name]) as $existing) {
+            if ($existing !== $payment) {
+                throw new InvalidRecordException('name_in_use', 'The name is already in use.');
+            }
+        }
+    }
+
+    /**
+     * Unexpected errors go to the log; the user gets a general message.
+     */
+    private function assignError(Throwable $error): void
+    {
+        $namespace = $this->get('snippets')->getNamespace('backend/payment/payment');
+        if ($error instanceof InvalidRecordException) {
+            $message = $namespace->get($error->snippet, $error->getMessage());
+        } else {
+            $this->get('corelogger')->error($error->getMessage(), ['exception' => $error]);
+            // Nothing that is still pending may be saved later in this request
+            $this->get('models')->clear();
+            $message = $namespace->get('not_saved', 'The change could not be saved. Details are in the log.');
+        }
+        $this->View()->assign(['success' => false, 'errorMsg' => $message]);
     }
 
     /**
