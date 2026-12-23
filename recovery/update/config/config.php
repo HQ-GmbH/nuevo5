@@ -34,6 +34,6 @@ return [
         'skippable.check' => false,
         'templates.path' => __DIR__ . '/../templates',
     ],
-    // nuevo5: no connection to the store of shopware AG; the plugin check reports no store data.
+    // nuevo5: no connection to the store of shopware AG; the store client returns no data.
     'storeapi.endpoint' => '',
 ];

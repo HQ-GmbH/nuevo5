@@ -31,7 +31,6 @@ use Shopware\Recovery\Common\SystemLocker;
 use Shopware\Recovery\Common\Utils as CommonUtils;
 use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\DependencyInjection\Container;
-use Shopware\Recovery\Update\PluginCheck;
 use Shopware\Recovery\Update\Utils;
 use Slim\Slim;
 
@@ -156,14 +155,6 @@ $app->map('/', function () use ($app) {
 $app->map('/checks', function () use ($container) {
     $container->get('controller.requirements')->checkRequirements();
 })->via('GET', 'POST')->name('checks');
-
-$app->map('/plugin-checks', function () use ($app, $container) {
-    /** @var PluginCheck $pluginCheck */
-    $pluginCheck = $container->get('plugin.check');
-    $plugins = $pluginCheck->checkPlugins();
-
-    $app->render('plugins.php', ['plugins' => $plugins]);
-})->via('GET', 'POST')->name('plugin-checks');
 
 $app->map('/dbmigration', function () use ($app) {
     $app->render('dbmigration.php');

@@ -42,7 +42,6 @@ use Shopware\Recovery\Update\DummyPluginFinder;
 use Shopware\Recovery\Update\FilePermissionChanger;
 use Shopware\Recovery\Update\FilesystemFactory;
 use Shopware\Recovery\Update\PathBuilder;
-use Shopware\Recovery\Update\PluginCheck;
 use Shopware\Recovery\Update\StoreApi;
 use Shopware\Recovery\Update\UpdateHtaccess;
 use Shopware\Recovery\Update\Utils;
@@ -128,14 +127,6 @@ class Container extends BaseContainer
             return new StoreApi(
                 $me->get('http-client'),
                 $me->getParameter('storeapi.endpoint')
-            );
-        };
-
-        $container['plugin.check'] = function () use ($me) {
-            return new PluginCheck(
-                $me->get('store.api'),
-                $me->get('db'),
-                $me->get('shopware.version')
             );
         };
 
