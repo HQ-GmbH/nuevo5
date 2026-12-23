@@ -184,7 +184,7 @@ class CancelledOrderApiTest extends TestCase
         $this->signIn();
         $voucher = $this->voucher(['N5-H', 'N5-I']);
         $this->connection->update('s_emarketing_vouchers', ['ordercode' => 'n5code'], ['id' => $voucher]);
-        $codes = $this->connection->fetchFirstColumn('SELECT id FROM s_emarketing_voucher_codes WHERE voucherID = ? ORDER BY id', [$voucher]);
+        $codes = array_map(intval(...), $this->connection->fetchFirstColumn('SELECT id FROM s_emarketing_voucher_codes WHERE voucherID = ? ORDER BY id', [$voucher]));
         $id = $this->order();
         $position = $this->connection->fetchAssociative('SELECT * FROM s_order_details WHERE orderID = ?', [$id]);
         static::assertIsArray($position);
