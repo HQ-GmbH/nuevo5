@@ -129,6 +129,14 @@ final class ChangeCollector implements TransactionObserver
     }
 
     /**
+     * Forgets the call of {@see self::forNextLevel()}: a flush() without changes begins no transaction.
+     */
+    public function noNextLevel(): void
+    {
+        $this->next = null;
+    }
+
+    /**
      * Holds back all changes until $work ends, also after an exception, so that they arrive together.
      *
      * @template T

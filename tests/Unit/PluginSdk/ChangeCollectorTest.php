@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\PluginSdk;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ConnectionException;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeOriginInfo;
 use Nuevo5\PluginSdk\Event\ChangeOriginKind;
@@ -125,6 +126,22 @@ class ChangeCollectorTest extends TestCase
         static::assertSame(['article updated 3 name'], $this->world->accepted());
     }
 
+    public function testATransactionThatCanOnlyBeRolledBackStaysOpen(): void
+    {
+        $connection = $this->world->connection;
+        $connection->beginTransaction();
+        $connection->setRollbackOnly();
+        try {
+            $connection->commit();
+            static::fail('The commit has to fail.');
+        } catch (ConnectionException) {
+        }
+        $this->article(ChangeType::Updated, 1, 'name');
+        static::assertSame([], $this->world->accepted());
+        $connection->rollBack();
+        static::assertSame([], $this->world->accepted());
+    }
+
     /**
      * Doctrine dispatches onFlush before it begins the transaction.
      */
@@ -137,7 +154,14 @@ class ChangeCollectorTest extends TestCase
         $connection->rollBack();
         static::assertSame([], $this->world->accepted());
 
-        // A flush without changes begins no transaction, the next one replaces it
+        // A flush without changes begins no transaction
+        $collector->forNextLevel(fn () => $this->article(ChangeType::Deleted, 4));
+        $collector->noNextLevel();
+        $connection->beginTransaction();
+        $connection->commit();
+        static::assertSame([], $this->world->accepted());
+
+        // One that fails before its transaction is replaced by the next one
         $collector->forNextLevel(fn () => $this->article(ChangeType::Updated, 2, 'name'));
         $collector->forNextLevel(fn () => $this->article(ChangeType::Updated, 3, 'name'));
         $connection->beginTransaction();

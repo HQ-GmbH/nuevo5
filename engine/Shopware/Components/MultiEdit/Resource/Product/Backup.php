@@ -31,6 +31,8 @@ use DateTime;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\PluginSdk\Event\ChangedEntity;
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use PDO;
 use RuntimeException;
 use Shopware\Models\MultiEdit\Backup as BackupModel;
@@ -74,13 +76,19 @@ class Backup
     protected $backupBaseName = 'me-backup-';
 
     /**
+     * @var ChangeReports|null
+     */
+    private $changes;
+
+    /**
      * @param DqlHelper                  $dqlHelper
      * @param Shopware_Components_Config $config
      *
      * @throws RuntimeException
      */
-    public function __construct($dqlHelper, $config)
+    public function __construct($dqlHelper, $config, ?ChangeReports $changes = null)
     {
+        $this->changes = $changes;
         $this->dqlHelper = $dqlHelper;
         $this->config = $config;
 
@@ -269,8 +277,10 @@ class Backup
             $footerPath = $dir . '/' . $table . '.footersql';
 
             // Insert
-            $query = file_get_contents($headerPath) . file_get_contents($dataPath) . file_get_contents($footerPath);
+            $rows = (string) file_get_contents($dataPath);
+            $query = file_get_contents($headerPath) . $rows . file_get_contents($footerPath);
             $this->getDqlHelper()->getDb()->exec($query);
+            $this->report((string) $table, $rows);
 
             $numFiles = \count($dataFiles);
 
@@ -709,5 +719,39 @@ class Backup
             throw new RuntimeException(sprintf('Could not extract %s to %s', $path, $dir));
         }
         $zip->close();
+    }
+
+    /**
+     * nuevo5: tells plugins about the restored records (plugin SDK).
+     *
+     * @param string $rows written by {@see self::dumpTable()}: "(1, 'text', NULL),(2, 1.5, 3)", the first value is the id
+     */
+    private function report(string $table, string $rows): void
+    {
+        if ($this->changes === null || !$this->changes->isActive()) {
+            return;
+        }
+        preg_match_all("/\\G,?\\((\\d+)(?:, (?:NULL|-?[\\d.]+|'(?:[^'\\\\]++|\\\\.)*+'))*+\\)/s", $rows, $matches);
+        $ids = $matches[1];
+        if ($ids === []) {
+            return;
+        }
+        $in = '(' . implode(',', $ids) . ')';
+        switch ($table) {
+            case 's_articles':
+                $this->changes->updated(ChangedEntity::Article, $ids);
+                break;
+            case 's_articles_details':
+                $this->changes->updated(ChangedEntity::Variant, $ids);
+                break;
+            case 's_articles_prices':
+                $this->changes->updated(ChangedEntity::Variant, $this->changes->ids('SELECT DISTINCT articledetailsID FROM s_articles_prices WHERE id IN ' . $in), 'prices');
+                break;
+            case 's_articles_attributes':
+                foreach ($this->changes->ids('SELECT articledetailsID FROM s_articles_attributes WHERE id IN ' . $in) as $variantId) {
+                    $this->changes->attributes($table, $variantId);
+                }
+                break;
+        }
     }
 }

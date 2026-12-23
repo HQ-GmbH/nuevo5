@@ -110,6 +110,21 @@ class ChangeDispatcherTest extends TestCase
         static::assertSame(['AcmeOpen Plugin SDK: a change listener left a transaction open. It is rolled back.'], $world->log);
     }
 
+    /**
+     * What a listener saves would be lost together with the transaction.
+     */
+    public function testNothingIsDeliveredWithinATransactionOfTheShop(): void
+    {
+        $world = new ChangeWorld(['AcmeOne' => $this->hear('one')]);
+        $world->collector->record(ChangedEntity::Article, ChangeType::Updated, [1], ['name']);
+        $world->connection->beginTransaction();
+        $world->dispatcher->deliver();
+        static::assertSame([], $this->heard);
+        $world->connection->rollBack();
+        $world->dispatcher->deliver();
+        static::assertSame(['one article updated 1 name'], $this->heard);
+    }
+
     public function testCancelledOrdersAreNotReported(): void
     {
         $world = new ChangeWorld(['AcmeOne' => $this->hear('one')]);

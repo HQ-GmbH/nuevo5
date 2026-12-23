@@ -50,4 +50,29 @@ class CheckoutChangesTest extends CheckoutTest
         static::assertNotSame('0', (string) $order['ordernumber']);
         static::assertSame(['order created ' . $order['id'], 'variant updated ' . $variantId . ' inStock'], $this->heard());
     }
+
+    /**
+     * Same change as in {@see SavedChangesTest::testStatusOfAnOrder()}, saved by the order list of the classic backend.
+     */
+    public function testStatusFromTheClassicBackend(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $id = (int) $connection->fetchOne("SELECT id FROM s_order WHERE ordernumber = '20001'");
+        $connection->update('s_order', ['status' => 0, 'cleared' => 17], ['id' => $id]);
+        $this->getContainer()->get('models')->clear();
+        $auth = $this->getContainer()->get('plugins')->Backend()->Auth();
+        $auth->setNoAuth();
+        $auth->setNoAcl();
+        $this->listen();
+        try {
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['orders' => [['id' => $id, 'status' => 1, 'cleared' => 12]]]);
+            $this->dispatch('backend/Order/batchProcess');
+            static::assertTrue($this->View()->getAssign('success'));
+        } finally {
+            $auth->setNoAuth(false);
+            $auth->setNoAcl(false);
+        }
+        static::assertSame(['order updated ' . $id . ' orderStatus,paymentStatus [0,1,17,12]'], $this->heard());
+    }
 }

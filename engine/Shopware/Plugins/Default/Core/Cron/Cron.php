@@ -25,6 +25,9 @@
  * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\PluginSdk\Event\ChangeOriginInfo;
+use Nuevo5\PluginSdk\Event\ChangeOriginKind;
+use Nuevo5\PluginSdk\Internal\OriginStack;
 use Shopware\Components\CSRFWhitelistAware;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -52,12 +55,16 @@ class Shopware_Controllers_Backend_Cron extends Enlight_Controller_Action implem
 
         set_time_limit(0);
         // Each job once per call, as with sw:cron:run: a job that is due again at once would never let the request end
-        $done = [];
-        while (($job = $cronManager->getNextJob()) !== null && !isset($done[$job->getId()])) {
-            $done[$job->getId()] = true;
-            echo 'Processing ' . $job->getName() . "\n";
-            $cronManager->runJob($job);
-        }
+        $work = static function () use ($cronManager): void {
+            $done = [];
+            while (($job = $cronManager->getNextJob()) !== null && !isset($done[$job->getId()])) {
+                $done[$job->getId()] = true;
+                echo 'Processing ' . $job->getName() . "\n";
+                $cronManager->runJob($job);
+            }
+        };
+        // Plugins hear of the changes with the same origin as with sw:cron:run
+        Shopware()->Container()->get(OriginStack::class)->during(new ChangeOriginInfo(ChangeOriginKind::Console), $work);
     }
 
     /**

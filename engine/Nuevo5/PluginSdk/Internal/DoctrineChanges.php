@@ -122,7 +122,7 @@ final class DoctrineChanges implements EventSubscriber
 
     public function getSubscribedEvents(): array
     {
-        return [Events::onFlush, Events::postPersist];
+        return [Events::onFlush, Events::postPersist, Events::postFlush];
     }
 
     public function onFlush(OnFlushEventArgs $event): void
@@ -131,6 +131,15 @@ final class DoctrineChanges implements EventSubscriber
             $models = $event->getObjectManager();
             $this->collector->forNextLevel(fn () => $this->guard(fn () => $this->scheduled($models)));
         }
+    }
+
+    /**
+     * Without changes flush() ends without a transaction. The next one of somebody else must not take over records that
+     * are marked for deletion by then, but not deleted yet.
+     */
+    public function postFlush(): void
+    {
+        $this->collector->noNextLevel();
     }
 
     public function postPersist(PostPersistEventArgs $event): void

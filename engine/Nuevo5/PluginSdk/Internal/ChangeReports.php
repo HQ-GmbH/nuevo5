@@ -68,6 +68,14 @@ final class ChangeReports
     }
 
     /**
+     * False if nobody wants to hear of changes; {@see self::ids()} runs no query then.
+     */
+    public function isActive(): bool
+    {
+        return $this->collector->isActive();
+    }
+
+    /**
      * Ids for {@see self::updated()} or {@see self::deleted()}, read before the statement that changes them; empty if
      * nobody listens.
      *

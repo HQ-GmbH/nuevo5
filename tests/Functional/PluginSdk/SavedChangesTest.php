@@ -37,7 +37,9 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
+use Shopware\Components\Api\Resource\Order as OrderResource;
 use Shopware\Components\ConfigWriter;
+use Shopware\Components\MultiEdit\Resource\Product\Backup;
 use Shopware\Components\MultiEdit\Resource\Product\BatchProcess;
 use Shopware\Components\Privacy\PrivacyService;
 use Shopware\Models\Article\Article;
@@ -165,6 +167,21 @@ class SavedChangesTest extends TestCase
         static::assertSame('n5 changes', $this->connection->fetchOne('SELECT name FROM s_articles WHERE id = ?', [$id]));
     }
 
+    public function testAFlushWithoutChangesLeavesNothingBehind(): void
+    {
+        [$id] = $this->article();
+        $models = Shopware()->Models();
+        $article = $models->find(Article::class, $id);
+        static::assertInstanceOf(Article::class, $article);
+        $this->listen();
+        $models->flush();
+        $models->remove($article);
+        $this->connection->beginTransaction();
+        $this->connection->commit();
+        $models->clear();
+        static::assertSame([], $this->heard());
+    }
+
     public function testCustomer(): void
     {
         $models = Shopware()->Models();
@@ -198,7 +215,7 @@ class SavedChangesTest extends TestCase
     }
 
     /**
-     * The old order class and the Admin API save differently, but say the same.
+     * The old order class, the Admin API and the old REST API save differently, but say the same.
      */
     public function testStatusOfAnOrder(): void
     {
@@ -214,6 +231,14 @@ class SavedChangesTest extends TestCase
         $this->loginAsAdministrator();
         $this->heard();
         $this->call(200, 'PUT', '/v1/orders/' . $id . '/status', ['changed' => '2026-01-01 10:00:00', 'orderStatusId' => 1, 'paymentStatusId' => 12]);
+        static::assertSame(['order updated ' . $id . ' orderStatus,paymentStatus [0,1,17,12]'], $this->heard());
+
+        // The REST API of Shopware 5
+        $this->connection->update('s_order', ['status' => 0, 'cleared' => 17], ['id' => $id]);
+        Shopware()->Models()->clear();
+        $resource = Shopware()->Container()->get(OrderResource::class);
+        $resource->setManager(Shopware()->Models());
+        $resource->update($id, ['orderStatusId' => 1, 'paymentStatusId' => 12]);
         static::assertSame(['order updated ' . $id . ' orderStatus,paymentStatus [0,1,17,12]'], $this->heard());
     }
 
@@ -288,6 +313,34 @@ class SavedChangesTest extends TestCase
         ] as [$column, $value, $expected]) {
             $batch->applyOperations([['column' => $column, 'operator' => 'set', 'value' => $value]], [$variantId]);
             static::assertSame($expected, $this->heard(), $column);
+        }
+    }
+
+    /**
+     * Undoing a mass change of the classic backend runs the saved rows as SQL.
+     */
+    public function testRestoredBackupOfAMassChange(): void
+    {
+        [$articleId, $variantId] = $this->article();
+        $this->connection->update('s_articles', ['description' => "it's (1, 'x'),(2, 'y') \\"], ['id' => $articleId]);
+        $backup = Shopware()->Container()->get(Backup::class);
+        foreach ([
+            [['article.pseudoSales', 'article.description'], ['article updated ' . $articleId]],
+            [['detail.inStock'], ['variant updated ' . $variantId]],
+            [['price.price'], ['variant updated ' . $variantId . ' prices']],
+            [['attribute.attr1'], ['article updated ' . $articleId . ' attribute', 'variant updated ' . $variantId . ' attribute']],
+        ] as [$columns, $expected]) {
+            $operations = array_map(static fn (string $column): array => ['column' => $column, 'operator' => 'set', 'value' => '1'], $columns);
+            $backup->create([$variantId], $operations, true, 987654);
+            $backup->finishBackup('n5', $operations, 1, 987654);
+            $id = (int) $this->connection->fetchOne("SELECT MAX(id) FROM s_multi_edit_backup WHERE filter_string = 'n5'");
+            $this->listen();
+            try {
+                $backup->restore($id);
+                static::assertSame($expected, $this->heard(), $columns[0]);
+            } finally {
+                $backup->delete($id);
+            }
         }
     }
 

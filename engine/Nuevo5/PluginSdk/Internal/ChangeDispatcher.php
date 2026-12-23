@@ -85,11 +85,12 @@ final class ChangeDispatcher
     }
 
     /**
-     * Delivers everything collected so far. Does nothing if a listener calls it.
+     * Delivers everything collected so far. Does nothing if a listener calls it. If somebody left a transaction open,
+     * what the listeners save would be lost with it: the changes then wait for the end of PHP.
      */
     public function deliver(): void
     {
-        if (!$this->running) {
+        if (!$this->running && !$this->connection->isTransactionActive()) {
             $this->run(false);
         }
     }
