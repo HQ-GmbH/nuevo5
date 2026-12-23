@@ -3559,11 +3559,12 @@ SQL;
 
     /**
      * An address can belong to several accounts, e.g. of shops with and without their own customers.
-     * The account of the current shop comes first, then the oldest one.
+     * The account of the current shop comes first, then the oldest one. Only active accounts can log in, so a new
+     * password must not go to a disabled one while another is active.
      */
     private function getAccountOrderSql(): string
     {
-        return $this->db->quoteInto(' ORDER BY (subshopID = ?) DESC, id ASC LIMIT 1', $this->subshopId);
+        return $this->db->quoteInto(' ORDER BY active DESC, (subshopID = ?) DESC, id ASC LIMIT 1', $this->subshopId);
     }
 
     /**

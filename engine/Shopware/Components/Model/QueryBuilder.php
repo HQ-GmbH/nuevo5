@@ -339,8 +339,9 @@ class QueryBuilder extends BaseQueryBuilder
     /**
      * Adds a unique field as last ordering, so that rows with equal values keep the same order on every page.
      *
-     * Call it after all other orderings. It takes over the direction of the last one, so an index of that column still
-     * delivers the complete order. Nothing is added if the result is already ordered by the field.
+     * Call it after all other orderings. It takes over the direction of the last column, so an index of that column still
+     * delivers the complete order; after an expression or an alias like _score it is ascending. Nothing is added if the
+     * result is already ordered by the field.
      */
     public function addTieBreaker(string $field): static
     {
@@ -355,7 +356,7 @@ class QueryBuilder extends BaseQueryBuilder
                 $orderings[] = $ordering;
             }
         }
-        $descending = $orderings !== [] && preg_match('/\sDESC$/i', $orderings[\count($orderings) - 1]) === 1;
+        $descending = $orderings !== [] && preg_match('/^\w+(\.\w+)+\s+DESC$/i', $orderings[\count($orderings) - 1]) === 1;
 
         return parent::addOrderBy($field, $descending ? 'DESC' : 'ASC');
     }

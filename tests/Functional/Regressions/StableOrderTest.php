@@ -139,6 +139,7 @@ class StableOrderTest extends TestCase
         static::assertSame('ORDER BY orders.id ASC', $order([]));
         static::assertSame('ORDER BY orders.status ASC, orders.id ASC', $order([['property' => 'status']]));
         static::assertSame('ORDER BY orders.status ASC, orders.cleared DESC, orders.id DESC', $order([['property' => 'status'], ['property' => 'cleared', 'direction' => 'DESC']]));
+        static::assertStringEndsWith('ORDER BY _score DESC, orders.id ASC', $repository->createQueryBuilder('orders')->addSelect('orders.status AS _score')->orderBy('_score', 'DESC')->addTieBreaker('orders.id')->getDQL());
         static::assertSame('ORDER BY orders.id DESC, orders.status ASC', $order([['property' => 'id', 'direction' => 'DESC'], ['property' => 'status']]));
     }
 
@@ -191,7 +192,7 @@ class StableOrderTest extends TestCase
     public function testLoginAndNewPasswordUseTheAccountOfTheShop(): void
     {
         $admin = $this->getContainer()->get('modules')->Admin();
-        $this->createAccount((int) $admin->subshopId + 1000, 'other');
+        $other = $this->createAccount((int) $admin->subshopId + 1000, 'other');
         $own = $this->createAccount((int) $admin->subshopId, 'own');
         $this->createAccount((int) $admin->subshopId, 'later');
         $this->connection->insert('s_user_addresses', ['user_id' => $own, 'salutation' => 'mr', 'firstname' => 'Max', 'lastname' => 'Own', 'zipcode' => '12345', 'city' => 'City', 'country_id' => 2]);
@@ -202,6 +203,9 @@ class StableOrderTest extends TestCase
 
         try {
             static::assertSame($own, $admin->sGetUserByMail(self::MAIL));
+            $this->connection->update('s_user', ['active' => 0], ['email' => self::MAIL, 'subshopID' => $admin->subshopId]);
+            static::assertSame($other, $admin->sGetUserByMail(self::MAIL), 'The login takes the only active account, so the new password has to be for it');
+            $this->connection->update('s_user', ['active' => 1], ['email' => self::MAIL]);
 
             foreach ([false, true] as $ignoreAccountMode) {
                 $request = new Enlight_Controller_Request_RequestTestCase();
