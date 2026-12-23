@@ -21075,7 +21075,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getName() of internal class Doctrine\DBAL\Schema\AbstractAsset<Doctrine\DBAL\Schema\Name\OptionallyQualifiedName> from outside its root namespace Doctrine.'
 			identifier: method.internalClass
-			count: 13
+			count: 11
 			path: engine/Shopware/Components/Model/Generator.php
 
 		-

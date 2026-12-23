@@ -172,6 +172,12 @@ class %className% extends ModelEntity
     ';
 
     /**
+     * Table of the model that tells whether the models exist (DependencyInjection\Bridge\Models). It is generated last:
+     * otherwise a second request, right after the cache was cleared, would go on while the other models are missing.
+     */
+    private const LAST_TABLE = 's_core_customergroups_attributes';
+
+    /**
      * Contains the schema manager which is used to get the database definition
      *
      * @var AbstractSchemaManager<AbstractPlatform>
@@ -289,7 +295,7 @@ class %className% extends ModelEntity
             return ['success' => false, 'error' => self::CREATE_TARGET_DIRECTORY_FAILED, 'message' => $e->getMessage()];
         }
 
-        $errors = [];
+        $tables = [];
         foreach ($this->getSchemaManager()->listTableNames() as $tableName) {
             if (!empty($tableNames) && !\in_array($tableName, $tableNames)) {
                 continue;
@@ -299,12 +305,25 @@ class %className% extends ModelEntity
                 continue;
             }
 
-            $table = $this->getSchemaManager()->introspectTable($tableName);
+            $tables[] = $tableName;
+        }
 
-            $sourceCode = $this->generateModel($table);
-            $result = $this->createModelFile($table, $sourceCode);
-            if ($result === false) {
-                $errors[] = $table->getName();
+        $errors = [];
+        try {
+            $otherTables = array_diff($tables, [self::LAST_TABLE]);
+            foreach ($otherTables as $tableName) {
+                $this->generateModelFile($tableName, $errors);
+            }
+            // The cache may have been cleared again in the meantime, with the first files
+            clearstatcache();
+            foreach (array_diff($otherTables, $errors) as $tableName) {
+                if (!file_exists($this->getModelFile($tableName))) {
+                    $this->generateModelFile($tableName, $errors);
+                }
+            }
+        } finally {
+            if (\in_array(self::LAST_TABLE, $tables, true)) {
+                $this->generateModelFile(self::LAST_TABLE, $errors);
             }
         }
 
@@ -322,25 +341,25 @@ class %className% extends ModelEntity
     public function createModelFile($table, $sourceCode)
     {
         // At least we need a file name for the current table object.
-        $className = $this->getClassNameOfTableName($table->getName());
-        if (strpos($table->getName(), '_attributes')) {
-            $tableName = str_replace('_attributes', '', $table->getName());
-            $className = $this->getClassNameOfTableName($tableName);
-        }
-
-        if ($className === '') {
+        $file = $this->getModelFile($table->getName());
+        if ($file === '') {
             return false;
         }
-
-        $file = $this->getPath() . $className . '.php';
 
         if (file_exists($file) && !is_writable($file)) {
             throw new Exception(sprintf('File: "%s" isn\'t writable, please check the file permissions for this model!', $file), 501);
         }
 
-        $result = file_put_contents($file, $sourceCode);
+        if (!file_exists($file)) {
+            return $this->createFile($file, $sourceCode);
+        }
 
-        return $result !== false;
+        // Requests that generate the models at the same time must not empty a file another one is loading
+        if (file_get_contents($file) === $sourceCode) {
+            return true;
+        }
+
+        return file_put_contents($file, $sourceCode) !== false;
     }
 
     /**
@@ -933,6 +952,47 @@ class %className% extends ModelEntity
         $source = str_replace('%lowerPropertyName%', lcfirst($className), $source);
 
         return $source;
+    }
+
+    /**
+     * @param list<string> $errors tables without a model
+     */
+    private function generateModelFile(string $tableName, array &$errors): void
+    {
+        $table = $this->getSchemaManager()->introspectTable($tableName);
+
+        if ($this->createModelFile($table, $this->generateModel($table)) === false) {
+            $errors[] = $table->getName();
+        }
+    }
+
+    /**
+     * Empty if there is no model for the table.
+     */
+    private function getModelFile(string $tableName): string
+    {
+        $className = $this->getClassNameOfTableName($tableName);
+        if (strpos($tableName, '_attributes')) {
+            $className = $this->getClassNameOfTableName(str_replace('_attributes', '', $tableName));
+        }
+
+        return $className === '' ? '' : $this->getPath() . $className . '.php';
+    }
+
+    /**
+     * The new file appears with its whole content, never half written.
+     */
+    private function createFile(string $file, string $content): bool
+    {
+        $temporaryFile = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
+        if (file_put_contents($temporaryFile, $content) === \strlen($content) && rename($temporaryFile, $file)) {
+            return true;
+        }
+        if (is_file($temporaryFile)) {
+            unlink($temporaryFile);
+        }
+
+        return false;
     }
 
     /**
