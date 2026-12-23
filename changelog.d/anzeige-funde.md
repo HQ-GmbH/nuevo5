@@ -3,6 +3,8 @@
 ## CHANGELOG: Behoben
 - **Kunde: Feld „Shop“ zeigte 0** (2026-12-23; geändert `engine/Nuevo5/AdminApi/Controller/CustomerDetailController.php`): Der Name der Sprache überschrieb in der Abfrage die Nummer des Shops. Gespeichert wurde nichts Falsches, die Schnittstelle lehnt 0 ab.
   *Customer page: the shop of the customer is shown again instead of 0.*
+- **Kunden anlegen: Shop** (2026-12-23; geändert `engine/Shopware/Components/Api/Resource/Customer.php`): Wer über die Schnittstelle in einem Vorgang Kunden für mehrere Shops anlegte, bekam alle im Shop des ersten Kunden. Jetzt gilt der angegebene Shop.
+  *REST API: customers created in one batch for several shops get their own shop.*
 - **E-Mail-Log: fehlende Einträge** (2026-12-23; geändert `engine/Shopware/Bundle/MailBundle`): Lang laufende Prozesse (Hintergrundverarbeitung) übernehmen das Ein- und Ausschalten des Logs und die Auswahl der Arten sofort. Lässt sich ein Eintrag nicht speichern, etwa weil die Bestellung inzwischen gelöscht ist, wird er ohne Verknüpfung gespeichert und hält die folgenden nicht mehr auf. Empfänger, die sich nur in Groß- und Kleinschreibung unterscheiden, stehen nicht mehr doppelt im Log.
   *E-mail log: running workers follow the settings at once, and one entry that cannot be stored no longer holds back the others.*
 - **E-Mail-Vorlagen: Beispielbestellung** (2026-12-23; geändert `engine/Nuevo5/AdminApi/MailTemplate/MailSampleData.php`): Netto und Steuer ergeben wieder genau die Summe.

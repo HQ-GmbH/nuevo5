@@ -20,6 +20,8 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Components\Api\Resource\Customer as CustomerResource;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -160,6 +162,31 @@ class CustomerApiTest extends TestCase
 
         // "changed" is required
         $this->requestJson(400, 'PUT', '/v1/customers/' . $id, ['firstname' => 'Ohne']);
+    }
+
+    /**
+     * The shop context of an earlier step of the same process (here: the default shop) must not decide on the shop.
+     */
+    public function testCreateInAnotherShopThanTheCurrentContext(): void
+    {
+        $this->connection->insert('s_core_shops', ['main_id' => 1, 'name' => $this->marker, 'position' => 0, 'category_id' => 3, 'locale_id' => 2, 'currency_id' => 1, 'customer_group_id' => 1, 'customer_scope' => 0, '`default`' => 0, 'active' => 1, 'hosts' => '', 'secure' => 0]);
+        $languageShop = (int) $this->connection->lastInsertId();
+        $this->getContainer()->get(ContextServiceInterface::class)->initializeShopContext();
+        $resource = $this->getContainer()->get(CustomerResource::class);
+
+        foreach ([1, $languageShop, 1] as $number => $shop) {
+            $customer = $resource->create([
+                'shopId' => $shop,
+                'email' => $this->marker . $number . '@example.org',
+                'password' => 'ein-langes-Passwort',
+                'firstname' => 'Neue',
+                'lastname' => 'Kundin',
+                'salutation' => 'ms',
+                'billing' => ['salutation' => 'ms', 'firstname' => 'Neue', 'lastname' => 'Kundin', 'street' => 'Weg 1', 'zipcode' => '04109', 'city' => 'Leipzig', 'country' => 2],
+                'sendOptinMail' => false,
+            ]);
+            static::assertSame($shop, (int) $this->connection->fetchOne('SELECT language FROM s_user WHERE id = ?', [$customer->getId()]));
+        }
     }
 
     public function testCreate(): void

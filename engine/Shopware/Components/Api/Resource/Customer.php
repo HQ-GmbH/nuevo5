@@ -245,7 +245,10 @@ class Customer extends Resource
         $shipping = $this->createAddress($params['shipping']);
 
         $registerService = $this->getContainer()->get(RegisterServiceInterface::class);
-        $context = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext()->getShop();
+        $contextService = $this->getContainer()->get(ContextServiceInterface::class);
+        // The context may still be the one of another shop, e.g. of the previous customer of a batch
+        $contextService->initializeShopContext();
+        $context = $contextService->getShopContext()->getShop();
 
         $context->addAttribute('sendOptinMail', new Attribute([
             'sendOptinMail' => $params['sendOptinMail'] === true,
