@@ -10,5 +10,93 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPresetData" class="Nuevo5\AdminApi\Emotion\EmotionPresetData">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillTransfer"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPlugins" class="Nuevo5\AdminApi\Emotion\EmotionPlugins">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPresetSource" class="Nuevo5\AdminApi\Emotion\EmotionPresetSource">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Shopware\Components\Emotion\Preset\EmotionToPresetDataTransformerInterface"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillTransfer"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPresetImage" class="Nuevo5\AdminApi\Emotion\EmotionPresetImage">
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument>%shopware.app.rootDir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPresets" class="Nuevo5\AdminApi\Emotion\EmotionPresets">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Components\Api\Resource\EmotionPreset"/>
+            <argument type="service" id="Shopware\Components\Emotion\Preset\PresetDataSynchronizerInterface"/>
+            <argument type="service" id="shopware.slug"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPresetSource"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPresetData"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPlugins"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPresetImage"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionPresetController" class="Nuevo5\AdminApi\Controller\EmotionPresetController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPresets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionExport" class="Nuevo5\AdminApi\Emotion\EmotionExport">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="shopware.emotion.emotion_exporter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionImportPackage" class="Nuevo5\AdminApi\Emotion\EmotionImportPackage">
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaExtensionMappingServiceInterface"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionImportRuns" class="Nuevo5\AdminApi\Emotion\EmotionImportRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionImportPackage"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPresetData"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPlugins"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Shopware\Components\Api\Resource\EmotionPreset"/>
+            <argument type="service" id="Shopware\Components\Emotion\Preset\PresetDataSynchronizerInterface"/>
+            <argument type="service" id="shopware.api.media"/>
+            <argument type="service" id="shopware.emotion.translation_importer"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Runs\RunUsers"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.plugin_management.directory%/emotion-imports</argument>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionImportCleanupSubscriber" class="Nuevo5\AdminApi\Emotion\EmotionImportCleanupSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionImportRuns"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionTransferController" class="Nuevo5\AdminApi\Controller\EmotionTransferController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionExport"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionImportRuns"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
