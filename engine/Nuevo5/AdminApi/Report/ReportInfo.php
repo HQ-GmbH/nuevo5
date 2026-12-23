@@ -41,9 +41,10 @@ final class ReportInfo
      * @param bool        $shops      the report can be limited to shops
      * @param bool        $amounts    the user can choose gross or net amounts
      * @param int         $maxDays    longest period
-     * @param bool        $listed     false for reports that are opened from a row of another report
+     * @param bool        $listed     false for reports that are opened from a row of another report or shown on a page of their own
      * @param string|null $note       how the figures are calculated and what they do not contain
      * @param bool        $logged     the rows hold what visitors have typed in, which may be personal: exports are logged
+     * @param bool        $searchable the rows can be limited by a text ({@see ReportQuery::$search})
      */
     public function __construct(
         public readonly string $label,
@@ -57,6 +58,7 @@ final class ReportInfo
         public readonly bool $listed = true,
         public readonly ?string $note = null,
         public readonly bool $logged = false,
+        public readonly bool $searchable = false,
     ) {
     }
 }

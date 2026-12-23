@@ -56,8 +56,9 @@ class MailTemplateRenderer
      * @param array<string, string|bool> $values          fields that replace the stored ones
      * @param int|null                   $shopId          null: the default shop; also shops that are not active yet
      * @param bool                       $withAttachments only needed for a mail that is sent
+     * @param array<string, mixed>       $data            replaces invented data
      */
-    public function render(Mail $stored, array $values, ?int $shopId, bool $withAttachments): RenderedMail
+    public function render(Mail $stored, array $values, ?int $shopId, bool $withAttachments, array $data = []): RenderedMail
     {
         $repository = $this->models->getRepository(Shop::class);
         $shop = $shopId === null ? $repository->getActiveDefault() : $repository->getById($shopId);
@@ -68,7 +69,7 @@ class MailTemplateRenderer
         // The core stores the data of every mail in the template. The copy is unknown to Doctrine, so they are not saved.
         $mail = self::detachedCopy($stored, $withAttachments);
         self::apply($mail, $values);
-        $context = $this->context($stored);
+        $context = $data + $this->context($stored);
 
         try {
             $this->container->get(ShopRegistrationServiceInterface::class)->registerShop($shop);

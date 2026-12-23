@@ -34,6 +34,7 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
   ['orders', '/orders', '/orders', 'orders'],
   ['order', '/orders/:id(\\d+)', '/orders/5', 'orders'],
   ['cancelled-orders', '/orders/cancelled', '/orders/cancelled', 'cancelled-orders'],
+  ['cancelled-order', '/orders/cancelled/:id(\\d+)', '/orders/cancelled/5', 'cancelled-orders'],
   ['articles', '/articles', '/articles', 'articles'],
   ['article-import', '/articles/import', '/articles/import', 'article-import'],
   ['article-new', '/articles/new', '/articles/new', 'articles'],
@@ -57,7 +58,7 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
 ];
 
 /** Pages that take the parameters of their path as props */
-const WITH_PROPS = ['legacy', 'plugin', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
+const WITH_PROPS = ['legacy', 'plugin', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'cancelled-order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
 
 function duplicates(values: readonly string[]): string[] {
   return values.filter((value, index) => values.indexOf(value) !== index);

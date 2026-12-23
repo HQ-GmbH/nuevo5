@@ -5,10 +5,73 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "cancelled-orders" (docs/backend/README.md):
-    analysis of cancelled orders, bank details of an order
+    analysis of cancelled orders
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Order\CancelledOrders" class="Nuevo5\AdminApi\Order\CancelledOrders">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.number_range_incrementer"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\CancelledOrderContact" class="Nuevo5\AdminApi\Order\CancelledOrderContact" public="true">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\MailTemplateRenderer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CancelledOrderController" class="Nuevo5\AdminApi\Controller\CancelledOrderController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\CancelledOrders"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\CancelledOrderContact"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Figures of the page, as reports (docs/backend/reports.md) -->
+        <service id="Nuevo5\AdminApi\Report\Core\CancelledPaymentsReport" class="Nuevo5\AdminApi\Report\Core\CancelledPaymentsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\BasketArticlesReport" class="Nuevo5\AdminApi\Report\Core\BasketArticlesReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Report\Core\ExitPagesReport" class="Nuevo5\AdminApi\Report\Core\ExitPagesReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.cancelled-orders-daily" class="Nuevo5\AdminApi\Report\Core\CancelledOrdersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>cancelled-orders-daily</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.cancelled-orders-monthly" class="Nuevo5\AdminApi\Report\Core\CancelledOrdersReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>cancelled-orders-monthly</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.baskets-daily" class="Nuevo5\AdminApi\Report\Core\BasketsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>baskets-daily</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="nuevo5.admin_api.report.baskets-monthly" class="Nuevo5\AdminApi\Report\Core\BasketsReport">
+            <argument type="service" id="Nuevo5\AdminApi\Report\AnalyticsSource"/>
+            <argument>baskets-monthly</argument>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+    </services>
 </container>

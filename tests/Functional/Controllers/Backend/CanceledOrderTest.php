@@ -88,6 +88,20 @@ class CanceledOrderTest extends TestCase
         static::assertEquals('9', $secondRow['month']);
     }
 
+    public function testConvertedOrderNoLongerBelongsToTheSession(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        static::assertNotSame('', $connection->fetchOne('SELECT temporaryID FROM s_order WHERE id = ?', [self::DEMO_CANCELED_ORDER_ID]));
+        $controller = $this->getController();
+        $request = new Enlight_Controller_Request_RequestHttp();
+        $request->setParams(['orderId' => self::DEMO_CANCELED_ORDER_ID]);
+        $controller->setRequest($request);
+        $controller->convertOrderAction();
+
+        static::assertTrue($controller->View()->getAssign('success'));
+        static::assertEquals(['status' => 1, 'temporaryID' => ''], $connection->fetchAssociative('SELECT status, temporaryID FROM s_order WHERE id = ?', [self::DEMO_CANCELED_ORDER_ID]));
+    }
+
     public function testSendCanceledQuestionMailActionWithoutMailParameter(): void
     {
         $controller = $this->getController();

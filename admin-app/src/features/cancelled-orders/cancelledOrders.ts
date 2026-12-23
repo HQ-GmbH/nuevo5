@@ -1,6 +1,56 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { Problem } from '../../api/client';
+import type { CancelledOrder, ContactVoucher } from '../../api/types/cancelled-orders';
+import { formatDate, formatMoney, formatPercent } from '../../format';
+
+/** Orders deleted with one request */
+export const DELETE_LIMIT = 100;
+
+/** Tabs with figures and the reports they show; two of them by day and by month */
+export const FIGURES = {
+  history: ['cancelled-orders-daily', 'cancelled-orders-monthly'],
+  payments: ['cancelled-payment-methods'],
+  baskets: ['baskets-daily', 'baskets-monthly'],
+  articles: ['basket-articles'],
+  exits: ['exit-pages'],
+} as const;
+export type FigureTab = keyof typeof FIGURES;
+export const TABS = ['orders', ...(Object.keys(FIGURES) as FigureTab[])] as const;
+export type Tab = (typeof TABS)[number];
+
+/** Tab of the report in the address; without or with an unknown one the list of orders. */
+export function tabOf(report: unknown): Tab {
+  return (Object.keys(FIGURES) as FigureTab[]).find((tab) => (FIGURES[tab] as readonly unknown[]).includes(report)) ?? 'orders';
+}
+
+export function customerName(customer: CancelledOrder['customer']): string {
+  if (customer === null) {
+    return '';
+  }
+  const name = `${customer.firstname} ${customer.lastname}`.trim();
+  if (customer.company) {
+    return `${customer.company}${name ? ` (${name})` : ''}`;
+  }
+  return name || customer.email;
+}
+
+export type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+/** Name of a voucher with its value and last day, e.g. "Comeback (10 %, until 31.01.2027)". */
+export function voucherTitle(voucher: ContactVoucher, currency: string, locale: string, t: Translate): string {
+  const value = voucher.percental ? formatPercent(voucher.value, locale) : formatMoney(voucher.value, currency, locale);
+  return voucher.validTo === null
+    ? t('cancelledOrders.contact.voucherItem', { name: voucher.name, value })
+    : t('cancelledOrders.contact.voucherItemUntil', { name: voucher.name, value, date: formatDate(voucher.validTo, locale) });
+}
+
+/** Message key for a mail that was not sent. */
+export function contactError(problem: Problem): string | null {
+  return ['already_sent', 'customer_missing', 'voucher_unavailable', 'template_missing', 'send_failed'].includes(problem.code ?? '')
+    ? `cancelledOrders.contact.error.${problem.code}`
+    : problem.status === 404 ? 'cancelledOrders.gone' : null;
+}
 
 /** Message key and parameters for a failed conversion of a cancelled order. */
 export function convertError(problem: Problem | null): { key: string; params: Record<string, string> } {

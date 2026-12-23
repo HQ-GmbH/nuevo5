@@ -20,6 +20,8 @@ export interface ReportEntry {
   maxDays: number;
   /** false: only opened from a row of another report */
   listed: boolean;
+  /** Rows can be limited by a text */
+  searchable?: boolean;
 }
 
 export interface ReportGroup {

@@ -167,6 +167,16 @@ abstract class CoreReport implements Report
     }
 
     /**
+     * Whether one of the texts contains what was searched for; for reports that read all rows.
+     *
+     * @param list<string> $texts
+     */
+    protected static function matches(ReportQuery $query, array $texts): bool
+    {
+        return $query->search === null || mb_stripos(implode("\n", $texts), $query->search) !== false;
+    }
+
+    /**
      * Name of a row whose record no longer exists or was never given.
      */
     protected static function named(mixed $name, string $language, string $missing = 'none'): string

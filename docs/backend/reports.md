@@ -7,6 +7,7 @@ Modul `reports` des neuen Backends (22.12.2026). Es übernimmt die klassischen M
 - Alle 22 Berichte des klassischen Moduls und die Unterberichte zu verweisenden Websites sind Dienste mit dem Tag `nuevo5.admin_api.report` (`engine/Nuevo5/AdminApi/Report/`). Ein Bericht liefert Spalten, Zeilen, Summen und die Beschreibung seines Diagramms. Seite, Tabelle, Diagramm und Export entstehen daraus, ohne eigene Oberfläche.
 - Texte der Berichte liegen auf dem Server (`Report/Core/ReportTexts.php`), weil der Export und Berichte von Plugins sie dort brauchen.
 - Seiten: `reports-overview` („Übersicht“, Bericht `daily`) und `reports` („Statistiken / Diagramme“, Verzeichnis und Berichte mit `?report=…`). Zeitraum, Shops, Sortierung und Seite stehen in der Adresse. Die Schnellübersicht des klassischen Moduls ist mit der Übersicht zusammengelegt.
+- Auswertungen der [abgebrochenen Bestellungen](cancelled-orders.md) sind ebenfalls Berichte. Sie stehen nicht im Verzeichnis (`listed: false`), sondern auf der Seite dieses Moduls, die `ReportPanel` mit `embedded` einbettet.
 - Rechte getrennt wie bisher: `overview` / `read` öffnet nur die Übersicht, `analytics` / `read` alle Berichte.
 
 ## Große Datenmengen
@@ -115,6 +116,7 @@ final class ReturnsReport implements Report
 - Namen mit dem Plugin beginnen. Ein Bericht mit einem Fehler in Name oder Rechten fehlt im Verzeichnis und steht im Core-Log; Berichte von nuevo5 lassen sich nicht ersetzen.
 - Zahlen als `int` oder `float` übergeben, nicht als Text: Sortierung, Diagramm und Excel brauchen Zahlen.
 - Bei sehr vielen Zeilen `ReportResult::page()` verwenden und `offset`, `limit` und `sort` selbst in der Abfrage anwenden.
+- `searchable: true` in `ReportInfo` zeigt ein Suchfeld. Der Bericht wendet den Text aus `ReportQuery::$search` selbst an.
 - `logged: true` in `ReportInfo` setzen, wenn Zeilen Persönliches enthalten können: Exporte stehen dann im Backend-Protokoll.
 
 Mitgeliefertes Beispiel: „Suche ohne Treffer“ der HQ Enterprise Suche (`HQGmbHEnterpriseSearch\AdminApi\Report\EmptySearchesReport`). Die Statistik der Suche hat je Begriff und Shop nur eine Gesamtzahl und die Zeit der letzten Suche. Der Zeitraum wählt deshalb Begriffe nach ihrer letzten Suche aus, die Anzahl umfasst alle Suchen.
