@@ -93,10 +93,14 @@ function problemText(error: unknown): string {
   return t('error.generic');
 }
 
-function apply(result: ArticleEsd): void {
+/** Unsaved input of the open entry stays, e.g. while searching for another variant; $saved: it is in the answer. */
+function apply(result: ArticleEsd, saved = false): void {
+  const keep = !saved && dirty.value;
   data.value = result;
   if (selected.value) {
-    edit.value = { file: selected.value.file, hasSerials: selected.value.hasSerials };
+    if (!keep) {
+      edit.value = { file: selected.value.file, hasSerials: selected.value.hasSerials };
+    }
     counts.value = selected.value.serials;
   } else {
     selectedId.value = null;
@@ -129,6 +133,7 @@ async function create(): Promise<void> {
   if (!await confirmDiscard()) {
     return;
   }
+  upload.value = null;
   await run(async () => {
     if (candidateId.value === null) {
       return;
@@ -184,7 +189,7 @@ function save(): Promise<void> {
     if (!selected.value) {
       return;
     }
-    apply(await session.api().put<ArticleEsd>(`/articles/${props.articleId}/esd/${selected.value.id}`, { file: edit.value.file, hasSerials: edit.value.hasSerials }));
+    apply(await session.api().put<ArticleEsd>(`/articles/${props.articleId}/esd/${selected.value.id}`, { file: edit.value.file, hasSerials: edit.value.hasSerials }), true);
     message.value = { type: 'success', text: t('articleEsd.saved') };
   });
 }

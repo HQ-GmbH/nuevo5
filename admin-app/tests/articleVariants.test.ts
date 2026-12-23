@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArticleConfigurator, ArticleVariantRow, VariantStep } from '../src/api/types/articles';
 import { variantBody, variantEditState } from '../src/features/articles/articleDetail';
 import {
-  batchErrors, batchRows, bulkRows, combinationCount, configuratorBody, configuratorEdit, moveItem, prunedRules, rowChanges, rowEdit, runSteps,
+  batchErrors, batchRows, bulkRows, combinationCount, configuratorBody, configuratorEdit, keptEdits, moveItem, prunedRules, rowChanges, rowEdit, runSteps,
   selectedOptions, validPattern,
 } from '../src/features/articles/articleVariants';
 import texts from '../src/features/articles/i18n/articleVariants';
@@ -118,6 +118,17 @@ describe('variant list', () => {
       { id: 72, active: false },
     ]);
     expect(rowChanges(rows[0]!, { ...rowEdit(rows[0]!), shippingTime: '' })).toBeNull();
+  });
+
+  it('keeps changed fields when the list is read again', () => {
+    const rows = [row(), row({ id: 72, number: 'SW1.2' })];
+    const edits = { 71: { ...rowEdit(rows[0]!), inStock: '7' }, 72: { ...rowEdit(rows[1]!), ean: '123' } };
+    // another field of the first row was saved elsewhere, the second row is on another page now
+    const next = [row({ additionalText: 'neu' }), row({ id: 73, number: 'SW1.3' })];
+    const kept = keptEdits(rows, edits, next);
+    expect(Object.keys(kept)).toEqual(['71', '73']);
+    expect(batchRows(next, kept)).toEqual([{ id: 71, inStock: 7 }]);
+    expect(kept[71]!.additionalText).toBe('neu');
   });
 
   it('builds the rows of bulk editing', () => {

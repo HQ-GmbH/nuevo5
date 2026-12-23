@@ -45,7 +45,7 @@ const de = {
     staticHint: 'Ein statischer Stream behält die zugeordneten Kunden; ein dynamischer wird beim Indizieren aus den Bedingungen neu berechnet.',
     freezeDate: 'Einfrieren ab Datum',
     freezeTime: 'Uhrzeit',
-    freezeHint: 'Ab diesem Zeitpunkt ändert sich die Zuordnung nicht mehr. Leer lassen, um nicht einzufrieren.',
+    freezeHint: 'Ab diesem Zeitpunkt ändert sich die Zuordnung nicht mehr. Lass das Feld leer, um nicht einzufrieren.',
     conditions: 'Bedingungen',
     conditionsDynamic: 'Kunden gehören zum Stream, wenn sie alle Bedingungen erfüllen.',
     conditionsStatic: 'Bei statischen Streams dienen die Bedingungen nur der Vorschau, aus der Kunden einzeln zugeordnet werden können.',

@@ -173,7 +173,7 @@ const de = {
     title: 'Status der Bestellung {number}',
     cancel: 'Abbrechen',
     saved: 'Der Status wurde gespeichert.',
-    savedMail: 'Status gespeichert. Statusmail prüfen und senden – oder ohne Versand schließen.',
+    savedMail: 'Status gespeichert. Prüfe und sende die Statusmail – oder schließe ohne Versand.',
     savedMailError: 'Status gespeichert. Die Statusmail ließ sich nicht vorbereiten; wähle bei Bedarf eine andere Vorlage.',
     mailNote: 'Gibt es für den neuen Status eine E-Mail-Vorlage, öffnet sich nach dem Speichern der Entwurf der Statusmail. Sie wird nur auf Wunsch gesendet.',
     conflict: 'Die Bestellung wurde inzwischen von jemand anderem gespeichert. Schließe den Dialog und lade neu, oder überschreibe den Status.',

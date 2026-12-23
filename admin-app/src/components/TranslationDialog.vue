@@ -14,6 +14,7 @@ import { useConfirm } from '../composables/confirm';
 import { useSave } from '../composables/useSave';
 import { leaveGuard } from '../composables/useUnsavedChanges';
 import { returnFocus } from '../focus';
+import { formatStored } from '../format';
 import { useSessionStore } from '../stores/session';
 import { inheritedValue, translationChanges, translationEdit, type TranslationEdit, type TranslationPart } from '../translations';
 import ConfigForm from './ConfigForm.vue';
@@ -31,7 +32,7 @@ const props = defineProps<{
 }>();
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ saved: [result: { shopId: number }] }>();
-const { t, te } = useI18n();
+const { t, te, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
 returnFocus(open);
@@ -202,6 +203,9 @@ function display(row: Row, value: FieldValue): string {
     return new DOMParser().parseFromString(String(value), 'text/html').body.textContent?.replace(/\s+/g, ' ').trim() || t('translation.empty');
   }
   const option = row.field.options?.find((item) => item.value === value);
+  if (option === undefined && (row.field.type === 'date' || row.field.type === 'datetime')) {
+    return formatStored(value, locale.value);
+  }
   return option?.label ?? (Array.isArray(value) ? value.join(', ') : String(value));
 }
 

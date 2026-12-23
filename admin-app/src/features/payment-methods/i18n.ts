@@ -191,7 +191,7 @@ const de = {
     and: 'und',
     or: 'oder',
     betweenRules: 'oder',
-    incomplete: '… (bitte eine Bedingung wählen)',
+    incomplete: '… (bitte wähle eine Bedingung)',
     noValue: '…',
     emptyValue: 'leer',
     quoted: '„{text}“',

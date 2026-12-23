@@ -30,6 +30,7 @@ import { pageFailure, reportPageFailure, stopsPage } from '../pageFailure';
 import { usePageTitle } from '../pageTitle';
 import { passwordQuestion } from '../passwordPrompt';
 import { sharedComponent } from '../sharedComponent';
+import { watchReadonlyControls } from '../readonlyControls';
 import { watchScrollAreas } from '../scrollAreas';
 import { useShellSettings, useViewSettings } from '../shellSettings';
 import { navigationItems, openSearch, registerSearchProvider, type SearchItem, searchOpen } from '../shellSearch';
@@ -71,11 +72,11 @@ void views.load();
 onMounted(() => window.addEventListener('pagehide', leaveUserSettings));
 onBeforeUnmount(() => window.removeEventListener('pagehide', leaveUserSettings));
 // The body: dialogs with tables lie beside the page
-let endScrollAreas: (() => void) | null = null;
+let endWatchers: Array<() => void> = [];
 onMounted(() => {
-  endScrollAreas = watchScrollAreas(document.body);
+  endWatchers = [watchScrollAreas(document.body), watchReadonlyControls(document.body)];
 });
-onBeforeUnmount(() => endScrollAreas?.());
+onBeforeUnmount(() => endWatchers.forEach((end) => end()));
 const theme = useTheme();
 watch(() => [settings.loaded.value, settings.value.value.theme] as const, ([loaded, choice]) => {
   // until the answer is there, the copy in the browser applies (main.ts)

@@ -19,7 +19,7 @@ const de = {
     pluginLocked: 'Dieser Inhaltstyp gehört dem Plugin „{name}“. Nur das Plugin kann ihn ändern, du kannst ihn hier ansehen.',
     how: {
       title: 'So funktioniert es',
-      step1: 'Inhaltstyp anlegen: Name und Felder festlegen, z. B. „FAQ“ mit „Frage“ und „Antwort“.',
+      step1: 'Lege einen Inhaltstyp mit Name und Feldern an, z. B. „FAQ“ mit „Frage“ und „Antwort“.',
       step2: 'Einträge pflegen: Jeder Inhaltstyp bekommt einen eigenen Menüpunkt, z. B. unter „Inhalte“.',
       step3: 'Auf Wunsch zeigt der Shop die Einträge auf eigenen Seiten.',
     },

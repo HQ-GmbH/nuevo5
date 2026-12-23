@@ -16,7 +16,7 @@ const de = {
     invalid: 'Bitte prüfe die markierten Felder.',
     forbidden: 'Zum Bearbeiten fehlt das Recht (Artikelübersicht: Einzelnen Artikel bearbeiten, Artikel: Speichern).',
     failed: 'Die Zeile konnte nicht gespeichert werden.',
-    conflict: 'Der Artikel wurde inzwischen gespeichert, z. B. in einer anderen Zeile oder auf der Artikelseite. Liste neu laden, um die aktuellen Werte zu sehen, oder trotzdem speichern.',
+    conflict: 'Der Artikel wurde inzwischen gespeichert, z. B. in einer anderen Zeile oder auf der Artikelseite. Lade die Liste neu, um die aktuellen Werte zu sehen, oder speichere trotzdem.',
     reload: 'Liste neu laden',
     overwrite: 'Trotzdem speichern',
     notFound: 'Die Variante gibt es nicht mehr.',

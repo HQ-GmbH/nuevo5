@@ -151,7 +151,7 @@ const de = {
     loginAsBlocked: 'Der Browser hat den neuen Tab blockiert. Bitte erlaube Pop-ups für das Backend und versuche es noch einmal.',
     loginAsError: {
       inactive: 'Das Kundenkonto ist inaktiv. Aktiviere erst das Konto.',
-      locked: 'Das Kundenkonto ist nach zu vielen Fehlversuchen gesperrt. Erst das Konto entsperren.',
+      locked: 'Das Kundenkonto ist nach zu vielen Fehlversuchen gesperrt. Entsperre erst das Konto.',
       shop_inactive: 'Der Shop des Kunden ist inaktiv.',
     },
     registered: 'Registriert seit',
@@ -194,7 +194,7 @@ const de = {
     asDefaultShipping: 'Als Standard-Lieferadresse',
     saved: 'Die Adresse wurde gespeichert.',
     deleted: 'Die Adresse wurde gelöscht.',
-    defaultNotDeletable: 'Standardadressen lassen sich nicht löschen. Zuerst eine andere Adresse zur Standardadresse machen.',
+    defaultNotDeletable: 'Standardadressen lassen sich nicht löschen. Mach zuerst eine andere Adresse zur Standardadresse.',
   },
 };
 

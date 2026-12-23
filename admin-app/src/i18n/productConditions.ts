@@ -74,7 +74,7 @@ const de = {
     operatorField: 'Vergleich',
     value: 'Wert',
     values: 'Werte',
-    valuesHint: 'Jeden Wert mit der Eingabetaste abschließen.',
+    valuesHint: 'Schließe jeden Wert mit der Eingabetaste ab.',
     yes: 'Ja',
     no: 'Nein',
     booleanHint: 'Artikel, bei denen das Feld noch nie gespeichert wurde, zählen weder als Ja noch als Nein.',

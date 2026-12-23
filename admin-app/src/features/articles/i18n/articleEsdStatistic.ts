@@ -33,7 +33,7 @@ const de = {
     createButton: 'Anlegen',
     created: 'Download angelegt.',
     noCandidates: 'Alle Varianten sind bereits Downloads.',
-    moreCandidates: 'Es werden {shown} von {total} Varianten angezeigt; Nummer oder Text eingeben, um zu suchen.',
+    moreCandidates: 'Es werden {shown} von {total} Varianten angezeigt; gib eine Nummer oder einen Text ein, um zu suchen.',
     editTitle: 'Download von {variant}',
     chooseFile: 'Datei aus dem ESD-Ordner',
     filesEmpty: 'Der ESD-Ordner ist leer.',

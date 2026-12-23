@@ -21,8 +21,8 @@ const de = {
       visible: 'keins in Formularen | eins in Formularen | {n} in Formularen',
       how: 'So funktioniert es',
       step1: 'Wähle einen Bereich, z. B. „Artikel und Varianten“.',
-      step2: 'Feld anlegen: Bezeichnung und Art der Eingabe reichen.',
-      step3: 'Im Formular ausfüllen. Damit der Shop den Wert zeigt, muss das Theme das Feld ausgeben.',
+      step2: 'Lege ein Feld an: Bezeichnung und Art der Eingabe reichen.',
+      step3: 'Fülle es im Formular aus. Damit der Shop den Wert zeigt, muss das Theme das Feld ausgeben.',
     },
     group: {
       articles: 'Artikel',

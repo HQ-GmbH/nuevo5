@@ -163,6 +163,17 @@ export function batchRows(rows: readonly ArticleVariantRow[], edits: Readonly<Re
   return result;
 }
 
+/** Edits after the list was read again: fields of $edits that were changed against $rows stay, all others get the new values. */
+export function keptEdits(rows: readonly ArticleVariantRow[], edits: Readonly<Record<number, VariantRowEdit>>, next: readonly ArticleVariantRow[]): Record<number, VariantRowEdit> {
+  const before = new Map(rows.map((row) => [row.id, rowEdit(row)]));
+
+  return Object.fromEntries(next.map((row) => {
+    const [old, edit] = [before.get(row.id), edits[row.id]];
+    const changed = old && edit ? Object.entries(edit).filter(([name, value]) => value !== old[name as keyof VariantRowEdit]) : [];
+    return [row.id, { ...rowEdit(row), ...Object.fromEntries(changed) }];
+  }));
+}
+
 /** Rows of POST …/variants/batch that set the switched-on fields for the selected variants. */
 export function bulkRows(ids: readonly number[], edit: BulkEdit): Array<Record<string, unknown>> {
   const fields: Record<string, unknown> = {};

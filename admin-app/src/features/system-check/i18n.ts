@@ -125,7 +125,7 @@ export default {
         text: 'Der Shop schreibt dir, wenn Cronjobs stehen, hängen oder scheitern: eine E-Mail für alle Probleme zusammen, höchstens eine pro Stunde, danach bis zu drei Erinnerungen und eine Entwarnung.',
         active: 'Per E-Mail warnen',
         recipients: 'Empfänger',
-        recipientsHint: 'Bis zu fünf Adressen, jede mit Enter bestätigen.',
+        recipientsHint: 'Bis zu fünf Adressen, bestätige jede mit Enter.',
         recipientsRequired: 'Bitte gib mindestens eine Adresse an.',
         recipientsInvalid: 'Mindestens eine Adresse ist nicht gültig.',
         recipientsMany: 'Höchstens fünf Adressen.',

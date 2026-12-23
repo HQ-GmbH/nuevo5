@@ -46,7 +46,8 @@ const variantAttributeEdit = ref<VariantAttributeEdit>({});
 const configuratorDirty = ref(false);
 const variantTotal = ref(0);
 const variantPage = ref(1);
-const variantSearch = ref('');
+// null after clearing the field
+const variantSearch = ref<string | null>('');
 const variantError = ref<string | null>(null);
 
 const canSave = computed(() => (overview.value?.canSave ?? false) && (data.value?.canSave ?? false));
@@ -65,7 +66,10 @@ const body = computed(() => (data.value ? translationBody(edit.value, data.value
 const dirty = computed(() => Object.keys(body.value).length > 0);
 const variantChanges = computed(() => variantsBody(variantEdit.value, variants.value, variantAttributeEdit.value));
 const variantsDirty = computed(() => variantChanges.value.length > 0);
-reportDirtyPart(() => dirty.value || variantsDirty.value || configuratorDirty.value);
+// Three parts with their own button: reloading after the conflict of one drops the input of the others
+reportDirtyPart(() => dirty.value);
+reportDirtyPart(() => variantsDirty.value);
+reportDirtyPart(() => configuratorDirty.value);
 const confirmVariants = useDiscardQuestion(() => variantsDirty.value);
 const variantPages = computed(() => Math.max(1, Math.ceil(variantTotal.value / VARIANT_LIMIT)));
 
@@ -148,8 +152,9 @@ async function loadVariants(): Promise<void> {
   }
   variantError.value = null;
   const query = new URLSearchParams({ limit: String(VARIANT_LIMIT), page: String(variantPage.value), sort: 'number' });
-  if (variantSearch.value.trim() !== '') {
-    query.set('q', variantSearch.value.trim().slice(0, 100));
+  const search = (variantSearch.value ?? '').trim();
+  if (search !== '') {
+    query.set('q', search.slice(0, 100));
   }
   try {
     const result = await session.api().get<ListPage<VariantTranslation>>(`/articles/${props.articleId}/translations/${shopId.value}/variants?${query}`);
@@ -210,14 +215,25 @@ async function showVariantPage(page: number): Promise<void> {
 
 watch(variantPage, () => void loadVariants());
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let searched = '';
 watch(variantSearch, () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
-    if (!await confirmVariants()) {
+    if ((variantSearch.value ?? '') === searched) {
       return;
     }
-    variantPage.value = 1;
-    void loadVariants();
+    if (!await confirmVariants()) {
+      // the field shows what the table was searched for
+      variantSearch.value = searched;
+      return;
+    }
+    searched = variantSearch.value ?? '';
+    if (variantPage.value !== 1) {
+      // The watcher loads the variants of the first page
+      variantPage.value = 1;
+    } else {
+      void loadVariants();
+    }
   }, 300);
 });
 

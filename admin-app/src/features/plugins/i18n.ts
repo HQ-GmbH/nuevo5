@@ -86,7 +86,7 @@ const de = {
     installed: 'Plugin {name} installiert und aktiviert. Prüfe den Shop; entfernen lässt es sich im Plugin-Manager.',
     installedTo: 'In den Shop kopiert nach {directory} am {date}.',
     activatedAt: ' Installiert und aktiviert am {date}.',
-    notActivated: ' Noch nicht installiert und aktiviert; Beachte die Meldung oben und versuche „Installation abschließen“ noch einmal oder prüfe das Plugin im Plugin-Manager.',
+    notActivated: ' Noch nicht installiert und aktiviert. Beachte die Meldung oben und versuche „Installation abschließen“ noch einmal oder prüfe das Plugin im Plugin-Manager.',
     inShop: 'im Shop installiert',
     changes: 'Änderungen ({count} Dateien)',
     noChanges: 'Keine automatischen Änderungen.',

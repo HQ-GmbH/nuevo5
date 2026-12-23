@@ -1,9 +1,11 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Places that depend on the size of the window: explanations of fields and tables that are too wide.
+// Places that depend on the size of the window: explanations of fields and tables that are too wide. Fields that only show
+// their value.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hintPlace } from '../src/hintPlace';
+import { markReadonly } from '../src/readonlyControls';
 import { areaName, scrollEdge } from '../src/scrollAreas';
 
 describe('explanation of a field', () => {
@@ -19,6 +21,26 @@ describe('explanation of a field', () => {
   it('opens above the symbol at the lower end, if there is room', () => {
     expect(hintPlace({ left: 20, top: 540, bottom: 570 }, text, view).top).toBe(460);
     expect(hintPlace({ left: 20, top: 40, bottom: 70 }, { width: 300, height: 560 }, view).top).toBe(70);
+  });
+});
+
+describe('switch that only shows its value', () => {
+  it('says so to screen readers and writes nothing without a change', () => {
+    const attributes = new Map<string, string>();
+    let [readonly, writes] = [true, 0];
+    const control = {
+      closest: () => ({ classList: { contains: () => readonly } }),
+      getAttribute: (name: string) => attributes.get(name) ?? null,
+      setAttribute: (name: string, value: string) => { writes += 1; attributes.set(name, value); },
+      removeAttribute: (name: string) => { writes += 1; attributes.delete(name); },
+    } as unknown as Element;
+    markReadonly(control);
+    markReadonly(control);
+    expect([attributes.get('aria-readonly'), writes]).toEqual(['true', 1]);
+    readonly = false;
+    markReadonly(control);
+    markReadonly(control);
+    expect([attributes.has('aria-readonly'), writes]).toEqual([false, 2]);
   });
 });
 

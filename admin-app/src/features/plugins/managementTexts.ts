@@ -133,7 +133,7 @@ const de = {
     choose: '1. Datei wählen',
     trust: 'Ein Plugin ist ein Programm mit Zugriff auf den ganzen Shop, auch auf Kundendaten. Lade nur Dateien hoch, deren Herkunft du kennst. Die Prüfung findet Fehler, aber keine bösen Absichten.',
     file: 'ZIP-Datei des Plugins',
-    fileHint: 'Die Datei so, wie der Hersteller sie liefert, höchstens {size}. Nicht vorher entpacken.',
+    fileHint: 'Die Datei so, wie der Hersteller sie liefert, höchstens {size}. Entpacke sie nicht vorher.',
     check: 'Hochladen und prüfen',
     checkHint: 'Beim Prüfen ändert sich am Shop noch nichts, und kein Code des Plugins wird ausgeführt.',
     result: '2. Ergebnis der Prüfung',

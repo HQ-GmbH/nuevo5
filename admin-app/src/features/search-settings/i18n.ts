@@ -52,7 +52,7 @@ const de = {
     columnHint: 'Tippen zum Suchen. Freitextfelder stehen mit ihrer Bezeichnung in der Liste.',
     columnNoText: 'Dieses Feld enthält keinen Text, sondern z. B. Zahlen. Die Suche findet darin selten etwas Sinnvolles.',
     whole: 'Nur als Ganzes finden',
-    wholeHint: 'Für Nummern wie „AB-12 34“: Der Inhalt wird nicht in einzelne Wörter zerlegt. Für Texte ausgeschaltet lassen.',
+    wholeHint: 'Für Nummern wie „AB-12 34“: Der Inhalt wird nicht in einzelne Wörter zerlegt. Lass es für Texte ausgeschaltet.',
     addField: 'Suchfeld hinzufügen',
     editField: 'Suchfeld bearbeiten',
     fieldSaved: 'Suchfeld „{name}“ gespeichert.',

@@ -19,7 +19,7 @@ import {
   changedFields, priceErrors, priceState, pricesBody, splitErrors, variantBody, variantEditState, type PriceEdit, type VariantEdit,
 } from '../articleDetail';
 import {
-  batchErrors, batchRows, bulkRows, combinationCount, configuratorBody, configuratorEdit, moveItem, NUMBER_COMMANDS, rowEdit, runSteps,
+  batchErrors, batchRows, bulkRows, combinationCount, configuratorBody, configuratorEdit, keptEdits, moveItem, NUMBER_COMMANDS, rowEdit, runSteps,
   validPattern, type BulkEdit, type ConfiguratorEdit, type VariantRowEdit,
 } from '../articleVariants';
 import { attributeFormFields } from '../../customers/customers';
@@ -129,6 +129,7 @@ const setItems = computed(() => sets.value.map((set) => ({ title: set.name, valu
 const changedRows = computed(() => batchRows(rows.value, rowEdits.value));
 reportDirtyPart(() => props.canSave && (configDirty.value || changedRows.value.length > 0 || Object.keys(variantRequest.value).length > 0));
 const confirmRows = useDiscardQuestion(() => props.canSave && changedRows.value.length > 0);
+const confirmEdits = useDiscardQuestion(() => props.canSave && (configDirty.value || changedRows.value.length > 0));
 const otherVariants = computed(() => plan.value?.otherVariants ?? 0);
 const priceGroupName = computed(() => props.options.customerGroups.find((group) => group.key === listMeta.value.priceGroup)?.name ?? listMeta.value.priceGroup);
 const headers = computed(() => [
@@ -201,15 +202,17 @@ async function loadPlan(): Promise<void> {
   plan.value = await session.api().get<VariantGenerationPlan>(`/articles/${props.articleId}/variants/generation`);
 }
 
-async function loadList(): Promise<void> {
+/** $keep: changed fields of the rows stay, for actions that change something else. */
+async function loadList(keep = false): Promise<void> {
   listLoading.value = true;
   try {
     const query = listQuery({ ...listOptions.value, search: search.value });
     const page = await session.api().get<ListPage<ArticleVariantRow> & { meta: { priceGroup: string; taxInput: boolean } }>(`/articles/${props.articleId}/variants?${query}`);
+    const edits = keep ? keptEdits(rows.value, rowEdits.value, page.data) : Object.fromEntries(page.data.map((row) => [row.id, rowEdit(row)]));
     rows.value = page.data;
     total.value = page.meta.total;
     listMeta.value = { priceGroup: page.meta.priceGroup, taxInput: page.meta.taxInput };
-    rowEdits.value = Object.fromEntries(page.data.map((row) => [row.id, rowEdit(row)]));
+    rowEdits.value = edits;
     rowErrors.value = {};
     selected.value = selected.value.filter((id) => page.data.some((row) => row.id === id));
   } catch (error) {
@@ -230,8 +233,11 @@ async function loadAll(): Promise<void> {
   }
 }
 
-/** Runs an action that changes variants: one at a time, with the message of its result, then reloads. */
+/** Runs an action that changes variants: one at a time, with the message of its result, then reloads. Asks before unsaved input is lost. */
 async function run(action: () => Promise<string | null>, articleChanged = true): Promise<void> {
+  if (!await confirmEdits()) {
+    return;
+  }
   busy.value = true;
   stopRequested.value = false;
   message.value = null;
@@ -687,7 +693,7 @@ async function saveVariant(): Promise<void> {
     const saved = await session.api().put<ArticleVariantDetail>(`/articles/${props.articleId}/variants/${dialog.detail.id}`, request);
     variantDialog.value = null;
     message.value = { type: 'success', text: t('variants.detail.saved', { number: saved.number }) };
-    await loadList();
+    await loadList(true);
     if (saved.mainVariant) {
       emit('article-changed');
     }
@@ -719,12 +725,19 @@ async function updateList(next: { page: number; itemsPerPage: number; sortBy: Ar
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let searched = '';
 watch(search, () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
-    if (!await confirmRows()) {
+    if ((search.value ?? '') === searched) {
       return;
     }
+    if (!await confirmRows()) {
+      // the field shows what the list was searched for
+      search.value = searched;
+      return;
+    }
+    searched = search.value ?? '';
     listOptions.value = { ...listOptions.value, page: 1 };
     void loadList();
   }, 300);

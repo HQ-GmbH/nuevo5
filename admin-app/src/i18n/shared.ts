@@ -70,7 +70,7 @@ export default {
       deleteTitle: '„{label}“ löschen?',
       deleteText: 'Das lässt sich nicht rückgängig machen.',
       blockedTitle: '„{label}“ wird noch verwendet',
-      blockedText: 'Ändere es erst dort, dann lösche.',
+      blockedText: 'Ändere es erst dort, dann kannst du löschen.',
       typeText: 'Zur Bestätigung „{text}“ eingeben',
     },
     usage: {
