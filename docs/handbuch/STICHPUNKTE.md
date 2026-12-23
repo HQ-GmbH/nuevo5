@@ -45,6 +45,7 @@
   - Nicht geprüft: eigene Änderungen an Kerndateien (Abgleich mit Prüfsummen als späterer Ausbau).
 - Hinweise: Datei nach dem Prüflauf löschen. Ergebnis gilt für die PHP-Version der Kommandozeile; für den Shop zählt die neue PHP-Version im Webserver.
 - Fundstellen: `tools/umstiegs-check/nuevo5-umstiegs-check.php`, Test `tests/Unit/Tools/UmstiegsCheckTest.php` (Versionsbedingungen, Erkennung verschlüsselter Dateien, `plugin.xml`/`plugin.json`/`composer.json`, `SHOW GRANTS`, Bereinigung von Fehlermeldungen, Abgleich mit `composer.json`, `System.xml` und `_sql/migrations`, keine Syntax neuer als PHP 7.4, nur lesende Abfragen).
+- Seit 23.12.2026: Datenbank OK bei MySQL 8.0 und 8.4 sowie MariaDB 10.6 und 10.11 (die Versionen der automatischen Tests); bei älteren als der empfohlenen Version (MySQL 8.4, MariaDB 10.11) mit Hinweis auf die Empfehlung. Zusätzlich geprüfte Erweiterung: `tokenizer`. Die Angaben oben sind damit überholt.
 
 ### Lizenz und Herkunft
 
@@ -583,6 +584,8 @@
 - Grenzen: Die Funktion prüft weder Frist noch Wirksamkeit und bucht nichts zurück (Erstattung, Retoure, Storno bleiben Sache der Betreiber). Eigene Themes, die die Fußzeile von Bare vollständig ersetzen, müssen `frontend/withdrawal/button.tpl` selbst einbinden.
 - Fundstellen: `engine/Nuevo5/Components/Withdrawal/WithdrawalService.php`, `engine/Nuevo5/Controllers/Frontend/WithdrawalController.php`, `engine/Nuevo5/AdminApi/Controller/OrderWithdrawalController.php`, `_sql/migrations/3031-withdrawal-function.php` (Tabelle `s_nuevo5_withdrawal`, Einstellung, Mail-Vorlagen), `themes/Frontend/Bare/frontend/withdrawal/`, Blöcke `frontend_index_footer_withdrawal`, `frontend_index_minimal_footer_withdrawal`, `frontend_account_order_item_actions_withdrawal`, `frontend_withdrawal_*`; Textbausteine `snippets/frontend/withdrawal/index.ini`; Tests `tests/Functional/Components/Withdrawal/WithdrawalServiceTest.php`, `tests/Functional/Controllers/Frontend/WithdrawalTest.php`, `tests/Functional/AdminApi/OrderWithdrawalApiTest.php`, `admin-app/tests/withdrawals.test.ts`.
 - Quellen der Gestaltungshinweise (Sekundärquellen, nicht amtlich): [IHK Braunschweig, „Widerrufs-Button verpflichtend seit Juni 2026“](https://www.ihk.de/braunschweig/beratung-und-service/rechtsthemen/wirtschaftsrecht-von-a-bis-z/internet-und-recht2/widerrufs-button-verpflichtend-seit-juni-2026-7103310) (ohne Registrierung, kein Widerrufsgrund, Eingangsbestätigung ohne Aussage zur Wirksamkeit), [Noerr, „Umsetzungsgesetz zum Widerrufsbutton veröffentlicht“](https://www.noerr.com/de/insights/umsetzungsgesetz-zum-widerrufsbutton-veroeffentlicht) (Fundstelle, Platzierung nicht als unauffälliger Footer-Textlink, Login-Bereich nur bei reinem Kontoabschluss).
+- Bearbeitungsstand (seit 2026-12-23): Auf der Bestellseite markierst du jeden Widerruf mit „Als bearbeitet markieren“; Zeitpunkt und Name stehen daneben, „Wieder öffnen“ nimmt es zurück. Nötig ist das Recht, Bestellungen zu ändern. Bestell- und Zahlungsstatus, Erstattung und E-Mails bleiben davon unberührt.
+- Bestellliste: Filter „Widerruf“ mit „offen“ und „bearbeitet“. Als bearbeitet gelten auch Widerrufe stornierter oder gutgeschriebener Bestellungen. Hat eine Bestellung mehrere Widerrufe, ist sie offen, bis alle bearbeitet sind. Die Aufgabe auf der Startseite zählt genauso.
 
 ### nuevo5-Theme
 
@@ -782,6 +785,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Dateien sieht nur, wer sie angelegt hat. Sie werden nach einem Tag gelöscht.
 - Datenschutz: Bei Kunden, Bestellungen und abgebrochenen Bestellungen steht jedes Anlegen und Herunterladen im Modul „Log“: Benutzer, Zeit, Zahl der Zeilen, Spalten und verwendete Filter ohne deren Werte.
 - Ein Apostroph vor Werten wie `=…`, `+…`, `-…` oder `@…` ist Absicht: So führt die Tabellenkalkulation sie nicht als Formel aus.
+- Eigenes Recht seit 23.12.2026: Kunden, Bestellungen und abgebrochene Bestellungen exportieren nur Rollen mit `customer`, `order` bzw. `canceledorder` `export` („Kundenliste exportieren“, „Bestellliste exportieren“, „Liste der abgebrochenen Bestellungen exportieren“). Rollen, die die Listen vorher lesen durften, haben es beim Update bekommen. Nimm es denen, die nur nachsehen sollen (*Benutzer und Rollen*).
+- Aufbewahrung des Protokolls: „Grundeinstellungen“ > „Log“ > „Protokoll der Exporte aufbewahren (Tage)“. Neue Shops 365 Tage; bestehende Shops behalten die Frist ihres Backend-Protokolls, bis du eine andere einträgst. 0 = nie löschen. Die Frist gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 
 ### Stapelläufe: Bestellungen im Hintergrund bearbeiten (Vorschau)
 
@@ -799,6 +804,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Aufbewahrung: Die Ergebnisse werden nach der Frist der Mehrfachänderung gelöscht (Grundeinstellungen, Standard 90 Tage). Bestellungen, Dokumente und E-Mails bleiben.
 - Rechte: „order“ bearbeiten zum Starten und Steuern, „order“ lesen für die Ergebnisse.
 - Über die Admin-API: `/admin-api/v1/orders/batch/runs`; Einzelheiten: `docs/admin-api/orders.md`, Aufbau: `docs/backend/orders.md`.
+- „Keine E-Mail: Status schon gesetzt, kein neues Dokument“: Die Bestellung hatte den gewählten Status schon, und es entstand kein Dokument. Es gibt dann nichts mitzuteilen. Gilt auch für kleine Stapel im Fenster. Soll trotzdem eine E-Mail hinaus, einen Stapel nur mit „E-Mail“ und ohne Status starten.
 
 ### Hintergrundverarbeitung (Massenbearbeitung, Import, Export)
 
@@ -1150,6 +1156,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Grund nachsehen: Einstellungen → „Systemprüfung“ → „Plugins vorher ausprobieren“. „Probestart für Plugins“ probiert es auf Wunsch wirklich aus.
 - Viele Hoster sperren PHP-Funktionen wie `proc_open`, damit eingeschleuster Code keine Programme starten kann. Diese Sperre schützt den Shop. Lass sie nur aufheben, wenn dir der Probestart wichtiger ist.
 - Ohne Freigabe: das Plugin auf der Konsole einschalten, `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver. Dort sind Prozesse oft erlaubt. Ob es auf deinem Server so ist, zeigt vorher `php -r "var_dump(function_exists('proc_open'));"` mit `bool(true)`. Konnte die Konsole das Plugin nicht ausprobieren, sagt sie das nach dem Einschalten mit dem Grund.
+- Update auf dem Server (`php bin/console sw:plugin:update <Name>`): Startet der Shop mit den neuen Dateien nicht, holt die Konsole die vorigen Dateien zurück, wenn sie von einem Hochladen im Backend aufgehoben sind. Sonst schaltet sie das Plugin aus und sagt es. Nach der Reparatur: `php bin/console sw:plugin:activate <Name>`. Startet nicht einmal die Konsole: `php bin/console nuevo5:plugin:rescue <Name> --withdraw` schaltet das Plugin aus und holt die vorigen Dateien zurück oder nimmt die defekten aus dem Plugin-Ordner.
 
 ### Versandarten und Feiertage im neuen Backend
 
@@ -1208,6 +1215,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Fehlgeschlagen: Der Grund steht im Cronjob und oft genauer in den technischen Meldungen.
 - Löschen lassen sich nur eigene Cronjobs und Reste entfernter Plugins. Alles andere ausschalten.
 - Rechte: Ressource `config`: `read`, `create`, `update`, `delete`.
+- Reihenfolge (seit 23.12.2026): Ein Aufruf startet zuerst den Cronjob, der am längsten wartet. Endet einer mit einem Fehler, endet der Aufruf; die übrigen folgen beim nächsten. Ein Cronjob, der immer scheitert oder lange läuft, hält die anderen deshalb höchstens auf, aber nicht mehr dauerhaft ab. Je Aufruf läuft jeder Cronjob einmal.
+- Ein Cronjob, der arbeitet oder abgebrochen ist, wird von weiteren Aufrufen übersprungen. Bei einem Aufruf je Minute stört deshalb auch ein langer Lauf nicht.
 
 ### Blog im neuen Backend
 
@@ -1483,6 +1492,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Löschen: einzeln oder mehrere ausgewählte, nach Rückfrage und endgültig. Gelöschte Bestellungen fehlen auch in den Auswertungen. Bestellungen mit Belegen bleiben erhalten.
 - Auswertungen: Verlauf, Zahlungsarten, Warenkörbe, Artikel, Ausstiegsseiten, jeweils mit Zeitraum, Diagramm und Export. Warenkörbe, die in den letzten 24 Stunden geändert wurden, zählen noch nicht.
 - Rechte „canceledorder“: lesen (ansehen), bearbeiten (E-Mails), löschen. Umwandeln braucht zusätzlich „order“ bearbeiten.
+- Export der Liste: eigenes Recht `canceledorder` `export`. Die Auswertungen enthalten nur Summen, für ihren Export genügt das Leserecht.
 
 ### Einrichtung des Shops
 
@@ -1510,6 +1520,16 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Von Hand geht es weiterhin: Dateien des Pakets hochladen, `/recovery/update/` aufrufen.
 - Plugins aktualisierst du auf der Seite „Plugins“.
 - Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
+
+### Installer: Systemvoraussetzungen
+
+- Installer, Systeminfo und Systemprüfung lesen dieselbe Liste (`engine/Shopware/Components/Check/Data/System.xml`). Nicht erfüllte Punkte sind Warnungen; nur Dateirechte und die Datenbankversion halten die Installation an.
+
+### Update: Befehle in E-Mail-Vorlagen
+
+- Was: Für Befehle in E-Mail-Vorlagen gilt eine feste Liste. Die mitgelieferten Vorlagen halten sie ein, eigene und die von Plugins fast immer.
+- Nach dem Update: Im neuen Backend „Systemprüfung“ öffnen und „Befehle in E-Mail-Vorlagen“ prüfen. Jede genannte Vorlage verschickt der Shop erst wieder, wenn der Befehl entfernt ist. Die Vorschau der Vorlage zeigt Feld und Zeile.
+- Vorlage von einem Plugin: beim Hersteller nach einer neuen Fassung fragen. Bis dahin hilft eine Ausnahme in `config.php`, siehe [`docs/backend/mail-templates.md`](../backend/mail-templates.md#erlaubte-befehle).
 
 ---
 
@@ -2800,6 +2820,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Fehlt das Recht, antwortet das Backend mit HTTP 403; 401 bedeutet, dass die Anmeldung abgelaufen ist.
 - Entwicklung: `tests/Unit/Controllers/Backend/ActionRulesCoverageTest.php` verlangt für jede Aktion des Kerns eine Regel.
 - Dateien: `engine/Nuevo5/Components/Acl/ActionRules.php`, `EntityAccess.php`, `RoleRights.php`, `engine/Nuevo5/Components/Filesystem/ZipEntries.php`, `engine/Shopware/Controllers/Backend/ExtJs.php`; Tests `tests/Functional/Controllers/Backend/BackendAccessTest.php`, `BackendDataKeptTest.php`.
+- Stand 23.12.2026: `productstream` und `property` behalten nur Rollen, die auch ein Recht für `article`, `articlelist` oder `category` haben (Migration 3226). Andere Rollen, z. B. nur für Einkaufswelten, bekommen sie bei Bedarf von Hand.
 
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend
@@ -2874,6 +2895,17 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `Shopware_Modules_Admin_Newsletter_Unsubscribe` meldet jede Abmeldung, auch die mit einem Klick im Mailprogramm. Dabei gibt es keine Sitzung. Hooks auf `sAdmin::sNewsletterSubscription()` laufen dort nicht.
 - Code 5 von `sNewsletterSubscription()` bedeutet ohne `sErrorFlag` weiter „abgemeldet“.
 
+### Befehle in E-Mail-Vorlagen
+
+- Erlaubt: Variablen, Modifier, `{block}`, `{include}`, alles, was das Plugin mit `registerPlugin()` oder `registerClass()` anmeldet.
+- Nicht erlaubt: PHP-Funktionen, die andere Funktionen aufrufen (z. B. `array_map`), nicht angemeldete statische Klassen, Konstanten außer Schaltern wie `ENT_QUOTES`, `{action}`, `{fetch}`. Der Versand endet mit `Nuevo5\Components\Mail\BlockedMailCommandException`.
+- Lösung: den Wert in PHP berechnen und als Variable übergeben oder einen eigenen Modifier anmelden. Liste und Beispiel: [`docs/backend/mail-templates.md`](../backend/mail-templates.md#erlaubte-befehle).
+
+### REST-API: Benutzer und Shops
+
+- `GET /api/users` liefert `apiKey`, `sessionId`, `password` und `encoder` nicht, ebenso die Ressource `Shopware\Components\Api\Resource\User` in Arrays. PHP-Code bekommt sie als Objekt (`HYDRATE_OBJECT`), wenn der Aufrufer die Rechte hat.
+- `DELETE /api/shops/{id}` und `Shopware\Components\Api\Resource\Shop::delete()` lehnen den Standardshop, aktive Shops und Shops in Verwendung ab: Status 409, `Nuevo5\Components\Api\RecordInUseException`. Aktive Shops vorher abschalten (`active: false`).
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -2924,6 +2956,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Grenzen: Externe Actions sind auf Commit-SHAs festgelegt.
 - Fundstellen: `.github/workflows/ci.yml`, `.github/scripts/`.
 - Eingebauter Webserver der axe-Prüfungen (seit 22.12.2026): `accessibility-storefront.sh` und `accessibility-backend.sh` starten ihn ohne JIT. `php-server-diagnosis.sh` erkennt abgestürzte Prozesse; `tests/accessibility/router.php` schreibt dafür Beginn und Ende jeder Anfrage (nur Methode und Pfad) in die Datei aus `A11Y_REQUEST_LOG`. Die Frage, ob der JIT auch einen echten Shop trifft, ist geklärt: ja, mit dem Funktions-JIT (siehe „OPcache-JIT ausgeschaltet lassen“).
+- Seit 23.12.2026: Der Job „Barrierefreiheit Storefront und Backend (axe-core)“ gehört zu „CI-Ergebnis“ und schlägt bei „critical“ und „serious“ fehl. Der Job „Webserver-Vorlagen (Apache, nginx)“ prüft auch die `.htaccess`-Dateien (`check-apache-config.sh`; gemeinsamer Dateibaum: `webserver-testtree.sh`; lokal ausführbar, braucht `apache2` und `php-cgi` oder PHP-FPM).
+- Workflow „Mindestversion der Datenbank“ (`database-minimum.yml`): dienstags und von Hand, PHP 8.3 mit MariaDB 10.6; dazu bei Pull Requests, die den Workflow oder `System.xml` ändern. Keine Pflichtprüfung. Ändert sich eine getestete Datenbankversion, auch `TESTED_MYSQL`/`TESTED_MARIADB` im Umstiegs-Check anpassen (ein Unit-Test vergleicht sie).
+- Neue Erweiterungen von PHP, die Composer verlangt, in `System.xml`, in `requiredExtensions()` des Umstiegs-Checks und in `docs/SYSTEMANFORDERUNGEN.md` eintragen; `RequirementsTest` und `UmstiegsCheckTest` prüfen das.
 
 ### Referenz-Testset
 
@@ -2955,6 +2990,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Werkzeuge (nur Entwicklung und CI, nicht im Release, `tests/` ist `export-ignore`): `playwright-core` (Apache-2.0; lädt keinen Browser herunter, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, `npm ci --ignore-scripts`), `@axe-core/playwright` und `axe-core` (MPL-2.0). Versionen in `tests/accessibility/package-lock.json`; der Job prüft alle Lizenzen gegen `.github/license-policy.json` (`tests/accessibility/check-licenses.mjs`); `npm audit` läuft wöchentlich mit (`.github/scripts/dependency-audit.sh`). Keine Verbindung nach außen zur Laufzeit des Shops; der Test ruft nur den lokalen Webserver auf.
 - Grenzen: axe-core findet nur einen Teil der Barrieren; die Tastaturprüfungen decken nur die genannten Abläufe ab (keine vollständige Fokusreihenfolge, keine verständlichen Texte, kein Screenreader). Manuelle Prüfung vor jedem Release bleibt Pflicht (Roadmap R5). Testdaten: nur Demodaten und der Demo-Kunde; die Gastbestellung legt einen Gastkunden mit `example.org`-Adresse an, eine Bestellung wird nicht abgeschickt.
 - Fundstellen: `.github/workflows/ci.yml` (Job `accessibility`), `.github/scripts/accessibility-storefront.sh`, `tests/accessibility/storefront-axe.mjs`, `tests/accessibility/router.php`, `tests/accessibility/check-licenses.mjs`, `tests/accessibility/package.json`, `docs/REFERENZ-TESTSET.md`.
+- Seit 23.12.2026 Stufe 2: Teil von „CI-Ergebnis“, Schwelle „critical“ und „serious“ (Standard von `A11Y_FAIL_ON`). Die Angaben zur Schwelle oben sind damit überholt.
 
 <a id="lizenz-dateikoepfe-pruefen"></a>
 
@@ -3025,6 +3061,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Selbsttest in *Einstellungen > Systeminfo*, Gruppe „Webserver“: Ruft `/admin-app/package.json`, eine kurzzeitig angelegte Prüfdatei unter `var/` und `files/documents/`, `.git/HEAD` und `.env` über die Adresse des Hauptshops ab. Status „gesperrt (HTTP …)“, „ERREICHBAR (HTTP …)“ (nur wenn der Inhalt wirklich ausgeliefert wird) oder „nicht geprüft“ (Shop nicht erreichbar, Prüfdatei nicht anlegbar, Passwortschutz vor dem Shop). Zusätzlich Warnung, wenn der Theme-Compiler Source-Maps erzeugt.
 - Konsole: `bin/console nuevo5:webserver:check`; Rückgabewert 0 (alles gesperrt), 1 (mindestens ein Pfad erreichbar), 2 (mindestens eine Prüfung nicht möglich). Antwortet der Shop mit HTTP 401 (vorgeschalteter Passwortschutz), steht dort „nicht geprüft“ mit Hinweis; der Rückgabewert ändert sich dadurch nicht. Für Monitoring geeignet.
 - Dateien: `engine/Nuevo5/Components/Webserver/WebserverProtectionCheck.php`, `engine/Nuevo5/Commands/WebserverCheckCommand.php`, `engine/Shopware/Controllers/Backend/Systeminfo.php`, `themes/Backend/ExtJs/backend/systeminfo/view/systeminfo/configlist.js`, `snippets/backend/systeminfo/view.ini`; Test `tests/Unit/Components/Webserver/WebserverProtectionCheckTest.php`.
+- Stand 23.12.2026: Die `.htaccess` sperrt Quelltext, Werkzeuge, Bibliotheken, versteckte Dateien, Kopien, `files/update/` und Archive im Hauptverzeichnis; die Regeln betreffen nur vorhandene Dateien, eine Kategorie `/tools/` bleibt erreichbar. Kein PHP in `media/`, `files/` und `web/`. In nginx antwortet für `build/`, `docs/`, `snippets/`, `tests/` und `tools/` immer der Shop. Aus `engine/Library/` sind nur `ExtJs` und `TinyMce` abrufbar.
+- Der Selbsttest ruft zusätzlich `vendor/composer/installed.json` ab.
 
 ### Theme-Compiler frische Installation
 

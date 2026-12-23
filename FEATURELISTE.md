@@ -131,6 +131,9 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Abgebrochene Bestellungen und Warenkörbe im neuen Backend: Auswertungen mit Export, Umwandeln, Löschen, Rückfrage und Gutschein per E-Mail | in Arbeit | Betreiber | 2026-12-23 | [Abgebrochene Bestellungen](docs/handbuch/STICHPUNKTE.md#abgebrochene-bestellungen) |
 | Einrichtung im neuen Backend (Vorschau): Checkliste mit zehn Punkten, Kachel auf der Startseite, „nicht nötig“ mit Grund | in Arbeit | Betreiber | 2026-12-23 | [Einrichtung](docs/handbuch/STICHPUNKTE.md#einrichtung-des-shops) |
 | Updates von nuevo5 aus dem Backend: signierte Pakete, Prüfung der Voraussetzungen, Übergabe an den Updater; aus, bis der Betreiber es einschaltet, und gesperrt, bis der Schlüssel des Projekts feststeht | in Arbeit | Betreiber | 2026-12-23 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |
+| Widerrufe als bearbeitet markieren und danach filtern (neues Backend, Vorschau) | in Arbeit | Betreiber | 2026-12-23 | [Widerrufsfunktion](docs/handbuch/STICHPUNKTE.md#widerrufsfunktion) |
+| Eigene Rechte zum Exportieren von Kunden, Bestellungen und abgebrochenen Bestellungen, eigene Aufbewahrungsfrist für das Protokoll der Exporte | in Arbeit | Betreiber | 2026-12-23 | [Listen exportieren](docs/handbuch/STICHPUNKTE.md#listen-exportieren) |
+| Systemprüfung „Befehle in E-Mail-Vorlagen“: findet Vorlagen, die der Shop wegen eines gesperrten Befehls nicht verschickt | fertig | Betreiber | 2026-12-23 | [E-Mail-Vorlagen](docs/backend/mail-templates.md#erlaubte-befehle) |
 
 ## PDF und Belege
 
@@ -236,6 +239,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | Module des neuen Backends mit eigenen Dateien für Dienste, Routen, OpenAPI und Doku; Befehl zum Zusammenführen der OpenAPI-Beschreibung; Fragmente für Changelog, Featureliste und Handbuch | umgesetzt | Entwicklung | 2026-12-21 | [Module der Admin-API und Fragmente](docs/handbuch/STICHPUNKTE.md#module-der-admin-api-und-fragmente) |
 | Testgrundlage für Module des neuen Backends: Funktionstests mit einzelnen Rechten, Prüfung der Antworten gegen OpenAPI, Browsertest aller Modulseiten mit axe-core | umgesetzt | Entwicklung | 2026-12-22 | [Tests für Module des neuen Backends](docs/handbuch/STICHPUNKTE.md#tests-für-module-des-neuen-backends) |
 | Plugin-Migrationstool: Regeln und Umbauten nach einem Praxistest mit neun quelloffenen Plugins (Rückgabetypen, Konsolenbefehle, private Dienste, fehlende Klassen, weniger Fehlalarme) | in Arbeit | Plugin-Anbieter, Betreiber | 2026-12-22 | [Plugin-Migrationstool](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool) |
+| Wöchentlicher Test gegen MariaDB 10.6, Apache-Regeln und nginx-Vorlage in der CI geprüft, Browsertest von Storefront und neuem Backend als Pflicht (auch „serious“) | umgesetzt | Entwicklung | 2026-12-23 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 
 ## Composer und SBOM
 
