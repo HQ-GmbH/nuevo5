@@ -15,10 +15,8 @@
  */
 declare(strict_types=1);
 
-
 namespace Nuevo5\AdminApi\Plugin;
 
-use Nuevo5\AdminApi\Cache\CacheCleaner;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
@@ -59,12 +57,12 @@ final class PluginUpdateRecovery
         }
 
         // Once update() ran, the former files may no longer fit the tables
-        $restored = $exception->getAction() === PluginLoadException::UPDATE && $this->restoreFormerFiles($plugin);
+        $restored = $exception->getAction() === PluginLoadException::UPDATE && $this->restoreFormerFiles($plugin['namespace'], $plugin['source'], $name, $plugin['version']);
         if ($restored) {
             $this->records->forgetUpdate($name);
             $this->rescue->clearCaches();
         } else {
-            $this->rescue->deactivate($plugin);
+            $this->rescue->deactivate(['namespace' => $plugin['namespace'], 'source' => $plugin['source'], 'id' => $plugin['id']]);
         }
         $this->logger->error(
             $restored ? 'An update of a plugin failed. Its former files are back.' : 'An update of a plugin failed. The plugin was switched off.',
@@ -74,25 +72,22 @@ final class PluginUpdateRecovery
         return $restored ? self::RESTORED : self::SWITCHED_OFF;
     }
 
-    /**
-     * @param array{namespace: string, source: string, name: string, version: string|null} $plugin
-     */
-    private function restoreFormerFiles(array $plugin): bool
+    private function restoreFormerFiles(string $namespace, string $source, string $name, ?string $version): bool
     {
-        $place = [$plugin['namespace'], $plugin['source'], $plugin['name']];
+        $place = [$namespace, $source, $name];
         $kept = $this->directories->previousVersion(...$place);
-        if ($kept === null || $kept !== $plugin['version']) {
+        if ($kept === null || $kept !== $version) {
             return false;
         }
         try {
             $this->directories->withdraw(...$place);
             $this->directories->restore(...$place);
         } catch (RuntimeException $failure) {
-            $this->logger->error('The former files of a plugin could not be put back.', ['plugin' => $plugin['name'], 'exception' => $failure]);
+            $this->logger->error('The former files of a plugin could not be put back.', ['plugin' => $name, 'exception' => $failure]);
 
             return false;
         }
 
-        return $this->loadCheck->check([$plugin['name']])->status !== PluginLoadResult::FAILED;
+        return $this->loadCheck->check([$name])->status !== PluginLoadResult::FAILED;
     }
 }

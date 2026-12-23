@@ -79,6 +79,7 @@ final class ShopRemoval
             );
         }
     }
+
     /**
      * Search terms of the visitors, and the search settings, synonyms and relevance of the shop. The REST API deletes a
      * shop without removeAssignments(), but not without this.

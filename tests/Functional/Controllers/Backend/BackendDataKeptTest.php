@@ -103,7 +103,7 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testTaxesInUseAreNotDeleted(): void
     {
-        $this->connection->insert('s_core_tax', ['tax' => 3, 'description' => 'n5 tax']);
+        $this->connection->insert('s_core_tax', ['tax' => '3', 'description' => 'n5 tax']);
         $tax = (int) $this->connection->lastInsertId();
         $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
         $before = (int) $this->connection->fetchOne('SELECT taxID FROM s_articles WHERE id = ?', [$article]);

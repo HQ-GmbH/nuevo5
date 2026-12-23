@@ -76,6 +76,8 @@ class StatisticsTest extends TestCase
 
     private string $groups = 's_plugin_hq_enterprise_search_synonym_groups';
 
+    private string $synonyms = 's_plugin_hq_enterprise_search_synonyms';
+
     private bool $ownsTables = false;
 
     private int $first;
@@ -128,7 +130,6 @@ class StatisticsTest extends TestCase
         static::assertNotSame([], $this->foreignKeys());
         $tables = ['s_statistics_search' => 'shop_id', $this->table => 'shopId', $this->groups => 'shopId', 's_plugin_hq_enterprise_search_relevance' => 'shopId', 's_plugin_hq_enterprise_search_settings' => 'shopId'];
         $count = fn (string $table, int $shop): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $tables[$table] . ' = ?', [$shop]);
-        $synonyms = 's_plugin_hq_enterprise_search_synonyms';
 
         $delete = [
             'new backend and classic form' => fn (int $id) => $this->getContainer()->get(ShopWriter::class)->delete($id),
@@ -147,11 +148,11 @@ class StatisticsTest extends TestCase
                 $this->insert($id, self::TERM . ' ' . $way, 1, 0, '2026-01-01 10:00:00', '2026-05-01 10:00:00');
                 $this->log($id, self::TERM . ' ' . $way, 0, 1, '2026-01-01 10:00:00');
                 $this->fill($this->groups, ['shopId' => $id, 'groupName' => self::TERM]);
-                $this->fill($synonyms, ['synonymGroupId' => (int) $this->connection->lastInsertId(), 'name' => self::TERM]);
+                $this->fill($this->synonyms, ['synonymGroupId' => (int) $this->connection->lastInsertId(), 'name' => self::TERM]);
                 $this->fill('s_plugin_hq_enterprise_search_relevance', ['shopId' => $id, 'name' => self::TERM, 'field' => 'name' . $id . $way, 'queryType' => 'match']);
                 $this->fill('s_plugin_hq_enterprise_search_settings', ['shopId' => $id]);
             }
-            $synonymsBefore = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $synonyms);
+            $synonymsBefore = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $this->synonyms);
 
             $action($shop);
 
@@ -160,7 +161,7 @@ class StatisticsTest extends TestCase
                 static::assertSame(0, $count($table, $shop), $way . ': ' . $table);
                 static::assertGreaterThan(0, $count($table, $this->first), $way . ': ' . $table);
             }
-            static::assertSame($synonymsBefore - 1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $synonyms), $way);
+            static::assertSame($synonymsBefore - 1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $this->synonyms), $way);
         }
     }
 
@@ -474,7 +475,11 @@ class StatisticsTest extends TestCase
         foreach ($columns as $column => $type) {
             $values[(string) $column] ??= \in_array($type, ['varchar', 'text', 'longtext'], true) ? '' : 0;
         }
-        $this->connection->insert($table, array_combine(array_map($this->connection->quoteIdentifier(...), array_keys($values)), $values));
+        $names = array_map($this->connection->quoteIdentifier(...), array_keys($values));
+        $this->connection->executeStatement(
+            'INSERT INTO ' . $this->connection->quoteIdentifier($table) . ' (' . implode(', ', $names) . ') VALUES (' . implode(', ', array_fill(0, \count($values), '?')) . ')',
+            array_values($values)
+        );
     }
 
     private function insert(int $shopId, string $term, int $searches, int $hits, string $firstDate, string $lastDate): void

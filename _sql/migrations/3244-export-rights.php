@@ -41,7 +41,7 @@ SET @exportRightsAreNew = (SELECT NOT EXISTS (
     WHERE `resource`.`name` = 'customer' AND `privilege`.`name` = 'export'
 ))
 SQL);
-        $this->addSql($this->withdrawUnneededRights());
+        $this->withdrawUnneededRights();
         foreach (array_reverse(self::EXPORT_OF) as $resource) {
             $this->addExportPrivilege($resource);
         }
@@ -80,29 +80,34 @@ SQL);
     /**
      * Only a role that still has exactly the rights of migration 3197. A role that inherits the rights of another one
      * keeps what that role has.
+     *
+     * The roles are found before the first entry is deleted. In one statement the database may count the rights of a
+     * role again while it deletes them, and then leaves some of them.
      */
-    private function withdrawUnneededRights(): string
+    private function withdrawUnneededRights(): void
     {
-        return <<<'SQL'
-DELETE `granted` FROM `s_core_acl_roles` AS `granted`
-INNER JOIN (
-    SELECT `entry`.`roleID`, `entry`.`resourceID`
-    FROM `s_core_acl_roles` AS `entry`
-    INNER JOIN `s_core_acl_resources` AS `resource` ON `resource`.`id` = `entry`.`resourceID` AND `resource`.`name` IN ('productstream', 'property')
-    INNER JOIN `s_core_acl_privileges` AS `privilege` ON `privilege`.`id` = `entry`.`privilegeID` AND `privilege`.`resourceID` = `entry`.`resourceID`
-    WHERE `privilege`.`name` IN ('read', 'create', 'update', 'delete')
-    GROUP BY `entry`.`roleID`, `entry`.`resourceID`
-    HAVING COUNT(DISTINCT `privilege`.`name`) = 4
-) AS `complete` ON `complete`.`roleID` = `granted`.`roleID` AND `complete`.`resourceID` = `granted`.`resourceID`
-LEFT JOIN (
-    SELECT DISTINCT `entry`.`roleID`
-    FROM `s_core_acl_roles` AS `entry`
-    INNER JOIN `s_core_acl_resources` AS `resource` ON `resource`.`id` = `entry`.`resourceID`
-    WHERE `resource`.`name` IN ('article', 'articlelist', 'category')
-) AS `catalog` ON `catalog`.`roleID` = `granted`.`roleID`
-WHERE `catalog`.`roleID` IS NULL
-  AND `granted`.`privilegeID` IS NOT NULL
-  AND @exportRightsAreNew = 1
-SQL;
+        $this->addSql('SET @groupConcatBefore = @@SESSION.group_concat_max_len');
+        $this->addSql('SET SESSION group_concat_max_len = 1000000');
+        $this->addSql(<<<'SQL'
+SET @unneededRights = (
+    SELECT GROUP_CONCAT(`complete`.`entryKey`) FROM (
+        SELECT CONCAT(`entry`.`roleID`, '-', `entry`.`resourceID`) AS `entryKey`
+        FROM `s_core_acl_roles` AS `entry`
+        INNER JOIN `s_core_acl_resources` AS `resource` ON `resource`.`id` = `entry`.`resourceID` AND `resource`.`name` IN ('productstream', 'property')
+        INNER JOIN `s_core_acl_privileges` AS `privilege` ON `privilege`.`id` = `entry`.`privilegeID` AND `privilege`.`resourceID` = `entry`.`resourceID`
+        WHERE `privilege`.`name` IN ('read', 'create', 'update', 'delete')
+          AND @exportRightsAreNew = 1
+          AND NOT EXISTS (
+              SELECT 1 FROM `s_core_acl_roles` AS `catalog`
+              INNER JOIN `s_core_acl_resources` AS `catalogResource` ON `catalogResource`.`id` = `catalog`.`resourceID`
+              WHERE `catalog`.`roleID` = `entry`.`roleID` AND `catalogResource`.`name` IN ('article', 'articlelist', 'category')
+          )
+        GROUP BY `entry`.`roleID`, `entry`.`resourceID`
+        HAVING COUNT(DISTINCT `privilege`.`name`) = 4
+    ) AS `complete`
+)
+SQL);
+        $this->addSql('SET SESSION group_concat_max_len = @groupConcatBefore');
+        $this->addSql("DELETE FROM `s_core_acl_roles` WHERE `privilegeID` IS NOT NULL AND FIND_IN_SET(CONCAT(`roleID`, '-', `resourceID`), @unneededRights) > 0");
     }
 }

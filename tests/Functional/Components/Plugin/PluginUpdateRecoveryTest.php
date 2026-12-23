@@ -198,7 +198,8 @@ class PluginUpdateRecoveryTest extends TestCase
      */
     private function row(): array
     {
-        $row = (array) $this->connection->fetchAssociative('SELECT active, version, update_version FROM s_core_plugins WHERE name = ?', [self::PLUGIN]);
+        $row = $this->connection->fetchAssociative('SELECT active, version, update_version FROM s_core_plugins WHERE name = ?', [self::PLUGIN]);
+        static::assertIsArray($row);
 
         return ['active' => (int) $row['active'], 'version' => $row['version'], 'update_version' => $row['update_version']];
     }
