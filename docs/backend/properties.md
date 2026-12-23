@@ -41,7 +41,7 @@ Das klassische Modul nennt die drei Ebenen „Set“, „Gruppe“ und „Option
 - **Reihenfolge und Wert haben getrennte Prüfungen auf gleichzeitige Änderungen**, damit das Sortieren kein offenes Fenster eines Werts ungültig macht.
 - **Entfernte Eigenschaften:** Artikel behalten ihre Werte, wie im klassischen Modul. Kommt die Eigenschaft wieder in das Set, sind sie wieder da, außer die Eigenschaften des Artikels wurden inzwischen gespeichert (Karte „Eigenschaften“): Das entfernt Werte außerhalb des Sets. Die Seite fragt nach, wenn Artikel des Sets Werte haben.
 - **Artikelseite:** Die Karte „Eigenschaften“ sagt jetzt ebenfalls „Set“ statt „Eigenschaftengruppe“ und verweist auf dieses Modul. Spaltennamen im Artikelimport bleiben, damit gespeicherte Vorlagen weiter passen.
-- **Suchindex:** `PropertyWriter` schreibt den Backlog selbst. Der Abonnent der Modelle speichert ihn erst am Ende der Dispatch-Schleife, die die Admin-API nicht durchläuft, und kennt weder Sets noch Zuordnungen und Reihenfolge. Die Ereignisse heißen wie dort: `property_group_*` für Eigenschaften, `property_option_*` für Werte (indiziert nur die Artikel mit diesem Wert).
+- **Suchindex:** `PropertyWriter` schreibt den Backlog selbst. Der Abonnent der Modelle kennt weder Sets noch Zuordnungen und Reihenfolge. Die Ereignisse heißen wie dort: `property_group_*` für Eigenschaften, `property_option_*` für Werte (indiziert nur die Artikel mit diesem Wert).
 - **HTTP-Cache:** Änderungen an Sets, Eigenschaften und Werten (auch Übersetzungen) erneuern alle Seiten, sobald ein Artikel sie nutzt. Die Filter einer Liste nennen auch Werte von Artikeln, die erst auf der nächsten Listenseite stehen; deren Seiten tragen die Cache-ID dieser Artikel nicht.
 
 ## Schieberegler im Filter

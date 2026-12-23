@@ -27,6 +27,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Security\BackendSessionManager"/>
             <argument type="service" id="corelogger"/>
             <argument type="service" id="Nuevo5\AdminApi\Audit\ChangeLog"/>
+            <argument type="service" id="Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Audit\BackendLog" class="Nuevo5\AdminApi\Audit\BackendLog">
