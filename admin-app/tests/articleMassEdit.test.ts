@@ -97,6 +97,8 @@ describe('mass editing (C3c12)', () => {
     expect(formatValue(null, 'de', 'Ja', 'Nein')).toBe('–');
     expect(formatValue(1.5, 'de', 'Ja', 'Nein')).toBe('1,5');
     expect(formatValue(7, 'de', 'Ja', 'Nein')).toBe('7');
+    expect(formatValue('2026-01-31', 'de', 'Ja', 'Nein', 'date')).toBe('31.01.2026');
+    expect(formatValue('2026-01-31', 'de', 'Ja', 'Nein', 'text')).toBe('2026-01-31');
     expect(formatValue([1, 2], 'de', 'Ja', 'Nein')).toBe('1, 2');
   });
 

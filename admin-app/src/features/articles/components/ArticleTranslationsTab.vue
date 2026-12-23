@@ -12,10 +12,13 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ListPage } from '../../../api/types/common';
 import {
-  META_FIELDS, TEXT_FIELDS, VARIANT_FIELDS, plainText, shopLabel, translationBody, translationState, variantAttributeState, variantState, variantsBody,
+  META_FIELDS, TEXT_FIELDS, VARIANT_FIELDS, plainText, translationBody, translationState, variantAttributeState, variantState, variantsBody,
   type ArticleTranslation, type ArticleTranslationOverview, type TranslationEdit, type TranslationField, type TranslationFieldSpec,
   type VariantAttributeEdit, type VariantEdit, type VariantTranslation,
 } from '../articleTranslations';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
+import { shopTitleOf } from '../../../composables/useShops';
+import { useDiscardQuestion } from '../../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../../stores/session';
 import ConfiguratorTranslations from './ConfiguratorTranslations.vue';
 import { useTabSave } from './useTabSave';
@@ -43,15 +46,17 @@ const variantAttributeEdit = ref<VariantAttributeEdit>({});
 const configuratorDirty = ref(false);
 const variantTotal = ref(0);
 const variantPage = ref(1);
-const variantSearch = ref('');
+// null after clearing the field
+const variantSearch = ref<string | null>('');
 const variantError = ref<string | null>(null);
 
 const canSave = computed(() => (overview.value?.canSave ?? false) && (data.value?.canSave ?? false));
 const shop = computed(() => overview.value?.shops.find((item) => item.id === shopId.value) ?? null);
+const shopName = computed(() => (shop.value ? shopTitleOf(shop.value, true) : ''));
 const shopItems = computed(() => (overview.value?.shops ?? []).map((item) => ({
   value: item.id,
   title: [
-    item.mainId !== null ? `– ${shopLabel(item)}` : shopLabel(item),
+    shopTitleOf(item),
     item.translated ? `(${t('articleTranslations.translations.translated')})` : '',
     item.active ? '' : `(${t('articleTranslations.translations.inactiveShop')})`,
   ].filter((part) => part !== '').join(' '),
@@ -61,6 +66,11 @@ const body = computed(() => (data.value ? translationBody(edit.value, data.value
 const dirty = computed(() => Object.keys(body.value).length > 0);
 const variantChanges = computed(() => variantsBody(variantEdit.value, variants.value, variantAttributeEdit.value));
 const variantsDirty = computed(() => variantChanges.value.length > 0);
+// Three parts with their own button: reloading after the conflict of one drops the input of the others
+reportDirtyPart(() => dirty.value);
+reportDirtyPart(() => variantsDirty.value);
+reportDirtyPart(() => configuratorDirty.value);
+const confirmVariants = useDiscardQuestion(() => variantsDirty.value);
 const variantPages = computed(() => Math.max(1, Math.ceil(variantTotal.value / VARIANT_LIMIT)));
 
 const { saving, conflict, message, save, fieldError, problemText } = useTabSave<ArticleTranslation>(
@@ -142,8 +152,9 @@ async function loadVariants(): Promise<void> {
   }
   variantError.value = null;
   const query = new URLSearchParams({ limit: String(VARIANT_LIMIT), page: String(variantPage.value), sort: 'number' });
-  if (variantSearch.value.trim() !== '') {
-    query.set('q', variantSearch.value.trim().slice(0, 100));
+  const search = (variantSearch.value ?? '').trim();
+  if (search !== '') {
+    query.set('q', search.slice(0, 100));
   }
   try {
     const result = await session.api().get<ListPage<VariantTranslation>>(`/articles/${props.articleId}/translations/${shopId.value}/variants?${query}`);
@@ -196,13 +207,33 @@ function reset(): void {
   message.value = null;
 }
 
+async function showVariantPage(page: number): Promise<void> {
+  if (await confirmVariants()) {
+    variantPage.value = page;
+  }
+}
+
 watch(variantPage, () => void loadVariants());
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let searched = '';
 watch(variantSearch, () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    variantPage.value = 1;
-    void loadVariants();
+  searchTimer = setTimeout(async () => {
+    if ((variantSearch.value ?? '') === searched) {
+      return;
+    }
+    if (!await confirmVariants()) {
+      // the field shows what the table was searched for
+      variantSearch.value = searched;
+      return;
+    }
+    searched = variantSearch.value ?? '';
+    if (variantPage.value !== 1) {
+      // The watcher loads the variants of the first page
+      variantPage.value = 1;
+    } else {
+      void loadVariants();
+    }
   }, 300);
 });
 
@@ -393,7 +424,7 @@ onMounted(() => loadOverview(true));
                 </div>
               </v-alert>
               <v-table density="compact">
-                <caption class="d-sr-only">{{ t('articleTranslations.translations.variantsTable', { shop: shop ? shopLabel(shop) : '' }) }}</caption>
+                <caption class="d-sr-only">{{ t('articleTranslations.translations.variantsTable', { shop: shopName }) }}</caption>
                 <thead>
                   <tr>
                     <th scope="col">{{ t('articleTranslations.translations.number') }}</th>
@@ -448,7 +479,7 @@ onMounted(() => loadOverview(true));
                   </tr>
                 </tbody>
               </v-table>
-              <v-pagination v-if="variantPages > 1" v-model="variantPage" :length="variantPages" density="compact" class="mt-2" />
+              <v-pagination v-if="variantPages > 1" :model-value="variantPage" :length="variantPages" density="compact" class="mt-2" @update:model-value="showVariantPage" />
               <div v-if="canSave" class="d-flex ga-2 mt-2 align-center">
                 <v-btn color="primary" :loading="variantSave.saving.value" :disabled="!variantsDirty" @click="submitVariants()">{{ t('articleTranslations.translations.saveVariants') }}</v-btn>
                 <span v-if="variantsDirty" class="text-caption">{{ t('articleTabs.common.unsaved') }}</span>
@@ -460,7 +491,7 @@ onMounted(() => loadOverview(true));
               :article-id="articleId"
               :shop-id="shopId"
               :changed="changed"
-              :shop-name="shop ? shopLabel(shop) : ''"
+              :shop-name="shopName"
               :can-save="overview.canSave"
               class="mt-6"
               @saved="(value) => emit('saved', value)"

@@ -9,7 +9,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../../api/client';
-import { shopLabel, type ArticlePreviewLink, type ArticleSeo, type SeoShop } from '../articleTranslations';
+import { shopTitleOf } from '../../../composables/useShops';
+import type { ArticlePreviewLink, ArticleSeo, SeoShop } from '../articleTranslations';
 import { openShopAsCustomer } from '../../customers/customers';
 import { useSessionStore } from '../../../stores/session';
 
@@ -23,16 +24,16 @@ const previewShop = ref<number | null>(null);
 const opening = ref(false);
 const message = ref<{ type: 'success' | 'error' | 'warning' | 'info'; text: string } | null>(null);
 
-const shopItems = computed(() => (data.value?.shops ?? []).map((shop) => ({ value: shop.id, title: shopTitle(shop) })));
+const shopItems = computed(() => (data.value?.shops ?? []).map((shop) => ({ value: shop.id, title: shopText(shop) })));
 const textNames = ['name', 'metaTitle', 'description', 'keywords'] as const;
 
 function problemText(error: unknown): string {
   return error instanceof ApiError && error.problem.detail ? error.problem.detail : t('error.generic');
 }
 
-function shopTitle(shop: SeoShop): string {
-  const label = shopLabel(shop);
-  return shop.default ? `${label} – ${t('articleTranslations.seo.defaultShop')}` : shop.mainId !== null ? `– ${label}` : label;
+/** As in every other choice of a shop; as a heading without the dash of the language shops. */
+function shopText(shop: SeoShop, heading = false): string {
+  return `${shopTitleOf(shop, heading)}${shop.default ? ` – ${t('articleTranslations.seo.defaultShop')}` : ''}`;
 }
 
 async function load(): Promise<void> {
@@ -101,7 +102,7 @@ watch(() => props.changed, () => void load());
         </section>
 
         <section v-for="shop in data.shops" :key="shop.id" class="mb-5">
-          <h3>{{ shopTitle(shop) }}</h3>
+          <h3>{{ shopText(shop, true) }}</h3>
           <v-alert v-if="!shop.inShop" type="warning" variant="tonal" density="compact" class="my-2">{{ t('articleTranslations.seo.notInShop') }}</v-alert>
           <h4 class="mt-2">{{ t('articleTranslations.seo.urls') }}</h4>
           <ul v-if="shop.urls.length > 0" class="urls text-body-2">

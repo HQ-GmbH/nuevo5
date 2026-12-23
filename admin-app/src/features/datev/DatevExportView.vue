@@ -17,6 +17,7 @@ import DatevOssPanel from './DatevOssPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
 import { type DatevExport, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, previousMonth, progress, type RunItem, type RunKind } from './datev';
+import { formatDate, formatDateRange, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
@@ -279,7 +280,7 @@ onBeforeUnmount(() => {
     <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" role="status">{{ notice }}</v-alert>
 
     <v-card v-if="run" class="mb-4" variant="outlined">
-      <v-card-title tag="h2">{{ t(`datev.export.kind.${run.kind}`) }} {{ run.from }} – {{ run.to }}</v-card-title>
+      <v-card-title tag="h2">{{ t(`datev.export.kind.${run.kind}`) }} {{ formatDateRange(run.from, run.to, locale) }}</v-card-title>
       <v-card-text>
         <div aria-live="polite">
           <template v-if="run.status === 'open'">
@@ -350,7 +351,7 @@ onBeforeUnmount(() => {
             <tbody>
               <tr v-for="item in problems" :key="item.documentId">
                 <td>{{ item.type ? t(`datev.export.type.${item.type}`) : '' }} {{ item.number }}</td>
-                <td>{{ item.date }}</td>
+                <td>{{ formatDate(item.date, locale) }}</td>
                 <td>
                   <router-link v-if="item.orderId" :to="{ name: 'order', params: { id: item.orderId } }">{{ item.orderNumber }}</router-link>
                 </td>
@@ -385,7 +386,7 @@ onBeforeUnmount(() => {
             <tr v-for="item in runs" :key="item.id">
               <td>{{ item.id }}</td>
               <td>{{ t(`datev.export.kind.${item.kind}`) }}</td>
-              <td>{{ item.from }} – {{ item.to }}</td>
+              <td>{{ formatDateRange(item.from, item.to, locale) }}</td>
               <td>{{ t(`datev.export.status.${item.status}`) }}</td>
               <td>{{ item.userName }}</td>
               <td class="text-right">
@@ -415,11 +416,11 @@ onBeforeUnmount(() => {
           <tbody>
             <tr v-for="item in exportsList" :key="item.id">
               <td>{{ item.id }}</td>
-              <td>{{ item.from }} – {{ item.to }}<br /><span class="text-caption">{{ item.createdAt }} · {{ item.userName }}</span></td>
+              <td>{{ formatDateRange(item.from, item.to, locale) }}<br /><span class="text-caption">{{ formatDateTime(item.createdAt, locale) }} · {{ item.userName }}</span></td>
               <td>{{ item.documents }}</td>
               <td><span class="text-caption">{{ item.fileName }}<br />SHA-256 {{ item.sha256.slice(0, 16) }}…</span></td>
               <td class="text-right">
-                <span v-if="item.unlockedAt" class="text-caption">{{ t('datev.export.unlocked', { date: item.unlockedAt }) }}</span>
+                <span v-if="item.unlockedAt" class="text-caption">{{ t('datev.export.unlocked', { date: formatDateTime(item.unlockedAt, locale) }) }}</span>
                 <v-btn v-else variant="text" size="small" color="warning" @click="unlockDialog = item">{{ t('datev.export.unlock') }}</v-btn>
               </td>
             </tr>
@@ -432,7 +433,7 @@ onBeforeUnmount(() => {
   <v-dialog v-model="confirmFinal" max-width="560">
     <v-card>
       <v-card-title tag="h2">{{ t('datev.export.finalConfirm.title') }}</v-card-title>
-      <v-card-text>{{ t('datev.export.finalConfirm.text', { from: period.from, to: period.to }) }}</v-card-text>
+      <v-card-text>{{ t('datev.export.finalConfirm.text', { from: formatDate(period.from, locale), to: formatDate(period.to, locale) }) }}</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" @click="confirmFinal = false">{{ t('datev.export.finalConfirm.cancel') }}</v-btn>

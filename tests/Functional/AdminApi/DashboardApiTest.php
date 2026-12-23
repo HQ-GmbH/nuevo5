@@ -118,7 +118,7 @@ class DashboardApiTest extends TestCase
         static::assertGreaterThan(0, $tasks['merchant-requests']['count']);
     }
 
-    public function testWithdrawalIsOpenUntilTheOrderIsCancelledOrRefunded(): void
+    public function testWithdrawalIsOpenUntilItIsProcessedOrTheOrderIsCancelledOrRefunded(): void
     {
         $this->signIn();
         $before = $this->tasks()['withdrawals']['count'];
@@ -132,6 +132,11 @@ class DashboardApiTest extends TestCase
         $task = $this->tasks()['withdrawals'];
         static::assertSame($before + 1, $task['count'], 'Two withdrawals of one order are one task');
         static::assertNotNull($task['details']['oldest']);
+
+        $this->connection->update('s_nuevo5_withdrawal', ['processed_at' => '2026-01-02 03:04:05'], ['order_id' => $orderId]);
+        static::assertSame($before, $this->tasks()['withdrawals']['count'], 'Marked as processed');
+        $this->connection->update('s_nuevo5_withdrawal', ['processed_at' => null], ['order_id' => $orderId]);
+        static::assertSame($before + 1, $this->tasks()['withdrawals']['count']);
 
         $this->connection->update('s_order', ['cleared' => 20], ['id' => $orderId]);
         static::assertSame($before, $this->tasks()['withdrawals']['count']);

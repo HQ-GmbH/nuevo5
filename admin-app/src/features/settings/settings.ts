@@ -3,6 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { FieldValue } from '../../api/types/common';
 import type { SettingsEntry, SettingsField, SettingsForm } from '../../api/types/settings';
+import { formatStored } from '../../format';
 import { visibleFields } from '../../forms';
 import { type AdminModule, MODULES } from '../../modules';
 
@@ -58,7 +59,7 @@ export function fallbackText(field: SettingsField, words: { yes: string; no: str
   }
   const texts = (Array.isArray(value) ? value : [value])
     .filter((item) => item !== null && item !== '')
-    .map((item) => field.options?.find((option) => option.value === item)?.label ?? String(item));
+    .map((item) => field.options?.find((option) => option.value === item)?.label ?? formatStored(item));
   const text = texts.join(', ');
 
   return text === '' ? words.empty : text.length > 120 ? `${text.slice(0, 120)}…` : text;

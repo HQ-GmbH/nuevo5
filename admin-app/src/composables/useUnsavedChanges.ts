@@ -26,11 +26,11 @@ export function leaveGuard(dirty: () => boolean, ask: () => Promise<boolean>): (
   };
 }
 
-/** To be called in setup() of a page or of a component inside it. */
-export function useUnsavedChanges(dirty: () => boolean, ask: Ask = useConfirm()): { confirmLeave: () => Promise<boolean> } {
+/** The question alone, for input that a click inside the page would throw away (another row, another page of a list). */
+export function useDiscardQuestion(dirty: () => boolean, ask: Ask = useConfirm()): () => Promise<boolean> {
   const { t } = useI18n();
-  reportDirty(dirty);
-  const confirmLeave = leaveGuard(dirty, () => ask({
+
+  return leaveGuard(dirty, () => ask({
     title: t('unsaved.title'),
     text: t('unsaved.text'),
     confirmLabel: t('unsaved.discard'),
@@ -38,6 +38,12 @@ export function useUnsavedChanges(dirty: () => boolean, ask: Ask = useConfirm())
     danger: true,
     suggestCancel: true,
   }));
+}
+
+/** To be called in setup() of a page or of a component inside it. */
+export function useUnsavedChanges(dirty: () => boolean, ask: Ask = useConfirm()): { confirmLeave: () => Promise<boolean> } {
+  reportDirty(dirty);
+  const confirmLeave = useDiscardQuestion(dirty, ask);
 
   // browsers show their own text here and only after the user has typed something
   const onBeforeUnload = (event: BeforeUnloadEvent): void => {

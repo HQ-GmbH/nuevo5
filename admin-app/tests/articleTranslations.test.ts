@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import {
-  configuratorBody, configuratorState, plainText, shopLabel, translationBody, translationState, variantAttributeState, variantState, variantsBody,
+  configuratorBody, configuratorState, plainText, translationBody, translationState, variantAttributeState, variantState, variantsBody,
   type ArticleTranslation, type ConfiguratorTranslation, type VariantTranslation,
 } from '../src/features/articles/articleTranslations';
 import articleTranslations from '../src/features/articles/i18n/articleTranslations';
@@ -114,11 +114,6 @@ describe('display helpers (C3c10)', () => {
     expect(plainText('<p>Ein <b>Hut</b>&nbsp;&amp; mehr</p><script>alert(1)</script>')).toBe('Ein Hut & mehr');
     expect(plainText(null)).toBe('');
     expect(plainText('x'.repeat(400), 10)).toBe(`${'x'.repeat(9)}…`);
-  });
-
-  it('names a shop with its language', () => {
-    expect(shopLabel({ name: 'English', locale: 'en_GB' })).toBe('English (en_GB)');
-    expect(shopLabel({ name: 'Outlet', locale: null })).toBe('Outlet');
   });
 
   function keys(value: unknown, prefix = ''): string[] {

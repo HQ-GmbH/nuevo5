@@ -58,6 +58,7 @@ return [
     'orders.positions.update' => ['PUT /v1/orders/{id}/positions/{positionId}', 'order:update'],
     'orders.positions.delete' => ['POST /v1/orders/{id}/positions/delete', 'order:update'],
     'orders.withdrawals' => ['GET /v1/orders/{id}/withdrawals', 'order:read'],
+    'orders.withdrawals.update' => ['PUT /v1/orders/{id}/withdrawals/{withdrawalId}', 'order:update'],
     'orders.documents.e_invoice' => ['GET /v1/orders/{id}/documents/{documentId}/e-invoice', 'order:read'],
     'orders.documents.e_invoice_xml' => ['GET /v1/orders/{id}/documents/{documentId}/e-invoice/xml', 'order:read'],
 ];

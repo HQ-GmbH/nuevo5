@@ -4,7 +4,7 @@
 
 export default {
   de: {
-    form: { error: { url: 'Bitte eine vollständige Adresse eingeben, die mit https:// oder http:// beginnt.', too_deep: 'Der Baum wird dort zu tief.' } },
+    form: { error: { url: 'Bitte gib eine vollständige Adresse ein, die mit https:// oder http:// beginnt.', too_deep: 'Der Baum wird dort zu tief.' } },
     categories: {
       title: 'Kategorien',
       subtitle: 'Die Struktur deines Shops: Aus den Kategorien entstehen das Menü und die Seiten mit den Artikellisten.',
@@ -58,8 +58,8 @@ export default {
         text: 'Sinnvoll, wenn Artikel in Kategorien fehlen oder in falschen erscheinen, zum Beispiel nach einem Import. Berechnet neu, welche Artikel wo erscheinen, und schreibt die Adressen neu. Deine Kategorien und Zuordnungen ändern sich nicht. Das läuft im Hintergrund.',
         confirm: 'Reparieren',
         started: 'Die Reparatur läuft im Hintergrund.',
-        resume: 'Zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Kategoriebaum reparieren“ wählen.',
-        resumeOne: 'Zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Zuordnungen reparieren“ wählen.',
+        resume: 'Wähle zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Kategoriebaum reparieren“.',
+        resumeOne: 'Wähle zum Fortsetzen oben rechts unter „Weitere Aktionen“ den Punkt „Zuordnungen reparieren“.',
       },
       takeOver: {
         title: 'Artikel aus „{name}“ übernehmen?',

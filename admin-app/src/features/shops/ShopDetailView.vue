@@ -21,7 +21,7 @@ import { shopTitle, useShops } from '../../composables/useShops';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
 import ConsequencesDialog from './ConsequencesDialog.vue';
-import { aliasList, bodyOf, checkUrl, editOf, normalizeHost, normalizePath, type ShopOwner, shopProblemKey, shopUrl, tidied } from './shopForm';
+import { aliasList, bodyOf, checkUrl, editOf, normalizeHost, normalizePath, type ShopOwner, shopProblemKey, shopUrl, themeLabel, tidied } from './shopForm';
 
 const props = defineProps<{ id?: string }>();
 const { t, te } = useI18n();
@@ -128,7 +128,7 @@ const fallbackShops = computed(() => [
   { value: null, title: t('shopForm.fallbackNone') },
   ...shops.value.filter((item) => item.id !== shop.value?.id).map((item) => ({ value: item.id as number | null, title: shopTitle(item) })),
 ]);
-const templates = computed(() => (options.value?.templates ?? []).map((item) => ({ value: item.id, title: `${item.name} (${item.directory})` })));
+const templates = computed(() => (options.value?.templates ?? []).map((item) => ({ value: item.id, title: themeLabel(item) })));
 const pageGroups = computed(() => (options.value?.pageGroups ?? [])
   // The general ones are in every shop; one that is stored stays visible
   .filter((group) => group.replaces !== null || edit.value.pageGroupIds.includes(group.id))

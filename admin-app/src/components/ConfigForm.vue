@@ -110,7 +110,7 @@ function update(name: string, value: FieldValue): void {
       </h3>
     </template>
     <!-- without groups the wrappers have no box (display: contents), so a page can lay out the fields itself -->
-    <div :class="{ 'config-fields': !section.group }" :id="section.group ? `${id}-${section.group.name}` : undefined" v-show="!section.group || isOpen(section.group)">
+    <div :class="section.group ? 'config-group__fields' : 'config-fields'" :id="section.group ? `${id}-${section.group.name}` : undefined" v-show="!section.group || isOpen(section.group)">
       <p v-if="section.group?.help" class="text-body-2 text-medium-emphasis mb-2">{{ section.group.help }}</p>
       <div v-for="field in section.fields" :key="field.name" class="config-field mb-2">
         <div class="d-flex align-start ga-2">
@@ -292,6 +292,10 @@ function update(name: string, value: FieldValue): void {
 .config-group {
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   padding-top: 8px;
+}
+/* the name of an outlined field stands on its upper frame and would touch the heading of the group */
+.config-group__fields:has(> .config-field:first-child .v-field--variant-outlined) {
+  padding-top: 12px;
 }
 .config-group__toggle {
   display: flex;

@@ -18,7 +18,7 @@ const de = {
     search: 'Einstellung suchen',
     searchHint: 'z. B. Gutschein, Passwort oder Lieferzeit',
     results: 'Kein Bereich gefunden | 1 Bereich gefunden | {n} Bereiche gefunden',
-    empty: 'Keine Einstellung gefunden. Ein anderes Wort versuchen oder oben im ganzen Backend suchen.',
+    empty: 'Keine Einstellung gefunden. Versuche ein anderes Wort oder suche oben im ganzen Backend.',
     found: 'Gefunden:',
     more: 'und {n} weitere',
     pluginBadge: 'Plugin',

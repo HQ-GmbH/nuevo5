@@ -248,6 +248,16 @@ Warnt beim Wechsel der Seite im Backend und beim Schließen oder Neuladen des Fe
 
 Legt die Seite auch neue Datensätze an und gilt ihr Formular dabei von Anfang an als geändert, nimmt sie `useRecordChanges({ dirty, saving, creating })`: Gefragt wird erst nach der ersten Eingabe.
 
+Speichern Karten einer Seite einzeln (Artikelseite), fragt nur die Seite, einmal für alle:
+
+```ts
+const dirtyCards = provideDirtyParts();                       // Seite: Anzahl der Karten mit offenen Eingaben
+useRecordChanges({ dirty: computed(() => dirty.value || dirtyCards.value > 0), saving, creating });
+reportDirtyPart(() => dirty.value);                           // Karte; ohne eine solche Seite ohne Wirkung
+```
+
+`useDiscardQuestion(dirty)` stellt dieselbe Frage innerhalb der Seite, z. B. bevor eine Liste blättert und offene Zeilen verwirft.
+
 ## RunProgress
 
 ```vue

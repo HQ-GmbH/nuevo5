@@ -71,7 +71,7 @@ const de = {
       author: 'Autor',
       authorHint: 'Der Name steht im Shop am Artikel. Zur Wahl stehen die Benutzer des Backends.',
       tags: 'Tags',
-      tagsHint: 'Stichwörter, nach denen Besucher filtern können. Nach jedem Tag Enter oder Komma drücken.',
+      tagsHint: 'Stichwörter, nach denen Besucher filtern können. Drücke nach jedem Tag Enter oder Komma.',
       template: 'Vorlage',
       templateHint: 'Aussehen der Artikelseite. Die Liste pflegst du in den Grundeinstellungen.',
       pictures: 'Bilder',

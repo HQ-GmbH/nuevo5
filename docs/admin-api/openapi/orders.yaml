@@ -13,7 +13,8 @@ paths:
         without number and orders with status -1 (cancelled) are not listed. Search (q) in order number, transaction
         id, the three comments, customer number, e-mail, name, company, street, zip code and city of the billing and
         shipping address, and document numbers. Filters on the positions: articleNumber (contains), supplierId (eq,
-        in). openWithdrawal finds orders with a withdrawal that are neither cancelled nor refunded. Name and company of the
+        in). openWithdrawal finds orders with a withdrawal that is not marked as processed and that are neither cancelled nor
+        refunded, processedWithdrawal the other orders with a withdrawal. Name and company of the
         customer come from the billing address of the order.
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
@@ -812,6 +813,39 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/withdrawals/{withdrawalId}:
+    put:
+      tags: [orders]
+      operationId: orders.withdrawals.update
+      summary: Mark a withdrawal as processed or open again
+      description: >-
+        Needs the privilege order/update. Stores the time and the name of the user; marking it twice keeps the first ones.
+        The order itself (status, payment status) stays as it is.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: withdrawalId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [processed]
+              additionalProperties: false
+              properties:
+                processed: {type: boolean}
+      responses:
+        '200':
+          description: The withdrawal
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderWithdrawal'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/status:
     put:
       tags: [orders]
@@ -1362,7 +1396,7 @@ components:
         overwrite: {type: boolean, default: false, description: 'create a delivery note again over the existing one'}
     OrderWithdrawal:
       type: object
-      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt]
+      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt, processedAt, processedBy]
       properties:
         id: {type: integer}
         receivedAt: {type: string, description: 'YYYY-MM-DD HH:MM:SS, time of receipt'}
@@ -1382,6 +1416,8 @@ components:
               name: {type: string}
               quantity: {type: integer}
         receiptSentAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the acknowledgement could not be sent'}
+        processedAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null as long as the withdrawal is not marked as processed'}
+        processedBy: {type: [string, 'null'], description: Name of the backend user or access key that marked it}
     OrderDetail:
       type: object
       required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]

@@ -45,10 +45,11 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Ord
 // filters
 // links from the start page, e.g. "?orderStatus=5"
 const filterState = ref(orderFiltersFromQuery(useRoute().query));
+const withdrawalItems = computed(() => (['open', 'processed'] as const).map((value) => ({ value, title: t(`orderList.withdrawalState.${value}`) })));
 /** Text of a filled filter field for its chip */
 function filterLabel(path: string, value: unknown): string {
-  if (path === 'openWithdrawal') {
-    return t('orderList.openWithdrawal');
+  if (path === 'withdrawal') {
+    return `${t('orderList.withdrawal')}: ${t(`orderList.withdrawalState.${String(value)}`)}`;
   }
   const [label, choices] = {
     orderStatusId: ['orders.orderStatus', options.value.orderStates],
@@ -210,7 +211,7 @@ function formatTime(value: string | null): string {
           <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
           <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
           <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
-          <v-checkbox v-model="filterState.openWithdrawal" :label="t('orderList.openWithdrawal')" density="compact" hide-details />
+          <v-select v-model="filterState.withdrawal" :items="withdrawalItems" :label="t('orderList.withdrawal')" hide-details clearable />
         </div>
     </template>
     <template #bulk>

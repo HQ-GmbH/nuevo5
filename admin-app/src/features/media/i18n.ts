@@ -97,7 +97,7 @@ const de = {
       newSizeHint: 'Breite x Höhe in Pixeln, z. B. 600x600',
       addSize: 'Hinzufügen',
       removeSize: 'Größe {size} entfernen',
-      sizeInvalid: 'Bitte als Breite x Höhe angeben, z. B. 600x600.',
+      sizeInvalid: 'Bitte gib die Größe als Breite x Höhe an, z. B. 600x600.',
       sizesFull: 'Höchstens {max} Größen.',
       quality: 'Bildqualität (1 bis 100)',
       qualityHint: 'Höhere Werte sehen besser aus, machen die Dateien aber größer. 90 ist ein guter Wert.',

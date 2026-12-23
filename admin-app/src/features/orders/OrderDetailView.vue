@@ -437,7 +437,7 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card-text>
       </v-card>
 
-      <OrderWithdrawals :order-id="order.id" />
+      <OrderWithdrawals :order-id="order.id" :status-id="order.orderStatus.id" :payment-status-id="order.paymentStatus.id" :can-update="session.can('order', 'update')" />
 
     </v-col>
   </v-row>

@@ -89,11 +89,11 @@ class ThemeCatalog
         $names = [];
         $children = [];
         foreach ($listing['data'] as $row) {
-            $names[(int) $row['id']] = (string) $row['name'];
+            $names[(int) $row['id']] = ThemeNames::readable((string) $row['name'], (string) ($row['template'] ?? ''));
         }
         foreach ($listing['data'] as $row) {
             if ($row['parentId'] !== null) {
-                $children[(int) $row['parentId']][] = (string) $row['name'];
+                $children[(int) $row['parentId']][] = $names[(int) $row['id']];
             }
         }
 
@@ -384,7 +384,7 @@ class ThemeCatalog
         return [
             'id' => (int) $row['id'],
             'key' => $key,
-            'name' => (string) $row['name'],
+            'name' => $names[(int) $row['id']],
             'description' => (string) ($row['description'] ?? ''),
             'author' => (string) ($row['author'] ?? ''),
             'license' => (string) ($row['license'] ?? ''),

@@ -102,7 +102,7 @@ const de = {
       tiles: 'Kacheln und Reihenfolge',
       preview: 'Vorschau',
       rights: 'Es erscheinen nur Kacheln, für die die eigene Rolle das Recht hat. Plugins können weitere mitbringen.',
-      none: 'Ohne Kacheln bleibt die Startseite leer. Mindestens eine auswählen.',
+      none: 'Ohne Kacheln bleibt die Startseite leer. Wähle mindestens eine aus.',
       shown: '{name} eingeblendet.',
       hidden: '{name} ausgeblendet.',
       restored: 'Standard wiederhergestellt. Noch nicht gespeichert.',

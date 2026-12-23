@@ -18,6 +18,7 @@
 
         <service id="Nuevo5\AdminApi\Shop\ShopReader" class="Nuevo5\AdminApi\Shop\ShopReader" public="true">
             <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeNames"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Shop\ShopValidation" class="Nuevo5\AdminApi\Shop\ShopValidation">
@@ -57,6 +58,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeNames"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

@@ -66,6 +66,8 @@ class ShopApiTest extends TestCase
         $this->requestJson(200, 'GET', '/v1/shops/overview/schema');
         $options = $this->requestJson(200, 'GET', '/v1/shops/form-options');
         static::assertSame(['host' => 'localhost', 'basePath' => '', 'secure' => false, 'adminPath' => 'admin'], $options['installation']);
+        static::assertNotEmpty($options['templates']);
+        static::assertSame([], array_filter($options['templates'], static fn (array $theme): bool => $theme['name'] === '' || str_starts_with($theme['name'], '__')), 'Readable names of the themes');
         $this->requestJson(404, 'GET', '/v1/shops/999999');
     }
 

@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Plugin\PluginRecords;
 use Nuevo5\AdminApi\Plugin\PluginSafeMode;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use RuntimeException;
 use Shopware\Models\Shop\Locale;
@@ -58,6 +59,7 @@ final class PluginManagementController
         private readonly PluginSafeMode $safeMode,
         private readonly PasswordConfirmation $passwordConfirmation,
         private readonly PluginLoadCheck $loadCheck,
+        private readonly ThemeNames $themeNames,
     ) {
     }
 
@@ -301,8 +303,9 @@ final class PluginManagementController
     private function checkThemes(int $pluginId): void
     {
         $uses = $this->records->themeUses($pluginId);
-        if ($uses['usedBy'] !== [] || $uses['childNames'] !== []) {
-            throw new ProblemException(409, 'Conflict', 'A shop or another theme uses a theme of this plugin. Choose another one first.', extensions: ['code' => 'theme_in_use'] + $uses);
+        if ($uses['usedBy'] !== [] || $uses['children'] !== []) {
+            $names = array_values(array_filter(array_map($this->themeNames->byId(...), $uses['children'])));
+            throw new ProblemException(409, 'Conflict', 'A shop or another theme uses a theme of this plugin. Choose another one first.', extensions: ['code' => 'theme_in_use', 'usedBy' => $uses['usedBy'], 'childNames' => $names]);
         }
     }
 

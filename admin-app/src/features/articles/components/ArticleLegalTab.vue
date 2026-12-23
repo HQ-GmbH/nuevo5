@@ -14,6 +14,7 @@ import {
 } from '../articleTabs';
 import type { ArticleMedia } from '../articleImages';
 import { missingKeys } from '../../gpsr/gpsr';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
 import { useSessionStore } from '../../../stores/session';
 import MediaPickerDialog from './MediaPickerDialog.vue';
 import { useTabSave } from './useTabSave';
@@ -32,6 +33,7 @@ const picker = ref(false);
 const canSave = computed(() => data.value?.canSave ?? false);
 const body = computed(() => (data.value ? legalBody(edit.value, data.value.values) : {}));
 const dirty = computed(() => Object.keys(body.value).length > 0);
+reportDirtyPart(() => dirty.value);
 const yearsError = computed(() => guaranteeYearsError(edit.value.guaranteeYears));
 const yearsWarning = computed(() => guaranteeYearsWarning(edit.value.guaranteeYears));
 const hints = computed(() => legalHints(edit.value));

@@ -64,3 +64,14 @@ export function shopTitle(shop: Shop, list: readonly Shop[] = shops.value): stri
 
   return `${shop.mainId === null ? '' : '– '}${title ?? `${named(shop, true)}, #${shop.id}`}`;
 }
+
+/**
+ * The same title for a shop that another answer of the API names by its number. $heading: without the dash. Loads the
+ * shops if necessary; until then (or without them) the name of that answer.
+ */
+export function shopTitleOf(item: { id: number; name: string }, heading = false): string {
+  const shop = useShops().shops.value.find((entry) => entry.id === item.id);
+  const title = shop ? shopTitle(shop) : item.name;
+
+  return heading && shop?.mainId != null ? title.slice(2) : title;
+}

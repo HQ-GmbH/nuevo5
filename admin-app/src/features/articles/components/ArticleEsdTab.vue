@@ -14,6 +14,8 @@ import {
 } from '../articleEsd';
 import { apiUrl, type AdminConfig } from '../../../config';
 import { formatDate } from '../../customers/customers';
+import { reportDirtyPart } from '../../../composables/useDirtyParts';
+import { useDiscardQuestion } from '../../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../../stores/session';
 
 const props = defineProps<{ articleId: number }>();
@@ -55,6 +57,10 @@ const canSave = computed(() => data.value?.canSave ?? false);
 const selected = computed(() => data.value?.esds.find((esd) => esd.id === selectedId.value) ?? null);
 const dirty = computed(() => selected.value !== null && (edit.value.file !== selected.value.file || edit.value.hasSerials !== selected.value.hasSerials));
 const parsedSerials = computed(() => parseSerials(serialText.value));
+// Typed serial numbers and a chosen file count too: opening another entry or leaving the page would drop them
+const unsaved = (): boolean => dirty.value || (selected.value !== null && (serialText.value.trim() !== '' || upload.value !== null));
+reportDirtyPart(unsaved);
+const confirmDiscard = useDiscardQuestion(unsaved);
 const fileItems = computed(() => {
   const names = (files.value ?? []).map((file) => ({ title: `${file.name}${file.size !== null ? ` (${formatSize(file.size, locale.value)})` : ''}`, value: file.name }));
   // The stored file stays selectable also if it is missing in the folder
@@ -87,10 +93,14 @@ function problemText(error: unknown): string {
   return t('error.generic');
 }
 
-function apply(result: ArticleEsd): void {
+/** Unsaved input of the open entry stays, e.g. while searching for another variant; $saved: it is in the answer. */
+function apply(result: ArticleEsd, saved = false): void {
+  const keep = !saved && dirty.value;
   data.value = result;
   if (selected.value) {
-    edit.value = { file: selected.value.file, hasSerials: selected.value.hasSerials };
+    if (!keep) {
+      edit.value = { file: selected.value.file, hasSerials: selected.value.hasSerials };
+    }
     counts.value = selected.value.serials;
   } else {
     selectedId.value = null;
@@ -119,8 +129,12 @@ async function run(work: () => Promise<void>): Promise<void> {
   }
 }
 
-function create(): Promise<void> {
-  return run(async () => {
+async function create(): Promise<void> {
+  if (!await confirmDiscard()) {
+    return;
+  }
+  upload.value = null;
+  await run(async () => {
     if (candidateId.value === null) {
       return;
     }
@@ -130,6 +144,19 @@ function create(): Promise<void> {
     message.value = { type: 'success', text: t('articleEsd.created') };
     await open(result.esdId);
   });
+}
+
+/** Opens an entry or closes the open one. */
+async function toggle(id: number): Promise<void> {
+  if (!await confirmDiscard()) {
+    return;
+  }
+  upload.value = null;
+  if (id === selectedId.value) {
+    selectedId.value = null;
+  } else {
+    await open(id);
+  }
 }
 
 async function open(id: number): Promise<void> {
@@ -162,7 +189,7 @@ function save(): Promise<void> {
     if (!selected.value) {
       return;
     }
-    apply(await session.api().put<ArticleEsd>(`/articles/${props.articleId}/esd/${selected.value.id}`, { file: edit.value.file, hasSerials: edit.value.hasSerials }));
+    apply(await session.api().put<ArticleEsd>(`/articles/${props.articleId}/esd/${selected.value.id}`, { file: edit.value.file, hasSerials: edit.value.hasSerials }), true);
     message.value = { type: 'success', text: t('articleEsd.saved') };
   });
 }
@@ -367,7 +394,7 @@ onMounted(load);
               </td>
               <td class="text-end">{{ esd.orders }}</td>
               <td class="text-end text-no-wrap">
-                <v-btn size="small" variant="tonal" :aria-label="`${t('articleEsd.edit')}: ${variantLabel(esd.variant)}`" @click="esd.id === selectedId ? (selectedId = null) : open(esd.id)">
+                <v-btn size="small" variant="tonal" :aria-label="`${t('articleEsd.edit')}: ${variantLabel(esd.variant)}`" @click="toggle(esd.id)">
                   {{ esd.id === selectedId ? t('articleEsd.close') : t('articleEsd.edit') }}
                 </v-btn>
                 <v-btn v-if="canSave" size="small" variant="text" color="error" class="ml-1" :disabled="busy" :aria-label="`${t('articleEsd.remove')}: ${variantLabel(esd.variant)}`" @click="askRemove(esd)">

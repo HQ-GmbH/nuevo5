@@ -21,7 +21,7 @@ const de = {
     operator: 'Änderung',
     value: 'Neuer Wert',
     categories: 'Kategorien',
-    categorySearch: 'Mindestens 2 Zeichen eingeben, um Kategorien zu suchen',
+    categorySearch: 'Gib mindestens 2 Zeichen ein, um Kategorien zu suchen',
     change: 'Änderung {number}',
     addChange: 'Änderung hinzufügen',
     removeChange: 'Änderung {number} entfernen',

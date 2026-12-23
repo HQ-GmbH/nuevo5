@@ -87,7 +87,7 @@ export default {
       },
       order: {
         list: 'Reihenfolge der Artikel',
-        intro: 'Bestimme selbst, welche Artikel vorne stehen: ziehen, Pfeile benutzen oder den Platz eintippen und mit Enter bestätigen. Jede Änderung wird sofort gespeichert.',
+        intro: 'Bestimme selbst, welche Artikel vorne stehen: Zieh sie, benutze die Pfeile oder tippe den Platz ein und bestätige mit Enter. Jede Änderung wird sofort gespeichert.',
         facts: '{total} aktive Artikel, davon {fixed} mit festem Platz.',
         baseHint: 'Alle übrigen folgen dahinter in der gewählten Sortierung. Setzt du einen Artikel weiter nach hinten, bekommen auch die Artikel davor einen festen Platz.',
         base: 'Übrige Artikel sortieren nach',
@@ -98,7 +98,7 @@ export default {
         fixed: 'fester Platz',
         place: 'Platz',
         placeOf: 'Platz von {name}',
-        placeInvalid: 'Bitte eine Zahl von 1 bis {total} eingeben.',
+        placeInvalid: 'Bitte gib eine Zahl von 1 bis {total} ein.',
         select: '{name} auswählen',
         drag: 'Mit der Maus ziehen',
         earlier: '{name} einen Platz nach vorn',

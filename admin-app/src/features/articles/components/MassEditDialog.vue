@@ -298,7 +298,7 @@ function changeText(change: MassEditChange): string {
     if (change.field === 'supplierId' && typeof raw === 'number') {
       return props.options.suppliers.find((item) => item.id === raw)?.name ?? String(raw);
     }
-    return formatValue(raw, locale.value, t('massEdit.yes'), t('massEdit.no'));
+    return formatValue(raw, locale.value, t('massEdit.yes'), t('massEdit.no'), field(change.field)?.type);
   };
   const steps = change.rows !== undefined && change.rows > 1 ? ` ${t('massEdit.allSteps', { count: change.rows })}` : '';
   return `${label}: ${value(change.before)} → ${value(change.after)}${steps}`;

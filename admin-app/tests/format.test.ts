@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatFileSize, formatMoney, formatNumber, formatPercent, isoDate, nextDay } from '../src/format';
+import { formatDate, formatDateRange, formatDateTime, formatFileSize, formatMoney, formatNumber, formatPercent, formatStored, isoDate, nextDay } from '../src/format';
 import { i18n } from '../src/i18n';
 
 /** Intl uses narrow and non-breaking spaces */
@@ -12,6 +12,18 @@ describe('format', () => {
     expect(formatDate('2026-01-15', 'de')).toBe('15.01.2026');
     expect(formatDate('2026-01-15 23:59:00', 'de')).toBe('15.01.2026');
     expect(formatDateTime('2026-01-15 08:05:00', 'de')).toBe('15.01.2026, 08:05');
+  });
+
+  it('formats ranges, a single day once', () => {
+    expect(formatDateRange('2026-01-01', '2026-01-31', 'de')).toBe('01.01.2026 – 31.01.2026');
+    expect(formatDateRange('2026-01-01', '2026-01-31', 'en')).toBe(`${formatDate('2026-01-01', 'en')} – ${formatDate('2026-01-31', 'en')}`);
+    expect(formatDateRange('2026-01-01', '2026-01-01', 'de')).toBe('01.01.2026');
+  });
+
+  it('finds days and times among the values of settings', () => {
+    expect(formatStored('2026-01-15 08:05:00', 'de')).toBe('15.01.2026, 08:05');
+    expect(formatStored('2026-01-15', 'de')).toBe('15.01.2026');
+    expect([formatStored('SW-2026-01-15', 'de'), formatStored(12, 'de')]).toEqual(['SW-2026-01-15', '12']);
   });
 
   it('shows missing values as dash and unreadable ones as they are', () => {

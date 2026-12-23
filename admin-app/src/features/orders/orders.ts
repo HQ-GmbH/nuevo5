@@ -20,8 +20,8 @@ export interface OrderFilterState {
   shippingCountryId: number | null;
   supplierId: number | null;
   articleNumber: string;
-  /** Only orders with a withdrawal that still needs an answer */
-  openWithdrawal: boolean;
+  /** Only orders with a withdrawal: one that still needs an answer, or processed ones */
+  withdrawal: 'open' | 'processed' | null;
 }
 
 export function emptyOrderFilters(): OrderFilterState {
@@ -39,7 +39,7 @@ export function emptyOrderFilters(): OrderFilterState {
     shippingCountryId: null,
     supplierId: null,
     articleNumber: '',
-    openWithdrawal: false,
+    withdrawal: null,
   };
 }
 
@@ -47,7 +47,7 @@ export function emptyOrderFilters(): OrderFilterState {
 export function orderFiltersFromQuery(query: Record<string, unknown>): OrderFilterState {
   const id = (value: unknown): number | null => (typeof value === 'string' && /^\d{1,4}$/.test(value) ? Number.parseInt(value, 10) : null);
 
-  return { ...emptyOrderFilters(), orderStatusId: id(query.orderStatus), paymentStatusId: id(query.paymentStatus), openWithdrawal: query.openWithdrawal === '1' };
+  return { ...emptyOrderFilters(), orderStatusId: id(query.orderStatus), paymentStatusId: id(query.paymentStatus), withdrawal: query.openWithdrawal === '1' ? 'open' : null };
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -94,8 +94,8 @@ export function orderOperatorFilters(state: OrderFilterState): Record<string, Re
   if (articleNumber !== '') {
     filters.articleNumber = { contains: articleNumber };
   }
-  if (state.openWithdrawal) {
-    filters.openWithdrawal = { eq: 'true' };
+  if (state.withdrawal !== null) {
+    filters[state.withdrawal === 'open' ? 'openWithdrawal' : 'processedWithdrawal'] = { eq: 'true' };
   }
 
   return filters;

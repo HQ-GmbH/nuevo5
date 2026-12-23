@@ -53,6 +53,8 @@ $result = $this->themeChange->run(function () use ($shopId): array {
 
 ## Oberfläche
 
+Themenamen kommen überall aus `Nuevo5\AdminApi\Theme\ThemeNames`: `s_core_templates.name` kann der Platzhalter `__theme_name__` sein, der für den übersetzten Text des Themes steht. Fehlt der Text, nimmt der Dienst den Ordner. Nie die Spalte direkt anzeigen.
+
 `admin-app/src/features/shop-themes/`: `ShopThemesView` (Übersicht), `ThemeConfigView` (Einstellungen), `ThemeSettingsView` (Erzeugung), Logik in `themes.ts`. Die Farbskizze braucht nur die berechneten Farben aus `colors`; sie lädt nichts nach.
 
 Die mitgelieferten Themes beschriften viele Einstellungen nur mit ihrer LESS-Variablen (`@btn-default-top-bg`). `fieldTexts.ts` gibt diesen einen verständlichen Namen, die Variable steht in der Erklärung. Themes mit eigenen Beschriftungen behalten sie.

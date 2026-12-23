@@ -1,15 +1,17 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Helpers of the shared components: labels of records, files, ranges, translations, code and preview.
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../src/api/client';
+import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { Medium, Shop, TranslationData } from '../src/api/types/common';
 import { indent, insertText, newLine, offsetOfLine, outdent, positionOf, type TextEdit, variableGroups } from '../src/code';
 import { entitySearchPath, EntityResolver } from '../src/composables/useEntityLabels';
-import { filterShops, shopTitle } from '../src/composables/useShops';
+import { filterShops, shopTitle, shopTitleOf, useShops } from '../src/composables/useShops';
 import { matchingPreset, presetRange, rangeProblem } from '../src/dates';
 import { addValues, isExternalAddress, mediaPath, mediumValue, previewSrc, resolveMedia } from '../src/media';
 import { hasExternalContent, previewDocument } from '../src/preview';
+import { useSessionStore } from '../src/stores/session';
 import { inheritedValue, translationChanges, translationEdit } from '../src/translations';
 import entities from './fixtures/shared/entity-resolve.json';
 import mediaList from './fixtures/shared/media-list.json';
@@ -133,6 +135,19 @@ describe('shops', () => {
     expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Strandladen', 'Englisch (Vereinigtes Königreich)'))).toEqual(['Deutsch', 'Strandladen (Englisch, Vereinigtes Königreich)']);
     expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Deutsch', 'Deutsch (Österreich)'))).toEqual(['Deutsch (Deutschland)', 'Deutsch (Österreich)']);
     expect(titles(shop(1, 'Deutsch', 'Deutsch (Deutschland)'), shop(2, 'Deutsch', 'Deutsch (Deutschland)'))).toEqual(['Deutsch (Deutschland), #1', 'Deutsch (Deutschland), #2']);
+  });
+});
+
+describe('a shop known by its number', () => {
+  it('has the title of the shared list, before that its own name', async () => {
+    setActivePinia(createPinia());
+    useSessionStore().use({ get: () => Promise.resolve(shops) } as unknown as AdminApiClient);
+    const english = { id: (shops.data as Shop[]).find((shop) => !shop.default)!.id, name: 'English' };
+    expect(shopTitleOf(english)).toBe('English');
+    await useShops().reload();
+    expect(shopTitleOf(english)).toBe('– Hauptshop Englisch');
+    expect(shopTitleOf(english, true)).toBe('Hauptshop Englisch');
+    expect(shopTitleOf({ id: 999, name: 'Anderer' })).toBe('Anderer');
   });
 });
 

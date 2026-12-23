@@ -17,7 +17,7 @@ const de = {
     values: 'Werte',
     yes: 'Ja',
     no: 'Nein',
-    searchHint: 'Mindestens 2 Zeichen eingeben, um zu suchen',
+    searchHint: 'Gib mindestens 2 Zeichen ein, um zu suchen',
     noChoices: 'Keine Auswahl vorhanden',
     addCondition: 'Bedingung hinzufügen',
     addGroup: 'Gruppe hinzufügen',

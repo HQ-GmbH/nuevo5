@@ -26,7 +26,7 @@ const de = {
       deleteText: 'Die Benutzer können sich danach nicht mehr anmelden. Das lässt sich nicht rückgängig machen. Wer nur vorübergehend keinen Zugang braucht, kann stattdessen deaktiviert werden.',
       deleted: '{n} Benutzer gelöscht. | {n} Benutzer gelöscht.',
       refused: 'Nicht gelöscht: {list}',
-      inUse: 'hat Blogartikel geschrieben, bitte einzeln löschen',
+      inUse: 'hat Blogartikel geschrieben, bitte lösche ihn einzeln',
     },
     user: {
       unnamed: 'Benutzer {id}',
@@ -144,7 +144,7 @@ const de = {
       readonly: 'Du kannst diese Rolle nur ansehen: Sie hat Rechte, die du selbst nicht hast, oder dir fehlt das Recht zum Ändern.',
       about: 'Angaben zur Rolle',
       name: 'Name der Rolle',
-      nameHint: 'Am besten nach der Aufgabe benennen, z. B. „Versand“ oder „Buchhaltung“.',
+      nameHint: 'Benenne sie am besten nach der Aufgabe, z. B. „Versand“ oder „Buchhaltung“.',
       description: 'Beschreibung',
       descriptionHint: 'Für wen ist die Rolle gedacht? Erscheint bei der Auswahl der Rolle für einen Benutzer.',
       enabled: 'Rolle ist aktiv',

@@ -6,7 +6,7 @@ export default {
     charts: {
       showTable: 'Als Tabelle anzeigen',
       showChart: 'Als Diagramm anzeigen',
-      hint: 'Werte: mit der Maus oder den Pfeiltasten auswählen.',
+      hint: 'Wähle Werte mit der Maus oder den Pfeiltasten aus.',
       hintTouch: 'Werte: Diagramm antippen.',
       others: 'Übrige',
       none: 'Keine Daten.',

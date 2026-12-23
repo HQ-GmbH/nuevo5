@@ -38,6 +38,7 @@ use Nuevo5\AdminApi\Shop\ShopData;
 use Nuevo5\AdminApi\Shop\ShopReader;
 use Nuevo5\AdminApi\Shop\ShopValidation;
 use Nuevo5\AdminApi\Shop\ShopWriter;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -69,6 +70,7 @@ final class ShopController
         private readonly UsageCheck $usageCheck,
         private readonly PasswordConfirmation $passwordConfirmation,
         private readonly AdminPaths $paths,
+        private readonly ThemeNames $themeNames,
     ) {
     }
 
@@ -164,10 +166,7 @@ final class ShopController
                 'currencyId' => $defaults?->currencyId,
                 'customerGroupId' => $defaults?->customerGroupId,
             ],
-            'templates' => array_map(
-                static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'directory' => (string) $row['template']],
-                $this->connection->fetchAllAssociative('SELECT id, name, template FROM s_core_templates ORDER BY name, id')
-            ),
+            'templates' => $this->themeNames->all(),
             'pageGroups' => array_map(
                 static fn (array $row): array => [
                     'id' => (int) $row['id'],

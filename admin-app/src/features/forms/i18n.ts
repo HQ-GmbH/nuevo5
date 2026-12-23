@@ -68,7 +68,7 @@ const de = {
       shopsHint: 'Das Formular gibt es nur in diesen Shops.',
       shopsHintAll: 'Ohne Auswahl gibt es das Formular in allen Shops.',
       email: 'Empfänger der E-Mail',
-      emailHint: 'An diese Adresse geht jede Nachricht. Mehrere Adressen mit Komma trennen.',
+      emailHint: 'An diese Adresse geht jede Nachricht. Trenne mehrere Adressen mit Komma.',
       emailSubject: 'Betreff der E-Mail',
       emailTemplate: 'Text der E-Mail',
       emailTemplateHint: 'Reiner Text ohne Formatierung. Über „Variable einfügen“ wählst du aus, welche Eingaben in der E-Mail stehen.',
