@@ -30,6 +30,7 @@ namespace ShopwarePlugins\HttpCache;
 use Enlight_Controller_Action as Controller;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_View_Default as View;
+use Nuevo5\Components\Emotion\EmotionAutofill;
 use Shopware\Bundle\EmotionBundle\ComponentHandler\ArticleComponentHandler;
 use Shopware\Bundle\EmotionBundle\ComponentHandler\ArticleSliderComponentHandler;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -66,6 +67,9 @@ class CacheIdCollector
             case 'widgets/emotion':
                 return $this->getProductStreamCacheIds($request, 'productStreamArticleSlider') ?: $this->getEmotionCacheIds($view);
 
+            case 'frontend/campaign':
+                return $this->getLandingPageCacheIds($view);
+
             case 'frontend/listing':
                 return $this->getListingCacheIds($request, $view);
 
@@ -90,6 +94,20 @@ class CacheIdCollector
         $streamId = (int) $request->getParam('streamId');
 
         return $streamId > 0 && strcasecmp((string) $request->getActionName(), $action) === 0 ? ['ps' . $streamId] : [];
+    }
+
+    /**
+     * The landing page and those for other devices that appear at its address: the page contains their names, texts for
+     * search engines and devices, their elements are loaded on their own
+     *
+     * @return list<string>
+     */
+    private function getLandingPageCacheIds(View $view): array
+    {
+        $landingPage = $view->getAssign('landingPage');
+        $emotions = \is_array($landingPage) && \is_array($landingPage['emotions'] ?? null) ? $landingPage['emotions'] : [];
+
+        return array_map(static fn (int $id): string => 'e' . $id, array_values(array_filter(array_map(intval(...), array_column($emotions, 'id')))));
     }
 
     private function getControllerRoute(Request $request)
@@ -187,6 +205,7 @@ class CacheIdCollector
         /** @var \Shopware\Bundle\EmotionBundle\Struct\Emotion $emotion */
         foreach ($view->getAssign('sEmotions') as $emotion) {
             $cacheIds[] = 'e' . $emotion['id'];
+            $cacheIds = [...$cacheIds, ...$this->getAutofillCacheIds($emotion)];
 
             foreach ($emotion['elements'] as $element) {
                 if ($element['component']['type'] === ArticleComponentHandler::COMPONENT_NAME) {
@@ -207,6 +226,24 @@ class CacheIdCollector
         }
 
         return $cacheIds;
+    }
+
+    /**
+     * Streams and categories whose articles fill the free areas of a shopping world
+     *
+     * @return list<string>
+     */
+    private function getAutofillCacheIds(mixed $emotion): array
+    {
+        $autofill = \is_array($emotion) ? $emotion['attributes'][EmotionAutofill::ATTRIBUTE] ?? null : null;
+        if (!\is_array($autofill)) {
+            return [];
+        }
+
+        return [
+            ...array_map(static fn (int $id): string => 'ps' . $id, array_values($autofill['streamIds'])),
+            ...array_map(static fn (int $id): string => 'c' . $id, array_values($autofill['categoryIds'])),
+        ];
     }
 
     /**

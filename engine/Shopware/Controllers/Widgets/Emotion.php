@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Emotion\EmotionAutofill;
 use Shopware\Bundle\EmotionBundle\Service\EmotionServiceInterface;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
 use Shopware\Bundle\EmotionBundle\Struct\Emotion;
@@ -62,8 +66,11 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
         /** @var Emotion $emotion */
         $emotion = reset($emotions);
 
-        if ($emotion->isPreview() && $emotion->getPreviewSecret() !== $this->Request()->getParam('secret')) {
-            return;
+        if ($emotion->isPreview()) {
+            $this->forbidStorage();
+            if (!$this->container->get(EmotionAutofill::class)->isPreviewSecret($emotion, $this->Request()->getParam('secret'))) {
+                return;
+            }
         }
 
         $emotions = array_map([$this, 'getLegacyEmotion'], $emotions);
@@ -75,6 +82,43 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
         $this->View()->assign('categoryId', (int) $this->Request()->getParam('categoryId'));
         $this->View()->assign('Controller', (string) $this->Request()->getParam('controllerName'));
         $this->View()->assign('sEmotions', $emotions, true);
+    }
+
+    /**
+     * Further articles of a shopping world whose free areas are filled automatically (button "load more articles").
+     * Renders the template of the shopping world with these articles only.
+     */
+    public function autofillAction(): void
+    {
+        $request = $this->Request();
+        $page = $request->getParam('page');
+        $emotion = \is_scalar($page) && preg_match('/^[1-9]\d{0,2}$/D', (string) $page) === 1
+            ? $this->container->get(EmotionAutofill::class)->page(
+                (int) $request->getParam('emotionId'),
+                (int) $page,
+                $this->container->get(ContextServiceInterface::class)->getShopContext(),
+                $request->getParam('secret')
+            )
+            : null;
+
+        if ($emotion === null) {
+            // Without a template the HTTP cache does not store the response
+            $this->View()->setTemplate();
+            $this->Response()->setStatusCode(404);
+
+            return;
+        }
+
+        if ($emotion->isPreview()) {
+            $this->forbidStorage();
+        }
+
+        // The articles belong to the page of the shopping world, not to an own one
+        $this->Response()->setHeader('X-Robots-Tag', 'noindex, follow', true);
+        $this->View()->loadTemplate('widgets/emotion/' . ($emotion->getTemplate()?->getFile() ?: 'index.tpl'));
+        $controllerName = $request->getParam('controllerName');
+        $this->View()->assign('Controller', \is_string($controllerName) ? $controllerName : '');
+        $this->View()->assign('sEmotions', [$emotion->getId() => $this->getLegacyEmotion($emotion)], true);
     }
 
     /**
@@ -119,6 +163,7 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
      */
     public function previewAction()
     {
+        $this->forbidStorage();
         $emotionId = (int) $this->Request()->getParam('emotionId');
 
         $emotion = $this->get(DeviceConfiguration::class)->getById($emotionId);
@@ -173,6 +218,14 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
         $this->View()->assign('fixedImageSize', $this->Request()->getParam('fixedImageSize', true));
         $this->View()->assign('pages', $values['pages'] > $maxPages ? $maxPages : $values['pages']);
         $this->View()->assign('sPerPage', $limit);
+    }
+
+    /**
+     * A preview shows a draft and ends with its copy: neither the HTTP cache nor the browser may keep it.
+     */
+    private function forbidStorage(): void
+    {
+        $this->Response()->headers->set('cache-control', 'no-store, private', true);
     }
 
     /**

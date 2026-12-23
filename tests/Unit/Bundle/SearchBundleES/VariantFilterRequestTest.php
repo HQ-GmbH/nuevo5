@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundleES;
 
+use Nuevo5\Components\Emotion\InStockCondition;
+use Nuevo5\Components\Emotion\InStockSearchHandler;
 use ONGR\ElasticsearchDSL\Search;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
@@ -109,6 +111,27 @@ class VariantFilterRequestTest extends TestCase
     }
 
     /**
+     * "Only available articles" of a shopping world is about the article: it applies without the shop setting as well and
+     * leaves the choice of the variant to the index.
+     */
+    public function testInStockConditionOfShoppingWorlds(): void
+    {
+        $listing = $this->variantListing(false);
+        $criteria = new Criteria();
+        $criteria->addCondition(new VariantCondition([13], true, 6));
+        static::assertFalse($listing->needsSelection($criteria));
+        $state = $listing->getState($criteria);
+        $criteria->addBaseCondition(new InStockCondition());
+        static::assertSame([false, $state], [$listing->needsSelection($criteria), $listing->getState($criteria)]);
+
+        $handler = new InStockSearchHandler();
+        static::assertSame([true, false], [$handler->supports(new InStockCondition()), $handler->supports(new IsAvailableCondition())]);
+        $search = new Search();
+        $handler->handleFilter(new InStockCondition(), $criteria, $search, static::createStub(ShopContextInterface::class));
+        static::assertSame(['bool' => ['filter' => [['term' => ['hasAvailableVariant' => true]]]]], $search->toArray()['query']);
+    }
+
+    /**
      * Until the index is rebuilt only the variants together have all options for the filter values.
      */
     public function testOlderIndexKeepsVariantsForFilterValues(): void
@@ -131,12 +154,12 @@ class VariantFilterRequestTest extends TestCase
         return $service;
     }
 
-    private function variantListing(): VariantListing
+    private function variantListing(bool $hideNoInStock = true): VariantListing
     {
         $helper = static::createStub(VariantHelperInterface::class);
         $helper->method('getVariantFacet')->willReturn(new VariantFacet([6, 7], [6]));
         $config = static::createStub(Shopware_Components_Config::class);
-        $config->method('get')->willReturn(true);
+        $config->method('get')->willReturn($hideNoInStock);
 
         return new VariantListing($helper, $config);
     }

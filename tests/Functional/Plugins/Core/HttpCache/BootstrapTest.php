@@ -210,6 +210,25 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
+    public function testPreviewOfAShoppingWorldIsNotCached(): void
+    {
+        $id = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_emotion WHERE preview_id IS NULL');
+        $address = '/widgets/emotion/index/emotionId/' . $id . '/secret/n5secret';
+        foreach (['max-age=100, public, s-maxage=100', 'no-store, private'] as $cacheControl) {
+            $this->reset();
+            $this->resetHttpCache(['cacheControllers' => "widgets/emotion 100\r\n"]);
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+
+            $response = $this->dispatch($address);
+
+            $body = $response->getBody();
+            static::assertIsString($body);
+            static::assertStringContainsString('emotion--container', $body);
+            static::assertSame($cacheControl, $this->getHeader('Cache-Control', $response));
+            $this->connection->update('s_emotion', ['preview_id' => 987654321, 'preview_secret' => 'n5secret', 'modified' => date('Y-m-d H:i:s')], ['id' => $id]);
+        }
+    }
+
     public function testClearBasketResetsNoCacheCookie(): void
     {
         $this->resetHttpCache([

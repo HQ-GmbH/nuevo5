@@ -241,6 +241,8 @@ class Repository extends ModelRepository
             $builder->where('emotions.isLandingPage = :isLandingPage')
                 ->setParameter('isLandingPage', 0);
         }
+        // Copies made for the preview are no shopping worlds of their own
+        $builder->andWhere('emotions.previewId IS NULL');
 
         if (!empty($orderBy)) {
             $builder->addOrderBy($orderBy);

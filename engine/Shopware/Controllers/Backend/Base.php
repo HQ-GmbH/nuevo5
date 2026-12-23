@@ -1144,6 +1144,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         $builder->select('emotion')
             ->where('emotion.isLandingPage = 1')
+            ->andWhere('emotion.previewId IS NULL')
             ->addFilter((array) $request->get('filter', []))
             ->addOrderBy((array) $request->get('sort', []))
             ->setFirstResult((int) $request->get('start', 0))

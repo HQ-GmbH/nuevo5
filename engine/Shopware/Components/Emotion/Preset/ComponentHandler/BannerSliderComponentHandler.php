@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion\Preset\ComponentHandler;
@@ -82,9 +85,10 @@ class BannerSliderComponentHandler extends AbstractComponentHandler
                     break;
                 }
 
-                foreach ($sliders as $key => &$slide) {
-                    if (!\array_key_exists($slide['path'], $assets)) {
-                        break;
+                foreach ($sliders as &$slide) {
+                    if (!\is_array($slide) || !\is_string($slide['path'] ?? null) || !\array_key_exists($slide['path'], $assets)) {
+                        // The file of this picture was missing at the export; the others have theirs
+                        continue;
                     }
                     if (!\array_key_exists($slide['path'], $importedAssets)) {
                         $assetPath = $assets[$slide['path']];

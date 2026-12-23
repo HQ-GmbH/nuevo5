@@ -128,6 +128,7 @@ class Theme extends BaseTheme
         'src/js/jquery.listing-actions.js',
         'src/js/jquery.collapse-cart.js',
         'src/js/jquery.emotion.js',
+        'src/js/jquery.emotion-autofill.js',
         'src/js/jquery.product-compare-add.js',
         'src/js/jquery.product-compare-menu.js',
         'src/js/jquery.infinite-scrolling.js',

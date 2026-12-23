@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Struct;
@@ -163,6 +166,13 @@ class Emotion extends Extendable
      * @var string
      */
     protected $previewSecret;
+
+    /**
+     * Settings of the automatic articles as JSON (Nuevo5\Components\Emotion\AutofillConfig)
+     *
+     * @var string|null
+     */
+    protected $autofill;
 
     /**
      * @var Element[]
@@ -766,5 +776,15 @@ class Emotion extends Extendable
     public function setPreviewSecret($previewSecret)
     {
         $this->previewSecret = $previewSecret;
+    }
+
+    public function getAutofill(): ?string
+    {
+        return $this->autofill;
+    }
+
+    public function setAutofill(?string $autofill): void
+    {
+        $this->autofill = $autofill;
     }
 }

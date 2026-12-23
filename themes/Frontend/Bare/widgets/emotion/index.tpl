@@ -161,7 +161,22 @@
                         {/block}
                     {/if}
                 </section>
-            {/block}
+            {/block}{block name="widgets/emotion/index/autofill_more"}{if isset($emotion.attributes.autofill.nextPage)}
+
+                {* Button for further articles of a shopping world with automatically filled areas (jquery.emotion-autofill.js) *}
+                <div class="emotion--autofill-more"
+                     data-emotion-autofill="true"
+                     data-url="{if $emotion.isPreview}{url module=widgets controller=emotion action=autofill emotionId=$emotion.id page=$emotion.attributes.autofill.nextPage controllerName=$Controller secret=$emotion.previewSecret}{else}{url module=widgets controller=emotion action=autofill emotionId=$emotion.id page=$emotion.attributes.autofill.nextPage controllerName=$Controller}{/if}"
+                     data-devices="{if $emotion.isPreview}0,1,2,3,4{else}{','|implode:$emotion.devices}{/if}"
+                     data-textLoading="{"{s namespace="widgets/emotion/index" name="AutofillLoading"}{/s}"|escape}"
+                     data-textLoaded="{"{s namespace="widgets/emotion/index" name="AutofillLoaded"}{/s}"|escape}"
+                     data-textLoadedOne="{"{s namespace="widgets/emotion/index" name="AutofillLoadedOne"}{/s}"|escape}"
+                     data-textEnd="{"{s namespace="widgets/emotion/index" name="AutofillEnd"}{/s}"|escape}"
+                     data-textError="{"{s namespace="widgets/emotion/index" name="AutofillError"}{/s}"|escape}">
+                    <button type="button" class="btn is--primary emotion--autofill-button">{s namespace="widgets/emotion/index" name="AutofillMore"}{/s}</button>
+                    <p class="emotion--autofill-status" role="status"></p>
+                </div>
+            {/if}{/block}
         {/block}
     {/foreach}
 {/if}

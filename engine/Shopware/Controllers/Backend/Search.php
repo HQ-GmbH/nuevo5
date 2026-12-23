@@ -174,7 +174,12 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
                 break;
 
             case LandingPage::class:
-                $query->andWhere('entity.isLandingPage = 1');
+                $query->andWhere('entity.isLandingPage = 1')
+                    ->andWhere('entity.previewId IS NULL');
+                break;
+
+            case Emotion::class:
+                $query->andWhere('entity.previewId IS NULL');
                 break;
         }
 

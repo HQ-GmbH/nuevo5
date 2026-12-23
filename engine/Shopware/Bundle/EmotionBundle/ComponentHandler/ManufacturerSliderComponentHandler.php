@@ -89,7 +89,7 @@ class ManufacturerSliderComponentHandler implements ComponentHandlerInterface
 
             case self::TYPE_STATIC:
                 $selectedManufacturers = $element->getConfig()->get('selected_manufacturers', []);
-                $manufacturerIds = array_column($selectedManufacturers, 'supplierId');
+                $manufacturerIds = \is_array($selectedManufacturers) ? array_column($selectedManufacturers, 'supplierId') : [];
                 break;
         }
 

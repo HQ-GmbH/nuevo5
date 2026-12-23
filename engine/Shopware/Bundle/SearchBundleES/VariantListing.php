@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Bundle\SearchBundleES;
 
+use Nuevo5\Components\Emotion\InStockCondition;
 use ONGR\ElasticsearchDSL\Aggregation\AbstractAggregation;
 use ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation;
 use ONGR\ElasticsearchDSL\BuilderInterface;
@@ -73,6 +74,7 @@ class VariantListing
         IsNewCondition::class,
         LastProductIdCondition::class,
         LengthCondition::class,
+        InStockCondition::class,
         ManufacturerCondition::class,
         ProductIdCondition::class,
         PropertyCondition::class,

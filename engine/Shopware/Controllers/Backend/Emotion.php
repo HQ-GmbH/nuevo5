@@ -579,6 +579,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
                 return;
             }
 
+            $this->copyAutofill((int) $data['previewId'], $emotion);
+
             $data['id'] = $emotion->getId();
 
             $this->View()->assign([
@@ -1186,6 +1188,18 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
     }
 
     /**
+     * The preview fills free areas like the shopping world itself; this module has no input fields for these settings.
+     */
+    private function copyAutofill(int $emotionId, Emotion $preview): void
+    {
+        $original = $this->getManager()->find(Emotion::class, $emotionId);
+        if ($original instanceof Emotion && $original->getAutofill() !== $preview->getAutofill()) {
+            $preview->setAutofill($original->getAutofill());
+            $this->getManager()->flush();
+        }
+    }
+
+    /**
      * Method for saving a single emotion model.
      * Processes the provided data and creates necessary associations.
      */
@@ -1410,7 +1424,9 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             ->select(['emotions', 'categories'])
             ->from(Emotion::class, 'emotions')
             ->leftJoin('emotions.categories', 'categories')
-            ->where('categories.id = :categoryId');
+            ->where('categories.id = :categoryId')
+            // The copy made for the preview has the same devices
+            ->andWhere('emotions.previewId IS NULL');
 
         $builder->setParameter('categoryId', $categoryId);
         $result = $builder->getQuery()->getArrayResult();

@@ -28,6 +28,47 @@
             <argument type="service" id="Shopware\Bundle\EmotionBundle\Service\EmotionElementServiceInterface" />
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\ShopGatewayInterface" />
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\CategoryServiceInterface" />
+            <argument type="service" id="Nuevo5\Components\Emotion\EmotionAutofill" />
+        </service>
+
+        <!-- Free areas filled with articles -->
+        <service id="Nuevo5\Components\Emotion\EmotionAutofill" class="Nuevo5\Components\Emotion\EmotionAutofill">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Shopware\Bundle\EmotionBundle\Service\Gateway\EmotionGateway" />
+            <argument type="service" id="Shopware\Bundle\EmotionBundle\Service\EmotionElementServiceInterface" />
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillProducts" />
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillDate" />
+            <argument type="service" id="corelogger" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\AutofillProducts" class="Nuevo5\Components\Emotion\AutofillProducts">
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillReferences" />
+            <argument type="service" id="Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface" />
+            <argument type="service" id="Shopware\Components\ProductStream\Repository" />
+            <argument type="service" id="Shopware\Bundle\SearchBundle\ProductNumberSearchInterface" />
+            <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface" />
+            <argument type="service" id="corelogger" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\AutofillReferences" class="Nuevo5\Components\Emotion\AutofillReferences">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\AutofillTransfer" class="Nuevo5\Components\Emotion\AutofillTransfer">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillReferences" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\AutofillDate" class="Nuevo5\Components\Emotion\AutofillDate">
+            <tag name="invalidation_date_provider" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\InStockConditionHandler" class="Nuevo5\Components\Emotion\InStockConditionHandler">
+            <tag name="condition_handler_dbal" />
+        </service>
+
+        <service id="Nuevo5\Components\Emotion\InStockSearchHandler" class="Nuevo5\Components\Emotion\InStockSearchHandler">
+            <tag name="shopware_search_es.search_handler" />
         </service>
 
         <service id="shopware_emotion.store_front_emotion_device_configuration" class="Shopware\Bundle\EmotionBundle\Service\StoreFrontEmotionDeviceConfiguration">

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Service;
 
+use Nuevo5\Components\Emotion\EmotionAutofill;
 use Shopware\Bundle\EmotionBundle\Service\Gateway\EmotionGateway;
 use Shopware\Bundle\EmotionBundle\Struct\Emotion;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ShopGatewayInterface;
@@ -52,16 +56,20 @@ class EmotionService implements EmotionServiceInterface
      */
     private $categoryService;
 
+    private ?EmotionAutofill $autofill;
+
     public function __construct(
         EmotionGateway $gateway,
         EmotionElementServiceInterface $elementService,
         ShopGatewayInterface $shopGateway,
-        CategoryServiceInterface $categoryService
+        CategoryServiceInterface $categoryService,
+        ?EmotionAutofill $autofill = null
     ) {
         $this->gateway = $gateway;
         $this->elementService = $elementService;
         $this->shopGateway = $shopGateway;
         $this->categoryService = $categoryService;
+        $this->autofill = $autofill;
     }
 
     /**
@@ -85,6 +93,10 @@ class EmotionService implements EmotionServiceInterface
 
             if (\array_key_exists($emotionId, $elements)) {
                 $emotion->setElements($elements[$emotionId]);
+            }
+
+            if ($this->autofill !== null) {
+                $this->autofill->fill($emotion, $context);
             }
 
             $result[$emotionId] = $emotion;

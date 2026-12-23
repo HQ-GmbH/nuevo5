@@ -194,6 +194,13 @@
                         me.initEmotion(response);
 
                         $.publish('plugin/swEmotionLoader/onLoadEmotionFinished', [me]);
+                    },
+                    error: function (xhr) {
+                        // Without this the overlay would hide the whole page and the world could never be loaded again
+                        me.isLoading = false;
+                        me.$overlay.remove();
+
+                        $.publish('plugin/swEmotionLoader/onLoadEmotionFailed', [me, xhr]);
                     }
                 });
             } else {

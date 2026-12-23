@@ -21,6 +21,7 @@ use Enlight_Controller_Action;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_View_Default;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use ShopwarePlugins\HttpCache\CacheIdCollector;
 
@@ -39,26 +40,53 @@ class CacheIdCollectorTest extends TestCase
     }
 
     /**
+     * Free areas of a shopping world filled with articles of streams and categories
+     */
+    public function testAutomaticArticlesOfAShoppingWorld(): void
+    {
+        $element = ['component' => ['type' => 'emotion-components-article'], 'data' => ['product' => new ListProduct(5, 6, 'A1')]];
+        $emotion = ['id' => 2, 'elements' => [$element]];
+
+        static::assertSame(['e2', 'a5'], $this->collect('emotion', 'index', [], [$emotion + ['attributes' => []]]));
+        static::assertSame(['e2', 'a5'], $this->collect('emotion', 'index', [], [$emotion]));
+        $filled = $emotion + ['attributes' => ['autofill' => ['nextPage' => 2, 'streamIds' => [7, 8], 'categoryIds' => [3]]]];
+        static::assertSame(['e2', 'ps7', 'ps8', 'c3', 'a5'], $this->collect('emotion', 'index', [], [$filled]));
+        static::assertSame(['e2', 'ps7', 'ps8', 'c3', 'a5'], $this->collect('emotion', 'autofill', [], [$filled]));
+    }
+
+    /**
+     * The page of a landing page shows it and those for other devices
+     */
+    public function testLandingPages(): void
+    {
+        $landingPage = ['id' => 2, 'emotions' => [['id' => '2'], ['id' => '5']]];
+        static::assertSame(['e2', 'e5'], $this->collect('campaign', 'index', ['emotionId' => '2'], [], $landingPage, 'frontend'));
+        static::assertSame([], $this->collect('campaign', 'index', ['emotionId' => '2'], [], null, 'frontend'));
+    }
+
+    /**
      * A product page carries the categories of its blog articles; a template without them only its own id.
      */
     public function testBlogArticlesOfAProduct(): void
     {
-        static::assertSame(['a2', 'c7', 'c8'], $this->collect('detail', 'index', ['sArticle' => '2'], 'frontend', [7, 8]));
-        static::assertSame(['a2'], $this->collect('detail', 'index', ['sArticle' => '2'], 'frontend'));
+        static::assertSame(['a2', 'c7', 'c8'], $this->collect('detail', 'index', ['sArticle' => '2'], [], null, 'frontend', [7, 8]));
+        static::assertSame(['a2'], $this->collect('detail', 'index', ['sArticle' => '2'], [], null, 'frontend'));
     }
 
     /**
-     * @param array<string, string> $parameters
-     * @param list<int>|null        $blogCategoryIds
+     * @param array<string, string>      $parameters
+     * @param list<array<string, mixed>> $emotions
+     * @param array<string, mixed>|null  $landingPage
+     * @param list<int>|null             $blogCategoryIds
      *
      * @return array<string>
      */
-    private function collect(string $controller, string $action, array $parameters, string $module = 'widgets', ?array $blogCategoryIds = null): array
+    private function collect(string $controller, string $action, array $parameters, array $emotions = [], ?array $landingPage = null, string $module = 'widgets', ?array $blogCategoryIds = null): array
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
         $request->setModuleName($module)->setControllerName($controller)->setActionName($action)->setParams($parameters);
         $view = static::createStub(Enlight_View_Default::class);
-        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', []], ['nuevo5BlogCategoryIds', $blogCategoryIds]]);
+        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', $emotions], ['landingPage', $landingPage], ['nuevo5BlogCategoryIds', $blogCategoryIds]]);
         $subject = static::createStub(Enlight_Controller_Action::class);
         $subject->method('Request')->willReturn($request);
         $subject->method('View')->willReturn($view);

@@ -315,6 +315,12 @@ class Emotion extends ModelEntity
     #[ORM\Column(name: 'replacement', type: 'string', nullable: true)]
     private $replacement;
 
+    /**
+     * Settings "fill free areas with articles" as JSON, see Nuevo5\Components\Emotion\AutofillConfig
+     */
+    #[ORM\Column(name: 'autofill', type: 'text', nullable: true)]
+    private ?string $autofill = null;
+
     public function __construct()
     {
         $this->shops = new ArrayCollection();
@@ -940,5 +946,15 @@ class Emotion extends ModelEntity
     public function setCustomerStreamIds($customerStreamIds)
     {
         $this->customerStreamIds = $customerStreamIds;
+    }
+
+    public function getAutofill(): ?string
+    {
+        return $this->autofill;
+    }
+
+    public function setAutofill(?string $autofill): void
+    {
+        $this->autofill = $autofill;
     }
 }

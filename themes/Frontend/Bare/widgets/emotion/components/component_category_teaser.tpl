@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-23; see CHANGELOG.md and the Git history for details. *}
 {block name="widget_emotion_component_category_teaser_panel"}
     {if $Data}
         <div class="emotion--category-teaser">
@@ -10,7 +12,7 @@
                     {$media = $Data.image}
                 {/if}
 
-                {$images = $media.thumbnails}
+                {* A text if there is no picture: category without articles, medium deleted *}{$images = []}{if is_array($media)}{$images = $media.thumbnails}{/if}
             {/block}
 
             {* Category teaser lnk *}

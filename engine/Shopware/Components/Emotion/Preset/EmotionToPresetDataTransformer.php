@@ -30,6 +30,7 @@ namespace Shopware\Components\Emotion\Preset;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Emotion\AutofillTransfer;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Emotion\Emotion;
 
@@ -40,9 +41,12 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
      */
     private $modelManager;
 
-    public function __construct(ModelManager $modelManager)
+    private ?AutofillTransfer $autofillTransfer;
+
+    public function __construct(ModelManager $modelManager, ?AutofillTransfer $autofillTransfer = null)
     {
         $this->modelManager = $modelManager;
+        $this->autofillTransfer = $autofillTransfer;
     }
 
     /**
@@ -105,6 +109,13 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
             $emotionData['previewSecret']
         );
 
+        // The ids of streams and categories mean something else in another shop, so their names go with them
+        $autofill = $this->autofillTransfer?->describe($emotionData['autofill'] ?? null);
+        unset($emotionData['autofill']);
+        if ($autofill !== null) {
+            $emotionData['autofill'] = $autofill;
+        }
+
         if (!$keepName) {
             unset($emotionData['name']);
         }
@@ -165,7 +176,7 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
                 $data['emotionId'],
                 $data['elementId']
             );
-            $field = $fieldMapping[$data['fieldId']];
+            $field = $fieldMapping[$data['fieldId']] ?? null;
 
             if ($field) {
                 $data['fieldId'] = $field['name'];

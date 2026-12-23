@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Service\Gateway\Hydrator;
@@ -74,6 +77,7 @@ class EmotionHydrator extends Hydrator
         $emotion->setParentId($data['__emotion_parent_id'] !== null ? (int) $data['__emotion_parent_id'] : null);
         $emotion->setIsPreview((bool) $data['__emotion_preview_id']);
         $emotion->setPreviewSecret($data['__emotion_preview_secret']);
+        $emotion->setAutofill($data['__emotion_autofill'] ?? null);
         $emotion->setCategoryIds(array_map('\intval', explode(',', $data['__emotion_category_ids'])));
         $emotion->setShopIds(array_map('\intval', explode(',', $data['__emotion_shop_ids'])));
 

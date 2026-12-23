@@ -860,6 +860,7 @@ class FieldHelper
             'emotion.parent_id AS __emotion_parent_id',
             'emotion.preview_id AS __emotion_preview_id',
             'emotion.preview_secret AS __emotion_preview_secret',
+            'emotion.autofill AS __emotion_autofill',
         ];
 
         $fields = array_merge(
