@@ -21,10 +21,14 @@ namespace Shopware\Tests\Functional\Bundle\ESIndexingBundle\Product;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ESIndexingBundle\Product\ProductListingLoader;
+use Shopware\Bundle\ESIndexingBundle\Product\ProductListingPriceLoader;
 use Shopware\Bundle\ESIndexingBundle\Struct\ProductListing;
 use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
+use Shopware\Bundle\SearchBundleDBAL\ListingPriceHelper;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Components_Config;
 
 /**
  * Every entry of a list has to be represented by the variant with the lowest id that fits. Runs without search server.
@@ -114,5 +118,60 @@ class ProductListingLoaderTest extends TestCase
         static::assertSame([2.5], $listings[$ids[0]]->weight);
         static::assertSame(array_values($options[$productId][$ids[1]]), $listings[$ids[0]]->availableOptions);
         static::assertSame([], $listings[$ids[0]]->entries, 'No variant filter');
+    }
+
+    /**
+     * An entry has the price of its cheapest available variant, a product that of all its variants.
+     */
+    public function testPricesOfEntries(): void
+    {
+        $container = $this->getContainer();
+        $connection = $container->get(Connection::class);
+        $loader = $container->get(ProductListingLoader::class);
+        $connection->executeStatement('UPDATE s_articles_details SET instock = 10, minpurchase = 1, laststock = 0');
+        $connection->executeStatement('UPDATE s_articles SET pricegroupActive = 0');
+        // Net prices without anything that changes them: the id of the variant is its price
+        $connection->executeStatement("DELETE FROM s_articles_prices WHERE `from` > 1 OR pricegroup <> 'EK'");
+        $connection->executeStatement("UPDATE s_articles_prices SET price = articledetailsID, pseudoprice = 0, `to` = 'beliebig'");
+        $connection->executeStatement('UPDATE s_core_customergroups SET mode = 0, discount = 0, tax = 0');
+        $productIds = array_map(\intval(...), $connection->fetchFirstColumn('SELECT articleID FROM s_articles_details WHERE active = 1 GROUP BY articleID HAVING COUNT(*) > 3'));
+        $variantOptions = array_filter($loader->getVariantOptions($productIds), static fn (array $variants): bool => \count(array_filter($variants)) > 3);
+        static::assertNotSame([], $variantOptions);
+        $groups = [];
+        foreach ($variantOptions as $variants) {
+            foreach ($variants as $options) {
+                $groups += $options;
+            }
+        }
+        $groups = array_keys($groups);
+        // The first variant of a product is the cheapest one: sold out it no longer counts
+        $soldOut = [];
+        foreach ($variantOptions as $productId => $variants) {
+            ksort($variants);
+            $variantOptions[$productId] = $variants;
+            $soldOut[$productId] = (int) array_key_first($variants);
+        }
+        $connection->executeStatement('UPDATE s_articles_details SET instock = 0, laststock = 1 WHERE id IN (' . implode(',', $soldOut) . ')');
+
+        $config = static::createStub(Shopware_Components_Config::class);
+        $config->method('get')->willReturnCallback(static fn (string $name): bool => $name === 'hideNoInStock');
+        $context = $container->get(ContextServiceInterface::class)->createShopContext(1, 1, 'EK');
+        $prices = (new ProductListingPriceLoader($connection, $container->get(ListingPriceHelper::class), $config))
+            ->load($variantOptions, [$context], new VariantFacet($groups, $groups));
+
+        $checked = 0;
+        foreach ($variantOptions as $productId => $variants) {
+            $available = array_diff_key($variants, [$soldOut[$productId] => true]);
+            foreach ($variants as $id => $options) {
+                static::assertEqualsWithDelta(array_key_first($available), $prices[$id]['product']['EK_1'], 0.001);
+                foreach (array_keys($options) as $group) {
+                    $same = array_key_first(array_filter($available, static fn (array $other): bool => ($other[$group] ?? null) === $options[$group]));
+                    // Without an available variant the entry has the price of the sold out one
+                    static::assertEqualsWithDelta($same ?? $id, $prices[$id]['entries']['EK_1'][ProductListing::groupKey([$group])], 0.001);
+                    ++$checked;
+                }
+            }
+        }
+        static::assertGreaterThan(20, $checked);
     }
 }

@@ -82,6 +82,7 @@ class ProductListingPriceLoader
         $productPrices = $this->cheapest(array_filter($rows, fn (array $row): bool => $row['cheapest'] && ($row['available'] || !$this->config->get('hideNoInStock'))));
         $pseudoPrice = $this->hasPseudoPrice($rows);
         $entries = [];
+        $rowsByExpanded = [];
         foreach ($variants as $variantId => $options) {
             $result[$variantId] ??= ['product' => [], 'entries' => [], 'pseudoPrices' => []];
             $result[$variantId]['product'] += $productPrices;
@@ -99,8 +100,12 @@ class ProductListingPriceLoader
             foreach (\array_slice(ProductListing::combinations($groups), 1) as $filtered) {
                 // The price belongs to the entry of the list: only expanded groups split it up
                 $expanded = array_values(array_intersect($filtered, $expandGroupIds));
-                $key = implode('-', array_map(static fn (int $group): string => $group . ':' . $options[$group], $expanded));
-                $entries[$key] ??= $this->createEntry($rows, $variants, $expanded, $options);
+                $key = self::entryKey($expanded, $options);
+                if (!isset($entries[$key])) {
+                    // Grouped once for all variants: products can have thousands of them
+                    $rowsByExpanded[implode('-', $expanded)] ??= $this->groupRows($rows, $variants, $expanded);
+                    $entries[$key] = $this->createEntry($rowsByExpanded[implode('-', $expanded)][$key] ?? []);
+                }
                 foreach ($entries[$key]['prices'] as $context => $price) {
                     $result[$variantId]['entries'][$context][ProductListing::groupKey($filtered)] = $price;
                 }
@@ -113,24 +118,41 @@ class ProductListingPriceLoader
     }
 
     /**
+     * @param list<int>       $expanded
+     * @param array<int, int> $options  option by group
+     */
+    private static function entryKey(array $expanded, array $options): string
+    {
+        return implode('-', array_map(static fn (int $group): string => $group . ':' . $options[$group], $expanded));
+    }
+
+    /**
      * @param list<PriceRow>              $rows
      * @param array<int, array<int, int>> $variants
      * @param list<int>                   $expanded
-     * @param array<int, int>             $options
+     *
+     * @return array<string, list<PriceRow>> by entry
+     */
+    private function groupRows(array $rows, array $variants, array $expanded): array
+    {
+        $grouped = [];
+        foreach ($rows as $row) {
+            $options = $variants[$row['variant']] ?? [];
+            if (array_diff($expanded, array_keys($options)) === []) {
+                $grouped[self::entryKey($expanded, $options)][] = $row;
+            }
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @param list<PriceRow> $rows of the entry
      *
      * @return array{prices: array<string, float>, pseudoPrice: bool}
      */
-    private function createEntry(array $rows, array $variants, array $expanded, array $options): array
+    private function createEntry(array $rows): array
     {
-        $rows = array_filter($rows, static function (array $row) use ($variants, $expanded, $options): bool {
-            foreach ($expanded as $group) {
-                if (($variants[$row['variant']][$group] ?? null) !== $options[$group]) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
         $available = array_filter($rows, static fn (array $row): bool => $row['cheapest'] && $row['available']);
         if ($available !== []) {
             return ['prices' => $this->cheapest($available), 'pseudoPrice' => $this->hasPseudoPrice($available)];
