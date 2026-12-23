@@ -116,7 +116,7 @@ async function deleteSelected(): Promise<void> {
       <router-link :to="{ name: 'cancelled-order', params: { id: String(row(item).id) } }" @click.stop>{{ row(item).orderTime ? formatDateTime(row(item).orderTime, locale) : t('cancelledOrders.noTime') }}</router-link>
     </template>
     <template #item.lastname="{ item }">{{ customerName(row(item).customer) || t('cancelledOrders.noCustomer') }}</template>
-    <template #item.email="{ item }">{{ row(item).customer?.email ?? '' }}</template>
+    <template #item.email="{ item }"><span class="text-break">{{ row(item).customer?.email ?? '' }}</span></template>
     <template #item.invoiceAmount="{ item }">{{ formatMoney(row(item).invoiceAmount, row(item).currency, locale) }}</template>
     <template #item.payment="{ item }">{{ row(item).payment?.name ?? '' }}</template>
     <template #item.contact="{ item }">

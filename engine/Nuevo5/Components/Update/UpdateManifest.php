@@ -54,7 +54,9 @@ final class UpdateManifest
         public readonly string $minimumMysql,
         public readonly string $minimumMariadb,
         public readonly DateTimeImmutable $created,
-        /** Day of the release; $created is newer once the description was renewed */
+        /**
+         * Day of the release; $created is newer once the description was renewed
+         */
         public readonly DateTimeImmutable $released,
         public readonly DateTimeImmutable $expires,
         public readonly bool $security,
