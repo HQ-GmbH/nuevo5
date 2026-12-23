@@ -105,7 +105,7 @@ Jede Antwort muss so in `docs/admin-api/openapi.yaml` stehen: Endpunkt, Status, 
 - sie nicht lädt, umleitet oder keine sichtbare `h1` hat,
 - JavaScript einen Fehler wirft, der Server mit einem Fehler oder gar nicht antwortet,
 - ein Vuetify-Baustein nicht registriert ist (leeres `<v-…>`),
-- axe-core einen Befund der Schwere „critical“ meldet. „serious“ und darunter stehen im Bericht und sind trotzdem zu beheben.
+- axe-core einen Befund der Schwere „critical“ oder „serious“ meldet (z. B. zu wenig Kontrast). „moderate“ und „minor“ stehen im Bericht und sind trotzdem zu beheben.
 
 Seiten mit ID in der Adresse (`/customers/:id`) öffnet der Test über einen Link, den er auf den anderen Seiten findet. Eine Liste verlinkt ihre Datensätze deshalb mit echten Links (`:to`), nicht nur mit `@click`. Ohne Datensatz in den Demodaten prüft er nur die Anzeige „nicht gefunden“ und vermerkt das im Bericht; ebenso bei nicht eingeschalteten Funktionen (Plugin nicht installiert). Fehlt dabei eine sichtbare Meldung (`role="alert"` oder `"status"`), schlägt die Seite fehl. Dialoge, Reiter, Eingaben und die Bedienung per Tastatur prüft er nicht, das bleibt Handarbeit.
 
@@ -117,7 +117,7 @@ npm ci --ignore-scripts --prefix ./tests/accessibility
 SW_HOST=localhost:8000 SW_BASE_PATH= bash .github/scripts/accessibility-backend.sh   # Bericht in var/accessibility-report-backend/
 ```
 
-In der CI läuft er im Job „Barrierefreiheit Storefront und Backend (axe-core)“, der den Shop ohnehin installiert.
+In der CI läuft er im Job „Barrierefreiheit Storefront und Backend (axe-core)“, der den Shop ohnehin installiert. Seit 23.12.2026 gehört der Job zu „CI-Ergebnis“ und ist damit Voraussetzung für jedes Zusammenführen.
 
 ## Module
 

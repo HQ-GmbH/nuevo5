@@ -283,15 +283,18 @@ async function download(format: 'csv' | 'xlsx'): Promise<void> {
   <template v-if="data">
     <section v-if="figures.length > 0" class="mb-4" :aria-labelledby="`${id}-figures`">
       <h2 :id="`${id}-figures`" class="d-sr-only">{{ t('reports.figures') }}</h2>
-      <dl class="figures">
+      <!-- One list per card: a card brings elements of its own that are not allowed directly in a <dl> -->
+      <div class="figures">
         <v-card v-for="figure in figures" :key="figure.name" class="figures__card">
-          <dt class="text-body-2 text-medium-emphasis">
-            {{ figure.label }}
-            <InfoHint v-if="figure.help" :id="`${id}-figure-${figure.name}`" :label="figure.label" :text="figure.help" />
-          </dt>
-          <dd>{{ figure.text }}</dd>
+          <dl class="ma-0">
+            <dt class="text-body-2 text-medium-emphasis">
+              {{ figure.label }}
+              <InfoHint v-if="figure.help" :id="`${id}-figure-${figure.name}`" :label="figure.label" :text="figure.help" />
+            </dt>
+            <dd>{{ figure.text }}</dd>
+          </dl>
         </v-card>
-      </dl>
+      </div>
     </section>
 
     <v-alert v-if="hidesRates(data)" type="info" variant="tonal" density="compact" class="mb-4">{{ t('reports.rateHidden') }}</v-alert>

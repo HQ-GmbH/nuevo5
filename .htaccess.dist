@@ -14,6 +14,22 @@ RewriteRule ^autodiscover/autodiscover.xml$ - [F,L,NC]
 #RewriteCond %{HTTPS} !=on
 #RewriteRule backend/(.*) https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+# nuevo5: files that do not belong into the browser: sources, tools, libraries, forgotten copies and backups. Only
+# existing files, so that a category may be called /tools/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(_sql|bin|build|dev-ops|docs|sbom|snippets|tests|tools|vendor|vendor-bin|LICENSES|recovery/(common/(src|vendor)|tests))/ - [R=404,L]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^[^/]+\.(sql|gz|tgz|bz2|xz|tar|zip|7z|rar|log|md|neon|phar|sh)$ - [R=404,L,NC]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule (\.(bak|old|orig|save|swp)|~)$ - [R=404,L,NC]
+RewriteRule ^engine/.*\.xml$ - [R=404,L]
+# nuevo5: new files of an update before the updater puts them in place
+RewriteRule ^files/update(/|$) - [R=404,L]
+# nuevo5: the shop answers for these directories themselves, as for a category of the same name
+RewriteRule ^(build|docs|snippets|tests|tools)/$ shopware.php [PT,L,QSA]
+# nuevo5: uploaded and generated files are never executed (media/ has the same rule in its own .htaccess)
+RewriteRule ^(files|web)/.*\.ph(p[0-9]?|tml|ar|ps)(/|$) - [R=404,L,NC]
+
 RewriteRule shopware.dll shopware.php
 RewriteRule files/documents/.* engine [NC,L]
 RewriteRule backend/media/(.*) media/$1 [NC,L]
@@ -32,6 +48,9 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
 <IfModule mod_alias.c>
     # Restrict access to VCS directories
     RedirectMatch 404 /\\.(svn|git|hg|bzr|cvs)(/|$)
+
+    # nuevo5: no other hidden files either, except /.well-known/
+    RedirectMatch 404 /\.(?!well-known(/|$))
 
     # Restrict access to root folder files
     RedirectMatch 404 /(autoload\.php|composer\.(json|lock|phar)|README\.md|UPGRADE-(.*)\.md|CONTRIBUTING\.md|eula.*\.txt|\.gitignore|.*\.dist|\.env.*)$

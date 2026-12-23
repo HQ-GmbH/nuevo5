@@ -147,6 +147,18 @@ class WebserverProtectionCheckTest extends TestCase
         static::assertSame([], $this->requested);
     }
 
+    public function testLibraries(): void
+    {
+        mkdir($this->root . '/vendor/composer', 0777, true);
+        file_put_contents($this->root . '/vendor/composer/installed.json', '{"packages": []}');
+
+        $blocked = array_column($this->check(static fn (): Response => new Response(403, [], 'Forbidden'))->run(), null, 'key');
+        static::assertSame('ok', $blocked['vendor']['status']);
+        $delivered = array_column($this->check(static fn (): Response => new Response(200, [], '{"packages": []}'))->run(), null, 'key');
+        static::assertSame('error', $delivered['vendor']['status']);
+        static::assertSame('/vendor/composer/installed.json', $delivered['vendor']['path']);
+    }
+
     /**
      * @param callable(RequestInterface): Response $answer
      */

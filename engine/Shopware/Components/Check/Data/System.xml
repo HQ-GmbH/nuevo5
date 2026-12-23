@@ -68,6 +68,21 @@
         <name>xmlwriter</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>
+        <name>ctype</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
+        <name>dom</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
+        <name>filter</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
+        <name>tokenizer</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
+        <name>zlib</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
         <name>fileinfo</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>

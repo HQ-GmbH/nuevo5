@@ -72,12 +72,14 @@
 
                 {* Banner mapping, based on the same technic as an image map *}
                 {block name="widget_emotion_component_banner_mapping"}
+                    {* Name of a link without any title, for screen readers *}
+                    {s name="BannerLinkName" namespace="widgets/emotion/components/component_banner" assign="bannerLinkName"}{/s}
                     {if $Data.bannerMapping}
                         <div class="banner--mapping {$Data.bannerPosition}">
                             {foreach $Data.bannerMapping as $mapping}
                                 <a href="{$mapping.link|escape:'html':null:false}"
                                    class="banner--mapping-link"
-                                   aria-label="{$mapping.title|default:$Data.title|escape}"
+                                   aria-label="{$mapping.title|default:$Data.title|default:$mapping.productName|default:$bannerLinkName|escape}"
                                    style="width:{({$mapping.width} / ({$dataFileInfoWidth} / 100))|round:3}%;
                                           height:{({$mapping.height} / ({$dataFileInfoHeight} / 100))|round:3}%;
                                           left:{({$mapping.x} / ({$dataFileInfoWidth} / 100))|round:3}%;
@@ -89,7 +91,7 @@
                     {elseif $Data.link}
                         <a href="{$Data.link|escape}" class="banner--link"
                            {if $Data.banner_link_target} target="{$Data.banner_link_target}"{/if}
-                           {if $Data.title} title="{$Data.title|escape}"{/if}>
+                           {if $Data.title} title="{$Data.title|escape}"{else} aria-label="{$bannerLinkName|escape}"{/if}>
                         </a>
                     {/if}
                 {/block}

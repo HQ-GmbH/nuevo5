@@ -65,12 +65,15 @@ function number(value: number | null, view: FacetView): string {
             {{ view.min !== null || view.max !== null ? t('searchSettings.range', { min: number(view.min, view), max: number(view.max, view) }) : t('searchSettings.range', { min: view.values[0] ?? '', max: view.values[1] ?? '' }) }}
           </p>
           <p v-else-if="view.kind === 'other'" class="my-0">{{ t('searchSettings.previewOther') }}</p>
-          <ul v-else class="values">
-            <li v-for="(value, position) in view.values" :key="position">
-              <v-icon :icon="view.kind === 'rating' ? mdiStar : view.kind === 'radio' ? mdiRadioboxBlank : mdiCheckboxBlankOutline" size="18" aria-hidden="true" />
-              {{ view.kind === 'rating' ? t('searchSettings.stars', { count: value }) : value }}
-            </li>
-          </ul>
+          <!-- Long lists scroll, so the keyboard has to reach them -->
+          <div v-else class="values" tabindex="0" role="region" :aria-label="view.label || t('searchSettings.noLabel')">
+            <ul>
+              <li v-for="(value, position) in view.values" :key="position">
+                <v-icon :icon="view.kind === 'rating' ? mdiStar : view.kind === 'radio' ? mdiRadioboxBlank : mdiCheckboxBlankOutline" size="18" aria-hidden="true" />
+                {{ view.kind === 'rating' ? t('searchSettings.stars', { count: value }) : value }}
+              </li>
+            </ul>
+          </div>
           <p v-if="view.valueCount > view.values.length" class="text-body-medium text-medium-emphasis mt-1 mb-0">{{ t('searchSettings.moreValues', { count: formatNumber(view.valueCount - view.values.length, 0, locale) }) }}</p>
         </template>
       </div>
@@ -87,8 +90,10 @@ function number(value: number | null, view: FacetView): string {
 }
 .values {
   max-height: 260px;
-  padding: 0;
   overflow: auto;
+}
+.values ul {
+  padding: 0;
   list-style: none;
 }
 </style>

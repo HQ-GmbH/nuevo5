@@ -147,21 +147,27 @@ jobs:
                     if find web/admin -name '*.map' | grep .; then echo "::error::Source maps in web/admin"; exit 1; fi
                     if grep -rl 'sourceMappingURL' web/admin; then echo "::error::sourceMappingURL in web/admin"; exit 1; fi
 
-    # Example configuration for nginx (nginx.conf.dist): started on a test tree, every protected path must answer 404
+    # Rules for Apache (.htaccess.dist) and example configuration for nginx (nginx.conf.dist): started on a test tree,
+    # no protected path may be delivered
     webserver:
-        name: Webserver-Vorlage (nginx)
+        name: Webserver-Vorlagen (Apache, nginx)
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            -   name: Install nginx and php-cgi
+            -   name: Install Apache, nginx and php-cgi
                 run: |
                     sudo apt-get update -q
+                    command -v apache2 >/dev/null || sudo apt-get install -y -q apache2
                     command -v nginx >/dev/null || sudo apt-get install -y -q nginx-light
                     command -v php-cgi >/dev/null || sudo apt-get install -y -q php-cgi
 
+            -   name: Check .htaccess.dist
+                run: bash .github/scripts/check-apache-config.sh
+
             -   name: Check nginx.conf.dist
+                if: ${{ !cancelled() }}
                 run: bash .github/scripts/check-nginx-config.sh
 
     # Developer Certificate of Origin: every commit of a pull request is signed off by its author
@@ -432,13 +438,13 @@ jobs:
     # Automated accessibility test of the storefront (docs/ROADMAP.md, R5, stage 1): axe-core with the WCAG 2.0/2.1
     # A and AA rules in a headless Chrome against the reference test shop (demo data, theme nuevo5). Report as
     # artifact and step summary. The job fails on violations with impact "critical" (barriers that block a function
-    # completely, e.g. form fields or buttons without a name) and if a page cannot be checked; "serious" and below
-    # are reported only. Not yet part of "CI-Ergebnis" (stage 2 after R5 is done). playwright-core and axe-core are
-    # development tools of the CI (tests/accessibility/package-lock.json), not shipped; Playwright downloads no
-    # browser, the Google Chrome of the runner image is used.
+    # completely, e.g. form fields or buttons without a name) or "serious" (e.g. contrast) and if a page cannot be
+    # checked; "moderate" and below are reported only. Part of "CI-Ergebnis" since 2026-12-23. playwright-core and
+    # axe-core are development tools of the CI (tests/accessibility/package-lock.json), not shipped; Playwright
+    # downloads no browser, the Google Chrome of the runner image is used.
     # Second part, on the same installation: every page of every module of the new backend
     # (tests/accessibility/backend-axe.mjs, docs/backend/README.md "So testet ein Modul"). A page that does not load,
-    # reports an error or has a critical violation fails the job.
+    # reports an error or has a critical or serious violation fails the job.
     accessibility:
         name: Barrierefreiheit Storefront und Backend (axe-core)
         runs-on: ubuntu-24.04
@@ -520,7 +526,7 @@ jobs:
             -   name: axe-core (WCAG 2.1 A/AA)
                 env:
                     A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report
-                    A11Y_FAIL_ON: critical
+                    A11Y_FAIL_ON: critical,serious
                 run: bash .github/scripts/accessibility-storefront.sh
 
             # Without the type check, which runs in the job admin-app
@@ -536,7 +542,7 @@ jobs:
                 if: ${{ !cancelled() && steps.admin-build.outcome == 'success' }}
                 env:
                     A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report/backend
-                    A11Y_FAIL_ON: critical
+                    A11Y_FAIL_ON: critical,serious
                 run: bash .github/scripts/accessibility-backend.sh
 
             -   name: Upload report
@@ -735,13 +741,14 @@ jobs:
 
     # Collective result for branch protection (Roadmap Phase B, B2): one required check instead of one
     # per job and PHP version, so that matrix changes do not require changing the branch protection.
-    # Fails if any required job did not succeed. DCO only runs for pull requests; on pushes it is
+    # Fails if any required job did not succeed. "accessibility" (browser test of storefront and backend) is required
+    # since 2026-12-23. DCO only runs for pull requests; on pushes it is
     # skipped and that counts as success. Since B8 the jobs for PHP 8.4 and 8.5 are part of the result;
     # lint-next (PHP 8.6, experimental), plugin-schema and audit are reports and not part of it.
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, admin-app, webserver, e-invoice, tests, reference, tests-newer, reference-newer ]
+        needs: [ lint, headers, dco, admin-app, webserver, e-invoice, accessibility, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\CSRFWhitelistAware;
@@ -48,7 +51,10 @@ class Shopware_Controllers_Backend_Cron extends Enlight_Controller_Action implem
         $cronManager = Shopware()->Container()->get('cron');
 
         set_time_limit(0);
-        while (($job = $cronManager->getNextJob()) !== null) {
+        // Each job once per call, as with sw:cron:run: a job that is due again at once would never let the request end
+        $done = [];
+        while (($job = $cronManager->getNextJob()) !== null && !isset($done[$job->getId()])) {
+            $done[$job->getId()] = true;
             echo 'Processing ' . $job->getName() . "\n";
             $cronManager->runJob($job);
         }

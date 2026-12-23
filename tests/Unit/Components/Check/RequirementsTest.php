@@ -77,6 +77,37 @@ class RequirementsTest extends TestCase
     }
 
     /**
+     * Installer and system information name every extension that Composer requires for the shop or for one of its
+     * packages; the release contains the packages, so nobody else would report a missing one.
+     */
+    public function testExtensionsOfComposerAreChecked(): void
+    {
+        $root = __DIR__ . '/../../../..';
+        $xml = simplexml_load_string((string) file_get_contents($root . '/engine/Shopware/Components/Check/Data/System.xml'));
+        static::assertNotFalse($xml);
+        $checked = [];
+        foreach ($xml->requirement as $requirement) {
+            $checked[] = strtolower((string) $requirement->name);
+        }
+
+        $composer = json_decode((string) file_get_contents($root . '/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $lock = json_decode((string) file_get_contents($root . '/composer.lock'), true, 512, \JSON_THROW_ON_ERROR);
+        $required = $composer['require'];
+        foreach ($lock['packages'] as $package) {
+            $required += $package['require'] ?? [];
+        }
+        $missing = [];
+        foreach (array_map('strval', array_keys($required)) as $name) {
+            $extension = str_starts_with($name, 'ext-') ? strtolower(substr($name, 4)) : null;
+            // Always part of PHP 8.3, they cannot be left out
+            if ($extension !== null && !\in_array($extension, ['date', 'hash', 'pcre', 'spl', 'reflection'], true) && !\in_array($extension, $checked, true)) {
+                $missing[] = $extension;
+            }
+        }
+        static::assertSame([], $missing);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function check(string $name, string $required, string $database = ''): array

@@ -38,10 +38,14 @@ use const Nuevo5\UmstiegsCheck\BASE_VERSION;
 use const Nuevo5\UmstiegsCheck\FIRST_NUEVO5_MIGRATION;
 use const Nuevo5\UmstiegsCheck\MIN_MARIADB;
 use const Nuevo5\UmstiegsCheck\MIN_MYSQL;
+use const Nuevo5\UmstiegsCheck\RECOMMENDED_MARIADB;
+use const Nuevo5\UmstiegsCheck\RECOMMENDED_MYSQL;
 use const Nuevo5\UmstiegsCheck\STATUS_ERROR;
 use const Nuevo5\UmstiegsCheck\STATUS_OK;
 use const Nuevo5\UmstiegsCheck\STATUS_WARNING;
 use const Nuevo5\UmstiegsCheck\TARGET_PHP_VERSIONS;
+use const Nuevo5\UmstiegsCheck\TESTED_MARIADB;
+use const Nuevo5\UmstiegsCheck\TESTED_MYSQL;
 
 // Loaded here because data providers run before setUpBeforeClass(); the script only runs main() when executed directly.
 require_once __DIR__ . '/../../../tools/umstiegs-check/nuevo5-umstiegs-check.php';
@@ -332,6 +336,56 @@ XML;
         yield 'MariaDB 10.6 with prefix' => ['5.5.5-10.6.12-MariaDB-0ubuntu0.22.04.1', true, '10.6.12', true];
         yield 'MariaDB with prefix, without suffix' => ['5.5.5-10.11.6-log', true, '10.11.6', true];
         yield 'MariaDB 5.5.5 itself' => ['5.5.5-MariaDB', true, '5.5.5', false];
+    }
+
+    #[DataProvider('databaseServers')]
+    public function testDatabaseServer(bool $isMariaDb, string $version, string $status, bool $newerRecommended): void
+    {
+        [$actual, $text, $advice] = Checker::databaseServer($isMariaDb, $version);
+
+        static::assertSame($status, $actual);
+        static::assertStringContainsString($version, $text);
+        static::assertSame($newerRecommended, str_contains($advice, 'MySQL 8.4 oder MariaDB 10.11'));
+    }
+
+    /**
+     * @return Generator<string, array{bool, string, string, bool}>
+     */
+    public static function databaseServers(): Generator
+    {
+        yield 'MySQL too old' => [false, '5.7.44', 'FEHLER', false];
+        yield 'MySQL minimum' => [false, '8.0.46', 'OK', true];
+        yield 'MySQL recommended' => [false, '8.4.7', 'OK', false];
+        yield 'MySQL newer' => [false, '9.5.0', 'WARNUNG', false];
+        yield 'MariaDB too old' => [true, '10.5.29', 'FEHLER', false];
+        yield 'MariaDB minimum' => [true, '10.6.24', 'OK', true];
+        yield 'MariaDB not tested' => [true, '10.8.8', 'WARNUNG', true];
+        yield 'MariaDB recommended' => [true, '10.11.14', 'OK', false];
+        yield 'MariaDB newer' => [true, '11.4.9', 'WARNUNG', false];
+        yield 'not mistaken for 10.1' => [true, '10.1', 'FEHLER', false];
+    }
+
+    /**
+     * The versions named as tested are those of the workflows, the recommended ones are among them.
+     */
+    public function testTestedDatabasesMatchTheWorkflows(): void
+    {
+        $workflows = '';
+        foreach (['ci.yml', 'database-minimum.yml'] as $file) {
+            $workflows .= file_get_contents(__DIR__ . '/../../../.github/workflows/' . $file);
+        }
+        preg_match_all("/mysql: (?:\[ )?'(\d+\.\d+)'/", $workflows, $mysql);
+        preg_match_all('/mariadb:(\d+\.\d+)/', $workflows, $mariaDb);
+        // The matrix names the version of MariaDB in the column "mysql", too
+        $mysqlVersions = array_values(array_diff(array_unique($mysql[1]), $mariaDb[1]));
+        $mariaDbVersions = array_values(array_unique($mariaDb[1]));
+        sort($mysqlVersions);
+        usort($mariaDbVersions, static fn (string $a, string $b): int => version_compare($a, $b));
+
+        static::assertSame(TESTED_MYSQL, $mysqlVersions);
+        static::assertSame(TESTED_MARIADB, $mariaDbVersions);
+        static::assertContains(RECOMMENDED_MYSQL, TESTED_MYSQL);
+        static::assertContains(RECOMMENDED_MARIADB, TESTED_MARIADB);
     }
 
     public function testParseArguments(): void

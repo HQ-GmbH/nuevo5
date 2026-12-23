@@ -33,7 +33,7 @@
 //   A11Y_ADMIN_USER        administrator of the demo data (test value)
 //   A11Y_ADMIN_PASSWORD    its password (test value)
 //   A11Y_REPORT_DIR        output directory (default: ./report)
-//   A11Y_FAIL_ON           comma separated impacts that fail the run (default: critical)
+//   A11Y_FAIL_ON           comma separated impacts that fail the run (default: critical,serious)
 //   A11Y_CHROME_CHANNEL    Playwright browser channel (default: chrome)
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,7 +48,7 @@ const base = env('A11Y_BASE_URL', 'http://localhost:8000').replace(/\/$/, '');
 // Default path of the new backend (config.php: admin.path)
 const admin = `${base}/admin`;
 const reportDir = env('A11Y_REPORT_DIR', 'report');
-const failOn = env('A11Y_FAIL_ON', 'critical').split(',').map((s) => s.trim()).filter(Boolean);
+const failOn = env('A11Y_FAIL_ON', 'critical,serious').split(',').map((s) => s.trim()).filter(Boolean);
 const impacts = ['critical', 'serious', 'moderate', 'minor'];
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 

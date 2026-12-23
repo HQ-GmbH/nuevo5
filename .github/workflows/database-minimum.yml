@@ -1,0 +1,99 @@
+name: Mindestversion der Datenbank
+
+# Weekly: the test suite with the lowest supported PHP version and MariaDB 10.6, the lowest supported MariaDB version
+# (engine/Shopware/Components/Check/Data/System.xml). The CI uses MySQL 8.0, MySQL 8.4 and MariaDB 10.11 for every pull
+# request; MariaDB 10.6 seldom behaves differently, so once a week is enough. A failed scheduled run notifies the
+# maintainers by e-mail. Not a required check.
+on:
+    schedule:
+        -   cron: '41 3 * * 2'
+    workflow_dispatch:
+    pull_request:
+        paths:
+            - '.github/workflows/database-minimum.yml'
+            - 'engine/Shopware/Components/Check/Data/System.xml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: database-minimum-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    tests:
+        name: Tests (PHP 8.3, MariaDB 10.6)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        services:
+            mysql:
+                image: mariadb:10.6
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.3'
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    # display_errors=Off (as in production): with On, every deprecation is printed before the HTTP
+                    # headers and breaks the session start ("headers already sent"), which hides real breakage.
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off
+
+            -   name: Environment
+                run: |
+                    php -v
+                    php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-8.3-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-8.3-
+
+            -   name: Install shop with demo data (make init)
+                id: init
+                run: make init
+
+            -   name: PHPUnit (unit)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: php tests/phpunit.php --config tests/phpunit_unit.xml.dist
+
+            -   name: PHPUnit (functional, without Elasticsearch)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+
+            -   name: PHPUnit (recovery)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: php tests/phpunit.php --config recovery/common/phpunit.xml.dist

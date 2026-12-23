@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\ComponentHandler;
@@ -149,6 +152,8 @@ class BannerComponentHandler implements ComponentHandlerInterface
                     continue;
                 }
 
+                // nuevo5: name of the link for screen readers if the area has no title
+                $mapping['productName'] = $product->getName();
                 $mapping['link'] = Shopware()->Container()->get(Shopware_Components_Config::class)->get('baseFile') . '?sViewport=detail&sArticle=' . $product->getId() . '&number=' . $product->getNumber();
             }
 

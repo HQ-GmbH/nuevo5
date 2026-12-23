@@ -18,7 +18,7 @@
 
 nuevo5 ist eine **Entwicklungs- und Testversion**. Es gibt noch kein Release. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Ziel ist, den Kern unter aktuellen PHP-Versionen (8.3 bis 8.5) lauffähig zu machen. Dieses Ziel ist **noch nicht erreicht**. Testsuite und Referenz-Testset laufen seit 13.12.2026 in der CI vollständig auf PHP 8.3, 8.4 und 8.5, gegen eine Standardinstallation mit Demodaten (siehe „Grenzen der Tests“); die Lauffähigkeit eines echten Shops unter PHP 8.3 bis 8.5 ist damit **nicht geprüft und wird nicht zugesagt**.
 
-**PHP-Version:** Installation und Betrieb setzen seit 13.12.2026 **PHP 8.3** voraus (erlaubt: 8.3, 8.4, 8.5; empfohlen: **8.4**). PHP 7.4 bis 8.2 werden nicht mehr unterstützt. Alle Systemanforderungen (PHP-Erweiterungen, Datenbank ab MySQL 8.0 oder MariaDB 10.6, Webserver) stehen in [`docs/SYSTEMANFORDERUNGEN.md`](./docs/SYSTEMANFORDERUNGEN.md). Die Composer-Sperrdatei ist für PHP 8.3 aufgelöst.
+**PHP-Version:** Installation und Betrieb setzen seit 13.12.2026 **PHP 8.3** voraus (erlaubt: 8.3, 8.4, 8.5; empfohlen: **8.4**). PHP 7.4 bis 8.2 werden nicht mehr unterstützt. Alle Systemanforderungen (PHP-Erweiterungen, Datenbank ab MySQL 8.0 oder MariaDB 10.6, empfohlen MySQL 8.4 oder MariaDB 10.11, Webserver) stehen in [`docs/SYSTEMANFORDERUNGEN.md`](./docs/SYSTEMANFORDERUNGEN.md). Die Composer-Sperrdatei ist für PHP 8.3 aufgelöst.
 
 Dieser Stand ist **nicht für den Produktivbetrieb freigegeben**. Über den Einsatz in einem Live-Shop entscheiden Betreiberinnen und Betreiber in eigener Verantwortung.
 
@@ -40,14 +40,14 @@ Reihenfolge und weitere Vorhaben (u. a. neues Backend, Modernisierung von Symfon
 
 Getestet wird auf zwei Wegen, beide mit einer **Standardinstallation** mit Demodaten:
 
-* **Automatisch** in der CI: Testsuite und Referenz-Testset mit PHP 8.3, 8.4 und 8.5 gegen MySQL 8.0.
+* **Automatisch** in der CI: Testsuite und Referenz-Testset mit PHP 8.3, 8.4 und 8.5 gegen MySQL 8.0, die Testsuite dazu gegen MySQL 8.4 und MariaDB 10.11 und wöchentlich gegen MariaDB 10.6.
 * **Persönlich** nach jeder Änderung, parallel zur Weiterentwicklung: in Testshops mit PHP 8.3, 8.4 und 8.5 auf Apache 2.4 und MariaDB 10.11. Der neue Stand wird mit dem Updater eingespielt; danach prüfen wir Storefront (u. a. Startseite, Suche, Artikel, Warenkorb) und Backend (u. a. Anmeldung, Bestellungen, Einstellungen) von Hand. Die Grundabläufe (Anmeldung, Artikel anlegen, bearbeiten und löschen, Theme-Einstellung mit Cache und Kompilieren, Bestellung in der Storefront und Bearbeitung im neuen Backend) prüfen dabei die Skripte in `build/testshop/`.
 
 Ein echter Shop sieht fast immer anders aus: Plugins, Themes, Eigenentwicklungen und individuelle Einstellungen ergeben Kombinationen, die **nicht alle getestet werden können**. Änderungen am Kern wirken sich zudem stärker aus als ein Plugin, weil sie nicht einzeln abschaltbar sind.
 
 Deshalb gilt: **Vor jedem Einsatz in einer Testumgebung mit dem eigenen Plugin- und Theme-Stand prüfen** und vorher ein aktuelles Backup von Dateien und Datenbank anlegen.
 
-*Testing is done in two ways, both against a **standard installation** with demo data: **automatically** in the CI (test suite and reference test set on PHP 8.3, 8.4 and 8.5 with MySQL 8.0) and **by hand** before code changes are merged (test shops on PHP 8.3, 8.4 and 8.5 with Apache 2.4 and MariaDB 10.11; the update is applied with the updater, then storefront and backend are checked manually). Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
+*Testing is done in two ways, both against a **standard installation** with demo data: **automatically** in the CI (test suite and reference test set on PHP 8.3, 8.4 and 8.5 with MySQL 8.0; test suite also on MySQL 8.4 and MariaDB 10.11 and weekly on MariaDB 10.6) and **by hand** before code changes are merged (test shops on PHP 8.3, 8.4 and 8.5 with Apache 2.4 and MariaDB 10.11; the update is applied with the updater, then storefront and backend are checked manually). Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
 
 ### Umstieg von Shopware 5 / Migrating from Shopware 5
 

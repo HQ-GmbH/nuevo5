@@ -268,6 +268,9 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
     }
 
     /**
+     * The job that has been waiting longest is the last one, as getNextJob() takes the jobs from the end. A run can end
+     * early, e.g. because a job fails: with the newest first, such a job would keep the older ones waiting for ever.
+     *
      * @return Enlight_Components_Cron_Job[]
      */
     private function getOverdueJobs()
@@ -278,7 +281,8 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             ->from($this->tableName, 'c')
             ->andWhere('c.active = 1')
             ->andWhere('c.end IS NOT NULL')
-            ->orderBy('c.next')
+            ->orderBy('c.next', 'DESC')
+            ->addOrderBy('c.id', 'DESC')
             ->andWhere('c.next <= :dateNow')
             ->setParameter('dateNow', new DateTime(), 'datetime');
 

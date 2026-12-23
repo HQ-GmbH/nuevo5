@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install;
@@ -132,7 +135,7 @@ class Requirements
 
         foreach ($xmlObject->requirement as $requirement) {
             $name = (string) $requirement->name;
-            $value = $this->getRuntimeValue($name);
+            $value = (string) $this->getRuntimeValue($name);
             $requirement->result = $this->compare(
                 $name,
                 $value,
@@ -160,10 +163,16 @@ class Requirements
             return true;
         } elseif (\function_exists($name)) {
             return true;
-        } elseif (($value = \ini_get($name)) !== null) {
-            if (strtolower($value) == 'off' || (is_numeric($value) && $value == 0)) {
+        }
+
+        $value = \ini_get($name);
+        if ($value !== '' && $value !== false) {
+            // Only the plain values are switches: "1G" is a size
+            if ($value === '0' || strtolower($value) === 'off') {
                 return false;
-            } elseif (strtolower($value) == 'on' || (is_numeric($value) && $value == 1)) {
+            }
+
+            if ($value === '1' || strtolower($value) === 'on') {
                 return true;
             }
 
@@ -187,7 +196,14 @@ class Requirements
         $m = 'compare' . str_replace(' ', '', ucwords(str_replace(['_', '.'], ' ', $name)));
         if (method_exists($this, $m)) {
             return $this->$m($value, $requiredValue);
-        } elseif (preg_match('#^[0-9]+[A-Z]$#', $requiredValue)) {
+        }
+
+        // Something that must be off is also fine if it does not exist
+        if ($requiredValue === '0') {
+            return $value === '' || $value === '0';
+        }
+
+        if (preg_match('#^[0-9]+[A-Z]$#', $requiredValue)) {
             return $this->decodePhpSize($requiredValue) <= $this->decodePhpSize($value);
         } elseif (preg_match('#^[0-9]+ [A-Z]+$#i', $requiredValue)) {
             return $this->decodeSize($requiredValue) <= $this->decodeSize($value);
@@ -407,6 +423,22 @@ class Requirements
         }
 
         return version_compare($required, $version, '<=');
+    }
+
+    /**
+     * "-1" means unlimited
+     */
+    private function compareMemoryLimit(string $version, string $required): bool
+    {
+        return $version === '-1' || $this->decodePhpSize($required) <= $this->decodePhpSize($version);
+    }
+
+    /**
+     * "0" means unlimited; getRuntimeValue() reads it as switched off
+     */
+    private function comparePostMaxSize(string $version, string $required): bool
+    {
+        return $version === '' || $version === '0' || $this->decodePhpSize($required) <= $this->decodePhpSize($version);
     }
 
     /**

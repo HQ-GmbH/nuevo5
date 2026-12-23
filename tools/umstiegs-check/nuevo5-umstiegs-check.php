@@ -60,12 +60,15 @@ const FIRST_NUEVO5_MIGRATION = 3000;
 /** PHP versions supported by nuevo5 (composer.json: ~8.3.0 || ~8.4.0 || ~8.5.0). */
 const TARGET_PHP_VERSIONS = ['8.3', '8.4', '8.5'];
 
-/** Database requirements of nuevo5 (engine/Shopware/Components/Check/Data/System.xml) and the version used in CI. */
+/** Database requirements of nuevo5 (engine/Shopware/Components/Check/Data/System.xml). */
 const MIN_MYSQL = '8.0';
 const MIN_MARIADB = '10.6';
-const CI_MYSQL = '8.0';
-/** MariaDB version of the project's test shops, in which changes are additionally tested by hand before merging. */
-const MANUAL_MARIADB = '10.11';
+/** Recommended for the shop (docs/SYSTEMANFORDERUNGEN.md). */
+const RECOMMENDED_MYSQL = '8.4';
+const RECOMMENDED_MARIADB = '10.11';
+/** Versions the project runs its automated tests with (.github/workflows/ci.yml and database-minimum.yml). */
+const TESTED_MYSQL = ['8.0', '8.4'];
+const TESTED_MARIADB = ['10.6', '10.11'];
 
 const STATUS_OK = 'OK';
 const STATUS_WARNING = 'WARNUNG';
@@ -857,13 +860,41 @@ final class Checker
     }
 
     /**
-     * Extensions required by nuevo5 (composer.json "require" and engine/Shopware/Components/Check/Data/System.xml).
+     * Whether the database server fits: too old, tested by the project, or neither.
+     *
+     * @return array{0: string, 1: string, 2: string} status, text and advice
+     */
+    public static function databaseServer(bool $isMaria, string $version): array
+    {
+        $server = ($isMaria ? 'MariaDB ' : 'MySQL ') . $version;
+        $minimum = sprintf('MySQL %s oder MariaDB %s', MIN_MYSQL, MIN_MARIADB);
+        if (version_compare($version, $isMaria ? MIN_MARIADB : MIN_MYSQL, '<')) {
+            return [STATUS_ERROR, sprintf('%s ist zu alt. nuevo5 braucht mindestens %s.', $server, $minimum), 'Den Datenbank-Server vor dem Umstieg aktualisieren (beim Hoster nachfragen).'];
+        }
+        $recommended = sprintf('MySQL %s oder MariaDB %s', RECOMMENDED_MYSQL, RECOMMENDED_MARIADB);
+        $isOlder = version_compare($version, $isMaria ? RECOMMENDED_MARIADB : RECOMMENDED_MYSQL, '<');
+        $advice = $isOlder ? sprintf('Empfohlen ist eine neuere Version, zum Beispiel %s. Beim nächsten Wechsel des Servers einplanen (beim Hoster nachfragen).', $recommended) : '';
+        foreach ($isMaria ? TESTED_MARIADB : TESTED_MYSQL as $tested) {
+            if (Util::startsWith($version . '.', $tested . '.')) {
+                return [STATUS_OK, sprintf('%s erfüllt die Anforderungen (mindestens %s). Mit %s %s testet auch das Projekt.', $server, $minimum, $isMaria ? 'MariaDB' : 'MySQL', $tested), $advice];
+            }
+        }
+
+        return [
+            STATUS_WARNING,
+            sprintf('%s erfüllt die Mindestanforderung (%s). Das Projekt testet mit MySQL %s und MariaDB %s; diese Version ist nicht geprüft.', $server, $minimum, implode(' und ', TESTED_MYSQL), implode(' und ', TESTED_MARIADB)),
+            'Den Umstieg unbedingt zuerst in einer Testkopie des Shops ausprobieren.' . ($advice !== '' ? ' ' . $advice : ''),
+        ];
+    }
+
+    /**
+     * Extensions required by nuevo5 (composer.json, its packages and engine/Shopware/Components/Check/Data/System.xml).
      *
      * @return list<string>
      */
     public static function requiredExtensions(): array
     {
-        return ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'ftp', 'gd', 'hash', 'iconv', 'intl', 'json', 'libxml', 'mbstring', 'openssl', 'pdo', 'pdo_mysql', 'session', 'SimpleXML', 'xml', 'xmlreader', 'xmlwriter', 'zip', 'zlib'];
+        return ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'ftp', 'gd', 'hash', 'iconv', 'intl', 'json', 'libxml', 'mbstring', 'openssl', 'pdo', 'pdo_mysql', 'session', 'SimpleXML', 'tokenizer', 'xml', 'xmlreader', 'xmlwriter', 'zip', 'zlib'];
     }
 
     /**
@@ -1151,18 +1182,8 @@ final class Checker
             return;
         }
         [$isMaria, $version] = Util::databaseVersion($raw);
-        $server = ($isMaria ? 'MariaDB ' : 'MySQL ') . $version;
-        $minimum = $isMaria ? MIN_MARIADB : MIN_MYSQL;
-
-        if (version_compare($version, $minimum, '<')) {
-            $this->report->add('Datenbank', STATUS_ERROR, 'Datenbank-Server', sprintf('%s ist zu alt. nuevo5 braucht mindestens MySQL %s oder MariaDB %s.', $server, MIN_MYSQL, MIN_MARIADB), 'Den Datenbank-Server vor dem Umstieg aktualisieren (beim Hoster nachfragen).');
-        } elseif (!$isMaria && Util::startsWith($version, CI_MYSQL . '.')) {
-            $this->report->add('Datenbank', STATUS_OK, 'Datenbank-Server', sprintf('%s erfüllt die Anforderungen (mindestens MySQL %s oder MariaDB %s). Mit MySQL %s testet auch das Projekt.', $server, MIN_MYSQL, MIN_MARIADB, CI_MYSQL));
-        } elseif ($isMaria && Util::startsWith($version, MANUAL_MARIADB . '.')) {
-            $this->report->add('Datenbank', STATUS_OK, 'Datenbank-Server', sprintf('%s erfüllt die Anforderungen (mindestens MySQL %s oder MariaDB %s). Mit MariaDB %s prüft das Projekt Änderungen persönlich in seinen Testshops; die automatischen Tests laufen mit MySQL %s.', $server, MIN_MYSQL, MIN_MARIADB, MANUAL_MARIADB, CI_MYSQL));
-        } else {
-            $this->report->add('Datenbank', STATUS_WARNING, 'Datenbank-Server', sprintf('%s erfüllt die Mindestanforderung (MySQL %s oder MariaDB %s). Das Projekt testet automatisch mit MySQL %s und persönlich mit MariaDB %s; diese Kombination ist nicht geprüft.', $server, MIN_MYSQL, MIN_MARIADB, CI_MYSQL, MANUAL_MARIADB), 'Den Umstieg unbedingt zuerst in einer Testkopie des Shops ausprobieren.');
-        }
+        [$status, $text, $advice] = self::databaseServer($isMaria, $version);
+        $this->report->add('Datenbank', $status, 'Datenbank-Server', $text, $advice);
 
         $grants = [];
         try {

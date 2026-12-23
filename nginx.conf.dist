@@ -53,11 +53,16 @@ server {
     location ^~ /vendor/ { return 404; }
     location ^~ /vendor-bin/ { return 404; }
     location ^~ /bin/ { return 404; }
-    location ^~ /engine/Library/ { return 404; }
+    # Nur diese beiden Bibliotheken lädt das klassische Backend im Browser (PHP darin sperrt die Regel unten)
+    location ~ ^/engine/Library/(?!(ExtJs|TinyMce)/) { return 404; }
+    location ^~ /recovery/common/vendor/ { return 404; }
+    location ^~ /recovery/common/src/ { return 404; }
     location ^~ /recovery/install/data/ { return 404; }
     location ^~ /recovery/update/data/ { return 404; }
     # Nur im Repository bzw. für Entwicklung und Build
-    location ~ ^/(build|tests|tools|docs|sbom|snippets|_sql|LICENSES|dev-ops)(/|$) { return 404; }
+    location ~ ^/(sbom|_sql|LICENSES|dev-ops)(/|$) { return 404; }
+    # Ebenso, aber mit Namen, die auch eine Kategorie haben kann (/tools/): nie die Datei, immer antwortet der Shop
+    location ~ ^/(build|tests|tools|docs|snippets)(/|$) { rewrite ^ /shopware.php last; }
 
     # Office-365-Autodiscover (sonst CSRF-Fehler im Shop), wie in der .htaccess
     location ~* ^/autodiscover/autodiscover\.xml$ { return 403; }
@@ -104,10 +109,13 @@ server {
     # Versteckte Dateien und Versionsverwaltung (.git, .env, .htaccess …), außer /.well-known/
     location ~ /\.(?!well-known/) { return 404; }
     # Jede andere PHP-Datei: nie ausführen, nie als Text ausliefern
-    location ~ \.php(/|$) { return 404; }
+    location ~* \.ph(p\d?|tml|ar|ps)(/|$) { return 404; }
     # Konfiguration, Vorlagen, Dokumentation, Sperrdateien, Source-Maps
     location ~* \.(tpl|yml|yaml|ini|dist|neon|lock|md|map|sql|sh|log|phar)$ { return 404; }
     location ~ ^/(composer\.json|eula[^/]*\.txt)$ { return 404; }
+    # Vergessene Kopien von Dateien (config.php.bak) und Archive im Hauptverzeichnis (Sicherungen)
+    location ~* (\.(bak|old|orig|save|swp)|~)$ { return 404; }
+    location ~* ^/[^/]+\.(gz|tgz|bz2|xz|tar|zip|7z|rar)$ { return 404; }
     location ~ ^/web/cache/(config_\d+\.json|all\.less)$ { return 404; }
     location ~ ^/themes/.*((lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|/node_modules/.*)$ { return 404; }
     location ~ ^/custom/.*(config|menu|services|plugin)\.xml$ { return 404; }
@@ -138,7 +146,7 @@ server {
 
     # Medien: fehlende Dateien liefert der Shop (z. B. aus einem externen Speicher)
     location ^~ /media/ {
-        location ~ \.php(/|$) { return 404; }
+        location ~* \.ph(p\d?|tml|ar|ps)(/|$) { return 404; }
         location ~ /\. { return 404; }
         location ~* \.svg$ {
             try_files $uri /shopware.php?controller=Media&action=fallback&$args;

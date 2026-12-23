@@ -19,14 +19,14 @@ Der Test nutzt nur den Demo-Kunden aus den Demodaten und läuft gegen den PHP-En
 
 ### Barrierefreiheit der Storefront (seit 2026-12-18)
 
-Eigener CI-Job „Barrierefreiheit Storefront und Backend (axe-core)“ mit derselben Ausgangslage (`make init`, Theme `nuevo5`), ausgeführt über [`.github/scripts/accessibility-storefront.sh`](../.github/scripts/accessibility-storefront.sh) und [`tests/accessibility/storefront-axe.mjs`](../tests/accessibility/storefront-axe.mjs) (Roadmap R5, Stufe 1).
+Eigener CI-Job „Barrierefreiheit Storefront und Backend (axe-core)“ mit derselben Ausgangslage (`make init`, Theme `nuevo5`), ausgeführt über [`.github/scripts/accessibility-storefront.sh`](../.github/scripts/accessibility-storefront.sh) und [`tests/accessibility/storefront-axe.mjs`](../tests/accessibility/storefront-axe.mjs) (Roadmap R5, Stufe 2).
 
 | Bereich | Prüfung |
 |---|---|
 | Regeln | axe-core, Regeln mit den Tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` (WCAG 2.1, Stufen A und AA) |
 | Seiten | Startseite, Kategorie, Produkt mit Varianten, Suche, Kontaktformular, Erklärung zur Barrierefreiheit, Anmeldung und Registrierung, Offcanvas-Warenkorb, Warenkorb, Checkout als Gast (Anmeldung, Bestellung prüfen, Zahlung und Versand), Konto des Demo-Kunden, Startseite mobil mit geöffnetem Menü |
 | Tastatur, Formulare, Reflow (seit 2026-12-19) | Fokus sichtbar; Produktfilter mit Tab/Enter/Leertaste/Escape; Preisregler mit Pfeiltasten; Off-Canvas-Warenkorb und mobiles Menü als Dialog (Fokus hinein, Fokusfalle, Escape, Fokus zurück); Ansage „in den Warenkorb gelegt“; sichtbare Beschriftungen; Fehlertexte am Feld nach leerem Absenden (Registrierung, Kontaktformular); 320 px ohne waagerechtes Scrollen |
-| Ergebnis | Fehlschlag bei Befunden der Schwere „critical“, bei jeder fehlgeschlagenen Tastatur-, Formular- oder Reflow-Prüfung und wenn eine Seite nicht geprüft werden kann; übrige Befunde als Bericht (Artefakt `accessibility-report`, Zusammenfassung des Laufs). Noch nicht Teil von „CI-Ergebnis“. |
+| Ergebnis | Fehlschlag bei Befunden der Schwere „critical“ und „serious“, bei jeder fehlgeschlagenen Tastatur-, Formular- oder Reflow-Prüfung und wenn eine Seite nicht geprüft werden kann; übrige Befunde als Bericht (Artefakt `accessibility-report`, Zusammenfassung des Laufs). Teil von „CI-Ergebnis“ seit 2026-12-23. |
 
 Der Test nutzt den Demo-Kunden und legt einen Gastkunden mit einer `example.org`-Adresse an, schickt aber keine Bestellung ab. Er läuft gegen `php -S` und das Google Chrome des Runners und sendet nichts nach außen.
 

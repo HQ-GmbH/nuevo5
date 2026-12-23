@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# nuevo5 – Copyright (c) 2026 HQ GmbH and contributors
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+#
+# Tests .htaccess.dist and the .htaccess files of the directories: starts Apache with them on a small test tree
+# (webserver-testtree.sh) and checks the answer for each path, in the root of a domain and in a subdirectory.
+# The same for nginx: check-nginx-config.sh.
+# Needs Apache 2.4 and php-cgi (Ubuntu: apt-get install apache2 php-cgi). Runs without root privileges.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+APACHE="$(command -v apache2 || ls /usr/sbin/apache2 2>/dev/null || true)"
+[ -n "$APACHE" ] || { echo "apache2 is missing" >&2; exit 1; }
+modules="${APACHE_MODULES:-/usr/lib/apache2/modules}"
+
+work="$(mktemp -d)"
+docroot="$work/docroot"
+root="$docroot"
+port=18090
+fcgi=19124
+cleanup() {
+    [ -f "$work/apache.pid" ] && kill "$(cat "$work/apache.pid")" 2>/dev/null || true
+    [ -n "${cgi_pid:-}" ] && kill "$cgi_pid" 2>/dev/null || true
+    # Apache removes its files on exit
+    sleep 1
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+# shellcheck source=.github/scripts/webserver-testtree.sh
+source .github/scripts/webserver-testtree.sh
+
+# The rules under test, as in an installed shop
+cp .htaccess.dist "$root/.htaccess"
+git ls-files | grep '/\.htaccess$' | while IFS= read -r rules; do
+    mkdir -p "$root/$(dirname "$rules")"
+    cp "$rules" "$root/$rules"
+done
+# The same shop in a subdirectory
+cp -R "$root" "$work/sub"
+mv "$work/sub" "$docroot/sub"
+
+{
+    # libapache2-mod-php and other handlers of the machine are not used
+    for module in mpm_event authz_core authz_host mime dir alias rewrite headers expires deflate filter autoindex negotiation setenvif env proxy proxy_fcgi; do
+        # Some modules are part of the binary
+        [ ! -f "$modules/mod_$module.so" ] || echo "LoadModule ${module}_module $modules/mod_$module.so"
+    done
+    cat <<EOF2
+ServerRoot $work
+PidFile $work/apache.pid
+DefaultRuntimeDir $work
+ErrorLog $work/error.log
+LogLevel warn
+Listen 127.0.0.1:$port
+ServerName localhost
+TypesConfig /etc/mime.types
+DocumentRoot $docroot
+<Directory />
+    AllowOverride None
+    Require all denied
+</Directory>
+<Directory $docroot>
+    Options FollowSymLinks
+    AllowOverride All
+    Require all granted
+</Directory>
+<FilesMatch "^\.ht">
+    Require all denied
+</FilesMatch>
+# php-cgi gets the path of the script as a plain path; only PHP-FPM understands the default "proxy:fcgi://…"
+ProxyFCGIBackendType GENERIC
+<FilesMatch "(?i)\.(php|phtml)$">
+    SetHandler "proxy:fcgi://127.0.0.1:$fcgi"
+</FilesMatch>
+EOF2
+} > "$work/apache.conf"
+chmod -R a+rX "$work"
+
+"$APACHE" -f "$work/apache.conf" -t 2>&1 | grep -v '^Syntax OK$' || true
+"$APACHE" -f "$work/apache.conf" -k start
+start_php
+wait_for "php:$fcgi" "apache:$port"
+
+for base in '' /sub; do
+    # Front controller, new backend, installer
+    expect $base/ 200 "FRONT $base/" 'X-Frame-Options: SAMEORIGIN'
+    expect "$base/kategorie/artikel?sAction=1" 200 "FRONT $base/kategorie/artikel?sAction=1"
+    expect $base/admin/ 200 "FRONT $base/admin/"
+    expect $base/admin/articles/new 200 "FRONT $base/admin/articles/new"
+    expect $base/admin-api/v1/me 200 "FRONT $base/admin-api/v1/me"
+    expect $base/admin-api/v1/plugins/Foo/icon 200 "FRONT $base/admin-api/v1/plugins/Foo/icon"
+    expect $base/backend/ 200 "FRONT $base/backend/"
+    expect $base/sitemap.xml 200 "FRONT $base/sitemap.xml"
+    expect $base/shopware.php 200 'FRONT'
+    expect $base/web/admin/assets/index-abc.js 200 'PUBLIC' 'Expires'
+    expect $base/web/cache/1429684458_t22_s1.css 200 'PUBLIC' 'Cache-Control: max-age=31536000'
+    expect $base/recovery/install/ 200 'INSTALL'
+    expect $base/recovery/install/language-selection 200 'INSTALL'
+    expect $base/recovery/install/assets/app.css 200 'PUBLIC'
+    expect $base/recovery/update/ 200 'UPDATE'
+    expect $base/media/image/a.png 200 'PUBLIC'
+    expect $base/media/image/b.svg 200 '<svg' "Content-Security-Policy: script-src 'none'"
+    expect $base/media/image/missing.jpg 200 "FRONT $base/media/image/missing.jpg"
+    expect $base/custom/plugins/Foo/plugin.png 200 'PUBLIC'
+    expect $base/engine/Shopware/Plugins/Default/Core/Foo/plugin.png 200 'PUBLIC'
+    expect $base/themes/Frontend/Foo/frontend/_public/src/js/a.js 200 'PUBLIC'
+    expect $base/files/downloads/manual.zip 200 'PUBLIC'
+    expect $base/license.txt 200 'PUBLIC'
+    expect $base/.well-known/security.txt 200 'PUBLIC'
+    # The classic backend loads these two libraries in the browser
+    expect $base/engine/Library/ExtJs/ext-all.js 200 'PUBLIC'
+    expect $base/engine/Library/TinyMce/tiny_mce.js 200 'PUBLIC'
+    # Only existing files are blocked, a category may have the name of a directory
+    expect $base/tools/hammer 200 "FRONT $base/tools/hammer"
+    expect $base/docs/index 200 "FRONT $base/docs/index"
+    for path in /build/ /docs/ /snippets/ /tests/ /tools/; do
+        expect "$base$path" 200 "FRONT $base$path"
+    done
+
+    # Never delivered. PHP files of the engine, plugins and libraries are not in the list: Apache runs them, and they
+    # only declare classes.
+    for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.ts \
+        /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
+        /web/cache/config_1.json /web/cache/all.less \
+        /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
+        /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP /files/evil.php /files/evil.phtml /web/evil.php \
+        /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
+        /engine/Library/Zend/Db.php /engine/Library/Zend/Locale/Data/de.xml /engine/Library/TinyMce/evil.php \
+        /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
+        /custom/plugins/Foo/Foo.php.orig /themes/Frontend/Foo/package.json /themes/Frontend/Foo/Gruntfile.js \
+        /themes/Frontend/Foo/frontend/index/index.tpl \
+        /.env /.git/HEAD /.htaccess /config.php.dist /config.php.bak /config.php~ /composer.json /composer.lock /README.md \
+        /CHANGELOG.md /UPGRADE-5.7.md /nginx.conf.dist /autoload.php /shop.sql /backup.tar.gz /shop.zip \
+        /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt /tools/x.txt /snippets/frontend.ini /_sql/migrations/1.sql \
+        /sbom/composer.cdx.json /recovery/common/vendor/composer/installed.json \
+        /recovery/install/data/install.lock /recovery/update/data/state.json; do
+        expect "$base$path" '403|404'
+    done
+    # Answered by the shop ("page not found") instead of the file
+    for path in /files/documents/invoice.pdf /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml; do
+        expect "$base$path" '200|403|404'
+    done
+    expect $base/autodiscover/autodiscover.xml 403
+done
+
+if [ "$failed" -ne 0 ]; then
+    echo ".htaccess.dist: at least one check failed" >&2
+    tail -n 50 "$work/error.log" >&2 || true
+    exit 1
+fi
+echo ".htaccess.dist: all checks passed"

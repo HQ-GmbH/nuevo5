@@ -18,7 +18,7 @@
 // Opens the pages of the reference test shop in a headless Chrome (playwright-core, no browser download: the
 // Chrome of the CI runner is used), runs axe-core with the WCAG 2.0/2.1 A and AA rules and writes a report
 // (report.json, report.md) to A11Y_REPORT_DIR. Exits with 1 if a violation has an impact listed in
-// A11Y_FAIL_ON (default "critical") or if a page cannot be checked.
+// A11Y_FAIL_ON (default "critical,serious") or if a page cannot be checked.
 //
 // Keyboard and form checks (R5, part 2; axe-core cannot test them): the product filter with Tab, Enter, Space
 // and Escape, the price slider with the arrow keys, the off-canvas cart and the mobile menu as modal dialogs
@@ -41,7 +41,7 @@
 //   A11Y_CUSTOMER_EMAIL    demo customer of the demo data (test value, no real data)
 //   A11Y_CUSTOMER_PASSWORD password of the demo customer (test value of the demo data)
 //   A11Y_REPORT_DIR        output directory (default: ./report)
-//   A11Y_FAIL_ON           comma separated impacts that fail the run (default: critical)
+//   A11Y_FAIL_ON           comma separated impacts that fail the run (default: critical,serious)
 //   A11Y_CHROME_CHANNEL    Playwright browser channel (default: chrome)
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,7 +53,7 @@ const AxeBuilder = axePlaywright.AxeBuilder ?? axePlaywright.default?.AxeBuilder
 const env = (name, fallback = '') => process.env[name] ?? fallback;
 const base = env('A11Y_BASE_URL', 'http://localhost:8000').replace(/\/$/, '');
 const reportDir = env('A11Y_REPORT_DIR', 'report');
-const failOn = env('A11Y_FAIL_ON', 'critical').split(',').map((s) => s.trim()).filter(Boolean);
+const failOn = env('A11Y_FAIL_ON', 'critical,serious').split(',').map((s) => s.trim()).filter(Boolean);
 const impacts = ['critical', 'serious', 'moderate', 'minor'];
 // WCAG 2.0 and 2.1, levels A and AA: the level of EN 301 549 V3.2.1, chapter 9 (web content).
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];

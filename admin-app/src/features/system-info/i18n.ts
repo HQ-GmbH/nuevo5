@@ -71,6 +71,7 @@ export default {
           documents: 'Rechnungen und andere Belege',
           vcs: 'Versionsverwaltung',
           env: 'Zugangsdaten der Umgebung',
+          vendor: 'Bibliotheken',
           source_map: 'Quelltext der Designs',
         },
         status: {
@@ -661,6 +662,7 @@ export default {
           documents: 'Invoices and other documents',
           vcs: 'Version control',
           env: 'Credentials of the environment',
+          vendor: 'Libraries',
           source_map: 'Source of the themes',
         },
         status: {

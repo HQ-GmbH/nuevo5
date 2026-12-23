@@ -25,7 +25,7 @@ use Throwable;
 
 /**
  * Self-test of the web server: requests paths that must never be delivered (source of the new backend, var/,
- * documents, version control, environment file) from the main shop, as a visitor would, and reports whether the
+ * documents, version control, environment file, libraries) from the main shop, as a visitor would, and reports whether the
  * content arrives. Where no file exists to compare with, a probe file with a random token is written for the test
  * and removed afterwards. Also reports whether the theme compiler writes a public source map.
  *
@@ -61,6 +61,7 @@ class WebserverProtectionCheck
         ['key' => 'documents', 'probe' => 'files/documents'],
         ['key' => 'vcs', 'file' => '.git/HEAD'],
         ['key' => 'env', 'file' => '.env'],
+        ['key' => 'vendor', 'file' => 'vendor/composer/installed.json'],
     ];
 
     /**

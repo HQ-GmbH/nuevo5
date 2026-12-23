@@ -108,6 +108,8 @@ describe('reports', () => {
     expect(get).toHaveBeenCalledWith('/reports/month?from=2026-11-01&to=2026-12-22&amount=net&page=1&limit=25&chart=1');
     expect(html).toContain('<h1>Umsatz nach Monat</h1>');
     expect(html).toMatch(/<dd[^>]*>1\.234,50 €<\/dd>/);
+    // Only <dt> and <dd> directly in the list, not the elements of the card
+    expect(html).toMatch(/<dl[^>]*>(<!--.*?-->)?<dt/);
     expect(html).toContain('Dezember 2026');
     expect(html).toContain('Mit Versandkosten.');
     expect(html).toContain('Ohne Storno.');

@@ -108,17 +108,14 @@ class Shopware_Components_SeoIndex extends Enlight_Class
      */
     public function setCachedTime($resultTime, $elementId, $shopId)
     {
-        $sql = '
-            DELETE FROM s_core_config_values
-            WHERE element_id=? AND shop_id=?
-        ';
-        Shopware()->Db()->query($sql, [$elementId, $shopId]);
-
+        // nuevo5: one statement. Deleted and inserted separately, two requests at the same time ended with a duplicate key
         $sql = '
             INSERT INTO s_core_config_values (element_id, shop_id, value)
             VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE value = ?
         ';
-        Shopware()->Db()->query($sql, [$elementId, $shopId, serialize($resultTime)]);
+        $value = serialize($resultTime);
+        Shopware()->Db()->query($sql, [$elementId, $shopId, $value, $value]);
     }
 
     /**

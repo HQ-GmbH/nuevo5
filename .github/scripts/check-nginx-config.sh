@@ -2,15 +2,13 @@
 # nuevo5 – Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 #
-# Tests nginx.conf.dist: starts nginx with the example configuration on a small test tree (stand-ins for
-# shopware.php, the installer and files that must never be delivered) and checks the answer for each path.
+# Tests nginx.conf.dist: starts nginx with the example configuration on a small test tree (webserver-testtree.sh) and
+# checks the answer for each path. The same for Apache: check-apache-config.sh.
 # Needs nginx and php-cgi (Ubuntu: apt-get install nginx-light php-cgi).
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 command -v nginx >/dev/null || { echo "nginx is missing" >&2; exit 1; }
-PHP_CGI="$(command -v php-cgi || true)"
-[ -n "$PHP_CGI" ] || { echo "php-cgi is missing" >&2; exit 1; }
 
 work="$(mktemp -d)"
 root="$work/root"
@@ -23,71 +21,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Test tree: PHP files print who answered, all other files a marker that must not reach the client
-file() { mkdir -p "$(dirname "$root/$1")"; printf '%s' "${2:-SECRET $1}" > "$root/$1"; }
-file shopware.php '<?php echo "FRONT ", $_SERVER["REQUEST_URI"];'
-file recovery/install/index.php '<?php echo "INSTALL";'
-file recovery/install/ping.php '<?php echo "PING";'
-file recovery/install/check.php '<?php echo "CHECK";'
-file recovery/install/src/Foo.php '<?php echo "EXECUTED";'
-file recovery/install/data/install.lock
-file recovery/install/assets/app.css 'PUBLIC'
-file recovery/update/index.php '<?php echo "UPDATE";'
-file recovery/update/data/state.json
-file admin-app/package.json
-file admin-app/src/main.ts
-file web/admin/index.html 'PUBLIC'
-file web/admin/assets/index-abc.js 'PUBLIC'
-file web/admin/assets/index-abc.js.map
-file web/cache/config_1.json
-file web/cache/all.less
-file web/cache/css.source.map
-file web/cache/1429684458_t22_s1.css 'PUBLIC'
-file var/cache/production/container.php '<?php echo "EXECUTED";'
-file var/log/production.log
-file var/plugin-migration/jobs/1/upload.zip
-file files/documents/invoice.pdf
-file files/backup/dump.sql
-file files/update/files/shopware.php
-file media/image/a.png 'PUBLIC'
-file media/image/b.svg '<svg xmlns="http://www.w3.org/2000/svg"/>'
-file media/image/evil.php '<?php echo "EXECUTED";'
-file media/temp/upload.png
-file vendor/autoload.php '<?php echo "EXECUTED";'
-file vendor/lib/README.md
-file vendor-bin/cs/composer.json
-file bin/console
-file engine/Library/Zend/Db.php '<?php echo "EXECUTED";'
-file engine/Shopware/Kernel.php '<?php echo "EXECUTED";'
-file engine/Shopware/Plugins/Default/Core/Foo/plugin.xml
-file engine/Shopware/Plugins/Default/Core/Foo/plugin.png 'PUBLIC'
-file custom/plugins/Foo/plugin.xml
-file custom/plugins/Foo/Resources/config.xml
-file custom/plugins/Foo/plugin.png 'PUBLIC'
-file custom/plugins/Foo/Foo.php '<?php echo "EXECUTED";'
-file themes/Frontend/Foo/package.json
-file themes/Frontend/Foo/Gruntfile.js
-file themes/Frontend/Foo/frontend/_public/src/js/a.js 'PUBLIC'
-file themes/Frontend/Foo/frontend/_public/src/js/a.js.map
-file themes/Frontend/Foo/frontend/index/index.tpl
-file .env
-file .git/HEAD
-file .htaccess
-file .well-known/security.txt 'PUBLIC'
-file config.php '<?php echo "EXECUTED";'
-file config.php.dist
-file composer.json
-file composer.lock
-file README.md
-file UPGRADE-5.7.md
-file nginx.conf.dist
-file autoload.php '<?php echo "EXECUTED";'
-file license.txt 'PUBLIC'
-file docs/BACKEND-ARCHITEKTUR.md
-file tests/x.txt
-file build/x.txt
-file snippets/frontend.ini
-file _sql/migrations/1.sql
+# shellcheck source=.github/scripts/webserver-testtree.sh
+source .github/scripts/webserver-testtree.sh
 
 sed -e "s|listen 80;|listen 127.0.0.1:$port;|" \
     -e "s|root /var/www/nuevo5;|root $root;|" \
@@ -112,39 +47,8 @@ EOF
 
 nginx -t -e "$work/error.log" -p "$work" -c "$work/nginx.conf" 2>&1 | grep -v "^nginx: \[warn\] the \"user\" directive" || true
 nginx -e "$work/error.log" -p "$work" -c "$work/nginx.conf"
-PHP_FCGI_CHILDREN=2 "$PHP_CGI" -b "127.0.0.1:$fcgi" >/dev/null 2>&1 &
-cgi_pid=$!
-# A busy machine can need longer than a second, wait until both answer
-for name in "php-cgi:$fcgi" "nginx:$port"; do
-    for _ in $(seq 100); do
-        (exec 3<>"/dev/tcp/127.0.0.1/${name#*:}") 2>/dev/null && continue 2
-        sleep 0.2
-    done
-    echo "${name%:*} does not answer on port ${name#*:}" >&2
-    exit 1
-done
-
-failed=0
-# expect <path> <status> [<body prefix>] [<header>]
-expect() {
-    local path="$1" status="$2" body="${3:-}" header="${4:-}" out code content
-    out="$(curl -s -o "$work/body" -D "$work/head" -w '%{http_code}' "http://127.0.0.1:$port$path")"
-    code="$out"
-    content="$(cat "$work/body")"
-    if [ "$code" != "$status" ]; then
-        echo "FAIL $path: status $code, expected $status"; failed=1; return
-    fi
-    if [[ "$content" == *SECRET* || "$content" == *'<?php'* || "$content" == *EXECUTED* ]]; then
-        echo "FAIL $path: protected content delivered"; failed=1; return
-    fi
-    if [ -n "$body" ] && [[ "$content" != "$body"* ]]; then
-        echo "FAIL $path: body '${content:0:60}', expected '$body…'"; failed=1; return
-    fi
-    if [ -n "$header" ] && ! grep -qi "^$header" "$work/head"; then
-        echo "FAIL $path: header '$header' missing"; failed=1; return
-    fi
-    echo "ok   $path → $code"
-}
+start_php
+wait_for "php:$fcgi" "nginx:$port"
 
 # Front controller, new backend, installer
 expect / 200 'FRONT /' 'X-Frame-Options: SAMEORIGIN'
@@ -169,22 +73,33 @@ expect /backend/media/image/a.png 200 'PUBLIC'
 expect /custom/plugins/Foo/plugin.png 200 'PUBLIC'
 expect /engine/Shopware/Plugins/Default/Core/Foo/plugin.png 200 'PUBLIC'
 expect /themes/Frontend/Foo/frontend/_public/src/js/a.js 200 'PUBLIC'
+# The classic backend loads these two libraries in the browser
+expect /engine/Library/ExtJs/ext-all.js 200 'PUBLIC'
+expect /engine/Library/TinyMce/tiny_mce.js 200 'PUBLIC'
+expect /engine/Library/TinyMce/themes/advanced/link.htm 200 'PUBLIC'
+expect /files/downloads/manual.zip 200 'PUBLIC'
 expect /.well-known/security.txt 200 'PUBLIC'
 expect /license.txt 200 'PUBLIC'
+# Directories of the repository: the shop answers, so that a category may have the same name
+for path in /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt /tools/x.txt /snippets/frontend.ini /tools/ /tools/hammer; do
+    expect "$path" 200 "FRONT $path"
+done
 
 # Never delivered
 for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.ts \
     /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
     /web/cache/config_1.json /web/cache/all.less \
     /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
-    /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /media/temp/upload.png /media/image/evil.php \
+    /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP \
     /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
-    /engine/Library/Zend/Db.php /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
+    /engine/Library/Zend/Db.php /engine/Library/Zend/Locale/Data/de.xml /engine/Library/TinyMce/evil.php \
+    /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
     /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Foo.php \
     /themes/Frontend/Foo/package.json /themes/Frontend/Foo/Gruntfile.js /themes/Frontend/Foo/frontend/index/index.tpl \
     /.env /.git/HEAD /.htaccess /config.php /config.php.dist /composer.json /composer.lock /README.md \
-    /UPGRADE-5.7.md /nginx.conf.dist /autoload.php /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt \
-    /snippets/frontend.ini /_sql/migrations/1.sql \
+    /UPGRADE-5.7.md /nginx.conf.dist /autoload.php /CHANGELOG.md /_sql/migrations/1.sql /sbom/composer.cdx.json \
+    /shop.sql /backup.tar.gz /shop.zip /config.php.bak /config.php~ /custom/plugins/Foo/Foo.php.orig \
+    /files/evil.php /files/evil.phtml /web/evil.php /recovery/common/vendor/composer/installed.json \
     /recovery/install/src/Foo.php /recovery/install/data/install.lock /recovery/update/data/state.json; do
     expect "$path" 404
 done
