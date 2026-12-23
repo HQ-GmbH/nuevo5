@@ -12,6 +12,8 @@
 
 - **Updater auf der Konsole öffnet den Shop wieder** (2026-12-23; `recovery/update/src/Command/UpdateCommand.php`): Nach einem Update, das im Backend gestartet wurde, endet die Wartungsseite von selbst. Updates von Hand wie bisher.
   *After an update started in the backend, the console updater opens the shop again.*
+- **Updater läuft nach einer Unterbrechung weiter** (2026-12-23; `recovery/update/src/Steps/UnpackStep.php`, `Cleanup.php`, `PathBuilder.php`): Eine schon vorhandene Sicherung ersetzter Dateien in `files/backup/auto_update` hält ihn nicht mehr an. Sie bleibt unter anderem Namen erhalten, bis das Update fertig ist.
+  *The updater goes on after an interruption: an existing backup of replaced files no longer stops it.*
 
 ## FEATURELISTE: Backend
 | Updates von nuevo5 aus dem Backend: signierte Pakete, Prüfung der Voraussetzungen, Übergabe an den Updater; aus, bis der Betreiber es einschaltet, und gesperrt, bis der Schlüssel des Projekts feststeht | in Arbeit | Betreiber | 2026-12-23 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |

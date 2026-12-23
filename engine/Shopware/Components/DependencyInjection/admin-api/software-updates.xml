@@ -41,6 +41,7 @@
             <argument type="service" id="Nuevo5\Components\Update\UpdateSource"/>
             <argument type="service" id="Nuevo5\Components\Update\UpdateKeys"/>
             <argument type="service" id="Nuevo5\Components\Update\UpdatePackage"/>
+            <argument type="service" id="corelogger"/>
         </service>
 
         <service id="Nuevo5\Components\Update\UpdateSearchCronSubscriber" class="Nuevo5\Components\Update\UpdateSearchCronSubscriber">

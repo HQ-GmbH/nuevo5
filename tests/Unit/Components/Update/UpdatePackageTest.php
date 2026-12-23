@@ -98,7 +98,7 @@ class UpdatePackageTest extends TestCase
      */
     public function testAStepOfTheDownloadStopsWhenItsTimeIsOver(): void
     {
-        $manifest = $this->world->publish(UpdateWorld::files(more: ['media.bin' => random_bytes(600000)]));
+        $manifest = $this->world->publish(UpdateWorld::files(more: ['media.bin' => random_bytes(600000)]), ['unpackedSize' => 1000000]);
         $package = $this->world->package();
         $first = $package->download($manifest, 0);
         static::assertGreaterThan(0, $first);

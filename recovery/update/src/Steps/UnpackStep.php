@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\Steps;
@@ -28,7 +31,7 @@ use Gaufrette\Filesystem;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
-use Shopware\Recovery\Update\pathBuilder;
+use Shopware\Recovery\Update\PathBuilder;
 use SplFileInfo;
 
 class UnpackStep
@@ -82,8 +85,11 @@ class UnpackStep
         $backupDirRelative = $inflector->getBackupDirRelative();
 
         if ($offset == 0) {
-            if ($localFs->has($backupDirRelative)) {
-                $localFs->rename($backupDirRelative, rtrim($backupDirRelative, '/') . uniqid());
+            // Backup of an earlier update, or of this one before it was interrupted: it is kept under another name.
+            // The file system above only knows files, not directories.
+            $backupDir = $inflector->getBackupDir();
+            if (is_dir($backupDir) && !@rename($backupDir, $backupDir . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)))) {
+                throw new RuntimeException(sprintf('The directory "%s" could not be renamed.', $backupDirRelative));
             }
 
             // Maybe we have to create backup dir here:

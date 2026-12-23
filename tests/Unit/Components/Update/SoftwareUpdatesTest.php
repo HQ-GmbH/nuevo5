@@ -25,6 +25,7 @@ use Nuevo5\Components\Update\UpdateKeys;
 use Nuevo5\Components\Update\UpdateSettings;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Search and what is offered: only newer, signed, not expired and never older than something seen before.
@@ -103,6 +104,18 @@ class SoftwareUpdatesTest extends TestCase
         // Nobody can put a description into the database without a signature
         $this->settings->update(['manifest' => json_encode(['manifest' => base64_encode(UpdateWorld::manifest()), 'signatures' => []], JSON_THROW_ON_ERROR)]);
         static::assertNull($this->updates()->available($now));
+    }
+
+    /**
+     * The page only names the kind of problem and points to the log.
+     */
+    public function testTheLogHasTheReasonOfAFailedSearch(): void
+    {
+        $source = $this->world->source();
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(static::once())->method('error')->with(static::stringContains('status 404'));
+        $updates = new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), '1.1.0', $logger);
+        static::assertSame(UpdateException::UNREACHABLE, $updates->search(new DateTimeImmutable()));
     }
 
     public function testTheInstalledVersionIsNoUpdate(): void

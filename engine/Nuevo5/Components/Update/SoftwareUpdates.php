@@ -19,6 +19,7 @@ namespace Nuevo5\Components\Update;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Psr\Log\LoggerInterface;
 
 /**
  * Updates of nuevo5 from the backend (docs/backend/software-updates.md): what is possible, the search and the
@@ -47,12 +48,13 @@ class SoftwareUpdates
         private readonly UpdateKeys $keys,
         private readonly UpdatePackage $package,
         private readonly ?string $installed,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
-    public static function create(UpdateSettings $settings, UpdateSource $source, UpdateKeys $keys, UpdatePackage $package): self
+    public static function create(UpdateSettings $settings, UpdateSource $source, UpdateKeys $keys, UpdatePackage $package, LoggerInterface $logger): self
     {
-        return new self($settings, $source, $keys, $package, Nuevo5Version::installed());
+        return new self($settings, $source, $keys, $package, Nuevo5Version::installed(), $logger);
     }
 
     public function installedVersion(): ?string
@@ -98,6 +100,8 @@ class SoftwareUpdates
             ];
         } catch (UpdateException $exception) {
             $result = $exception->reason;
+            // The page only names the kind of problem and points to the log
+            $this->logger?->error('Search for updates: ' . $exception->getMessage());
         }
         $this->settings->update($values + ['searched_at' => $now->format('Y-m-d H:i:s'), 'search_result' => $result]);
 

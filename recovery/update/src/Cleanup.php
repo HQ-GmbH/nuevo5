@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update;
@@ -164,38 +167,40 @@ class Cleanup
      */
     private function deleteTemporaryBackupDirectory($deletedFileCount)
     {
-        $directoryIterator = $this->getDirectoryIterator($this->backupDirectory);
         $deleteResult = new DeleteResult($deletedFileCount);
 
-        foreach ($directoryIterator as $directory) {
-            if ($directory->isDot()) {
-                continue;
-            }
-
-            if ($directory->isFile()) {
-                $this->delete($directory, $deleteResult);
-                continue;
-            }
-
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($directory->getRealPath(), FilesystemIterator::SKIP_DOTS),
-                RecursiveIteratorIterator::CHILD_FIRST
-            );
-
-            /** @var SplFileInfo $path */
-            foreach ($iterator as $path) {
-                $this->delete($path, $deleteResult);
-
-                if ($this->isTimeElapsed()) {
-                    return $deleteResult;
+        // After an interruption, the first part of the backup has another name (Steps\UnpackStep)
+        foreach ([$this->backupDirectory, ...(glob($this->backupDirectory . '_*', GLOB_ONLYDIR) ?: [])] as $backupDirectory) {
+            foreach ($this->getDirectoryIterator($backupDirectory) as $directory) {
+                if ($directory->isDot()) {
+                    continue;
                 }
-            }
 
-            $this->delete($directory, $deleteResult);
+                if ($directory->isFile()) {
+                    $this->delete($directory, $deleteResult);
+                    continue;
+                }
+
+                $iterator = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator($directory->getRealPath(), FilesystemIterator::SKIP_DOTS),
+                    RecursiveIteratorIterator::CHILD_FIRST
+                );
+
+                /** @var SplFileInfo $path */
+                foreach ($iterator as $path) {
+                    $this->delete($path, $deleteResult);
+
+                    if ($this->isTimeElapsed()) {
+                        return $deleteResult;
+                    }
+                }
+
+                $this->delete($directory, $deleteResult);
+            }
+            @rmdir($backupDirectory);
         }
 
         $deleteResult->setReady();
-        @rmdir($this->backupDirectory);
         $deleteResult->countUp();
 
         return $deleteResult;
