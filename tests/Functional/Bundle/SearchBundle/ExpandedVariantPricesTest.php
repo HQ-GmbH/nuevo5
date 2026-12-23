@@ -180,12 +180,12 @@ class ExpandedVariantPricesTest extends TestCase
         $connection = $container->get(Connection::class);
         $groups = $connection->fetchAllKeyValue("SELECT groupkey, id FROM s_core_customergroups WHERE groupkey IN ('EK', 'H')");
         $connection->executeStatement('DELETE FROM s_core_pricegroups_discounts');
-        // From one piece on, from a higher quantity on, only for merchants
-        foreach ([[1, 'EK', 1, 5], [1, 'EK', 10, 20], [1, 'H', 1, 10], [1, 'H', 5, 30], [2, 'EK', 5, 30], [2, 'H', 3, 25], [3, 'H', 4, 12]] as [$id, $key, $quantity, $discount]) {
+        // From one piece on, from a higher quantity on, only for merchants, different start for customers and merchants, only for customers
+        foreach ([[1, 'EK', 1, 5], [1, 'EK', 10, 20], [1, 'H', 1, 10], [1, 'H', 5, 30], [2, 'EK', 5, 30], [2, 'H', 3, 25], [3, 'H', 4, 12], [4, 'EK', 5, 30], [4, 'H', 1, 10], [5, 'EK', 1, 8]] as [$id, $key, $quantity, $discount]) {
             $connection->executeStatement('INSERT IGNORE INTO s_core_pricegroups (id, description) VALUES (?, ?)', [$id, 'n5 ' . $id]);
             $connection->insert('s_core_pricegroups_discounts', ['groupID' => $id, 'customergroupID' => (int) $groups[$key], 'discountstart' => $quantity, 'discount' => $discount]);
         }
-        $connection->executeStatement('UPDATE s_articles SET pricegroupID = 1 + MOD(id, 3), pricegroupActive = IF(MOD(id, 4) > 0, 1, 0)');
+        $connection->executeStatement('UPDATE s_articles SET pricegroupID = 1 + MOD(id, 5), pricegroupActive = IF(MOD(id, 4) > 0, 1, 0)');
         // One price for all variants of a product, with graduated prices of its own; every second one also for merchants
         $connection->executeStatement('DELETE FROM s_articles_prices');
         foreach (["'EK', 1, '3'" => [20, 0], "'EK', 4, 'beliebig'" => [15, 0], "'H', 1, '3'" => [18, 1], "'H', 4, 'beliebig'" => [12, 1]] as $columns => [$price, $modulo]) {
