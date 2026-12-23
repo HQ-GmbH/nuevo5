@@ -662,6 +662,7 @@ return [
         'Nuevo5\Frontend\LoginAsCustomerController',
         'Nuevo5\PluginMigration\Job\MigrationJobs',
         'Nuevo5\PluginMigration\Job\TestShopInstaller',
+        'Nuevo5\PluginSdk\Internal\ServiceClasses',
         'PDO',
         'Psr\Container\ContainerInterface',
         'SessionHandlerInterface',
