@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Audit\ChangeLog;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\QueryValue;
+use Nuevo5\AdminApi\ListExport\ListExportLog;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -109,8 +110,8 @@ final class LogController
     }
 
     /**
-     * Deletes entries. Entries about deletions stay until the retention period ends, so that nobody can remove the
-     * trace of a deletion.
+     * Deletes entries. Entries about deletions and about exports of personal data stay until their retention period
+     * ends, so that nobody can remove the trace.
      *
      * @return array{deleted: int, kept: int}
      */
@@ -121,9 +122,9 @@ final class LogController
 
         return $this->connection->transactional(function () use ($ids, $context, $request): array {
             $deleted = (int) $this->connection->executeStatement(
-                'DELETE FROM s_core_log WHERE id IN (:ids) AND `key` <> :kept',
-                ['ids' => $ids, 'kept' => self::KEY_DELETED],
-                ['ids' => ArrayParameterType::INTEGER]
+                'DELETE FROM s_core_log WHERE id IN (:ids) AND `key` NOT IN (:kept)',
+                ['ids' => $ids, 'kept' => [self::KEY_DELETED, ListExportLog::KEY]],
+                ['ids' => ArrayParameterType::INTEGER, 'kept' => ArrayParameterType::STRING]
             );
             $kept = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_log WHERE id IN (:ids)', ['ids' => $ids], ['ids' => ArrayParameterType::INTEGER]);
             if ($deleted > 0) {

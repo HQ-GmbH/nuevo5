@@ -22,6 +22,7 @@ use Doctrine\DBAL\DriverManager;
 use Enlight_Components_Cron_Job;
 use Enlight_Components_Cron_Manager;
 use Enlight_Event_Handler_Default;
+use Nuevo5\AdminApi\ListExport\ListExportLog;
 use Nuevo5\Components\Cron\CronjobRuns;
 use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
@@ -286,9 +287,12 @@ class CronjobApiTest extends TestCase
     public function testTheCleanUpUsesTheRetentionPeriod(): void
     {
         $connection = $this->connection();
-        $connection->insert('s_core_log', ['type' => 'backend', '`key`' => 'n5old', 'text' => '', '`date`' => date('Y-m-d H:i:s', time() - 40 * 86400), 'user' => '', 'ip_address' => '', 'user_agent' => '', 'value4' => '']);
+        foreach (['n5old', ListExportLog::KEY] as $key) {
+            $connection->insert('s_core_log', ['type' => 'backend', '`key`' => $key, 'text' => 'n5old', '`date`' => date('Y-m-d H:i:s', time() - 40 * 86400), 'user' => '', 'ip_address' => '', 'user_agent' => '', 'value4' => '']);
+        }
         $config = $this->getContainer()->get('config');
         $before = $config->get('nuevo5BackendLogDays');
+        $exportBefore = $config->get('nuevo5ExportLogDays');
         // The plugin comes with the shop, but is not installed everywhere
         require_once __DIR__ . '/../../../engine/Shopware/Plugins/Default/Frontend/CronRefresh/Bootstrap.php';
         $plugin = new Shopware_Plugins_Frontend_CronRefresh_Bootstrap('CronRefresh');
@@ -297,13 +301,23 @@ class CronjobApiTest extends TestCase
         static::assertInstanceOf(Enlight_Components_Cron_Job::class, $job);
         $args = new Shopware_Components_Cron_CronJob(['job' => $job]);
         try {
+            $config->offsetSet('nuevo5ExportLogDays', 60);
             foreach ([0 => 1, 60 => 1, 30 => 0] as $days => $left) {
                 $config->offsetSet('nuevo5BackendLogDays', $days);
                 $plugin->onCronJobClearing($args);
                 static::assertSame($left, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_core_log WHERE `key` = 'n5old'"), $days . ' days');
             }
+            // Entries about exports of personal data have a period of their own
+            $exports = static fn (): int => (int) $connection->fetchOne("SELECT COUNT(*) FROM s_core_log WHERE text = 'n5old'");
+            static::assertSame(1, $exports());
+            foreach ([0 => 1, 60 => 1, 30 => 0] as $days => $left) {
+                $config->offsetSet('nuevo5ExportLogDays', $days);
+                $plugin->onCronJobClearing($args);
+                static::assertSame($left, $exports(), $days . ' days, exports');
+            }
         } finally {
             $config->offsetSet('nuevo5BackendLogDays', $before);
+            $config->offsetSet('nuevo5ExportLogDays', $exportBefore);
         }
     }
 

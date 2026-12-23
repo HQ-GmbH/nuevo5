@@ -185,7 +185,7 @@ function formatTime(value: string | null): string {
     item-key="id"
     selectable
     :columns="columns"
-    exportable
+    :exportable="session.can('order', 'export')"
     v-model:panel="filterState"
     :panel-empty="emptyOrderFilters()"
     :panel-conditions="orderOperatorFilters"

@@ -25,6 +25,8 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\ListExport\ListExportLog;
+
 /**
  * Shopware Plugin Frontend CronRefresh
  *
@@ -70,11 +72,21 @@ class Shopware_Plugins_Frontend_CronRefresh_Bootstrap extends Shopware_Component
         $result = $connection->executeQuery($sql);
         $data['search']['rows'] = $result->rowCount();
 
-        // Delete old entries from s_core_log (basic setting, default 30 days, 0 = never)
-        $logDays = (int) $this->get(\Shopware_Components_Config::class)->get('nuevo5BackendLogDays', 30);
-        $data['log']['rows'] = $logDays > 0
-            ? $connection->executeStatement('DELETE FROM s_core_log WHERE `date` < DATE_SUB(CURRENT_DATE, INTERVAL ' . $logDays . ' DAY)')
-            : 0;
+        // Delete old entries from s_core_log (basic settings, 0 = never); those about exports of personal data have a period of their own
+        $config = $this->get(\Shopware_Components_Config::class);
+        $periods = [
+            'log' => ['nuevo5BackendLogDays', 30, '`key` <> ?'],
+            'export_log' => ['nuevo5ExportLogDays', 365, '`key` = ?'],
+        ];
+        foreach ($periods as $name => [$setting, $default, $condition]) {
+            $days = (int) $config->get($setting, $default);
+            $data[$name]['rows'] = $days > 0
+                ? $connection->executeStatement(
+                    'DELETE FROM s_core_log WHERE `date` < ? AND ' . $condition,
+                    [(new DateTimeImmutable('today'))->modify('-' . $days . ' days')->format('Y-m-d H:i:s'), ListExportLog::KEY]
+                )
+                : 0;
+        }
 
         $data['referrer']['rows'] = $this->deleteOldReferrerData($this->get(\Shopware_Components_Config::class)->get('maximumReferrerAge'));
         $data['article_impression']['rows'] = $this->deleteOldArticleImpressionData($this->get(\Shopware_Components_Config::class)->get('maximumImpressionAge'));

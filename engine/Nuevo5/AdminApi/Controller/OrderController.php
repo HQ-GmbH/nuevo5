@@ -126,7 +126,7 @@ final class OrderController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/orders', methods: ['GET'], name: 'orders.list', acl: 'order:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
-    #[ListExport('bestellungen', personalData: true)]
+    #[ListExport('bestellungen', personalData: true, acl: 'order:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

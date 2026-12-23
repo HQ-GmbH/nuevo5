@@ -153,7 +153,7 @@ function salutation(value: string | null): string {
     resource="/customers"
     item-key="id"
     :columns="columns"
-    exportable
+    :exportable="session.can('customer', 'export')"
     :boolean-filters="booleanFilters"
     v-model:panel="filterState"
     :panel-empty="emptyFilters()"
