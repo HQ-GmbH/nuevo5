@@ -50,7 +50,7 @@ Ein Fehler im eigenen SQL einer einzigen Versandart lässt die Abfrage aller Ver
 
 ## Feiertage
 
-`s_premium_holidays.calculation` enthält eine Formel, aus der der Shop das nächste Datum berechnet. `HolidayRule` übersetzt die beiden üblichen Formen (fester Tag, Abstand zu Ostern) in Felder; andere Formeln, etwa die des Buß- und Bettags, bleiben erhalten und heißen „Eigene Berechnung“.
+`s_premium_holidays.calculation` enthält eine Formel, aus der der Shop das nächste Datum berechnet. `HolidayRule` übersetzt die beiden üblichen Formen (fester Tag, Abstand zu Ostern) in Felder; andere Formeln, etwa die des Buß- und Bettags, bleiben erhalten und heißen „Eigene Berechnung“. Das gespeicherte Datum schreibt der Shop erst fort, wenn jemand die Kasse öffnet; die Übersicht rechnet den nächsten Termin deshalb selbst aus, bei eigenen Berechnungen mit `HolidayTableUpdater::getNextDate()`.
 
 ## Prüfen von Hand
 

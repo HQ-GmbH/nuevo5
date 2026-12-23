@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\Service\Filter;
 
 use Enlight_Components_Mail;
+use Shopware_Components_Config;
 
 abstract class AssociationExistsFilter implements MailFilterInterface
 {
@@ -38,15 +42,18 @@ abstract class AssociationExistsFilter implements MailFilterInterface
      */
     private $associations;
 
-    public function __construct(bool $active, array $associations)
+    private ?Shopware_Components_Config $config;
+
+    public function __construct(bool $active, array $associations, ?Shopware_Components_Config $config = null)
     {
+        $this->config = $config;
         $this->active = $active;
         $this->associations = $associations;
     }
 
     public function filter(?Enlight_Components_Mail $mail): ?Enlight_Components_Mail
     {
-        if (!$this->active || $mail === null) {
+        if ($mail === null || !$this->isActive()) {
             return $mail;
         }
 
@@ -62,5 +69,17 @@ abstract class AssociationExistsFilter implements MailFilterInterface
     public function getName(): string
     {
         return self::class;
+    }
+
+    /**
+     * nuevo5: with the configuration the current setting counts, also in a worker that runs for an hour.
+     */
+    private function isActive(): bool
+    {
+        if ($this->config === null) {
+            return $this->active;
+        }
+
+        return \in_array($this->getName(), (array) $this->config->get('mailLogActiveFilters'), true);
     }
 }

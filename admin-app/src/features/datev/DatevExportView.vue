@@ -16,7 +16,7 @@ import BackgroundRunsHint from '../../components/BackgroundRunsHint.vue';
 import DatevOssPanel from './DatevOssPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
-import { type DatevExport, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, previousMonth, progress, type RunItem, type RunKind } from './datev';
+import { type DatevExport, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, fullSlotLabel, previousMonth, progress, type RunItem, type RunKind } from './datev';
 import { formatDate, formatDateRange, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
     <v-alert v-if="status.missingSettings.length" type="warning" variant="tonal" class="mb-2">
       {{ t('datev.missingSettings', { fields: status.missingSettings.map((field) => t(`datev.field.${field}`)).join(', ') }) }}
     </v-alert>
-    <v-alert v-if="status.missingAccounts.length" type="warning" variant="tonal" class="mb-2">{{ t('datev.missingAccounts', { slots: status.missingAccounts.join(', ') }) }}</v-alert>
+    <v-alert v-if="status.missingAccounts.length" type="warning" variant="tonal" class="mb-2">{{ t('datev.missingAccounts', { slots: status.missingAccounts.map((slot) => fullSlotLabel(slot, t)).join(', ') }) }}</v-alert>
 
     <v-card class="mb-4" variant="outlined">
       <v-card-title tag="h2">{{ t('datev.export.period') }}</v-card-title>
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
               <tr v-for="row in run.summary.accounts" :key="`${row.account}|${row.taxKey}|${row.case}|${row.rate}`">
                 <td>{{ row.account }}</td>
                 <td>{{ row.taxKey }}</td>
-                <td>{{ row.slot }}</td>
+                <td>{{ fullSlotLabel(row.slot, t) }}</td>
                 <td class="text-right">{{ row.rate.toLocaleString(numberLocale) }} %</td>
                 <td class="text-right">{{ euro(row.debitCents, numberLocale) }}</td>
                 <td class="text-right">{{ euro(row.creditCents, numberLocale) }}</td>

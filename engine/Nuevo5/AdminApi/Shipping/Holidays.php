@@ -27,6 +27,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Shopware\Components\HolidayTableUpdater;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Dispatch\Holiday;
 use Throwable;
@@ -44,6 +45,7 @@ class Holidays
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly UsageCheck $usages,
+        private readonly HolidayTableUpdater $dates,
     ) {
     }
 
@@ -169,7 +171,7 @@ class Holidays
             'name' => $row['name'],
             'rule' => $rule,
             // The shop updates the stored date when a customer opens the checkout, so it may have passed
-            'date' => $next?->format('Y-m-d') ?? $row['date'],
+            'date' => $next?->format('Y-m-d') ?? ($row['date'] < date('Y-m-d') ? $this->dates->getNextDate($row['calculation']) : null) ?? $row['date'],
             'shippingMethodCount' => $row['methods'],
             'changed' => self::fingerprint($row),
         ];

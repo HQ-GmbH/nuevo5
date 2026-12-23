@@ -27,8 +27,8 @@
 
 namespace Shopware\Bundle\MailBundle\Service;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityNotFoundException;
 use Enlight_Components_Mail;
 use Exception;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
@@ -73,6 +73,8 @@ class LogService implements LogServiceInterface
         }
 
         $this->entries[] = $this->entryBuilder->build($mail);
+        // nuevo5: an error before does not keep a long running process from writing this one
+        $this->flushError = false;
         $this->handleErrorMail($mail);
     }
 
@@ -85,47 +87,27 @@ class LogService implements LogServiceInterface
             return;
         }
 
-        $this->connection->beginTransaction();
-
-        try {
-            $contacts = $this->loadContacts();
-
-            foreach ($this->entries as $entry) {
-                $this->connection->insert('s_mail_log', [
-                    'type_id' => $entry->getType() ? $entry->getType()->getId() : null,
-                    'order_id' => $entry->getOrder() ? $entry->getOrder()->getId() : null,
-                    'shop_id' => $entry->getShop() ? $entry->getShop()->getId() : null,
-                    'subject' => $entry->getSubject(),
-                    'sender' => (string) $entry->getSender(),
-                    'sent_at' => $entry->getSentAt()->format('Y-m-d H:i:s'),
-                    'content_html' => $entry->getContentHtml(),
-                    'content_text' => $entry->getContentText(),
-                ]);
-                $mailLogId = (int) $this->connection->lastInsertId();
-
-                foreach ($entry->getDocuments() as $document) {
-                    $this->connection->insert('s_mail_log_document', [
-                        'log_id' => $mailLogId,
-                        'document_id' => $document->getId(),
-                    ]);
-                }
-
-                foreach ($entry->getRecipients() as $recipient) {
-                    $mail = mb_strtolower(trim($recipient->getMailAddress()));
-
-                    $this->connection->insert('s_mail_log_recipient', [
-                        'log_id' => $mailLogId,
-                        'contact_id' => $recipient->getId() ?: (int) $contacts[$mail],
-                    ]);
+        // nuevo5: each entry on its own, so that one that cannot be written does not hold back the others
+        $failed = [];
+        $error = null;
+        foreach ($this->entries as $entry) {
+            try {
+                $this->connection->transactional(fn () => $this->write($entry, true));
+            } catch (Exception) {
+                try {
+                    // E.g. the order was deleted meanwhile: the mail was sent nevertheless
+                    $this->connection->transactional(fn () => $this->write($entry, false));
+                } catch (Exception $exception) {
+                    $failed[] = $entry;
+                    $error ??= $exception;
                 }
             }
+        }
 
-            $this->connection->commit();
-            // nuevo5: written entries are not written again by the next flush (long running processes flush repeatedly)
-            $this->entries = [];
-        } catch (Exception $exception) {
-            $this->connection->rollback();
-            throw $exception;
+        // Written entries are not written again by the next flush (long running processes flush repeatedly)
+        $this->entries = $failed;
+        if ($error !== null) {
+            throw $error;
         }
     }
 
@@ -149,37 +131,51 @@ class LogService implements LogServiceInterface
         }
     }
 
-    private function loadContacts(): array
+    /**
+     * @param bool $linked false: without the records the entry refers to, which may be gone
+     */
+    private function write(Log $entry, bool $linked): void
     {
-        $recipients = [];
+        $this->connection->insert('s_mail_log', [
+            'type_id' => $linked && $entry->getType() ? $entry->getType()->getId() : null,
+            'order_id' => $linked && $entry->getOrder() ? $entry->getOrder()->getId() : null,
+            'shop_id' => $linked && $entry->getShop() ? $entry->getShop()->getId() : null,
+            'subject' => $entry->getSubject(),
+            'sender' => (string) $entry->getSender(),
+            'sent_at' => $entry->getSentAt()->format('Y-m-d H:i:s'),
+            'content_html' => $entry->getContentHtml(),
+            'content_text' => $entry->getContentText(),
+        ]);
+        $mailLogId = (int) $this->connection->lastInsertId();
 
-        foreach ($this->entries as $entry) {
-            foreach ($entry->getRecipients() as $recipient) {
-                if ($recipient->getId()) {
-                    continue;
-                }
-
-                $recipients[] = mb_strtolower($recipient->getMailAddress());
-            }
+        foreach ($linked ? $entry->getDocuments() : [] as $document) {
+            $this->connection->insert('s_mail_log_document', [
+                'log_id' => $mailLogId,
+                'document_id' => $document->getId(),
+            ]);
         }
 
-        $recipients = array_values(array_unique(array_filter(array_map('trim', $recipients))));
-        if ($recipients === []) {
-            return [];
-        }
-
-        $sql = 'SELECT LOWER(mail_address), id FROM s_mail_log_contact WHERE mail_address IN (:addresses)';
-        $foundRecipients = $this->connection->executeQuery($sql, ['addresses' => $recipients], ['addresses' => ArrayParameterType::STRING])->fetchAllKeyValue();
-
-        foreach ($recipients as $recipient) {
-            if (\array_key_exists($recipient, $foundRecipients)) {
+        foreach ($entry->getRecipients() as $recipient) {
+            $contactId = $linked ? $recipient->getId() : null;
+            try {
+                $contactId = $contactId ?: $this->contactId($recipient->getMailAddress());
+            } catch (EntityNotFoundException) {
+                // The address was deleted from the log meanwhile
                 continue;
             }
-
-            $this->connection->insert('s_mail_log_contact', ['mail_address' => $recipient]);
-            $foundRecipients[$recipient] = (int) $this->connection->lastInsertId();
+            $this->connection->insert('s_mail_log_recipient', ['log_id' => $mailLogId, 'contact_id' => $contactId]);
         }
+    }
 
-        return $foundRecipients;
+    private function contactId(string $address): int
+    {
+        $address = mb_strtolower(trim($address));
+        $id = $this->connection->fetchOne('SELECT id FROM s_mail_log_contact WHERE mail_address = ? ORDER BY id LIMIT 1', [$address]);
+        if ($id !== false) {
+            return (int) $id;
+        }
+        $this->connection->insert('s_mail_log_contact', ['mail_address' => $address]);
+
+        return (int) $this->connection->lastInsertId();
     }
 }

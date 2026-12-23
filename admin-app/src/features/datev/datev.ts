@@ -229,6 +229,25 @@ export function parseSlot(slot: string): SlotInfo | null {
   return null;
 }
 
+type Translate = (key: string, values: Record<string, string>) => string;
+
+/** Tax case of an account slot as text, without its purpose: "Domestic 19 %". */
+export function caseLabel(slot: string, t: Translate): string {
+  const info = parseSlot(slot);
+  if (info === null) {
+    return slot;
+  }
+  return info.case === 'oss' && info.country !== null
+    ? t('datev.case.ossCountry', { country: info.country })
+    : t(`datev.case.${info.case}`, { rate: info.rate ?? '' });
+}
+
+/** Text of an account slot where slots of several purposes stand together: "Shipping: Domestic 19 %". */
+export function fullSlotLabel(slot: string, t: Translate): string {
+  const info = parseSlot(slot);
+  return info === null || (SINGLE_SLOTS as readonly string[]).includes(slot) ? caseLabel(slot, t) : `${t(`datev.purpose.${info.purpose}`, {})}: ${caseLabel(slot, t)}`;
+}
+
 /**
  * Account slots for the settings page per purpose: the slots with a default of the chart, the slots of the settings
  * and, for the domestic case, the rates 19 and 7; sorted by case, rate (descending) and country.

@@ -1,3 +1,6 @@
+-- Modified by the nuevo5 project (HQ GmbH and contributors)
+-- since 2026-12-23; see CHANGELOG.md and the Git history for details.
+
 -- s_core_paymentmeans --
 UPDATE `s_core_paymentmeans` SET description = 'Debit', additionaldescription = '' WHERE name= 'debit';
 UPDATE `s_core_paymentmeans` SET description = 'Cash', additionaldescription = '' WHERE name= 'cash';
@@ -28,6 +31,9 @@ UPDATE s_core_documents SET name = 'Cancellation invoice' WHERE template = 'inde
 -- s_core_customergroups --
 UPDATE s_core_customergroups SET description = 'Default' WHERE `groupkey` = 'EK';
 UPDATE s_core_customergroups SET description = 'B2B / Reseller ' WHERE `groupkey` = 'H';
+
+-- s_core_auth_roles --
+UPDATE s_core_auth_roles SET description = 'Default group that gains access to all shop functions' WHERE name = 'local_admins';
 
 -- s_core_countries --
 UPDATE s_core_countries SET countryname = CONCAT(UPPER(SUBSTRING(countryen, 1,1)),LOWER(SUBSTRING(countryen, 2)));

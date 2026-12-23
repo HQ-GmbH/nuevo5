@@ -612,19 +612,24 @@ body.emotion--preview {
             border: 0 none;
         }
 
+        // The tile has a fixed height: the picture gives way if the price needs more room (note on the lowest price)
         .product--info {
             height: 100%;
             position: relative;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .product--image {
-            height: 60%;
+            flex: 0 1 60%;
+            min-height: 0;
+            width: 100%;
             margin: 0 auto;
         }
 
         .product--details {
-            max-height: 35%;
+            flex: none;
             width: 100%;
             margin-top: 5%;
         }
@@ -675,22 +680,25 @@ body.emotion--preview {
             height: 100%;
             position: relative;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .product--image {
-            height: 70%;
+            flex: 0 1 70%;
+            min-height: 0;
+            width: 100%;
             margin: 0 auto;
 
             &.is--large {
-                height: 100%;
+                flex-basis: 100%;
             }
         }
 
         .product--details {
-            max-height: 30%;
+            flex: none;
             width: 100%;
-            position: absolute;
-            bottom: 0; left: 0;
+            margin-top: auto;
         }
 
         .product--title {

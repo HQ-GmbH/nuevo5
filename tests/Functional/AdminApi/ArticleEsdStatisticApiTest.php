@@ -201,7 +201,10 @@ class ArticleEsdStatisticApiTest extends TestCase
 
         $this->login();
         $cookies = $this->sessionCookie();
+        // The storefront needs the symbol as HTML, the page shows it as text
+        $this->getContainer()->get('dbal_connection')->update('s_core_currencies', ['templatechar' => '&euro;'], ['standard' => 1]);
         $statistic = $this->decode($this->request('GET', '/v1/articles/' . $id . '/statistic?from=2026-01-01&to=2026-03-31', $cookies));
+        static::assertSame('€', $statistic['currency']['symbol']);
         static::assertSame(['2026-01', '2026-02', '2026-03'], array_column($statistic['months'], 'month'));
         static::assertSame(['month' => '2026-01', 'gross' => 35.7, 'net' => 30.0, 'quantity' => 3, 'orders' => 2], $statistic['months'][0]);
         static::assertSame(0, $statistic['months'][1]['quantity'], 'months without sales are listed');

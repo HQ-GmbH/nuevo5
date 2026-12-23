@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-23; see CHANGELOG.md and the Git history for details. */
 /*
 Listing
 ==========================================
@@ -209,9 +211,16 @@ It contains the viewport specific styles inside media queries.
 }
 
 .listing {
-    .clearfix();
     margin: -2% 0 0 -2%;
     padding: 0 0 2% 0;
+    // Boxes of a row have the same height, also if only one has a note on the price
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+
+    > * {
+        flex: 0 0 auto;
+    }
 }
 
     // button wrapper for ininite scrolling actions

@@ -20,6 +20,14 @@ export function mediaSrc(baseUrl: string, path: string | null): string | null {
   return `${baseUrl}/${segments.map(encodeURIComponent).join('/')}`;
 }
 
+/**
+ * Address of a picture the API names either by its path below media/ or by a complete address (embedded data, files on
+ * another host). A path is relative to the shop, not to the page of the backend.
+ */
+export function imageSrc(baseUrl: string, source: string | null): string | null {
+  return source !== null && /^(?:data:image\/|https?:\/\/)/i.test(source) ? source : mediaSrc(baseUrl, source);
+}
+
 /** Small picture of a file, or the picture itself; null if there is nothing to show (then the component shows an icon). */
 export function previewSrc(baseUrl: string, medium: Pick<Medium, 'type' | 'path' | 'previewPath'>): string | null {
   return mediaSrc(baseUrl, medium.previewPath) ?? (medium.type === 'IMAGE' ? mediaSrc(baseUrl, medium.path) : null);

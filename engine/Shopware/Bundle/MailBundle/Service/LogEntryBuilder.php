@@ -212,12 +212,20 @@ class LogEntryBuilder implements LogEntryBuilderInterface
     protected function assignRecipients(Log $logEntry, array $recipients = []): void
     {
         $knownRecipients = $this->getKnownRecipients($recipients);
-        $unknownRecipients = array_flip($recipients);
+        // nuevo5: upper and lower case do not make another recipient
+        $unknownRecipients = [];
+        foreach ($recipients as $recipient) {
+            $unknownRecipients[mb_strtolower($recipient)] ??= $recipient;
+        }
 
         $associatedContacts = [];
 
         foreach ($knownRecipients as $recipient) {
-            unset($unknownRecipients[$recipient['mail_address']]);
+            $address = mb_strtolower($recipient['mail_address']);
+            if (!isset($unknownRecipients[$address])) {
+                continue;
+            }
+            unset($unknownRecipients[$address]);
 
             $contact = $this->entityManager->getReference(
                 Contact::class,
@@ -228,9 +236,9 @@ class LogEntryBuilder implements LogEntryBuilderInterface
             }
         }
 
-        foreach (array_keys($unknownRecipients) as $recipient) {
+        foreach ($unknownRecipients as $recipient) {
             $contact = new Contact();
-            $contact->setMailAddress((string) $recipient);
+            $contact->setMailAddress($recipient);
 
             $this->persistContact($contact);
 

@@ -1,4 +1,5 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-23; see CHANGELOG.md and the Git history for details. *}<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta http-equiv="content-type" content="text/html; utf-8">
@@ -71,6 +72,19 @@ td.head  {
 #info {
     {$Containers.Content_Info.style}
 }
+
+{* nuevo5: space between the columns, whose headings touched each other; long names wrap instead of pushing the others
+   together. Only with the shipped style of the cells: documents with own CSS stay as they are. *}
+{if $Containers.Td.style|regex_replace:'/\s+/':'' == 'white-space:nowrap;padding:5px0;'}
+td.number {
+    padding-left: 3mm;
+}
+
+td.description {
+    padding-left: 2mm;
+    white-space: normal;
+}
+{/if}
 {/block}
 </style>
 </head>
@@ -177,35 +191,35 @@ td.head  {
                     </td>
                 {/block}
                 {block name="document_index_table_head_name"}
-                    <td align="left" width="48%" class="head">
+                    <td align="left" width="48%" class="head description">
                         <strong>{s name="DocumentIndexHeadName"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_quantity"}
-                    <td align="right" width="5%" class="head">
+                    <td align="right" width="5%" class="head number">
                         <strong>{s name="DocumentIndexHeadQuantity"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_tax"}
                     {if $Document.netto != true}
-                        <td align="right" width="6%" class="head">
+                        <td align="right" width="6%" class="head number">
                             <strong>{s name="DocumentIndexHeadTax"}{/s}</strong>
                         </td>
                     {/if}
                 {/block}
                 {block name="document_index_table_head_price"}
                     {if $Document.netto != true && $Document.nettoPositions != true}
-                        <td align="right" width="10%" class="head">
+                        <td align="right" width="10%" class="head number">
                             <strong>{s name="DocumentIndexHeadPrice"}{/s}</strong>
                         </td>
-                        <td align="right" width="12%" class="head">
+                        <td align="right" width="12%" class="head number">
                             <strong>{s name="DocumentIndexHeadAmount"}{/s}</strong>
                         </td>
                     {else}
-                         <td align="right" width="10%" class="head">
+                         <td align="right" width="10%" class="head number">
                             <strong>{s name="DocumentIndexHeadNet"}{/s}</strong>
                          </td>
-                         <td align="right" width="12%" class="head">
+                         <td align="right" width="12%" class="head number">
                             <strong>{s name="DocumentIndexHeadNetAmount"}{/s}</strong>
                          </td>
                     {/if}
@@ -226,7 +240,7 @@ td.head  {
             </td>
         {/block}
         {block name="document_index_table_name"}
-            <td align="left" width="48%" valign="top">
+            <td align="left" width="48%" valign="top" class="description">
             {if $position.name == 'Versandkosten'}
                 {s name="DocumentIndexPositionNameShippingCosts"}{$position.name}{/s}
             {else}
@@ -235,30 +249,30 @@ td.head  {
             </td>
         {/block}
         {block name="document_index_table_quantity"}
-            <td align="right" width="5%" valign="top">
+            <td align="right" width="5%" valign="top" class="number">
                 {$position.quantity}
             </td>
         {/block}
         {block name="document_index_table_tax"}
             {if $Document.netto != true}
-                <td align="right" width="6%" valign="top">
+                <td align="right" width="6%" valign="top" class="number">
                     {$position.tax} %
                 </td>
             {/if}
         {/block}
         {block name="document_index_table_price"}
             {if $Document.netto != true && $Document.nettoPositions != true}
-                <td align="right" width="10%" valign="top">
+                <td align="right" width="10%" valign="top" class="number">
                     {$position.price|currency}
                 </td>
-                <td align="right" width="12%" valign="top">
+                <td align="right" width="12%" valign="top" class="number">
                     {$position.amount|currency}
                 </td>
             {else}
-                <td align="right" width="10%" valign="top">
+                <td align="right" width="10%" valign="top" class="number">
                     {$position.netto|currency}
                 </td>
-                <td align="right" width="12%" valign="top">
+                <td align="right" width="12%" valign="top" class="number">
                     {$position.amount_netto|currency}
                 </td>
             {/if}

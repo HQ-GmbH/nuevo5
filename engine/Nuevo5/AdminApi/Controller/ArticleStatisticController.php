@@ -125,7 +125,8 @@ final class ArticleStatisticController
             'to' => $to->format('Y-m-d'),
             'currency' => [
                 'name' => (string) ($currency['name'] ?? ''),
-                'symbol' => (string) ($currency['templatechar'] ?? ''),
+                // Stored as HTML for the storefront ("&euro;"); the page shows it as text
+                'symbol' => html_entity_decode((string) ($currency['templatechar'] ?? ''), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'),
             ],
             'months' => $result,
             'total' => $total,

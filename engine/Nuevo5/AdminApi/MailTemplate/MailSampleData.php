@@ -338,7 +338,7 @@ final class MailSampleData
                 'payment' => ['name' => 'invoice', 'description' => 'Rechnung', 'additionaldescription' => 'Du zahlst bequem nach Erhalt der Ware.'],
                 'user' => ['email' => self::RECIPIENT, 'customernumber' => '20001'],
             ],
-            'sTaxRates' => ['19.00' => 8.59],
+            'sTaxRates' => ['19.00' => 8.58],
             'sShippingCosts' => '3,90 EUR',
             'sAmount' => '53,75 EUR',
             'sAmountNumeric' => 53.75,

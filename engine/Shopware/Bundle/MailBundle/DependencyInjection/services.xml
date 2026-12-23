@@ -25,6 +25,7 @@
 
         <service id="Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter">
             <argument type="expression">'AdministrativeMailFilter' in service('config').offsetGet('mailLogActiveFilters')</argument>
+            <argument type="service" id="Shopware_Components_Config"/>
 
             <tag name="shopware_mail.filter"/>
         </service>
@@ -32,6 +33,7 @@
         <service id="Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter"
                  class="Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter">
             <argument type="expression">'NewsletterMailFilter' in service('config').offsetGet('mailLogActiveFilters')</argument>
+            <argument type="service" id="Shopware_Components_Config"/>
 
             <tag name="shopware_mail.filter"/>
         </service>
@@ -58,6 +60,7 @@
         <service id="Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailSubscriber">
             <argument type="service" id="Shopware\Bundle\MailBundle\Service\LogServiceInterface"/>
             <argument type="expression">service('config').offsetGet('mailLogActive')</argument>
+            <argument type="service" id="Shopware_Components_Config"/>
 
             <tag name="shopware.event_subscriber"/>
         </service>

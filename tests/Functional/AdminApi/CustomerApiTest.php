@@ -189,6 +189,8 @@ class CustomerApiTest extends TestCase
         $created = $this->requestJson(201, 'POST', '/v1/customers', $new);
         static::assertSame($email, $created['email']);
         static::assertFalse($created['active']);
+        static::assertSame($shop, $created['languageShopId'], 'the shop, not the language of its locale');
+        static::assertSame($this->connection->fetchOne('SELECT l.language FROM s_core_shops s JOIN s_core_locales l ON l.id = s.locale_id WHERE s.id = ?', [$shop]), $created['language']);
         static::assertSame('Leipzig', $created['defaultBillingAddress']['city']);
         static::assertSame($created['defaultBillingAddress']['id'], $created['defaultShippingAddress']['id']);
         $row = $this->connection->fetchAssociative('SELECT password, active, accountmode FROM s_user WHERE id = ?', [$created['id']]);

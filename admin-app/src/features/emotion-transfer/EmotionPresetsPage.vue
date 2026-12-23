@@ -5,14 +5,16 @@
 <script setup lang="ts">
 // Presets of the shopping worlds as cards: own ones, then those of plugins (docs/backend/emotion-transfer.md)
 import { mdiImageOffOutline, mdiMagnify } from '@mdi/js';
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, inject, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { EmotionPreset } from '../../api/types/emotion-transfer';
 import PageHeader from '../../components/PageHeader.vue';
 import { useDelete } from '../../composables/useDelete';
+import type { AdminConfig } from '../../config';
 import { focusHeading, useRemovalFocus } from '../../focus';
 import { findMenuItemByController } from '../../legacy';
+import { imageSrc } from '../../media';
 import { useSessionStore } from '../../stores/session';
 import SavePresetDialog from './SavePresetDialog.vue';
 import { loadProblem, missingPlugins } from './transfer';
@@ -20,6 +22,7 @@ import UsePresetDialog from './UsePresetDialog.vue';
 
 const { t } = useI18n();
 const session = useSessionStore();
+const config = inject<AdminConfig>('config')!;
 
 const presets = shallowRef<EmotionPreset[] | null>(null);
 const search = ref('');
@@ -29,6 +32,8 @@ const notice = ref('');
 const chosen = shallowRef<EmotionPreset | null>(null);
 const useOpen = ref(false);
 const editOpen = ref(false);
+/** Presets whose picture could not be loaded */
+const failed = ref<number[]>([]);
 
 const classicTo = computed(() => {
   const item = findMenuItemByController(session.menu, 'Emotion');
@@ -47,6 +52,10 @@ const sections = computed(() => [
   { name: 'own', items: found.value.filter(({ custom }) => custom) },
   { name: 'supplied', items: found.value.filter(({ custom }) => !custom) },
 ].filter(({ items }) => items.length > 0));
+
+function pictureOf(preset: EmotionPreset): string | null {
+  return failed.value.includes(preset.id) ? null : imageSrc(config.baseUrl, preset.thumbnail);
+}
 
 async function load(): Promise<void> {
   problem.value = null;
@@ -120,7 +129,7 @@ async function saved(): Promise<void> {
         <li v-for="preset in section.items" :key="preset.id">
           <v-card class="presets-card" variant="outlined">
             <!-- decoration: the name is below -->
-            <img v-if="preset.thumbnail" :src="preset.thumbnail" alt="" class="presets-picture" loading="lazy">
+            <img v-if="pictureOf(preset)" :src="pictureOf(preset)!" alt="" class="presets-picture" loading="lazy" @error="failed = [...failed, preset.id]">
             <div v-else class="presets-picture presets-picture--none" aria-hidden="true"><v-icon :icon="mdiImageOffOutline" size="32" /></div>
             <v-card-title tag="h3" class="text-wrap">{{ preset.label }}</v-card-title>
             <v-card-text class="flex-grow-1">

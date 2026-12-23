@@ -196,8 +196,9 @@ Shopware provides 3 product box types:<br/>
         overflow: hidden;
     }
 
+    // Notes on the price (lowest price of 30 days, regulation price) need more room, so the heights are only minimums
     .product--price-info {
-        .unitize-height(50);
+        .unitize-min-height(50);
 
         .price--unit {
             .unitize-height(20);
@@ -219,7 +220,7 @@ Shopware provides 3 product box types:<br/>
     }
 
     .product--price {
-        .unitize-height(30);
+        .unitize-min-height(30);
 
         .price--default {
             .unitize(font-size, 18);
@@ -244,6 +245,15 @@ Shopware provides 3 product box types:<br/>
             display: inline-block;
             text-decoration: line-through;
             vertical-align: baseline;
+        }
+
+        .price--lowest-30-days,
+        .price--perishable-notice,
+        .price--regulation {
+            .unitize(font-size, 12);
+            .unitize(line-height, 16);
+            clear: both;
+            white-space: normal;
         }
     }
 
@@ -376,7 +386,7 @@ Creates a corner product badge on a product-box.
     }
 
     .product--price-info {
-        .unitize-height(70);
+        .unitize-min-height(70);
 
         .price--unit {
             .unitize-height(30);
@@ -386,16 +396,17 @@ Creates a corner product badge on a product-box.
         }
     }
 
+    // The price stands at the bottom; with a note the box grows instead of covering the name
     .product--price-outer {
-        .unitize-height(40);
-        position: relative;
+        .unitize-min-height(40);
+        display: flex;
+        align-items: flex-end;
     }
 
     .product--price {
         .unitize(line-height, 20);
-        position: absolute;
-        bottom: 0; left: 0;
-        height: auto;
+        min-height: 0;
+        width: 100%;
 
         .price--default {
             .unitize(font-size, 16);
@@ -448,7 +459,7 @@ Creates a corner product badge on a product-box.
     }
 
     .product--price-info {
-        height: auto;
+        min-height: 0;
 
         .price--unit {
             .unitize-height(14);
@@ -545,7 +556,7 @@ Creates a corner product badge on a product-box.
         .image--left(50%);
 
         .product--price-info {
-            .unitize-height(60);
+            .unitize-min-height(60);
 
             .price--unit {
                 .unitize-height(40);
@@ -574,7 +585,7 @@ Creates a corner product badge on a product-box.
         .image--top(240);
 
         .product--price-info {
-            .unitize-height(40);
+            .unitize-min-height(40);
 
             .price--unit {
                 .unitize-height(20);

@@ -3,10 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyChart,
+  caseLabel,
   checkField,
   type DatevSettings,
   type DefaultAccount,
   errorsByField,
+  fullSlotLabel,
   lines,
   ossColor,
   ossNeedsHint,
@@ -19,6 +21,7 @@ import {
   ossRuleRows,
   type DatevOssRules,
 } from '../src/features/datev/datev';
+import texts from '../src/features/datev/i18n';
 
 function entry(account: string, taxKey = ''): DefaultAccount {
   return { account, taxKey, label: 'Label', source: 'Quelle', note: '' };
@@ -53,6 +56,18 @@ describe('datev account slots', () => {
     expect(parseSlot('shipping.export')).toEqual({ purpose: 'shipping', case: 'export', rate: null, country: null });
     expect(parseSlot('voucher.multiPurpose')).toEqual({ purpose: 'voucher', case: 'multiPurpose', rate: null, country: null });
     expect(parseSlot('revenue.unknown')).toBeNull();
+  });
+
+  it('names the slots in words, with the purpose where several stand together', () => {
+    const t = (key: string, values: Record<string, string>): string => {
+      const text = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], texts.de);
+      return String(text).replace(/{(\w+)}/g, (_, name: string) => values[name] ?? '');
+    };
+    expect([caseLabel('revenue.domestic.19', t), caseLabel('credit.oss.FR', t)]).toEqual(['Inland 19 %', 'OSS FR']);
+    expect(['revenue.domestic.19', 'shipping.export', 'credit.oss.FR', 'voucher.multiPurpose', 'rounding.income'].map((slot) => fullSlotLabel(slot, t))).toEqual([
+      'Erlöse: Inland 19 %', 'Versand: Ausfuhr in ein Drittland (steuerfrei)', 'Gutschriften: OSS FR', 'Mehrzweckgutscheine (Verkauf und Einlösung)', 'Rundungsertrag',
+    ]);
+    expect(fullSlotLabel('something.else', t)).toBe('something.else');
   });
 
   it('lists the slots of a purpose in a fixed order', () => {

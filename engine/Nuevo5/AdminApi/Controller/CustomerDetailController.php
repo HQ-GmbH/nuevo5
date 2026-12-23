@@ -321,7 +321,7 @@ final class CustomerDetailController
             'SELECT u.id, u.customernumber, u.email, u.active, u.accountmode, u.customergroup, u.language, u.subshopID,
                     u.salutation, u.title, u.firstname, u.lastname, u.birthday, u.internalcomment, u.newsletter,
                     u.lockeduntil, u.firstlogin, u.lastlogin, u.changed, u.default_billing_address_id,
-                    u.default_shipping_address_id, u.paymentID, ls.name AS language_shop, s.name AS shop, l.language AS language,
+                    u.default_shipping_address_id, u.paymentID, ls.name AS language_shop, s.name AS shop, l.language AS locale_language,
                     NOW() AS now
              FROM s_user u
              LEFT JOIN s_core_shops ls ON ls.id = u.language
@@ -360,7 +360,7 @@ final class CustomerDetailController
             'languageShop' => $row['language_shop'] !== null ? (string) $row['language_shop'] : null,
             'shopId' => (int) $row['subshopID'],
             'shop' => $row['shop'] !== null ? (string) $row['shop'] : null,
-            'language' => $row['language'] !== null ? (string) $row['language'] : null,
+            'language' => $row['locale_language'] !== null ? (string) $row['locale_language'] : null,
             'salutation' => (string) $row['salutation'],
             'title' => $row['title'] !== null ? (string) $row['title'] : null,
             'firstname' => (string) $row['firstname'],

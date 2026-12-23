@@ -72,6 +72,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Shopware\Components\HolidayTableUpdater"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\HolidayController" class="Nuevo5\AdminApi\Controller\HolidayController">

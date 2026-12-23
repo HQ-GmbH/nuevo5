@@ -592,6 +592,18 @@ export default {
           name: 'DATEV-Exporte aufräumen',
           text: 'Löscht alte Dateien des DATEV-Exports.',
         },
+        nuevo5notfoundcleanup: {
+          name: 'Nicht gefundene Seiten aufräumen',
+          text: 'Löscht alte Einträge der Liste „Nicht gefundene Seiten“.',
+        },
+        nuevo5emotionimportcleanup: {
+          name: 'Importe von Einkaufswelten aufräumen',
+          text: 'Löscht hochgeladene Dateien von Importen, die niemand abgeschlossen hat.',
+        },
+        nuevo5emotionpreviewcleanup: {
+          name: 'Alte Vorschauen von Einkaufswelten löschen',
+          text: 'Löscht Kopien für die Vorschau, die niemand geschlossen hat.',
+        },
       },
     },
   },
@@ -1185,6 +1197,18 @@ export default {
         nuevo5datevcleanup: {
           name: 'Clean up DATEV exports',
           text: 'Deletes old files of the DATEV export.',
+        },
+        nuevo5notfoundcleanup: {
+          name: 'Clean up pages not found',
+          text: 'Deletes old entries of the list “Pages not found”.',
+        },
+        nuevo5emotionimportcleanup: {
+          name: 'Clean up shopping world imports',
+          text: 'Deletes uploaded files of imports nobody finished.',
+        },
+        nuevo5emotionpreviewcleanup: {
+          name: 'Delete old previews of shopping worlds',
+          text: 'Deletes copies for the preview that nobody closed.',
         },
       },
     },

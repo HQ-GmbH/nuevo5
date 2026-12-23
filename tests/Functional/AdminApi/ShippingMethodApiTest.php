@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Shipping\SqlProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -262,6 +263,20 @@ class ShippingMethodApiTest extends TestCase
         $holidays = array_column($this->requestJson(200, 'GET', '/v1/holidays')['data'], null, 'id');
         static::assertSame(['type' => 'easter', 'offset' => -2], $holidays[6]['rule']);
         static::assertSame(['type' => 'other'], $holidays[18]['rule']);
+        // Day of Repentance and Prayer: the Wednesday before 23 November, also while the stored date has passed
+        $this->connection()->update('s_premium_holidays', ['date' => '2010-11-17'], ['id' => 18]);
+        $repentance = new DateTimeImmutable($this->requestJson(200, 'GET', '/v1/holidays/18')['date']);
+        static::assertGreaterThanOrEqual(date('Y-m-d'), $repentance->format('Y-m-d'));
+        static::assertSame('3', $repentance->format('N'));
+        static::assertContains((int) $repentance->format('md'), range(1116, 1122));
+        static::assertSame('2010-11-17', $this->connection()->fetchOne('SELECT date FROM s_premium_holidays WHERE id = 18'), 'reading changes nothing');
+        (new HolidayTableUpdater($this->connection()))->update();
+        static::assertSame($repentance->format('Y-m-d'), $this->connection()->fetchOne('SELECT date FROM s_premium_holidays WHERE id = 18'), 'the same day as in the checkout');
+        foreach ($holidays as $id => $holiday) {
+            static::assertGreaterThanOrEqual(date('Y-m-d'), $holiday['date'], $holiday['name']);
+            static::assertSame($holiday['date'], $this->connection()->fetchOne('SELECT date FROM s_premium_holidays WHERE id = ?', [$id]), $holiday['name']);
+        }
+        static::assertNull((new HolidayTableUpdater($this->connection()))->getNextDate('NO_SUCH_FUNCTION()'));
 
         static::assertSame(['name' => 'required', 'rule.day' => 'leap_day'], $this->codes('POST', '/v1/holidays', ['name' => ' ', 'rule' => ['type' => 'fixed', 'month' => 2, 'day' => 29]]));
         static::assertSame(['name' => 'characters'], $this->codes('POST', '/v1/holidays', ['name' => 'Party 🎉 day', 'rule' => ['type' => 'fixed', 'month' => 1, 'day' => 2]]));

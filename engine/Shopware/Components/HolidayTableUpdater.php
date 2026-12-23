@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use RuntimeException;
 
 class HolidayTableUpdater
@@ -66,6 +70,27 @@ class HolidayTableUpdater
     }
 
     /**
+     * nuevo5: the next day of a holiday, today included, without changing the table; null if the calculation cannot be
+     * run or has no such day. The stored date is only updated when a customer opens the checkout.
+     */
+    public function getNextDate(string $calculation): ?string
+    {
+        $year = (int) date('Y');
+        foreach ([$year, $year + 1] as $candidate) {
+            try {
+                $date = $this->db->fetchOne('SELECT DATE(' . $this->getExpression($calculation, $candidate) . ')');
+            } catch (DbalException) {
+                return null;
+            }
+            if (\is_string($date) && $date >= date('Y-m-d')) {
+                return $date;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return array<int, string[]>
      */
     private function getPastHolidays(): array
@@ -84,21 +109,9 @@ class HolidayTableUpdater
      */
     private function updateHolidaysForYear(array $holidays, int $year): void
     {
-        $easterDate = $this->getEasterDateForYear($year);
-
         foreach ($holidays as $holiday) {
             $id = $holiday['id'];
-            $calculation = $holiday['calculation'];
-
-            $calculation = preg_replace(
-                "#DATE\('(\d+)[\-/](\d+)'\)#i",
-                "DATE(CONCAT(YEAR(),'-','\$1-\$2'))",
-                $calculation
-            );
-            if (!\is_string($calculation)) {
-                throw new RuntimeException('Holiday calculating string could not be created');
-            }
-            $calculation = str_replace(['EASTERDATE()', 'YEAR()'], ["'$easterDate'", "'$year'"], $calculation);
+            $calculation = $this->getExpression((string) $holiday['calculation'], $year);
 
             $sql = <<<SQL
 UPDATE s_premium_holidays
@@ -107,6 +120,23 @@ WHERE id = ?
 SQL;
             $this->db->executeStatement($sql, [$id]);
         }
+    }
+
+    /**
+     * SQL of the calculation for a year
+     */
+    private function getExpression(string $calculation, int $year): string
+    {
+        $calculation = preg_replace(
+            "#DATE\('(\d+)[\-/](\d+)'\)#i",
+            "DATE(CONCAT(YEAR(),'-','\$1-\$2'))",
+            $calculation
+        );
+        if (!\is_string($calculation)) {
+            throw new RuntimeException('Holiday calculating string could not be created');
+        }
+
+        return str_replace(['EASTERDATE()', 'YEAR()'], ["'" . $this->getEasterDateForYear($year) . "'", "'$year'"], $calculation);
     }
 
     private function getEasterDateForYear(int $year): string

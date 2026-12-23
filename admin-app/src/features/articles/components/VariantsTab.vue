@@ -877,13 +877,13 @@ onMounted(loadAll);
             </v-table>
             <p v-else class="text-body-2 mb-2">{{ t('variants.rules.noDependencies') }}</p>
             <v-row v-if="editable" density="compact">
-              <v-col cols="12" md="5">
+              <v-col cols="12" md="6" lg>
                 <v-select v-model="newDependency.parentId" :items="selectedOptionItems" :label="t('variants.rules.parent')" density="compact" clearable />
               </v-col>
-              <v-col cols="12" md="5">
+              <v-col cols="12" md="6" lg>
                 <v-select v-model="newDependency.childId" :items="selectedOptionItems" :label="t('variants.rules.child')" density="compact" clearable />
               </v-col>
-              <v-col cols="12" md="2">
+              <v-col cols="12" lg="auto">
                 <v-btn variant="tonal" size="small" class="mt-1" :prepend-icon="mdiPlus" :disabled="newDependency.parentId === null || newDependency.childId === null" @click="addDependency">{{ t('variants.rules.addDependency') }}</v-btn>
               </v-col>
             </v-row>
@@ -930,16 +930,16 @@ onMounted(loadAll);
             </v-table>
             <p v-else class="text-body-2 mb-2">{{ t('variants.rules.noPriceVariations') }}</p>
             <v-row v-if="editable" density="compact">
-              <v-col cols="12" md="6">
+              <v-col cols="12" lg>
                 <v-select v-model="newVariation.options" :items="selectedOptionItems" :label="t('variants.rules.options')" multiple chips density="compact" />
               </v-col>
-              <v-col cols="6" md="2">
+              <v-col cols="6" md="4" lg="2">
                 <v-text-field v-model="newVariation.variation" :label="t('variants.rules.variation')" inputmode="decimal" density="compact" />
               </v-col>
-              <v-col cols="6" md="2">
+              <v-col cols="6" md="4" lg="2">
                 <v-switch v-model="newVariation.isGross" :label="newVariation.isGross ? t('variants.rules.gross') : t('variants.rules.net')" color="primary" density="compact" hide-details />
               </v-col>
-              <v-col cols="12" md="2">
+              <v-col cols="12" md="auto">
                 <v-btn variant="tonal" size="small" class="mt-1" :prepend-icon="mdiPlus" :disabled="newVariation.options.length === 0 || newVariation.variation.trim() === ''" @click="addPriceVariation">{{ t('variants.rules.addPriceVariation') }}</v-btn>
               </v-col>
             </v-row>

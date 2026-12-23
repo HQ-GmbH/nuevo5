@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AdminApiClient } from '../src/api/client';
 import { ApiError } from '../src/api/client';
 import type { MediaAlbum } from '../src/api/types/common';
+import { imageSrc } from '../src/media';
 import { albumOptions, albumPath, errorCode, findAlbum, mediaListQuery, moveMedia, openRunId, parseSize, parts, runPhase, searchAlbums, selectable, sourceKey, usageName } from '../src/features/media/media';
 import texts from '../src/features/media/i18n';
 
@@ -28,6 +29,18 @@ describe('albums', () => {
     expect(searchAlbums(albums, ' RAN ')).toEqual([{ id: 21, title: 'Artikel › Sommer › Strand' }]);
     expect(searchAlbums(albums, 'papier')).toEqual([{ id: -13, title: 'Papierkorb' }]);
     expect(searchAlbums(albums, 'x')).toEqual([]);
+  });
+});
+
+describe('addresses of pictures', () => {
+  it('starts at the shop and not at the page of the backend', () => {
+    expect(imageSrc('', 'media/image/90/a b.jpg')).toBe('/media/image/90/a%20b.jpg');
+    expect(imageSrc('/shop', 'media/image/x.jpg')).toBe('/shop/media/image/x.jpg');
+  });
+
+  it('keeps complete addresses and shows nothing else', () => {
+    expect(['data:image/png;base64,AA==', 'https://cdn.example.org/x.jpg'].map((source) => imageSrc('/shop', source))).toEqual(['data:image/png;base64,AA==', 'https://cdn.example.org/x.jpg']);
+    expect([null, '', '/etc/x.jpg', 'media/../x.jpg', 'javascript:alert(1)', 'data:text/html,x'].map((source) => imageSrc('', source))).toEqual([null, null, null, null, null, null]);
   });
 });
 

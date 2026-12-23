@@ -13,6 +13,7 @@ import DatevOssPanel from './DatevOssPanel.vue';
 import DatevOssRulesPanel from './DatevOssRulesPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import {
+  caseLabel,
   type AccountEntry,
   type Chart,
   checkField,
@@ -23,6 +24,7 @@ import {
   errorsByField,
   lines,
   ownAccounts,
+  fullSlotLabel,
   parseSlot,
   PURPOSES,
   SINGLE_SLOTS,
@@ -134,17 +136,7 @@ function ensureSlots(): void {
 }
 
 function slotLabel(slot: string): string {
-  const info = parseSlot(slot);
-  if (!info) {
-    return slot;
-  }
-  if (info.case === 'domestic') {
-    return t('datev.case.domestic', { rate: info.rate });
-  }
-  if (info.case === 'oss' && info.country) {
-    return t('datev.case.ossCountry', { country: info.country });
-  }
-  return t(`datev.case.${info.case}`);
+  return caseLabel(slot, t);
 }
 
 function slotHelp(slot: string): string {
@@ -268,7 +260,7 @@ onMounted(async () => {
       {{ t('datev.missingSettings', { fields: payload.missingSettings.map((field) => t(`datev.field.${field}`)).join(', ') }) }}
     </v-alert>
     <v-alert v-if="payload.missingAccounts.length" type="warning" variant="tonal" class="mb-2">
-      {{ t('datev.missingAccounts', { slots: payload.missingAccounts.join(', ') }) }}
+      {{ t('datev.missingAccounts', { slots: payload.missingAccounts.map((slot) => fullSlotLabel(slot, t)).join(', ') }) }}
     </v-alert>
 
     <!-- General -->
@@ -402,12 +394,12 @@ onMounted(async () => {
         </v-row>
         <div class="d-flex flex-wrap ga-4 mt-2">
           <div class="d-flex align-start ga-1">
-            <v-text-field v-model="newRate[purpose]" :label="t('datev.field.rate')" density="compact" style="max-width: 140px" :id="fieldId(`${purpose}-rate`)" :aria-describedby="describedBy(`${purpose}-rate`, `${purpose}-rate`)" @keydown.enter.prevent="addRate(purpose)" />
+            <v-text-field v-model="newRate[purpose]" :label="t('datev.field.rate')" density="compact" style="width: 11rem" :id="fieldId(`${purpose}-rate`)" :aria-describedby="describedBy(`${purpose}-rate`, `${purpose}-rate`)" @keydown.enter.prevent="addRate(purpose)" />
             <v-btn :prepend-icon="mdiPlus" variant="text" size="small" @click="addRate(purpose)">{{ t('datev.addRate') }}</v-btn>
             <InfoHint :id="hintId(`${purpose}-rate`)" :label="t('datev.field.rate')" :text="t('datev.help.rate')" />
           </div>
           <div class="d-flex align-start ga-1">
-            <v-text-field v-model="newCountry[purpose]" :label="t('datev.field.country')" density="compact" maxlength="2" style="max-width: 180px" :id="fieldId(`${purpose}-country`)" :aria-describedby="describedBy(`${purpose}-country`, `${purpose}-country`)" @keydown.enter.prevent="addCountry(purpose)" />
+            <v-text-field v-model="newCountry[purpose]" :label="t('datev.field.country')" density="compact" maxlength="2" style="width: 15rem" :id="fieldId(`${purpose}-country`)" :aria-describedby="describedBy(`${purpose}-country`, `${purpose}-country`)" @keydown.enter.prevent="addCountry(purpose)" />
             <v-btn :prepend-icon="mdiPlus" variant="text" size="small" @click="addCountry(purpose)">{{ t('datev.addCountry') }}</v-btn>
             <InfoHint :id="hintId(`${purpose}-country`)" :label="t('datev.field.country')" :text="t('datev.help.country')" />
           </div>

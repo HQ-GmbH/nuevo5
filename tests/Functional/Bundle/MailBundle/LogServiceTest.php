@@ -31,7 +31,10 @@ namespace Shopware\Tests\Functional\Bundle\MailBundle;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
+use Enlight_Event_EventArgs;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailSubscriber;
+use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilderInterface;
 use Shopware\Bundle\MailBundle\Service\LogService;
@@ -39,8 +42,10 @@ use Shopware\Bundle\MailBundle\Service\LogServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Contact;
 use Shopware\Models\Mail\Log;
+use Shopware\Models\Order\Order;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Components_Config;
 
 class LogServiceTest extends TestCase
 {
@@ -117,5 +122,85 @@ class LogServiceTest extends TestCase
         $ids = $connection->fetchFirstColumn('SELECT contact_id FROM s_mail_log_recipient WHERE log_id = (SELECT MAX(id) FROM s_mail_log) ORDER BY contact_id');
         static::assertCount(2, $ids);
         static::assertSame($known, (int) $ids[0]);
+    }
+
+    /**
+     * The order of the first mail was deleted between sending and logging: its entry is kept without the order, and
+     * the mails after it are logged as well.
+     */
+    public function testEntryThatCannotBeLinkedDoesNotHoldBackTheOthers(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $before = (int) $connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM s_mail_log');
+        $missing = 1 + (int) $connection->fetchOne('SELECT MAX(id) FROM s_order');
+        foreach (['N5 first' => $missing, 'N5 second' => null, 'N5 third' => null] as $subject => $orderId) {
+            $mail = $this->createSimpleMail();
+            $mail->clearSubject();
+            $mail->setSubject($subject);
+            if ($orderId !== null) {
+                $order = $this->entityManager->getReference(Order::class, $orderId);
+                static::assertInstanceOf(Order::class, $order);
+                $mail->setAssociation(LogEntryBuilder::ORDER_ASSOCIATION, $order);
+                $mail->setAssociation(LogEntryBuilder::SHOP_ID_ASSOCIATION, 1);
+            }
+            $this->logService->log($mail);
+        }
+
+        $this->logService->flush();
+
+        $rows = $connection->fetchAllKeyValue('SELECT subject, order_id FROM s_mail_log WHERE id > ? ORDER BY id', [$before]);
+        static::assertSame(['N5 first' => null, 'N5 second' => null, 'N5 third' => null], $rows);
+        static::assertSame(9, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_mail_log_recipient WHERE log_id > ?', [$before]));
+    }
+
+    /**
+     * Workers run for an hour; the setting is changed meanwhile.
+     */
+    public function testLogIsSwitchedWhileTheProcessRuns(): void
+    {
+        $config = static::createStub(Shopware_Components_Config::class);
+        $active = false;
+        $config->method('get')->willReturnCallback(static function () use (&$active): bool {
+            return $active;
+        });
+        $service = $this->createMock(LogServiceInterface::class);
+        $service->expects(static::once())->method('log');
+        $subscriber = new MailSubscriber($service, false, $config);
+        $event = new Enlight_Event_EventArgs(['mail' => $this->createSimpleMail()]);
+
+        $subscriber->onSendMail($event);
+        $active = true;
+        $subscriber->onSendMail($event);
+    }
+
+    public function testKindsLeftOutAreSwitchedWhileTheProcessRuns(): void
+    {
+        $config = static::createStub(Shopware_Components_Config::class);
+        $skipped = null;
+        $config->method('get')->willReturnCallback(static function () use (&$skipped): ?array {
+            return $skipped;
+        });
+        $filter = new NewsletterMailFilter(true, $config);
+        $mail = $this->createSimpleMail();
+        $mail->setAssociation(NewsletterMailFilter::NEWSLETTER_MAIL, true);
+
+        static::assertSame($mail, $filter->filter($mail));
+        $skipped = [NewsletterMailFilter::NAME];
+        static::assertNull($filter->filter($mail));
+    }
+
+    public function testUpperAndLowerCaseDoNotMakeAnotherRecipient(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->insert('s_mail_log_contact', ['mail_address' => 'n5case@example.org']);
+        $mail = $this->createSimpleMail();
+        $mail->clearRecipients();
+        $mail->addTo('N5case@example.org');
+
+        $this->logService->log($mail);
+        $this->logService->flush();
+
+        static::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_mail_log_recipient WHERE log_id = (SELECT MAX(id) FROM s_mail_log)'));
+        static::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_mail_log_contact WHERE mail_address = 'n5case@example.org'"));
     }
 }

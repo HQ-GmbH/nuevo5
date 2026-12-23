@@ -130,6 +130,33 @@ class MailTemplateTest extends TestCase
         static::assertStringNotContainsString('Private', (string) json_encode($context));
     }
 
+    /**
+     * The reader adds up the sample order, so it has to be right to the cent.
+     */
+    public function testAmountsOfTheSampleOrderAddUp(): void
+    {
+        $cents = static fn (mixed $value): int => (int) round((float) str_replace(',', '.', (string) $value) * 100);
+        $order = MailSampleData::context('sORDER', []);
+        $positions = $net = 0;
+        foreach ($order['sOrderDetails'] as $position) {
+            static::assertSame($cents($position['amount']), (int) $position['quantity'] * $cents($position['price']));
+            static::assertSame($cents($position['amountnet']), $cents((float) $position['netprice'] * (int) $position['quantity']));
+            $positions += $cents($position['amount']);
+            $net += $cents($position['amountnet']);
+        }
+        $total = $cents($order['sAmountNumeric']);
+        static::assertSame($total, $cents($order['sAmount']));
+        static::assertSame($total, $positions + $cents($order['sShippingCosts']));
+        static::assertSame($cents($order['sAmountNet']), $cents($order['sAmountNetNumeric']));
+        static::assertSame($total, $cents($order['sAmountNet']) + $cents(array_sum($order['sTaxRates'])), 'net and tax');
+
+        $state = MailSampleData::context('sORDERSTATEMAIL1', []);
+        static::assertSame($total, $cents($state['sOrder']['invoice_amount']));
+        static::assertSame($cents($order['sAmountNet']), $cents($state['sOrder']['invoice_amount_net']));
+        static::assertSame($cents($state['sOrder']['invoice_amount_net']), $net + $cents($state['sOrder']['invoice_shipping_net']));
+        static::assertSame($total, array_sum(array_map(static fn (array $position): int => $cents($position['invoice']), $state['sOrderDetails'])) + $cents($state['sOrder']['invoice_shipping']));
+    }
+
     public function testStateTemplatesUseTheNameOfTheState(): void
     {
         $context = MailSampleData::context('sORDERSTATEMAIL7', [], 'Fully shipped');

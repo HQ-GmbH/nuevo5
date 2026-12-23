@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\DependencyInjection\EventListener;
 
 use Enlight_Event_EventArgs;
 use Shopware\Bundle\MailBundle\Service\LogServiceInterface;
+use Shopware_Components_Config;
 
 class MailSubscriber implements \Enlight\Event\SubscriberInterface
 {
@@ -39,8 +43,11 @@ class MailSubscriber implements \Enlight\Event\SubscriberInterface
      */
     private $active;
 
-    public function __construct(LogServiceInterface $logService, bool $active)
+    private ?Shopware_Components_Config $config;
+
+    public function __construct(LogServiceInterface $logService, bool $active, ?Shopware_Components_Config $config = null)
     {
+        $this->config = $config;
         $this->logService = $logService;
         $this->active = $active;
     }
@@ -57,7 +64,8 @@ class MailSubscriber implements \Enlight\Event\SubscriberInterface
 
     public function onSendMail(Enlight_Event_EventArgs $args): void
     {
-        if (!$this->active) {
+        // nuevo5: a worker runs for an hour, the log can be switched on meanwhile
+        if (!($this->config !== null ? (bool) $this->config->get('mailLogActive') : $this->active)) {
             return;
         }
 
