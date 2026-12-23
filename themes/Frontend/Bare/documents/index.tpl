@@ -53,6 +53,7 @@ td.number {
     padding-left: 3mm;
 }
 
+td.position,
 td.articleid {
     padding-right: 2mm;
 }
@@ -185,7 +186,7 @@ td.head  {
             <tbody valign="top">
             <tr>
                 {block name="document_index_table_head_pos"}
-                    <td align="left" width="5%" class="head">
+                    <td align="left" width="5%" class="head position">
                         <strong>{s name="DocumentIndexHeadPosition"}{/s}</strong>
                     </td>
                 {/block}
@@ -234,7 +235,7 @@ td.head  {
     {block name="document_index_table_each"}
     <tr>
         {block name="document_index_table_pos"}
-            <td align="left" width="5%" valign="top">
+            <td align="left" width="5%" valign="top" class="position">
                 {$number+1}
             </td>
         {/block}
