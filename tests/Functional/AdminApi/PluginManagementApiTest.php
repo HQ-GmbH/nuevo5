@@ -63,6 +63,7 @@ use Shopware\Kernel;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -301,17 +302,26 @@ class PluginManagementApiTest extends TestCase
 
     public function testUpdateDoesNotUseStoredMetadataOfTheFormerModels(): void
     {
-        $cache = $this->getContainer()->get(ModelManager::class)->getConfiguration()->getMetadataCache();
-        static::assertNotNull($cache);
-        $this->markInstalled(self::PLUGIN, true);
-        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
-        $this->signIn();
-        $cache->save($cache->getItem('n5former')->set('former'));
-        static::assertTrue($cache->getItem('n5former')->isHit());
+        $configuration = $this->getContainer()->get(ModelManager::class)->getConfiguration();
+        $former = $configuration->getMetadataCache();
+        static::assertNotNull($former);
+        // Own cache: with APCu, which is off on the command line, the one of the shop stores nothing
+        $cache = new ArrayAdapter();
+        $configuration->setMetadataCache($cache);
 
-        $this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/update');
+        try {
+            $this->markInstalled(self::PLUGIN, true);
+            $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+            $this->signIn();
+            $cache->save($cache->getItem('n5former')->set('former'));
+            static::assertTrue($cache->getItem('n5former')->isHit());
 
-        static::assertFalse($cache->getItem('n5former')->isHit());
+            $this->requestJson(200, 'POST', '/v1/plugins/' . self::PLUGIN . '/update');
+
+            static::assertFalse($cache->getItem('n5former')->isHit());
+        } finally {
+            $configuration->setMetadataCache($former);
+        }
     }
 
     public function testFailedUpdateLeavesThePluginAsActiveAsBefore(): void
