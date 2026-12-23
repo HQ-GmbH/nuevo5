@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Repository\Searcher;
@@ -58,5 +61,13 @@ class ProductSearcher extends GenericSearcher
     protected function getIdentifierField()
     {
         return 'entity.number';
+    }
+
+    /**
+     * The number is a long text and would slow down sorting.
+     */
+    protected function getTieBreakerField(): string
+    {
+        return 'entity.id';
     }
 }

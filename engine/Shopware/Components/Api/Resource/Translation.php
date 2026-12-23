@@ -28,8 +28,8 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -140,10 +140,8 @@ class Translation extends Resource implements BatchInterface
     ) {
         $this->checkPrivilege('read');
 
-        /** @var Query<array<string, mixed>> $query */
-        $query = $this->getListQuery($offset, $limit, $criteria, $orderBy)->getQuery();
-        $query->setHydrationMode(self::HYDRATE_ARRAY);
-        $paginator = $this->getManager()->createPaginator($query);
+        /** @var RecordPaginator<array<string, mixed>> $paginator */
+        $paginator = new RecordPaginator($this->getListQuery($offset, $limit, $criteria, $orderBy), self::HYDRATE_ARRAY);
 
         $translations = iterator_to_array($paginator);
 

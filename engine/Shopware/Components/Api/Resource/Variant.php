@@ -30,7 +30,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\BatchInterface;
@@ -140,12 +140,8 @@ class Variant extends Resource implements BatchInterface
                 ->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
 
-        /** @var Query<Detail|array<string, mixed>> $query */
-        $query = $builder->getQuery();
-
-        $query->setHydrationMode($this->getResultMode());
-
-        $paginator = $this->getManager()->createPaginator($query);
+        /** @var RecordPaginator<Detail|array<string, mixed>> $paginator */
+        $paginator = new RecordPaginator($builder, $this->getResultMode());
 
         // Returns the total count of the query
         $totalResult = $paginator->count();

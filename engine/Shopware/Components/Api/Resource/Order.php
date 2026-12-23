@@ -31,8 +31,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
-use Doctrine\ORM\Query;
 use Doctrine\ORM\TransactionRequiredException;
+use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -172,12 +172,8 @@ class Order extends Resource
                 ->setMaxResults(ResultLimit::toNullableInt($limit))
             ->addSelect(['partial customer.{id,email}'])
             ->leftJoin('orders.customer', 'customer');
-        /** @var Query<OrderModel|array<string, mixed>> $query */
-        $query = $builder->getQuery();
-
-        $query->setHydrationMode($this->getResultMode());
-
-        $paginator = $this->getManager()->createPaginator($query);
+        /** @var RecordPaginator<OrderModel|array<string, mixed>> $paginator */
+        $paginator = new RecordPaginator($builder, $this->getResultMode());
 
         // Returns the total count of the query
         $totalResult = $paginator->count();

@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -284,12 +285,8 @@ class Article extends Resource implements BatchInterface
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit));
 
-        /** @var Query<ProductModel|array<string, mixed>> $query */
-        $query = $builder->getQuery();
-
-        $query->setHydrationMode($this->getResultMode());
-
-        $paginator = $this->getManager()->createPaginator($query);
+        /** @var RecordPaginator<ProductModel|array<string, mixed>> $paginator */
+        $paginator = new RecordPaginator($builder, $this->getResultMode());
 
         // Returns the total count of the query
         $totalResult = $paginator->count();

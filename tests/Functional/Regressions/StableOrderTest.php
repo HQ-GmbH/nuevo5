@@ -141,12 +141,16 @@ class StableOrderTest extends TestCase
         static::assertSame('ORDER BY orders.status ASC, orders.cleared DESC, orders.id DESC', $order([['property' => 'status'], ['property' => 'cleared', 'direction' => 'DESC']]));
         static::assertStringEndsWith('ORDER BY _score DESC, orders.id ASC', $repository->createQueryBuilder('orders')->addSelect('orders.status AS _score')->orderBy('_score', 'DESC')->addTieBreaker('orders.id')->getDQL());
         static::assertSame('ORDER BY orders.id DESC, orders.status ASC', $order([['property' => 'id', 'direction' => 'DESC'], ['property' => 'status']]));
+
+        $variants = $this->getContainer()->get(ModelManager::class)->getRepository(Detail::class)->createQueryBuilder('detail');
+        static::assertStringEndsWith('ORDER BY detail.number DESC', $variants->orderBy('detail.number', 'DESC')->addTieBreaker('detail.id')->getDQL(), 'The number is unique');
+        static::assertStringEndsWith('ORDER BY detail.supplierNumber DESC, detail.id DESC', $variants->orderBy('detail.supplierNumber', 'DESC')->addTieBreaker('detail.id')->getDQL());
     }
 
     public function testSelectionFieldsWithEqualNames(): void
     {
         $article = $this->connection->fetchOne('SELECT articleID FROM s_articles_details GROUP BY articleID HAVING COUNT(*) > 4 ORDER BY articleID LIMIT 1');
-        $numbers = $this->connection->fetchFirstColumn('SELECT ordernumber FROM s_articles_details WHERE articleID = ? ORDER BY ordernumber DESC', [$article]);
+        $numbers = $this->connection->fetchFirstColumn('SELECT ordernumber FROM s_articles_details WHERE articleID = ? ORDER BY id DESC', [$article]);
         $criteria = new SearchCriteria(Detail::class);
         $criteria->conditions = [['property' => 'article.id', 'value' => (int) $article]];
         $criteria->sortings = [['property' => 'article.name', 'direction' => 'DESC']];

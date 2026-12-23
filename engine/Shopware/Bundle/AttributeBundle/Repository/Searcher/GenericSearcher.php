@@ -28,8 +28,8 @@
 namespace Shopware\Bundle\AttributeBundle\Repository\Searcher;
 
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\Query;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Components\Model\ModelEntity;
@@ -86,7 +86,7 @@ class GenericSearcher implements SearcherInterface
         if ($criteria->sortings) {
             $builder->addOrderBy($criteria->sortings);
         }
-        $builder->addTieBreaker($this->getIdentifierField());
+        $builder->addTieBreaker($this->getTieBreakerField());
 
         return $this->createResult($builder);
     }
@@ -129,10 +129,8 @@ class GenericSearcher implements SearcherInterface
      */
     protected function createResult(QueryBuilder $builder)
     {
-        /** @var Query<array<string, mixed>> $query */
-        $query = $builder->getQuery();
-        $query->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
-        $paginator = $this->entityManager->createPaginator($query);
+        /** @var RecordPaginator<array<string, mixed>> $paginator */
+        $paginator = new RecordPaginator($builder, AbstractQuery::HYDRATE_ARRAY);
         $result = iterator_to_array($paginator);
 
         $field = $this->getIdentifierField();
@@ -150,5 +148,13 @@ class GenericSearcher implements SearcherInterface
     protected function getIdentifierField()
     {
         return 'entity.id';
+    }
+
+    /**
+     * Orders records with equal values. Has to be unique, short and indexed.
+     */
+    protected function getTieBreakerField(): string
+    {
+        return $this->getIdentifierField();
     }
 }

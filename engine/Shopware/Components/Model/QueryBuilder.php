@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Comparison;
+use Doctrine\ORM\Query\Expr\From;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder as BaseQueryBuilder;
@@ -341,7 +342,7 @@ class QueryBuilder extends BaseQueryBuilder
      *
      * Call it after all other orderings. It takes over the direction of the last column, so an index of that column still
      * delivers the complete order; after an expression or an alias like _score it is ascending. Nothing is added if the
-     * result is already ordered by the field.
+     * result is already ordered by the field or by another unique one, whose index could not be used otherwise.
      */
     public function addTieBreaker(string $field): static
     {
@@ -350,7 +351,8 @@ class QueryBuilder extends BaseQueryBuilder
         foreach ($this->getDQLPart('orderBy') as $orderBy) {
             foreach (explode(',', implode(',', $orderBy->getParts())) as $ordering) {
                 $ordering = trim($ordering);
-                if (strtok($ordering, ' ') === $field) {
+                $property = (string) strtok($ordering, ' ');
+                if ($property === $field || $this->isUniqueFieldOfSameEntity($property, $field)) {
                     return $this;
                 }
                 $orderings[] = $ordering;
@@ -383,5 +385,23 @@ class QueryBuilder extends BaseQueryBuilder
     public function getEntityManager(): ModelManager
     {
         return parent::getEntityManager();
+    }
+
+    private function isUniqueFieldOfSameEntity(string $property, string $field): bool
+    {
+        [$alias, $name] = explode('.', $property . '.');
+        if ($alias !== strstr($field, '.', true)) {
+            return false;
+        }
+        /** @var From $from */
+        foreach ($this->getDQLPart('from') as $from) {
+            if ($from->getAlias() === $alias) {
+                $class = $this->getEntityManager()->getClassMetadata($from->getFrom());
+
+                return $class->hasField($name) && $class->isUniqueField($name) && !$class->isNullable($name);
+            }
+        }
+
+        return false;
     }
 }
