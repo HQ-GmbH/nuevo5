@@ -64,9 +64,9 @@ class DashboardApiTest extends TestCase
         $this->signIn();
         $tiles = array_values(array_filter($this->requestJson(200, 'GET', '/v1/dashboard')['tiles'], static fn (array $tile): bool => $tile['plugin'] === null));
 
-        static::assertSame(['todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss', 'news'], array_column($tiles, 'name'));
-        static::assertSame([true, true, true, true, false, false, false, false], array_column($tiles, 'visible'));
-        foreach (['todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss'] as $name) {
+        static::assertSame(['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss', 'news'], array_column($tiles, 'name'));
+        static::assertSame([true, true, true, true, true, false, false, false, false], array_column($tiles, 'visible'));
+        foreach (['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss'] as $name) {
             static::assertSame($name, $this->requestJson(200, 'GET', '/v1/dashboard/tiles/' . $name)['name']);
         }
     }
@@ -77,7 +77,7 @@ class DashboardApiTest extends TestCase
 
         static::assertSame(['sales'], array_column($this->requestJson(200, 'GET', '/v1/dashboard')['tiles'], 'name'));
         $this->requestJson(200, 'GET', '/v1/dashboard/tiles/sales');
-        foreach (['todo', 'last', 'note', 'online', 'reviews', 'oss', 'news', 'unknown'] as $name) {
+        foreach (['setup', 'todo', 'last', 'note', 'online', 'reviews', 'oss', 'news', 'unknown'] as $name) {
             $this->requestJson(404, 'GET', '/v1/dashboard/tiles/' . $name);
         }
         $this->requestJson(403, 'PUT', '/v1/dashboard/note', ['text' => 'x', 'changed' => null]);

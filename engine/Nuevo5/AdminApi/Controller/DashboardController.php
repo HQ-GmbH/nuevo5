@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Dashboard\ConditionalTile;
 use Nuevo5\AdminApi\Dashboard\DashboardNote;
 use Nuevo5\AdminApi\Dashboard\DashboardRegistry;
 use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
@@ -51,6 +52,11 @@ final class DashboardController
      */
     private const TILE_MILLISECONDS = 6000;
 
+    /**
+     * The list of the tiles waits for it.
+     */
+    private const CONDITION_MILLISECONDS = 1000;
+
     public function __construct(
         private readonly DashboardRegistry $registry,
         private readonly TodoTile $todo,
@@ -62,7 +68,7 @@ final class DashboardController
     }
 
     /**
-     * Tiles the user may see, in the default order.
+     * Tiles the user may see, in the default order. A tile that is only shown when needed is left out otherwise.
      *
      * @return array{tiles: list<array{name: string, plugin: string|null, label: string|null, hint: string|null, wide: bool, visible: bool}>}
      */
@@ -79,6 +85,9 @@ final class DashboardController
                 continue;
             }
             try {
+                if ($tile instanceof ConditionalTile && !$this->limit->run(self::CONDITION_MILLISECONDS, static fn (): bool => $tile->isNeeded($context))) {
+                    continue;
+                }
                 $tiles[$name] = ['info' => $tile->info($language), 'plugin' => DashboardRegistry::plugin($tile)];
             } catch (Throwable $exception) {
                 $this->logger->error('Start page: the tile "' . $name . '" is left out.', ['exception' => $exception]);

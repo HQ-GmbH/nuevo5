@@ -183,7 +183,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `reports` | Auswertungen und Übersicht |
 | `cancelled-orders` | Abbruch-Analyse ([`cancelled-orders.md`](cancelled-orders.md)), Bankdaten der Bestellung |
 | `dashboard` | Startseite, globale Suche |
-| `setup-checklist` | Einrichtungs-Checkliste, Update-Hinweis |
+| `setup-checklist` | [Einrichtungs-Checkliste](setup-checklist.md) |
 | `emotions` | Einkaufswelten: Liste, Einstellungen, Templates |
 | `emotion-designer` | Einkaufswelten: Designer |
 | `emotion-elements-content` | Einkaufswelten: Text-, Medien- und Plugin-Elemente |

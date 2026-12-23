@@ -83,6 +83,7 @@ type Can = (resource: string, privilege: string) => boolean;
 /** Link in the head of a tile of nuevo5; null without a right for the page. */
 export function tileLink(name: string, menu: readonly MenuItem[], can: Can): { label: string; to: RouteLocationRaw } | null {
   const targets: Record<string, () => RouteLocationRaw | null> = {
+    setup: () => (can('config', 'read') ? { name: 'setup-checklist' } : null),
     sales: () => menuTarget(menu, 'Analytics') ?? menuTarget(menu, 'Overview'),
     last: () => (can('order', 'read') ? { name: 'orders' } : null),
     online: () => (can('customer', 'read') ? { name: 'customers' } : null),

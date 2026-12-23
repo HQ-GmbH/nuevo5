@@ -11,6 +11,7 @@ Modulname `dashboard`. Endpunkte: [`../admin-api/dashboard.md`](../admin-api/das
 - Der Notizzettel nutzt die Tabelle des Widgets (`s_plugin_widgets_notes`). Vorhandene Notizen erscheinen ohne Übernahme, beide Backends zeigen denselben Text. Emojis lehnt der Server ab (`422`, `characters`), weil die Tabelle sie nicht speichern kann.
 - Hat jemand die Kachel „OSS-Lieferschwelle“ ausgeblendet, erscheint ab der Warnstufe trotzdem ein Hinweis über den Kacheln, wenn der DATEV-Export eingeschaltet ist.
 - Findet die [Systemprüfung](system-check.md) Fehler, stehen Cronjobs still oder ist der Shop geschlossen, steht das über den Kacheln, mit Link zur Systemprüfung (`SystemCheckHint.vue`, Recht `systeminfo`/`read`). Die Texte lädt der Hinweis erst bei Bedarf.
+- Die Kachel „Einrichtung“ gibt es nur, solange in der [Checkliste](setup-checklist.md) etwas offen ist (`ConditionalTile`). Diese Abfrage begrenzt der Server auf eine Sekunde; dauert sie länger, fehlt die Kachel.
 - „Bewertungen freischalten“ öffnet die Ansicht „Noch nicht freigeschaltet“ (`/reviews?view=waiting`).
 
 ### Auswahl und Reihenfolge
@@ -42,6 +43,7 @@ Das Suchfeld gehört zum [Rahmen](shell.md#suche) (`components/shell/SearchDialo
 
 Regeln:
 
+- Eine Kachel mit `Dashboard\ConditionalTile` erscheint nur, wenn `isNeeded()` es sagt; sie wird bei jedem Aufruf der Startseite gefragt.
 - Der Name beginnt mit dem Namen des Plugins (`acme-returns`) und bleibt gleich, weil er in den Einstellungen der Benutzer steht.
 - Jede Erweiterung nennt ihre Rechte. Der Server prüft sie vor dem Aufruf.
 - Texte liefert das Plugin für `de` und `en`. Die Oberfläche zeigt sie immer als Text, nie als HTML, und kennzeichnet sie mit „Plugin“.

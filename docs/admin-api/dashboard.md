@@ -6,7 +6,7 @@ Die Routen brauchen nur eine Anmeldung; das Recht gehört zur Kachel oder zur Tr
 
 ## `GET /v1/dashboard` – Kacheln der Startseite
 
-Alle Kacheln, für die die Rolle das Recht hat, in der Standardreihenfolge: `name`, `plugin` (`null` bei nuevo5), `label` und `hint` (nur bei Kacheln von Plugins), `wide` (zwei Spalten) und `visible` (gehört zur Standardauswahl). Die eigene Auswahl und Reihenfolge ist die Benutzereinstellung `nuevo5.home`: `{"tiles": [{"name": "sales", "visible": true}]}`.
+Alle Kacheln, für die die Rolle das Recht hat, in der Standardreihenfolge: `name`, `plugin` (`null` bei nuevo5), `label` und `hint` (nur bei Kacheln von Plugins), `wide` (zwei Spalten) und `visible` (gehört zur Standardauswahl). `setup` ist nur dabei, solange bei der Einrichtung etwas offen ist; lesen lässt sie sich immer. Die eigene Auswahl und Reihenfolge ist die Benutzereinstellung `nuevo5.home`: `{"tiles": [{"name": "sales", "visible": true}]}`.
 
 ## `GET /v1/dashboard/tiles/{name}` – Inhalt einer Kachel
 
@@ -15,6 +15,7 @@ Antwort `{"name": …, "data": …}`. Jede Kachel ist eine eigene Anfrage mit Ze
 | Kachel | Recht (eines genügt) | `data` |
 |---|---|---|
 | `todo` | das Recht mindestens einer Aufgabe | `tasks`: `name`, `plugin`, `failed`, `count`, `details`, bei Plugins `label`, `hint`, `action`, `link` |
+| `setup` | `config` / `read` | `complete`, `counts` wie bei [`GET /v1/setup-checklist`](./setup-checklist.md), `next` (höchstens drei Schlüssel offener Punkte) |
 | `sales` | `widgets` / `swag-sales-widget` | `currency`, `shops` (Anzahl), `today` und `yesterday` mit `turnover`, `orders`, `newCustomers`, `visitors` |
 | `last` | `widgets` / `swag-last-orders-widget` | `shops`, `orders` (drei): `id`, `number`, `orderTime`, `customer`, `amount`, `currency`, `shop` |
 | `note` | `widgets` / `swag-notice-widget` | `text`, `changed`; nicht mit Zugangsschlüssel (`403`, `code: session_required`) |

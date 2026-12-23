@@ -243,6 +243,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Auswertungen und Übersicht | [`reports.md`](./reports.md) |
 | Abgebrochene Bestellungen | [`cancelled-orders.md`](./cancelled-orders.md) |
 | Startseite und globale Suche | [`dashboard.md`](./dashboard.md) |
+| Einrichtung | [`setup-checklist.md`](./setup-checklist.md) |
 
 <!-- Ende der Liste -->
 

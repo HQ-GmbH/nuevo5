@@ -132,6 +132,8 @@ tags:
     description: Search fields and index, filters and sortings of categories and search; resource config
   - name: settings
     description: Settings of the shop (classic module "Config"), tree with search and generic forms
+  - name: setup-checklist
+    description: What is still missing after the installation or the change to nuevo5
   - name: shared-records
     description: Record search, translations and usages for all modules; the privilege depends on the type in the path
   - name: shipping-methods
@@ -8782,7 +8784,7 @@ paths:
       description: >-
         Every signed-in user. Lists only tiles the role has the right for, in the default order; "visible" tells whether
         a tile belongs to the default selection. The own selection and order is the user setting "nuevo5.home". Plugins
-        add tiles (docs/backend/dashboard.md); only these have a label and a hint here, the user interface has the texts
+        add tiles (docs/backend/dashboard.md) and "setup" is only listed while something is open; only these have a label and a hint here, the user interface has the texts
         of the others.
       responses:
         '200':
@@ -17352,6 +17354,71 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist:
+    get:
+      tags: [setup-checklist]
+      operationId: setup_checklist.read
+      summary: All items with their state
+      description: >-
+        Needs the privilege config/read. Every call reads the data of the shop; nothing but the items marked as not needed
+        is stored. An item with restricted: true has no details, the user lacks the privilege for them. Whether the texts
+        and settings of the shop are right is not checked.
+      responses:
+        '200':
+          description: The checklist
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SetupChecklist'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/items/{key}/skip:
+    post:
+      tags: [setup-checklist]
+      operationId: setup_checklist.skip
+      summary: Mark an item as not needed
+      description: >-
+        Needs the privilege config/update and that of the item. A new reason replaces the former one. An item that is done
+        stays done.
+      parameters:
+        - {$ref: '#/components/parameters/SetupItemKey'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], additionalProperties: false, properties: {reason: {type: string, minLength: 1, maxLength: 500}}}
+      responses:
+        '200':
+          description: The checklist
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SetupChecklist'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/items/{key}/skip/delete:
+    post:
+      tags: [setup-checklist]
+      operationId: setup_checklist.skip.delete
+      summary: Take "not needed" back
+      description: >-
+        Needs the privilege config/update and that of the item. Without a mark nothing happens.
+      parameters:
+        - {$ref: '#/components/parameters/SetupItemKey'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The checklist
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SetupChecklist'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/entities:
     get:
       tags: [shared-records]
@@ -21887,6 +21954,12 @@ components:
       required: true
       description: Name of the form (s_core_config_forms.name) from GET /v1/settings/forms, or its id
       schema: {type: string}
+    SetupItemKey:
+      name: key
+      in: path
+      required: true
+      description: Key of the item
+      schema: {type: string, pattern: '^[a-z][a-z-]*$', example: legal-pages}
     RecordType:
       name: type
       in: path
@@ -27991,6 +28064,50 @@ components:
         confirmValue: {type: [string, integer, number, boolean], description: the question is only for this value}
         followUp: {type: string, enum: [seo], description: 'seo: the SEO URLs have to be generated again'}
         preview: {type: string, enum: [html, rgb, product-box]}
+    SetupChecklist:
+      type: object
+      required: [complete, counts, items]
+      properties:
+        complete: {type: boolean, description: 'Nothing is open and everything could be read'}
+        counts:
+          type: object
+          required: [open, done, skipped, unknown]
+          properties:
+            open: {type: integer}
+            done: {type: integer}
+            skipped: {type: integer}
+            unknown: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/SetupItem'}}
+    SetupItem:
+      type: object
+      required: [key, status, restricted, findings, facts, factCount, skipped]
+      properties:
+        key: {enum: [shop-data, legal-pages, mail, theme, taxes, shipping, payment, articles, https, cronjobs]}
+        status: {enum: [open, done, skipped, unknown], description: 'unknown: could not be read, the log has the details'}
+        restricted: {type: boolean, description: The user lacks the privilege for the details}
+        findings:
+          type: array
+          description: What is missing
+          items:
+            type: object
+            required: [code, count, check, shops]
+            properties:
+              code: {type: string, example: example_text}
+              count: {type: integer, description: 'Shops, pages or records it is about'}
+              check: {type: [string, 'null'], description: Key of the system check that found it}
+              shops: {type: array, items: {type: string}, description: 'Names of the shops it is about, at most five; empty if there is only one shop or if it is not about certain shops'}
+        facts: {type: array, items: {type: string}, description: 'What the shop has already, at most five names, e.g. of the active payment methods'}
+        factCount: {type: integer, description: Number without the limit of facts}
+        skipped:
+          description: Only with the status skipped
+          oneOf:
+            - {type: 'null'}
+            - type: object
+              required: [reason, user, createdAt]
+              properties:
+                reason: {type: string}
+                user: {type: [string, 'null'], description: 'null: access token or deleted user'}
+                createdAt: {type: string, format: date-time}
     EntityItem:
       type: object
       required: [id, value, label, description, active, image]
