@@ -12,7 +12,7 @@ Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` 
 | `409`, `files_missing` | Die Dateien des Plugins fehlen auf dem Server. Ausschalten geht trotzdem. |
 | `409`, `not_supported` | Das Plugin lässt Installieren und Deinstallieren oder Aktualisieren nicht zu (`can` im Detail). |
 | `422`, `plugin_failed` | Das Plugin hat einen Fehler gemeldet. `reason` ist sein Text, falls es ihn selbst geschrieben hat; bei Programm- und Datenbankfehlern `null`, dann steht der Grund nur im Log. |
-| `422`, `plugin_load_failed` | Beim Einschalten, Aktualisieren und Übernehmen hochgeladener Dateien: Der Shop startet mit diesem Plugin nicht. `reason` nennt den Fehler. Beim Einschalten und Aktualisieren ist das Plugin danach ausgeschaltet, beim Übernehmen ist nichts geändert. Eine Aktualisierung kann trotzdem gelaufen sein, wenn der Shop das Plugin erst danach ausprobieren konnte: Detail neu laden. |
+| `422`, `plugin_load_failed` | Beim Einschalten, Aktualisieren und Übernehmen hochgeladener Dateien: Der Shop startet mit diesem Plugin nicht oder müsste Teile davon weglassen ([Plugin-SDK](./plugins.md)). `reason` nennt den Fehler. Beim Einschalten und Aktualisieren ist das Plugin danach ausgeschaltet, beim Übernehmen ist nichts geändert. Eine Aktualisierung kann trotzdem gelaufen sein, wenn der Shop das Plugin erst danach ausprobieren konnte: Detail neu laden. |
 | `500`, `plugin_aborted` | Der Code des Plugins hat die Anfrage beendet, z. B. mit `exit` oder einem schweren Fehler. Der Stand ist offen: Detail neu laden, notfalls `POST /v1/plugin-rescue/{name}/deactivate`. |
 
 ## `POST /v1/plugins/refresh` – Plugin-Ordner neu einlesen

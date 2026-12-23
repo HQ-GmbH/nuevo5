@@ -20,7 +20,7 @@ namespace Nuevo5\Components\Plugin\LoadCheck;
 use RuntimeException;
 
 /**
- * The shop does not start with this plugin, so it was neither switched on nor updated.
+ * The shop does not start with this plugin or would leave out parts of it, so it was neither switched on nor updated.
  */
 final class PluginLoadException extends RuntimeException
 {
@@ -35,7 +35,7 @@ final class PluginLoadException extends RuntimeException
      */
     public function __construct(string $plugin, private readonly string $action, private readonly string $reason)
     {
-        parent::__construct(sprintf('The plugin "%s" was not %s, because the shop would no longer start with it. %s', $plugin, $action, $reason));
+        parent::__construct(sprintf('The plugin "%s" was not %s, because the shop would no longer start with it or would have to leave out parts of it. %s', $plugin, $action, $reason));
     }
 
     /**

@@ -1,7 +1,7 @@
 # Plugin-SDK: Server
 
 ## CHANGELOG: Hinzugefügt
-- **Plugin-SDK: Grundlage auf dem Server** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Extension/`, `engine/Nuevo5/PluginSdk/Internal/`, `engine/Nuevo5/PluginSdk/Command/`, `engine/Nuevo5/AdminApi/Controller/ExtensionController.php`, `engine/Nuevo5/AdminApi/Routing/PluginRouteGuard.php`, `engine/Shopware/Components/Plugin/schema/acl.xsd`; geändert Register der Admin-API und `engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php`): Plugins nennen in `Resources/admin/extension.json` SDK-Version, Präfix und Dateien ihrer Erweiterung und in `Resources/acl.xml` ihre Rechte; der Shop legt sie an, aktualisiert und entfernt sie. `GET /v1/extensions` liefert dem neuen Backend die Erweiterungen. Die Plugin-Liste zeigt, warum Teile eines Plugins aus sind.
+- **Plugin-SDK: Grundlage auf dem Server** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Extension/`, `engine/Nuevo5/PluginSdk/Internal/`, `engine/Nuevo5/PluginSdk/Command/`, `engine/Nuevo5/AdminApi/Controller/ExtensionController.php`, `engine/Nuevo5/AdminApi/Routing/PluginRouteGuard.php`, `engine/Shopware/Components/Plugin/schema/acl.xsd`; geändert Register der Admin-API und `engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php`): Plugins nennen in `Resources/admin/extension.json` SDK-Version, Präfix und Dateien ihrer Erweiterung und in `Resources/acl.xml` ihre Rechte; der Shop legt sie an, aktualisiert und entfernt sie. `GET /v1/extensions` liefert dem neuen Backend die Erweiterungen. Die Plugin-Liste zeigt, wenn eine Erweiterung wegen ihrer Angaben aus ist, und warum.
   *Plugin SDK, server side: manifest, rights from acl.xml, route for the extensions of the backend, reasons in the list of plugins.*
 - **Prüfbefehl für Hersteller** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Command/ExtensionCheckCommand.php`): `bin/console nuevo5:extension:check <Plugin>` prüft Manifest, Dateien, Dienste, Rechte und Routen. Beim Hochladen eines Plugins erscheinen dieselben Angaben als eigene Prüfpunkte.
   *Console command that checks a plugin against the rules of the SDK, for vendors and their CI.*
@@ -22,7 +22,7 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Plugin-Teile, die nicht laufen
 - Was: Passt ein Plugin nicht zum Plugin-SDK des Shops oder enthält es einen Fehler, schaltet der Shop nur diesen Teil ab. Der Rest des Shops und des Backends läuft weiter.
-- Wo: Einstellungen → Plugins; unter dem Status steht der Grund mit der Zahl der abgeschalteten Dienste. Einzelheiten im Core-Log.
+- Wo: Einstellungen → Plugins; passen SDK-Version oder Angaben des Plugins nicht, steht der Grund mit der Zahl der abgeschalteten Dienste unter dem Status. Andere Fehler stehen im Core-Log und in der Ausgabe von `bin/console nuevo5:extension:check <Plugin>`.
 - Tun: nuevo5 oder das Plugin aktualisieren, sonst den Hersteller fragen.
 
 ## HANDBUCH: Plugin-Anbieter

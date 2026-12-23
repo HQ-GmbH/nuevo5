@@ -91,6 +91,7 @@ class PluginExtensionsTest extends TestCase
                 . self::route('/plugins/n5-routes/config', 'plugin.n5_routes.config', 'hiddenByCore')
                 . self::route('/plugins/n5-routes/x/{id}/{id}', 'plugin.n5_routes.pattern', 'sameVariable')
                 . self::route('/plugins/n5-routes/other', 'shops.list', 'nameOfCoreRoute')
+                . self::route('/plugins/n5-routes/y/{id}', 'plugin.n5_routes.expression', 'brokenExpression', requirements: "['id' => '[0-9']")
             ),
         ], ['Api' => 'nuevo5.admin_api.controller']);
         // Its class would be a fatal error
@@ -212,8 +213,8 @@ class PluginExtensionsTest extends TestCase
         }
 
         $routes = implode("\n", $faults['N5SdkRoutes']);
-        static::assertCount(6, $faults['N5SdkRoutes'], $routes);
-        foreach (['"plugin.n5_routes.core"', '"plugin.n5_good.hello"', 'Its name is used twice', '"plugin.n5_routes.config"', 'sameVariable()', '"shops.list"'] as $text) {
+        static::assertCount(7, $faults['N5SdkRoutes'], $routes);
+        foreach (['"plugin.n5_routes.core"', '"plugin.n5_good.hello"', 'Its name is used twice', '"plugin.n5_routes.config"', 'sameVariable()', 'brokenExpression()', '"shops.list"'] as $text) {
             static::assertStringContainsString($text, $routes);
         }
 
@@ -258,9 +259,9 @@ class PluginExtensionsTest extends TestCase
         return '<?php namespace ' . $plugin . '; class Api { ' . $body . ' }';
     }
 
-    private static function route(string $path, string $name, string $method, string $acl = 'authenticated'): string
+    private static function route(string $path, string $name, string $method, string $acl = 'authenticated', string $requirements = '[]'): string
     {
-        return "\n#[\\Nuevo5\\AdminApi\\Attribute\\AdminRoute(path: '" . $path . "', methods: ['GET'], name: '" . $name . "', acl: '" . $acl . "')]\n"
+        return "\n#[\\Nuevo5\\AdminApi\\Attribute\\AdminRoute(path: '" . $path . "', methods: ['GET'], name: '" . $name . "', acl: '" . $acl . "', requirements: " . $requirements . ")]\n"
             . 'public function ' . $method . '(): array { return ["by" => [__NAMESPACE__, __FUNCTION__]]; }';
     }
 

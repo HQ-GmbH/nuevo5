@@ -193,7 +193,7 @@ final class PluginLoadCheck
             $result = new PluginLoadResult(PluginLoadResult::SKIPPED, 'Loading the new version needs changes to the database that the update makes.');
         }
         if ($result->status === PluginLoadResult::FAILED) {
-            $this->logger->error('The shop does not start with a plugin, so nothing was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
+            $this->logger->error('A plugin did not pass its trial start, so nothing was changed.', ['plugin' => $plugin, 'action' => $action, 'reason' => $result->reason]);
             $hint = $result->isDatabase && $action === PluginLoadException::REPLACE
                 ? ' If it needs its update first: switch it off, put the files in place, update it and switch it on again.'
                 : '';

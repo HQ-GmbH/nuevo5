@@ -53,8 +53,9 @@ final class AclFile extends XmlReaderBase
             /** @var AclResources $resources */
             $resources = (new self())->read($file);
         } catch (InvalidArgumentException $exception) {
-            // Without the path on the server
-            throw new InvalidArgumentException(str_replace($file, self::PATH, $exception->getMessage()), 0, $exception);
+            // Without the paths on the server: libxml names the directory of the shop with every mistake
+            $message = preg_replace('# \(in .*? - line (\d+), column \d+\)#', ' (line $1)', str_replace($file, self::PATH, $exception->getMessage()));
+            throw new InvalidArgumentException((string) $message, 0, $exception);
         }
 
         return $resources;

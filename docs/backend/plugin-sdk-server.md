@@ -15,7 +15,9 @@ Früher reichte ein Fehler im Konstruktor eines Controllers oder ein doppelter R
 | Laufart eines Hintergrundlaufs schon vergeben oder Ausnahme bei der Abfrage | andere Läufe gehen weiter |
 | SDK-Version passt nicht, `extension.json` ungültig, Präfix vergeben | alle Dienste mit SDK-Tag fehlen, die Plugin-Liste nennt Zahl und Grund |
 
-Ausnahme: Ein Fehler während einer Löschprüfung (`usages()`) bricht weiterhin das Löschen ab. Sonst würde etwas gelöscht, das noch gebraucht wird. Lässt sich der Dienst für die Löschprüfung dagegen gar nicht erzeugen, oder passt die SDK-Version nicht, prüft der Shop ohne ihn; das Core-Log und die Plugin-Liste weisen darauf hin.
+Die übrigen Fehler der Tabelle stehen nur im Core-Log; der Prüfbefehl zeigt sie gesammelt.
+
+Ausnahme: Ein Fehler während einer Löschprüfung (`usages()`) bricht weiterhin das Löschen ab. Sonst würde etwas gelöscht, das noch gebraucht wird. Lässt sich der Dienst für die Löschprüfung dagegen gar nicht erzeugen, oder passt die SDK-Version nicht, prüft der Shop ohne ihn. Das Core-Log nennt es, die Plugin-Liste nur bei der SDK-Version.
 
 ## Bausteine
 

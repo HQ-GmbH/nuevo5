@@ -123,7 +123,7 @@ Nennt die SDK-Version, für die das Plugin gebaut ist, und das Präfix. Nötig f
 | `styles` | CSS-Dateien |
 | `rights` | Die Erweiterung lädt nur, wer mindestens eines dieser Rechte hat; ohne Angabe jeder angemeldete Benutzer |
 
-Der Shop übersieht unbekannte Felder, der Prüfbefehl meldet sie. Dateinamen im Ordner: Kleinbuchstaben, Ziffern, `.`, `_` und `-`; Endungen `js`, `css`, `json`, `svg`, `png`, `webp`, `jpg` und `woff2`; keine Ordner `engine`, `files`, `templates`, `themes`, `web` oder `media`, denn die sperrt der Webserver. Höchstens 300 Dateien und 5 MB. **Der Ordner ist öffentlich abrufbar:** keine Schlüssel und keine Daten hineinlegen.
+Unbekannte Felder schreibt der Shop ins Core-Log, der Prüfbefehl meldet sie als Fehler. Dateinamen im Ordner: Kleinbuchstaben, Ziffern, `.`, `_` und `-`; Endungen `js`, `css`, `json`, `svg`, `png`, `webp`, `jpg` und `woff2`; keine Ordner `engine`, `files`, `templates`, `themes`, `web` oder `media`, denn die sperrt der Webserver. Höchstens 300 Dateien und 5 MB. **Der Ordner ist öffentlich abrufbar:** keine Schlüssel und keine Daten hineinlegen.
 
 ## 7. Rechte `Resources/acl.xml`
 
@@ -141,7 +141,7 @@ Der Shop übersieht unbekannte Felder, der Prüfbefehl meldet sie. Dateinamen im
 </acl>
 ```
 
-- Der Shop legt die Rechte vor `install()` und `update()` an, entfernt nach einem gelungenen Update, was nicht mehr in der Datei steht, und beim Deinstallieren mit Löschen der Daten alles. Ist die Datei vorhanden, muss sie deshalb **alle** Rechte des Plugins nennen, auch früher im Code angelegte.
+- Der Shop legt die Rechte vor `install()` und `update()` an, entfernt nach einem gelungenen Update, was nicht mehr in der Datei steht, und beim Deinstallieren mit Löschen der Daten alles. Ist die Datei vorhanden, muss sie deshalb **alle** Rechte des Plugins nennen, auch früher im Code angelegte. `createResource()` darf das Plugin dann nicht mehr aufrufen: Der Name ist schon vergeben, die Installation bräche ab.
 - Namen: Kleinbuchstaben, Ziffern und Unterstriche, mit einem Buchstaben am Anfang. Die Ressource beginnt mit dem Präfix in Unterstrichform. Gehört sie schon dem Shop oder einem anderen Plugin, lehnt der Shop die Installation ab.
 - `requires` nennt ein Recht derselben Ressource, das dazugehört.
 - `label` erscheint bei den Rechten der Rollen. `read`, `create`, `update` und `delete` haben schon Texte.

@@ -86,8 +86,10 @@ final class RouteLoader
                 foreach (self::attributes($class) as [$method, $attribute]) {
                     try {
                         [$name, $route] = self::route($class, $method, $attribute->newInstance());
-                        // A pattern that is no regular expression would fail with the first request
-                        $route->compile();
+                        if (@preg_match($route->compile()->getRegex(), '') === false) {
+                            // Otherwise every request that is compared with it causes a PHP warning
+                            throw new LogicException('The requirements of its path are no valid regular expression.');
+                        }
                         if ($guard->accepts($plugin, $name, $route, $collection)) {
                             $collection->add($name, $route);
                         }

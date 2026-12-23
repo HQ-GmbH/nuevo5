@@ -137,6 +137,7 @@ class ExtensionCheckTest extends TestCase
             static::fail('accepted');
         } catch (InvalidArgumentException $exception) {
             static::assertStringNotContainsString($this->world->root, $exception->getMessage());
+            static::assertStringNotContainsString((string) getcwd(), $exception->getMessage(), 'libxml names it');
         }
     }
 

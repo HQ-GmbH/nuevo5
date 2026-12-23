@@ -51,8 +51,11 @@ final class ExtensionFiles
     public static function read(string $pluginDirectory, ExtensionManifest $manifest): self
     {
         $directory = $pluginDirectory . '/' . ExtensionManifest::DIRECTORY;
-        if (is_link($directory)) {
-            return new self($directory, [], self::invalid('link', ExtensionManifest::DIRECTORY));
+        foreach ([\dirname(ExtensionManifest::DIRECTORY), ExtensionManifest::DIRECTORY] as $part) {
+            // The directory of the plugin itself may be a link
+            if (is_link($pluginDirectory . '/' . $part)) {
+                return new self($directory, [], self::invalid('link', $part));
+            }
         }
         $files = [];
         $bytes = 0;

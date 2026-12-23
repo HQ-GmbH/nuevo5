@@ -68,7 +68,7 @@ class PluginLoadCheckTest extends TestCase
             static::fail('The plugin was accepted');
         } catch (PluginLoadException $exception) {
             static::assertSame($reason, $exception->getReason());
-            static::assertSame('The plugin "N5World" was not updated, because the shop would no longer start with it. ' . $reason, $exception->getMessage());
+            static::assertSame('The plugin "N5World" was not updated, because the shop would no longer start with it or would have to leave out parts of it. ' . $reason, $exception->getMessage());
         }
         static::assertSame(2, $this->world->starts(), 'once with and once without the plugin');
     }
@@ -99,7 +99,7 @@ class PluginLoadCheckTest extends TestCase
             static::assertStringContainsString('switch it off, put the files in place', $exception->getReason());
         }
         $this->expectException(PluginLoadException::class);
-        $this->expectExceptionMessage('was not activated, because the shop would no longer start with it. A query to the database fails while the plugin is loaded.');
+        $this->expectExceptionMessage('was not activated, because the shop would no longer start with it or would have to leave out parts of it. A query to the database fails while the plugin is loaded.');
         $check->assertLoads('N5World', PluginLoadException::ACTIVATE);
     }
 

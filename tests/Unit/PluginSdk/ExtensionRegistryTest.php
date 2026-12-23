@@ -126,6 +126,9 @@ class ExtensionRegistryTest extends TestCase
         symlink('/etc/hosts', $directory . '/Resources/admin/hosts.js');
         static::assertSame('link', $problem());
         unlink($directory . '/Resources/admin/hosts.js');
+        symlink($directory . '/Resources', $this->world->root . '/plugins/Resources');
+        static::assertSame('link', ExtensionFiles::read($this->world->root . '/plugins', $manifest)->problem?->reason, 'also the directory above');
+        unlink($this->world->root . '/plugins/Resources');
         file_put_contents($directory . '/Resources/admin/big.js', str_repeat('x', ExtensionFiles::MAX_BYTES + 1));
         static::assertSame('size', $problem());
     }
