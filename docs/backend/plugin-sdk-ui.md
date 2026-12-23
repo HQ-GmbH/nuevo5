@@ -48,7 +48,7 @@ npm run sdk-shims
 ## Seiten und Menü
 
 - Adresse `/ext/<prefix>/<path>`, Name der Route `ext.<prefix>.<name>`. Ein anderer Datensatz in der Adresse erzeugt die Seite neu.
-- Ein Eintrag steht nach den Seiten des Kerns: `order`, dann Beschriftung. In den Einstellungen steht er unter „Plugins“. `area: 'own'` ergibt einen eigenen Hauptpunkt; eines oder zwei solcher Plugins stehen einzeln, ab drei gemeinsam unter „Weitere“. Klassische Menüpunkte zählen mit.
+- Ein Eintrag steht nach den Seiten des Kerns, aufsteigend nach `order`. In den Einstellungen steht er unter „Plugins“. `area: 'own'` ergibt einen eigenen Hauptpunkt; eines oder zwei solcher Plugins stehen einzeln, ab drei gemeinsam unter „Weitere“. Klassische Menüpunkte zählen mit.
 - `replaces` ersetzt einen klassischen Eintrag desselben Plugins. Darf die Rolle die neue Seite nicht öffnen, bleibt der klassische Eintrag. Dazu braucht `GET /v1/menu` das Feld `plugin` je Eintrag; ohne das Feld bleiben beide sichtbar.
 - Rechte blenden nur aus. Ohne Recht zeigt die Adresse die gewohnte Meldung; geprüft wird auf dem Server.
 
