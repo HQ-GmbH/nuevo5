@@ -15,3 +15,12 @@ export function withdrawalExtent(withdrawal: Pick<OrderWithdrawal, 'positions' |
   }
   return lines;
 }
+
+/** State shown at a withdrawal, as the filter of the order list has it: a cancelled or refunded order settles it too. */
+export function withdrawalState(withdrawal: Pick<OrderWithdrawal, 'processedAt'>, order: { statusId: number; paymentStatusId: number }): 'processed' | 'settled' | 'open' {
+  if (withdrawal.processedAt !== null) {
+    return 'processed';
+  }
+
+  return order.statusId === 4 || order.paymentStatusId === 20 ? 'settled' : 'open';
+}

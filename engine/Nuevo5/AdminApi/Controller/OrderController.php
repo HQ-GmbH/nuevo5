@@ -46,9 +46,14 @@ final class OrderController
 {
     /**
      * A withdrawal is not done as long as the order (alias "o") is neither cancelled (status 4) nor refunded (payment
-     * status 20). Also the rule of the start page (WithdrawalsTask).
+     * status 20) and its declaration is not marked as processed (alias "w", WITHDRAWAL_OPEN). Also the rules of the start
+     * page (WithdrawalsTask).
      */
     public const WITHDRAWAL_PENDING = 'o.status <> 4 AND o.cleared <> 20';
+
+    public const WITHDRAWAL_OPEN = 'w.processed_at IS NULL';
+
+    private const HAS_OPEN_WITHDRAWAL = 'EXISTS (SELECT 1 FROM s_nuevo5_withdrawal w WHERE w.order_id = o.id AND ' . self::WITHDRAWAL_OPEN . ')';
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
@@ -109,7 +114,9 @@ final class OrderController
             new ListColumn('articleNumber', 'od.articleordernumber', sortable: false, exists: 'FROM s_order_details od WHERE od.orderID = o.id', operators: ['contains']),
             new ListColumn('supplierId', 'a.supplierID', ListColumn::TYPE_INTEGER, sortable: false, exists: 'FROM s_order_details od INNER JOIN s_articles a ON a.id = od.articleID WHERE od.orderID = o.id', operators: ['eq', 'in']),
             // Orders whose withdrawal (s_nuevo5_withdrawal) still needs an answer
-            new ListColumn('openWithdrawal', '(' . self::WITHDRAWAL_PENDING . ' AND EXISTS (SELECT 1 FROM s_nuevo5_withdrawal w WHERE w.order_id = o.id))', ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('openWithdrawal', '(' . self::WITHDRAWAL_PENDING . ' AND ' . self::HAS_OPEN_WITHDRAWAL . ')', ListColumn::TYPE_BOOLEAN, sortable: false),
+            // The other orders with a withdrawal: cancelled, refunded or every declaration marked as processed
+            new ListColumn('processedWithdrawal', '(EXISTS (SELECT 1 FROM s_nuevo5_withdrawal w WHERE w.order_id = o.id) AND NOT (' . self::WITHDRAWAL_PENDING . ' AND ' . self::HAS_OPEN_WITHDRAWAL . '))', ListColumn::TYPE_BOOLEAN, sortable: false),
         ], '-orderTime', 'o.id');
     }
 

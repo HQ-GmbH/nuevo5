@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Withdrawal\WithdrawalService;
@@ -27,13 +28,16 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Withdrawals of an order received through the withdrawal function of the storefront (§ 356a BGB,
- * docs/ROADMAP.md R1): content of the declaration, time of receipt and whether the acknowledgement was sent.
+ * docs/ROADMAP.md R1): content of the declaration, time of receipt, whether the acknowledgement was sent, and whether the shop
+ * has processed it.
  *
- * Privilege "read" of the resource "order".
+ * Privileges of the resource "order": "read", and "update" for marking a withdrawal as processed.
  */
 final class OrderWithdrawalController
 {
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
+
+    private const FIELDS = ['id', 'receivedAt', 'name', 'email', 'orderNumber', 'scope', 'positions', 'receiptSentAt', 'processedAt', 'processedBy'];
 
     public function __construct(
         private readonly Connection $connection,
@@ -52,20 +56,53 @@ final class OrderWithdrawalController
             throw ProblemException::notFound('Unknown order.');
         }
 
-        $items = [];
-        foreach ($this->withdrawals->forOrder($id) as $withdrawal) {
-            $items[] = [
-                'id' => $withdrawal['id'],
-                'receivedAt' => $withdrawal['receivedAt'],
-                'name' => $withdrawal['name'],
-                'email' => $withdrawal['email'],
-                'orderNumber' => $withdrawal['orderNumber'],
-                'scope' => $withdrawal['scope'],
-                'positions' => $withdrawal['positions'],
-                'receiptSentAt' => $withdrawal['receiptSentAt'],
-            ];
+        return ['items' => array_map(self::present(...), $this->withdrawals->forOrder($id))];
+    }
+
+    /**
+     * Marks a withdrawal as processed or as open again; the order itself stays as it is.
+     *
+     * @return array<string, mixed> the withdrawal
+     */
+    #[AdminRoute(path: '/orders/{id}/withdrawals/{withdrawalId}', methods: ['PUT'], name: 'orders.withdrawals.update', acl: 'order:update', requirements: self::ID + ['withdrawalId' => '[1-9][0-9]{0,9}'])]
+    public function update(Request $request, AdminApiContext $context): array
+    {
+        $body = JsonBody::decode($request);
+        $errors = [];
+        foreach (array_keys($body) as $name) {
+            if ($name !== 'processed') {
+                $errors[] = ['field' => (string) $name, 'code' => 'unknown'];
+            }
+        }
+        $processed = $body['processed'] ?? null;
+        if (!\is_bool($processed)) {
+            $errors[] = ['field' => 'processed', 'code' => \array_key_exists('processed', $body) ? 'type' : 'required'];
+        }
+        if ($errors !== [] || !\is_bool($processed)) {
+            throw ProblemException::invalidFields($errors);
         }
 
-        return ['items' => $items];
+        $identity = $context->getIdentity();
+        $withdrawal = $this->withdrawals->markProcessed(
+            (int) $request->attributes->get('withdrawalId'),
+            (int) $request->attributes->get('id'),
+            $processed,
+            (string) ($identity->name ?? $identity->username ?? '')
+        );
+        if ($withdrawal === null) {
+            throw ProblemException::notFound('Unknown withdrawal.');
+        }
+
+        return self::present($withdrawal);
+    }
+
+    /**
+     * @param array<string, mixed> $withdrawal
+     *
+     * @return array<string, mixed>
+     */
+    private static function present(array $withdrawal): array
+    {
+        return array_intersect_key($withdrawal, array_flip(self::FIELDS));
     }
 }

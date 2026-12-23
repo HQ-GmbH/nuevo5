@@ -312,6 +312,27 @@ class WithdrawalService
     }
 
     /**
+     * Marks a declaration as processed, or as open again. Marking it twice keeps the first time and name.
+     *
+     * @return array<string, mixed>|null the declaration, null if the order has none with this id
+     */
+    public function markProcessed(int $id, int $orderId, bool $processed, string $user, ?DateTimeImmutable $now = null): ?array
+    {
+        $now ??= new DateTimeImmutable();
+        if ($processed) {
+            $this->connection->executeStatement(
+                'UPDATE s_nuevo5_withdrawal SET processed_at = ?, processed_by = ? WHERE id = ? AND order_id = ? AND processed_at IS NULL',
+                [$now->format('Y-m-d H:i:s'), $user !== '' ? mb_substr($user, 0, 255) : null, $id, $orderId]
+            );
+        } else {
+            $this->connection->update('s_nuevo5_withdrawal', ['processed_at' => null, 'processed_by' => null], ['id' => $id, 'order_id' => $orderId]);
+        }
+        $withdrawal = $this->load($id);
+
+        return $withdrawal !== null && $withdrawal['orderId'] === $orderId ? $withdrawal : null;
+    }
+
+    /**
      * Declarations by ids, for the confirmation page of the storefront.
      *
      * @param list<int> $ids
@@ -374,6 +395,8 @@ class WithdrawalService
             'receivedDate' => $received->format('d.m.Y'),
             'receivedTime' => $received->format('H:i:s'),
             'receiptSentAt' => $row['receipt_sent_at'] !== null ? (string) $row['receipt_sent_at'] : null,
+            'processedAt' => isset($row['processed_at']) ? (string) $row['processed_at'] : null,
+            'processedBy' => isset($row['processed_by']) ? (string) $row['processed_by'] : null,
         ];
     }
 

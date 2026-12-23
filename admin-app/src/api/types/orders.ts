@@ -273,4 +273,6 @@ export interface OrderWithdrawal {
   scope: string;
   positions: Array<{ id: number; number: string; name: string; quantity: number }>;
   receiptSentAt: string | null;
+  processedAt: string | null;
+  processedBy: string | null;
 }

@@ -25,8 +25,9 @@ use Nuevo5\AdminApi\Dashboard\TaskResult;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 
 /**
- * Orders with a withdrawal that is not done yet: the order is neither cancelled nor refunded. The same rule as the filter
- * "openWithdrawal" of the order list, where the link leads. Withdrawals without a matching order are not counted.
+ * Orders with a withdrawal that is not done yet: neither marked as processed nor the order cancelled or refunded. The same
+ * rule as the filter "openWithdrawal" of the order list, where the link leads. Withdrawals without a matching order are not
+ * counted.
  */
 final class WithdrawalsTask implements DashboardTask
 {
@@ -54,7 +55,7 @@ final class WithdrawalsTask implements DashboardTask
         $row = $this->connection->fetchAssociative(
             'SELECT COUNT(DISTINCT o.id) AS waiting, MIN(w.received_at) AS oldest
              FROM s_nuevo5_withdrawal w INNER JOIN s_order o ON o.id = w.order_id
-             WHERE o.ordernumber IS NOT NULL AND o.status <> -1 AND ' . OrderController::WITHDRAWAL_PENDING
+             WHERE o.ordernumber IS NOT NULL AND o.status <> -1 AND ' . OrderController::WITHDRAWAL_PENDING . ' AND ' . OrderController::WITHDRAWAL_OPEN
         );
 
         return new TaskResult((int) ($row['waiting'] ?? 0), ['oldest' => isset($row['oldest']) ? (string) $row['oldest'] : null]);
