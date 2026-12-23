@@ -5,9 +5,14 @@
 import { nextTick, onBeforeUnmount, onMounted, type Ref, ref, watch } from 'vue';
 
 export function headingText(root: ParentNode): string {
+  const heading = root.querySelector('h1');
   // labels like "preview" in the heading are not part of the name
-  return [...root.querySelector('h1')?.childNodes ?? []].filter((node) => !(node instanceof Element && node.classList.contains('v-chip')))
+  const name = [...heading?.childNodes ?? []].filter((node) => !(node instanceof Element && node.classList.contains('v-chip')))
     .map((node) => node.textContent ?? '').join('').replace(/\s+/g, ' ').trim();
+  // several pages of one record: PageHeader.vue, "part"
+  const part = heading?.getAttribute('data-part') ?? '';
+
+  return name === '' || part === '' ? name : `${part}: ${name}`;
 }
 
 /** $container: selector of the element with the page. To be called in setup(); $address changes with every page. */

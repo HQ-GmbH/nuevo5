@@ -131,7 +131,7 @@ export default {
   },
   menu: { loadFailed: 'Das Menü konnte nicht geladen werden.' },
   legacy: { module: 'Modul', badge: 'Klassisches Backend', openInTab: 'In neuem Tab öffnen', unsaved: 'Ungespeicherte Änderungen', leaveDirty: 'Im klassischen Modul gibt es ungespeicherte Änderungen. Seite trotzdem verlassen?' },
-  page: { preview: 'Vorschau', classic: 'Im klassischen Backend öffnen', unsaved: 'Ungespeicherte Änderungen' },
+  page: { preview: 'Vorschau', newView: 'Neue Ansicht', classic: 'Im klassischen Backend öffnen', unsaved: 'Ungespeicherte Änderungen' },
   list: {
     search: 'Suchen',
     searchIn: 'In {title} suchen',
@@ -226,6 +226,7 @@ export default {
     requiredNote: '* Pflichtfeld',
     error: {
       invalid: 'Ungültiger Wert.',
+      format: 'Der Aufbau stimmt nicht. Bitte prüfe die Eingabe.',
       required: 'Bitte fülle dieses Feld aus.',
       type: 'Ungültiger Wert für dieses Feld.',
       length: 'Zu lang.',

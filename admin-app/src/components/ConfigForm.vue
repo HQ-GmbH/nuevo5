@@ -33,13 +33,15 @@ const props = defineProps<{
   groups?: FieldGroup[];
   /** Records of "entity" fields the page knows already, by field name */
   initialEntities?: Record<string, EntityItem[]>;
+  /** Stored names of records of "entity" fields by field name and value, shown if a record does not exist any more */
+  entityNames?: Record<string, Readonly<Record<number | string, string>>>;
   /** Files of "media" fields the page knows already, by field name */
   initialMedia?: Record<string, Medium[]>;
   /** Offers the translation of translatable fields; recordId 0: not saved yet */
   translation?: { type: string; recordId: number };
 }>();
 const values = defineModel<Record<string, FieldValue>>({ required: true });
-const emit = defineEmits<{ toggleReset: [name: string] }>();
+const emit = defineEmits<{ toggleReset: [name: string]; /** Records of an "entity" field after its value changed */ picked: [name: string, items: EntityItem[]] }>();
 const { t, te } = useI18n();
 
 /** Choices of interval fields; other values can be typed in seconds. */
@@ -52,7 +54,11 @@ const intervalItems = computed(() =>
 
 function errorText(field: ConfigField): string[] {
   const code = props.errors[field.name];
-  return code ? [te(`form.error.${code}`) ? t(`form.error.${code}`) : t('form.error.invalid')] : [];
+  if (!code) {
+    return [];
+  }
+  // codes have no spaces: this is a finished text, e.g. of a plugin
+  return [/\s/.test(code) ? code : te(`form.error.${code}`) ? t(`form.error.${code}`) : t('form.error.invalid')];
 }
 
 function hint(field: ConfigField): string | undefined {
@@ -112,7 +118,7 @@ function update(name: string, value: FieldValue): void {
     <!-- without groups the wrappers have no box (display: contents), so a page can lay out the fields itself -->
     <div :class="section.group ? 'config-group__fields' : 'config-fields'" :id="section.group ? `${id}-${section.group.name}` : undefined" v-show="!section.group || isOpen(section.group)">
       <p v-if="section.group?.help" class="text-body-2 text-medium-emphasis mb-2">{{ section.group.help }}</p>
-      <div v-for="field in section.fields" :key="field.name" class="config-field mb-2">
+      <div v-for="field in section.fields" :key="field.name" class="config-field mb-2" :data-field="field.name">
         <div class="d-flex align-start ga-2">
           <div class="flex-grow-1">
             <v-checkbox
@@ -225,11 +231,13 @@ function update(name: string, value: FieldValue): void {
               :multiple="field.multiple"
               :max-items="field.maxItems"
               :initial="initialEntities?.[field.name]"
+              :names="entityNames?.[field.name]"
               :label="label(field)"
               :disabled="field.readOnly || reset.has(field.name)"
               :hint="hint(field)"
               :error-messages="errorText(field)"
               @update:model-value="update(field.name, $event)"
+              @picked="(items: EntityItem[]) => emit('picked', field.name, items)"
             />
             <MediaField
               v-else-if="field.type === 'media' && field.media"

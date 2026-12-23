@@ -4,9 +4,11 @@
 -->
 <script setup lang="ts">
 // Result of saving (composables/useSave.ts): success, error, or the conflict with another user. Texts: i18n/shared.ts.
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { focusIfDisabled } from '../focus';
 
-defineProps<{
+const props = defineProps<{
   message: { type: 'success' | 'error' | 'warning'; text: string } | null;
   /** The record was changed in the meantime (409) */
   conflict: boolean;
@@ -18,6 +20,13 @@ const emit = defineEmits<{
   force: [];
 }>();
 const { t } = useI18n();
+const alert = ref<{ $el: HTMLElement } | null>(null);
+// "Save" is disabled once everything is saved, and would take the keyboard focus with it to the top of the page
+watch(() => props.message, (message) => {
+  if (message?.type === 'success') {
+    void focusIfDisabled(() => alert.value?.$el);
+  }
+}, { flush: 'post' });
 </script>
 
 <template>
@@ -28,7 +37,7 @@ const { t } = useI18n();
       <v-btn size="small" variant="outlined" @click="emit('force')">{{ t('save.force') }}</v-btn>
     </div>
   </v-alert>
-  <v-alert v-else-if="message" :type="message.type" variant="tonal" density="compact" class="mb-3" :role="message.type === 'success' ? 'status' : 'alert'">
+  <v-alert v-else-if="message" ref="alert" tabindex="-1" :type="message.type" variant="tonal" density="compact" class="mb-3" :role="message.type === 'success' ? 'status' : 'alert'">
     {{ message.text }}
   </v-alert>
 </template>

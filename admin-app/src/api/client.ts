@@ -110,6 +110,10 @@ export class AdminApiClient {
     return this.request<T>('PUT', path, body);
   }
 
+  patch<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('PATCH', path, body);
+  }
+
   /** PUT that the browser finishes although the page is being left; the answer is not of interest. At most 64 kB. */
   putOnLeave(path: string, body: unknown): void {
     this.send('PUT', path, body, true).catch(() => undefined);

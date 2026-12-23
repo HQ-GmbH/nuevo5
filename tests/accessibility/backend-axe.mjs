@@ -17,8 +17,9 @@
 // a headless Chrome (playwright-core, as storefront-axe.mjs), signed in as the administrator of the demo data.
 //
 // The pages come from admin-app/src/features/<module>/module.ts, a new module needs no entry here. A page with an id in
-// its address ("/customers/:id") is opened through a link found on the other pages; without such a link (no record in
-// the demo data) with an id that does not exist, so that at least the "not found" state is checked.
+// its address ("/customers/:id") is opened through a link found on the other pages, those with an id included; without
+// such a link (no record in the demo data) with an id that does not exist, so that at least the "not found" state is
+// checked.
 //
 // A page fails if
 //   - it cannot be opened, redirects elsewhere or has no visible h1,
@@ -210,8 +211,11 @@ async function run(browser) {
             await check(page, entry, entry.address);
         }
     }
-    for (const entry of waiting) {
-        const linked = [...links].find((address) => nameOf(address) === entry.name);
+    while (waiting.length > 0) {
+        // A page with an id may only be linked on another one, so those without a link wait until the others are checked
+        const linkedAt = (entry) => [...links].find((address) => nameOf(address) === entry.name);
+        const [entry] = waiting.splice(Math.max(0, waiting.findIndex((candidate) => linkedAt(candidate) !== undefined)), 1);
+        const linked = linkedAt(entry);
         const address = linked ?? placeholderAddress(entry.path);
         if (address === null) {
             results.push({ ...entry, address: entry.path, note: '', seconds: 0, violations: [], errors: ['no page links to a record, and the parameter is not a number'] });

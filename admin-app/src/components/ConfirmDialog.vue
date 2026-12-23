@@ -17,7 +17,7 @@ const props = defineProps<{
   /** Risk the user should know before, below the text */
   warning?: string;
   confirmLabel: string;
-  /** Other text of the button that keeps everything as it is */
+  /** Instead of "cancel", if that would leave open what happens then */
   cancelLabel?: string;
   /** Keeping is what is suggested: its button is the filled one */
   suggestCancel?: boolean;
@@ -123,6 +123,8 @@ function confirm(): void {
       <v-card-actions>
         <v-spacer />
         <v-btn ref="cancelButton" :variant="suggestCancel ? 'flat' : 'outlined'" :color="suggestCancel ? 'primary' : undefined" :disabled="busy" @click="cancel">{{ blocked ? t('confirm.close') : cancelLabel ?? t('confirm.cancel') }}</v-btn>
+        <!-- another way out, e.g. "save" when leaving a page -->
+        <slot name="actions" />
         <v-btn v-if="!blocked" :color="danger ? 'error' : 'primary'" :variant="suggestCancel ? 'outlined' : 'flat'" :loading="busy" :disabled="!ready" @click="confirm">{{ confirmLabel }}</v-btn>
       </v-card-actions>
     </v-card>

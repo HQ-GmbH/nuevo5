@@ -8,6 +8,7 @@
 import { mdiEarth } from '@mdi/js';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { TranslationSource } from '../translations';
 
 const TranslationDialog = defineAsyncComponent(() => import('./TranslationDialog.vue'));
 
@@ -20,8 +21,10 @@ const props = defineProps<{
   field?: string;
   /** Label of the field, for screen readers; with it only the icon is shown */
   label?: string;
+  /** For records with endpoints of their own */
+  source?: TranslationSource;
 }>();
-const emit = defineEmits<{ saved: [result: { shopId: number }] }>();
+const emit = defineEmits<{ saved: [result: { shopId: number; translated: boolean }] }>();
 const { t } = useI18n();
 
 const open = ref(false);
@@ -42,7 +45,7 @@ function show(): void {
   <v-btn :icon="label ? mdiEarth : undefined" :prepend-icon="label ? undefined : mdiEarth" variant="text" size="small" :aria-label="label || isNew ? text : undefined" :title="text" :aria-disabled="isNew || undefined" :class="{ 'translation-button--off': isNew }" @click="show">
     <template v-if="!label" #default>{{ t('translation.open') }}</template>
   </v-btn>
-  <TranslationDialog v-if="used && recordId" v-model:open="open" :type="type" :record-id="recordId" :field="field" @saved="emit('saved', $event)" />
+  <TranslationDialog v-if="used && recordId" v-model:open="open" :type="type" :record-id="recordId" :field="field" :source="source" @saved="emit('saved', $event)" />
 </template>
 
 <style scoped>

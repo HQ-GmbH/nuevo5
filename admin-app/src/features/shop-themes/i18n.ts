@@ -11,7 +11,6 @@ const de = {
       theme_color: 'Das ist keine Farbe. Beispiele: #0B6E69 oder {\'@\'}brand-primary.',
       theme_length: 'Das ist keine Größe. Beispiele: 16 oder 16px.',
       theme_style: 'Diese Zeichen sind hier nicht erlaubt: ; {\'{\'} {\'}\'} ` sowie url() und Ähnliches.',
-      format: 'Der Aufbau stimmt nicht. Bitte prüfe den Hinweis am Feld.',
     },
   },
   themes: {
@@ -247,7 +246,6 @@ const en: typeof de = {
       theme_color: 'This is not a colour. Examples: #0B6E69 or {\'@\'}brand-primary.',
       theme_length: 'This is not a size. Examples: 16 or 16px.',
       theme_style: 'These characters are not allowed here: ; {\'{\'} {\'}\'} ` as well as url() and the like.',
-      format: 'The format is not right. Please see the hint at the field.',
     },
   },
   themes: {

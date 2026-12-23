@@ -37,6 +37,8 @@ const props = defineProps<{
   maxItems?: number;
   /** Records the page knows already, so they are not asked for */
   initial?: EntityItem[];
+  /** Stored names by value: a record that no longer exists is shown with its name instead of the bare value */
+  names?: Readonly<Record<Value, string>>;
   density?: 'default' | 'comfortable' | 'compact';
   hideDetails?: boolean;
 }>();
@@ -162,9 +164,14 @@ interface Choice {
   subtitle?: string;
 }
 
+function missing(item: Value): string {
+  const name = props.names?.[item];
+  return name === undefined ? t('entity.missing', { value: item }) : t('entity.missingNamed', { name });
+}
+
 /** Stored value without a record, or not loaded yet. */
 function placeholder(item: Value): string {
-  return known.value.has(item) ? t('entity.missing', { value: item }) : t(resolveFailed.value ? 'entity.notLoaded' : 'entity.loading', { value: item });
+  return known.value.has(item) ? missing(item) : t(resolveFailed.value ? 'entity.notLoaded' : 'entity.loading', { value: item });
 }
 
 function toChoice(item: EntityItem): Choice {

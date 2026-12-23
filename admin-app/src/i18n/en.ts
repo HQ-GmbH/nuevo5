@@ -131,7 +131,7 @@ export default {
   },
   menu: { loadFailed: 'The menu could not be loaded.' },
   legacy: { module: 'Module', badge: 'Classic backend', openInTab: 'Open in new tab', unsaved: 'Unsaved changes', leaveDirty: 'The classic module has unsaved changes. Leave the page anyway?' },
-  page: { preview: 'Preview', classic: 'Open in classic backend', unsaved: 'Unsaved changes' },
+  page: { preview: 'Preview', newView: 'New view', classic: 'Open in classic backend', unsaved: 'Unsaved changes' },
   list: {
     search: 'Search',
     searchIn: 'Search in {title}',
@@ -226,6 +226,7 @@ export default {
     requiredNote: '* required',
     error: {
       invalid: 'Invalid value.',
+      format: 'The format is not right. Please check the entry.',
       required: 'Please fill in.',
       type: 'Invalid value for this field.',
       length: 'Too long.',

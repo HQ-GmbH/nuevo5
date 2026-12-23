@@ -269,6 +269,8 @@ export interface TranslationFieldInfo {
   /** null: text "translation.field.<type>.<name>" */
   label: string | null;
   maxLength: number | null;
+  /** Only for "textarea": source code */
+  code?: boolean;
   options?: Array<{ value: string | number | boolean; label: string }>;
   media?: MediaFieldOptions;
   entity?: EntityFieldOptions;
@@ -310,6 +312,8 @@ export interface TranslationData {
   values: Record<string, TranslatedValue>;
   attributes: Record<string, TranslatedValue>;
   canSave: boolean;
+  /** Whether the shop has a translation, if there are more than the values above; else they decide */
+  translated?: boolean;
 }
 
 /** Cron job a page depends on, e.g. the one that deletes old entries of the mail log. */

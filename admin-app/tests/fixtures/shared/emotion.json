@@ -1,0 +1,466 @@
+{
+    "id": 12,
+    "changed": "h:a540bb81f3f55c5c",
+    "modifiedAt": "2026-12-22T10:00:00+01:00",
+    "createdAt": "2026-12-01T09:00:00+01:00",
+    "settings": {
+        "name": "Example start page",
+        "active": true,
+        "position": 1,
+        "landingPage": false,
+        "parentId": null,
+        "categoryIds": [
+            3
+        ],
+        "shopIds": [],
+        "showListing": false,
+        "listingVisibility": "only_start",
+        "validFrom": "2026-12-01T00:00:00+01:00",
+        "validTo": null,
+        "devices": [
+            0,
+            1,
+            2,
+            3,
+            4
+        ],
+        "customerStreamIds": [
+            4
+        ],
+        "replacementIds": [],
+        "seoTitle": "",
+        "seoKeywords": "",
+        "seoDescription": "",
+        "mode": "fluid",
+        "templateId": 1,
+        "fullscreen": false,
+        "cols": 4,
+        "rows": 20,
+        "cellSpacing": 10,
+        "cellHeight": 185,
+        "articleHeight": 2
+    },
+    "autofill": null,
+    "attributes": {
+        "example_text": null
+    },
+    "elements": [
+        {
+            "id": 101,
+            "componentId": 3,
+            "xType": "emotion-components-banner",
+            "cssClass": "example-class",
+            "position": {
+                "startRow": 1,
+                "startCol": 1,
+                "endRow": 2,
+                "endCol": 4
+            },
+            "viewports": {
+                "xs": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 1,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "s": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 2,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "m": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 2,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "l": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 2,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "xl": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 2,
+                    "endCol": 4,
+                    "visible": true
+                }
+            },
+            "values": [
+                {
+                    "fieldId": 65,
+                    "name": "bannerPosition",
+                    "value": "center"
+                },
+                {
+                    "fieldId": 3,
+                    "name": "file",
+                    "value": "media/image/example-start.jpg"
+                },
+                {
+                    "fieldId": 7,
+                    "name": "bannerMapping",
+                    "value": [
+                        {
+                            "x": 20,
+                            "y": "40",
+                            "width": 100,
+                            "height": 100,
+                            "link": "/offers",
+                            "resizerIndex": 0,
+                            "linkLocation": "internal",
+                            "title": "Offers",
+                            "as_tooltip": 0
+                        }
+                    ]
+                },
+                {
+                    "fieldId": 47,
+                    "name": "link",
+                    "value": "/offers"
+                },
+                {
+                    "fieldId": 85,
+                    "name": "title",
+                    "value": null
+                }
+            ],
+            "unknownValues": 0,
+            "translatedShopIds": []
+        },
+        {
+            "id": 102,
+            "componentId": 2,
+            "xType": "emotion-components-html-element",
+            "cssClass": null,
+            "position": {
+                "startRow": 3,
+                "startCol": 1,
+                "endRow": 3,
+                "endCol": 2
+            },
+            "viewports": {
+                "xs": {
+                    "startRow": 2,
+                    "startCol": 1,
+                    "endRow": 3,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "s": {
+                    "startRow": 3,
+                    "startCol": 1,
+                    "endRow": 3,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "m": {
+                    "startRow": 3,
+                    "startCol": 1,
+                    "endRow": 3,
+                    "endCol": 2,
+                    "visible": true
+                },
+                "l": {
+                    "startRow": 3,
+                    "startCol": 1,
+                    "endRow": 3,
+                    "endCol": 2,
+                    "visible": true
+                },
+                "xl": {
+                    "startRow": 3,
+                    "startCol": 1,
+                    "endRow": 3,
+                    "endCol": 2,
+                    "visible": true
+                }
+            },
+            "values": [
+                {
+                    "fieldId": 4,
+                    "name": "text",
+                    "value": "<h2>Welcome</h2>\r\n<p>{$text}</p>"
+                },
+                {
+                    "fieldId": 6,
+                    "name": "cms_title",
+                    "value": ""
+                },
+                {
+                    "fieldId": 84,
+                    "name": "needsNoStyling",
+                    "value": "1"
+                }
+            ],
+            "unknownValues": 0,
+            "translatedShopIds": [
+                2
+            ]
+        },
+        {
+            "id": 103,
+            "componentId": 7,
+            "xType": "emotion-components-banner-slider",
+            "cssClass": "",
+            "position": {
+                "startRow": 3,
+                "startCol": 3,
+                "endRow": 4,
+                "endCol": 4
+            },
+            "viewports": {
+                "xs": {
+                    "startRow": 4,
+                    "startCol": 1,
+                    "endRow": 5,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "s": {
+                    "startRow": 4,
+                    "startCol": 1,
+                    "endRow": 5,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "m": {
+                    "startRow": 3,
+                    "startCol": 3,
+                    "endRow": 4,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "l": {
+                    "startRow": 3,
+                    "startCol": 3,
+                    "endRow": 4,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "xl": {
+                    "startRow": 3,
+                    "startCol": 3,
+                    "endRow": 4,
+                    "endCol": 4,
+                    "visible": true
+                }
+            },
+            "values": [
+                {
+                    "fieldId": 15,
+                    "name": "banner_slider_arrows",
+                    "value": "false"
+                },
+                {
+                    "fieldId": 17,
+                    "name": "banner_slider_scrollspeed",
+                    "value": "500"
+                },
+                {
+                    "fieldId": 20,
+                    "name": "banner_slider",
+                    "value": [
+                        {
+                            "position": 0,
+                            "path": "media/image/example-spring.jpg",
+                            "mediaId": 41,
+                            "link": "/spring",
+                            "altText": "Blooming meadow",
+                            "title": "Spring"
+                        },
+                        {
+                            "position": 1,
+                            "path": "media/image/example-summer.jpg",
+                            "mediaId": 42,
+                            "link": "",
+                            "altText": "",
+                            "title": "",
+                            "pluginKey": {
+                                "kept": true
+                            }
+                        }
+                    ]
+                }
+            ],
+            "unknownValues": 0,
+            "translatedShopIds": []
+        },
+        {
+            "id": 104,
+            "componentId": 11,
+            "xType": "emotion-components-article-slider",
+            "cssClass": null,
+            "position": {
+                "startRow": 5,
+                "startCol": 1,
+                "endRow": 6,
+                "endCol": 4
+            },
+            "viewports": {
+                "xs": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 1,
+                    "endCol": 1,
+                    "visible": false
+                },
+                "s": {
+                    "startRow": 1,
+                    "startCol": 1,
+                    "endRow": 1,
+                    "endCol": 1,
+                    "visible": false
+                },
+                "m": {
+                    "startRow": 5,
+                    "startCol": 1,
+                    "endRow": 6,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "l": {
+                    "startRow": 5,
+                    "startCol": 1,
+                    "endRow": 6,
+                    "endCol": 4,
+                    "visible": true
+                },
+                "xl": {
+                    "startRow": 5,
+                    "startCol": 1,
+                    "endRow": 6,
+                    "endCol": 4,
+                    "visible": true
+                }
+            },
+            "values": [
+                {
+                    "fieldId": 36,
+                    "name": "article_slider_type",
+                    "value": "selected_article"
+                },
+                {
+                    "fieldId": 38,
+                    "name": "article_slider_max_number",
+                    "value": "25"
+                },
+                {
+                    "fieldId": 37,
+                    "name": "selected_articles",
+                    "value": "|N5-1001|N5-1002|"
+                }
+            ],
+            "unknownValues": 0,
+            "translatedShopIds": []
+        },
+        {
+            "id": 107,
+            "componentId": 99,
+            "xType": null,
+            "cssClass": null,
+            "position": {
+                "startRow": 6,
+                "startCol": 1,
+                "endRow": 6,
+                "endCol": 1
+            },
+            "viewports": {},
+            "values": [],
+            "unknownValues": 1,
+            "translatedShopIds": []
+        },
+        {
+            "id": 105,
+            "componentId": 10,
+            "xType": "emotion-components-manufacturer-slider",
+            "cssClass": null,
+            "position": {
+                "startRow": 7,
+                "startCol": 1,
+                "endRow": 7,
+                "endCol": 2
+            },
+            "viewports": {
+                "xl": {
+                    "startRow": 7,
+                    "startCol": 1,
+                    "endRow": 7,
+                    "endCol": 2,
+                    "visible": true
+                }
+            },
+            "values": [
+                {
+                    "fieldId": 25,
+                    "name": "manufacturer_type",
+                    "value": "selected_manufacturers"
+                },
+                {
+                    "fieldId": 27,
+                    "name": "selected_manufacturers",
+                    "value": null
+                }
+            ],
+            "unknownValues": 0,
+            "translatedShopIds": []
+        },
+        {
+            "id": 106,
+            "componentId": 21,
+            "xType": "example-countdown",
+            "cssClass": null,
+            "position": {
+                "startRow": 7,
+                "startCol": 3,
+                "endRow": 7,
+                "endCol": 4
+            },
+            "viewports": {},
+            "values": [
+                {
+                    "fieldId": 501,
+                    "name": "headline",
+                    "value": "Countdown"
+                },
+                {
+                    "fieldId": 502,
+                    "name": "steps",
+                    "value": "{broken",
+                    "invalid": true
+                }
+            ],
+            "unknownValues": 1,
+            "translatedShopIds": []
+        }
+    ],
+    "children": [],
+    "addresses": [],
+    "media": {
+        "media/image/example-start.jpg": {
+            "id": 40,
+            "name": "example-start",
+            "url": "https://shop.example.org/media/image/example-start.jpg",
+            "path": "media/image/example-start.jpg",
+            "thumbnail": "media/image/thumbnail/example-start_140x140.jpg",
+            "width": 1000,
+            "height": 500
+        },
+        "media/image/example-spring.jpg": {
+            "id": 41,
+            "name": "example-spring",
+            "url": "https://shop.example.org/media/image/example-spring.jpg",
+            "path": "media/image/example-spring.jpg",
+            "thumbnail": "media/image/thumbnail/example-spring_140x140.jpg",
+            "width": 1000,
+            "height": 500
+        }
+    }
+}

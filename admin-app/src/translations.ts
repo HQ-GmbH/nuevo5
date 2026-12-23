@@ -1,9 +1,26 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Translations of a record per shop (TranslationDialog.vue), without Vue so they can be tested.
-import type { FieldValue, TranslatedValue, TranslationData } from './api/types/common';
+import type { FieldValue, TranslatedValue, TranslationData, TranslationOverview } from './api/types/common';
 
 export type TranslationPart = 'values' | 'attributes';
+
+/**
+ * Translations with endpoints of their own instead of /translations/{type}/{id}, e.g. those of the elements of a shopping
+ * world. Loading, conflicts and errors work as usual; errors name fields as "values.<name>".
+ */
+export interface TranslationSource {
+  /** Shops and fields to offer */
+  overview: () => Promise<TranslationOverview>;
+  /** Address of GET and PUT for a shop */
+  path: (shopId: number) => string;
+  /** Answer of GET and PUT as the dialog needs it */
+  read: (answer: unknown) => TranslationData;
+  /** Body of PUT; "changed" and "force" are added */
+  write: (changes: Partial<TranslationEdit>) => object;
+  /** What to know before translating, shown in the dialog */
+  note?: string;
+}
 
 /** Input of the dialog: null means "as the original" (no own translation). */
 export interface TranslationEdit {

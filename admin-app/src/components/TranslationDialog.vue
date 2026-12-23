@@ -5,7 +5,8 @@
 <script setup lang="ts">
 // Translations of a record per shop (GET and PUT /v1/translations/{type}/{id}/{shopId}): the original next to each
 // field, what the shop shows without translation as placeholder, and "as original" per field. Only changed fields are
-// sent; the dialog stays open until saving worked. Texts: i18n/shared.ts.
+// sent; the dialog stays open until saving worked. Records with endpoints of their own pass a source (translations.ts).
+// Texts: i18n/shared.ts.
 import { computed, defineAsyncComponent, nextTick, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
@@ -16,7 +17,7 @@ import { leaveGuard } from '../composables/useUnsavedChanges';
 import { returnFocus } from '../focus';
 import { formatStored } from '../format';
 import { useSessionStore } from '../stores/session';
-import { inheritedValue, translationChanges, translationEdit, type TranslationEdit, type TranslationPart } from '../translations';
+import { inheritedValue, translationChanges, translationEdit, type TranslationEdit, type TranslationPart, type TranslationSource } from '../translations';
 import ConfigForm from './ConfigForm.vue';
 import SaveMessages from './SaveMessages.vue';
 
@@ -29,9 +30,11 @@ const props = defineProps<{
   field?: string;
   /** Shop shown first, else the first one */
   shopId?: number;
+  /** Other endpoints than /translations/{type}/{id} */
+  source?: TranslationSource;
 }>();
 const open = defineModel<boolean>('open', { required: true });
-const emit = defineEmits<{ saved: [result: { shopId: number }] }>();
+const emit = defineEmits<{ saved: [result: { shopId: number; translated: boolean }] }>();
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
@@ -56,16 +59,17 @@ const shopItems = computed(() => (overview.value?.shops ?? []).map((item) => ({
 })));
 const currentShop = computed(() => overview.value?.shops.find((item) => item.id === shop.value) ?? null);
 
-const { saving, conflict, message, save, fieldErrors, clear } = useSave<Partial<TranslationEdit>, TranslationData>({
-  path: () => `${path.value}/${shop.value}`,
+const { saving, conflict, message, save, fieldErrors, clear } = useSave<object, { changed: string | null }>({
+  path: () => (props.source !== undefined && shop.value !== null ? props.source.path(shop.value) : `${path.value}/${shop.value}`),
   changed: () => data.value?.changed ?? null,
-  done: (answer) => {
+  done: (saved) => {
+    const answer = props.source === undefined ? saved as TranslationData : props.source.read(saved);
     apply(answer);
-    const translated = [...Object.values(answer.values), ...Object.values(answer.attributes)].some((item) => item.value !== null);
+    const translated = answer.translated ?? [...Object.values(answer.values), ...Object.values(answer.attributes)].some((item) => item.value !== null);
     if (overview.value) {
       overview.value = { ...overview.value, shops: overview.value.shops.map((item) => (item.id === answer.shopId ? { ...item, translated } : item)) };
     }
-    emit('saved', { shopId: answer.shopId });
+    emit('saved', { shopId: answer.shopId, translated });
   },
 });
 
@@ -93,7 +97,7 @@ async function loadShop(next: number): Promise<void> {
   clear();
   loading.value = true;
   try {
-    const answer = await session.api().get<TranslationData>(`${path.value}/${next}`);
+    const answer = props.source === undefined ? await session.api().get<TranslationData>(`${path.value}/${next}`) : props.source.read(await session.api().get(props.source.path(next)));
     if (shop.value === next) {
       apply(answer);
     }
@@ -116,7 +120,7 @@ async function load(): Promise<void> {
   clear();
   loading.value = true;
   try {
-    const answer = await session.api().get<TranslationOverview>(path.value);
+    const answer = await (props.source?.overview() ?? session.api().get<TranslationOverview>(path.value));
     overview.value = answer;
     const first = answer.shops.find((item) => item.id === props.shopId) ?? answer.shops[0];
     if (first) {
@@ -160,7 +164,7 @@ async function close(): Promise<void> {
 
 async function submit(force = false): Promise<void> {
   if (changes.value !== null) {
-    await save(changes.value, force);
+    await save(props.source?.write(changes.value) ?? changes.value, force);
   }
 }
 
@@ -221,7 +225,7 @@ const booleanItems = computed(() => [
   { value: false, title: t('translation.no') },
 ]);
 
-/** Other types (choices, records, files, numbers) use the generic form, one field at a time. */
+/** Other types (choices, records, files, numbers) and code use the generic form, one field at a time. */
 function formField(row: Row): ConfigField {
   return {
     ...row.field,
@@ -253,6 +257,7 @@ const NO_RESET = new Set<string>();
           <p v-if="overview && overview.shops.length === 0">{{ t('translation.noShops') }}</p>
           <v-select v-if="overview && overview.shops.length > 0" :model-value="shop" :items="shopItems" :label="t('translation.shop')" :disabled="saving" item-props @update:model-value="changeShop" />
           <p v-if="currentShop?.fallbackName" class="text-body-2 text-medium-emphasis mb-3">{{ t('translation.fallback', { shop: currentShop.fallbackName }) }}</p>
+          <p v-if="source?.note && overview" class="text-body-2 mb-3">{{ source.note }}</p>
           <v-progress-linear v-if="loading" indeterminate :aria-label="t('translation.loading')" />
           <SaveMessages :message="message" :conflict="conflict" @reload="shop !== null && loadShop(shop)" @force="submit(true)" />
           <p v-if="data && !canSave" class="text-body-2 mb-3">{{ t('translation.readOnly') }}</p>
@@ -280,7 +285,7 @@ const NO_RESET = new Set<string>();
                 @update:model-value="update(row, $event)"
               />
               <v-textarea
-                v-else-if="row.field.type === 'textarea'"
+                v-else-if="row.field.type === 'textarea' && !row.field.code"
                 :model-value="String(valueOf(row) ?? '')"
                 :label="row.label"
                 :placeholder="placeholder(row)"
@@ -311,7 +316,7 @@ const NO_RESET = new Set<string>();
                 persistent-placeholder
                 @update:model-value="update(row, $event)"
               />
-              <template v-else-if="!TEXT_TYPES.includes(row.field.type)">
+              <template v-else-if="!TEXT_TYPES.includes(row.field.type) || row.field.code">
                 <ConfigForm
                   :model-value="{ [row.field.name]: valueOf(row) }"
                   :fields="[formField(row)]"

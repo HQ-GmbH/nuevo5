@@ -281,7 +281,6 @@ const de = {
   form: {
     error: {
       from_plugin: 'Dieses Feld gehört dem Plugin.',
-      format: 'Der Aufbau stimmt nicht. Bitte prüfe den Hinweis am Feld.',
       pattern: 'Der Shop kann dieses Muster nicht auswerten.',
       decimals: 'Höchstens zwei Nachkommastellen.',
     },
@@ -567,7 +566,6 @@ const en: typeof de = {
   form: {
     error: {
       from_plugin: 'This field belongs to the plugin.',
-      format: 'The format is not right. Please see the hint at the field.',
       pattern: 'The shop cannot evaluate this pattern.',
       decimals: 'At most two decimals.',
     },

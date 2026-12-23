@@ -20,6 +20,10 @@ defineProps<{
   subtitle?: string;
   /** Marks the page as preview */
   preview?: boolean;
+  /** Other text for this mark, e.g. where the page has a button "preview" */
+  previewLabel?: string;
+  /** Part of a record this page shows, for the open records and the browser tab: "Settings: Winter" */
+  part?: string;
   /** Link to the module of the classic backend, shown only if set */
   classicTo?: RouteLocationRaw | null;
   classicLabel?: string;
@@ -34,8 +38,8 @@ const record = computed(() => route !== undefined && isRecordPage(route));
   <header class="page-header" :class="{ 'page-header--record': record }">
     <div class="page-header__text">
       <div class="page-header__title">
-        <h1>{{ title }}</h1>
-        <v-chip v-if="preview" size="x-small" color="primary" variant="tonal" label>{{ t('page.preview') }}</v-chip>
+        <h1 :data-part="part">{{ title }}</h1>
+        <v-chip v-if="preview" size="x-small" color="primary" variant="tonal" label>{{ previewLabel ?? t('page.preview') }}</v-chip>
         <slot name="status" />
         <span v-if="record && pageIsDirty" class="page-header__dirty" role="status">{{ t('page.unsaved') }}</span>
       </div>
