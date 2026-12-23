@@ -230,7 +230,7 @@ final class PluginLoadCheck
                 $this->logger->warning($note, ['plugins' => $active]);
             }
 
-            return new PluginLoadResult(PluginLoadResult::PASSED, notes: $notes);
+            return new PluginLoadResult(PluginLoadResult::PASSED, notes: $notes, hints: $report['hints'] ?? []);
         }
         if ($report === null || $obstacle !== null) {
             $obstacle ??= new PluginLoadObstacle(PluginLoadObstacle::NOT_STARTED);

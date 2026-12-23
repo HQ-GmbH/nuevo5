@@ -47,8 +47,7 @@ class PluginRouteGuardTest extends TestCase
         $this->world = new PluginWorld();
         $this->world->write('AcmeOne/Resources/admin/extension.json', '{"sdk": "1.0", "prefix": "acme-one"}');
         $this->world->write('AcmeFree/AcmeFree.php', '<?php');
-        $this->world->write('AcmeOther/AcmeOther.php', '<?php');
-        $folders = new PluginFolders(['AcmeOne' => $this->world->root . '/AcmeOne', 'AcmeFree' => $this->world->root . '/AcmeFree', 'AcmeOther' => $this->world->root . '/AcmeOther'], [], [], '/');
+        $folders = new PluginFolders(['AcmeOne' => $this->world->root . '/AcmeOne', 'AcmeFree' => $this->world->root . '/AcmeFree'], [], [], '/');
         $connection = static::createStub(Connection::class);
         $connection->method('fetchAllAssociative')->willReturn([['resource' => 'article', 'privilege' => 'read']]);
         $this->faults = new PluginFaults(new NullLogger());
@@ -92,13 +91,32 @@ class PluginRouteGuardTest extends TestCase
         static::assertFalse($this->add('AcmeOne', 'plugin.acme_one.g', '/v1/plugins/acme-one/items/12'));
     }
 
-    public function testPluginWithoutAManifestOwnsTheFirstPrefixItUses(): void
+    public function testPluginWithoutAManifestKeepsItsRoutes(): void
     {
-        static::assertFalse($this->add('AcmeFree', 'plugin.acme_one.x', '/v1/plugins/acme-one/x'), 'belongs to a manifest');
+        $this->routes->add('shops.list', new Route('/v1/shops', methods: ['GET']));
+        $this->routes->add('articles.detail', new Route('/v1/articles/{id}', requirements: ['id' => '[0-9]+'], methods: ['GET']));
+
         static::assertTrue($this->add('AcmeFree', 'plugin.acme_free.x', '/v1/plugins/acme-free/x'));
-        static::assertFalse($this->add('AcmeFree', 'plugin.acme_second.x', '/v1/plugins/acme-second/x'), 'one prefix only');
-        static::assertFalse($this->add('AcmeOther', 'plugin.acme_free.y', '/v1/plugins/acme-free/y'));
-        static::assertTrue($this->add('AcmeOther', 'plugin.acme_second.x', '/v1/plugins/acme-second/x'), 'a refused route reserves nothing');
+        static::assertSame([], $this->guard->hints('AcmeFree'), 'follows the rules');
+        static::assertTrue($this->add('AcmeFree', 'acme.list', '/v1/acme/list'));
+        static::assertTrue($this->add('AcmeFree', 'acme.create', '/v1/shops', 'POST'), 'nobody has this method');
+        static::assertTrue($this->add('AcmeFree', 'acme.export', '/v1/articles/export'), 'no number');
+        static::assertTrue($this->add('AcmeFree', 'acme.name', '/v1/plugins/acme-free/name'));
+        static::assertSame([], $this->faults->of('AcmeFree'), 'nothing in the log');
+        static::assertCount(4, $hints = $this->guard->hints('AcmeFree'));
+        static::assertStringContainsString('"acme.list" (/v1/acme/list) does not follow the rules for plugins. Its path must start with "/plugins/<prefix>/".', $hints[0]);
+        static::assertStringContainsString('Its name must start with "plugin.acme_free.".', $hints[3]);
+
+        foreach ([
+            ['acme.shops', '/v1/shops', 'already go to the route "shops.list"'],
+            ['acme.article', '/v1/articles/12', 'already go to the route "articles.detail"'],
+            ['shops.list', '/v1/acme/shops', 'name is used twice'],
+            ['acme.again', '/v1/acme/list', 'already go to the route "acme.list"'],
+            ['plugin.acme_one.x', '/v1/plugins/acme-one/x', 'belongs to the plugin AcmeOne'],
+        ] as $index => [$name, $path, $reason]) {
+            static::assertFalse($this->add('AcmeFree', $name, $path), $path);
+            static::assertStringContainsString($reason, $this->faults->of('AcmeFree')[$index]['message']);
+        }
     }
 
     public function testMissingRightIsAHintOnly(): void

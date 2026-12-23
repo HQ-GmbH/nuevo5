@@ -31,17 +31,20 @@ use Throwable;
  * Decides which routes of plugins are used. A route that breaks a rule is left out and named in the log, the rest of the
  * Admin API works (rules: docs/admin-api/plugins.md).
  *
- * The path starts with "/plugins/<prefix>/" and the name with "plugin.<prefix with underscores>.". The prefix is the one
- * of extension.json; a plugin without the file owns the first one it uses.
+ * The path starts with "/plugins/<prefix>/" and the name with "plugin.<prefix with underscores>.", with the prefix of
+ * extension.json. Plugins without that file are older than this rule: their other routes stay in use, and only the check
+ * command hints at them ({@see self::hints()}). Nobody gets a route of the core or the prefix of another plugin.
  */
 final class PluginRouteGuard
 {
     private const PATH = '#^/v[1-9][0-9]*/plugins/([a-z0-9]+(?:-[a-z0-9]+)*)/.#D';
 
+    private const OF_PLUGINS = '#^/v[1-9][0-9]*/plugins/#';
+
     /**
-     * @var array<string, string> plugin by prefix, for plugins without a manifest
+     * @var array<string, array<string, string>> by plugin and name of the route
      */
-    private array $used = [];
+    private array $hints = [];
 
     public function __construct(
         private readonly ExtensionRegistry $extensions,
@@ -61,6 +64,25 @@ final class PluginRouteGuard
         }
 
         return $mistake === null;
+    }
+
+    /**
+     * Without extension.json the rules for path and name are not strict.
+     */
+    public function isStrict(string $plugin): bool
+    {
+        return $this->extensions->manifest($plugin) !== null;
+    }
+
+    /**
+     * Accepted routes of a plugin without extension.json that a plugin with the file could not have. Not in the log: the
+     * plugin works.
+     *
+     * @return list<string>
+     */
+    public function hints(string $plugin): array
+    {
+        return array_values($this->hints[$plugin] ?? []);
     }
 
     public function report(string $plugin, string $mistake, ?Throwable $exception = null): void
@@ -90,44 +112,39 @@ final class PluginRouteGuard
         $manifest = $this->extensions->manifest($plugin);
         $prefix = $manifest?->prefix;
         $section = preg_match(self::PATH, $route->getPath(), $parts) === 1 ? $parts[1] : null;
-        if ($section === null || ($prefix !== null && $section !== $prefix)) {
-            return \sprintf('Its path must start with "/plugins/%s/".', $prefix ?? '<prefix>');
+        $mistake = $section === null || ($prefix !== null && $section !== $prefix)
+            ? \sprintf('Its path must start with "/plugins/%s/".', $prefix ?? '<prefix>')
+            : self::mistakeInName($name, 'plugin.' . ExtensionManifest::underscored($section) . '.');
+        if ($mistake !== null && $manifest !== null) {
+            return $mistake;
         }
-        if ($manifest === null) {
-            $owner = $this->extensions->prefixOwner($section) ?? ($this->used[$section] ??= $this->prefixOf($plugin) === null ? $plugin : '');
-            if ($owner === '') {
-                unset($this->used[$section]);
-
-                return \sprintf('The plugin already uses "/plugins/%s/". A plugin has one prefix.', $this->prefixOf($plugin));
-            }
-            if ($owner !== $plugin) {
-                return \sprintf('"/plugins/%s/" belongs to the plugin %s.', $section, $owner);
-            }
-        }
-        $start = 'plugin.' . ExtensionManifest::underscored($section) . '.';
-        if (!str_starts_with($name, $start) || $name === $start) {
-            return \sprintf('Its name must start with "%s".', $start);
+        $owner = $manifest === null && $section !== null ? $this->extensions->prefixOwner($section) : null;
+        if ($owner !== null && $owner !== $plugin) {
+            return \sprintf('"/plugins/%s/" belongs to the plugin %s.', $section, $owner);
         }
         if ($accepted->get($name) !== null) {
             return 'Its name is used twice.';
         }
+        $isOfPlugins = preg_match(self::OF_PLUGINS, $route->getPath()) === 1;
         foreach ($accepted->all() as $otherName => $other) {
-            if (preg_match('#^/v[1-9][0-9]*/plugins/#', $other->getPath()) === 1
+            if ((!$isOfPlugins || preg_match(self::OF_PLUGINS, $other->getPath()) === 1)
                 && array_intersect($route->getMethods(), $other->getMethods()) !== []
                 && self::covers($other, $route)
             ) {
                 return \sprintf('Its requests already go to the route "%s" (%s).', $otherName, $other->getPath());
             }
         }
+        if ($mistake !== null) {
+            // The routes may be loaded more than once in a process
+            $this->hints[$plugin][$name] = \sprintf('The route "%s" (%s) does not follow the rules for plugins. %s With an extension.json the shop would leave it out.', $name, $route->getPath(), $mistake);
+        }
 
         return null;
     }
 
-    private function prefixOf(string $plugin): ?string
+    private static function mistakeInName(string $name, string $start): ?string
     {
-        $prefix = array_search($plugin, $this->used, true);
-
-        return $prefix === false ? null : (string) $prefix;
+        return str_starts_with($name, $start) && $name !== $start ? null : \sprintf('Its name must start with "%s".', $start);
     }
 
     /**

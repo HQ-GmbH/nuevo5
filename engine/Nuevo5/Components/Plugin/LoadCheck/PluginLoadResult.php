@@ -36,13 +36,15 @@ final class PluginLoadResult
      * @param self::*      $status
      * @param string|null  $reason     English text for messages and the log, null if passed
      * @param bool         $isDatabase failed with a query to the database
-     * @param list<string> $notes      hints of a passed start, e.g. an SDK version that does not fit; English
+     * @param list<string> $notes      warnings of a passed start, e.g. an SDK version that does not fit; English
+     * @param list<string> $hints      what works, but does not follow the rules for new plugins; only for the check command
      */
     public function __construct(
         public readonly string $status,
         public readonly ?string $reason = null,
         public readonly bool $isDatabase = false,
         public readonly array $notes = [],
+        public readonly array $hints = [],
     ) {
     }
 }

@@ -112,4 +112,14 @@ final class PluginProbe
 
         return $this->faults->of($plugin);
     }
+
+    /**
+     * What works, but would be a mistake in a new plugin. Only for the check command, to be asked after check().
+     *
+     * @return list<string>
+     */
+    public function hints(string $plugin): array
+    {
+        return $this->guard->hints($plugin);
+    }
 }

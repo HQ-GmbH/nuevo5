@@ -31,7 +31,7 @@ use Throwable;
  * every command do, asks for everything the plugins add to the backend, and writes what happened to report.json. The
  * code of a plugin can end this process at any time.
  *
- * @phpstan-type Report array{state: 'failed'|'passed'|'started', php: string, extensions: list<string>, message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>}
+ * @phpstan-type Report array{state: 'failed'|'passed'|'started', php: string, extensions: list<string>, message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>, hints?: list<string>}
  */
 final class CheckProcess
 {
@@ -105,7 +105,7 @@ final class CheckProcess
      */
     private function probe(PluginProbe $probe, array $plugins): void
     {
-        $notes = [];
+        $notes = $hints = [];
         foreach ($plugins as $plugin) {
             foreach ($probe->check($plugin) as $fault) {
                 if ($fault['level'] === 'error') {
@@ -117,8 +117,9 @@ final class CheckProcess
                 }
                 $notes[] = $fault['message'];
             }
+            array_push($hints, ...$probe->hints($plugin));
         }
-        $this->finish('passed', $notes !== [] ? ['notes' => $notes] : []);
+        $this->finish('passed', array_filter(['notes' => $notes, 'hints' => $hints]));
     }
 
     private function atEnd(): void
@@ -133,7 +134,7 @@ final class CheckProcess
     }
 
     /**
-     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>} $details
+     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>, hints?: list<string>} $details
      */
     private function finish(string $state, array $details = []): void
     {
@@ -142,7 +143,7 @@ final class CheckProcess
     }
 
     /**
-     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>} $details
+     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>, hints?: list<string>} $details
      */
     private function report(string $state, array $details = []): void
     {

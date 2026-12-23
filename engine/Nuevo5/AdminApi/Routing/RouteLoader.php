@@ -81,6 +81,8 @@ final class RouteLoader
             return $collection;
         }
 
+        // Routes outside of "/plugins/<prefix>/" must not take the requests of plugins that follow the rules
+        uksort($ofPlugins, static fn (string $a, string $b): int => $guard->isStrict($b) <=> $guard->isStrict($a));
         foreach ($ofPlugins as $plugin => $classes) {
             foreach ($classes as $class) {
                 foreach (self::attributes($class) as [$method, $attribute]) {

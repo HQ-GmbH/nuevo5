@@ -110,6 +110,15 @@ class PluginLoadCheckTest extends TestCase
         static::assertStringContainsString('needs the right "n5_rights:raed", which does not exist', implode('', $this->loadCheck()->check(['N5LoadTypo'])->notes));
     }
 
+    public function testRoutesFromBeforeTheRulesAreOnlyAHint(): void
+    {
+        $this->addPlugin('N5LoadBefore', self::controller('N5LoadBefore', "#[\\Nuevo5\\AdminApi\\Attribute\\AdminRoute(path: '/n5-before', methods: ['GET'], name: 'n5_before', acl: 'authenticated')]\npublic function a(): array { return []; }"));
+
+        $result = $this->loadCheck()->check(['N5LoadBefore']);
+
+        static::assertSame([PluginLoadResult::PASSED, [], 1], [$result->status, $result->notes, \count($result->hints)], (string) $result->reason);
+    }
+
     /**
      * Only its services for the backend stay off, the rest of the plugin works.
      */

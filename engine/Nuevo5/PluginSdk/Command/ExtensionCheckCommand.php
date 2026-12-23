@@ -115,7 +115,10 @@ final class ExtensionCheckCommand extends ShopwareCommand
     private function checkRunning(string $plugin, OutputInterface $output): array
     {
         if ($this->container->get(PluginFolders::class)->isActive($plugin)) {
-            return array_map(static fn (array $fault): array => ['level' => $fault['level'], 'text' => $fault['message']], $this->container->get(PluginProbe::class)->check($plugin));
+            $probe = $this->container->get(PluginProbe::class);
+            $faults = array_map(static fn (array $fault): array => ['level' => $fault['level'], 'text' => $fault['message']], $probe->check($plugin));
+
+            return [...$faults, ...self::warnings($probe->hints($plugin))];
         }
         $output->writeln('The plugin is not switched on. The shop is started once with it.');
         $result = $this->container->get(PluginLoadCheck::class)->check([$plugin]);
@@ -123,7 +126,17 @@ final class ExtensionCheckCommand extends ShopwareCommand
         return match ($result->status) {
             PluginLoadResult::FAILED => [['level' => 'error', 'text' => (string) $result->reason]],
             PluginLoadResult::SKIPPED => [['level' => 'warning', 'text' => 'Services and routes were not checked. ' . $result->reason]],
-            default => array_map(static fn (string $note): array => ['level' => 'warning', 'text' => $note], $result->notes),
+            default => self::warnings([...$result->notes, ...$result->hints]),
         };
+    }
+
+    /**
+     * @param list<string> $texts
+     *
+     * @return list<Finding>
+     */
+    private static function warnings(array $texts): array
+    {
+        return array_map(static fn (string $text): array => ['level' => 'warning', 'text' => $text], $texts);
     }
 }
