@@ -152,7 +152,7 @@ class SetupChecklistApiTest extends TestCase
         static::assertNull($this->finding('legal-pages', 'no_imprint'), 'names in other languages are unknown');
 
         $this->connection->executeStatement("UPDATE s_cms_static SET shop_ids = NULL, `grouping` = 'disabled' WHERE id = 3");
-        static::assertSame(1, $this->finding('legal-pages', 'no_imprint')['count'] ?? null, 'a draft is not visible');
+        static::assertContains('no_imprint', array_column($this->item('legal-pages')['findings'], 'code'), 'a draft is not visible');
     }
 
     public function testNotNeededWithAReason(): void

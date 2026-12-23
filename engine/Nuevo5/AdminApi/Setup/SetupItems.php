@@ -101,7 +101,12 @@ class SetupItems
      */
     public function shopNames(): array
     {
-        return array_map('strval', $this->connection->fetchAllKeyValue('SELECT id, name FROM s_core_shops WHERE active = 1 ORDER BY id'));
+        $names = [];
+        foreach ($this->connection->fetchAllKeyValue('SELECT id, name FROM s_core_shops WHERE active = 1 ORDER BY id') as $id => $name) {
+            $names[(int) $id] = (string) $name;
+        }
+
+        return $names;
     }
 
     /**
