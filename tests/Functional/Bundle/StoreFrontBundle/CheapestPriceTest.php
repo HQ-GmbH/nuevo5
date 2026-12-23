@@ -92,15 +92,22 @@ class CheapestPriceTest extends TestCase
         $context = $this->getContext();
         [$productId, $variantIds] = $this->createProductWithEqualPrices('testEqualPrices', $context);
         $connection = Shopware()->Container()->get(Connection::class);
-        $highest = (int) $connection->fetchOne('SELECT MAX(id) FROM s_articles_prices');
-        $connection->executeStatement('UPDATE s_articles_prices SET id = ? WHERE articledetailsID = ? AND `from` = 1', [$highest + 1, $variantIds[0]]);
-        $expected = (int) $connection->fetchOne('SELECT MIN(id) FROM s_articles_prices WHERE articleID = ? AND `from` = 1', [$productId]);
+        $gateway = Shopware()->Container()->get('shopware_storefront.variant_cheapest_price_gateway');
+        $product = new BaseProduct($productId, $variantIds[0], 'testEqualPrices');
 
-        $prices = Shopware()->Container()->get('shopware_storefront.variant_cheapest_price_gateway')
-            ->getList([new BaseProduct($productId, $variantIds[0], 'testEqualPrices')], $context, $context->getCurrentCustomerGroup(), new Criteria());
+        // Once with ascending and once with descending price ids: the choice must follow the id, not the variant
+        foreach ([$variantIds, array_reverse($variantIds)] as $order) {
+            $next = (int) $connection->fetchOne('SELECT MAX(id) FROM s_articles_prices');
+            foreach ($order as $variantId) {
+                $connection->executeStatement('UPDATE s_articles_prices SET id = ? WHERE articledetailsID = ? AND `from` = 1', [++$next, $variantId]);
+            }
+            $expected = (int) $connection->fetchOne('SELECT MIN(id) FROM s_articles_prices WHERE articleID = ? AND `from` = 1', [$productId]);
 
-        static::assertCount(1, $prices);
-        static::assertSame($expected, current($prices)['price']->getId());
+            $prices = $gateway->getList([$product], $context, $context->getCurrentCustomerGroup(), new Criteria());
+
+            static::assertCount(1, $prices);
+            static::assertSame($expected, current($prices)['price']->getId());
+        }
     }
 
     public function testCheapestWithInactiveVariants(): void
