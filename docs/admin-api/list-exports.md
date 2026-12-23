@@ -2,7 +2,7 @@
 
 Modul `list-exports` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/list-exports.yaml`](./openapi/list-exports.yaml).
 
-Jede Liste mit Listen-Schema lässt sich als CSV oder XLSX ausgeben, mit denselben Filtern, derselben Suche, Sortierung und denselben Rechten wie die Liste. Die Endpunkte stehen jedem angemeldeten Benutzer offen; geprüft wird bei jedem Aufruf das Recht der Liste, bei der Artikelübersicht zusätzlich `articlelist` / `export`. Einen Export sieht nur, wer ihn angelegt hat (Benutzer oder Zugangsschlüssel), sonst `404`.
+Jede Liste mit Listen-Schema lässt sich als CSV oder XLSX ausgeben, mit denselben Filtern, derselben Suche, Sortierung und denselben Rechten wie die Liste. Die Endpunkte stehen jedem angemeldeten Benutzer offen; geprüft wird bei jedem Aufruf das Recht der Liste, bei Artikelübersicht, Kunden, Bestellungen und abgebrochenen Bestellungen zusätzlich `export` derselben Ressource (`articlelist`, `customer`, `order`, `canceledorder`). Einen Export sieht nur, wer ihn angelegt hat (Benutzer oder Zugangsschlüssel), sonst `404`.
 
 ## `GET /v1/list-exports` – Eigene Exporte
 

@@ -64,7 +64,9 @@ const de = {
         deleteDocument: 'Belege löschen',
         export: 'Bestellliste exportieren',
       } },
-      canceledorder: { label: 'Abgebrochene Bestellungen', text: 'Warenkörbe, die nicht zu einer Bestellung wurden' },
+      canceledorder: { label: 'Abgebrochene Bestellungen', text: 'Warenkörbe, die nicht zu einer Bestellung wurden', privilege: {
+        export: 'Liste der abgebrochenen Bestellungen exportieren',
+      } },
       datev: { label: 'DATEV-Export', text: 'Buchungsdaten für die Steuerberatung', privilege: {
         settings: 'Einstellungen ändern',
         preview: 'Vorschau ansehen',
@@ -225,7 +227,9 @@ const en = {
         deleteDocument: 'Delete documents',
         export: 'Export the list of orders',
       } },
-      canceledorder: { label: 'Cancelled orders', text: 'Shopping carts that did not become an order' },
+      canceledorder: { label: 'Cancelled orders', text: 'Shopping carts that did not become an order', privilege: {
+        export: 'Export the list of cancelled orders',
+      } },
       datev: { label: 'DATEV export', text: 'Booking data for the tax adviser', privilege: {
         settings: 'Change settings',
         preview: 'See the preview',

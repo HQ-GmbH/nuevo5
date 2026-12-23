@@ -1,7 +1,7 @@
 # Kleinigkeiten im neuen Backend
 
 ## CHANGELOG: Hinzugefügt
-- **Widerrufe als bearbeitet markieren** (2026-12-23; neu `_sql/migrations/3243-withdrawal-processed.php`; geändert `engine/Nuevo5/Components/Withdrawal/WithdrawalService.php`, `engine/Nuevo5/AdminApi/Controller/OrderWithdrawalController.php`, `OrderController.php`, `engine/Nuevo5/AdminApi/Dashboard/Task/WithdrawalsTask.php`, `admin-app/src/features/orders/`): Schaltfläche an jedem Widerruf auf der Bestellseite, `PUT /v1/orders/{id}/withdrawals/{withdrawalId}`, Filter „Widerruf: offen“ und „bearbeitet“ in der Bestellliste (`openWithdrawal`, `processedWithdrawal`).
+- **Widerrufe als bearbeitet markieren** (2026-12-23; neu `_sql/migrations/3225-withdrawal-processed.php`; geändert `engine/Nuevo5/Components/Withdrawal/WithdrawalService.php`, `engine/Nuevo5/AdminApi/Controller/OrderWithdrawalController.php`, `OrderController.php`, `engine/Nuevo5/AdminApi/Dashboard/Task/WithdrawalsTask.php`, `admin-app/src/features/orders/`): Schaltfläche an jedem Widerruf auf der Bestellseite, `PUT /v1/orders/{id}/withdrawals/{withdrawalId}`, Filter „Widerruf: offen“ und „bearbeitet“ in der Bestellliste (`openWithdrawal`, `processedWithdrawal`).
   *Withdrawals can be marked as processed; the order list filters open and processed ones.*
 
 ## CHANGELOG: Geändert

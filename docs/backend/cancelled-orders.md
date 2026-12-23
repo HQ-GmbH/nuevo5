@@ -7,7 +7,7 @@ Modul `cancelled-orders` des neuen Backends (23.12.2026). Es übernimmt das klas
 - `/orders/cancelled`: Tabs Bestellungen, Verlauf, Zahlungsarten, Warenkörbe, Artikel, Ausstiegsseiten. Alle Tabs außer dem ersten sind Berichte des Moduls [`reports`](reports.md) mit dessen Zeitraum, Diagramm, Tabelle und Export; der Bericht steht als `?report=…` in der Adresse.
 - `/orders/cancelled/{id}`: Kunde, Positionen, Umwandeln, Löschen, E-Mails an den Kunden.
 - `Nuevo5\AdminApi\Order\CancelledOrders` wandelt um und löscht, `CancelledOrderContact` sendet Rückfrage und Gutschein. Beide sperren die Bestellung und prüfen dabei, ob sie noch abgebrochen ist.
-- Rechte der Ressource `canceledorder` wie bisher: `read` (ansehen), `update` (E-Mails), `delete` (löschen). Umwandeln braucht zusätzlich `order` / `update`, weil eine Bestellung entsteht.
+- Rechte der Ressource `canceledorder`: `read` (ansehen), `update` (E-Mails), `delete` (löschen), dazu `export` für den Export der Liste (Migration 3226). Die Auswertungen enthalten nur Summen ohne personenbezogene Daten, für ihren Export genügt `read`. Umwandeln braucht zusätzlich `order` / `update`, weil eine Bestellung entsteht.
 
 ## Vergleich mit dem Ext-JS-Modul
 

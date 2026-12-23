@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
- * Exporting customers and orders needs a right of its own, not only the one to read the list.
+ * Exporting customers, orders and cancelled orders needs a right of its own, not only the one to read the list.
  */
 class PersonalDataExportRightsTest extends TestCase
 {
@@ -45,11 +45,23 @@ class PersonalDataExportRightsTest extends TestCase
     }
 
     /**
+     * The figures of cancelled orders are sums without personal data: the right to read them is enough.
+     */
+    public function testFiguresNeedNoRightToExport(): void
+    {
+        $this->signInWithPrivileges(['canceledorder' => ['read']]);
+        foreach (['cancelled-orders-monthly', 'cancelled-payment-methods', 'exit-pages'] as $report) {
+            static::assertSame(200, $this->request('GET', '/v1/reports/' . $report . '/export?from=2001-03-01&to=2001-03-31')->getStatusCode(), $report);
+        }
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function lists(): iterable
     {
         yield 'customers' => ['/customers', 'customer'];
         yield 'orders' => ['/orders', 'order'];
+        yield 'cancelled orders' => ['/orders/cancelled', 'canceledorder'];
     }
 }

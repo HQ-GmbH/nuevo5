@@ -21,7 +21,7 @@ use Shopware\Components\Migrations\AbstractMigration;
 /**
  * Withdrawals (s_nuevo5_withdrawal) can be marked as processed: when and by whom. Existing ones stay open.
  */
-class Migrations_Migration3243 extends AbstractMigration
+class Migrations_Migration3225 extends AbstractMigration
 {
     public function up($modus)
     {

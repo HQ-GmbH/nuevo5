@@ -104,7 +104,7 @@ async function deleteSelected(): Promise<void> {
     :hidden-columns="['transactionId', 'deviceType', 'shop']"
     :search-label="t('cancelledOrders.search')"
     :empty-text="t('cancelledOrders.empty')"
-    exportable
+    :exportable="session.can('canceledorder', 'export')"
     clickable
     :selectable="session.can('canceledorder', 'delete')"
     @select="router.push({ name: 'cancelled-order', params: { id: String(row($event).id) } })"

@@ -1,11 +1,11 @@
 # Kernregeln
 
 ## CHANGELOG: Geändert
-- **Eigenes Recht zum Exportieren von Kunden und Bestellungen** (2026-12-23; neu `_sql/migrations/3244-export-rights.php`; geändert `engine/Nuevo5/AdminApi/Controller/CustomerController.php`, `engine/Nuevo5/AdminApi/Controller/OrderController.php`, `admin-app/src/features/customers/CustomersView.vue`, `admin-app/src/features/orders/OrdersView.vue`, `admin-app/src/features/users-roles/i18nPrivileges.ts`): `customer` / `export` und `order` / `export`, getrennt vom Leserecht. Rollen, die die Listen lesen dürfen, bekommen das Recht beim Update einmalig; für sie ändert sich nichts. Neue Rollen und Zugriffstoken neuer Rollen brauchen es ausdrücklich.
-  *Exporting customers and orders needs a privilege of its own; existing roles that may read the lists get it once.*
-- **Rechte für Product Streams und Eigenschaften nur noch für Rollen mit Artikel- oder Kategorierechten** (2026-12-23; neu `_sql/migrations/3244-export-rights.php`; geändert `docs/handbuch/umstieg-von-shopware-5.md`): Migration 3197 hatte sie allen Rollen gegeben. Rollen ohne ein Recht für Artikel, Artikelübersicht oder Kategorien verlieren sie wieder. Rollen, deren Rechte hier inzwischen von Hand geändert wurden, bleiben, wie sie sind.
+- **Eigenes Recht zum Exportieren von Kunden, Bestellungen und abgebrochenen Bestellungen** (2026-12-23; neu `_sql/migrations/3226-export-rights.php`; geändert `engine/Nuevo5/AdminApi/Controller/CustomerController.php`, `OrderController.php`, `CancelledOrderController.php`, `admin-app/src/features/customers/CustomersView.vue`, `admin-app/src/features/orders/OrdersView.vue`, `admin-app/src/features/cancelled-orders/CancelledOrderList.vue`, `admin-app/src/features/users-roles/i18nPrivileges.ts`): `customer` / `export`, `order` / `export` und `canceledorder` / `export`, getrennt vom Leserecht. Rollen, die die Listen lesen dürfen, bekommen das Recht beim Update einmalig; für sie ändert sich nichts. Neue Rollen und Zugriffstoken neuer Rollen brauchen es ausdrücklich.
+  *Exporting customers, orders and cancelled orders needs a privilege of its own; existing roles that may read the lists get it once.*
+- **Rechte für Product Streams und Eigenschaften nur noch für Rollen mit Artikel- oder Kategorierechten** (2026-12-23; neu `_sql/migrations/3226-export-rights.php`; geändert `docs/handbuch/umstieg-von-shopware-5.md`): Migration 3197 hatte sie allen Rollen gegeben. Rollen ohne ein Recht für Artikel, Artikelübersicht oder Kategorien verlieren sie wieder. Rollen, deren Rechte hier inzwischen von Hand geändert wurden, bleiben, wie sie sind.
   *Roles without any privilege for articles or categories lose the privileges for product streams and properties that migration 3197 gave to every role.*
-- **Eigene Aufbewahrungsfrist für das Protokoll der Exporte** (2026-12-23; neu `_sql/migrations/3245-export-log-retention.php`; geändert `engine/Shopware/Plugins/Default/Frontend/CronRefresh/Bootstrap.php`, `engine/Nuevo5/AdminApi/Controller/LogController.php`, `engine/Nuevo5/AdminApi/Settings/CoreFormTexts.php`, `admin-app/src/features/system-info/i18n.ts`): Einstellung „Protokoll der Exporte aufbewahren (Tage)“ unter „Grundeinstellungen“ > „Log“. Neue Shops 365 Tage, bestehende übernehmen die Frist ihres Backend-Protokolls. Die Einträge lassen sich im neuen Backend vor Ablauf nicht mehr löschen.
+- **Eigene Aufbewahrungsfrist für das Protokoll der Exporte** (2026-12-23; neu `_sql/migrations/3227-export-log-retention.php`; geändert `engine/Shopware/Plugins/Default/Frontend/CronRefresh/Bootstrap.php`, `engine/Nuevo5/AdminApi/Controller/LogController.php`, `engine/Nuevo5/AdminApi/Settings/CoreFormTexts.php`, `admin-app/src/features/system-info/i18n.ts`): Einstellung „Protokoll der Exporte aufbewahren (Tage)“ unter „Grundeinstellungen“ > „Log“. Neue Shops 365 Tage, bestehende übernehmen die Frist ihres Backend-Protokolls. Die Einträge lassen sich im neuen Backend vor Ablauf nicht mehr löschen.
   *The log of exports with personal data has a retention period of its own.*
 - **Stapelverarbeitung: keine E-Mail, wenn sich nichts geändert hat** (2026-12-23; geändert `engine/Nuevo5/AdminApi/Order/OrderBatchOperations.php`, `engine/Nuevo5/AdminApi/Order/OrderBatchProcessor.php`, `engine/Nuevo5/AdminApi/Order/OrderBatchItem.php`, `engine/Nuevo5/AdminApi/Order/OrderBatchRuns.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchController.php`, `admin-app/src/features/orders/`, `admin-app/src/api/types/orders.ts`): Hat eine Bestellung den gewählten Status schon und entsteht kein Dokument, ging bisher die allgemeine Vorlage an den Kunden. Jetzt geht keine E-Mail hinaus, und das Ergebnis sagt es. Hängt ein vorhandenes Dokument an oder ist gar kein Status gewählt, bleibt es wie bisher.
   *Batch processing of orders: no mail if the order had the status already and no document was created.*
@@ -23,12 +23,15 @@
   *The cache of the Doctrine metadata is cleared before a plugin is installed or updated.*
 
 ## FEATURELISTE: Backend
-| Eigene Rechte zum Exportieren von Kunden und Bestellungen, eigene Aufbewahrungsfrist für das Protokoll der Exporte | in Arbeit | Betreiber | 2026-12-23 | [Listen exportieren](docs/handbuch/STICHPUNKTE.md#listen-exportieren) |
+| Eigene Rechte zum Exportieren von Kunden, Bestellungen und abgebrochenen Bestellungen, eigene Aufbewahrungsfrist für das Protokoll der Exporte | in Arbeit | Betreiber | 2026-12-23 | [Listen exportieren](docs/handbuch/STICHPUNKTE.md#listen-exportieren) |
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Listen exportieren
-- Eigenes Recht seit 23.12.2026: Kunden und Bestellungen exportieren nur Rollen mit `customer` bzw. `order` `export` („Kundenliste exportieren“, „Bestellliste exportieren“). Rollen, die die Listen vorher lesen durften, haben es beim Update bekommen. Nimm es denen, die nur nachsehen sollen (*Benutzer und Rollen*).
+- Eigenes Recht seit 23.12.2026: Kunden, Bestellungen und abgebrochene Bestellungen exportieren nur Rollen mit `customer`, `order` bzw. `canceledorder` `export` („Kundenliste exportieren“, „Bestellliste exportieren“, „Liste der abgebrochenen Bestellungen exportieren“). Rollen, die die Listen vorher lesen durften, haben es beim Update bekommen. Nimm es denen, die nur nachsehen sollen (*Benutzer und Rollen*).
 - Aufbewahrung des Protokolls: „Grundeinstellungen“ > „Log“ > „Protokoll der Exporte aufbewahren (Tage)“. Neue Shops 365 Tage; bestehende Shops behalten die Frist ihres Backend-Protokolls, bis du eine andere einträgst. 0 = nie löschen. Die Frist gehört ins Verzeichnis der Verarbeitungstätigkeiten.
+
+### Abgebrochene Bestellungen im neuen Backend
+- Export der Liste: eigenes Recht `canceledorder` `export`. Die Auswertungen enthalten nur Summen, für ihren Export genügt das Leserecht.
 
 ### Stapelläufe: Bestellungen im Hintergrund bearbeiten (Vorschau)
 - „Keine E-Mail: Status schon gesetzt, kein neues Dokument“: Die Bestellung hatte den gewählten Status schon, und es entstand kein Dokument. Es gibt dann nichts mitzuteilen. Gilt auch für kleine Stapel im Fenster. Soll trotzdem eine E-Mail hinaus, einen Stapel nur mit „E-Mail“ und ohne Status starten.
@@ -38,4 +41,4 @@
 
 ## HANDBUCH: Plugin-Anbieter
 ### Rechte im klassischen Backend
-- Stand 23.12.2026: `productstream` und `property` behalten nur Rollen, die auch ein Recht für `article`, `articlelist` oder `category` haben (Migration 3244). Andere Rollen, z. B. nur für Einkaufswelten, bekommen sie bei Bedarf von Hand.
+- Stand 23.12.2026: `productstream` und `property` behalten nur Rollen, die auch ein Recht für `article`, `articlelist` oder `category` haben (Migration 3226). Andere Rollen, z. B. nur für Einkaufswelten, bekommen sie bei Bedarf von Hand.

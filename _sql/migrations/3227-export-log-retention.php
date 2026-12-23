@@ -22,7 +22,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * personal data. New shops keep them for 365 days. Existing shops go on with the period of the backend log, which
  * applied to these entries until now, until the operator sets another one. Repeating the migration changes nothing.
  */
-class Migrations_Migration3245 extends AbstractMigration
+class Migrations_Migration3227 extends AbstractMigration
 {
     public const SETTING = 'nuevo5ExportLogDays';
 

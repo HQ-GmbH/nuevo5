@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  * deleting and mails to the customer. Takes over the tab "Orders" of the classic module "canceled_order"; its figures are
  * reports (Nuevo5\AdminApi\Report\Core\CancelledOrdersReport and the following).
  *
- * Privileges: "canceledorder" "read", "update" (mails) and "delete"; converting needs "order" "update" and "canceledorder"
+ * Privileges: "canceledorder" "read", "export", "update" (mails) and "delete"; converting needs "order" "update" and "canceledorder"
  * "read".
  *
  * @phpstan-type Customer array{id: int, email: string, company: string|null, firstname: string, lastname: string}
@@ -116,7 +116,7 @@ final class CancelledOrderController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
-    #[ListExport('abgebrochene-bestellungen', personalData: true)]
+    #[ListExport('abgebrochene-bestellungen', personalData: true, acl: 'canceledorder:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

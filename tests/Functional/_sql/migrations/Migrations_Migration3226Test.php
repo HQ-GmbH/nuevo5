@@ -18,19 +18,19 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Doctrine\DBAL\Connection;
-use Migrations_Migration3244;
+use Migrations_Migration3226;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
 
-class Migrations_Migration3244Test extends TestCase
+class Migrations_Migration3226Test extends TestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
     use MigrationTestTrait;
 
-    private const MIGRATION_NUMBER = 3244;
+    private const MIGRATION_NUMBER = 3226;
 
     private Connection $connection;
 
@@ -39,7 +39,7 @@ class Migrations_Migration3244Test extends TestCase
         parent::setUp();
 
         // Migration classes are not autoloaded; the migration manager skips classes that already exist
-        require_once __DIR__ . '/../../../../_sql/migrations/3244-export-rights.php';
+        require_once __DIR__ . '/../../../../_sql/migrations/3226-export-rights.php';
         $this->connection = $this->getContainer()->get(Connection::class);
     }
 
@@ -50,6 +50,8 @@ class Migrations_Migration3244Test extends TestCase
         $given = ['productstream' => $all, 'property' => $all];
         $customers = $this->createRole(['customer' => ['read']] + $given);
         $orders = $this->createRole(['order' => ['read', 'update']]);
+        $cancelled = $this->createRole(['canceledorder' => ['read', 'delete']]);
+        $cancelledMails = $this->createRole(['canceledorder' => ['update']]);
         $articles = $this->createRole(['article' => ['read']] + $given);
         $categories = $this->createRole(['category' => [null]] + $given);
         $changed = $this->createRole(['overview' => ['read'], 'productstream' => ['read'], 'property' => $all]);
@@ -68,6 +70,8 @@ class Migrations_Migration3244Test extends TestCase
         $expected = [
             [$customers, ['customer/export', 'customer/read']],
             [$orders, ['order/export', 'order/read', 'order/update']],
+            [$cancelled, ['canceledorder/delete', 'canceledorder/export', 'canceledorder/read']],
+            [$cancelledMails, ['canceledorder/update']],
             [$articles, ['article/read', ...$catalog]],
             [$categories, ['category/', ...$catalog]],
             [$changed, ['overview/read', 'productstream/read']],
@@ -88,7 +92,7 @@ class Migrations_Migration3244Test extends TestCase
 
     public function testExportRequiresTheRightToRead(): void
     {
-        foreach (Migrations_Migration3244::EXPORT_OF as $resource) {
+        foreach (Migrations_Migration3226::EXPORT_OF as $resource) {
             static::assertSame(['read'], $this->connection->fetchFirstColumn(
                 'SELECT required.name FROM s_core_acl_privilege_requirements AS requirement
                  INNER JOIN s_core_acl_privileges AS privilege ON privilege.id = requirement.privilege_id
@@ -103,7 +107,7 @@ class Migrations_Migration3244Test extends TestCase
     private function runMigration(): void
     {
         $migration = $this->getMigration($this->createPDOConnection(), self::MIGRATION_NUMBER);
-        static::assertInstanceOf(Migrations_Migration3244::class, $migration);
+        static::assertInstanceOf(Migrations_Migration3226::class, $migration);
         $migration->up('update');
         foreach ($migration->getSql() as $sql) {
             $this->connection->executeStatement($sql);
@@ -112,7 +116,7 @@ class Migrations_Migration3244Test extends TestCase
 
     private function removeExportPrivileges(): void
     {
-        foreach (Migrations_Migration3244::EXPORT_OF as $resource) {
+        foreach (Migrations_Migration3226::EXPORT_OF as $resource) {
             [, $id] = $this->ids($resource, 'export');
             $this->connection->executeStatement('DELETE FROM s_core_acl_privilege_requirements WHERE privilege_id = ?', [$id]);
             $this->connection->delete('s_core_acl_roles', ['privilegeID' => $id]);

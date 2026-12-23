@@ -20,16 +20,16 @@ use Shopware\Components\Migrations\AbstractMigration;
 /**
  * Rights of the backend roles:
  *
- * - Privilege "export" of the resources "customer" and "order". Every role that may read the list could export it until
+ * - Privilege "export" of the resources "customer", "order" and "canceledorder". Every role that may read the list could export it until
  *   now and gets the privilege once, so nothing changes for it.
  * - Migration 3197 gave all rights for product streams and properties to every role. Roles without any right for
  *   articles or categories lose them again, unless somebody changed them in the meantime.
  *
  * Repeating the migration changes nothing. Values are literals: the updater runs migrations without the autoloader.
  */
-class Migrations_Migration3244 extends AbstractMigration
+class Migrations_Migration3226 extends AbstractMigration
 {
-    public const EXPORT_OF = ['customer', 'order'];
+    public const EXPORT_OF = ['customer', 'order', 'canceledorder'];
 
     public function up($modus)
     {

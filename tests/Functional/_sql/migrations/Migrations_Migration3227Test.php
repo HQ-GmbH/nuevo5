@@ -18,19 +18,19 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Doctrine\DBAL\Connection;
-use Migrations_Migration3245;
+use Migrations_Migration3227;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
 
-class Migrations_Migration3245Test extends TestCase
+class Migrations_Migration3227Test extends TestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
     use MigrationTestTrait;
 
-    private const MIGRATION_NUMBER = 3245;
+    private const MIGRATION_NUMBER = 3227;
 
     private Connection $connection;
 
@@ -39,7 +39,7 @@ class Migrations_Migration3245Test extends TestCase
         parent::setUp();
 
         // Migration classes are not autoloaded; the migration manager skips classes that already exist
-        require_once __DIR__ . '/../../../../_sql/migrations/3245-export-log-retention.php';
+        require_once __DIR__ . '/../../../../_sql/migrations/3227-export-log-retention.php';
         $this->connection = $this->getContainer()->get(Connection::class);
     }
 
@@ -54,7 +54,7 @@ class Migrations_Migration3245Test extends TestCase
              INNER JOIN s_core_config_elements e ON e.id = t.element_id
              INNER JOIN s_core_locales l ON l.id = t.locale_id
              WHERE e.name = ? AND l.locale = 'en_GB'",
-            [Migrations_Migration3245::SETTING]
+            [Migrations_Migration3227::SETTING]
         ));
     }
 
@@ -72,7 +72,7 @@ class Migrations_Migration3245Test extends TestCase
         }
 
         // A second run changes nothing, whatever the operator set in the meantime
-        $this->connection->executeStatement('DELETE v FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = ?', [Migrations_Migration3245::SETTING]);
+        $this->connection->executeStatement('DELETE v FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = ?', [Migrations_Migration3227::SETTING]);
         $this->runMigration('update');
         static::assertSame(['i:365;', null, 'Log'], $this->setting());
     }
@@ -83,7 +83,7 @@ class Migrations_Migration3245Test extends TestCase
     private function runMigration(string $mode): void
     {
         $migration = $this->getMigration($this->createPDOConnection(), self::MIGRATION_NUMBER);
-        static::assertInstanceOf(Migrations_Migration3245::class, $migration);
+        static::assertInstanceOf(Migrations_Migration3227::class, $migration);
         $migration->up($mode);
         foreach ($migration->getSql() as $sql) {
             $this->connection->executeStatement($sql);
@@ -92,7 +92,7 @@ class Migrations_Migration3245Test extends TestCase
 
     private function removeSetting(): void
     {
-        $id = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [Migrations_Migration3245::SETTING]);
+        $id = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [Migrations_Migration3227::SETTING]);
         $this->connection->delete('s_core_config_values', ['element_id' => $id]);
         $this->connection->delete('s_core_config_element_translations', ['element_id' => $id]);
         $this->connection->delete('s_core_config_elements', ['id' => $id]);
@@ -108,7 +108,7 @@ class Migrations_Migration3245Test extends TestCase
              INNER JOIN s_core_config_forms f ON f.id = e.form_id
              LEFT JOIN s_core_config_values v ON v.element_id = e.id
              WHERE e.name = ?',
-            [Migrations_Migration3245::SETTING]
+            [Migrations_Migration3227::SETTING]
         );
         static::assertCount(1, $rows);
 
