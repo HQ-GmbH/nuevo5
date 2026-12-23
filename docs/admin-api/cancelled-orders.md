@@ -8,7 +8,7 @@ Gemeint sind Bestellungen mit Status −1, die im Bestellabschluss nicht abgesch
 
 Recht `canceledorder` / `read`. Listenschema wie `GET /v1/orders` (`limit`, `page`, `sort`, `filter[…]`, `q`), auch für den [Listenexport](./list-exports.md). Spalten: `id`, `orderTime`, `invoiceAmount`, `paymentId`, `payment`, `shopId` (Sprachshop), `customerId`, `email`, `lastname`, `firstname`, `company`, `transactionId`, `deviceType`, `contact`. Name und Firma kommen aus der Standard-Rechnungsadresse des Kundenkontos, weil solche Bestellungen keine eigenen Adressen haben.
 
-`contact` nennt, was der Kunde schon bekommen hat: `none`, `question`, `voucher` oder `both`.
+`contact` nennt, was der Kunde schon bekommen hat: `none`, `question`, `voucher` oder `both`. `questionSent` und `voucherSent` sagen dasselbe als Ja/Nein, damit Exporte lesbar sind.
 
 ## `GET /v1/orders/cancelled/schema` – Spalten der Liste
 

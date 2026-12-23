@@ -26,7 +26,7 @@ const de = {
     noTime: 'ohne Datum',
     noCustomer: 'Kein Kundenkonto',
     column: {
-      orderTime: 'Zeit', customer: 'Kunde', email: 'E-Mail', amount: 'Betrag', payment: 'Zahlungsart', contact: 'E-Mail an den Kunden',
+      orderTime: 'Zeit', customer: 'Kunde', email: 'E-Mail', amount: 'Betrag', payment: 'Zahlungsart', contact: 'E-Mail an den Kunden', questionSent: 'Rückfrage gesendet', voucherSent: 'Gutschein gesendet',
       positions: 'Positionen', transaction: 'Transaktion', device: 'Gerät', shop: 'Shop',
     },
     device: { desktop: 'Computer', tablet: 'Tablet', mobile: 'Smartphone' },
@@ -120,7 +120,7 @@ const en: typeof de = {
     noTime: 'without date',
     noCustomer: 'No customer account',
     column: {
-      orderTime: 'Time', customer: 'Customer', email: 'E-mail', amount: 'Amount', payment: 'Payment method', contact: 'E-mail to the customer',
+      orderTime: 'Time', customer: 'Customer', email: 'E-mail', amount: 'Amount', payment: 'Payment method', contact: 'E-mail to the customer', questionSent: 'Question sent', voucherSent: 'Voucher sent',
       positions: 'Positions', transaction: 'Transaction', device: 'Device', shop: 'Shop',
     },
     device: { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Smartphone' },

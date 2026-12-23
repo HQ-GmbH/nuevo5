@@ -308,7 +308,7 @@ components:
         voucherId: {type: integer, minimum: 1, description: required for a voucher}
     CancelledOrder:
       type: object
-      required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions, transactionId, deviceType, contact]
+      required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions, transactionId, deviceType, contact, questionSent, voucherSent]
       properties:
         id: {type: integer}
         orderTime: {type: [string, 'null']}
@@ -331,6 +331,8 @@ components:
         transactionId: {type: string}
         deviceType: {type: string, example: desktop}
         contact: {$ref: '#/components/schemas/CancelledOrderContactState'}
+        questionSent: {type: boolean, description: 'As in contact, for exports'}
+        voucherSent: {type: boolean, description: 'As in contact, for exports'}
     CancelledOrderDetail:
       allOf:
         - {$ref: '#/components/schemas/CancelledOrder'}

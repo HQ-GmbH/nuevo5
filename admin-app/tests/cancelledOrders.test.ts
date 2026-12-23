@@ -71,7 +71,7 @@ async function page(path: string): Promise<string> {
 
 const order = (changes: Partial<CancelledOrderDetail> = {}): CancelledOrderDetail => ({
   id: 5, orderTime: '2026-12-20 10:00:00', invoiceAmount: 119, currency: 'EUR', payment: { id: 5, name: 'Vorkasse' }, shop: { id: 1, name: 'Hauptshop' },
-  customer: { id: 7, email: 'max@example.org', company: null, firstname: 'Max', lastname: 'Muster' }, positions: 1, transactionId: '', deviceType: 'mobile', contact: 'none',
+  customer: { id: 7, email: 'max@example.org', company: null, firstname: 'Max', lastname: 'Muster' }, positions: 1, transactionId: '', deviceType: 'mobile', contact: 'none', questionSent: false, voucherSent: false,
   shipping: 0, net: false, items: [{ id: 1, number: 'SW1', name: 'Becher', articleId: 3, quantity: 2, price: 59.5, total: 119 }], comment: '', customerComment: '', running: false,
   possibleContacts: ['question', 'voucher'], otherContactedOrders: 0, ...changes,
 });

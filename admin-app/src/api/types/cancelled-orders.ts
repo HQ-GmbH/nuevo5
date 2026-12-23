@@ -17,6 +17,9 @@ export interface CancelledOrder {
   transactionId: string;
   deviceType: string;
   contact: CancelledOrderContact;
+  /** As in contact, for exports */
+  questionSent: boolean;
+  voucherSent: boolean;
 }
 
 export interface CancelledOrderItem {

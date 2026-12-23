@@ -33,7 +33,7 @@ const columns = computed(() => [
   { key: 'email', title: t('cancelledOrders.column.email'), exportColumns: [{ key: 'customer.email', title: t('cancelledOrders.column.email') }] },
   { key: 'invoiceAmount', title: t('cancelledOrders.column.amount'), align: 'end' as const, exportColumns: amountExportColumns(t) },
   { key: 'payment', title: t('cancelledOrders.column.payment') },
-  { key: 'contact', title: t('cancelledOrders.column.contact') },
+  { key: 'contact', title: t('cancelledOrders.column.contact'), exportColumns: [{ key: 'questionSent', title: t('cancelledOrders.column.questionSent') }, { key: 'voucherSent', title: t('cancelledOrders.column.voucherSent') }] },
   { key: 'positions', title: t('cancelledOrders.column.positions'), align: 'end' as const },
   { key: 'transactionId', title: t('cancelledOrders.column.transaction') },
   { key: 'deviceType', title: t('cancelledOrders.column.device') },
@@ -116,7 +116,7 @@ async function deleteSelected(): Promise<void> {
       <router-link :to="{ name: 'cancelled-order', params: { id: String(row(item).id) } }" @click.stop>{{ row(item).orderTime ? formatDateTime(row(item).orderTime, locale) : t('cancelledOrders.noTime') }}</router-link>
     </template>
     <template #item.lastname="{ item }">{{ customerName(row(item).customer) || t('cancelledOrders.noCustomer') }}</template>
-    <template #item.email="{ item }"><span class="text-break">{{ row(item).customer?.email ?? '' }}</span></template>
+    <template #item.email="{ item }"><span class="mail">{{ row(item).customer?.email ?? '' }}</span></template>
     <template #item.invoiceAmount="{ item }">{{ formatMoney(row(item).invoiceAmount, row(item).currency, locale) }}</template>
     <template #item.payment="{ item }">{{ row(item).payment?.name ?? '' }}</template>
     <template #item.contact="{ item }">
@@ -127,3 +127,12 @@ async function deleteSelected(): Promise<void> {
     <template #item.shop="{ item }">{{ shopName(row(item).shop, shops) }}</template>
   </ResourceList>
 </template>
+
+<style scoped>
+/* Only in the narrow layout: in the table, it would make the column as narrow as possible and break every address */
+@media (max-width: 759.98px) {
+  .mail {
+    overflow-wrap: anywhere;
+  }
+}
+</style>

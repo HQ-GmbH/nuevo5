@@ -377,7 +377,7 @@ final class CancelledOrderController
     /**
      * @param array<string, mixed> $row
      *
-     * @return array{id: int, orderTime: string|null, invoiceAmount: float, currency: string, payment: array{id: int, name: string}|null, shop: array{id: int, name: string}|null, customer: Customer|null, positions: int, transactionId: string, deviceType: string, contact: string}
+     * @return array{id: int, orderTime: string|null, invoiceAmount: float, currency: string, payment: array{id: int, name: string}|null, shop: array{id: int, name: string}|null, customer: Customer|null, positions: int, transactionId: string, deviceType: string, contact: string, questionSent: bool, voucherSent: bool}
      */
     private static function order(array $row, OrderLabels $labels): array
     {
@@ -401,6 +401,9 @@ final class CancelledOrderController
             'transactionId' => (string) $row['transactionID'],
             'deviceType' => (string) $row['deviceType'],
             'contact' => (string) $row['contact'],
+            // The same as yes and no, for exports
+            'questionSent' => \in_array($row['contact'], ['question', 'both'], true),
+            'voucherSent' => \in_array($row['contact'], ['voucher', 'both'], true),
         ];
     }
 }

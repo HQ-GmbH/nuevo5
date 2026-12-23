@@ -20,11 +20,13 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\ListExport\ListExportRuns;
 use Nuevo5\AdminApi\Order\CancelledOrderContact;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Zend_Mail_Transport_Abstract;
 use Zend_Mail_Transport_Exception;
 
@@ -128,6 +130,24 @@ class CancelledOrderApiTest extends TestCase
 
         $schema = array_column($this->requestJson(200, 'GET', '/v1/orders/cancelled/schema')['columns'], null, 'name');
         static::assertSame(['none', 'question', 'voucher', 'both'], array_column($schema['contact']['options'], 'value'));
+    }
+
+    /**
+     * People read the file: yes and no instead of the names of the interface.
+     */
+    public function testExportSaysWhichMailsWereSent(): void
+    {
+        $this->signIn();
+        $this->order(['transactionID' => 'TX-n5-4712', 'comment' => 'Frage gesendet']);
+        $export = $this->requestJson(201, 'POST', '/v1/list-exports', [
+            'list' => '/orders/cancelled', 'query' => 'q=TX-n5-4712', 'format' => 'csv', 'language' => 'de',
+            'columns' => [['name' => 'transactionId', 'title' => 'Transaktion'], ['name' => 'questionSent', 'title' => 'Rückfrage'], ['name' => 'voucherSent', 'title' => 'Gutschein']],
+        ]);
+        $file = $this->request('GET', '/v1/list-exports/' . $export['id'] . '/download');
+        static::assertInstanceOf(BinaryFileResponse::class, $file);
+        $content = (string) file_get_contents($file->getFile()->getPathname());
+        $this->getContainer()->get(ListExportRuns::class)->delete((int) $export['id']);
+        static::assertStringContainsString('TX-n5-4712;ja;nein', $content);
     }
 
     public function testDetailsNameWhatIsPossible(): void
