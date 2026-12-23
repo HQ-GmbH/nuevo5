@@ -375,12 +375,7 @@ class VariantHelper implements VariantHelperInterface
 
         $this->listingPriceHelper->joinPriceGroup($query);
 
-        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
-            $column = $tableKey . '.option_id AS ' . $tableKey . '_id';
-            $query->innerJoin('prices', 's_article_configurator_option_relations', $tableKey, $tableKey . '.article_id = prices.articledetailsID');
-            $query->addSelect($column);
-            $query->addGroupBy($tableKey . '.option_id');
-        }
+        $this->joinExpandedOptions($query, $criteria);
 
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
             $query->andWhere("IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig')");
@@ -434,12 +429,7 @@ class VariantHelper implements VariantHelperInterface
 
         $this->listingPriceHelper->joinSinglePiecePriceGroup($query);
 
-        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
-            $column = $tableKey . '.option_id AS ' . $tableKey . '_id';
-            $query->innerJoin('prices', 's_article_configurator_option_relations', $tableKey, $tableKey . '.article_id = prices.articledetailsID');
-            $query->addSelect($column);
-            $query->addGroupBy($tableKey . '.option_id');
-        }
+        $this->joinExpandedOptions($query, $criteria);
 
         $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
         $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
@@ -492,6 +482,25 @@ class VariantHelper implements VariantHelperInterface
         }
 
         return $conditions;
+    }
+
+    /**
+     * Groups the prices by the entries of the list. Only the filtered options: the list needs no others, and the
+     * database compares every entry with every variant of the product.
+     */
+    private function joinExpandedOptions(\Doctrine\DBAL\Query\QueryBuilder $query, Criteria $criteria): void
+    {
+        foreach ($this->getExpandedConditions($criteria) as $tableKey => $condition) {
+            $query->innerJoin(
+                'prices',
+                's_article_configurator_option_relations',
+                $tableKey,
+                $tableKey . '.article_id = prices.articledetailsID
+                 AND ' . $tableKey . '.option_id IN (' . implode(', ', array_map(\intval(...), $condition->getOptionIds())) . ')'
+            );
+            $query->addSelect($tableKey . '.option_id AS ' . $tableKey . '_id');
+            $query->addGroupBy($tableKey . '.option_id');
+        }
     }
 
     /**
