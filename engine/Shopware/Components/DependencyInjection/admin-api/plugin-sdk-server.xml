@@ -15,11 +15,14 @@
         <service id="Nuevo5\PluginSdk\Internal\ServiceClasses" class="Nuevo5\PluginSdk\Internal\ServiceClasses">
             <argument type="collection"/>
             <argument type="collection"/>
+            <argument type="collection"/>
+            <argument type="collection"/>
         </service>
 
         <!-- Core log that also remembers mistakes of plugins for the trial start and the check command -->
         <service id="nuevo5.plugin_sdk.faults" class="Nuevo5\PluginSdk\Internal\PluginFaults">
             <argument type="service" id="corelogger"/>
+            <argument type="service_closure" id="cache"/>
         </service>
 
         <service id="Nuevo5\PluginSdk\Extension\PluginFolders" class="Nuevo5\PluginSdk\Extension\PluginFolders" public="true">

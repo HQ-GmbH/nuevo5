@@ -18,26 +18,39 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use Closure;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Stringable;
 use Throwable;
+use Zend_Cache_Core;
 
 /**
  * Writes to the core log and remembers what was logged about a plugin (context "plugin"). So the trial start and the
- * check command report the same mistakes the registers leave out while the shop is running.
+ * check command report the same mistakes the registers leave out while the shop is running. Every request of a shop with
+ * a faulty plugin comes here, so the core log gets the same mistake only once an hour.
  *
  * @phpstan-type Fault array{plugin: string, level: 'error'|'warning', message: string, exception: Throwable|null}
  */
 final class PluginFaults extends AbstractLogger
 {
     /**
+     * The same mistake is in the log once in this time, however many requests run into it
+     */
+    private const SECONDS = 3600;
+
+    private const CACHE_ID = 'nuevo5_plugin_fault_';
+
+    /**
      * @var array<string, Fault>
      */
     private array $faults = [];
 
-    public function __construct(private readonly LoggerInterface $logger)
+    /**
+     * @param (Closure(): Zend_Cache_Core)|null $cache remembers what is in the log, only asked for a mistake; null: every request writes it
+     */
+    public function __construct(private readonly LoggerInterface $logger, private readonly ?Closure $cache = null)
     {
     }
 
@@ -60,6 +73,9 @@ final class PluginFaults extends AbstractLogger
                 'message' => (string) $message,
                 'exception' => $exception instanceof Throwable ? $exception : null,
             ];
+            if ($this->isInTheLog($key)) {
+                return;
+            }
         }
         $this->logger->log($level, $message, $context);
     }
@@ -70,5 +86,28 @@ final class PluginFaults extends AbstractLogger
     public function of(string $plugin): array
     {
         return array_values(array_filter($this->faults, static fn (array $fault): bool => $fault['plugin'] === $plugin));
+    }
+
+    /**
+     * True if another request has written the mistake in the last hour, otherwise it is noted for the next ones. Clearing
+     * the cache starts anew.
+     */
+    private function isInTheLog(string $key): bool
+    {
+        if ($this->cache === null) {
+            return false;
+        }
+        try {
+            $cache = ($this->cache)();
+            $id = self::CACHE_ID . hash('xxh128', $key);
+            if ($cache->load($id) !== false) {
+                return true;
+            }
+            $cache->save('1', $id, [], self::SECONDS);
+        } catch (Throwable) {
+            // Rather too many entries than none
+        }
+
+        return false;
     }
 }
