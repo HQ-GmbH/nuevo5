@@ -26,16 +26,17 @@
  */
 
 return [
-    'title' => 'nuevo5 - Update Script',
+    'title' => 'nuevo5 updater',
     'meta_text' => '<strong>nuevo5 update:</strong>',
 
     'tab_start' => 'Start update',
     'tab_check' => 'System requirements',
-    'tab_migration' => 'Database migration',
+    'tab_migration' => 'Files and database',
     'tab_cleanup' => 'Cleanup',
     'tab_done' => 'Done',
 
     'start_update' => 'Start update',
+    'start_info' => 'Back up the files and the database first. Only a backup takes you back to the previous version.',
     'configuration' => 'Configuration',
 
     'back' => 'Back',
@@ -44,16 +45,16 @@ return [
 
     'select_language' => 'Select language',
     'select_language_choose' => 'Please choose',
-    'select_language_de' => 'Deutsch',
+    'select_language_de' => 'German',
     'select_language_en' => 'English',
 
     'noaccess_title' => 'Access denied',
-    'noaccess_info' => 'Please add your IP address "<strong>%s</strong>" to the <strong>%s</strong> file to enable access.',
+    'noaccess_info' => 'Add your IP address "<strong>%s</strong>" to the file <strong>%s</strong>.',
 
     'step2_header_files' => 'File & directory permissions',
-    'step2_files_info' => 'The following files and directories must exist and be writable',
-    'step2_files_delete_info' => 'The following directories have to be <strong>deleted</strong>',
-    'step2_error' => 'Some system requirements are not met',
+    'step2_files_info' => 'These files and directories must exist and be writable:',
+    'step2_files_delete_info' => 'These directories must be <strong>deleted</strong>:',
+    'step2_error' => 'Some requirements are not met.',
     'step2_database_error' => 'Your database server (%1$s) is too old. nuevo5 requires at least MySQL %2$s or MariaDB %3$s. Please update the database server or contact your hosting provider. The database has not been changed.',
     'step2_php_info' => 'Your server must meet the following requirements in order to run nuevo5',
     'step2_system_colcheck' => 'Check',
@@ -61,23 +62,28 @@ return [
     'step2_system_colfound' => 'Found',
     'step2_system_colstatus' => 'Status',
 
-    'migration_progress_text' => 'Please start the database migration process by clicking the "Start" button',
-    'migration_header' => 'Database migration',
-    'migration_counter_text_migrations' => 'Database migration in progress',
-    'migration_counter_text_snippets' => 'Update snippets',
-    'migration_counter_text_unpack' => 'Update files',
-    'migration_update_success' => 'Update complete',
+    'migration_progress_text' => 'Click "Start" to begin the update of the database. Do not close this page before it is finished.',
+    'migration_header' => 'Update files and database',
+    'migration_counter_text_migrations' => 'Updating the database',
+    'migration_counter_text_snippets' => 'Updating the snippets',
+    'migration_counter_text_unpack' => 'Replacing the files',
+    'migration_update_success' => 'Files and database are up to date',
 
     'cleanup_header' => 'File cleanup',
-    'cleanup_disclaimer' => 'The following files belong to your previous version, but are no longer necessary after this update. Press "Forward" to remove them automatically and finish the update process. We recommend performing a backup before proceeding. <br /><strong>Depending on the amount of files this process may take some time.</strong>',
-    'cleanup_error' => 'The following files could not be deleted. Please delete them manually or ensure that your web server user has enough permissions to do so, and press "Forward" to resume the update process.',
+    'cleanup_disclaimer' => 'These files and directories belong to the previous version or are caches. They are no longer needed after the update. Click "Forward" to delete them and finish the update.<br /><strong>This can take some time if there are many files.</strong>',
+    'cleanup_error' => 'These files could not be deleted. Delete them by hand or give the web server the necessary permissions. Click "Forward" to continue the update.',
 
-    'done_title' => 'Finished',
-    'done_info' => 'The update has been finished successfully',
-    'done_delete' => 'Your shop is currently in maintenance mode.<br/>Please delete the updater (/update-assets) from your server via FTP.',
-    'done_frontend' => 'Open shop frontend',
-    'done_backend' => 'Open shop backend',
-    'done_template_changed' => '<b>Emotion Template has been deactivated!</b><br/>At least one of your shops is currently using an emotion based (document-) template, which is no longer supported in version 5.2. Shops that were using the emotion template have been automatically configured to use the new responsive theme.',
+    'done_title' => 'Update finished',
+    'done_info' => 'The update is finished.',
+    'done_delete' => 'Your shop is still in maintenance mode.<br/>Now delete the directory <strong>update-assets</strong> in the directory of the shop, for example via FTP. After that the shop is open again.',
+    'done_frontend' => 'Open the shop',
+    'done_backend' => 'Open the backend',
+    'done_template_changed' => '<b>Theme changed</b><br/>At least one shop still used an old Emotion template for its pages or documents. nuevo5 does not support these templates. These shops now use a theme that comes with nuevo5. Check the selection in the theme manager.',
     'deleted_files' => '&nbsp;deleted files',
-    'cache_clear_error' => 'An error has occurred. Please delete the cache after update manually.',
+    'cache_clear_error' => 'The cache could not be cleared completely. Clear it by hand after the update.',
+
+    'error_title' => 'The update has stopped',
+    'error_hint' => 'Fix the cause and then open the updater again. It continues the update.',
+    'error_details' => 'Technical details',
+    'leave_warning' => 'The update is still running.',
 ];

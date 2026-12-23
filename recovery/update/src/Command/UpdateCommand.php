@@ -123,7 +123,7 @@ class UpdateCommand extends Command
         $ioService->cls();
         $ioService->writeln('');
         $ioService->writeln('');
-        $ioService->writeln('<info>The update has been finished succesfuly.</info>');
+        $ioService->writeln('<info>The update has been finished successfully.</info>');
         if (!UPDATE_IS_MANUAL && is_file(UPDATE_META_FILE)) {
             // Same as the last page of the updater in the browser
             if (@unlink(UPDATE_META_FILE)) {

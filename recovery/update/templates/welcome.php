@@ -2,6 +2,8 @@
 
 <h2><?= $language['start_update']; ?></h2>
 
+<p><?= $language['start_info']; ?></p>
+
 <form action="<?= $app->urlFor('checks', []); ?>" method="POST">
     <input type="hidden" class="hidden-action" value="<?= $app->urlFor('welcome', []); ?>" />
 

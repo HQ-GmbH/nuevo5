@@ -26,7 +26,7 @@
  */
 
 return [
-    'title' => 'nuevo5 - Update Script',
+    'title' => 'nuevo5-updater',
     'meta_text' => '<strong>nuevo5-Update:</strong>',
 
     'tab_start' => 'Actualisatie starten',
@@ -36,6 +36,7 @@ return [
     'tab_done' => 'Gereed',
 
     'start_update' => 'Actualisatie uitvoeren',
+    'start_info' => 'Maak eerst een back-up van de bestanden en de database. Alleen daarmee kunt u terug naar de vorige versie.',
     'configuration' => 'Configuratie',
 
     'back' => 'Terug',
@@ -66,18 +67,23 @@ return [
     'migration_counter_text_migrations' => 'Database Update word uitgevoerd',
     'migration_counter_text_snippets' => 'Tekstblokken worden geactualiseerd',
     'migration_counter_text_unpack' => 'Bestanden worden uitgepakt',
-    'migration_update_success' => 'De update wordt succesvol uitgevoerd',
+    'migration_update_success' => 'De update is succesvol uitgevoerd',
 
     'cleanup_header' => 'Opruimen',
-    'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere versie en worden na deze update niet langer geupdate. Drukt u op Verder om de bestanden automatisch te verwijderen en de update te beeindigen. Wij raden aan om een backup te creëren. <br /><strong>Afhankelijk van de hoeveelheid data, kan dit proces een bepaalde extra tijd duren</strong>',
+    'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere versie en zijn na deze update niet langer nodig. Klik op "Verder" om de bestanden automatisch te verwijderen en de update te voltooien.<br /><strong>Afhankelijk van het aantal bestanden kan dit enige tijd duren.</strong>',
     'cleanup_error' => 'De volgende bestanden kunnen niet verwijderd worden. U kunt deze manueel verwijderen, of zorg ervoor dat uw webserver genoeg rechten bezit om deze bestanden te verwijderen. Klik op de knop "Verder" om de update voort te zetten.',
 
     'done_title' => 'Actualisatie uitgevoerd ',
     'done_info' => 'De actualisatie werd succesvol afgesloten.',
-    'done_delete' => 'Uw shop bevind zich momenteel in onderhoudsmodus. <br/>Verwijder de updater (/update-assets) alleen via FTP van de server.',
+    'done_delete' => 'Uw shop bevindt zich nog in de onderhoudsmodus.<br/>Verwijder nu de map <strong>update-assets</strong> uit de map van de shop, bijvoorbeeld via FTP. Daarna is de shop weer open.',
     'done_frontend' => 'Naar het Shop-Frontend',
     'done_backend' => 'Naar het Shop-Backend (Administratie)',
-    'done_template_changed' => 'Men heeft ontdekt, dat je een (document-) template op basis van emotie gebruikt, die niet langer verenigbaar is sinds versie 5.2. Dus worden je winkels, die nog het oude template gebruiken, aangepast aan de nieuwe responsieve thema.',
+    'done_template_changed' => '<b>Thema gewijzigd</b><br/>Minstens één shop gebruikte nog een oud Emotion-template. nuevo5 ondersteunt deze templates niet. Deze shops gebruiken nu een meegeleverd thema.',
     'deleted_files' => '&nbsp;verwijderd bestanden',
     'cache_clear_error' => 'Fout opgetreden. De cache moet na het update handmatig worden vernieuwd.',
+
+    'error_title' => 'De update is gestopt',
+    'error_hint' => 'Los de oorzaak op en open de updater daarna opnieuw. De update wordt dan voortgezet.',
+    'error_details' => 'Technische details',
+    'leave_warning' => 'De update is nog bezig.',
 ];

@@ -1,12 +1,5 @@
 <!doctype html>
-<!--[if lt IE 7]>
-<html class="no-js lt-ie9 lt-ie8 lt-ie7" lang="en"> <![endif]-->
-<!--[if IE 7]>
-<html class="no-js lt-ie9 lt-ie8" lang="en"> <![endif]-->
-<!--[if IE 8]>
-<html class="no-js lt-ie9" lang="en"> <![endif]-->
-<!--[if gt IE 8]><!-->
-<html class="no-js" lang="en"> <!--<![endif]-->
+<html class="no-js" lang="<?= $selectedLanguage; ?>">
 
 <head>
     <meta charset="utf-8"/>
@@ -22,12 +15,16 @@
     <link rel="stylesheet" type="text/css" href="<?= $baseUrl; ?>../common/assets/styles/style.css?<?= $version; ?>" media="all"/>
 
     <script>
-        var shopwareTranslations = {
-            'counterTextUnpack':     '<?= $language['migration_counter_text_unpack']; ?>',
-            'counterTextMigrations': '<?= $language['migration_counter_text_migrations']; ?>',
-            'counterTextSnippets':   '<?= $language['migration_counter_text_snippets']; ?>',
-            'updateSuccess':         '<?= $language['migration_update_success']; ?>'
-        }
+        var shopwareTranslations = <?= json_encode([
+            'counterTextUnpack' => $language['migration_counter_text_unpack'],
+            'counterTextMigrations' => $language['migration_counter_text_migrations'],
+            'counterTextSnippets' => $language['migration_counter_text_snippets'],
+            'updateSuccess' => $language['migration_update_success'],
+            'errorTitle' => $language['error_title'],
+            'errorHint' => $language['error_hint'],
+            'errorDetails' => $language['error_details'],
+            'leaveWarning' => $language['leave_warning'],
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 </head>
 
@@ -36,7 +33,7 @@
 
     <!-- Header -->
     <header class="header--main">
-        <img src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5 Updater">
+        <img src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5-Updater">
         <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-shopware5-logo is--right">
 
         <div class="version--notice">
