@@ -3,7 +3,7 @@
 
 Alles, was Hersteller für eigene Plugins brauchen und kopieren dürfen. Die PHP-Schnittstellen liegen in `engine/Nuevo5/PluginSdk/` und gehören zum Kern.
 
-Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und der Anfang der Typen in `admin/index.d.ts`; die übrigen Dateien der Tabelle folgen, bis dahin kann sich alles noch ändern.
+Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und der Ordner `admin/`; die übrigen Dateien der Tabelle folgen, bis dahin kann sich alles noch ändern.
 
 | Ordner | Inhalt | Lizenz |
 |---|---|---|
@@ -13,6 +13,7 @@ Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und der Anfang der
 | `examples/` | Beispielplugin | MIT-0 |
 | `api/` | Abbilder der Schnittstelle für die Prüfung in der CI | AGPL mit Plugin-Ausnahme, wie der Kern |
 
+- `admin/shims/` erzeugt `npm run sdk-shims` in `admin-app/` aus den Namenslisten in `admin/index.d.ts`, nie von Hand ändern.
 - Jeder Ordner hat eine Datei `LICENSE`, jede Textdatei genau eine Zeile `SPDX-License-Identifier` mit der Lizenz ihres Ordners. JSON-Dateien kennen keine Kommentare und sind ausgenommen, `package.json` nennt die Lizenz im Feld `license`. Geprüft wird das mit `.github/scripts/check-php-headers.sh`.
 - Dateien unter MIT und MIT-0 werden neu geschrieben. Sie enthalten keinen Text aus Shopware und keine Beiträge Dritter ([`CONTRIBUTING.md`](../CONTRIBUTING.md), Abschnitt 5.4a).
 - Im Release-Archiv liegen nur `admin/index.d.ts` und `admin/LICENSE`, weil das Backend die Typen zum Bauen braucht. Alles andere gibt es im Repository beim Tag des Releases. Der Webserver liefert nichts aus diesem Ordner aus.
