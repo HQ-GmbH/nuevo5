@@ -1,5 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import type { ExtensionList } from '../../extensions/types';
+
 /** Answer of POST /v1/auth/login and GET /v1/me (docs/admin-api/openapi.yaml, schema Session). */
 export interface SessionData {
   user: {
@@ -14,6 +16,8 @@ export interface SessionData {
   privileges?: Record<string, string[]>;
   csrfToken: string;
   paths: { admin: string; adminApi: string; legacyBackend: string };
+  /** The empty answer of GET /v1/extensions; null: there may be plugins with a part in the backend (extensions/list.ts) */
+  extensions?: ExtensionList | null;
 }
 
 /** Entry of GET /v1/menu (schema MenuItem). */
@@ -231,7 +235,7 @@ export interface Shop {
 /** Where a record is used (GET /v1/usages/{type} and 409 "in_use"). */
 export interface Usage {
   type: string;
-  /** Only for types of plugins */
+  /** For types of plugins; with "plugin-check" a whole sentence, see usages.ts */
   label?: string;
   count: number;
   /** blocks: cannot be deleted; removes: the link is deleted too; resets: set to the default or to nothing; breaks: links lead nowhere */

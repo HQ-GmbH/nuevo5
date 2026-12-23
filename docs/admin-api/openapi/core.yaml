@@ -85,7 +85,7 @@ components:
   schemas:
     Session:
       type: object
-      required: [user, privileges, csrfToken, paths]
+      required: [user, privileges, csrfToken, paths, extensions]
       properties:
         user:
           type: object
@@ -115,6 +115,15 @@ components:
             admin: {type: string, example: admin}
             adminApi: {type: string, example: admin-api}
             legacyBackend: {type: string, example: backend}
+        extensions:
+          type: [object, 'null']
+          description: 'The answer of GET /v1/extensions if it is empty, which saves the backend that request; null: ask there'
+          required: [enabled, sdk, state, data]
+          properties:
+            enabled: {type: boolean}
+            sdk: {type: string, example: '1.0'}
+            state: {type: string, example: 5b1c09e2}
+            data: {type: array, maxItems: 0, items: {}}
     MenuItem:
       type: object
       required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, plugin, children]

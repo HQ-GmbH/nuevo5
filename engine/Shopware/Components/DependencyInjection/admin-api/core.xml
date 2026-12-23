@@ -54,6 +54,9 @@
         <service id="Nuevo5\AdminApi\Controller\UserPresenter" class="Nuevo5\AdminApi\Controller\UserPresenter">
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\PrivilegeList"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument>%shopware.plugin_extensions.enabled%</argument>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\AuthController" class="Nuevo5\AdminApi\Controller\AuthController">

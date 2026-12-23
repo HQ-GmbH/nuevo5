@@ -21,7 +21,7 @@ Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen und freigegeben
 
 ## Start
 
-1. Vor der ersten Seite mit Anmeldung holt der Router `GET /v1/extensions`, höchstens 10 Sekunden. Ohne Antwort startet das Backend ohne Plugins und sagt das. Anmeldung und Notfall-Seite laden nichts.
+1. Vor der ersten Seite mit Anmeldung holt der Router `GET /v1/extensions`, höchstens 10 Sekunden. Hat kein aktives Plugin eine `extension.json`, steht das schon in `GET /v1/me` (`extensions`), und die Anfrage entfällt. Ohne Antwort startet das Backend ohne Plugins und sagt das. Anmeldung und Notfall-Seite laden nichts.
 2. Hat kein Plugin ein Skript, ist der Start fertig; `facade.ts` wird nicht geladen.
 3. Sonst laden alle Skripte gleichzeitig. Je Plugin sind es höchstens 5 Sekunden, einschließlich `register(sdk)`. Zeit, in der ein anderes Plugin den Browser blockiert, zählt kaum mit.
 4. Erst wenn `register` ohne Fehler endet, gilt, was das Plugin angemeldet hat. Bei einem Fehler oder nach der Zeitgrenze gilt nichts davon, spätere Anmeldungen werden ignoriert. Eine einzelne falsche Anmeldung fehlt, die übrigen bleiben; den Grund nennt die Konsole.
@@ -58,7 +58,7 @@ npm run sdk-shims
 |---|---|
 | Plugin geändert, entfernt oder aktualisiert, während jemand arbeitet | „Plugins wurden geändert“ mit Knopf. Neu geladen wird nie von selbst. Bis dahin lädt `sdk.load()` nichts nach; vor dem ersten Laden einer Datei fragt es den Stand ab |
 | Skript fehlerhaft oder zu langsam | Name des Plugins, „Erneut versuchen“ |
-| SDK-Version passt nicht, Dateien fehlen, Kürzel vergeben … | nur für Rollen mit dem Recht `pluginmanager` / `read`; dazu auf den Seiten der Plugin-Verwaltung |
+| SDK-Version passt nicht, Dateien fehlen, Kürzel vergeben … | nur für Rollen mit dem Recht `pluginmanager` / `read`; dazu auf der Seite des Plugins; in der Plugin-Liste steht der Grund unter dem Status (`PluginSdkNote.vue`) |
 | letzter Start abgebrochen, ausgeschaltet, Liste nicht erreichbar | Hinweis mit Knopf für den nächsten Start |
 
 Eine Änderung erkennt der Rahmen an der Prüfsumme `extensions` in `GET /v1/menu`, das bei jedem Seitenwechsel läuft, und am Status 404 einer Route des Plugins.

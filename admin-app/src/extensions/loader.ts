@@ -12,7 +12,7 @@ import { fileUrl, parts } from './files';
 import { fetchExtensions, limited, startable, takeOver, TooSlow } from './list';
 import { clearRegistry, commit } from './registry';
 import { extensions, type FailedExtension, OFF, reloadBackend, resetExtensions, SLOW, STARTING, windowStorage } from './state';
-import type { ExtensionEntry, ExtensionList, ExtensionPage, Registration } from './types';
+import type { ExtensionList, ExtensionPage, Registration, StartableEntry } from './types';
 
 /** Longest wait for one plugin to load and to add its parts (milliseconds) */
 const PLUGIN_LIMIT = 5_000;
@@ -111,6 +111,11 @@ async function load(router: Router): Promise<void> {
 
 /** Null if there is nothing to load. */
 async function fetchList(): Promise<ExtensionList | null> {
+  // in a shop without such plugins the sign-in has said so already
+  const known = useSessionStore().session?.extensions;
+  if (known) {
+    return known;
+  }
   try {
     return await fetchExtensions();
   } catch (error) {
@@ -127,7 +132,7 @@ async function fetchList(): Promise<ExtensionList | null> {
 }
 
 /** Starts the plugins at the same time and takes over what they have added in the order of the list. */
-async function startAll(entries: readonly ExtensionEntry[], router: Router): Promise<FailedExtension[]> {
+async function startAll(entries: readonly StartableEntry[], router: Router): Promise<FailedExtension[]> {
   // If the backend hangs from here on, e.g. in an endless loop, the next start finds the mark
   const open = new Set(entries);
   const mark = (): void => windowStorage.set(STARTING, JSON.stringify({ names: [...open].map((entry) => entry.label) }));
@@ -160,7 +165,7 @@ async function startAll(entries: readonly ExtensionEntry[], router: Router): Pro
   }
 }
 
-async function startOne(entry: ExtensionEntry, facade: typeof import('./facade'), router: Router): Promise<Registration | Pick<FailedExtension, 'reason'>> {
+async function startOne(entry: StartableEntry, facade: typeof import('./facade'), router: Router): Promise<Registration | Pick<FailedExtension, 'reason'>> {
   const connection = facade.connect(entry, router);
   const styles: HTMLLinkElement[] = [];
   try {

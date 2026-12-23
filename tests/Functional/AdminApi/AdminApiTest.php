@@ -112,6 +112,8 @@ class AdminApiTest extends TestCase
         static::assertSame(200, $me->getStatusCode(), (string) $me->getContent());
         static::assertSame('demo', $this->decode($me)['user']['username']);
         static::assertTrue($this->decode($me)['user']['role']['admin'], 'demo has the administrator role');
+        $extensions = $this->decode($this->request('GET', '/v1/extensions', $this->sessionCookie()));
+        static::assertSame([[], $extensions], [$extensions['data'], $this->decode($me)['extensions']], 'without plugins the backend need not ask');
     }
 
     public function testMeWithoutSessionIsUnauthorized(): void

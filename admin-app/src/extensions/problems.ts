@@ -17,14 +17,13 @@ export function statusLine(entry: ExtensionEntry): ProblemLine {
   return {
     plugin: entry.plugin,
     status: KNOWN.includes(entry.status) ? entry.status : 'other',
-    values: { plugin: entry.label, prefix: entry.prefix, needed: (entry.sdk ?? []).join(' / '), own: extensions.sdk },
+    values: { plugin: entry.label, prefix: entry.prefix ?? '', needed: (entry.sdk ?? []).join(' / '), own: extensions.sdk },
   };
 }
 
-/** For one plugin, or for all. */
-export function problemLines(plugin: string | null = null): ProblemLine[] {
+export function problemLines(plugin: string): ProblemLine[] {
   return [
     ...extensionProblems.value.map(statusLine),
     ...extensions.failed.map((item): ProblemLine => ({ plugin: item.plugin, status: item.reason, values: { plugin: item.label } })),
-  ].filter((line) => plugin === null || line.plugin === plugin);
+  ].filter((line) => line.plugin === plugin);
 }

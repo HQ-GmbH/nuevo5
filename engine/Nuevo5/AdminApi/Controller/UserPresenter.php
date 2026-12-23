@@ -18,10 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
+use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\PrivilegeList;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Extension\ExtensionState;
+use Nuevo5\PluginSdk\SdkVersion;
 use Shopware\Models\Shop\Locale;
 use stdClass;
 
@@ -31,8 +35,13 @@ use stdClass;
  */
 final class UserPresenter
 {
-    public function __construct(private readonly AdminPaths $paths, private readonly PrivilegeList $privileges)
-    {
+    public function __construct(
+        private readonly AdminPaths $paths,
+        private readonly PrivilegeList $privileges,
+        private readonly Connection $connection,
+        private readonly ExtensionRegistry $extensions,
+        private readonly bool $extensionsEnabled,
+    ) {
     }
 
     /**
@@ -70,6 +79,22 @@ final class UserPresenter
                 'adminApi' => $this->paths->getApiPath(),
                 'legacyBackend' => 'backend',
             ],
+            'extensions' => $this->noExtensions(),
         ];
+    }
+
+    /**
+     * The empty answer of GET /extensions, so that the start of a backend without such plugins needs no request for it.
+     * Null: there may be some.
+     *
+     * @return array{enabled: bool, sdk: string, state: string, data: array{}}|null
+     */
+    private function noExtensions(): ?array
+    {
+        if ($this->extensionsEnabled && $this->extensions->plugins() !== []) {
+            return null;
+        }
+
+        return ['enabled' => $this->extensionsEnabled, 'sdk' => SdkVersion::current(), 'state' => ExtensionState::read($this->connection), 'data' => []];
     }
 }

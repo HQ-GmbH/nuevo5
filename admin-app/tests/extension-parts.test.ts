@@ -112,7 +112,7 @@ describe('notices', () => {
     can.mockReturnValue(true);
     expect(show(ExtensionNotice).text).toContain('Die Erweiterung von „Größenberater“ ist aus: Sie braucht die SDK-Version 1.2, dieser Shop hat 1.0.');
     close();
-    expect([show(ExtensionProblems, { plugin: 'AcmeSize' }).all('p').length, show(ExtensionProblems, { plugin: 'AcmeOther' }).all('p').length, show(ExtensionProblems).all('p').length]).toEqual([1, 0, 1]);
+    expect([show(ExtensionProblems, { plugin: 'AcmeSize' }).all('p').length, show(ExtensionProblems, { plugin: 'AcmeOther' }).all('p').length]).toEqual([1, 0]);
   });
 });
 

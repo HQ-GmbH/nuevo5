@@ -13,7 +13,8 @@ export interface ExtensionEntry {
   plugin: string;
   label: string;
   version: string;
-  prefix: string;
+  /** null: extension.json is missing or has mistakes ("invalid_manifest") */
+  prefix: string | null;
   status: ExtensionStatus;
   /** Versions of the SDK the plugin names */
   sdk?: string[];
@@ -36,6 +37,9 @@ export interface ExtensionList {
   data: ExtensionEntry[];
 }
 
+/** Entry of a plugin the backend starts. */
+export type StartableEntry = ExtensionEntry & { prefix: string };
+
 /** Text of a plugin with its key as vue-i18n knows it: "plugin.<prefix>.<key>" */
 export interface ExtensionText {
   key: string;
@@ -43,7 +47,7 @@ export interface ExtensionText {
 }
 
 /** Plugin an addition belongs to. */
-export type Owner = Pick<ExtensionEntry, 'plugin' | 'label' | 'prefix'>;
+export type Owner = Pick<StartableEntry, 'plugin' | 'label' | 'prefix'>;
 
 /** Always the same function for the same addition, as ExtensionBoundary.vue loads anew for another one. */
 export type LoadComponent = () => Promise<{ default: Component }>;

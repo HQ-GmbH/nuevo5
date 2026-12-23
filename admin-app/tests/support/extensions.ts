@@ -10,14 +10,14 @@ import { ApiError, type AdminApiClient } from '../../src/api/client';
 import { parseConfig } from '../../src/config';
 import { parts } from '../../src/extensions/files';
 import { forgetExtensions } from '../../src/extensions/loader';
-import type { ExtensionEntry, ExtensionList } from '../../src/extensions/types';
+import type { ExtensionList, StartableEntry } from '../../src/extensions/types';
 import { createAdminRouter } from '../../src/router';
 import { useSessionStore } from '../../src/stores/session';
 
 type RegisterFunction = (sdk: AdminSdk) => unknown;
 
 /** Entry of GET /v1/extensions as the server sends it */
-export function entry(plugin: string, values: Partial<ExtensionEntry> = {}): ExtensionEntry {
+export function entry(plugin: string, values: Partial<StartableEntry> = {}): StartableEntry {
   const prefix = values.prefix ?? plugin.replace(/(?<=[a-z])(?=[A-Z])/g, '-').toLowerCase();
   return { plugin, label: `${plugin} Label`, version: '1.0.0', prefix, status: 'ok', sdk: ['1.0'], baseUrl: `/custom/plugins/${plugin}/Resources/admin/`, entry: 'index.js', styles: [], hash: '9f3c2a71b0d4e856', ...values };
 }

@@ -13,7 +13,7 @@ import { askToClearCaches } from '../../clearCaches';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { useConfirm } from '../../composables/confirm';
-import ExtensionProblems from '../../extensions/ExtensionProblems.vue';
+import { extensions } from '../../extensions/state';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -151,7 +151,7 @@ async function rescue(name: string): Promise<void> {
     </template>
   </PageHeader>
   <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="rescue" />
-  <ExtensionProblems />
+  <v-alert v-if="!extensions.enabled" type="info" variant="tonal" density="compact" class="mb-4">{{ t('extensions.disabled') }}</v-alert>
   <v-alert v-if="safeMode?.enabled" type="warning" variant="tonal" class="mb-4">
     <p>{{ t('pluginSafeMode.active', { names: safeMode.switchedOff.map((entry) => entry.label).join(', ') }) }}</p>
     <v-btn v-if="canInstall" class="mt-2" size="small" variant="flat" color="primary" :loading="busy === 'safeMode'" @click="switchSafeMode">{{ t('pluginSafeMode.off') }}</v-btn>

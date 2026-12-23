@@ -18,7 +18,7 @@ curl -b cookies.txt -X POST -H "X-CSRF-Token: $TOKEN" https://shop.example/admin
 
 ## `GET /v1/me` – angemeldeter Benutzer
 
-Angemeldet. Antwort wie bei der Anmeldung: Benutzer, Rolle (`id`, `name`, `admin` für die Administratorrolle mit allen Rechten), Sprache, CSRF-Token und die eingestellten Pfade. `privileges` nennt je ACL-Ressource die erlaubten Rechte, z. B. `{"article": ["read", "save"]}`, ohne erlaubte Rechte `{}`; es dient nur der Anzeige, jeder Endpunkt prüft sein Recht selbst. Mit einem Zugangsschlüssel beschreibt `user` den Schlüssel (`id` 0, `username` `integration:<name>`, Rolle des Schlüssels) und `csrfToken` ist `null`.
+Angemeldet. Antwort wie bei der Anmeldung: Benutzer, Rolle (`id`, `name`, `admin` für die Administratorrolle mit allen Rechten), Sprache, CSRF-Token und die eingestellten Pfade. `privileges` nennt je ACL-Ressource die erlaubten Rechte, z. B. `{"article": ["read", "save"]}`, ohne erlaubte Rechte `{}`; es dient nur der Anzeige, jeder Endpunkt prüft sein Recht selbst. Mit einem Zugangsschlüssel beschreibt `user` den Schlüssel (`id` 0, `username` `integration:<name>`, Rolle des Schlüssels) und `csrfToken` ist `null`. `extensions` ist die leere Antwort von `GET /v1/extensions`, wenn kein aktives Plugin eine `extension.json` hat; sonst `null`, dann fragt das neue Backend dort nach.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

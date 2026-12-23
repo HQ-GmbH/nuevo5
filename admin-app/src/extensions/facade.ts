@@ -44,7 +44,7 @@ import { useSessionStore } from '../stores/session';
 import { fileUrl, parts } from './files';
 import { emptyRegistration } from './registry';
 import { checkPlugins, extensions } from './state';
-import type { ExtensionEntry, Registration } from './types';
+import type { Registration, StartableEntry } from './types';
 import { ui } from './ui';
 import * as validate from './validate';
 import { SDK_VERSION } from './version';
@@ -145,7 +145,7 @@ export interface Connection {
 }
 
 /** Everything one plugin gets. Its additions are only collected; loader.ts takes them over once the plugin is ready. */
-export function connect(entry: ExtensionEntry, router: ReturnType<typeof useRouter>): Connection {
+export function connect(entry: StartableEntry, router: ReturnType<typeof useRouter>): Connection {
   const owner = { plugin: entry.plugin, label: entry.label, prefix: entry.prefix };
   const added = emptyRegistration();
   let open = true;

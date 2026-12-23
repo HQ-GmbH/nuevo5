@@ -12913,7 +12913,8 @@ paths:
       summary: Confirm the selection
       description: >-
         Needs the privilege mediamanager/delete. The worker searches again and then moves the selected media to the trash or
-        deletes them. 409 with code closed or nothing_selected.
+        deletes them. 409 with code closed or nothing_selected; in the trash, as when creating the run, also with code in_use
+        and a usage plugin-check if a plugin cannot say whether it still needs media.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -23283,7 +23284,7 @@ components:
       required: [type, count, effect, examples]
       properties:
         type: {type: string, example: article}
-        label: {type: string, description: only for types of plugins}
+        label: {type: string, description: 'only for types of plugins and for the type plugin-check: an active plugin that should be asked cannot answer, because it is faulty or does not fit this version. The label is then a whole sentence in the language of the user, and the effect always blocks'}
         count: {type: integer}
         effect: {type: string, enum: [blocks, removes, resets, breaks], description: 'blocks: prevents deleting; removes: the link is removed; resets: set to the default or empty; breaks: links to the record lead nowhere'}
         examples:
@@ -25431,7 +25432,7 @@ components:
         confirm: {type: string}
     Session:
       type: object
-      required: [user, privileges, csrfToken, paths]
+      required: [user, privileges, csrfToken, paths, extensions]
       properties:
         user:
           type: object
@@ -25461,6 +25462,15 @@ components:
             admin: {type: string, example: admin}
             adminApi: {type: string, example: admin-api}
             legacyBackend: {type: string, example: backend}
+        extensions:
+          type: [object, 'null']
+          description: 'The answer of GET /v1/extensions if it is empty, which saves the backend that request; null: ask there'
+          required: [enabled, sdk, state, data]
+          properties:
+            enabled: {type: boolean}
+            sdk: {type: string, example: '1.0'}
+            state: {type: string, example: 5b1c09e2}
+            data: {type: array, maxItems: 0, items: {}}
     MenuItem:
       type: object
       required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, plugin, children]

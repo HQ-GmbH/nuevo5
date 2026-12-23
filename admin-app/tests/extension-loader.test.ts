@@ -56,6 +56,14 @@ describe('start of the plugins', () => {
     expect(used.requests).toEqual([]);
   });
 
+  it('does not even ask if the sign-in says that there are no plugins', async () => {
+    const used = world({ AcmeSize: page });
+    useSessionStore().session = { ...useSessionStore().session!, extensions: { enabled: false, sdk: '1.0', state: 'b', data: [] } };
+    await open(used, '/orders');
+    expect(used.requests).toEqual([]);
+    expect([extensions.mode, extensions.enabled, extensions.known]).toEqual(['ready', false, 'b']);
+  });
+
   it('loads nothing without a plugin that has a script', async () => {
     const used = world({}, { data: [entry('AcmeServer', { entry: null }), entry('AcmeOld', { status: 'sdk_too_old', baseUrl: null, entry: null, hash: null })] });
     await open(used, '/orders');

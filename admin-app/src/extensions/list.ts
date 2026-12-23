@@ -3,7 +3,7 @@
 // List of the plugins with a part in the backend (GET /v1/extensions).
 import { useSessionStore } from '../stores/session';
 import { extensions } from './state';
-import type { ExtensionEntry, ExtensionList } from './types';
+import type { ExtensionEntry, ExtensionList, StartableEntry } from './types';
 
 /** Longest wait for the list (milliseconds) */
 const LIMIT = 10_000;
@@ -50,8 +50,8 @@ export function takeOver(list: ExtensionList): void {
 }
 
 /** Entries with a script the backend can start. The address is always one of this server. */
-export function startable(entries: readonly ExtensionEntry[]): ExtensionEntry[] {
-  return entries.filter((entry) => entry.status === 'ok' && typeof entry.entry === 'string'
+export function startable(entries: readonly ExtensionEntry[]): StartableEntry[] {
+  return entries.filter((entry): entry is StartableEntry => entry.status === 'ok' && entry.prefix !== null && typeof entry.entry === 'string'
     && /^\/(?:[A-Za-z0-9._~%-]+\/)+$/.test(entry.baseUrl ?? '') && /^[0-9A-Za-z]+$/.test(entry.hash ?? ''));
 }
 
