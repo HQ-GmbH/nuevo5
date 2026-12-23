@@ -33,11 +33,14 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Components_Mail;
 use Enlight_Controller_Request_RequestHttp as ShopwareRequest;
 use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
+use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Shopware\Components\Logger;
 use Shopware\Models\Article\Detail as ProductVariant;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Order\Billing;
@@ -545,6 +548,70 @@ class OrderTest extends TestCase
         Shopware()->Models()->remove($order);
         Shopware()->Models()->flush();
         $requestStack->pop();
+    }
+
+    public function testOrderGoesOnIfTheNoticeMailsFail(): void
+    {
+        $requestStack = $this->prepareRequestStack();
+        $db = Shopware()->Db();
+        $contents = $db->fetchPairs("SELECT id, content FROM s_core_config_mails WHERE name IN ('sNOSERIALS', 'sVOUCHER')");
+        static::assertCount(2, $contents);
+
+        $this->createOrder();
+        $product = &$this->module->sBasketData['content'][0];
+        $product['esdarticle'] = 1;
+        $db->insert('s_articles_esd', [
+            'articleID' => $product['articleID'],
+            'articledetailsID' => $db->fetchOne('SELECT id FROM s_articles_details WHERE ordernumber = ?', [$product['ordernumber']]),
+            'file' => '',
+            'serials' => 1,
+        ]);
+        $esdId = $db->lastInsertId();
+        unset($product);
+        $customer = $this->module->sUserData['additional']['user'];
+        $db->insert('s_emarketing_tellafriend', ['recipient' => $customer['email'], 'confirmed' => 0, 'sender' => $customer['id']]);
+        // An error while the template is read and one while the text is made
+        $db->update('s_core_config_mails', ['content' => '{if $sMail}'], "name = 'sNOSERIALS'");
+        $db->update('s_core_config_mails', ['content' => '{$customer|number_format}'], "name = 'sVOUCHER'");
+        Shopware()->Models()->clear();
+
+        $created = [];
+        $listener = new Enlight_Event_Handler_Default('Shopware_Modules_Order_SaveOrder_OrderCreated', static function (Enlight_Event_EventArgs $args) use (&$created): void {
+            $created[] = $args->get('orderNumber');
+        });
+        Shopware()->Events()->registerListener($listener);
+        $logger = Shopware()->Container()->get('corelogger');
+        static::assertInstanceOf(Logger::class, $logger);
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+        Shopware()->Session()->offsetSet('sOrderVariables', ['sComment' => '']);
+
+        try {
+            $orderNumber = $this->module->sSaveOrder();
+
+            static::assertNotEmpty($orderNumber);
+            static::assertSame([$orderNumber], $created);
+            static::assertSame($orderNumber, Shopware()->Session()->offsetGet('sOrderVariables')['sOrderNumber']);
+            static::assertSame('1', (string) $db->fetchOne('SELECT COUNT(*) FROM s_order_details WHERE ordernumber = ?', [$orderNumber]));
+            static::assertTrue($handler->hasErrorThatContains('Could not send mail "sNOSERIALS" for ordernumber ' . $orderNumber));
+            static::assertTrue($handler->hasErrorThatContains('Could not send mail "sVOUCHER" for ordernumber ' . $orderNumber));
+        } finally {
+            $logger->popHandler();
+            Shopware()->Events()->removeListener($listener);
+            Shopware()->Session()->offsetUnset('sOrderVariables');
+            foreach ($contents as $id => $content) {
+                $db->update('s_core_config_mails', ['content' => $content], ['id = ?' => $id]);
+            }
+            $db->delete('s_articles_esd', ['id = ?' => $esdId]);
+            $db->delete('s_emarketing_tellafriend', ['recipient = ?' => $customer['email']]);
+            Shopware()->Models()->clear();
+            $requestStack->pop();
+        }
+
+        $order = Shopware()->Models()->getRepository(Order::class)->findOneBy(['number' => $orderNumber]);
+        static::assertInstanceOf(Order::class, $order);
+        Shopware()->Models()->remove($order);
+        Shopware()->Models()->flush();
     }
 
     public function testSTellFriend(): void

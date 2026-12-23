@@ -323,15 +323,7 @@ class sOrder implements Enlight_Hook
                 'sMail' => $this->sUserData['additional']['user']['email'],
             ];
 
-            $mail = Shopware()->TemplateMail()->createMail('sNOSERIALS', $context);
-
-            if ($this->config->get('sESDMAIL')) {
-                $mail->addTo($this->config->get('sESDMAIL'));
-            } else {
-                $mail->addTo($this->config->get('sMAIL'));
-            }
-
-            $mail->send();
+            $this->sendNoticeMail('sNOSERIALS', $context, $this->config->get('sESDMAIL') ?: $this->config->get('sMAIL'));
         }
 
         // Check if enough serials are available, if not, an email has been sent, and we can return
@@ -1271,9 +1263,7 @@ class sOrder implements Enlight_Hook
                 'voucherCode' => $this->config->get('sVOUCHERTELLFRIENDCODE'),
             ];
 
-            $mail = Shopware()->TemplateMail()->createMail('sVOUCHER', $context);
-            $mail->addTo($advertiser['email']);
-            $mail->send();
+            $this->sendNoticeMail('sVOUCHER', $context, $advertiser['email']);
         } // - if user found
     }
 
@@ -2114,5 +2104,26 @@ EOT;
 
         $context = ['exception' => $e];
         Shopware()->Container()->get('corelogger')->error($message, $context);
+    }
+
+    /**
+     * Sends a mail that is only a notice beside the order. If it fails, e.g. because of an error in its template, the
+     * order of the customer goes on.
+     *
+     * @param array<string, mixed> $context
+     * @param string|null          $recipient
+     */
+    private function sendNoticeMail(string $template, array $context, $recipient): void
+    {
+        try {
+            $mail = Shopware()->TemplateMail()->createMail($template, $context);
+            $mail->addTo((string) $recipient);
+            $mail->send();
+        } catch (Throwable $e) {
+            Shopware()->Container()->get('corelogger')->error(
+                sprintf('Could not send mail "%s" for ordernumber %s', $template, (string) $this->sOrderNumber),
+                ['exception' => $e]
+            );
+        }
     }
 }
