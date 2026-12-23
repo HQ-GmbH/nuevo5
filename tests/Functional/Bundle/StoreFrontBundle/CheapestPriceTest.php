@@ -101,7 +101,7 @@ class CheapestPriceTest extends TestCase
             foreach ($order as $variantId) {
                 $connection->executeStatement('UPDATE s_articles_prices SET id = ? WHERE articledetailsID = ? AND `from` = 1', [++$next, $variantId]);
             }
-            $expected = (int) $connection->fetchOne('SELECT id FROM s_articles_prices WHERE articledetailsID = ? AND `from` = 1', [min($variantIds)]);
+            $expected = (int) $connection->fetchOne('SELECT id FROM s_articles_prices WHERE articledetailsID = ? AND `from` = 1', [$variantIds[0]]);
 
             $prices = $gateway->getList([$product], $context, $context->getCurrentCustomerGroup(), new Criteria());
 
