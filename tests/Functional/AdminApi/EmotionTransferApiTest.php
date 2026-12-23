@@ -23,6 +23,8 @@ use Nuevo5\AdminApi\Emotion\EmotionImportRuns;
 use Nuevo5\Components\Emotion\AutofillConfig;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Components\Emotion\Preset\EmotionToPresetDataTransformerInterface;
+use Shopware\Models\Emotion\Emotion;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
@@ -420,6 +422,30 @@ class EmotionTransferApiTest extends TestCase
         static::assertSame([5, 3, ['asset_missing']], [$import['elementCount'], $import['assetCount'], array_column($import['warnings'], 'code')]);
         $this->requestJson(400, 'POST', $path, ['skipMissing' => 1]);
         $this->requestJson(404, 'POST', '/v1/emotions/987654321/export', []);
+    }
+
+    /**
+     * Databases return the rows of a join in any order; elements of the same type still have all fields.
+     */
+    public function testElementsOfTheSameTypeKeepTheirFields(): void
+    {
+        [$id] = $this->world([]);
+        foreach ([9, 10, 11] as $row) {
+            $this->element($id, self::BANNER, [$row, 1, $row, 4], ['link' => 'https://example.org/', 'file' => 'media/image/n5.png'], ['xl' => 1, 'xs' => 0]);
+        }
+        $names = $this->connection->fetchFirstColumn('SELECT f.name FROM s_library_component_field f INNER JOIN s_library_component c ON c.id = f.componentID WHERE c.x_type = ? ORDER BY f.position, f.id', [self::BANNER]);
+        $world = Shopware()->Models()->getRepository(Emotion::class)->getEmotionDetailQuery($id)->getArrayResult()[0];
+        $banners = array_values(array_filter($world['elements'], static fn (array $element): bool => $element['component']['xType'] === self::BANNER));
+        static::assertCount(4, $banners);
+        foreach ($banners as $banner) {
+            static::assertSame($names, array_column($banner['component']['fields'], 'name'));
+        }
+
+        $preset = json_decode(Shopware()->Container()->get(EmotionToPresetDataTransformerInterface::class)->transform($id)['presetData'], true, 512, \JSON_THROW_ON_ERROR);
+        foreach (\array_slice($preset['elements'], -3) as $element) {
+            static::assertSame(['link', 'file'], array_column($element['data'], 'key'));
+            static::assertSame(['xl', 'xs'], array_column($element['viewports'], 'alias'));
+        }
     }
 
     /**

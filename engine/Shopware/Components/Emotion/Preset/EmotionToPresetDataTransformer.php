@@ -86,6 +86,11 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
             ->leftJoin('elements.data', 'data')
             ->where('emotion.id = :emotionId')
             ->orderBy('elements.id')
+            // Elements of the same type share the component: without the same order of the fields for each of them the array
+            // hydration drops fields of the later ones, and their values lose their names
+            ->addOrderBy('fields.id')
+            ->addOrderBy('viewports.id')
+            ->addOrderBy('data.id')
             ->setParameter('emotionId', $emotionId)
             ->getQuery()
             ->getSingleResult(Query::HYDRATE_ARRAY);

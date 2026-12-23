@@ -286,6 +286,11 @@ class Repository extends ModelRepository
             ->leftJoin('emotions.categories', 'categories')
             ->leftJoin('emotions.shops', 'shops')
             ->where('emotions.id = ?1')
+            // Elements of the same type share the component: without the same order of the fields for each of them the array
+            // hydration drops fields of the later ones
+            ->orderBy('elements.id')
+            ->addOrderBy('fields.position')
+            ->addOrderBy('fields.id')
             ->setParameter(1, $emotionId);
 
         return $builder;
