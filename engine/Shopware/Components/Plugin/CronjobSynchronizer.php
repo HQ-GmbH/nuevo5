@@ -90,8 +90,9 @@ class CronjobSynchronizer
         }
 
         if ($id) {
-            // Don't overwrite user cronjob state
-            unset($cronjob['active']);
+            // Don't overwrite what the operator can set in the backend. The default of the former package is stored nowhere,
+            // so a changed interval cannot be told from an unchanged one: a new default applies to new installations only.
+            unset($cronjob['active'], $cronjob['`interval`']);
 
             $this->connection->update('s_crontab', $cronjob, ['id' => $id]);
         } else {

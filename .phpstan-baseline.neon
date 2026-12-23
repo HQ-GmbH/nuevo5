@@ -22315,7 +22315,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php
 
 		-
-			rawMessage: 'Query error: Argument #1 is not a constant array, got non-empty-array<mixed~''active'', mixed>&hasOffsetValue(''pluginID'', int)'
+			rawMessage: 'Query error: Argument #1 is not a constant array, got non-empty-array<mixed~(''`interval`''|''active''), mixed>&hasOffsetValue(''pluginID'', int)'
 			identifier: dba.keyValue
 			count: 1
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php

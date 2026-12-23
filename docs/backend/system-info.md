@@ -45,6 +45,12 @@ Ein Cronjob ohne Endzeit läuft oder hängt. Früher war das nicht zu unterschei
 - Änderungen nehmen dieselbe Sperre, weil ein Lauf am Ende alle Spalten zurückschreibt. `getNextJob()` liest den Cronjob unmittelbar vor dem Start neu.
 - „Beim nächsten Lauf ausführen“ schiebt den Termin um ganze Intervalle zurück. Der Manager addiert sie nach dem Lauf wieder; die Uhrzeit bleibt.
 
+## Cronjobs von Plugins
+
+`CronjobSynchronizer` überträgt `cronjob.xml` beim Installieren und Aktualisieren eines Plugins. Beim Aktualisieren bleiben „Aktiv“ und das Intervall, wie sie gespeichert sind; Name und „Bei Fehler ausschalten“ kommen aus dem Paket.
+
+Der Vorgabewert der vorigen Version steht nirgends, und die neuen Dateien liegen vor dem Update schon an ihrem Platz. Ob der Betreiber das Intervall geändert hat, ist deshalb nicht erkennbar. Ein neuer Vorgabewert gilt nur für neue Installationen und nach dem Deinstallieren und erneuten Installieren. Bekommt ein Cronjob eine andere `action`, ist er ein neuer: Der alte fällt weg, „Aktiv“ und Intervall kommen aus dem Paket. Muss ein Plugin das Intervall bestehender Shops ändern, tut es das in `update()` selbst und prüft dabei auf den alten Vorgabewert.
+
 ## Vergleich mit den klassischen Modulen
 
 | Klassisch | Neu |
