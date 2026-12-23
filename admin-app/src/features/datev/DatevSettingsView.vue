@@ -393,12 +393,12 @@ onMounted(async () => {
           </v-col>
         </v-row>
         <div class="d-flex flex-wrap ga-4 mt-2">
-          <div class="d-flex align-start ga-1">
+          <div class="d-flex flex-wrap align-start ga-1">
             <v-text-field v-model="newRate[purpose]" :label="t('datev.field.rate')" density="compact" style="width: 11rem" :id="fieldId(`${purpose}-rate`)" :aria-describedby="describedBy(`${purpose}-rate`, `${purpose}-rate`)" @keydown.enter.prevent="addRate(purpose)" />
             <v-btn :prepend-icon="mdiPlus" variant="text" size="small" @click="addRate(purpose)">{{ t('datev.addRate') }}</v-btn>
             <InfoHint :id="hintId(`${purpose}-rate`)" :label="t('datev.field.rate')" :text="t('datev.help.rate')" />
           </div>
-          <div class="d-flex align-start ga-1">
+          <div class="d-flex flex-wrap align-start ga-1">
             <v-text-field v-model="newCountry[purpose]" :label="t('datev.field.country')" density="compact" maxlength="2" style="width: 15rem" :id="fieldId(`${purpose}-country`)" :aria-describedby="describedBy(`${purpose}-country`, `${purpose}-country`)" @keydown.enter.prevent="addCountry(purpose)" />
             <v-btn :prepend-icon="mdiPlus" variant="text" size="small" @click="addCountry(purpose)">{{ t('datev.addCountry') }}</v-btn>
             <InfoHint :id="hintId(`${purpose}-country`)" :label="t('datev.field.country')" :text="t('datev.help.country')" />
