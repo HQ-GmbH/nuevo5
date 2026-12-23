@@ -9,6 +9,8 @@ export interface SetupFinding {
   count: number;
   /** Key of the system check that found it, null: only the checklist looks for it */
   check: string | null;
+  /** Names of the shops it is about, at most five; empty with only one shop */
+  shops: string[];
 }
 
 export interface SetupItem {

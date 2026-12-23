@@ -18,7 +18,7 @@ import { MODULES } from '../src/modules';
 import { useSessionStore } from '../src/stores/session';
 
 const item = (key: string, changes: Partial<SetupItem> = {}): SetupItem => ({ key, status: 'open', restricted: false, findings: [], facts: [], factCount: 0, skipped: null, ...changes });
-const found = (code: string, check: string | null = null, count = 1): SetupItem['findings'][number] => ({ code, count, check });
+const found = (code: string, check: string | null = null, count = 1): SetupItem['findings'][number] => ({ code, count, check, shops: [] });
 const all = (_resource: string, _privilege: string): boolean => true;
 const names = (entry: SetupItem, can = all): string[] => itemPages(entry, can).map(({ page }) => page);
 
@@ -90,7 +90,7 @@ describe('texts', () => {
     const source = readFileSync(file, 'utf8');
     expect([...source.matchAll(/new SetupItem\('([a-z-]+)'/g)].map((match) => match[1])).toEqual(Object.keys(itemsOf('de')));
     const codes = [
-      ...[...source.matchAll(/(?:SetupFinding|counted)\('([a-z_]+)'/g)].map((match) => match[1]),
+      ...[...source.matchAll(/(?:SetupFinding|counted|inShops)\('([a-z_]+)'/g)].map((match) => match[1]),
       ...[...source.matchAll(/(?<!\[)'((?:no|none|default|example|only|never)_[a-z_]+)'/g)].map((match) => match[1]),
       ...[...source.matchAll(/'(shipping-incomplete|country-without-shipping|payment-unusable|https-shop)'/g)].map((match) => match[1]),
     ];
@@ -112,6 +112,7 @@ describe('page', () => {
     restore: (entry: SetupItem) => Promise<void>;
     finding: (entry: SetupItem, value: SetupItem['findings'][number]) => string;
     facts: (entry: SetupItem) => string;
+    affected: (value: SetupItem['findings'][number]) => string;
   }
 
   const element = (): object => ({ getRootNode: () => null, focus: () => undefined });
@@ -181,6 +182,8 @@ describe('page', () => {
     expect(state().finding(item('legal-pages'), found('example_text', null, 12))).toContain('12 sichtbare Shopseiten');
     expect(state().finding(item('legal-pages'), found('example_text'))).toContain('Eine sichtbare Shopseite');
     expect(state().finding(item('mail'), found('something_new'))).toBe('something_new');
+    expect(state().affected({ ...found('no_company'), shops: ['Deutsch'] })).toBe('Shop: Deutsch');
+    expect(state().affected({ ...found('no_company', null, 7), shops: ['A', 'B'] })).toBe('Shops: A, B und 5 weitere');
     expect(state().facts(item('taxes', { facts: ['19 %', '7 %'], factCount: 2 }))).toBe('19 %, 7 %');
     expect(state().facts(item('taxes', { facts: ['a'], factCount: 3 }))).toBe('a und 2 weitere');
 

@@ -8,7 +8,7 @@ Angemeldet, Recht `config` / `read`. Der Stand wird bei jedem Aufruf aus den Dat
 
 - `items[]`: `key`, `status`, `findings`, `facts` (höchstens fünf Namen, `factCount` ist die volle Zahl), `skipped` mit `reason`, `user`, `createdAt`.
 - `status`: `open` (es fehlt etwas), `done`, `skipped` (nicht nötig), `unknown` (nicht lesbar, Grund im Log). Ein erledigter Punkt ist `done`, auch wenn er als nicht nötig gekennzeichnet war.
-- `findings[]`: `code` und `count`. `check` nennt die [Systemprüfung](./system-check.md), von der der Fund stammt.
+- `findings[]`: `code` und `count`. `check` nennt die [Systemprüfung](./system-check.md), von der der Fund stammt, `shops` höchstens fünf Namen betroffener Shops (leer bei nur einem aktiven Shop).
 - `restricted: true`: Dem Benutzer fehlt das Recht des Punkts, `findings`, `facts` und `skipped` sind leer.
 - `complete`: Nichts ist offen, und alles war lesbar.
 

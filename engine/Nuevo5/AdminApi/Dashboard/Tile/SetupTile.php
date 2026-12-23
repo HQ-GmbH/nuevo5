@@ -46,7 +46,7 @@ final class SetupTile implements ConditionalTile
 
     public function info(string $language): TileInfo
     {
-        return new TileInfo(position: 5, wide: true);
+        return new TileInfo(position: 5);
     }
 
     public function isNeeded(AdminApiContext $context): bool

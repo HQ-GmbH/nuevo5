@@ -136,6 +136,25 @@ class SetupChecklistApiTest extends TestCase
         }];
     }
 
+    public function testPagesCountForEachShop(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement("UPDATE s_core_shops SET active = 1, locale_id = (SELECT id FROM s_core_locales WHERE locale = 'en_GB') WHERE id = 2");
+        $this->connection->executeStatement("UPDATE s_cms_static SET active = 0 WHERE description REGEXP 'mpressum|mprint|egal notice'");
+        $this->connection->executeStatement("UPDATE s_cms_static SET active = 1, description = 'Impressum', html = ?, `grouping` = 'left', shop_ids = NULL WHERE id = 3", [self::TEXT]);
+        static::assertNull($this->finding('legal-pages', 'no_imprint'));
+
+        $this->connection->executeStatement("UPDATE s_cms_static SET shop_ids = '|1|' WHERE id = 3");
+        $name = (string) $this->connection->fetchOne('SELECT name FROM s_core_shops WHERE id = 2');
+        static::assertSame(['code' => 'no_imprint', 'count' => 1, 'check' => null, 'shops' => [$name]], $this->finding('legal-pages', 'no_imprint'));
+
+        $this->connection->executeStatement("UPDATE s_core_shops SET locale_id = (SELECT id FROM s_core_locales WHERE locale = 'fr_FR') WHERE id = 2");
+        static::assertNull($this->finding('legal-pages', 'no_imprint'), 'names in other languages are unknown');
+
+        $this->connection->executeStatement("UPDATE s_cms_static SET shop_ids = NULL, `grouping` = 'disabled' WHERE id = 3");
+        static::assertSame(1, $this->finding('legal-pages', 'no_imprint')['count'] ?? null, 'a draft is not visible');
+    }
+
     public function testNotNeededWithAReason(): void
     {
         $this->config('company', null);
@@ -217,6 +236,14 @@ class SetupChecklistApiTest extends TestCase
     private function item(string $key): array
     {
         return array_column($this->requestJson(200, 'GET', '/v1/setup-checklist')['items'], null, 'key')[$key];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function finding(string $key, string $code): ?array
+    {
+        return array_column($this->item($key)['findings'], null, 'code')[$code] ?? null;
     }
 
     /**

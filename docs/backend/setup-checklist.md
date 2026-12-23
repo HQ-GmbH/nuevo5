@@ -14,7 +14,7 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 | Schlüssel | Recht | Offen, wenn | Systemprüfung |
 |---|---|---|---|
 | `shop-data` | `config` / `read` | Shopname wie ausgeliefert oder leer, Firma oder Anschrift leer (je aktivem Shop) | |
-| `legal-pages` | `site` / `read` | eine aktive Shopseite noch den Beispieltext enthält; keine aktive Seite mit Inhalt heißt wie Impressum, Datenschutz, AGB oder Widerruf (deutsch oder englisch) | |
+| `legal-pages` | `site` / `read` | eine aktive Shopseite noch den Beispieltext enthält; in einem aktiven Shop heißt keine sichtbare Seite mit Inhalt wie Impressum, Datenschutz, AGB oder Widerruf (deutsch oder englisch) | |
 | `mail` | `config` / `read` | Shop-Adresse leer, ungültig oder Beispieladresse; Versandart „Datei“; aktives Formular mit Beispieladresse | |
 | `theme` | `theme` / `read` | ein Hauptshop zeigt das mitgelieferte Logo oder keines | |
 | `taxes` | `config` / `read` | kein Steuersatz | |
@@ -26,6 +26,7 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 
 - Findet der Punkt selbst etwas, laufen seine Systemprüfungen nicht: Ohne Versandart wäre auch jedes Land ohne Versandart.
 - Ein Punkt, der sich nicht lesen lässt, hat den Status `unknown`; die übrigen stimmen trotzdem.
+- Shopseiten zählen je Shop: Eine Seite, die auf andere Shops beschränkt ist oder nur in abgeschalteten Gruppen wie „In Bearbeitung“ steht, gilt dort als nicht sichtbar. Shops in anderen Sprachen als Deutsch und Englisch bleiben dabei außen vor, solange es einen deutschen oder englischen gibt.
 - Eine Seite, die anders heißt, findet die Liste nicht. Dafür gibt es „nicht nötig“ mit Grund.
 
 Neuer Punkt: in `SetupItems::all()` eintragen, Texte in `admin-app/src/features/setup-checklist/i18n.ts`, Ziel in `setup.ts`, Schlüssel in `openapi/setup-checklist.yaml`. `setupChecklist.test.ts` vergleicht Texte und Quelltext.

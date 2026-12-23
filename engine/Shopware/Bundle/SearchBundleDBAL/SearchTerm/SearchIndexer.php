@@ -31,6 +31,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\ShopLock;
 use Shopware\Components\MemoryLimit;
 use Shopware_Components_Config;
 
@@ -40,6 +41,11 @@ class SearchIndexer implements SearchIndexerInterface
      * Percent of matches to delete search index keywords
      */
     public const INDEX_DELETE_THRESHOLD = 0.9;
+
+    /**
+     * Also held by the run of the new backend that builds the index
+     */
+    private const LOCK = 'nuevo5_search_index';
 
     private Connection $connection;
 
@@ -86,7 +92,7 @@ class SearchIndexer implements SearchIndexerInterface
         $result = $this->connection->fetchAllAssociative($sql);
 
         if (empty($result) || !isset($result[0])) {
-            $this->build();
+            $this->buildUnlessRunning();
 
             return;
         }
@@ -96,7 +102,7 @@ class SearchIndexer implements SearchIndexerInterface
         $last = !empty($result['last']) ? unserialize($result['last'], ['allowed_classes' => false]) : null;
 
         if (empty($last) || empty($result['not_force']) || strtotime($last) < strtotime($result['current']) - $interval) {
-            $this->build();
+            $this->buildUnlessRunning();
         }
     }
 
@@ -226,6 +232,22 @@ class SearchIndexer implements SearchIndexerInterface
         $this->cleanupIndex();
 
         $this->cleanupKeywords();
+    }
+
+    /**
+     * nuevo5: every request comes here, so simultaneous ones built the index at the same time and failed with a duplicate
+     * key or a deadlock. In a new shop without articles that happened with every page.
+     */
+    private function buildUnlessRunning(): void
+    {
+        if (!ShopLock::acquire($this->connection, self::LOCK)) {
+            return;
+        }
+        try {
+            $this->build();
+        } finally {
+            ShopLock::release($this->connection, self::LOCK);
+        }
     }
 
     /**

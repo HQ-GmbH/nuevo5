@@ -106,11 +106,12 @@ components:
           description: What is missing
           items:
             type: object
-            required: [code, count, check]
+            required: [code, count, check, shops]
             properties:
               code: {type: string, example: example_text}
               count: {type: integer, description: 'Shops, pages or records it is about'}
               check: {type: [string, 'null'], description: Key of the system check that found it}
+              shops: {type: array, items: {type: string}, description: 'Names of the shops it is about, at most five; empty if there is only one shop or if it is not about certain shops'}
         facts: {type: array, items: {type: string}, description: 'What the shop has already, at most five names, e.g. of the active payment methods'}
         factCount: {type: integer, description: Number without the limit of facts}
         skipped:

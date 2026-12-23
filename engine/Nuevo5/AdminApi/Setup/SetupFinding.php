@@ -26,11 +26,13 @@ final class SetupFinding
     /**
      * @param int         $count how many shops, pages or methods it is about
      * @param string|null $check key of the system check it comes from, null for one of the checklist itself
+     * @param list<int>   $shops ids of the shops it is about, empty if it does not belong to certain shops
      */
     public function __construct(
         public readonly string $code,
         public readonly int $count = 1,
         public readonly ?string $check = null,
+        public readonly array $shops = [],
     ) {
     }
 }

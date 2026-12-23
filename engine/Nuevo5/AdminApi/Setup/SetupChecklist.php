@@ -32,7 +32,7 @@ use Throwable;
  *
  * @phpstan-import-type Skip from SetupSkips
  *
- * @phpstan-type Entry array{key: string, status: string, restricted: bool, findings: list<array{code: string, count: int, check: string|null}>, facts: list<string>, factCount: int, skipped: Skip|null}
+ * @phpstan-type Entry array{key: string, status: string, restricted: bool, findings: list<array{code: string, count: int, check: string|null, shops: list<string>}>, facts: list<string>, factCount: int, skipped: Skip|null}
  * @phpstan-type Counts array{open: int, done: int, skipped: int, unknown: int}
  */
 class SetupChecklist
@@ -46,6 +46,7 @@ class SetupChecklist
     public const UNKNOWN = 'unknown';
 
     private const MAX_FACTS = 5;
+    private const MAX_SHOPS = 5;
 
     public function __construct(
         private readonly SetupItems $items,
@@ -63,6 +64,7 @@ class SetupChecklist
     {
         $skips = $this->skips->all();
         $checkContext = new CheckContext();
+        $shops = $this->items->shopNames();
         $entries = [];
         foreach ($this->items->all() as $key => $item) {
             $skip = $skips[$key] ?? null;
@@ -79,7 +81,7 @@ class SetupChecklist
                 'key' => $key,
                 'status' => $status,
                 'restricted' => !$allowed,
-                'findings' => $allowed ? array_map(static fn (SetupFinding $finding): array => ['code' => $finding->code, 'count' => $finding->count, 'check' => $finding->check], $findings) : [],
+                'findings' => $allowed ? array_map(static fn (SetupFinding $finding): array => self::describe($finding, $shops), $findings) : [],
                 'facts' => $allowed ? \array_slice($facts, 0, self::MAX_FACTS) : [],
                 'factCount' => $allowed ? \count($facts) : 0,
                 'skipped' => $allowed && $status === self::SKIPPED ? $skip : null,
@@ -160,6 +162,19 @@ class SetupChecklist
         }
 
         return [$findings, $failed];
+    }
+
+    /**
+     * @param array<int, string> $shops names of the active shops
+     *
+     * @return array{code: string, count: int, check: string|null, shops: list<string>}
+     */
+    private static function describe(SetupFinding $finding, array $shops): array
+    {
+        // With a single shop there is no question which one
+        $names = \count($shops) > 1 ? array_values(array_intersect_key($shops, array_flip($finding->shops))) : [];
+
+        return ['code' => $finding->code, 'count' => $finding->count, 'check' => $finding->check, 'shops' => \array_slice($names, 0, self::MAX_SHOPS)];
     }
 
     private function log(string $key, Throwable $exception): void

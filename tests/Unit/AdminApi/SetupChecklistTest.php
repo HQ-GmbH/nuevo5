@@ -50,6 +50,16 @@ class SetupChecklistTest extends TestCase
         yield 'letters inside of a word' => [['Tragbares', 'Versand und Zahlung', 'Impressum'], ['no_privacy', 'no_terms', 'no_withdrawal']];
     }
 
+    public function testPagesInSwitchedOffGroupsAreDrafts(): void
+    {
+        $groups = ['left' => 1, 'bottom' => '1', 'disabled' => '0'];
+        foreach (['left', 'disabled|bottom', '', 'of-a-theme'] as $grouping) {
+            static::assertTrue(SetupItems::isInMenu($grouping, $groups), $grouping);
+        }
+        static::assertFalse(SetupItems::isInMenu('disabled', $groups));
+        static::assertFalse(SetupItems::isInMenu('|disabled|', $groups));
+    }
+
     public function testExampleAddresses(): void
     {
         foreach (['info@example.com', 'a@shop.example.org', 'a@shop.test', ' INFO@EXAMPLE.COM '] as $address) {

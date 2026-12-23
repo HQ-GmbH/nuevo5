@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Setup;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Cronjob\CronStatus;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\ShopPage\PageInput;
 use Nuevo5\AdminApi\SystemCheck\Check\ShopSettings;
 
 /**
@@ -96,11 +97,32 @@ class SetupItems
     }
 
     /**
+     * @return array<int, string> names of the active shops
+     */
+    public function shopNames(): array
+    {
+        return array_map('strval', $this->connection->fetchAllKeyValue('SELECT id, name FROM s_core_shops WHERE active = 1 ORDER BY id'));
+    }
+
+    /**
      * An address of a domain that is reserved for examples: nobody reads it.
      */
     public static function isExampleAddress(string $address): bool
     {
         return preg_match('/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|(?:example|invalid|test|localhost))$/iD', trim($address)) === 1;
+    }
+
+    /**
+     * Whether a page is in a menu of the shop. One that is only in switched-off groups, e.g. "in progress", is a draft; a
+     * group without a record may belong to a theme.
+     *
+     * @param array<array-key, mixed> $groups key => active
+     */
+    public static function isInMenu(string $grouping, array $groups): bool
+    {
+        $keys = PageInput::keys($grouping);
+
+        return $keys === [] || array_filter($keys, static fn (string $key): bool => (int) ($groups[$key] ?? 1) === 1) !== [];
     }
 
     /**
@@ -151,7 +173,7 @@ class SetupItems
     {
         foreach (['shopName' => 'default_name', 'company' => 'no_company', 'address' => 'no_address'] as $name => $code) {
             $default = $this->settings->defaultOf($name);
-            yield from self::counted($code, array_filter(
+            yield from self::inShops($code, array_filter(
                 $this->settings->ofActiveShops($name),
                 static fn (mixed $value): bool => self::isEmpty($value) || $value === $default
             ));
@@ -166,16 +188,46 @@ class SetupItems
      */
     private function legalPages(): iterable
     {
-        $pages = $this->connection->fetchAllAssociative(
-            "SELECT description, COALESCE(link, '') = '' AND (html LIKE ? OR html LIKE ?) AS is_example
+        $groups = $this->connection->fetchAllKeyValue('SELECT `key`, active FROM s_cms_static_groups');
+        // Long texts: comparing bytes takes a fraction of the time
+        $pages = array_filter($this->connection->fetchAllAssociative(
+            "SELECT description, `grouping`, shop_ids, COALESCE(link, '') = '' AND (html LIKE CAST(? AS BINARY) OR html LIKE CAST(? AS BINARY)) AS is_example
                FROM s_cms_static
-              WHERE active = 1 AND (COALESCE(link, '') <> '' OR TRIM(COALESCE(html, '')) <> '')",
+              WHERE active = 1 AND (COALESCE(link, '') <> '' OR TRIM(LEFT(COALESCE(html, ''), 1000)) <> '')",
             self::EXAMPLE_TEXTS
-        );
+        ), static fn (array $page): bool => self::isInMenu((string) $page['grouping'], $groups));
         yield from self::counted('example_text', array_filter($pages, static fn (array $page): bool => (int) $page['is_example'] === 1));
-        foreach (self::missingPages(array_map('strval', array_column($pages, 'description'))) as $code) {
-            yield new SetupFinding($code);
+
+        $missing = [];
+        foreach ($this->shopsWithKnownNames() as $shop) {
+            $names = [];
+            foreach ($pages as $page) {
+                $only = PageInput::shopIds($page['shop_ids'] !== null ? (string) $page['shop_ids'] : null);
+                if ($only === [] || \in_array($shop, $only, true)) {
+                    $names[] = (string) $page['description'];
+                }
+            }
+            foreach (self::missingPages($names) as $code) {
+                $missing[$code][$shop] = true;
+            }
         }
+        foreach (array_keys(self::PAGES) as $code) {
+            yield from self::inShops($code, $missing[$code] ?? []);
+        }
+    }
+
+    /**
+     * Active shops in the languages of the names above. A page for a shop in another language cannot be recognised, so
+     * such shops only count if there is no other.
+     *
+     * @return list<int>
+     */
+    private function shopsWithKnownNames(): array
+    {
+        $locales = $this->connection->fetchAllKeyValue('SELECT s.id, l.locale FROM s_core_shops s LEFT JOIN s_core_locales l ON l.id = s.locale_id WHERE s.active = 1 ORDER BY s.id');
+        $known = array_filter($locales, static fn (?string $locale): bool => preg_match('/^(?:de|en)_/', (string) $locale) === 1);
+
+        return array_map('intval', array_keys($known !== [] ? $known : $locales));
     }
 
     /**
@@ -183,11 +235,11 @@ class SetupItems
      */
     private function mail(): iterable
     {
-        yield from self::counted('example_address', array_filter(
+        yield from self::inShops('example_address', array_filter(
             $this->settings->ofActiveShops('mail'),
             static fn (mixed $value): bool => self::isEmpty($value) || !\is_string($value) || !str_contains($value, '@') || self::isExampleAddress($value)
         ));
-        yield from self::counted('only_file', array_filter($this->settings->ofActiveShops('mailer_mailer'), static fn (mixed $value): bool => $value === 'file'));
+        yield from self::inShops('only_file', array_filter($this->settings->ofActiveShops('mailer_mailer'), static fn (mixed $value): bool => $value === 'file'));
         $addresses = $this->connection->fetchFirstColumn('SELECT email FROM s_cms_support WHERE active = 1');
         yield from self::counted('example_form', array_filter($addresses, static fn (mixed $address): bool => self::isExampleAddress((string) $address)));
     }
@@ -215,10 +267,10 @@ class SetupItems
                 $logos[(int) $row['template_id']] = ['default' => self::stored($row['default_value'])] + ($row['value'] !== null ? ['value' => self::stored($row['value'])] : []);
             }
             if (\in_array(self::logo((int) $theme, $parents, $logos), ['', self::DEFAULT_LOGO], true)) {
-                $default[] = $shopId;
+                $default[(int) $shopId] = true;
             }
         }
-        yield from self::counted('default_logo', $default);
+        yield from self::inShops('default_logo', $default);
     }
 
     /**
@@ -274,7 +326,7 @@ class SetupItems
             yield new SetupFinding('no_method');
         }
         if (\in_array('prepayment', $methods, true)) {
-            yield from self::counted('no_bank_account', array_filter($this->settings->ofActiveShops('bankAccount'), self::isEmpty(...)));
+            yield from self::inShops('no_bank_account', array_filter($this->settings->ofActiveShops('bankAccount'), self::isEmpty(...)));
         }
     }
 
@@ -335,6 +387,18 @@ class SetupItems
     {
         if ($found !== []) {
             yield new SetupFinding($code, \count($found));
+        }
+    }
+
+    /**
+     * @param array<int, mixed> $found by shop
+     *
+     * @return iterable<SetupFinding>
+     */
+    private static function inShops(string $code, array $found): iterable
+    {
+        if ($found !== []) {
+            yield new SetupFinding($code, \count($found), shops: array_keys($found));
         }
     }
 
