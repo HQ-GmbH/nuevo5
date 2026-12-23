@@ -10,6 +10,9 @@ defineProps<{
   status: 403 | 404 | 500;
   /** Name of the missing right, only with 403 */
   right?: string | null;
+  /** Instead of the general texts */
+  title?: string;
+  text?: string;
 }>();
 const { t } = useI18n();
 
@@ -21,8 +24,8 @@ function reload(): void {
 <template>
   <section class="error-page">
     <p class="error-page__code">{{ t('errorPage.code', { status }) }}</p>
-    <h1>{{ t(`errorPage.title.${status}`) }}</h1>
-    <p>{{ t(`errorPage.text.${status}`) }}</p>
+    <h1>{{ title ?? t(`errorPage.title.${status}`) }}</h1>
+    <p>{{ text ?? t(`errorPage.text.${status}`) }}</p>
     <p v-if="right">{{ t('errorPage.right', { right }) }}</p>
     <div class="error-page__actions">
       <v-btn v-if="status === 500" color="primary" variant="flat" @click="reload">{{ t('errorPage.reload') }}</v-btn>

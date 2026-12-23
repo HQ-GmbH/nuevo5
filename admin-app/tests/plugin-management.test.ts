@@ -4,17 +4,22 @@
 // The pages run without a browser (see countriesCurrenciesPages.test.ts).
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ComponentInternalInstance, createRenderer, h, ssrContextKey } from 'vue';
+import { type ComponentInternalInstance, createRenderer, effectScope, h, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError, type Problem } from '../src/api/client';
 import type { PluginDetails, PluginUpload } from '../src/api/types/plugins';
 import { parseConfig } from '../src/config';
+import { reportDirty } from '../src/dirtyPages';
+import extensionTexts from '../src/extensions/i18n';
+import { extensions, resetExtensions } from '../src/extensions/state';
+import type { ExtensionEntry, ExtensionList } from '../src/extensions/types';
 import { isAborted, nextStep, pluginProblemText, reinstallSteps } from '../src/features/plugins/management';
 import texts from '../src/features/plugins/managementTexts';
 import module from '../src/features/plugins/module';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { createAdminRouter } from '../src/router';
 import { useSessionStore } from '../src/stores/session';
+import { entry } from './support/extensions';
 
 const { ask, askToClearCaches } = vi.hoisted(() => ({
   ask: vi.fn<(question: { title: string; text?: string; warning?: string; requireText?: string }) => Promise<boolean>>(),
@@ -342,6 +347,52 @@ describe('page of a plugin', () => {
     await state.rescue('QxDemo');
     expect(post).toHaveBeenLastCalledWith('/plugin-rescue/QxDemo/deactivate');
     expect(state.message?.type).toBe('success');
+    close();
+  });
+});
+
+describe('scripts of plugins in the backend', () => {
+  const reload = vi.fn();
+  const storage = new Map<string, string>();
+  const list = (state: string, data: ExtensionEntry[]): ExtensionList => ({ enabled: true, sdk: '1.0', state, data });
+
+  async function deactivated(answer: ExtensionList): Promise<Page<PluginPage>> {
+    const opened = await open<PluginPage>('/plugins/QxDemo', 'plugin', { get: vi.fn((path: string) => Promise.resolve(path === '/extensions' ? answer : details())), post: vi.fn().mockResolvedValue(result) });
+    await vi.waitFor(() => expect(opened.state.plugin).not.toBeNull());
+    await opened.state.deactivate();
+    return opened;
+  }
+
+  beforeEach(() => {
+    reload.mockReset();
+    storage.clear();
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), location: { reload } });
+    vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => { storage.set(key, value); }, removeItem: (key: string) => { storage.delete(key); } });
+    Object.assign(extensions, { mode: 'ready', known: 'a', entries: [entry('QxDemo')] });
+  });
+  afterEach(resetExtensions);
+
+  it('are gone only after a reload, which keeps the message', async () => {
+    (await deactivated(list('b', []))).close();
+    expect(reload).toHaveBeenCalledTimes(1);
+    const again = await open<PluginPage>('/plugins/QxDemo', 'plugin', { get: vi.fn().mockResolvedValue(details()) });
+    expect(again.state.message?.text).toBe(texts.de.pluginManage.done.deactivate);
+    expect(storage.size).toBe(0);
+    again.close();
+  });
+
+  it('need no reload if they stay the same', async () => {
+    (await deactivated(list('b', [entry('QxDemo'), entry('QxServer', { entry: null })]))).close();
+    expect([reload.mock.calls.length, extensions.known]).toEqual([0, 'b']);
+  });
+
+  it('wait for input that is not saved', async () => {
+    const scope = effectScope();
+    scope.run(() => reportDirty(() => true));
+    ask.mockResolvedValue(false);
+    const { close } = await deactivated(list('b', []));
+    expect([ask.mock.lastCall?.[0].title, reload.mock.calls.length]).toEqual([extensionTexts.de.extensions.reloadTitle, 0]);
+    scope.stop();
     close();
   });
 });

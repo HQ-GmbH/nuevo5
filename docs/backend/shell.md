@@ -49,9 +49,12 @@ Die Kürzel des klassischen Backends (`Strg+Alt+Buchstabe`) kommen aus `s_core_m
 | Rolle ohne Recht der Seite (`rights` in `navPages`) | „Dafür fehlt dir das Recht“ mit dem Namen des Rechts |
 | Antwort 403 einer Liste | Meldung über der Liste mit dem Namen des Rechts (`rights`, sonst Controller des klassischen Eintrags und `read`) |
 | Adresse unbekannt | „Diese Seite gibt es nicht“ mit Suche |
+| Adresse unter `/ext/`, die kein geladenes Plugin hat | „Diese Seite gehört zu einem Plugin, das nicht aktiv ist“, bei Recht mit Link zu den Plugins; „das gerade nicht geladen ist“, wenn Plugins in diesem Fenster aus sind |
 | Fehler beim Öffnen | „Die Seite konnte nicht geöffnet werden“, neu laden, Verweis auf die Logfiles |
 
 Die Seiten stehen im Rahmen, damit Menü und Suche weiterhelfen. Eine Seite zeigt eigene Meldungen für fehlende Datensätze weiter selbst.
+
+Über der Seite meldet `ExtensionNotice.vue`, was mit den Plugins im Backend nicht stimmt: ausgeschaltet, nicht geladen oder inzwischen geändert ([`plugin-sdk-ui.md`](plugin-sdk-ui.md#hinweise)).
 
 ## Barrierefreiheit
 

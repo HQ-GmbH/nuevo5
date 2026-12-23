@@ -5,12 +5,18 @@
 <script setup lang="ts">
 // Unknown address; the search finds pages by their name, also by that in the classic backend.
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import ErrorPage from '../components/ErrorPage.vue';
+import { extensionComponent } from '../sharedComponent';
 import { openSearch } from '../shellSearch';
 
+const ExtensionMissing = extensionComponent(() => import('../extensions/ExtensionMissing.vue'));
+
 const { t } = useI18n();
+const route = useRoute();
 </script>
 
 <template>
-  <ErrorPage :status="404"><v-btn variant="outlined" aria-haspopup="dialog" @click="openSearch()">{{ t('errorPage.search') }}</v-btn></ErrorPage>
+  <ExtensionMissing v-if="route.path.startsWith('/ext/')" :path="route.path" />
+  <ErrorPage v-else :status="404"><v-btn variant="outlined" aria-haspopup="dialog" @click="openSearch()">{{ t('errorPage.search') }}</v-btn></ErrorPage>
 </template>

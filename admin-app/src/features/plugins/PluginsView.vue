@@ -13,6 +13,7 @@ import { askToClearCaches } from '../../clearCaches';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { useConfirm } from '../../composables/confirm';
+import ExtensionProblems from '../../extensions/ExtensionProblems.vue';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -25,7 +26,7 @@ type View = 'all' | 'active' | 'inactive' | 'notInstalled' | 'updates' | 'system
 const { t, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
-const { busy, message, run, fail, finish, switchOff } = usePluginActions();
+const { busy, message, run, fail, finish, reloadIfNeeded, switchOff } = usePluginActions();
 const trial = usePluginTrial();
 const once = oneAtATime();
 
@@ -114,7 +115,7 @@ const switchSafeMode = once(async () => {
     return;
   }
   safeMode.value = result;
-  await finish([], t(enabled ? 'pluginSafeMode.isOn' : 'pluginSafeMode.isOff'));
+  await finish([], t(enabled ? 'pluginSafeMode.isOn' : 'pluginSafeMode.isOff'), false);
   const failed = result.failed ?? [];
   if (failed.length > 0) {
     message.value = {
@@ -128,11 +129,13 @@ const switchSafeMode = once(async () => {
   }
   // Also the theme and the addresses: plugins add styles, scripts and routes
   await askToClearCaches(SAFE_MODE_CACHES);
+  await reloadIfNeeded();
 });
 
 async function rescue(name: string): Promise<void> {
   await switchOff(name);
   await Promise.all([list.value?.reload(), loadSafeMode()]);
+  await reloadIfNeeded();
 }
 </script>
 
@@ -148,6 +151,7 @@ async function rescue(name: string): Promise<void> {
     </template>
   </PageHeader>
   <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="rescue" />
+  <ExtensionProblems />
   <v-alert v-if="safeMode?.enabled" type="warning" variant="tonal" class="mb-4">
     <p>{{ t('pluginSafeMode.active', { names: safeMode.switchedOff.map((entry) => entry.label).join(', ') }) }}</p>
     <v-btn v-if="canInstall" class="mt-2" size="small" variant="flat" color="primary" :loading="busy === 'safeMode'" @click="switchSafeMode">{{ t('pluginSafeMode.off') }}</v-btn>

@@ -1,6 +1,9 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { extensionPages } from './extensions/registry';
 import { MODULES, type AdminModule } from './modules';
+
+const names = (rights: ReadonlyArray<readonly [string, string]>): string => rights.map((right) => right.join(' / ')).join(', ');
 
 /**
  * Right that is missing for a page, as "resource / privilege"; null if the page may be opened or only the server can
@@ -12,6 +15,10 @@ export function missingRight(
   role: { admin: boolean; canAny: (rights: ReadonlyArray<readonly [string, string]>) => boolean },
   modules: readonly AdminModule[] = MODULES,
 ): string | null {
+  const extension = extensionPages().find((candidate) => candidate.route === route);
+  if (extension !== undefined) {
+    return extension.rights === null || role.canAny(extension.rights) ? null : names(extension.rights);
+  }
   const page = modules.flatMap((module) => module.navPages ?? []).find((candidate) => candidate.route === route);
   if (page === undefined) {
     return null;
@@ -21,7 +28,7 @@ export function missingRight(
   }
   const classic = modules.some((module) => module.classicPages?.some((candidate) => candidate.route === route));
 
-  return page.rights === undefined || classic || role.canAny(page.rights) ? null : page.rights.map((right) => right.join(' / ')).join(', ');
+  return page.rights === undefined || classic || role.canAny(page.rights) ? null : names(page.rights);
 }
 
 /**
@@ -29,9 +36,10 @@ export function missingRight(
  * entry, whose resource is always its controller (Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver).
  */
 export function pageRights(route: string, modules: readonly AdminModule[] = MODULES): string | null {
-  const rights = modules.flatMap((module) => module.navPages ?? []).find((page) => page.route === route)?.rights;
+  const rights = extensionPages().find((page) => page.route === route)?.rights
+    ?? modules.flatMap((module) => module.navPages ?? []).find((page) => page.route === route)?.rights;
   if (rights !== undefined) {
-    return rights.map((right) => right.join(' / ')).join(', ');
+    return names(rights);
   }
   const classic = modules.flatMap((module) => module.classicPages ?? []).find((page) => page.route === route && page.action !== undefined);
 

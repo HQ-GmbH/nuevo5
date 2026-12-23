@@ -13,6 +13,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
 import { type AdminConfig, apiUrl } from '../../config';
+import ExtensionProblems from '../../extensions/ExtensionProblems.vue';
 import { formatDate, formatDateTime } from '../../format';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
@@ -25,7 +26,7 @@ const router = useRouter();
 const session = useSessionStore();
 const config = inject<AdminConfig | null>('config', null);
 const ask = useConfirm();
-const { busy, message, run, finish, switchOff } = usePluginActions();
+const { busy, message, run, finish, reloadIfNeeded, switchOff } = usePluginActions();
 const trial = usePluginTrial();
 const once = oneAtATime();
 
@@ -206,6 +207,7 @@ async function fetchPackage(source: string, version: string): Promise<void> {
 async function rescue(name: string): Promise<void> {
   await switchOff(name);
   await load();
+  await reloadIfNeeded();
 }
 </script>
 
@@ -218,6 +220,7 @@ async function rescue(name: string): Promise<void> {
   <p class="mb-4"><router-link :to="{ name: 'plugins' }">{{ t('pluginManage.back') }}</router-link></p>
   <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
   <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="rescue" />
+  <ExtensionProblems v-if="plugin?.active" :plugin="name" />
 
   <div v-if="plugin" class="page">
     <v-card tag="section" class="mb-4">

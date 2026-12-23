@@ -11,7 +11,7 @@ import { CLASSIC_MODULES } from './fixtures/classicMenu';
 const router = createRouter({ history: createMemoryHistory(), routes: [pageRoutes()] });
 
 /** Pages (without the layout around them), by name */
-const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => route.name !== undefined);
+const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => route.name !== undefined && route.name !== 'shell');
 
 /** Name of the page, path, address to try and module; addresses and names are used by links and bookmarks. */
 const EXISTING: ReadonlyArray<[name: string, path: string, address: string, module: string | undefined]> = [

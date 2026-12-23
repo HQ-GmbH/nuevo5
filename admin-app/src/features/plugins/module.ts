@@ -40,5 +40,5 @@ export default {
       },
     },
   },
-  messages: [() => import('./i18n'), () => import('./managementTexts'), () => import('../../i18n/shared')],
+  messages: [() => import('./i18n'), () => import('./managementTexts'), () => import('../../i18n/shared'), () => import('../../extensions/i18n')],
 } satisfies AdminModule;

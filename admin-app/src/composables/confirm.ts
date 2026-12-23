@@ -56,9 +56,7 @@ function open(context: AppContext | null, question: ConfirmQuestion): Promise<bo
   });
 }
 
-/** To be called in setup(). */
-export function useConfirm(): Ask {
-  const context = getCurrentInstance()?.appContext ?? null;
-
+/** To be called in setup(), or with the context of the application. */
+export function useConfirm(context: AppContext | null = getCurrentInstance()?.appContext ?? null): Ask {
   return (question) => open(context, question);
 }

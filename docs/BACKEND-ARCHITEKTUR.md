@@ -196,20 +196,21 @@ Quelle ist weiter `s_core_menu` über `GET /v1/menu`, gefiltert nach den Rechten
 
 1. Eine Seite des neuen Backends steht dort, wo ihr Modul es in `navPages` angibt.
 2. Klassische Module des Kerns ohne neue Seite haben einen festen Platz in `CORE_PLACES` (Texte: `nav.core.<name>`).
-3. Einträge von Plugins folgen dem Eintrag, unter dem sie hängen, in dessen neuen Bereich. In den Einstellungen stehen sie unter „Plugins“.
-4. Plugins mit eigenem Hauptpunkt stehen nach den Bereichen des Kerns: einer oder zwei einzeln, ab drei gemeinsam unter „Weitere“.
-5. Einträge des klassischen Hilfemenüs und „Cache leeren“ stehen in der Kopfzeile.
+3. Klassische Einträge von Plugins folgen dem Eintrag, unter dem sie hängen, in dessen neuen Bereich. In den Einstellungen stehen sie unter „Plugins“.
+4. Seiten, die Plugins selbst mitbringen ([`backend/plugin-sdk-ui.md`](backend/plugin-sdk-ui.md)), stehen im Bereich, den das Plugin nennt, nach den Seiten des Kerns.
+5. Plugins mit eigenem Hauptpunkt stehen nach den Bereichen des Kerns: eines oder zwei einzeln, ab drei gemeinsam unter „Weitere“. Gezählt werden Plugins, nicht Einträge, und zwar klassische und neue zusammen.
+6. Einträge des klassischen Hilfemenüs und „Cache leeren“ stehen in der Kopfzeile.
 
 Bereiche: Heute, Bestellungen, Artikel, Kunden, Inhalte, Marketing, Auswertungen, Einstellungen. Ein Bereich ohne sichtbaren Eintrag fehlt. Rahmen, Kürzel und offene Vorgänge: [`backend/shell.md`](backend/shell.md).
 
 ## Seiten von Plugins im neuen Backend
 
-- Plugins können noch keinen Vue-Code in das neue Backend bringen (der Build enthält nur `admin-app/src`). Seiten mitgelieferter Plugins liegen deshalb in `admin-app` und werden in ihrer `module.ts` (`classicPages`, siehe „Neues Modul anlegen“) dem Menüeintrag des Plugins zugeordnet: Ext-JS-Controller des Eintrags ohne `action` → Name der Vue-Route.
+- Plugins können eigene Vue-Seiten mitbringen, die das Backend nach der Anmeldung lädt, ohne neuen Build: [`backend/plugin-sdk-ui.md`](backend/plugin-sdk-ui.md). Die Schnittstelle entsteht gerade (SDK-Version 1.0 in Arbeit).
+- Seiten mitgelieferter Plugins liegen bisher in `admin-app` und werden in ihrer `module.ts` (`classicPages`, siehe „Neues Modul anlegen“) dem Menüeintrag des Plugins zugeordnet: Ext-JS-Controller des Eintrags ohne `action` → Name der Vue-Route.
 - `GET /v1/menu` liefert den Eintrag eines Plugins nur, solange das Plugin installiert und aktiv ist und die Rolle ihn sehen darf. Der Menüpunkt der Vue-Seite erscheint und verschwindet damit wie der Ext-JS-Eintrag; eine eigene Abfrage der Plugin-Liste oder ein eigener Menüeintrag ist nicht nötig. Ohne Zuordnung öffnet der Eintrag wie bisher das Ext-JS-Modul im Kompatibilitätsmodus (C1c).
 - Die Seite spricht nur die Endpunkte des Plugins an (`/v1/plugins/<plugin>/…`, siehe `docs/admin-api/plugins.md`). Wird sie direkt aufgerufen, obwohl das Plugin nicht aktiv ist, antworten diese mit 404 und die Seite sagt das; fehlende Rechte ergeben 403. Die Seite verlinkt das klassische Modul.
 - Texte der Seite stehen in `i18n.ts` des Moduls unter einem eigenen Schlüssel.
 - Erstes Beispiel: HQ Enterprise Suche (`HQGmbHEnterpriseSearch`), Route `hq-enterprise-search`, Endpunkte in `custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml`. Neuaufbau des Index und Abgleich des Backlogs laufen in Schritten (eine Anfrage je Schritt, Fortschritt in der Seite), wie die Kundenstreams; eine Warteschlange des Kerns gibt es noch nicht.
-- Später (offen): Vue-Code aus Plugins laden, ohne das neue Backend neu zu bauen.
 
 ## Sicherheit
 

@@ -337,6 +337,8 @@ const loadForm = () => import('./OwnForm.vue');
 - Fehler in `setup()` und `data()`, beim Zeichnen, beim Laden oder nach 15 Sekunden ohne Antwort: Der Ersatz erscheint mit Meldung und „Erneut versuchen“. Scheitert auch der Slot, bleibt nur die Meldung. Trifft die Komponente nach der Zeitgrenze doch noch ein, wechselt die Anzeige nicht mehr.
 - Fehler in Klicks (auch in deren Promises), Watchern und `onMounted()`: Alles bleibt stehen, darüber steht eine schließbare Meldung mit „Bereich neu laden“. Fehler beim Entfernen stehen nur in der Konsole.
 - Ein neuer Versuch erzeugt die Komponente neu. Was sie nur selbst gehalten hat, ist dann weg; Eingaben deshalb sofort mit `update:modelValue` melden.
+- `mode="page"` für ganze Seiten: `heading` ist die Überschrift, solange die Seite des Plugins ihre eigene nicht zeigt. Die Meldung bietet zusätzlich „Zur Startseite“ an.
+- Lässt sich die Komponente nicht laden, fragt der Baustein den Server, ob sich Plugins geändert haben. Dann steht statt „Erneut versuchen“ dort „Seite neu laden“, denn die alten Dateien gibt es nicht mehr.
 - `mode="cell"` für Tabellen: nur Slot, bei einem Fehler „–“ mit Text für Screenreader.
 - `plugin` steht in der Meldung, `note` nennt die Folge für die Seite, `@stage` meldet, was zu sehen ist (`loading`, `component`, `slot`, `none`). Der Fehler selbst steht nur in der Konsole.
 - Verschwindet das Element mit dem Fokus, auch in einem Dialog des Bereichs, oder wird die Meldung geschlossen, geht der Fokus auf den Bereich.

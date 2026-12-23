@@ -52,6 +52,16 @@ export function loadExportMessages(): Promise<void> {
   return loadOnce('list export', [() => import('./listExport'), () => import('./backgroundRuns')]);
 }
 
+/** Texts of the plugins' part of the shell and of ExtensionBoundary.vue */
+export function loadExtensionMessages(): Promise<void> {
+  return loadOnce('extensions', [() => import('../extensions/i18n')]);
+}
+
+/** Texts of the charts, for plugins that use DataChart.vue */
+export function loadChartMessages(): Promise<void> {
+  return loadOnce('charts', [() => import('./charts')]);
+}
+
 /** Texts of the records in the search of the header (searchRecords.ts) */
 export function loadSearchMessages(): Promise<void> {
   return loadOnce('search', [() => import('./searchRecords')]);

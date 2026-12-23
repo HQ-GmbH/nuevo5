@@ -9,6 +9,7 @@ import { type Component, computed, h, nextTick, onBeforeUnmount, onBeforeUpdate,
 import { useI18n } from 'vue-i18n';
 import { stopsPage } from '../pageFailure';
 import { isHalfDrawn, separateContent } from './separateContent';
+import { checkPlugins, extensions, pluginsChanged, reloadBackend } from './state';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{
@@ -16,11 +17,13 @@ const props = withDefaults(defineProps<{
   component?: () => Promise<{ default: Component }>;
   /** Name of the plugin for the message; null: a part of the core */
   plugin?: string | null;
-  /** "cell": content of a slot in a table or line, a failed one is only a dash */
-  mode?: 'block' | 'cell';
+  /** "page": the whole page; "cell": content of a slot in a table or line, a failed one is only a dash */
+  mode?: 'page' | 'block' | 'cell';
+  /** With mode "page": title of the page as long as the component does not show its own heading */
+  heading?: string;
   /** What follows from the error here, shown after the message */
   note?: string;
-}>(), { component: undefined, plugin: null, mode: 'block', note: '' });
+}>(), { component: undefined, plugin: null, mode: 'block', heading: '', note: '' });
 /** What is there now; "none": the slot failed as well or there is none */
 type Stage = 'loading' | 'component' | 'slot' | 'none';
 const emit = defineEmits<{ stage: [stage: Stage] }>();
@@ -41,7 +44,13 @@ const failed = ref(false);
 const notice = ref(false);
 const attempt = ref(0);
 const root = useTemplateRef<HTMLElement>('root');
-const message = computed(() => (!failed.value ? t('extensions.actionFailed') : props.plugin ? t('extensions.failedPlugin', { plugin: props.plugin }) : t('extensions.failed')));
+/** The files of the plugin may be gone or new: trying again does not help then, but loading the page anew does */
+const outdated = computed(() => failed.value && props.plugin !== null && pluginsChanged.value);
+/** The server is asked for the state of the plugins */
+const checking = ref(false);
+const message = computed(() => (!failed.value ? t('extensions.actionFailed')
+  : outdated.value ? t('extensions.changed')
+    : props.plugin ? t(props.mode === 'page' ? 'extensions.failedPage' : 'extensions.failedPlugin', { plugin: props.plugin }) : t('extensions.failed')));
 
 async function open(): Promise<void> {
   attempt.value += 1;
@@ -71,10 +80,21 @@ async function open(): Promise<void> {
     if (current === attempt.value) {
       report(error);
       replace();
+      void compare();
     }
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Whether the plugin was switched off or updated in the meantime, before the user is offered to try again. */
+async function compare(): Promise<void> {
+  if (props.plugin === null || extensions.refresh === null) {
+    return;
+  }
+  checking.value = true;
+  await checkPlugins();
+  checking.value = false;
 }
 
 /** For developers, never on the page: the text of an error may contain anything */
@@ -149,9 +169,12 @@ onBeforeUnmount(() => { attempt.value += 1; });
     <template v-else><span aria-hidden="true">–</span><span class="d-sr-only">{{ message }}</span></template>
   </template>
   <div v-else ref="root" tabindex="-1" class="extension-boundary">
+    <h1 v-if="mode === 'page' && stage !== 'component' && stage !== 'slot'" class="mb-4">{{ heading }}</h1>
     <v-alert v-if="failed || notice" type="warning" variant="tonal" density="compact" role="alert" class="mb-4" :closable="!failed" @click:close="dismiss">
       <p class="mb-2">{{ message }} {{ note }}</p>
-      <v-btn size="small" variant="outlined" @click="retry">{{ t(failed ? 'extensions.retry' : 'extensions.reload') }}</v-btn>
+      <v-btn v-if="outdated" size="small" variant="outlined" @click="reloadBackend">{{ t('extensions.reloadPage') }}</v-btn>
+      <v-btn v-else size="small" variant="outlined" :loading="checking" @click="retry">{{ t(failed ? 'extensions.retry' : 'extensions.reload') }}</v-btn>
+      <v-btn v-if="mode === 'page' && failed" size="small" variant="text" class="ms-2" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
     </v-alert>
     <v-progress-linear v-if="stage === 'loading'" indeterminate :aria-label="t('extensions.loading')" />
     <div v-else-if="stage !== 'none'" :key="`${attempt}-${stage}`"><Content /></div>

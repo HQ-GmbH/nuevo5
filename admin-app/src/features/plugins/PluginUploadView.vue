@@ -23,7 +23,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
-const { busy, message, run, fail, finish, switchOff } = usePluginActions();
+const { busy, message, run, fail, finish, reloadIfNeeded, switchOff } = usePluginActions();
 const { warning: trialWarning, check: checkTrial } = usePluginTrial();
 
 const file = ref<File | null>(null);
@@ -119,8 +119,9 @@ async function goOn(): Promise<void> {
   }
   const result = await run('next', () => session.api().post<PluginActionResult>(actionPath(value.name, action)));
   if (result !== null) {
-    await finish([result], t(`pluginManage.done.${action}`));
+    await finish([result], t(`pluginManage.done.${action}`), false);
     await router.push({ name: 'plugin', params: { name: value.name } });
+    await reloadIfNeeded();
   }
 }
 </script>

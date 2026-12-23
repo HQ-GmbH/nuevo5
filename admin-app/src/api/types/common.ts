@@ -28,6 +28,8 @@ export interface MenuItem {
   hasLegacyHandler: boolean;
   /** Name of the content type whose entries the menu entry opens */
   contentType?: string | null;
+  /** Technical name of the plugin the entry belongs to */
+  plugin?: string | null;
   children: MenuItem[];
 }
 

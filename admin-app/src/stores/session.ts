@@ -4,6 +4,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { ApiError, type AdminApiClient } from '../api/client';
 import type { MenuItem, SessionData } from '../api/types/common';
+import { extensions } from '../extensions/state';
 
 export const useSessionStore = defineStore('session', () => {
   const session = ref<SessionData | null>(null);
@@ -59,7 +60,9 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   async function loadMenu(): Promise<void> {
-    menu.value = (await api().get<{ items: MenuItem[] }>('/menu')).items;
+    const answer = await api().get<{ items: MenuItem[]; extensions?: string }>('/menu');
+    menu.value = answer.items;
+    extensions.seen = answer.extensions ?? null;
   }
 
   /** Rights and menu again, e.g. after a change that brought new ones. */

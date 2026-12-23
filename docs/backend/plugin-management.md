@@ -37,6 +37,8 @@ Der Probestart liegt im Kern unter `engine/Nuevo5/Components/Plugin/LoadCheck/`,
 
 „Neu installieren“ hat keinen eigenen Endpunkt. Die Oberfläche sendet Deinstallieren (mit Daten, wenn das Plugin sie behalten kann), Installieren und, wenn es vorher aktiv war, Aktivieren als einzelne Anfragen: So arbeitet jede mit einem frischen Container.
 
+Bringt ein Plugin Seiten für das neue Backend mit, lädt der Browser die Seite nach einer Aktion neu, wenn sich diese Skripte geändert haben (`reloadIfNeeded()` in `management.ts`): Ein geladenes Skript lässt sich nicht entfernen. Gibt es ungespeicherte Eingaben, fragt die Oberfläche vorher; die Meldung der Aktion steht auch nach dem Neuladen da. Erweiterungen, die nicht laufen, nennen Liste und Seite des Plugins mit Grund ([`plugin-sdk-ui.md`](plugin-sdk-ui.md)).
+
 ## Probestart
 
 Ein aktives Plugin wird bei jeder Anfrage und jedem Konsolenbefehl geladen. Scheitert das, hält es Shop, Backend und Konsole an. `PluginInstaller` startet den Shop deshalb vor dem Einschalten und vor dem Aktualisieren einmal mit dem Plugin in einem eigenen PHP-Prozess. Beim Hochladen im neuen Backend geschieht das schon, bevor die neuen Dateien in den Plugin-Ordner kommen; die bisherige Version läuft sonst einfach weiter. Der Probestart gilt für jeden Weg, der diesen Dienst nutzt: neues Backend, klassisches Backend, `sw:plugin:*`, Ende des abgesicherten Modus und Plugin-Umstellung.

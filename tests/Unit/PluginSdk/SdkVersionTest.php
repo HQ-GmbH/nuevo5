@@ -33,6 +33,13 @@ class SdkVersionTest extends TestCase
         static::assertStringStartsWith(SdkVersion::current() . '.', $package['version']);
     }
 
+    public function testTheBackendHasTheSameVersion(): void
+    {
+        $file = (string) file_get_contents(__DIR__ . '/../../../admin-app/src/extensions/version.ts');
+
+        static::assertStringContainsString(sprintf("export const SDK_VERSION = '%s';", SdkVersion::current()), $file);
+    }
+
     /**
      * @param string|list<string> $versions
      */

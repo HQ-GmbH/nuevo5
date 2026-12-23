@@ -1,7 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Icons of the main areas (lines on a grid of 24), drawn for this backend.
-import type { NavArea } from '../../navigation';
+import { extensionPages } from '../../extensions/registry';
+import { type NavArea, pluginAreaId } from '../../navigation';
 
 const ICONS: Readonly<Record<string, string>> = {
   today: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
@@ -15,11 +16,15 @@ const ICONS: Readonly<Record<string, string>> = {
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',
   menu: 'M4 6h16M4 12h16M4 18h16',
 };
-/** Plugins have no icon of their own here: their sprites belong to the Ext JS backend */
+/** Plugins without a page of the new backend have no icon here: their sprites belong to the Ext JS backend */
 const OTHER = 'M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0';
 
 export type AreaIconName = NavArea['id'] | 'today' | 'search' | 'menu';
 
 export function areaIcon(name: AreaIconName): string {
-  return Object.hasOwn(ICONS, name) ? ICONS[name] ?? OTHER : OTHER;
+  if (Object.hasOwn(ICONS, name)) {
+    return ICONS[name] ?? OTHER;
+  }
+
+  return extensionPages().find((page) => page.menu?.area === 'own' && page.menu.icon !== null && pluginAreaId(page.owner.plugin) === name)?.menu?.icon ?? OTHER;
 }

@@ -3,7 +3,8 @@
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from 'vue-router';
 import { ApiError } from './api/client';
 import type { AdminConfig } from './config';
-import { loadModuleMessages } from './i18n';
+import { startExtensions } from './extensions/loader';
+import { loadExtensionMessages, loadModuleMessages, loadSharedMessages } from './i18n';
 import { MODULES } from './modules';
 import { useSessionStore } from './stores/session';
 import LoginView from './views/LoginView.vue';
@@ -16,6 +17,8 @@ declare module 'vue-router' {
     module?: string;
     /** Uses the whole width of the layout */
     fluid?: boolean;
+    /** Technical name of the plugin the page belongs to */
+    extension?: string;
   }
 }
 
@@ -32,7 +35,8 @@ export function pageRoutes(): RouteRecordRaw {
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
   ];
 
-  return { path: '/', component: () => import('./layouts/ShellLayout.vue'), children };
+  // plugins add their pages to it by this name (extensions/loader.ts)
+  return { path: '/', name: 'shell', component: () => import('./layouts/ShellLayout.vue'), children };
 }
 
 /** $history is only passed by the tests, which have no browser. */
@@ -69,6 +73,18 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
     }
     if (to.name === 'login' && session.isAuthenticated) {
       return { name: 'home' };
+    }
+    if (!to.meta.public) {
+      const address = await startExtensions(router, config, to);
+      if (address !== null) {
+        return address;
+      }
+      if (!session.isAuthenticated) {
+        return { name: 'login', query: { redirect: to.fullPath } };
+      }
+    }
+    if (to.meta.extension !== undefined) {
+      await Promise.all([loadExtensionMessages(), loadSharedMessages()]);
     }
     if (to.meta.module !== undefined) {
       await loadModuleMessages(to.meta.module);

@@ -4,11 +4,16 @@
 // in these requests and can end them; then the emergency functions (/plugin-rescue) still work.
 import { computed, type ComputedRef, ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { ApiError, type Problem } from '../../api/client';
 import type { PluginActionResult, PluginDetails, PluginTrial, PluginUpload } from '../../api/types/plugins';
 import { archiveProblem } from '../../archive';
 import { askToClearCaches } from '../../clearCaches';
+import { useConfirm } from '../../composables/confirm';
 import { type ProblemText, problemKey } from '../../composables/useSave';
+import { pageIsDirty } from '../../dirtyPages';
+import { scriptsChanged } from '../../extensions/list';
+import { reloadBackend, windowStorage } from '../../extensions/state';
 import { useSessionStore } from '../../stores/session';
 
 export type PluginAction = 'install' | 'uninstall' | 'activate' | 'deactivate' | 'update';
@@ -126,20 +131,39 @@ export function oneAtATime(): (action: () => Promise<void>) => () => Promise<voi
   };
 }
 
+/** The message has to survive if the page is loaded anew because of other scripts of plugins. */
+const KEPT_MESSAGE = 'nuevo5.plugins.message';
+
+/** Message of an action after which the page $path was loaded anew. Shown once. */
+export function keptMessage(path: string): PluginMessage | null {
+  const stored = windowStorage.get(KEPT_MESSAGE);
+  windowStorage.remove(KEPT_MESSAGE);
+  try {
+    const value = JSON.parse(stored ?? 'null') as { path: string; message: PluginMessage } | null;
+    return value !== null && value.path === path && typeof value.message?.text === 'string' ? value.message : null;
+  } catch {
+    return null;
+  }
+}
+
 /** To be called in setup(). */
 export function usePluginActions(): {
   busy: Ref<string | null>;
   message: Ref<PluginMessage | null>;
   run: <T>(name: string, action: () => Promise<T>, plugin?: string) => Promise<T | null>;
   fail: (error: unknown, plugin?: string, switchingOff?: boolean) => void;
-  finish: (results: PluginActionResult[], text: string) => Promise<void>;
+  finish: (results: PluginActionResult[], text: string, reload?: boolean) => Promise<void>;
+  /** Loads the page anew if the action changed the scripts of plugins; false: not necessary, or the user stays */
+  reloadIfNeeded: () => Promise<boolean>;
   switchOff: (name: string) => Promise<void>;
 } {
   const { t } = useI18n();
   const session = useSessionStore();
   /** Name of the running action */
   const busy = ref<string | null>(null);
-  const message = ref<PluginMessage | null>(null);
+  const route = useRoute();
+  const ask = useConfirm();
+  const message = ref<PluginMessage | null>(keptMessage(route.path));
 
   /** A plugin that refuses to be switched off can still be switched off without its code. */
   function fail(error: unknown, plugin?: string, switchingOff = false): void {
@@ -171,8 +195,8 @@ export function usePluginActions(): {
     }
   }
 
-  /** Message of the plugin, new menu, question about the caches the plugin named. */
-  async function finish(results: PluginActionResult[], text: string): Promise<void> {
+  /** Message of the plugin, new menu, question about the caches the plugin named. $reload: false if more follows. */
+  async function finish(results: PluginActionResult[], text: string, reload = true): Promise<void> {
     // The last action counts: installing alone says "after the activation"
     const themes = results.at(-1)?.themes ?? undefined;
     const untested = results.some((result) => result.loadCheck === 'skipped');
@@ -188,6 +212,24 @@ export function usePluginActions(): {
     if (caches.length > 0) {
       await askToClearCaches(caches);
     }
+    if (reload) {
+      await reloadIfNeeded();
+    }
+  }
+
+  async function reloadIfNeeded(): Promise<boolean> {
+    if (!await scriptsChanged()) {
+      return false;
+    }
+    if (pageIsDirty.value && !await ask({ title: t('extensions.reloadTitle'), text: t('extensions.reloadText'), confirmLabel: t('extensions.reloadPage'), danger: true })) {
+      // the frame keeps saying that plugins have changed
+      return false;
+    }
+    if (message.value !== null) {
+      windowStorage.set(KEPT_MESSAGE, JSON.stringify({ path: route.path, message: message.value }));
+    }
+    reloadBackend();
+    return true;
   }
 
   async function switchOff(name: string): Promise<void> {
@@ -197,5 +239,5 @@ export function usePluginActions(): {
     });
   }
 
-  return { busy, message, run, fail, finish, switchOff };
+  return { busy, message, run, fail, finish, reloadIfNeeded, switchOff };
 }

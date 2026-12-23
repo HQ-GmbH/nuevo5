@@ -1,0 +1,72 @@
+# Plugin-SDK: Oberfläche
+
+Modulname `plugin-sdk-ui`. Plugins bringen eigene Seiten und Teile von Seiten als fertige ES-Module mit. Das Backend lädt sie nach der Anmeldung, ohne neuen Build. Der Vertrag mit den Plugins ist [`plugin-sdk/admin/index.d.ts`](../../plugin-sdk/admin/index.d.ts); alles unter `admin-app/src/extensions/` ist intern und kann sich jederzeit ändern.
+
+Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen und freigegebene Bausteine sind fertig. Reiter, Karten, Aktionen, Zellen, Kacheln und Elemente der Einkaufswelten kann ein Plugin schon anmelden, die Seiten des Kerns zeigen sie noch nicht. Der Vertrag soll sich selten ändern: Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten.
+
+## Dateien
+
+| Datei in `admin-app/src/extensions/` | Aufgabe |
+|---|---|
+| `loader.ts` | Start: Liste holen, Skripte laden, Zeitgrenze, Merker für abgebrochene Starts |
+| `list.ts` | `GET /v1/extensions`, Vergleich mit dem geladenen Stand (`scriptsChanged()`) |
+| `state.ts` | Zustand für Rahmen und Fehlergrenze, Speicher des Fensters |
+| `files.ts` | Adressen der Dateien und der Import |
+| `facade.ts` | baut `sdk` je Plugin; wird erst geladen, wenn ein Plugin ein Skript hat |
+| `ui.ts` | Bausteine aus `sdk.ui`, je eine Hülle, die nur das Zugesagte weitergibt |
+| `validate.ts` | prüft jede Anmeldung |
+| `registry.ts` | was angemeldet ist, reaktiv; die einzige Quelle für Menü und Seiten |
+| `problems.ts`, `ExtensionNotice.vue`, `ExtensionProblems.vue`, `ExtensionMissing.vue` | Hinweise |
+| `ExtensionBoundary.vue` | Fehlergrenze um jeden Teil eines Plugins ([Bausteine](admin-app-components.md#extensionboundary)) |
+
+## Start
+
+1. Vor der ersten Seite mit Anmeldung holt der Router `GET /v1/extensions`, höchstens 10 Sekunden. Ohne Antwort startet das Backend ohne Plugins und sagt das. Anmeldung und Notfall-Seite laden nichts.
+2. Hat kein Plugin ein Skript, ist der Start fertig; `facade.ts` wird nicht geladen.
+3. Sonst laden alle Skripte gleichzeitig. Je Plugin sind es höchstens 5 Sekunden, einschließlich `register(sdk)`.
+4. Erst wenn `register` ohne Fehler endet, gilt, was das Plugin angemeldet hat. Bei einem Fehler oder nach der Zeitgrenze gilt nichts davon, spätere Anmeldungen werden ignoriert. Eine einzelne falsche Anmeldung fehlt, die übrigen bleiben; den Grund nennt die Konsole.
+5. Kamen Seiten dazu, löst der Router die Adresse neu auf. So öffnet auch ein Lesezeichen auf eine Seite eines Plugins.
+
+- Adressen haben immer `?v=<Prüfsumme>`. Der Einstieg wird genau einmal ausgeführt; ein Build legt seinen Code deshalb in eine Datei mit Prüfsumme im Namen, `index.js` verweist nur darauf.
+- Ein Plugin, das zu lange brauchte, wartet das Fenster nicht noch einmal ab, bis sich seine Dateien ändern oder jemand „Erneut versuchen“ wählt.
+- Friert der Browser beim Start ein, bleibt ein Merker im `sessionStorage`. Der nächste Start lässt die Plugins weg und nennt die Namen. Schnelles Neuladen zählt nicht als Abbruch.
+- `/admin/?extensions=off` startet dieses Fenster ohne Plugins, auch vor der Anmeldung.
+- Meldet sich im selben Fenster ein anderer Benutzer an, lädt die Seite neu, wenn Plugins geladen waren.
+
+## Geteilte Bibliotheken
+
+Das Backend legt unter `Symbol.for('nuevo5.admin-sdk.1')` Vue, vue-router und vue-i18n ab. Geteilt sind nur die Namen aus den Listen in `index.d.ts`, damit der Start klein bleibt (Grenze 750 kB, `.github/scripts/check-admin-bundle.sh`). Die Ersatzmodule in `plugin-sdk/admin/shims/` geben dieselben Namen weiter; ein Build bindet sie statt der Bibliotheken ein.
+
+Neuer Name: Liste in `index.d.ts` und in `facade.ts` ergänzen, dann in `admin-app/`:
+
+```bash
+npm run sdk-shims
+```
+
+`tests/extension-contract.test.ts` meldet, wenn etwas davon nicht zusammenpasst.
+
+## Seiten und Menü
+
+- Adresse `/ext/<prefix>/<path>`, Name der Route `ext.<prefix>.<name>`. Ein anderer Datensatz in der Adresse erzeugt die Seite neu.
+- Ein Eintrag steht nach den Seiten des Kerns: `order`, dann Beschriftung. In den Einstellungen steht er unter „Plugins“. `area: 'own'` ergibt einen eigenen Hauptpunkt; eines oder zwei solcher Plugins stehen einzeln, ab drei gemeinsam unter „Weitere“. Klassische Menüpunkte zählen mit.
+- `replaces` ersetzt einen klassischen Eintrag desselben Plugins. Darf die Rolle die neue Seite nicht öffnen, bleibt der klassische Eintrag. Dazu braucht `GET /v1/menu` das Feld `plugin` je Eintrag; ohne das Feld bleiben beide sichtbar.
+- Rechte blenden nur aus. Ohne Recht zeigt die Adresse die gewohnte Meldung; geprüft wird auf dem Server.
+
+## Hinweise
+
+| Fall | Anzeige |
+|---|---|
+| Plugin geändert, entfernt oder aktualisiert, während jemand arbeitet | „Plugins wurden geändert“ mit Knopf. Neu geladen wird nie von selbst. Bis dahin lädt `sdk.load()` nichts nach |
+| Skript fehlerhaft oder zu langsam | Name des Plugins, „Erneut versuchen“ |
+| SDK-Version passt nicht, Dateien fehlen, Kürzel vergeben … | nur für Rollen mit dem Recht `pluginmanager` / `read`; dazu auf den Seiten der Plugin-Verwaltung |
+| letzter Start abgebrochen, ausgeschaltet, Liste nicht erreichbar | Hinweis mit Knopf für den nächsten Start |
+
+Eine Änderung erkennt der Rahmen an der Prüfsumme `extensions` in `GET /v1/menu`, das bei jedem Seitenwechsel läuft, und am Status 404 einer Route des Plugins.
+
+## Plätze auf Seiten des Kerns
+
+`registry.ts` liefert, was eine Seite zeigen soll, schon sortiert und nach Rechten gefiltert: `tabsFor`, `cardsFor`, `actionsFor`, `cellFor`, `tileFor`, `emotionElements`. Jede Komponente daraus gehört in eine `ExtensionBoundary`. `component` ist immer dieselbe Funktion, sie lässt sich direkt übergeben.
+
+## Tests
+
+`admin-app/tests/extension-*.test.ts`, Vorgaben in `tests/support/extensions.ts` (Liste des Servers, Fenster ohne Browser, echter Start). `extension-contract.test.ts` prüft auch bei der Typprüfung, dass die Bausteine des Kerns zu den zugesagten Eigenschaften passen: Ändert sich ein Baustein, der Plugins zugesagt ist, scheitert `vue-tsc`.

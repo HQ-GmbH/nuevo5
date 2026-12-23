@@ -4,8 +4,11 @@
 // (GET /v1/menu, filtered by the role) and from the rights of pages without a classic entry. Where an entry stands comes
 // from the modules (navPages in features/<module>/module.ts) and, for the modules of the core without a page of the new
 // backend, from CORE_PLACES. Entries of plugins follow the entry they hang below into its area
-// (docs/BACKEND-ARCHITEKTUR.md, "Hauptmenü").
+// (docs/BACKEND-ARCHITEKTUR.md, "Hauptmenü"). Pages that plugins add with the plugin SDK come from extensions/registry.ts.
 import type { MenuItem } from './api/types/common';
+import { extensionPages } from './extensions/registry';
+import { extensions } from './extensions/state';
+import type { ExtensionPage } from './extensions/types';
 import { opensLegacyModule } from './legacy';
 import { type AdminModule, type AreaId, type ClassicPage, MODULES, type NavPage, type SettingsGroup } from './modules';
 
@@ -13,7 +16,7 @@ export const AREAS: readonly AreaId[] = ['orders', 'articles', 'customers', 'con
 export const MENU_GROUPS: readonly SettingsGroup[] = ['shop', 'sales', 'plugins', 'system'];
 export const OVERVIEW_GROUPS: readonly SettingsGroup[] = ['shop', 'sales', 'documents', 'access', 'plugins', 'system'];
 
-/** From this number on, the main entries of plugins share one area. */
+/** From this number of plugins on, their main entries share one area. */
 const MANY_PLUGIN_AREAS = 3;
 
 /** Entry of the main menu. */
@@ -51,11 +54,16 @@ export interface NavSection {
 
 /** Main area: button of the bar at the side with the list beside it. */
 export interface NavArea {
-  id: AreaId | 'more' | `plugin-${number}`;
+  id: AreaId | 'more' | `plugin-${string}`;
   label: string;
   /** Heading of the list */
   title: string;
   sections: NavSection[];
+}
+
+/** Area of a plugin whose name is known. */
+export function pluginAreaId(plugin: string): `plugin-${string}` {
+  return `plugin-${plugin}`;
 }
 
 export interface Navigation {
@@ -72,6 +80,8 @@ export interface MenuPages {
   navPages: readonly NavPage[];
   /** Page for the entries of the content types, whose controllers are not known in advance; $path has the placeholder ":name" */
   contentTypePage?: { route: string; path: string } | null;
+  /** Pages of plugins (extensions/registry.ts) */
+  extensionPages?: readonly ExtensionPage[];
 }
 
 export function menuPages(modules: readonly AdminModule[] = MODULES): MenuPages {
@@ -81,6 +91,7 @@ export function menuPages(modules: readonly AdminModule[] = MODULES): MenuPages 
     classicPages: modules.flatMap((module) => module.classicPages ?? []),
     navPages: modules.flatMap((module) => module.navPages ?? []),
     contentTypePage: typePage !== undefined ? { route: typePage.name, path: typePage.path.replace(/:name(?:\([^)]*\))?/, ':name') } : null,
+    extensionPages: extensionPages(),
   };
 }
 
@@ -123,8 +134,18 @@ function classicPage(item: MenuItem, pages: readonly ClassicPage[]): ClassicPage
     ?? null;
 }
 
+/** Page a plugin declares for an entry of its own in the classic menu ("replaces"). */
+function replacement(item: MenuItem, pages: readonly ExtensionPage[]): ExtensionPage | null {
+  return pages.find((page) => page.replaces !== null && !!item.plugin && page.owner.plugin === item.plugin && page.replaces.controller === item.controller
+    && (page.replaces.action === undefined || sameModule(item, page.replaces.controller, page.replaces.action))) ?? null;
+}
+
 /** Route of the page of the new backend for a classic menu entry, or null if it opens the Ext JS module. */
 export function classicPageRoute(item: MenuItem, pages: readonly ClassicPage[] = menuPages().classicPages): string | null {
+  const own = replacement(item, extensionPages());
+  if (own !== null && (own.rights === null || extensions.canAny(own.rights))) {
+    return own.route;
+  }
   const page = classicPage(item, pages);
   return page !== null && page.preview !== true ? page.route : null;
 }
@@ -157,7 +178,8 @@ export function buildNavigation(
 ): Navigation {
   const placed: Placed[] = [];
   const help: NavEntry[] = [];
-  const own: NavArea[] = [];
+  /** Main entries of plugins by the name of the plugin */
+  const own = new Map<string, NavArea>();
   const reached = new Set<string>();
 
   const text = (key: string): string | null => {
@@ -205,6 +227,57 @@ export function buildNavigation(
     });
   }
 
+  const mayOpen = (page: ExtensionPage): boolean => page.rights === null || role.canAny(page.rights);
+  const pageOf = (item: MenuItem): ExtensionPage | null => {
+    const page = replacement(item, pages.extensionPages ?? []);
+    return page !== null && mayOpen(page) ? page : null;
+  };
+
+  /** Entry for a page of a plugin; $item: the classic entry it replaces. Null if the page already has one. */
+  function extensionEntry(page: ExtensionPage, item: MenuItem | null, path: readonly string[]): NavEntry | null {
+    if (reached.has(page.route)) {
+      return null;
+    }
+    reached.add(page.route);
+    const label = page.menu?.label ?? page.title;
+    const classic = item !== null ? { menuId: item.id, shortcut: item.shortcut, aliases: [[...path, item.label].join(' › ')] } : {};
+
+    return {
+      ...entry(page.route, null, { ...classic, route: page.route }),
+      // a page without a place of its own takes the place and the name of the classic entry
+      label: page.menu === null && item !== null ? item.label : translate(label.key, label.values),
+      hint: page.menu?.hint ? translate(page.menu.hint.key, page.menu.hint.values) : null,
+    };
+  }
+
+  function addExtension(page: ExtensionPage, item: MenuItem | null, context: Pick<Context, 'path'> & Partial<Context>): void {
+    const area = page.menu?.area ?? context.area ?? null;
+    if (area === null) {
+      return;
+    }
+    const known = extensionEntry(page, item, context.path);
+    if (known === null) {
+      return;
+    }
+    if (area === 'own') {
+      const id = pluginAreaId(page.owner.plugin);
+      const pluginArea = own.get(id) ?? { id, label: page.owner.label, title: page.owner.label, sections: [] };
+      const key = `ext-${page.owner.prefix}`;
+      const section = pluginArea.sections.find((candidate) => candidate.key === key);
+      if (section === undefined) {
+        // the pages of the new backend first, under the name of the plugin
+        own.set(id, { ...pluginArea, label: page.owner.label, title: page.owner.label, sections: [{ key, label: null, entries: [known] }, ...pluginArea.sections] });
+      } else {
+        section.entries.push(known);
+      }
+    } else if (area === 'help') {
+      help.push(known);
+    } else {
+      const group = area === 'settings' ? 'plugins' : null;
+      placed.push({ area, group, order: PLUGIN_ORDER + (page.menu?.order ?? 0), heading: page.menu === null ? context.heading ?? null : null, entry: { ...known, overview: group } });
+    }
+  }
+
   function addClassic(item: MenuItem, context: Context): void {
     const aliases = [[...context.path, item.label].join(' › ')];
     const base = { menuId: item.id, label: item.label, shortcut: item.shortcut, aliases };
@@ -226,6 +299,11 @@ export function buildNavigation(
   /** The classic entry itself, without those below it. */
   function addItem(item: MenuItem, context: Context): void {
     if (IN_HEADER.some(([controller, action]) => sameModule(item, controller, action))) {
+      return;
+    }
+    const extension = pageOf(item);
+    if (extension !== null) {
+      addExtension(extension, item, context);
       return;
     }
     const page = classicPage(item, pages.classicPages);
@@ -282,14 +360,19 @@ export function buildNavigation(
     }
   }
 
-  /** Main entry of a plugin with everything below it, in the order of the menu. */
-  function pluginArea(item: MenuItem): NavArea {
+  /** Main entry of a plugin with everything below it, in the order of the menu. Several of one plugin share an area. */
+  function pluginArea(item: MenuItem): void {
     const entries: NavEntry[] = [];
     const collect = (items: readonly MenuItem[], path: string[]): void => {
       for (const child of items) {
+        const extension = pageOf(child);
         const page = classicPage(child, pages.classicPages);
         const place = pages.navPages.find((candidate) => candidate.route === page?.route);
-        if (page !== null && place !== undefined) {
+        if (extension !== null && extension.menu !== null) {
+          addExtension(extension, child, { path });
+        } else if (extension !== null) {
+          entries.push(...[extensionEntry(extension, child, path)].filter((known) => known !== null));
+        } else if (page !== null && place !== undefined) {
           addPage(place, child, path);
         } else if (typeEntry(child, path) !== null) {
           entries.push(typeEntry(child, path)!);
@@ -301,13 +384,19 @@ export function buildNavigation(
     };
     collect([item], []);
 
-    return { id: `plugin-${item.id}`, label: item.label, title: item.label, sections: entries.length > 0 ? [{ key: `menu-${item.id}`, label: null, entries }] : [] };
+    if (entries.length === 0) {
+      return;
+    }
+    const id = item.plugin ? pluginAreaId(item.plugin) : `plugin-${item.id}` as const;
+    const known = own.get(id);
+    const section: NavSection = { key: `menu-${item.id}`, label: known === undefined ? null : item.label, entries };
+    own.set(id, known === undefined ? { id, label: item.label, title: item.label, sections: [section] } : { ...known, sections: [...known.sections, section] });
   }
 
   for (const item of menu) {
     const context = below(item, { area: null, heading: null, path: [] }, 0);
     if (context.area === null) {
-      own.push(pluginArea(item));
+      pluginArea(item);
     } else {
       addItem(item, { ...context, path: [] });
       walk(item.children, context, 1);
@@ -316,6 +405,11 @@ export function buildNavigation(
   for (const page of pages.navPages) {
     if ((page.adminOnly !== true || role.admin) && (page.adminOnly === true ? page.rights === undefined || role.canAny(page.rights) : page.rights !== undefined && role.canAny(page.rights))) {
       addPage(page, null, []);
+    }
+  }
+  for (const page of [...pages.extensionPages ?? []].sort((a, b) => (a.menu?.order ?? 0) - (b.menu?.order ?? 0))) {
+    if (page.menu !== null && mayOpen(page)) {
+      addExtension(page, null, { path: [] });
     }
   }
   // the page of all settings serves everybody who has at least one of them
@@ -327,9 +421,7 @@ export function buildNavigation(
   const areas = AREAS.map((id): NavArea => ({
     id, label: translate(`nav.areas.${id}`), title: translate(`nav.areas.${id}`), sections: sections(placed.filter((item) => item.area === id), translate),
   }));
-  const plugins = own.filter((area) => area.sections.length > 0);
-
-  return { areas: [...areas.filter((area) => area.sections.length > 0), ...pluginAreas(plugins, translate)], help };
+  return { areas: [...areas.filter((area) => area.sections.length > 0), ...pluginAreas([...own.values()], translate)], help };
 }
 
 /** Sorted entries: those without heading, then the groups of the settings, then the groups of containers and plugins. */
@@ -368,7 +460,7 @@ function pluginAreas(areas: NavArea[], translate: Translate): NavArea[] {
     id: 'more',
     label: translate('nav.areas.more'),
     title: translate('nav.moreTitle'),
-    sections: areas.flatMap((area) => area.sections.map((section) => ({ ...section, label: translate('nav.pluginGroup', { label: area.label }) }))),
+    sections: areas.map((area) => ({ key: area.sections[0]?.key ?? area.id, label: translate('nav.pluginGroup', { label: area.label }), entries: allEntries([area]) })),
   }];
 }
 
@@ -395,8 +487,10 @@ export function activeEntry(
   route: { name: unknown; path: string; menuId: number | null; module?: string },
   modules: ReadonlyArray<AdminModule & { name: string }> = MODULES,
 ): { area: NavArea; entry: NavEntry } | null {
-  const paths = new Map(modules.flatMap((module) => module.routes.map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const)));
-  const siblings = new Set(modules.find((module) => module.name === route.module)?.routes.map((page) => page.name) ?? []);
+  const extended = extensionPages().map((page) => ({ name: page.route, path: page.path, plugin: page.owner.plugin }));
+  const plugin = extended.find((page) => page.name === route.name)?.plugin;
+  const paths = new Map([...modules.flatMap((module) => module.routes), ...extended].map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const));
+  const siblings = new Set((plugin !== undefined ? extended.filter((page) => page.plugin === plugin) : modules.find((module) => module.name === route.module)?.routes ?? []).map((page) => page.name));
   let best: { area: NavArea; entry: NavEntry; score: number } | null = null;
   for (const area of areas) {
     for (const entry of area.sections.flatMap((section) => section.entries)) {

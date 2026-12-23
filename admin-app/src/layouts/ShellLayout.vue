@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Header, main menu, open records and content area around every page except the sign-in (parent route in router.ts).
 // Docs: docs/backend/shell.md
-import { computed, defineAsyncComponent, inject, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, getCurrentInstance, inject, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
 import { useDisplay, useTheme } from 'vuetify';
@@ -22,6 +22,8 @@ import { useRecordTabs } from '../composables/useRecordTabs';
 import { useShops } from '../composables/useShops';
 import { type AdminConfig, legacyBackendUrl } from '../config';
 import { pageIsDirty } from '../dirtyPages';
+import { extensionPages } from '../extensions/registry';
+import { extensions, hasNotice } from '../extensions/state';
 import { useMenuReload } from '../menuReload';
 import { MODULES } from '../modules';
 import { activeEntry, allEntries, entryRoute } from '../navigation';
@@ -29,7 +31,7 @@ import { missingRight } from '../pageAccess';
 import { pageFailure, reportPageFailure, stopsPage } from '../pageFailure';
 import { usePageTitle } from '../pageTitle';
 import { passwordQuestion } from '../passwordPrompt';
-import { sharedComponent } from '../sharedComponent';
+import { extensionComponent, sharedComponent } from '../sharedComponent';
 import { watchReadonlyControls } from '../readonlyControls';
 import { watchScrollAreas } from '../scrollAreas';
 import { useShellSettings, useViewSettings } from '../shellSettings';
@@ -47,6 +49,8 @@ const SearchDialog = defineAsyncComponent(() => import('../components/shell/Sear
 const ShortcutsDialog = defineAsyncComponent(() => import('../components/shell/ShortcutsDialog.vue'));
 const FavoritesDialog = defineAsyncComponent(() => import('../components/shell/FavoritesDialog.vue'));
 
+const ExtensionNotice = extensionComponent(() => import('../extensions/ExtensionNotice.vue'));
+
 /** Widths of the design: phone below 760, list of the menu beside the page from 1280 */
 const PHONE = 760;
 const DESKTOP = 1280;
@@ -57,6 +61,8 @@ const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
 const config = inject<AdminConfig>('config')!;
+// questions of plugins open with the texts and components of this application
+extensions.app = getCurrentInstance()?.appContext ?? null;
 const { width } = useDisplay();
 const mobile = computed(() => width.value < PHONE);
 const overlay = computed(() => width.value < DESKTOP);
@@ -88,7 +94,7 @@ watch(() => [settings.loaded.value, settings.value.value.theme] as const, ([load
 // Menu
 
 /** Address of every page that opens without parameter */
-const paths = new Map(MODULES.flatMap((module) => module.routes.filter((page) => !/:(?!.*\?$)/.test(page.path)).map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const)));
+const paths = new Map([...MODULES.flatMap((module) => module.routes), ...extensionPages().map((page) => ({ name: page.route, path: page.path }))].filter((page) => !/:(?!.*\?$)/.test(page.path)).map((page) => [page.name, page.path.replace(/\/:.*$/, '')] as const));
 const { failed: menuError } = useMenuReload(route, session);
 const { areas, navigation, views: viewEntries } = useShellNavigation(paths);
 const docked = ref(true);
@@ -212,10 +218,13 @@ const recordPage = computed(() => isRecordPage(route));
 /** The list a record belongs to */
 const listRoute = computed<RouteLocationRaw>(() => (active.value !== null ? entryRoute(active.value.entry) : { name: 'home' }));
 
+/** Records on pages of plugins that are not active are left out, but stay for when the plugin comes back */
+const openRecords = computed(() => tabsStore.tabs.filter((tab) => !tab.path.startsWith('/ext/') || router.resolve(tab.path).name !== 'not-found'));
+
 async function closeTab(path: string): Promise<void> {
   if (path === route.path) {
-    const others = tabsStore.tabs.filter((tab) => tab.path !== path);
-    const index = tabsStore.tabs.findIndex((tab) => tab.path === path);
+    const others = openRecords.value.filter((tab) => tab.path !== path);
+    const index = openRecords.value.findIndex((tab) => tab.path === path);
     // asks about unsaved input first; the tab stays if the user does
     const stayed = await router.push(others[Math.min(index, others.length - 1)]?.path ?? listRoute.value);
     if (stayed !== undefined) {
@@ -239,7 +248,7 @@ onErrorCaptured((error, _instance, info) => {
   return true;
 });
 
-const showTabs = computed(() => !mobile.value && tabsStore.tabs.length > 0);
+const showTabs = computed(() => !mobile.value && openRecords.value.length > 0);
 const mainStyle = computed(() => ({ '--shell-tabs': showTabs.value ? '44px' : '0px', '--shell-bottom': mobile.value ? '72px' : '0px' }));
 
 async function logout(): Promise<void> {
@@ -283,7 +292,8 @@ async function logout(): Promise<void> {
     />
   </v-navigation-drawer>
   <v-main id="main-area" class="shell-main" :style="mainStyle">
-    <OpenTabs v-if="showTabs" :tabs="tabsStore.tabs" :active="route.path" :dirty="pageIsDirty" @close="closeTab" />
+    <OpenTabs v-if="showTabs" :tabs="openRecords" :active="route.path" :dirty="pageIsDirty" @close="closeTab" />
+    <ExtensionNotice v-if="hasNotice" />
     <div id="main" tabindex="-1" class="shell-page" :class="{ 'shell-page--fluid': fluid && failure === null, 'shell-page--legacy': route.name === 'legacy', 'shell-page--record': recordPage }">
       <ErrorPage v-if="failure !== null" :status="failure" :right="failure === 403 ? missing : null" />
       <router-view v-else />
