@@ -196,6 +196,13 @@ class SoftwareUpdateApiTest extends TestCase
         static::assertSame(['error', 'error'], [$status['php'], $status['version']]);
         static::assertSame([], $this->call($handler, 200, 'GET', '')['history']);
 
+        // A directory of the package that leads out of the shop, deep inside
+        mkdir($this->world->root . '/elsewhere');
+        mkdir($this->world->root . '/engine/Nuevo5');
+        symlink($this->world->root . '/elsewhere', $this->world->root . '/engine/Nuevo5/Components');
+        $checks = array_column($this->call($handler, 200, 'POST', '/check', [])['checks'], null, 'key');
+        static::assertSame(['error', ['engine/Nuevo5/Components']], [$checks['linked']['status'], $checks['linked']['items']]);
+
         $this->call($handler, 204, 'DELETE', '/package');
         static::assertFalse($this->call($handler, 200, 'GET', '')['update']['downloaded']);
     }

@@ -59,15 +59,15 @@ Nur `https`, ohne Zugangsdaten und Parameter, Dateiname endet auf `.json`. Das P
 
 ## Regeln für das Paket
 
-`PackageContents`, beim Unterschreiben und im Shop gleich: nur einfache relative Pfade, keine Verknüpfungen, keine doppelten Namen; keine `config.php`, keine Dateien in `files/update/`, `var/updates/`, `custom/plugins/*/` oder in `Community` und `Local`; Version im Paket gleich der Version der Beschreibung. `cleanup.txt` darf keine Daten von Betreibern nennen.
+`PackageContents`, beim Unterschreiben und im Shop gleich: nur einfache relative Pfade, keine Verknüpfungen, keine doppelten Namen; keine `config.php`, keine Dateien in `files/update/`, `var/updates/`, `custom/plugins/*/` oder in `Community` und `Local`; Version im Paket gleich der Version der Beschreibung; mindestens eine Migration in `update-assets/migrations/`. `cleanup.txt` darf keine Daten von Betreibern nennen.
 
 ## Voraussetzungen
 
-Fehler halten das Update an, Hinweise muss der Benutzer bestätigen: bisherige Version, PHP, Datenbank, verknüpfte Codeverzeichnisse, Schreibrechte in allen Verzeichnissen des Pakets, freier Speicher (Paket, entpackte Dateien, 200 MB Reserve), aktive Plugins anderer Hersteller, geänderte Dateien des Shops. Der Server prüft beim Start alles noch einmal.
+Fehler halten das Update an, Hinweise muss der Benutzer bestätigen: bisherige Version, PHP, Datenbank, verknüpfte Verzeichnisse (nach dem Herunterladen alle, in die das Paket schreibt), Schreibrechte in allen Verzeichnissen des Pakets, freier Speicher (Paket, entpackte Dateien, 200 MB Reserve), aktive Plugins anderer Hersteller, geänderte Dateien des Shops. Der Server prüft beim Start alles noch einmal.
 
 ## Updater
 
-`update.json` in `files/update/` enthält Sprache, Version, Rücksprungadresse und den Hash eines Zugangscodes. Der Browser schickt den Code einmal per POST, danach steht er in einem Cookie (`recovery/update/src/AccessGuard.php`). Ist der Browser geschlossen, geht es auf der Konsole weiter: `php recovery/update/index.php`. Updates von Hand brauchen keinen Code.
+`update.json` in `files/update/` enthält Sprache, Version, Rücksprungadresse und den Hash eines Zugangscodes. Der Browser schickt den Code einmal per POST, danach steht er in einem Cookie (`recovery/update/src/AccessGuard.php`). Das Cookie gilt einen Tag, auch wenn der Browser zwischendurch geschlossen wird. Sonst geht es auf der Konsole weiter: `php recovery/update/index.php`; danach ist der Shop wieder offen. Hat der Betreiber den Installer gelöscht, kommt er mit dem Paket gesperrt zurück. Updates von Hand brauchen keinen Code.
 
 Bricht der Updater ab, bleibt der Shop auf der Wartungsseite, bis er beendet ist. Wurde noch nichts ersetzt, bringt das Löschen von `files/update/update.json` den Shop zurück.
 

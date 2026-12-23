@@ -29,6 +29,11 @@ final class PackageContents
 {
     public const ASSETS = 'update-assets';
 
+    /**
+     * Without them, the updater would replace the files but leave the database as it is.
+     */
+    private const MIGRATION = '#^' . self::ASSETS . '/migrations/\d+-[^/]+\.php$#D';
+
     private const VERSION_FILE = 'engine/Nuevo5/Components/Update/Nuevo5Version.php';
 
     private const REQUIRED = [
@@ -72,6 +77,10 @@ final class PackageContents
         }
         foreach (array_diff(self::REQUIRED, $names) as $missing) {
             throw new UpdateException(UpdateException::PACKAGE, sprintf('The package does not contain "%s".', $missing));
+        }
+
+        if (preg_grep(self::MIGRATION, $names) === []) {
+            throw new UpdateException(UpdateException::PACKAGE, sprintf('The package contains no migrations in "%s/migrations/".', self::ASSETS));
         }
 
         $zip = new ZipArchive();

@@ -50,7 +50,7 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 
 - [ ] Vor dem ersten Release: Schlüssel offline erzeugt und verwahrt, öffentlicher Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, Adresse der Beschreibung in `engine/Shopware/Configs/Default.php` (`nuevo5_update.url`).
 - [ ] Im Release-Archiv steht statt `___NUEVO5_VERSION___` in `engine/Nuevo5/Components/Update/Nuevo5Version.php` die Version von nuevo5. Der Platzhalter im Repository bleibt.
-- [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version` und `cleanup.txt`, aber keine Daten von Betreibern (das Werkzeug prüft es).
+- [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version`, `cleanup.txt` und allen Migrationen aus `_sql/migrations/` als `migrations/`, aber keine Daten von Betreibern (das Werkzeug prüft es).
 - [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
 - [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
 - [ ] Termin notiert, bis wann die Beschreibung erneuert sein muss (`renew`), falls bis dahin kein neues Release erscheint.

@@ -135,6 +135,7 @@ final class UpdateWorld
             'recovery/update/index.php' => 'new',
             'vendor/autoload.php' => '<?php',
             'update-assets/version' => $version,
+            'update-assets/migrations/9001-test.php' => '<?php',
             'update-assets/cleanup.txt' => "engine/Old.php\nengine/Library/Old\n",
             'engine/Nuevo5/Components/Update/Nuevo5Version.php' => "<?php class Nuevo5Version { public const VERSION = '" . $version . "'; }",
         ];

@@ -10,6 +10,9 @@
 - **Updater überspringt ungültige Zeilen der Löschliste** (2026-12-23; `recovery/update/src/CleanupFilesFinder.php`): Leere Zeilen und Angaben, die keine Datei unterhalb des Shops nennen, zählen nicht.
   *The updater skips invalid lines in the list of deleted files.*
 
+- **Updater auf der Konsole öffnet den Shop wieder** (2026-12-23; `recovery/update/src/Command/UpdateCommand.php`): Nach einem Update, das im Backend gestartet wurde, endet die Wartungsseite von selbst. Updates von Hand wie bisher.
+  *After an update started in the backend, the console updater opens the shop again.*
+
 ## FEATURELISTE: Backend
 | Updates von nuevo5 aus dem Backend: signierte Pakete, Prüfung der Voraussetzungen, Übergabe an den Updater; aus, bis der Betreiber es einschaltet, und gesperrt, bis der Schlüssel des Projekts feststeht | in Arbeit | Betreiber | 2026-12-23 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |
 
@@ -22,7 +25,8 @@
 - Einschalten: „Updates über das Backend erlauben“, dann Passwort eingeben. Vorher fragt der Shop keinen anderen Server. Auf Wunsch sucht er einmal täglich und zeigt ein Update auf der Startseite.
 - So geht es: „Jetzt nach Updates suchen“, herunterladen, Voraussetzungen prüfen, Sicherung bestätigen, installieren. Danach führt der Updater durch die restlichen Schritte.
 - Sicherung: Der Shop legt sie nicht an. Sichere vorher Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops.
-- Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, geht es auf der Konsole weiter: `php recovery/update/index.php`.
+- Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
+- Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
 - Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
 - „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
 - Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.

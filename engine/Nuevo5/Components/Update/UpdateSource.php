@@ -106,7 +106,7 @@ class UpdateSource
                 } elseif ($response->getStatusCode() !== 206 || !str_starts_with($response->getHeaderLine('Content-Range'), sprintf('bytes %d-', $bytes))) {
                     throw new UpdateException(UpdateException::UNREACHABLE, sprintf('The server answered with status %d.', $response->getStatusCode()));
                 }
-                $received = $this->copy($response, $handle, $end - $bytes + 1);
+                $received = $this->copy($response, $handle, $end - $bytes + 1, $response->getStatusCode() === 206 ? $until : null);
                 if ($received === 0) {
                     throw new UpdateException(UpdateException::UNREACHABLE, 'The server sent an empty answer.');
                 }
@@ -172,11 +172,12 @@ class UpdateSource
     }
 
     /**
-     * What arrived before the connection broke off is kept for the next attempt.
+     * What arrived before the connection broke off or the time was over is kept for the next attempt.
      *
-     * @param resource $handle
+     * @param resource   $handle
+     * @param float|null $until  null: the server cannot go on in the middle, so the file has to come in one go
      */
-    private function copy(ResponseInterface $response, $handle, int $limit): int
+    private function copy(ResponseInterface $response, $handle, int $limit, ?float $until): int
     {
         $received = 0;
         $body = $response->getBody();
@@ -193,6 +194,9 @@ class UpdateSource
                 throw new UpdateException(UpdateException::NOT_WRITABLE, 'The package cannot be written completely, maybe the disk is full.');
             }
             $received += \strlen($chunk);
+            if ($until !== null && microtime(true) >= $until) {
+                break;
+            }
         }
 
         return $received;

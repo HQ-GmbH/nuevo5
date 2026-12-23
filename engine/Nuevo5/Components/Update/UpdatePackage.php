@@ -36,6 +36,8 @@ class UpdatePackage
 
     private const UPDATER_DIRECTORY = 'files/update';
     private const PROGRESS = 'unpacked.json';
+    private const INSTALLER = 'recovery/install';
+    private const INSTALLER_LOCK = self::INSTALLER . '/data/install.lock';
     private const DENY = "<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Deny from all\n</IfModule>\n";
     private const CHUNK = 262144;
 
@@ -201,6 +203,10 @@ class UpdatePackage
         $code = bin2hex(random_bytes(32));
         $target = $this->rootDir . '/' . self::UPDATER_DIRECTORY;
         try {
+            if (is_dir($target . '/files/' . self::INSTALLER) && !is_file($this->rootDir . '/' . self::INSTALLER_LOCK)) {
+                // The operator may have deleted the installer: it comes back closed, never open
+                $this->filesystem->dumpFile($this->rootDir . '/' . self::INSTALLER_LOCK, date('YmdHi'));
+            }
             $this->filesystem->mirror($target . '/files/recovery', $this->rootDir . '/recovery', null, ['override' => true]);
             $this->filesystem->dumpFile($this->rootDir . '/' . self::UPDATER_FILE, json_encode([
                 'locale' => $locale,

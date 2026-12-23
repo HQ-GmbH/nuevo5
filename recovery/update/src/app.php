@@ -68,6 +68,8 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
             $code = $_POST[AccessGuard::FIELD] ?? null;
             if ($code !== null && $guard->isAllowed($code)) {
                 setcookie(AccessGuard::COOKIE, $code, [
+                    // Still there if the browser is closed and opened again
+                    'expires' => time() + 86400,
                     'path' => $baseUrl,
                     'secure' => $app->request()->getScheme() === 'https',
                     'httponly' => true,

@@ -55,8 +55,8 @@ class UpdatePackageTest extends TestCase
         static::assertCount($requests, $this->world->requests);
 
         static::assertSame(UpdateException::NOT_UNPACKED, $this->reason(fn () => $package->start($manifest, 'de_DE', 'admin')));
-        static::assertSame(['done' => 7, 'total' => 7, 'complete' => true], $package->unpack($manifest, 5));
-        static::assertSame(['done' => 7, 'total' => 7, 'complete' => true], $package->unpack($manifest, 5));
+        static::assertSame(['done' => 8, 'total' => 8, 'complete' => true], $package->unpack($manifest, 5));
+        static::assertSame(['done' => 8, 'total' => 8, 'complete' => true], $package->unpack($manifest, 5));
         static::assertStringEqualsFile($this->world->root . '/files/update/files/engine/Neu/Datei.php', 'neu');
         static::assertStringEqualsFile($this->world->root . '/files/update/update-assets/version', '1.2.0');
         static::assertDirectoryDoesNotExist($this->world->root . '/files/update/files/update-assets');
@@ -91,6 +91,41 @@ class UpdatePackageTest extends TestCase
         static::assertSame($manifest->size, $package->download($manifest, 5));
         static::assertSame(sprintf('bytes=100-%d', $manifest->size - 1), $this->world->requests[0]->getHeaderLine('Range'));
         static::assertFileDoesNotExist(\dirname($file) . '/' . str_repeat('a', 64) . '.zip');
+    }
+
+    /**
+     * Slow connections must not keep a request open for longer than a step.
+     */
+    public function testAStepOfTheDownloadStopsWhenItsTimeIsOver(): void
+    {
+        $manifest = $this->world->publish(UpdateWorld::files(more: ['media.bin' => random_bytes(600000)]));
+        $package = $this->world->package();
+        $first = $package->download($manifest, 0);
+        static::assertGreaterThan(0, $first);
+        static::assertLessThan($manifest->size, $first);
+        static::assertFalse($package->isDownloaded($manifest));
+        static::assertSame($manifest->size, $package->download($manifest, 5));
+
+        // Without ranges the next step would start again, so the file comes in one go
+        $package->remove();
+        $this->world->supportsRanges = false;
+        static::assertSame($manifest->size, $package->download($manifest, 0));
+    }
+
+    /**
+     * Some shops have deleted the installer; the package brings it back.
+     */
+    public function testTheInstallerComesBackLocked(): void
+    {
+        $lock = $this->world->root . '/recovery/install/data/install.lock';
+        $manifest = $this->world->publish(UpdateWorld::files(more: ['recovery/install/index.php' => 'installer']));
+        $package = $this->world->package();
+        $package->download($manifest, 5);
+        $package->unpack($manifest, 5);
+        static::assertFileDoesNotExist($lock);
+        $package->start($manifest, 'de_DE', 'admin');
+        static::assertFileExists($this->world->root . '/recovery/install/index.php');
+        static::assertFileExists($lock);
     }
 
     /**
@@ -158,9 +193,9 @@ class UpdatePackageTest extends TestCase
         $package = $this->world->package();
         $package->download($manifest, 5);
         // No time at all: nothing is unpacked, but everything is prepared
-        static::assertSame(['done' => 0, 'total' => 6, 'complete' => false], $package->unpack($manifest, 0));
+        static::assertSame(['done' => 0, 'total' => 7, 'complete' => false], $package->unpack($manifest, 0));
         $progress = $this->world->root . '/var/updates/unpacked.json';
-        file_put_contents($progress, json_encode(['sha256' => $manifest->sha256, 'done' => 2, 'total' => 6, 'complete' => false]));
+        file_put_contents($progress, json_encode(['sha256' => $manifest->sha256, 'done' => 2, 'total' => 7, 'complete' => false]));
         static::assertTrue($package->unpack($manifest, 5)['complete']);
         // The first two were already there according to the progress, only "vendor" and "engine" are new
         static::assertCount(2, glob($this->world->root . '/files/update/files/*') ?: []);
@@ -209,6 +244,7 @@ class UpdatePackageTest extends TestCase
         yield 'list deletes media' => [UpdateWorld::files(more: ['update-assets/cleanup.txt' => "media/image\n"])];
         yield 'list deletes plugins' => [UpdateWorld::files(more: ['update-assets/cleanup.txt' => "custom/plugins\n"])];
         yield 'other version inside' => [['engine/Nuevo5/Components/Update/Nuevo5Version.php' => "const VERSION = '1.1.0';"] + UpdateWorld::files()];
+        yield 'without migrations' => [array_diff_key(UpdateWorld::files(), ['update-assets/migrations/9001-test.php' => 0])];
         yield 'without updater' => [array_diff_key(UpdateWorld::files(), ['recovery/update/index.php' => 0])];
     }
 

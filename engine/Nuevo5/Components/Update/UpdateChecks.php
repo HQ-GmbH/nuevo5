@@ -61,7 +61,7 @@ class UpdateChecks
             $this->version($manifest, $installed),
             self::check('php', version_compare(\PHP_VERSION, $manifest->minimumPhp, '>='), ['found' => \PHP_VERSION, 'needed' => $manifest->minimumPhp]),
             $this->database($manifest),
-            $this->linked(),
+            $this->linked($files),
             $this->writable($files),
             $this->space($manifest),
             $this->plugins(),
@@ -101,11 +101,20 @@ class UpdateChecks
     }
 
     /**
+     * @param list<string> $files empty: only the main directories, until the package is here
+     *
      * @return Check
      */
-    private function linked(): array
+    private function linked(array $files): array
     {
-        $links = array_values(array_filter([...self::CODE, 'files/update'], fn (string $name): bool => is_link($this->rootDir . '/' . $name)));
+        $directories = array_fill_keys([...self::CODE, 'files', 'files/update', 'files/backup'], true);
+        foreach ($files as $file) {
+            for ($directory = \dirname($file); $directory !== '.' && !isset($directories[$directory]); $directory = \dirname($directory)) {
+                $directories[$directory] = true;
+            }
+        }
+        $links = array_values(array_filter(array_map(strval(...), array_keys($directories)), fn (string $name): bool => is_link($this->rootDir . '/' . $name)));
+        sort($links);
 
         return self::check('linked', $links === [], [], $links);
     }
