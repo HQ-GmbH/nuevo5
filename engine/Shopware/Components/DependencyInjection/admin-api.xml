@@ -82,6 +82,9 @@
         <import resource="admin-api/emotion-transfer.xml"/>
         <import resource="admin-api/plugin-sdk-ui.xml"/>
         <import resource="admin-api/plugin-sdk-server.xml"/>
+        <import resource="admin-api/plugin-events.xml"/>
+        <import resource="admin-api/webhooks.xml"/>
+        <import resource="admin-api/plugin-list-columns.xml"/>
         <import resource="admin-api/software-updates.xml"/>
     </imports>
 </container>

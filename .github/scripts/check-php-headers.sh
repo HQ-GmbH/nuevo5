@@ -8,7 +8,8 @@
 #    LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception (or an unchanged upstream header),
 #  - upstream PHP files changed since the base carry the modification notice (AGPLv3 section 5 a),
 #  - no file of any type added since the base carries the project header with the former
-#    identifier AGPL-3.0-only (replaced on 2026-12-12, see license.txt and LICENSES/).
+#    identifier AGPL-3.0-only (replaced on 2026-12-12, see license.txt and LICENSES/),
+#  - every file below plugin-sdk/ names the license of its folder and no other one (plugin-sdk/README.md).
 # Replaces the php-cs-fixer rule "header_comment", which enforced the unmodified upstream header.
 set -euo pipefail
 
@@ -60,6 +61,37 @@ while IFS= read -r file; do
         failed=1
     fi
 done < <(git diff --name-only --no-renames --diff-filter=A "$base")
+
+# Plugin SDK: folders with their own license, so that vendors may copy the files. Files without comments are left out,
+# package.json names the license in its field.
+while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    case "$file" in
+        plugin-sdk/admin/*|plugin-sdk/webhook/*) license=MIT ;;
+        plugin-sdk/templates/*|plugin-sdk/examples/*) license=MIT-0 ;;
+        plugin-sdk/api/*|plugin-sdk/README.md) license="${spdx#SPDX-License-Identifier: }" ;;
+        *)
+            echo "::error file=${file}::No license is set for this place, see plugin-sdk/README.md"
+            failed=1
+            continue
+            ;;
+    esac
+    case "$file" in
+        */package.json)
+            if ! grep -qE "^ *\"license\": \"${license}\",?$" "$file"; then
+                echo "::error file=${file}::The field license must be ${license}, see plugin-sdk/README.md"
+                failed=1
+            fi
+            continue
+            ;;
+        */LICENSE|*.json|*.svg|*.png|*.webp|*.jpg|*.woff2) continue ;;
+    esac
+    found="$(head_of "$file" | sed -nE 's/.*SPDX-License-Identifier: ([A-Za-z0-9.-]+).*/\1/p')"
+    if [ "$found" != "$license" ]; then
+        echo "::error file=${file}::Needs exactly one line SPDX-License-Identifier: ${license}, see plugin-sdk/README.md"
+        failed=1
+    fi
+done < <(git ls-files plugin-sdk)
 
 if [ "$failed" -ne 0 ]; then
     exit 1

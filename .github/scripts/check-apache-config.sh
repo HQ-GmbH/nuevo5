@@ -103,6 +103,12 @@ for base in '' /sub; do
     expect $base/media/image/b.svg 200 '<svg' "Content-Security-Policy: script-src 'none'"
     expect $base/media/image/missing.jpg 200 "FRONT $base/media/image/missing.jpg"
     expect $base/custom/plugins/Foo/plugin.png 200 'PUBLIC'
+    # User interface of plugins: modules need a JavaScript type, otherwise the browser refuses them
+    expect $base/custom/plugins/Foo/Resources/admin/index.js?v=1a2b 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+    expect $base/custom/plugins/Foo/Resources/admin/main-Ab12.js 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+    expect $base/custom/project/Bar/Resources/admin/pages/page.js 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+    expect $base/custom/plugins/Foo/Resources/admin/style.css?v=1a2b 200 'PUBLIC' 'Content-Type: text/css'
+    expect $base/custom/plugins/Foo/Resources/admin/extension.json 200 'PUBLIC' 'Content-Type: application/json'
     expect $base/engine/Shopware/Plugins/Default/Core/Foo/plugin.png 200 'PUBLIC'
     expect $base/themes/Frontend/Foo/frontend/_public/src/js/a.js 200 'PUBLIC'
     expect $base/files/downloads/manual.zip 200 'PUBLIC'
@@ -114,7 +120,7 @@ for base in '' /sub; do
     # Only existing files are blocked, a category may have the name of a directory
     expect $base/tools/hammer 200 "FRONT $base/tools/hammer"
     expect $base/docs/index 200 "FRONT $base/docs/index"
-    for path in /build/ /docs/ /snippets/ /tests/ /tools/; do
+    for path in /build/ /docs/ /plugin-sdk/ /snippets/ /tests/ /tools/; do
         expect "$base$path" 200 "FRONT $base$path"
     done
 
@@ -122,6 +128,7 @@ for base in '' /sub; do
     # only declare classes.
     for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.ts \
         /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
+        /custom/plugins/Foo/Resources/admin/main-Ab12.js.map /plugin-sdk/admin/index.d.ts /plugin-sdk/x.txt \
         /web/cache/config_1.json /web/cache/all.less \
         /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
         /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP /files/evil.php /files/evil.phtml /web/evil.php \
@@ -138,7 +145,7 @@ for base in '' /sub; do
         expect "$base$path" '403|404'
     done
     # Answered by the shop ("page not found") instead of the file
-    for path in /files/documents/invoice.pdf /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml; do
+    for path in /files/documents/invoice.pdf /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Resources/acl.xml; do
         expect "$base$path" '200|403|404'
     done
     expect $base/autodiscover/autodiscover.xml 403

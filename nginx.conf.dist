@@ -62,7 +62,7 @@ server {
     # Nur im Repository bzw. für Entwicklung und Build
     location ~ ^/(sbom|_sql|LICENSES|dev-ops)(/|$) { return 404; }
     # Ebenso, aber mit Namen, die auch eine Kategorie haben kann (/tools/): nie die Datei, immer antwortet der Shop
-    location ~ ^/(build|tests|tools|docs|snippets)(/|$) { rewrite ^ /shopware.php last; }
+    location ~ ^/(build|tests|tools|docs|snippets|plugin-sdk)(/|$) { rewrite ^ /shopware.php last; }
 
     # Office-365-Autodiscover (sonst CSRF-Fehler im Shop), wie in der .htaccess
     location ~* ^/autodiscover/autodiscover\.xml$ { return 403; }
@@ -118,7 +118,7 @@ server {
     location ~* ^/[^/]+\.(gz|tgz|bz2|xz|tar|zip|7z|rar)$ { return 404; }
     location ~ ^/web/cache/(config_\d+\.json|all\.less)$ { return 404; }
     location ~ ^/themes/.*((lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|/node_modules/.*)$ { return 404; }
-    location ~ ^/custom/.*(config|menu|services|plugin)\.xml$ { return 404; }
+    location ~ ^/custom/.*(acl|config|menu|services|plugin)\.xml$ { return 404; }
     location ~ ^/engine/.*\.xml$ { return 404; }
 
     ## Statische Dateien

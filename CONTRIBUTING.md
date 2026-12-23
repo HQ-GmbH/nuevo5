@@ -21,6 +21,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 | [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis der shopware AG für Plugins (AGPLv3 § 7) und Erläuterung dazu |
 | [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) | nuevo5-Plugin-Erlaubnis (AGPLv3 § 7) für Plugins und Themes, für die Beiträge zu nuevo5, mit Geltungsbereich |
 | [`LICENSES/MIT-0.txt`](./LICENSES/MIT-0.txt) | Lizenz für eigenständige eigene Codebeispiele (Abschnitt 5.4a) |
+| [`LICENSES/MIT.txt`](./LICENSES/MIT.txt) | Lizenz für die Typen und Helfer des Plugin-SDK, die Hersteller in ihre Plugins und Programme übernehmen (Abschnitt 5.4a) |
 | [SECURITY.md](./SECURITY.md) | Umgang mit Sicherheitslücken. Nie öffentlich in Issues oder PRs melden. |
 
 ## 2. Quellen und Faktentreue
@@ -64,7 +65,7 @@ Dieses Repository ist eine **veränderte Fassung** eines Werks der shopware AG. 
 
 ### 5.1 Lizenz des Projekts und der Beiträge
 
-- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben (einzige Ausnahme: eigenständige Codebeispiele unter MIT-0 nach Abschnitt 5.4a).
+- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben (einzige Ausnahme: eigenständige Codebeispiele unter MIT-0 und die Dateien des Plugin-SDK unter MIT nach Abschnitt 5.4a).
 - Die **proprietäre Lizenz** der shopware AG gilt für dieses Repository nicht und kann von niemandem im Projekt vergeben werden. Formulierungen wie „Dual License“ oder „proprietär“ gehören nicht in eigene Texte oder `composer.json`.
 - **Zwei getrennte Plugin-Erlaubnisse (AGPLv3 § 7):**
   - Die **Zusatzerlaubnis der shopware AG** für vollständig selbst geschriebene Plugins steht in ihrem ursprünglichen Wortlaut unverändert in `license.txt`. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core (Erläuterung in `license.txt`). Sie wird nicht auf Beiträge zu nuevo5 ausgedehnt.
@@ -126,6 +127,7 @@ Nicht betroffen: Upstream-Dateien der shopware AG behalten ihren Kopf (nur Ände
 Für Codebeispiele gilt eine Abgrenzungsregel:
 
 - **MIT-0** (`LICENSES/MIT-0.txt`): ausschließlich eigenständige, von der HQ GmbH oder berechtigten Mitwirkenden geschaffene Codebeispiele (Dokumentation und Handbuch, Beispiel-Plugins, Plugin-Vorlagen).
+- **MIT** (`LICENSES/MIT.txt`): nur die eigenen Dateien in `plugin-sdk/admin/` und `plugin-sdk/webhook/`. Welche Lizenz in welchem Ordner von `plugin-sdk/` gilt, steht in [`plugin-sdk/README.md`](./plugin-sdk/README.md).
 - **AGPL-3.0:** übernommene oder abgeleitete Codebestandteile von Shopware.
 - **Gemischte Beispiele:** MIT-0 nur für eindeutig abgrenzbare eigene Bestandteile; Shopware-Anteile bleiben gekennzeichnet und unter der AGPL.
 

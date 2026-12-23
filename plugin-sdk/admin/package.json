@@ -1,0 +1,15 @@
+{
+  "name": "@nuevo5/admin-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types and replacement modules for plugins with pages in the backend of nuevo5.",
+  "license": "MIT",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./shims/*": "./shims/*"
+  }
+}

@@ -50,6 +50,12 @@ if grep -qE '^(tools/(admin-api|changelog)|docs/backend)/.' "$list"; then
     failed=1
 fi
 
+# Plugin SDK: only the types admin-app/ needs for its build, and their license.
+if [ "$(grep '^plugin-sdk/.*[^/]$' "$list" | LC_ALL=C sort)" != "$(printf 'plugin-sdk/admin/LICENSE\nplugin-sdk/admin/index.d.ts')" ]; then
+    echo "::error::The release archive must contain plugin-sdk/admin/index.d.ts and plugin-sdk/admin/LICENSE and nothing else of plugin-sdk/ (.gitattributes)."
+    failed=1
+fi
+
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi

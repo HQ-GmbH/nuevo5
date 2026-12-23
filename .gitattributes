@@ -32,5 +32,14 @@ changelog.d/README.md export-ignore
 /docs/backend/ export-ignore
 /tools/admin-api/ export-ignore
 /tools/changelog/ export-ignore
+# Plugin SDK: only the types, which admin-app/ needs for its build, and their license
+/plugin-sdk/README.md export-ignore
+/plugin-sdk/admin/* export-ignore
+/plugin-sdk/admin/index.d.ts -export-ignore
+/plugin-sdk/admin/LICENSE -export-ignore
+/plugin-sdk/api/ export-ignore
+/plugin-sdk/examples/ export-ignore
+/plugin-sdk/templates/ export-ignore
+/plugin-sdk/webhook/ export-ignore
 # Internal programming instructions: never part of release archives (already covered by .github/, stated explicitly)
 /.github/PROGRAMMIERANWEISUNGEN.md export-ignore

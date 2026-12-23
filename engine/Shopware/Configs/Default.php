@@ -418,6 +418,18 @@ return array_replace_recursive([
             'php_binary' => null,
         ],
     ],
+    // nuevo5: plugin SDK. "enabled" => false starts the new backend without the pages, tabs and other extensions of
+    // plugins; their services on the server keep working.
+    'plugin_extensions' => [
+        'enabled' => true,
+    ],
+    // nuevo5: outgoing webhooks. The operator switches them on in the backend; "enabled" => false forbids them for the
+    // whole installation. "allow_internal": targets in the own network as "host:port", which are blocked otherwise and
+    // may use http; only here, so that nobody can reach into the network of the shop from the backend.
+    'nuevo5_webhooks' => [
+        'enabled' => true,
+        'allow_internal' => [],
+    ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,

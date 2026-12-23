@@ -1,0 +1,183 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\PluginSdk\Internal;
+
+use InvalidArgumentException;
+use Nuevo5\PluginSdk\SdkVersion;
+use Nuevo5\PluginSdk\Tags;
+use Symfony\Component\DependencyInjection\ChildDefinition;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+
+/**
+ * Takes the services with a tag of the SDK away from plugins whose SDK version does not fit. A class that does not fit
+ * the interface any more is a fatal error as soon as PHP loads it, and Symfony loads the classes of the services while
+ * it builds the container (services without a "class" attribute, autowiring and its error messages, every tagged
+ * iterator and locator). One outdated plugin would stop the whole shop.
+ *
+ * The service stays as a synthetic one without a class: other services of the plugin may refer to it, and only its use
+ * fails. The other services of the plugin work as before.
+ *
+ * Has to run before the passes of Symfony ({@see self::PRIORITY}). Classes that Symfony already loads while it reads
+ * the services.xml are out of reach: a plugin must not register its SDK classes with <prototype> and must write the
+ * tags at the service, not into <instanceof>.
+ */
+final class OutdatedPluginPass implements CompilerPassInterface
+{
+    /**
+     * The first passes of Symfony have 100
+     */
+    public const PRIORITY = 200;
+
+    public const MANIFEST = 'Resources/admin/extension.json';
+
+    public function process(ContainerBuilder $container): void
+    {
+        $directories = $this->pluginDirectories($container);
+        if ($directories === []) {
+            return;
+        }
+
+        /** @var array<string, bool> $outdated by name of the plugin */
+        $outdated = [];
+        $withdrawn = [];
+        foreach ($container->getDefinitions() as $id => $definition) {
+            $class = $this->className($container, $id, $definition);
+            $plugin = $class === null ? null : ServiceClasses::pluginOf($class);
+            if ($plugin === null || !isset($directories[$plugin]) || !$this->isTagged($container, $definition)) {
+                continue;
+            }
+            $outdated[$plugin] ??= $this->isOutdated($container, $directories[$plugin]);
+            if ($outdated[$plugin]) {
+                $withdrawn[$id] = true;
+            }
+        }
+
+        foreach (array_keys($this->withDecorators($container, $withdrawn)) as $id) {
+            $container->setDefinition($id, (new Definition())->setSynthetic(true)->setPublic(true));
+            $container->log($this, sprintf('The service "%s" is left out, the SDK version of its plugin does not fit.', $id));
+        }
+    }
+
+    /**
+     * @return array<string, string> directory by name of the plugin, without the bundles of the core
+     */
+    private function pluginDirectories(ContainerBuilder $container): array
+    {
+        $bundles = $container->hasParameter('kernel.bundles_metadata') ? $container->getParameter('kernel.bundles_metadata') : [];
+        $directories = [];
+        foreach (\is_array($bundles) ? $bundles : [] as $bundle) {
+            $plugin = ServiceClasses::pluginOf((string) $bundle['namespace']);
+            if ($plugin !== null) {
+                $directories[$plugin] = (string) $bundle['path'];
+            }
+        }
+
+        return $directories;
+    }
+
+    /**
+     * Class of a service without loading it, null if it is not known yet.
+     */
+    private function className(ContainerBuilder $container, string $id, Definition $definition): ?string
+    {
+        while ($definition->getClass() === null && $definition instanceof ChildDefinition && $container->has($definition->getParent())) {
+            $id = $definition->getParent();
+            $definition = $container->findDefinition($id);
+        }
+        $class = $definition->getClass() ?? ($definition->getFactory() === null ? $id : null);
+        try {
+            $class = $container->getParameterBag()->resolveValue($class);
+        } catch (ParameterNotFoundException) {
+            // Symfony names the parameter in a later pass
+            return null;
+        }
+
+        return \is_string($class) ? ltrim($class, '\\') : null;
+    }
+
+    /**
+     * True for services with a tag of the SDK and for decorators of such services, which get the tags later.
+     */
+    private function isTagged(ContainerBuilder $container, Definition $definition): bool
+    {
+        $seen = [];
+        while (true) {
+            foreach (Tags::ALL as $tag) {
+                if ($definition->hasTag($tag)) {
+                    return true;
+                }
+            }
+            $decorated = $definition->getDecoratedService()[0] ?? null;
+            if ($decorated === null || isset($seen[$decorated]) || !$container->has($decorated)) {
+                return false;
+            }
+            $seen[$decorated] = true;
+            $definition = $container->findDefinition($decorated);
+        }
+    }
+
+    /**
+     * Symfony refuses to decorate a synthetic service, so services of other plugins that decorate one go as well.
+     *
+     * @param array<string, true> $withdrawn by service id
+     *
+     * @return array<string, true>
+     */
+    private function withDecorators(ContainerBuilder $container, array $withdrawn): array
+    {
+        if ($withdrawn === []) {
+            return [];
+        }
+        do {
+            $count = \count($withdrawn);
+            foreach ($container->getDefinitions() as $id => $definition) {
+                $decorated = $definition->getDecoratedService()[0] ?? null;
+                if ($decorated !== null && isset($withdrawn[$decorated])) {
+                    $withdrawn[$id] = true;
+                }
+            }
+        } while (\count($withdrawn) > $count);
+
+        return $withdrawn;
+    }
+
+    /**
+     * Reads only the SDK version. Other mistakes in the file do not make classes unusable and are reported at runtime.
+     */
+    private function isOutdated(ContainerBuilder $container, string $directory): bool
+    {
+        $file = $directory . '/' . self::MANIFEST;
+        // Builds the container again if the file changes, appears or disappears
+        if (!$container->fileExists($file)) {
+            return false;
+        }
+        $manifest = json_decode((string) file_get_contents($file), true);
+        $versions = \is_array($manifest) ? $manifest['sdk'] ?? null : null;
+        $versions = array_values(array_filter(\is_array($versions) ? $versions : [$versions], '\is_string'));
+
+        try {
+            return SdkVersion::status($versions) !== SdkVersion::OK;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+}

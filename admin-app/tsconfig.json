@@ -14,7 +14,12 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "types": ["vite/client"],
-    "jsx": "preserve"
+    "jsx": "preserve",
+    "paths": {
+      "vue": ["./node_modules/vue"],
+      "vue-router": ["./node_modules/vue-router"],
+      "vue-i18n": ["./node_modules/vue-i18n"]
+    }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "build/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "build/**/*.ts", "vite.config.ts", "../plugin-sdk/admin/index.d.ts"]
 }

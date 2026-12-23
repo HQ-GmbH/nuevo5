@@ -55,6 +55,13 @@ file engine/Shopware/Plugins/Default/Core/Foo/plugin.png 'PUBLIC'
 file custom/plugins/Foo/plugin.xml
 file custom/plugins/Foo/Resources/config.xml
 file custom/plugins/Foo/plugin.png 'PUBLIC'
+file custom/plugins/Foo/Resources/acl.xml
+file custom/plugins/Foo/Resources/admin/extension.json 'PUBLIC'
+file custom/plugins/Foo/Resources/admin/index.js 'PUBLIC'
+file custom/plugins/Foo/Resources/admin/main-Ab12.js 'PUBLIC'
+file custom/plugins/Foo/Resources/admin/main-Ab12.js.map
+file custom/plugins/Foo/Resources/admin/style.css 'PUBLIC'
+file custom/project/Bar/Resources/admin/pages/page.js 'PUBLIC'
 file custom/plugins/Foo/Foo.php '<?php echo "EXECUTED";'
 file themes/Frontend/Foo/package.json
 file themes/Frontend/Foo/Gruntfile.js
@@ -89,6 +96,8 @@ file recovery/common/vendor/composer/installed.json
 file sbom/composer.cdx.json
 file docs/BACKEND-ARCHITEKTUR.md
 file tools/x.txt
+file plugin-sdk/admin/index.d.ts
+file plugin-sdk/x.txt
 file tests/x.txt
 file build/x.txt
 file snippets/frontend.ini

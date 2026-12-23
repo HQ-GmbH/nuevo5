@@ -38,6 +38,8 @@ use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
+use Nuevo5\PluginSdk\Internal\OutdatedPluginPass;
+use Nuevo5\PluginSdk\Internal\PluginServiceClassPass;
 use PDO;
 use RuntimeException;
 use Shopware;
@@ -812,6 +814,9 @@ class Kernel extends SymfonyKernel
         $container->addCompilerPass(new VersionCompilerPass());
         $container->addCompilerPass(new DBALHandlerCompilerPass());
         $container->addCompilerPass(new ESHandlerCompilerPass());
+        // nuevo5: plugins made for another version of the SDK, before Symfony loads their classes
+        $container->addCompilerPass(new OutdatedPluginPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, OutdatedPluginPass::PRIORITY);
+        $container->addCompilerPass(new PluginServiceClassPass(), PassConfig::TYPE_OPTIMIZE);
 
         $container->setParameter('active_plugins', $this->activePlugins);
 

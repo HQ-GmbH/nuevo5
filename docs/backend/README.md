@@ -193,4 +193,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `emotion-transfer` | Einkaufswelten: Vorlagen, Import, Export |
 | `plugin-sdk-ui` | Plugin-SDK: Oberfläche |
 | `plugin-sdk-server` | Plugin-SDK: Server |
+| `plugin-events` | Plugin-SDK: Ereignisse nach dem Speichern |
+| `plugin-list-columns` | Plugin-SDK: Listenspalten von Plugins |
+| `webhooks` | Webhooks, ausgehend und eingehend |
 | `software-updates` | Updates von nuevo5 aus dem Backend, Update-Hinweis auf der Startseite |

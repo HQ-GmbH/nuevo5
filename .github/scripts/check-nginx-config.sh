@@ -71,6 +71,12 @@ expect /media/image/b.svg 200 '<svg' "Content-Security-Policy: script-src 'none'
 expect /media/image/missing.jpg 200 'FRONT /media/image/missing.jpg'
 expect /backend/media/image/a.png 200 'PUBLIC'
 expect /custom/plugins/Foo/plugin.png 200 'PUBLIC'
+# User interface of plugins: modules need a JavaScript type, otherwise the browser refuses them
+expect /custom/plugins/Foo/Resources/admin/index.js?v=1a2b 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+expect /custom/plugins/Foo/Resources/admin/main-Ab12.js 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+expect /custom/project/Bar/Resources/admin/pages/page.js 200 'PUBLIC' 'Content-Type: \(text\|application\)/javascript'
+expect /custom/plugins/Foo/Resources/admin/style.css?v=1a2b 200 'PUBLIC' 'Content-Type: text/css'
+expect /custom/plugins/Foo/Resources/admin/extension.json 200 'PUBLIC' 'Content-Type: application/json'
 expect /engine/Shopware/Plugins/Default/Core/Foo/plugin.png 200 'PUBLIC'
 expect /themes/Frontend/Foo/frontend/_public/src/js/a.js 200 'PUBLIC'
 # The classic backend loads these two libraries in the browser
@@ -81,20 +87,21 @@ expect /files/downloads/manual.zip 200 'PUBLIC'
 expect /.well-known/security.txt 200 'PUBLIC'
 expect /license.txt 200 'PUBLIC'
 # Directories of the repository: the shop answers, so that a category may have the same name
-for path in /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt /tools/x.txt /snippets/frontend.ini /tools/ /tools/hammer; do
+for path in /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt /tools/x.txt /snippets/frontend.ini /tools/ /tools/hammer /plugin-sdk/ /plugin-sdk/x.txt /plugin-sdk/admin/index.d.ts; do
     expect "$path" 200 "FRONT $path"
 done
 
 # Never delivered
 for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.ts \
     /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
+    /custom/plugins/Foo/Resources/admin/main-Ab12.js.map \
     /web/cache/config_1.json /web/cache/all.less \
     /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
     /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP \
     /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
     /engine/Library/Zend/Db.php /engine/Library/Zend/Locale/Data/de.xml /engine/Library/TinyMce/evil.php \
     /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
-    /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Foo.php \
+    /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Resources/acl.xml /custom/plugins/Foo/Foo.php \
     /themes/Frontend/Foo/package.json /themes/Frontend/Foo/Gruntfile.js /themes/Frontend/Foo/frontend/index/index.tpl \
     /.env /.git/HEAD /.htaccess /config.php /config.php.dist /composer.json /composer.lock /README.md \
     /UPGRADE-5.7.md /nginx.conf.dist /autoload.php /CHANGELOG.md /_sql/migrations/1.sql /sbom/composer.cdx.json \
