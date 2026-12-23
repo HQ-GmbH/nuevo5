@@ -1,0 +1,299 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+/*
+ * Signs an update package for the backend (build/update/README.md). Runs offline and without Composer: it needs this
+ * repository and PHP with "sodium" and "zip". The secret key never belongs into the repository or onto a web server.
+ */
+
+use Nuevo5\Components\Update\Nuevo5Version;
+use Nuevo5\Components\Update\PackageContents;
+use Nuevo5\Components\Update\SignedManifest;
+use Nuevo5\Components\Update\UpdateException;
+use Nuevo5\Components\Update\UpdateKeys;
+use Nuevo5\Components\Update\UpdateManifest;
+use Nuevo5\PluginMigration\Archive\ExtractionException;
+use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$repository = \dirname(__DIR__, 2);
+spl_autoload_register(static function (string $class) use ($repository): void {
+    foreach ([UpdateManifest::class, SafeZipExtractor::class] as $known) {
+        $namespace = substr($known, 0, (int) strrpos($known, '\\') + 1);
+        if (str_starts_with($class, $namespace)) {
+            require $repository . '/engine/' . str_replace('\\', '/', $class) . '.php';
+        }
+    }
+});
+
+const USAGE = <<<'TEXT'
+Usage: php build/update/update.php <command>
+
+  key <file>                                     create a key pair; the secret key is written to <file>, encrypted
+  public <key file>                              show the public key again
+  sign <package.zip> <description.json> <key file> [update.json]
+                                                 sign a package; writes update.json next to it
+  add-signature <update.json> <key file>         add the signature of a second key (change of the key)
+  renew <update.json> <key file> <days>          same package, new dates, signed again
+  verify <update.json> <package.zip> <public key>...
+                                                 the checks of a shop
+
+TEXT;
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+}
+
+function readInput(string $file): string
+{
+    $content = is_file($file) ? file_get_contents($file) : false;
+
+    return $content !== false ? $content : fail(sprintf('Cannot read %s', $file));
+}
+
+/**
+ * From the terminal without showing it, otherwise from standard input (one line), never as an argument: arguments are
+ * visible to other users and end up in the history of the shell.
+ */
+function askPassphrase(string $question): string
+{
+    $terminal = stream_isatty(STDIN);
+    fwrite(STDERR, $question . ': ');
+    if ($terminal) {
+        shell_exec('stty -echo');
+    }
+    try {
+        $passphrase = rtrim((string) fgets(STDIN), "\r\n");
+    } finally {
+        if ($terminal) {
+            shell_exec('stty echo');
+        }
+        fwrite(STDERR, PHP_EOL);
+    }
+
+    return $passphrase;
+}
+
+function deriveKey(string $passphrase, string $salt): string
+{
+    return sodium_crypto_pwhash(
+        SODIUM_CRYPTO_SECRETBOX_KEYBYTES,
+        $passphrase,
+        $salt,
+        SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE,
+        SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE,
+        SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13
+    );
+}
+
+function createKey(string $file, string $repository): void
+{
+    $directory = realpath(\dirname($file));
+    if ($directory === false || file_exists($file)) {
+        fail('The directory does not exist, or the file already exists.');
+    }
+    if (str_starts_with($directory . '/', realpath($repository) . '/')) {
+        fail('The secret key must not be stored inside the repository.');
+    }
+    $passphrase = askPassphrase('New passphrase (at least 16 characters)');
+    if (mb_strlen($passphrase) < 16) {
+        fail('The passphrase is too short.');
+    }
+    if (!hash_equals($passphrase, askPassphrase('Passphrase again'))) {
+        fail('The passphrases are different.');
+    }
+    $pair = sodium_crypto_sign_keypair();
+    $public = sodium_crypto_sign_publickey($pair);
+    $salt = random_bytes(SODIUM_CRYPTO_PWHASH_SALTBYTES);
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    umask(0077);
+    $written = file_put_contents($file, json_encode([
+        'type' => 'nuevo5-update-key',
+        'name' => UpdateKeys::name($public),
+        'public' => base64_encode($public),
+        'salt' => base64_encode($salt),
+        'nonce' => base64_encode($nonce),
+        'secret' => base64_encode(sodium_crypto_secretbox(sodium_crypto_sign_secretkey($pair), $nonce, deriveKey($passphrase, $salt))),
+    ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . PHP_EOL);
+    if ($written === false) {
+        fail('The key could not be written.');
+    }
+    showPublicKey($file);
+}
+
+/**
+ * @return array<string, string>
+ */
+function readKeyFile(string $file): array
+{
+    $data = json_decode(readInput($file), true);
+    if (!\is_array($data) || ($data['type'] ?? null) !== 'nuevo5-update-key') {
+        fail(sprintf('%s is not a key file of this tool.', $file));
+    }
+
+    return array_map(strval(...), $data);
+}
+
+function showPublicKey(string $file): void
+{
+    $data = readKeyFile($file);
+    echo 'Name of the key: ', $data['name'], PHP_EOL, 'Public key (engine/Nuevo5/Components/Update/UpdateKeys.php): ', $data['public'], PHP_EOL;
+}
+
+function openKey(string $file): string
+{
+    $data = readKeyFile($file);
+    $secret = sodium_crypto_secretbox_open(
+        (string) base64_decode($data['secret'], true),
+        (string) base64_decode($data['nonce'], true),
+        deriveKey(askPassphrase('Passphrase of the key ' . $data['name']), (string) base64_decode($data['salt'], true))
+    );
+
+    return $secret !== false && $secret !== '' ? $secret : fail('The passphrase is wrong or the key file is damaged.');
+}
+
+function writeOutput(string $file, string $content): void
+{
+    if (file_put_contents($file, $content) === false) {
+        fail(sprintf('Cannot write %s', $file));
+    }
+    echo 'Written: ', $file, PHP_EOL;
+}
+
+/**
+ * @return array{0: string, 1: string} times "created" and "expires"
+ */
+function validity(mixed $days): array
+{
+    if (!is_numeric($days) || (int) $days < 1 || (int) $days > 400) {
+        fail('The description must be valid for 1 to 400 days ("validDays").');
+    }
+
+    return [gmdate('Y-m-d\TH:i:s\Z'), gmdate('Y-m-d\TH:i:s\Z', time() + (int) $days * 86400)];
+}
+
+function sign(string $package, string $descriptionFile, string $keyFile, string $output): void
+{
+    $input = json_decode(readInput($descriptionFile), true);
+    if (!\is_array($input) || !Nuevo5Version::isValid((string) ($input['version'] ?? ''))) {
+        fail('The description needs a valid "version".');
+    }
+    [$files, $unpacked] = measure($package);
+    [$created, $expires] = validity($input['validDays'] ?? null);
+    $manifest = json_encode([
+        'format' => UpdateManifest::FORMAT,
+        'product' => UpdateManifest::PRODUCT,
+        'version' => $input['version'],
+        'package' => basename($package),
+        'size' => filesize($package),
+        'sha256' => hash_file('sha256', $package),
+        'files' => $files,
+        'unpackedSize' => $unpacked,
+        'minimumVersion' => $input['minimumVersion'] ?? null,
+        'minimumPhp' => $input['minimumPhp'] ?? null,
+        'minimumMysql' => $input['minimumMysql'] ?? null,
+        'minimumMariadb' => $input['minimumMariadb'] ?? null,
+        'created' => $created,
+        'expires' => $expires,
+        'security' => $input['security'] ?? null,
+        'notes' => $input['notes'] ?? null,
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    // The same rules as in the shop, before the passphrase is asked
+    $checked = UpdateManifest::fromJson($manifest);
+    PackageContents::check($package, $checked->version, $checked->files, $checked->unpackedSize);
+    printf("Version %s, %d files, %.1f MB, valid until %s\n", $checked->version, $files, $checked->size / 1048576, $expires);
+    writeOutput($output, SignedManifest::create($manifest, openKey($keyFile)));
+}
+
+/**
+ * @return array{0: int, 1: int} number of files, size of the files
+ */
+function measure(string $package): array
+{
+    $files = (new SafeZipExtractor(UpdateManifest::MAX_FILES, UpdateManifest::MAX_PACKAGE_BYTES, UpdateManifest::MAX_UNPACKED_BYTES))->fileNames($package);
+    $zip = new ZipArchive();
+    if ($zip->open($package, ZipArchive::RDONLY) !== true) {
+        fail('The package cannot be read.');
+    }
+    $bytes = 0;
+    foreach ($files as $name) {
+        $bytes += (int) ($zip->statName($name)['size'] ?? 0);
+    }
+    $zip->close();
+
+    return [\count($files), $bytes];
+}
+
+function renew(string $file, string $keyFile, string $days): void
+{
+    [$manifest] = SignedManifest::parse(readInput($file));
+    $secret = openKey($keyFile);
+    // Only what this key has signed before gets new dates
+    SignedManifest::open(readInput($file), new UpdateKeys([base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret))]));
+    [$created, $expires] = validity($days);
+    $data = ['created' => $created, 'expires' => $expires] + (array) json_decode($manifest, true, 8, JSON_THROW_ON_ERROR);
+    $renewed = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    UpdateManifest::fromJson($renewed);
+    writeOutput($file, SignedManifest::create($renewed, $secret));
+    echo 'Valid until ', $expires, '. Signatures of other keys are gone; add them again with "add-signature".', PHP_EOL;
+}
+
+/**
+ * @param list<string> $publicKeys
+ */
+function verify(string $file, string $package, array $publicKeys): void
+{
+    $manifest = SignedManifest::open(readInput($file), new UpdateKeys($publicKeys));
+    if ($manifest->isExpired(new DateTimeImmutable())) {
+        fail('The description has expired.');
+    }
+    if (basename($package) !== $manifest->package || filesize($package) !== $manifest->size || hash_file('sha256', $package) !== $manifest->sha256) {
+        fail('The package is not the one of the description.');
+    }
+    PackageContents::check($package, $manifest->version, $manifest->files, $manifest->unpackedSize);
+    printf("OK: version %s, valid until %s\n", $manifest->version, $manifest->expires->format('Y-m-d H:i T'));
+}
+
+if (!SignedManifest::isSupported() || !\extension_loaded('zip')) {
+    fail('PHP needs the extensions "sodium" and "zip".');
+}
+
+$arguments = \array_slice($argv, 1);
+$command = array_shift($arguments);
+$count = \count($arguments);
+try {
+    match (true) {
+        $command === 'key' && $count === 1 => createKey($arguments[0], $repository),
+        $command === 'public' && $count === 1 => showPublicKey($arguments[0]),
+        $command === 'sign' && ($count === 3 || $count === 4) => sign($arguments[0], $arguments[1], $arguments[2], $arguments[3] ?? \dirname($arguments[0]) . '/update.json'),
+        $command === 'add-signature' && $count === 2 => (static function (string $file, string $keyFile): void {
+            [$manifest, $signatures] = SignedManifest::parse(readInput($file));
+            UpdateManifest::fromJson($manifest);
+            writeOutput($file, SignedManifest::create($manifest, openKey($keyFile), $signatures));
+        })(...$arguments),
+        $command === 'renew' && $count === 3 => renew(...$arguments),
+        $command === 'verify' && $count >= 3 => verify($arguments[0], $arguments[1], \array_slice($arguments, 2)),
+        default => fail(USAGE),
+    };
+} catch (UpdateException|ExtractionException|JsonException|SodiumException $exception) {
+    fail($exception->getMessage());
+}

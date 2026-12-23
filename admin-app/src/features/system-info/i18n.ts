@@ -249,6 +249,7 @@ export default {
         list_export: 'Listenexport',
         login_as_customer: 'Anmeldung als Kunde',
         number_range: 'Nummernkreis',
+        software_updates: 'Updates von nuevo5',
         system_checks: 'Systemprüfung',
         system_log_downloaded: 'Technische Meldungen heruntergeladen',
         system_log_viewed: 'Technische Meldungen angesehen',
@@ -482,6 +483,10 @@ export default {
         nuevo5systemchecks: {
           name: 'Systemprüfung',
           text: 'Prüft jede Nacht Server, Sicherheit und Shopdaten.',
+        },
+        nuevo5updatesearch: {
+          name: 'Suche nach Updates',
+          text: 'Sieht jede Nacht nach, ob es eine neue Version von nuevo5 gibt. Arbeitet nur, wenn du die tägliche Suche unter „Updates“ einschaltest, und installiert nichts.',
         },
         birthday: {
           name: 'Geburtstagsgruß',
@@ -834,6 +839,7 @@ export default {
         list_export: 'List export',
         login_as_customer: 'Login as customer',
         number_range: 'Number range',
+        software_updates: 'Updates of nuevo5',
         system_checks: 'System check',
         system_log_downloaded: 'Technical messages downloaded',
         system_log_viewed: 'Technical messages viewed',
@@ -1067,6 +1073,10 @@ export default {
         nuevo5systemchecks: {
           name: 'System check',
           text: 'Checks server, security and shop data every night.',
+        },
+        nuevo5updatesearch: {
+          name: 'Search for updates',
+          text: 'Looks every night whether there is a new version of nuevo5. Works only if you switch on the daily search under “Updates”, and installs nothing.',
         },
         birthday: {
           name: 'Birthday greeting',

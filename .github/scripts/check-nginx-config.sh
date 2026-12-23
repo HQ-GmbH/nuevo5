@@ -48,6 +48,7 @@ file var/log/production.log
 file var/plugin-migration/jobs/1/upload.zip
 file files/documents/invoice.pdf
 file files/backup/dump.sql
+file files/update/files/shopware.php
 file media/image/a.png 'PUBLIC'
 file media/image/b.svg '<svg xmlns="http://www.w3.org/2000/svg"/>'
 file media/image/evil.php '<?php echo "EXECUTED";'
@@ -176,7 +177,7 @@ for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.t
     /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
     /web/cache/config_1.json /web/cache/all.less \
     /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
-    /files/documents/invoice.pdf /files/backup/dump.sql /media/temp/upload.png /media/image/evil.php \
+    /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /media/temp/upload.png /media/image/evil.php \
     /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
     /engine/Library/Zend/Db.php /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
     /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Foo.php \

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update;
@@ -32,11 +35,18 @@ class CleanupFilesFinder
     private $shopwarePath;
 
     /**
-     * @param string $shopwarePath
+     * @var string
      */
-    public function __construct($shopwarePath)
+    private $assetPath;
+
+    /**
+     * @param string $shopwarePath
+     * @param string $assetPath    directory with the list of deleted files
+     */
+    public function __construct($shopwarePath, $assetPath = UPDATE_ASSET_PATH)
     {
         $this->shopwarePath = $shopwarePath;
+        $this->assetPath = $assetPath;
     }
 
     /**
@@ -44,7 +54,7 @@ class CleanupFilesFinder
      */
     public function getCleanupFiles()
     {
-        $cleanupFile = UPDATE_ASSET_PATH . '/cleanup.txt';
+        $cleanupFile = $this->assetPath . '/cleanup.txt';
         if (!is_file($cleanupFile)) {
             return [];
         }
@@ -53,6 +63,9 @@ class CleanupFilesFinder
 
         $cleanupList = [];
         foreach ($lines as $path) {
+            if (!$this->isRelativePath($path)) {
+                continue;
+            }
             $realpath = $this->shopwarePath . '/' . $path;
             if (file_exists($realpath)) {
                 $cleanupList[] = $realpath;
@@ -60,5 +73,14 @@ class CleanupFilesFinder
         }
 
         return $cleanupList;
+    }
+
+    /**
+     * An empty line or ".." would mean the shop itself or files outside of it.
+     */
+    private function isRelativePath(string $path): bool
+    {
+        return preg_match('/[\x00-\x1F\x7F\\\\]/', $path) !== 1
+            && array_intersect(explode('/', rtrim($path, '/')), ['', '.', '..']) === [];
     }
 }

@@ -35,7 +35,6 @@ export default {
       payments: { label: 'Zahlungen', hint: 'Vorgänge der Zahlungsanbieter', was: 'Kunden' },
       emotions: { label: 'Einkaufswelten', hint: 'Startseite und Aktionsseiten gestalten' },
       settings: { label: 'Grundeinstellungen', hint: 'Steuern, Länder, Storefront' },
-      updates: { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' },
     },
   },
   shell: {
