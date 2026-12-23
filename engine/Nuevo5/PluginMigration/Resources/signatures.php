@@ -2408,6 +2408,7 @@ return [
         'Shopware\Components\DependencyInjection\Compiler\PluginResourceCompilerPass' => ['process' => '1 void'],
         'Shopware\Components\DependencyInjection\Container' => ['getValue' => '2 mixed', 'reset' => '1 void', 'set' => '3 void'],
         'Shopware\Components\DependencyInjection\LegacyPhpDumper' => ['dump' => '1 array|string'],
+        'Shopware\Components\HolidayTableUpdater' => ['getNextDate' => '1 ?string'],
         'Shopware\Components\HttpCache\UrlProvider\FormProvider' => ['getBaseQuery' => '0 Doctrine\DBAL\Query\QueryBuilder', 'getCount' => '1 int', 'getName' => '0 string', 'getUrls' => '3 array'],
         'Shopware\Components\HttpClient\GuzzleHttpClient' => ['delete' => '2 Shopware\Components\HttpClient\Response', 'get' => '2 Shopware\Components\HttpClient\Response', 'head' => '2 Shopware\Components\HttpClient\Response', 'patch' => '3 Shopware\Components\HttpClient\Response', 'post' => '3 Shopware\Components\HttpClient\Response', 'put' => '3 Shopware\Components\HttpClient\Response'],
         'Shopware\Components\License\Service\LicenseServiceSubscriber' => ['hasBackendLogin' => '0 bool'],
