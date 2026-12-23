@@ -28,15 +28,15 @@
 return [
     'menuitem_language-selection' => 'Start',
     'menuitem_requirements' => 'System requirements',
-    'menuitem_database-configuration' => 'Database configuration',
+    'menuitem_database-configuration' => 'Database',
     'menuitem_database-import' => 'Installation',
-    'menuitem_configuration' => 'Configuration',
+    'menuitem_configuration' => 'Basic settings',
     'menuitem_finish' => 'Done',
-    'menuitem_license' => 'Terms of service',
+    'menuitem_license' => 'License',
 
-    'license_incorrect' => 'The licence key entered does not appear to be valid',
-    'license_does_not_match' => 'The licence key entered does not match a commercial version',
-    'license_domain_error' => 'The licence key entered is not valid for the domain: ',
+    'license_incorrect' => 'The license key entered does not appear to be valid',
+    'license_does_not_match' => 'The license key entered does not match a commercial version',
+    'license_domain_error' => 'The license key entered is not valid for the domain: ',
 
     'version_text' => '<strong>Version:</strong>',
     'back' => 'Back',
@@ -53,31 +53,27 @@ return [
     'select_language_pt' => 'Português',
     'select_language_pl' => 'Polski',
 
-    'language-selection_select_language' => 'Language installation wizard',
-    'language-selection_header' => 'Your nuevo5 installation',
-    'language-selection_info_message' => 'The language you select here only applies to the installation wizard. You can specify the language for your shop later.',
-    'language-selection_welcome_message' => <<<'EOT'
+    'language-selection_select_language' => 'Language of the installer',
+    'language-selection_header' => 'Install nuevo5',
+    'language-selection_info_message' => 'This language only applies to the installer. You choose the language of your shop later.',
+    'language-selection_welcome_message' => '
 <p>
-    We are delighted you want to join our fantastic, global nuevo5 community.
+    This installer sets up your shop in a few steps. Have the access data of your database ready.
 </p>
 <p>
-    We will now take you through the installation process step by step. If you have any questions, ask them in the <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">nuevo5 discussions on GitHub</a>.
+    The community answers questions in the <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">discussions on GitHub</a>.
 </p>
-<p>
-    <strong>Let's get started</strong>
-</p>
-EOT
-    ,
+',
     'requirements_header' => 'System requirements',
     'requirements_header_files' => 'Files and directories',
     'requirements_header_system' => 'System',
-    'requirements_files_info' => 'The following files and directories must be present and have write permissions',
+    'requirements_files_info' => 'These files and directories must exist and be writable.',
     'requirements_tablefiles_colcheck' => 'File/directory',
     'requirements_tablefiles_colstatus' => 'Status',
-    'requirements_error' => '<h3 class="alert-heading">Warning!</h3>Not all of the requirements for successful installation have been met',
-    'requirements_success' => '<h3 class="alert-heading">Congratulations!</h3>All of the requirements for successful installation have been met',
-    'requirements_php_info' => 'Your server must meet the following system requirements in order to run nuevo5',
-    'requirements_php_max_compatible_version' => 'This nuevo5 version supports PHP up to version %s. The complete functionality with newer PHP versions cannot be guaranteed.',
+    'requirements_error' => '<h3 class="alert-heading">Something is missing</h3>Your server does not meet all requirements. Fix the marked items and reload the page.',
+    'requirements_success' => '<h3 class="alert-heading">Everything is ready</h3>Your server meets all requirements.',
+    'requirements_php_info' => 'nuevo5 needs this on your server.',
+    'requirements_php_max_compatible_version' => 'This version of nuevo5 is tested up to PHP %s. Errors can occur with a newer PHP version.',
     'requirements_system_colcheck' => 'Requirement',
     'requirements_system_colrequired' => 'Required',
     'requirements_system_colfound' => 'Your system',
@@ -86,61 +82,64 @@ EOT
     'requirements_hide_all' => '(hide all)',
 
     'license_agreement_header' => 'License',
-    'license_agreement_info' => 'This program is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only), with an additional permission for plugins under section 7. The full license text, including the disclaimer of warranty and liability, is shown below and in the file license.txt; notices for embedded libraries are in THIRD-PARTY-NOTICES.md. You do not need to accept the license to install or use the program (AGPLv3 section 9).',
+    'license_agreement_info' => 'nuevo5 is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only), with an additional permission for plugins under section 7. The full text, including the disclaimer of warranty and liability, is shown below and in the file license.txt. Notices for embedded libraries are in THIRD-PARTY-NOTICES.md. You do not need to accept the license to install and use nuevo5 (AGPLv3 section 9).',
 
-    'database-configuration_header' => 'Configure database',
+    'database-configuration_header' => 'Connect the database',
     'database-configuration_field_host' => 'Database server:',
     'database-configuration_advanced_settings' => 'Show advanced settings',
-    'database-configuration_field_port' => 'Database port:',
-    'database-configuration_field_socket' => 'Database socket (optional):',
-    'database-configuration_field_user' => 'Database user:',
-    'database-configuration_field_password' => 'Database password:',
-    'database-configuration_field_database' => 'Database name:',
-    'database-configuration_info' => 'The access details for the database are required in order to install nuevo5 on your system. If you are not sure what to enter, contact your administrator / hosting service.',
-    'database-configuration_version_error' => 'Your database server (%1$s) is too old. nuevo5 requires at least MySQL %2$s or MariaDB %3$s. Please update the database server or contact your hosting service.',
+    'database-configuration_field_port' => 'Port:',
+    'database-configuration_field_socket' => 'Socket (optional):',
+    'database-configuration_field_user' => 'User:',
+    'database-configuration_field_password' => 'Password:',
+    'database-configuration_field_database' => 'Name of the database:',
+    'database-configuration_info' => 'Enter the access data of your database. You get it from your hosting provider or administrator.',
+    'database-configuration_version_error' => 'Your database server (%1$s) is too old. nuevo5 needs at least MySQL %2$s or MariaDB %3$s. Update the database server or contact your hosting provider.',
     'database-configuration-create_new_database' => 'Create new database',
 
     'database-import_header' => 'Installation',
     'database-import_skip_import' => 'Skip',
     'database-import_progress' => 'Progress: ',
-    'database-import-hint' => '<strong>Note: </strong> If nuevo5 tables already exist in the configured database, these will be removed by the installation/update!',
-    'migration_counter_text_migrations' => 'Updating database',
-    'migration_counter_text_snippets' => 'Updating text modules',
-    'migration_update_success' => 'Database successfully imported!',
+    'database-import-hint' => '<strong>Warning:</strong> If the database already contains tables of nuevo5, the installation deletes them.',
+    'migration_counter_text_migrations' => 'Setting up the database',
+    'migration_counter_text_snippets' => 'Setting up the text snippets',
+    'migration_update_success' => 'The database is set up.',
 
-    'configuration_header' => 'Basic shop set-up',
-    'configuration_sconfig_text' => 'Almost done! Now you just need to make a few basic settings for your shop and the installation will be complete. Anything that you enter here can be changed later on.',
-    'configuration_sconfig_name' => 'Name of your shop:',
-    'configuration_sconfig_name_info' => 'Please enter the name of your shop',
-    'configuration_sconfig_mail' => 'E-mail address of the shop:',
-    'configuration_sconfig_mail_info' => 'Please enter your email address for outgoing e-mails',
+    'configuration_header' => 'Basic settings',
+    'configuration_sconfig_text' => 'Almost done: only a few details about your shop are missing. You can change them later in the backend.',
+    'configuration_sconfig_name' => 'Name of the shop:',
+    'configuration_sconfig_name_info' => 'This is what your customers see as the name of your shop.',
+    'configuration_sconfig_mail' => 'Email address of the shop:',
+    'configuration_sconfig_mail_info' => 'The shop sends its emails from this address.',
     'configuration_sconfig_domain' => 'Shop domain:',
     'configuration_sconfig_language' => 'Main language:',
     'configuration_sconfig_currency' => 'Default currency:',
-    'configuration_sconfig_currency_info' => 'This currency will be used as standard when setting item prices',
+    'configuration_sconfig_currency_info' => 'You maintain your prices in this currency.',
     'configuration_admin_currency_eur' => 'Euro',
-    'configuration_admin_currency_usd' => 'Dollar (US)',
-    'configuration_admin_currency_gbp' => 'Sterling (UK)',
-    'configuration_admin_username' => 'Admin login name:',
-    'configuration_admin_mail' => 'Admin e-mail:',
-    'configuration_admin_name' => 'Admin name:',
+    'configuration_admin_currency_usd' => 'US dollar',
+    'configuration_admin_currency_gbp' => 'Pound sterling',
+    'configuration_admin_username' => 'Username of the administrator:',
+    'configuration_admin_mail' => 'Email address of the administrator:',
+    'configuration_admin_name' => 'Name of the administrator:',
 
-    'configuration_admin_language_de' => 'Deutsch',
+    'configuration_admin_language_de' => 'German',
     'configuration_admin_language_en' => 'English',
-    'configuration_admin_password' => 'Admin password:',
+    'configuration_admin_password' => 'Password of the administrator:',
 
     'finish_header' => 'Installation complete',
-    'finish_info' => 'You have successfully installed nuevo5!',
-    'finish_info_heading' => 'Hooray!',
-    'finish_first_steps' => '"First steps" guide',
-    'finish_frontend' => 'Go to shop frontend',
-    'finish_backend' => 'Go to shop backend (administration)',
+    'finish_info' => 'nuevo5 is installed.',
+    'finish_info_heading' => 'Done!',
+    'finish_first_steps' => 'First steps',
+    'finish_frontend' => 'Open the shop',
+    'finish_backend' => 'Open the backend',
     'finish_message' => '
 <p>
-    <strong>Welcome to nuevo5,</strong>
+    Log in to the backend to continue setting up your shop. New to nuevo5? Then start with the <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">first steps</a>.
 </p>
-<p>
-    We are delighted to welcome you to our community. You have successfully installed nuevo5.
-<p>Your shop is now ready to use. If you are new to nuevo5, we recommend that you take a look at the guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"First steps in nuevo5"</a>. When you log in to the shop backend for the first time, our "First Run Wizard" will take you through some further basic settings.</p>
-<p>Enjoy your new online shop!</p>',
+<p>Good luck with your shop!</p>',
+
+    'error_required_fields' => 'Please fill in all fields.',
+    'error_title' => 'The installation has stopped',
+    'error_hint' => 'Fix the cause and then start the installation again.',
+    'error_details' => 'Technical details',
+    'leave_warning' => 'The installation is still running.',
 ];

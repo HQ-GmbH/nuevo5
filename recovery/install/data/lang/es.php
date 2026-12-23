@@ -32,7 +32,7 @@ return [
     'menuitem_database-import' => 'Instalación',
     'menuitem_configuration' => 'Configuración',
     'menuitem_finish' => 'Listo',
-    'menuitem_license' => 'Términos y condiciones',
+    'menuitem_license' => 'Licencia',
 
     'license_incorrect' => 'Parece que la clave de licencia introducida no es válida',
     'license_does_not_match' => 'La clave de licencia introducida no coincide con ninguna versión comercial',
@@ -143,4 +143,10 @@ EOT
     Nos complace poder darte la bienvenida a nuestra comunidad. Has instalado nuevo5 correctamente.
 <p>Ya puedes empezar a utilizar tu tienda. Si eres nuevo en nuevo5, te recomendamos que leas la guía <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primeros pasos en nuevo5"</a>. Cuando te registres por primera vez en el back-end de la tienda, nuestro asistente de instalación te guiará para que definas los ajustes básicos.</p>
 <p>¡Disfruta mucho de tu nueva tienda online!</p>',
+
+    'error_required_fields' => 'Rellena todos los campos.',
+    'error_title' => 'La instalación se ha detenido',
+    'error_hint' => 'Corrige la causa y vuelve a iniciar la instalación.',
+    'error_details' => 'Detalles técnicos',
+    'leave_warning' => 'La instalación sigue en curso.',
 ];

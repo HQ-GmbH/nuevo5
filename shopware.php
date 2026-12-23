@@ -30,10 +30,10 @@ if (PHP_VERSION_ID < 80300) {
     header('Content-type: text/html; charset=utf-8', true, 503);
 
     echo '<h2>Error</h2>';
-    echo 'Your server is running PHP version ' . PHP_VERSION . ' but Shopware 5 requires at least PHP 8.3.0';
+    echo 'Your server is running PHP ' . PHP_VERSION . ', but nuevo5 requires at least PHP 8.3.0.';
 
     echo '<h2>Fehler</h2>';
-    echo 'Auf Ihrem Server läuft PHP version ' . PHP_VERSION . ', Shopware 5 benötigt mindestens PHP 8.3.0';
+    echo 'Auf deinem Server läuft PHP ' . PHP_VERSION . '. nuevo5 braucht mindestens PHP 8.3.0.';
 
     return;
 }
@@ -55,7 +55,7 @@ if (is_file('files/update/update.json') || is_dir('update-assets')) {
 // Check for installation
 if (is_dir('recovery/install') && !is_file('recovery/install/data/install.lock')) {
     if (PHP_SAPI === 'cli') {
-        echo 'Shopware 5 must be configured before use. Please run the Shopware installer by executing \'php recovery/install/index.php\'.' . PHP_EOL;
+        echo 'nuevo5 is not installed yet. Run the installer with \'php recovery/install/index.php\'.' . PHP_EOL;
     } else {
         $basePath = 'recovery/install';
         $baseURL = str_replace(basename(__FILE__), '', $_SERVER['SCRIPT_NAME']);
@@ -70,10 +70,10 @@ if (is_dir('recovery/install') && !is_file('recovery/install/data/install.lock')
         header('Content-type: text/html; charset=utf-8', true, 503);
 
         echo '<h2>Error</h2>';
-        echo 'Shopware 5 must be configured before use. Please run the <a href="recovery/install/?language=en">installer</a>.';
+        echo 'nuevo5 is not installed yet. Please run the <a href="recovery/install/?language=en">installer</a>.';
 
         echo '<h2>Fehler</h2>';
-        echo 'Shopware 5 muss zunächst konfiguriert werden. Bitte führen Sie den <a href="recovery/install/?language=de">Installer</a> aus.';
+        echo 'nuevo5 ist noch nicht installiert. Starte den <a href="recovery/install/?language=de">Installer</a>.';
     }
     exit;
 }
@@ -87,10 +87,10 @@ if (!file_exists('vendor/autoload.php')) {
     }
 
     echo sprintf($template, 'Error');
-    echo "Please execute \"composer install\" from the command line to install the required dependencies for Shopware 5\n";
+    echo "Some libraries are missing. Run \"composer install\" on the command line in the directory of nuevo5.\n";
 
     echo sprintf($template, 'Fehler');
-    echo "Bitte führen Sie zuerst \"composer install\" aus um alle von Shopware 5 benötigten Abhängigkeiten zu installieren.\n";
+    echo "Es fehlen Bibliotheken. Führe auf der Kommandozeile im Verzeichnis von nuevo5 \"composer install\" aus.\n";
 
     exit(1);
 }

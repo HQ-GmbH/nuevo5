@@ -293,7 +293,7 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
         || empty($databaseParameters['port'])
         || empty($databaseParameters['database'])
     ) {
-        $app->render('database-configuration.php', ['error' => 'Please fill in all fields']);
+        $app->render('database-configuration.php', ['error' => $container->offsetGet('translation.service')->t('error_required_fields')]);
 
         return;
     }
@@ -349,7 +349,7 @@ $app->map('/database-import/', function () use ($app, $container, $menuHelper) {
         $menuHelper->setCurrent('database-configuration');
         $app->render(
             'database-configuration.php',
-            ['error' => 'Please fill in all fields']
+            ['error' => $container->offsetGet('translation.service')->t('error_required_fields')]
         );
 
         return;
@@ -379,7 +379,7 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
         $db = $container->offsetGet('db');
     } catch (\Exception $e) {
         $menuHelper->setCurrent('database-configuration');
-        $app->render('database-configuration.php', ['error' => 'Please fill in all fields']);
+        $app->render('database-configuration.php', ['error' => $container->offsetGet('translation.service')->t('error_required_fields')]);
 
         return;
     }

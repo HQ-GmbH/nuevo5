@@ -32,7 +32,7 @@ return [
     'menuitem_database-import' => 'Installazione',
     'menuitem_configuration' => 'Configurazione',
     'menuitem_finish' => 'Pronto',
-    'menuitem_license' => 'Condizioni generali',
+    'menuitem_license' => 'Licenza',
 
     'license_incorrect' => 'Il codice di licenza immesso sembra non essere valido',
     'license_does_not_match' => 'Il codice di licenza immesso non corrisponde a nessuna versione commerciale',
@@ -143,4 +143,10 @@ EOT
     siamo lieti di darti il benvenuto nella nostra Community. nuevo5 è stato installato con successo.
 <p>Il tuo Shop ora è pronto all\'uso. Se sei nuovo in nuevo5, ti suggeriamo di leggere la guida <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primi passi in nuevo5"</a>. Se stai effettuando il primo accesso allo Shop Backend, la nostra procedura guidata "First Run" ti spiega i passaggi principali da compiere.</p>
 <p>Buon divertimento con il tuo nuovo Onlineshop!</p>',
+
+    'error_required_fields' => 'Compila tutti i campi.',
+    'error_title' => 'L\'installazione si è interrotta',
+    'error_hint' => 'Risolvi la causa e avvia di nuovo l\'installazione.',
+    'error_details' => 'Dettagli tecnici',
+    'leave_warning' => 'L\'installazione è ancora in corso.',
 ];

@@ -22,11 +22,15 @@
     <link rel="stylesheet" type="text/css" href="<?= $baseUrl; ?>../common/assets/styles/style.css" media="all"/>
 
     <script>
-        var shopwareTranslations = {
-            'counterTextMigrations': '<?= $t->t('migration_counter_text_migrations'); ?>',
-            'counterTextSnippets':   '<?= $t->t('migration_counter_text_snippets'); ?>',
-            'updateSuccess':         '<?= $t->t('migration_update_success'); ?>'
-        }
+        var shopwareTranslations = <?= json_encode([
+            'counterTextMigrations' => $t->t('migration_counter_text_migrations'),
+            'counterTextSnippets' => $t->t('migration_counter_text_snippets'),
+            'updateSuccess' => $t->t('migration_update_success'),
+            'errorTitle' => $t->t('error_title'),
+            'errorHint' => $t->t('error_hint'),
+            'errorDetails' => $t->t('error_details'),
+            'leaveWarning' => $t->t('leave_warning'),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 </head>
 <body>

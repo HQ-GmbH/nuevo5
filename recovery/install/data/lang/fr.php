@@ -32,7 +32,7 @@ return [
     'menuitem_database-import' => 'Installation',
     'menuitem_configuration' => 'Configuration',
     'menuitem_finish' => 'Terminé',
-    'menuitem_license' => 'Conditions générales',
+    'menuitem_license' => 'Licence',
 
     'license_incorrect' => 'Échec de la vérification de la clé de licence saisie',
     'license_does_not_match' => 'La clé de licence saisie ne correspond à aucune version commerciale',
@@ -143,4 +143,10 @@ EOT
     Nous nous réjouissons de t\'accueillir dans notre communauté. nuevo5 a été installé.
 <p>Ta boutique est maintenant opérationnelle. Si tu utilises nuevo5 pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Premiers pas sur nuevo5"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
 <p>Profite bien de ta nouvelle boutique en ligne!</p>',
+
+    'error_required_fields' => 'Remplis tous les champs.',
+    'error_title' => 'L\'installation s\'est arrêtée',
+    'error_hint' => 'Corrige la cause, puis relance l\'installation.',
+    'error_details' => 'Détails techniques',
+    'leave_warning' => 'L\'installation est encore en cours.',
 ];

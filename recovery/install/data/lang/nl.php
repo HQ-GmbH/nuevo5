@@ -32,7 +32,7 @@ return [
     'menuitem_database-import' => 'Installatie',
     'menuitem_configuration' => 'Configuratie',
     'menuitem_finish' => 'Gereed',
-    'menuitem_license' => 'Algemene voorwaarden',
+    'menuitem_license' => 'Licentie',
 
     'license_incorrect' => 'De ingevoerde licentiesleutel lijkt niet geldig te zijn',
     'license_does_not_match' => 'De ingevoerde licentiesleutel hoort bij geen enkele commerciële versie',
@@ -143,4 +143,10 @@ EOT
     Fijn dat je je bij onze community hebt aangesloten. Je hebt nuevo5 geïnstalleerd.
 <p>Je winkel is nu gebruiksklaar. Als je nuevo5 nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Eerste stappen in nuevo5"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
 <p>Veel plezier met je nieuwe online winkel!</p>',
+
+    'error_required_fields' => 'Vul alle velden in.',
+    'error_title' => 'De installatie is gestopt',
+    'error_hint' => 'Los de oorzaak op en start de installatie daarna opnieuw.',
+    'error_details' => 'Technische details',
+    'leave_warning' => 'De installatie is nog bezig.',
 ];

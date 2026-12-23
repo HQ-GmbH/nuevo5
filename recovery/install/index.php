@@ -37,9 +37,9 @@ if (is_file($lockFile)) {
 if (PHP_VERSION_ID < 80300) {
     header('Content-type: text/html; charset=utf-8', true, 503);
     echo '<h2>Fehler</h2>';
-    echo 'Auf Ihrem Server läuft PHP version ' . PHP_VERSION . ', nuevo5 benötigt mindestens PHP 8.3.0.';
+    echo 'Auf deinem Server läuft PHP ' . PHP_VERSION . '. nuevo5 braucht mindestens PHP 8.3.0.';
     echo '<h2>Error</h2>';
-    echo 'Your server is running PHP version ' . PHP_VERSION . ' but nuevo5 requires at least PHP 8.3.0.';
+    echo 'Your server is running PHP ' . PHP_VERSION . ', but nuevo5 requires at least PHP 8.3.0.';
     exit;
 }
 

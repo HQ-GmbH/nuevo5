@@ -32,7 +32,7 @@ return [
     'menuitem_database-import' => 'Instalacja',
     'menuitem_configuration' => 'Konfiguracja',
     'menuitem_finish' => 'Koniec',
-    'menuitem_license' => 'Warunki świadczenia usług',
+    'menuitem_license' => 'Licencja',
 
     'license_incorrect' => 'The licence key entered does not appear to be valid',
     'license_does_not_match' => 'The licence key entered does not match a commercial version',
@@ -143,4 +143,10 @@ EOT
     Z radością witamy Cię w naszej społeczności. Pomyślnie zainstalowałeś nuevo5.
 <p>Twój sklep jest gotowy do użycia. Jeśli jesteś nowym użytkownikiem nuevo5, zalecamy zapoznanie się z przewodnikiem <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Pierwsze kroki w nuevo5"</a>. Kiedy zalogujesz się do sklepu po raz pierwszy, nasz "Kreator pierwszego uruchomienia" poprowadzi cię przez kolejne podstawowe ustawienia.</p>
 <p>Ciesz się swoim nowym sklepem internetowym!</p>',
+
+    'error_required_fields' => 'Wypełnij wszystkie pola.',
+    'error_title' => 'Instalacja została zatrzymana',
+    'error_hint' => 'Usuń przyczynę i uruchom instalację ponownie.',
+    'error_details' => 'Szczegóły techniczne',
+    'leave_warning' => 'Instalacja jeszcze trwa.',
 ];

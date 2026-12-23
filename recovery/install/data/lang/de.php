@@ -28,11 +28,11 @@
 return [
     'menuitem_language-selection' => 'Start',
     'menuitem_requirements' => 'Systemvoraussetzungen',
-    'menuitem_database-configuration' => 'Datenbank Konfiguration',
+    'menuitem_database-configuration' => 'Datenbank',
     'menuitem_database-import' => 'Installation',
-    'menuitem_configuration' => 'Konfiguration',
+    'menuitem_configuration' => 'Grundeinstellungen',
     'menuitem_finish' => 'Fertig',
-    'menuitem_license' => 'AGB',
+    'menuitem_license' => 'Lizenz',
 
     'license_incorrect' => 'Der eingegebene Lizenzschlüssel scheint nicht gültig zu sein',
     'license_does_not_match' => 'Der eingegebene Lizenzschlüssel passt zu keiner kommerziellen Version',
@@ -53,94 +53,93 @@ return [
     'select_language_pt' => 'Português',
     'select_language_pl' => 'Polski',
 
-    'language-selection_select_language' => 'Sprache Installationsassistent',
-    'language-selection_header' => 'Deine nuevo5-Installation',
-    'language-selection_info_message' => 'Die hier zu wählende Sprache bezieht sich nur auf den Installationsassistenten, die Sprache Deines Shops kannst Du später definieren.',
-    'language-selection_welcome_message' => <<<EOT
+    'language-selection_select_language' => 'Sprache des Installers',
+    'language-selection_header' => 'nuevo5 installieren',
+    'language-selection_info_message' => 'Diese Sprache gilt nur für den Installer. Die Sprache deines Shops wählst du später.',
+    'language-selection_welcome_message' => '
 <p>
-    Wir freuen uns, dass Du Teil unserer großartigen, weltweiten nuevo5-Community werden möchtest.
+    Dieser Installer richtet deinen Shop in wenigen Schritten ein. Halte dafür die Zugangsdaten deiner Datenbank bereit.
 </p>
 <p>
-    Schritt für Schritt begleiten wir Dich jetzt durch Deinen Installationsprozess. Fragen stellst Du am besten in den <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">nuevo5-Discussions auf GitHub</a>.
+    Fragen beantwortet die Community in den <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">Diskussionen auf GitHub</a>.
 </p>
-<p>
-    <strong>Los geht's</strong>
-</p>
-EOT
-    ,
+',
     'requirements_header' => 'Systemvoraussetzungen',
     'requirements_header_files' => 'Dateien und Verzeichnisse',
     'requirements_header_system' => 'System',
-    'requirements_files_info' => 'Die nachfolgenden Dateien und Verzeichnisse müssen vorhanden sein und Schreibrechte besitzen',
+    'requirements_files_info' => 'Diese Dateien und Verzeichnisse müssen vorhanden und beschreibbar sein.',
     'requirements_tablefiles_colcheck' => 'Datei/Verzeichnis',
     'requirements_tablefiles_colstatus' => 'Status',
-    'requirements_error' => '<h3 class="alert-heading">Achtung!</h3>Es sind nicht alle Voraussetzungen für eine erfolgreiche Installation erfüllt',
-    'requirements_success' => '<h3 class="alert-heading">Glückwunsch!</h3>Alle Voraussetzungen für eine erfolgreiche Installation sind erfüllt',
-    'requirements_php_info' => 'Dein Server muss die folgenden Systemvoraussetzungen erfüllen, damit nuevo5 lauffähig ist',
-    'requirements_php_max_compatible_version' => 'Diese Version von nuevo5 unterstützt PHP bis Version %s. Die vollständige Funktion mit neueren PHP Versionen kann nicht garantiert werden.',
+    'requirements_error' => '<h3 class="alert-heading">Es fehlt noch etwas</h3>Dein Server erfüllt nicht alle Voraussetzungen. Behebe die markierten Punkte und lade die Seite neu.',
+    'requirements_success' => '<h3 class="alert-heading">Alles bereit</h3>Dein Server erfüllt alle Voraussetzungen.',
+    'requirements_php_info' => 'Das braucht nuevo5 auf deinem Server.',
+    'requirements_php_max_compatible_version' => 'Diese Version von nuevo5 ist bis PHP %s getestet. Mit einer neueren PHP-Version kann es zu Fehlern kommen.',
     'requirements_system_colcheck' => 'Voraussetzung',
     'requirements_system_colrequired' => 'Erforderlich',
     'requirements_system_colfound' => 'Dein System',
     'requirements_system_colstatus' => 'Status',
-    'requirements_show_all' => '(alles anzeigen)',
-    'requirements_hide_all' => '(alles ausblenden)',
+    'requirements_show_all' => '(alle anzeigen)',
+    'requirements_hide_all' => '(alle ausblenden)',
 
     'license_agreement_header' => 'Lizenz',
-    'license_agreement_info' => 'Dieses Programm ist freie Software unter der GNU Affero General Public License, Version 3 (AGPL-3.0-only), mit einer Zusatzerlaubnis für Plugins nach § 7. Den vollständigen Lizenztext einschließlich Gewährleistungs- und Haftungsausschluss findest Du unten und in der Datei license.txt; Hinweise zu eingebetteten Bibliotheken stehen in THIRD-PARTY-NOTICES.md. Für Installation und Nutzung musst Du der Lizenz nicht zustimmen (AGPLv3 § 9).',
+    'license_agreement_info' => 'nuevo5 ist freie Software unter der GNU Affero General Public License, Version 3 (AGPL-3.0-only), mit einer Zusatzerlaubnis für Plugins nach § 7. Den vollständigen Text mit dem Ausschluss von Gewährleistung und Haftung findest du unten und in der Datei license.txt. Hinweise zu eingebetteten Bibliotheken stehen in THIRD-PARTY-NOTICES.md. Du musst der Lizenz nicht zustimmen, um nuevo5 zu installieren und zu nutzen (AGPLv3 § 9).',
 
-    'database-configuration_header' => 'Datenbank konfigurieren',
-    'database-configuration_field_host' => 'Datenbank Server:',
+    'database-configuration_header' => 'Datenbank verbinden',
+    'database-configuration_field_host' => 'Datenbank-Server:',
     'database-configuration_advanced_settings' => 'Erweiterte Einstellungen anzeigen',
-    'database-configuration_field_port' => 'Datenbank Port:',
-    'database-configuration_field_socket' => 'Datenbank Socket (optional):',
-    'database-configuration_field_user' => 'Datenbank Benutzer:',
-    'database-configuration_field_password' => 'Datenbank Passwort:',
-    'database-configuration_field_database' => 'Datenbank Name:',
-    'database-configuration_info' => 'Um nuevo5 auf Deinem System zu installieren, werden die Zugangsdaten zur Datenbank benötigt. Wenn Du Dir nicht sicher bist, was Du eintragen musst, kontaktiere Deinen Administrator / Hoster.',
-    'database-configuration_version_error' => 'Dein Datenbank-Server (%1$s) ist zu alt. nuevo5 benötigt mindestens MySQL %2$s oder MariaDB %3$s. Bitte aktualisiere den Datenbank-Server oder wende Dich an Deinen Hoster.',
+    'database-configuration_field_port' => 'Port:',
+    'database-configuration_field_socket' => 'Socket (optional):',
+    'database-configuration_field_user' => 'Benutzer:',
+    'database-configuration_field_password' => 'Passwort:',
+    'database-configuration_field_database' => 'Name der Datenbank:',
+    'database-configuration_info' => 'Gib die Zugangsdaten deiner Datenbank ein. Du bekommst sie von deinem Hoster oder Administrator.',
+    'database-configuration_version_error' => 'Dein Datenbank-Server (%1$s) ist zu alt. nuevo5 braucht mindestens MySQL %2$s oder MariaDB %3$s. Aktualisiere den Datenbank-Server oder wende dich an deinen Hoster.',
     'database-configuration-create_new_database' => 'Neue Datenbank anlegen',
 
     'database-import_header' => 'Installation',
     'database-import_skip_import' => 'Überspringen',
     'database-import_progress' => 'Fortschritt: ',
-    'database-import-hint' => '<strong>Hinweis: </strong> Falls in der konfigurierten Datenbank bereits nuevo5-Tabellen bestehen, werden diese durch die Installation / das Update entfernt!',
-    'migration_counter_text_migrations' => 'Datenbank-Update wird durchgeführt',
-    'migration_counter_text_snippets' => 'Textbausteine werden aktualisiert',
-    'migration_update_success' => 'Datenbank erfolgreich importiert!',
+    'database-import-hint' => '<strong>Achtung:</strong> Enthält die Datenbank schon Tabellen von nuevo5, werden sie bei der Installation gelöscht.',
+    'migration_counter_text_migrations' => 'Datenbank wird eingerichtet',
+    'migration_counter_text_snippets' => 'Textbausteine werden eingerichtet',
+    'migration_update_success' => 'Die Datenbank ist eingerichtet.',
 
-    'configuration_header' => 'Shop Grundeinrichtung',
-    'configuration_sconfig_text' => 'Fast geschafft! Jetzt musst Du nur noch einige grundlegende Einstellungen für Deinen Shop festlegen, dann ist die Installation abgeschlossen. Alles was Du hier einträgst, kannst Du natürlich nachträglich wieder ändern!',
-    'configuration_sconfig_name' => 'Name Deines Shops:',
-    'configuration_sconfig_name_info' => 'Bitte gib den Namen Deines Shops ein',
+    'configuration_header' => 'Grundeinstellungen',
+    'configuration_sconfig_text' => 'Fast geschafft: Es fehlen nur noch einige Angaben zu deinem Shop. Du kannst sie später im Backend ändern.',
+    'configuration_sconfig_name' => 'Name des Shops:',
+    'configuration_sconfig_name_info' => 'So heißt dein Shop für deine Kunden.',
     'configuration_sconfig_mail' => 'E-Mail-Adresse des Shops:',
-    'configuration_sconfig_mail_info' => 'Bitte gib Deine E-Mail-Adresse für ausgehende E-Mails ein',
+    'configuration_sconfig_mail_info' => 'Von dieser Adresse verschickt der Shop seine E-Mails.',
     'configuration_sconfig_domain' => 'Shop-Domain:',
     'configuration_sconfig_language' => 'Hauptsprache:',
     'configuration_sconfig_currency' => 'Standardwährung:',
-    'configuration_sconfig_currency_info' => 'Diese Währung wird standardmäßig genutzt, wenn Artikelpreise definiert werden',
+    'configuration_sconfig_currency_info' => 'In dieser Währung pflegst du deine Preise.',
     'configuration_admin_currency_eur' => 'Euro',
-    'configuration_admin_currency_usd' => 'Dollar (US)',
-    'configuration_admin_currency_gbp' => 'Britisches Pfund (GB)',
-    'configuration_admin_username' => 'Admin Login-Name:',
-    'configuration_admin_mail' => 'Admin E-Mail:',
-    'configuration_admin_name' => 'Admin Name:',
+    'configuration_admin_currency_usd' => 'US-Dollar',
+    'configuration_admin_currency_gbp' => 'Britisches Pfund',
+    'configuration_admin_username' => 'Benutzername des Administrators:',
+    'configuration_admin_mail' => 'E-Mail-Adresse des Administrators:',
+    'configuration_admin_name' => 'Name des Administrators:',
 
     'configuration_admin_language_de' => 'Deutsch',
     'configuration_admin_language_en' => 'Englisch',
-    'configuration_admin_password' => 'Admin Passwort:',
+    'configuration_admin_password' => 'Passwort des Administrators:',
 
     'finish_header' => 'Installation abgeschlossen',
-    'finish_info' => 'Du hast nuevo5 erfolgreich installiert!',
-    'finish_info_heading' => 'Juhu!',
-    'finish_first_steps' => '"Erste Schritte" - Guide',
-    'finish_frontend' => 'Zum Shop-Frontend',
-    'finish_backend' => 'Zum Shop-Backend (Administration)',
+    'finish_info' => 'nuevo5 ist installiert.',
+    'finish_info_heading' => 'Geschafft!',
+    'finish_first_steps' => 'Erste Schritte',
+    'finish_frontend' => 'Shop öffnen',
+    'finish_backend' => 'Backend öffnen',
     'finish_message' => '
 <p>
-    <strong>Herzlich Willkommen bei nuevo5,</strong>
+    Melde dich im Backend an, um deinen Shop weiter einzurichten. Neu bei nuevo5? Dann beginne mit den <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">ersten Schritten</a>.
 </p>
-<p>
-    wir freuen uns Dich in unserer Community begrüßen zu dürfen. Du hast nuevo5 erfolgreich installiert.
-<p>Dein Shop ist jetzt einsatzbereit. Falls Du neu bei nuevo5 bist, empfehlen wir Dir den Guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Erste Schritte in nuevo5"</a>. Wenn Du Dich zum ersten Mal im Shop-Backend anmeldest, wird Dich unser First Run Wizard durch die weitere grundlegende Einrichtung führen.</p>
-<p>Viel Spaß mit Deinem neuen Onlineshop!</p>',
+<p>Viel Erfolg mit deinem Shop!</p>',
+
+    'error_required_fields' => 'Fülle bitte alle Felder aus.',
+    'error_title' => 'Die Installation wurde angehalten',
+    'error_hint' => 'Behebe die Ursache und starte die Installation dann erneut.',
+    'error_details' => 'Technische Einzelheiten',
+    'leave_warning' => 'Die Installation läuft noch.',
 ];

@@ -123,7 +123,7 @@
         },
         {
             requestUrl: 'importSnippets',
-            counterText: shopwareTranslations.counterTextMigrations,
+            counterText: shopwareTranslations.counterTextSnippets,
             finalFcnt: function () {
                 $('.btn-primary, .counter-content').removeClass('is--hidden');
                 $('#back').removeClass('disabled');
@@ -156,6 +156,17 @@
         return true;
     };
 
+    // The same box for all errors, in the language of the installer
+    var showError = function (message, details) {
+        $(window).unbind('beforeunload');
+        $('.alert-error').show().empty()
+            .append($('<h2>').text(shopwareTranslations.errorTitle))
+            .append($('<p>').text(message || ''))
+            .append($('<p>').text(shopwareTranslations.errorHint))
+            .append($('<h3>').text(shopwareTranslations.errorDetails))
+            .append($('<pre>').text(details));
+    };
+
     var startProgress = function (config) {
         var currentConfig = config.shift(),
                 progressBar = $('.progress .progress-bar');
@@ -179,12 +190,7 @@
             data: { offset: offset, totalCount: currentConfig.maxCount }
         }).done(function (data) {
             if (!data.success) {
-                $('.alert-error').show().html('<h2>Error</h2>');
-                if (data.errorMsg) {
-                    $('.alert-error').append("Received the following error message:<br/>" + data.errorMsg);
-                }
-                $('.alert-error').append("<br><br>Please try to fix this error and restart the update.");
-                $('.alert-error').append("<h3>Response</h3><pre>" + JSON.stringify(data) + "</pre>");
+                showError(data.errorMsg, JSON.stringify(data));
 
                 return;
             }
@@ -213,10 +219,7 @@
     };
 
     $(document).ajaxError(function (event, jqxhr, settings, exception) {
-        $('.alert-error').show().html('<h2>Error</h2> Received an error message.<br><strong>URL:</strong> ' + settings.url + '<br><strong>Message:</strong> ' + exception + "<br><br>Please try to fix this error and restart the update.");
-        $('.alert-error').append("<h3>Response</h3>");
-        $('.alert-error').append("<pre>" + jqxhr.responseText + "</pre>");
-        return;
+        showError(exception, settings.url + '\n' + (jqxhr.responseText || ''));
     });
 
     $(document).ready(function () {
@@ -239,7 +242,7 @@
             $('.counter-container').removeClass('is--hidden').next('.progress-text').addClass('is--hidden');
 
             $(window).bind('beforeunload', function () {
-                return 'A system update is running.';
+                return shopwareTranslations.leaveWarning;
             });
         });
 
