@@ -82,7 +82,7 @@ final class MailSampleData
         'customergroup' => 'EK',
         'ordernumber' => '20003',
         'orderid' => '1',
-        'articleordernumber' => 'SW10001',
+        'articleordernumber' => 'NV10001',
         'articlename' => 'Beispielartikel',
         'suppliername' => 'Beispielhersteller',
         'supplier' => 'Beispielhersteller',
@@ -181,7 +181,7 @@ final class MailSampleData
         if (\count($value) === 1) {
             $key = array_key_first($value);
 
-            // One entry only: "SW10200" or 0 is a number, "payment" a name
+            // One entry only: "NV10200" or 0 is a number, "payment" a name
             return \is_int($key) || preg_match('/\d{2,}/', $key) === 1;
         }
         $fields = array_keys($first);
@@ -280,8 +280,8 @@ final class MailSampleData
             'sARTICLESTOCK' => [
                 'sData' => ['count' => 2],
                 'sJob' => ['articles' => [
-                    ['ordernumber' => 'SW10001', 'name' => 'Beispielartikel', 'instock' => '2', 'stockmin' => '5'],
-                    ['ordernumber' => 'SW10002', 'name' => 'Zweiter Beispielartikel', 'instock' => '0', 'stockmin' => '10'],
+                    ['ordernumber' => 'NV10001', 'name' => 'Beispielartikel', 'instock' => '2', 'stockmin' => '5'],
+                    ['ordernumber' => 'NV10002', 'name' => 'Zweiter Beispielartikel', 'instock' => '0', 'stockmin' => '10'],
                 ]],
             ],
             'sNEWSLETTERCONFIRMATION' => ['sUser' => $person + ['newsletter' => self::RECIPIENT]],
@@ -291,7 +291,7 @@ final class MailSampleData
             'sOPTINREGISTER', 'sOPTINREGISTERACCOUNTLESS' => $person + [
                 'sConfirmLink' => self::SHOP_LINK . 'register/confirmValidation/sConfirmation/muster', 'sMAIL' => self::RECIPIENT, 'email' => self::RECIPIENT,
             ],
-            'sARTICLEAVAILABLE' => ['sArticleLink' => self::SHOP_LINK . 'beispielartikel', 'sOrdernumber' => 'SW10001'],
+            'sARTICLEAVAILABLE' => ['sArticleLink' => self::SHOP_LINK . 'beispielartikel', 'sOrdernumber' => 'NV10001'],
             'sACCEPTNOTIFICATION' => ['sConfirmLink' => self::SHOP_LINK . 'beispielartikel?sConfirmation=muster', 'sArticleName' => 'Beispielartikel'],
             'sORDERSEPAAUTHORIZATION' => ['paymentInstance' => ['firstName' => 'Max', 'lastName' => 'Mustermann', 'orderNumber' => '20003']],
             'sCONFIRMPASSWORDCHANGE' => [
@@ -305,7 +305,7 @@ final class MailSampleData
             'sARTICLECOMMENT' => self::comment(),
             'sNUEVO5WITHDRAWAL', 'sNUEVO5WITHDRAWALSHOP' => ['withdrawal' => [
                 'id' => 1, 'orderId' => 1, 'customerId' => 1, 'orderNumber' => '20003', 'name' => 'Max Mustermann', 'email' => self::RECIPIENT, 'scope' => 'partial',
-                'positions' => [['number' => 'SW10001', 'name' => 'Beispielartikel', 'quantity' => 1]],
+                'positions' => [['number' => 'NV10001', 'name' => 'Beispielartikel', 'quantity' => 1]],
                 'receivedAt' => self::date() . ' 10:15:00', 'receivedDate' => date('d.m.Y', (int) strtotime(self::date())), 'receivedTime' => '10:15:00', 'receiptSentAt' => null,
             ]],
             default => [],
@@ -322,11 +322,11 @@ final class MailSampleData
         return [
             'sOrderDetails' => [
                 [
-                    'articlename' => 'Beispielartikel', 'ordernumber' => 'SW10001', 'quantity' => '2', 'price' => '19,95', 'netprice' => '16.764705882353',
+                    'articlename' => 'Beispielartikel', 'ordernumber' => 'NV10001', 'quantity' => '2', 'price' => '19,95', 'netprice' => '16.764705882353',
                     'amount' => '39,90', 'amountnet' => '33,53', 'modus' => '0', 'tax_rate' => '19', 'image' => ['src' => []],
                 ],
                 [
-                    'articlename' => 'Zweiter Beispielartikel', 'ordernumber' => 'SW10002', 'quantity' => '1', 'price' => '9,95', 'netprice' => '8.3613445378151',
+                    'articlename' => 'Zweiter Beispielartikel', 'ordernumber' => 'NV10002', 'quantity' => '1', 'price' => '9,95', 'netprice' => '8.3613445378151',
                     'amount' => '9,95', 'amountnet' => '8,36', 'modus' => '0', 'tax_rate' => '19', 'image' => ['src' => []],
                 ],
             ],
@@ -372,8 +372,8 @@ final class MailSampleData
                 'customer_email' => self::RECIPIENT, 'comment' => '',
             ],
             'sOrderDetails' => [
-                ['articleordernumber' => 'SW10001', 'name' => 'Beispielartikel', 'quantity' => '2', 'price' => '19.95', 'invoice' => '39.90', 'modus' => '0', 'tax_rate' => '19'],
-                ['articleordernumber' => 'SW10002', 'name' => 'Zweiter Beispielartikel', 'quantity' => '1', 'price' => '9.95', 'invoice' => '9.95', 'modus' => '0', 'tax_rate' => '19'],
+                ['articleordernumber' => 'NV10001', 'name' => 'Beispielartikel', 'quantity' => '2', 'price' => '19.95', 'invoice' => '39.90', 'modus' => '0', 'tax_rate' => '19'],
+                ['articleordernumber' => 'NV10002', 'name' => 'Zweiter Beispielartikel', 'quantity' => '1', 'price' => '9.95', 'invoice' => '9.95', 'modus' => '0', 'tax_rate' => '19'],
             ],
             'sUser' => self::address('billing_') + self::address('shipping_') + [
                 'email' => self::RECIPIENT, 'customernumber' => '20001', 'salutation' => 'mr', 'firstname' => 'Max', 'lastname' => 'Mustermann',
@@ -395,8 +395,8 @@ final class MailSampleData
             'sOrder' => $context['sOrder'],
             'sUser' => $context['sUser'],
             'sArticles' => [
-                $article + ['articleordernumber' => 'SW10001', 'name' => 'Beispielartikel', 'articlename' => 'Beispielartikel', 'link' => self::SHOP_LINK . 'beispielartikel', 'link_rating_tab' => self::SHOP_LINK . 'beispielartikel?jumpTab=rating'],
-                $article + ['articleordernumber' => 'SW10002', 'name' => 'Zweiter Beispielartikel', 'articlename' => 'Zweiter Beispielartikel', 'link' => self::SHOP_LINK . 'zweiter-beispielartikel', 'link_rating_tab' => self::SHOP_LINK . 'zweiter-beispielartikel?jumpTab=rating'],
+                $article + ['articleordernumber' => 'NV10001', 'name' => 'Beispielartikel', 'articlename' => 'Beispielartikel', 'link' => self::SHOP_LINK . 'beispielartikel', 'link_rating_tab' => self::SHOP_LINK . 'beispielartikel?jumpTab=rating'],
+                $article + ['articleordernumber' => 'NV10002', 'name' => 'Zweiter Beispielartikel', 'articlename' => 'Zweiter Beispielartikel', 'link' => self::SHOP_LINK . 'zweiter-beispielartikel', 'link_rating_tab' => self::SHOP_LINK . 'zweiter-beispielartikel?jumpTab=rating'],
             ],
         ];
     }

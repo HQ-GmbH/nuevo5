@@ -35,7 +35,7 @@ Angemeldet, Recht `article` / `read`. `suppliers` (`id`, `name`), `taxes` (`id`,
 
 ## `GET /v1/articles/number-check` – Artikelnummer prüfen
 
-Angemeldet, Recht `article` / `read`. `?number=SW10001&variantId=12`. Prüft wie das Ext-JS-Formular während der Eingabe: Muster des Kerns (Parameter `shopware.product.orderNumberRegex`, Standard Buchstaben, Ziffern, `-`, `_` und `.`) und eindeutig über alle Varianten; `variantId` ist die Variante, die ihre Nummer behalten darf. Antwort `{"valid": false, "code": "taken"}`; Codes `required`, `length`, `format`, `taken`. Beim Speichern wird dasselbe geprüft.
+Angemeldet, Recht `article` / `read`. `?number=NV10001&variantId=12`. Prüft wie das Ext-JS-Formular während der Eingabe: Muster des Kerns (Parameter `shopware.product.orderNumberRegex`, Standard Buchstaben, Ziffern, `-`, `_` und `.`) und eindeutig über alle Varianten; `variantId` ist die Variante, die ihre Nummer behalten darf. Antwort `{"valid": false, "code": "taken"}`; Codes `required`, `length`, `format`, `taken`. Beim Speichern wird dasselbe geprüft.
 
 ## `GET /v1/articles/{id}` – Artikel
 
@@ -62,7 +62,7 @@ Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Fe
 
 ## `POST /v1/articles/{id}/duplicate` – Artikel duplizieren
 
-Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `{"number": "SW10002"}`, sonst die nächste Nummer des Nummernkreises. Wie „Duplizieren“ im Ext-JS-Backend: Name mit „-Copy“, Hauptvariante mit Preisen und Freitextfeldern (auch übersetzt), Kategorien, ausgeschlossene Kundengruppen, Zubehör, ähnliche Artikel, Eigenschaften, Bilder (dieselben Medien), Links, Downloads und Übersetzungen des Artikels. Gespeichert wird über die Artikel-Ressource. Artikel mit Varianten (C3c6) erhalten ein eigenes, nicht öffentliches Set mit denselben Gruppen, Optionen, Abhängigkeiten und Aufpreisen und, anders als im Ext-JS-Modul, eine Kopie aller Varianten (Felder, Preise, Optionen, Freitextfelder, Übersetzungen, Regeln der Variantenbilder). Variantennummern, die mit der Quell-Hauptnummer und einem Trennzeichen beginnen, erhalten statt dieses Teils die neue Hauptnummer (`SW10.1` → `SW20.1`), andere und belegte `{neue Hauptnummer}.{n}`. Mehr als 10.000 Varianten: `409` mit Code `too_many`. Antwort `201` mit der Kopie.
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `{"number": "NV10002"}`, sonst die nächste Nummer des Nummernkreises. Wie „Duplizieren“ im Ext-JS-Backend: Name mit „-Copy“, Hauptvariante mit Preisen und Freitextfeldern (auch übersetzt), Kategorien, ausgeschlossene Kundengruppen, Zubehör, ähnliche Artikel, Eigenschaften, Bilder (dieselben Medien), Links, Downloads und Übersetzungen des Artikels. Gespeichert wird über die Artikel-Ressource. Artikel mit Varianten (C3c6) erhalten ein eigenes, nicht öffentliches Set mit denselben Gruppen, Optionen, Abhängigkeiten und Aufpreisen und, anders als im Ext-JS-Modul, eine Kopie aller Varianten (Felder, Preise, Optionen, Freitextfelder, Übersetzungen, Regeln der Variantenbilder). Variantennummern, die mit der Quell-Hauptnummer und einem Trennzeichen beginnen, erhalten statt dieses Teils die neue Hauptnummer (`SW10.1` → `SW20.1`), andere und belegte `{neue Hauptnummer}.{n}`. Mehr als 10.000 Varianten: `409` mit Code `too_many`. Antwort `201` mit der Kopie.
 
 ## `GET /v1/articles/{id}/price-history` – Preishistorie und niedrigster Preis (nur lesen)
 

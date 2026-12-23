@@ -18,7 +18,7 @@ Jeder Inhaltstyp hat eine eigene Ressource: `custom` und der technische Name in 
 | Datum | `JJJJ-MM-TT` oder `null` | Datum |
 | Auswahl | Wert der Auswahl als Text oder `null` | Text |
 | Medium, mehrere Medien | ID, Liste von IDs | `7`, `\|7\|3\|` |
-| Artikel, mehrere Artikel | Bestellnummer, Liste von Bestellnummern | `SW10001`, `\|SW10001\|SW10002\|` |
+| Artikel, mehrere Artikel | Bestellnummer, Liste von Bestellnummern | `NV10001`, `\|NV10001\|NV10002\|` |
 | Shop, Eintrag eines Inhaltstyps, auch mehrere | ID, Liste von IDs | `5`, `\|5\|9\|` |
 
 Fehler eines Feldes heißen `values.<Feld>`. Codes außer den üblichen (siehe README):

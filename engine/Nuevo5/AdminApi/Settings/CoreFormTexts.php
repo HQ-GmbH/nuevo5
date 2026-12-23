@@ -190,7 +190,7 @@ final class CoreFormTexts
         'Product29' => [
             'fields' => [
                 'backendautoordernumber' => ['label' => ['Artikelnummer automatisch vorschlagen', 'Suggest product numbers automatically'], 'help' => ['Beim Anlegen eines Artikels schlägt das Backend die nächste freie Nummer vor.', 'When you create a product, the backend suggests the next free number.']],
-                'backendautoordernumberprefix' => ['label' => ['Anfang der vorgeschlagenen Nummer', 'Beginning of the suggested number'], 'help' => ['Aus „SW“ wird z. B. SW10001.', '"SW" gives SW10001, for example.'], 'visibleWhen' => [['field' => 'backendautoordernumber', 'op' => 'eq', 'value' => true]]],
+                'backendautoordernumberprefix' => ['label' => ['Anfang der vorgeschlagenen Nummer', 'Beginning of the suggested number'], 'help' => ['Aus „NV“ wird z. B. NV10001.', '"NV" gives NV10001, for example.'], 'visibleWhen' => [['field' => 'backendautoordernumber', 'op' => 'eq', 'value' => true]]],
             ],
         ],
         'Product35' => [
