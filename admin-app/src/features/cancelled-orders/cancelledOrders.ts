@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { Problem } from '../../api/client';
 import type { CancelledOrder, ContactVoucher } from '../../api/types/cancelled-orders';
+import type { Shop } from '../../api/types/common';
+import { shopTitle } from '../../composables/useShops';
 import { formatDate, formatMoney, formatPercent } from '../../format';
 
 /** Orders deleted with one request */
@@ -33,6 +35,13 @@ export function customerName(customer: CancelledOrder['customer']): string {
     return `${customer.company}${name ? ` (${name})` : ''}`;
   }
   return name || customer.email;
+}
+
+/** Name of the shop as everywhere in the backend; the one of the answer while the shops are loading or if it is gone. */
+export function shopName(shop: CancelledOrder['shop'], shops: readonly Shop[]): string {
+  const known = shops.find(({ id }) => id === shop?.id);
+
+  return known ? shopTitle(known, shops) : shop?.name ?? '';
 }
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string;

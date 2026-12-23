@@ -66,7 +66,9 @@ function reload(): void {
         <p v-if="state.enabledAt" class="text-body-2 text-medium-emphasis">
           {{ t(state.enabled ? 'softwareUpdates.settings.enabledBy' : 'softwareUpdates.settings.disabledBy', { name: state.enabledBy ?? '–', time: formatDateTime(state.enabledAt) }) }}
         </p>
-        <v-btn v-if="canUpdate" type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('softwareUpdates.settings.save') }}</v-btn>
+        <div v-if="canUpdate" class="save-row">
+          <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('softwareUpdates.settings.save') }}</v-btn>
+        </div>
       </form>
     </v-card-text>
   </v-card>

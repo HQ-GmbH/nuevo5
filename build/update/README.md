@@ -50,6 +50,8 @@ Größe, Prüfsumme, Zahl der Dateien und Daten ergänzt das Werkzeug. Es bricht
 php build/update/update.php renew update.json /Volumes/SCHLUESSEL/nuevo5-update-1.json 90
 ```
 
+Das Datum der Veröffentlichung, das Shops anzeigen, bleibt dabei erhalten.
+
 ## Schlüssel wechseln
 
 1. Neuen Schlüssel erzeugen und in einem Release bei `NEXT` eintragen. Dieses Release ist noch mit dem alten Schlüssel unterschrieben.

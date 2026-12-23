@@ -13,16 +13,18 @@ import type { CancelledOrder } from '../../api/types/cancelled-orders';
 import ResourceList from '../../components/ResourceList.vue';
 import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
+import { useShops } from '../../composables/useShops';
 import { formatDateTime, formatMoney } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { chunks } from '../manufacturers/manufacturers';
 import { amountExportColumns, customerExportColumns } from '../orders/orders';
-import { customerName, DELETE_LIMIT } from './cancelledOrders';
+import { customerName, DELETE_LIMIT, shopName } from './cancelledOrders';
 
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
 const ask = useConfirm();
+const { shops } = useShops();
 
 // exportColumns: fields for ListExportButton where the column is only the name to sort by
 const columns = computed(() => [
@@ -122,6 +124,6 @@ async function deleteSelected(): Promise<void> {
       <span v-else class="text-medium-emphasis">{{ t('cancelledOrders.contact.state.none') }}</span>
     </template>
     <template #item.deviceType="{ item }">{{ device(row(item).deviceType) }}</template>
-    <template #item.shop="{ item }">{{ row(item).shop?.name ?? '' }}</template>
+    <template #item.shop="{ item }">{{ shopName(row(item).shop, shops) }}</template>
   </ResourceList>
 </template>

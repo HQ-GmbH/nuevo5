@@ -14,9 +14,10 @@ import InfoHint from '../../components/InfoHint.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import { useDelete } from '../../composables/useDelete';
 import { problemKey } from '../../composables/useSave';
+import { useShops } from '../../composables/useShops';
 import { formatDateTime, formatMoney, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
-import { customerName } from './cancelledOrders';
+import { customerName, shopName } from './cancelledOrders';
 import ContactDialog from './ContactDialog.vue';
 import ConvertDialog from './ConvertDialog.vue';
 
@@ -24,6 +25,7 @@ const props = defineProps<{ id: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const { shops } = useShops();
 
 const data = ref<CancelledOrderDetail | null>(null);
 const loading = ref(false);
@@ -159,7 +161,7 @@ const { remove, busy, error: deleteError } = useDelete({
             <dt>{{ t('cancelledOrders.column.transaction') }} <InfoHint id="cancelled-transaction" :label="t('cancelledOrders.column.transaction')" :text="t('cancelledOrders.transactionWarning')" /></dt>
             <dd class="long">{{ data.transactionId }}</dd>
           </div>
-          <div><dt>{{ t('cancelledOrders.column.shop') }}</dt><dd>{{ data.shop?.name ?? '–' }}</dd></div>
+          <div><dt>{{ t('cancelledOrders.column.shop') }}</dt><dd>{{ shopName(data.shop, shops) || '–' }}</dd></div>
           <div v-if="data.deviceType"><dt>{{ t('cancelledOrders.column.device') }}</dt><dd>{{ deviceText }}</dd></div>
           <div v-if="data.customerComment"><dt>{{ t('cancelledOrders.customerComment') }}</dt><dd class="long">{{ data.customerComment }}</dd></div>
           <div v-if="data.comment"><dt>{{ t('cancelledOrders.comment') }}</dt><dd class="long">{{ data.comment }}</dd></div>

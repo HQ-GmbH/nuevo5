@@ -333,6 +333,7 @@ final class SoftwareUpdateController
                 'version' => $manifest->version,
                 'security' => $manifest->security,
                 'createdAt' => self::local($manifest->created),
+                'releasedAt' => self::local($manifest->released),
                 'expiresAt' => self::local($manifest->expires),
                 'size' => $manifest->size,
                 'notes' => $manifest->notes,

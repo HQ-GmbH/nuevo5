@@ -9,7 +9,6 @@
   *The classic update module no longer installs packages; it points to the new page. Updates by hand still work.*
 - **Updater überspringt ungültige Zeilen der Löschliste** (2026-12-23; `recovery/update/src/CleanupFilesFinder.php`): Leere Zeilen und Angaben, die keine Datei unterhalb des Shops nennen, zählen nicht.
   *The updater skips invalid lines in the list of deleted files.*
-
 - **Updater auf der Konsole öffnet den Shop wieder** (2026-12-23; `recovery/update/src/Command/UpdateCommand.php`): Nach einem Update, das im Backend gestartet wurde, endet die Wartungsseite von selbst. Updates von Hand wie bisher.
   *After an update started in the backend, the console updater opens the shop again.*
 - **Updater läuft nach einer Unterbrechung weiter** (2026-12-23; `recovery/update/src/Steps/UnpackStep.php`, `Cleanup.php`, `PathBuilder.php`): Eine schon vorhandene Sicherung ersetzter Dateien in `files/backup/auto_update` hält ihn nicht mehr an. Sie bleibt unter anderem Namen erhalten, bis das Update fertig ist.

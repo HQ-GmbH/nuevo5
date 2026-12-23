@@ -187,7 +187,7 @@ async function send(): Promise<void> {
 }
 .head {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: 4px 16px;
 }
 .head dt {

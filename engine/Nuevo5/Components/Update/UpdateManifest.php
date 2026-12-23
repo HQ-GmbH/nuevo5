@@ -54,6 +54,8 @@ final class UpdateManifest
         public readonly string $minimumMysql,
         public readonly string $minimumMariadb,
         public readonly DateTimeImmutable $created,
+        /** Day of the release; $created is newer once the description was renewed */
+        public readonly DateTimeImmutable $released,
         public readonly DateTimeImmutable $expires,
         public readonly bool $security,
         public readonly array $notes,
@@ -81,6 +83,11 @@ final class UpdateManifest
         if ($expires <= $created) {
             throw self::invalid('expires');
         }
+        // Optional: without it the description was never renewed, or by a tool that did not know the field
+        $released = isset($data['released']) ? self::time($data, 'released') : $created;
+        if ($released > $created) {
+            throw self::invalid('released');
+        }
 
         return new self(
             self::version($data, 'version'),
@@ -94,6 +101,7 @@ final class UpdateManifest
             self::match($data, 'minimumMysql', self::SYSTEM_VERSION),
             self::match($data, 'minimumMariadb', self::SYSTEM_VERSION),
             $created,
+            $released,
             $expires,
             \is_bool($data['security'] ?? null) ? $data['security'] : throw self::invalid('security'),
             ['de' => self::note($notes, 'de'), 'en' => self::note($notes, 'en')],

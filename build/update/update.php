@@ -213,6 +213,7 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
         'minimumMysql' => $input['minimumMysql'] ?? null,
         'minimumMariadb' => $input['minimumMariadb'] ?? null,
         'created' => $created,
+        'released' => $created,
         'expires' => $expires,
         'security' => $input['security'] ?? null,
         'notes' => $input['notes'] ?? null,
@@ -250,7 +251,9 @@ function renew(string $file, string $keyFile, string $days): void
     // Only what this key has signed before gets new dates
     SignedManifest::open(readInput($file), new UpdateKeys([base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret))]));
     [$created, $expires] = validity($days);
-    $data = ['created' => $created, 'expires' => $expires] + (array) json_decode($manifest, true, 8, JSON_THROW_ON_ERROR);
+    $before = (array) json_decode($manifest, true, 8, JSON_THROW_ON_ERROR);
+    // The day of the release stays, shops show it
+    $data = ['created' => $created, 'released' => $before['released'] ?? $before['created'], 'expires' => $expires] + $before;
     $renewed = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     UpdateManifest::fromJson($renewed);
     writeOutput($file, SignedManifest::create($renewed, $secret));

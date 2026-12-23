@@ -17,6 +17,9 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Update;
 
+use DateTimeImmutable;
+use Nuevo5\Components\Update\SignedManifest;
+use Nuevo5\Components\Update\UpdateManifest;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
@@ -65,7 +68,12 @@ class SigningToolTest extends TestCase
         $this->runTool(['verify', $signed, $package, $second]);
 
         $this->runTool(['renew', $signed, $directory . '/first.json', '30'], 'wrong passphrase', 1);
+        $this->makeOlder($signed, $directory . '/first.json');
         $this->runTool(['renew', $signed, $directory . '/first.json', '30'], self::PASSPHRASE);
+        $this->runTool(['renew', $signed, $directory . '/first.json', '30'], self::PASSPHRASE);
+        $renewed = UpdateManifest::fromJson(SignedManifest::parse((string) file_get_contents($signed))[0]);
+        static::assertSame('2026-01-15', $renewed->released->format('Y-m-d'), 'day of the release');
+        static::assertGreaterThan(new DateTimeImmutable('-1 hour'), $renewed->created);
         $this->runTool(['verify', $signed, $package, $first]);
         file_put_contents($package, 'x', FILE_APPEND);
         $this->runTool(['verify', $signed, $package, $first], '', 1);
@@ -91,6 +99,29 @@ class SigningToolTest extends TestCase
         ]));
         $this->runTool(['sign', $directory . '/package.zip', $directory . '/description.json', $directory . '/key.json'], self::PASSPHRASE, 1);
         static::assertFileDoesNotExist($directory . '/update.json');
+    }
+
+    /**
+     * Released some time ago and never renewed, by a tool that did not write "released" yet.
+     */
+    private function makeOlder(string $file, string $keyFile): void
+    {
+        $key = array_map(static fn (string $value): string => (string) base64_decode($value, true), json_decode((string) file_get_contents($keyFile), true));
+        $secret = sodium_crypto_secretbox_open($key['secret'], $key['nonce'], sodium_crypto_pwhash(
+            SODIUM_CRYPTO_SECRETBOX_KEYBYTES,
+            self::PASSPHRASE,
+            $key['salt'],
+            SODIUM_CRYPTO_PWHASH_OPSLIMIT_MODERATE,
+            SODIUM_CRYPTO_PWHASH_MEMLIMIT_MODERATE,
+            SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13
+        ));
+        static::assertNotFalse($secret);
+        static::assertNotSame('', $secret);
+        $manifest = json_decode(SignedManifest::parse((string) file_get_contents($file))[0], true);
+        static::assertSame($manifest['created'], $manifest['released']);
+        unset($manifest['released']);
+        $manifest['created'] = '2026-01-15T10:00:00Z';
+        file_put_contents($file, SignedManifest::create(json_encode($manifest, JSON_THROW_ON_ERROR), $secret));
     }
 
     /**

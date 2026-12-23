@@ -132,6 +132,8 @@ class SignedManifestTest extends TestCase
         yield 'check sum' => [['sha256' => 'abc']];
         yield 'date' => [['created' => '2027-01-01']];
         yield 'expires before created' => [['expires' => '2020-01-01T00:00:00Z']];
+        yield 'released after created' => [['released' => '2099-01-01T00:00:00Z']];
+        yield 'released' => [['released' => 'yesterday']];
         yield 'security' => [['security' => 'yes']];
         yield 'notes' => [['notes' => ['de' => 'Neu']]];
         yield 'php' => [['minimumPhp' => null]];
@@ -143,6 +145,15 @@ class SignedManifestTest extends TestCase
     public function testIgnoresUnknownFields(): void
     {
         static::assertSame('1.2.0', UpdateManifest::fromJson(UpdateWorld::manifest('package', ['later' => true]))->version);
+    }
+
+    public function testTheDateOfTheReleaseIsOptional(): void
+    {
+        $manifest = UpdateManifest::fromJson(UpdateWorld::manifest());
+        static::assertEquals($manifest->created, $manifest->released);
+        $manifest = UpdateManifest::fromJson(UpdateWorld::manifest('package', ['released' => '2026-01-15T10:00:00Z']));
+        static::assertSame('2026-01-15', $manifest->released->format('Y-m-d'));
+        static::assertGreaterThan($manifest->released, $manifest->created);
     }
 
     public function testKnowsVersions(): void

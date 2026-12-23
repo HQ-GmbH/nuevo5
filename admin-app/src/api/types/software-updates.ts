@@ -9,7 +9,9 @@ export type UpdateCheckKey = 'version' | 'php' | 'database' | 'linked' | 'writab
 export interface AvailableUpdate {
   version: string;
   security: boolean;
+  /** Of the signed description; newer than the release once it was renewed */
   createdAt: string;
+  releasedAt: string;
   expiresAt: string;
   /** Bytes of the package */
   size: number;

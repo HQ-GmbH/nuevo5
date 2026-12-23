@@ -54,7 +54,7 @@ export default {
         install: '4. Installieren',
       },
       download: {
-        facts: 'Installiert: {installed}. Veröffentlicht am {created}. Größe: {size}.',
+        facts: 'Installiert: {installed}. Veröffentlicht am {released}. Größe: {size}.',
         signed: 'Die Unterschrift stimmt: Diese Angaben kommen vom Hersteller. Das Paket wird nach dem Herunterladen damit verglichen, bevor es geöffnet wird.',
         notes: 'Was sich ändert',
         start: 'Herunterladen',
@@ -222,7 +222,7 @@ export default {
         install: '4. Install',
       },
       download: {
-        facts: 'Installed: {installed}. Released on {created}. Size: {size}.',
+        facts: 'Installed: {installed}. Released on {released}. Size: {size}.',
         signed: 'The signature is right: this information comes from the maker. After the download, the package is compared with it before it is opened.',
         notes: 'What changes',
         start: 'Download',

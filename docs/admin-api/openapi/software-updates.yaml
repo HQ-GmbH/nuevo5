@@ -217,11 +217,12 @@ components:
           oneOf:
             - {type: 'null'}
             - type: object
-              required: [version, security, createdAt, expiresAt, size, notes, downloadedBytes, downloaded, unpacked]
+              required: [version, security, createdAt, releasedAt, expiresAt, size, notes, downloadedBytes, downloaded, unpacked]
               properties:
                 version: {type: string, example: 1.2.0}
                 security: {type: boolean, description: 'Closes security gaps'}
-                createdAt: {type: string, format: date-time}
+                createdAt: {type: string, format: date-time, description: 'Date of the signed description, newer after it was renewed'}
+                releasedAt: {type: string, format: date-time, description: 'Date of the release'}
                 expiresAt: {type: string, format: date-time, description: 'Until then it can be installed; the server then needs a new description'}
                 size: {type: integer, description: 'Bytes of the package'}
                 notes: {type: object, required: [de, en], properties: {de: {type: string}, en: {type: string}}, description: 'Plain text'}

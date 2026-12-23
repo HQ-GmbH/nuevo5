@@ -14,7 +14,7 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Abgebrochene Bestellungen im neuen Backend
 <a id="abgebrochene-bestellungen"></a>
-- Was: Bestellungen und Warenkörbe, die nicht abgeschlossen wurden. Ersetzt das klassische Modul „Abbruch-Analyse“ und die Angaben zu abgebrochenen Bestellungen (Schritt C3b7) im Abschnitt zu den Bestellungen.
+- Was: Bestellungen und Warenkörbe, die nicht abgeschlossen wurden. Ersetzt das klassische Modul „Abbruch-Analyse“.
 - Wo: Bestellungen > Abgebrochene Bestellungen.
 - Bestellungen: Liste mit Filtern für Zeit, Zahlungsart, Betrag, Shop und gesendete E-Mails, mit Export. Ein Klick öffnet Kunde und Positionen.
 - Umwandeln: Die Bestellung bekommt die nächste Bestellnummer, auf Wunsch sinkt der Lagerbestand. Der Kunde hat sie nicht abgeschickt: nur umwandeln, wenn er sie bestätigt hat. Steht eine Transaktionsnummer dabei, zuerst beim Zahlungsanbieter prüfen, ob bezahlt wurde.

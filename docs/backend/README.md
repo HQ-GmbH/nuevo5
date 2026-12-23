@@ -181,9 +181,9 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `newsletters` | Newsletter |
 | `product-exports` | Produktexporte |
 | `reports` | Auswertungen und Übersicht |
-| `cancelled-orders` | Abbruch-Analyse ([`cancelled-orders.md`](cancelled-orders.md)), Bankdaten der Bestellung |
+| `cancelled-orders` | Abbruch-Analyse, Bankdaten der Bestellung |
 | `dashboard` | Startseite, globale Suche |
-| `setup-checklist` | [Einrichtungs-Checkliste](setup-checklist.md) |
+| `setup-checklist` | Einrichtungs-Checkliste mit Kachel auf der Startseite |
 | `emotions` | Einkaufswelten: Liste, Einstellungen, Templates |
 | `emotion-designer` | Einkaufswelten: Designer |
 | `emotion-elements-content` | Einkaufswelten: Text-, Medien- und Plugin-Elemente |
@@ -192,4 +192,4 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `emotion-transfer` | Einkaufswelten: Vorlagen, Import, Export |
 | `plugin-sdk-ui` | Plugin-SDK: Oberfläche |
 | `plugin-sdk-server` | Plugin-SDK: Server |
-| `software-updates` | Updates von nuevo5 aus dem Backend |
+| `software-updates` | Updates von nuevo5 aus dem Backend, Update-Hinweis auf der Startseite |

@@ -9,8 +9,9 @@ import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError, type Problem } from '../src/api/client';
 import type { CancelledOrderDetail, ContactVoucher } from '../src/api/types/cancelled-orders';
+import type { Shop } from '../src/api/types/common';
 import type { ConfirmQuestion } from '../src/composables/confirm';
-import { contactError, convertError, customerName, tabOf, voucherTitle } from '../src/features/cancelled-orders/cancelledOrders';
+import { contactError, convertError, customerName, shopName, tabOf, voucherTitle } from '../src/features/cancelled-orders/cancelledOrders';
 import CancelledOrderList from '../src/features/cancelled-orders/CancelledOrderList.vue';
 import ContactDialog from '../src/features/cancelled-orders/ContactDialog.vue';
 import ConvertDialog from '../src/features/cancelled-orders/ConvertDialog.vue';
@@ -98,7 +99,7 @@ beforeEach(async () => {
   get.mockReset().mockResolvedValue(order());
   post.mockReset().mockResolvedValue(mail);
   const session = useSessionStore();
-  session.use({ get, post } as unknown as AdminApiClient);
+  session.use({ get: (path: string) => (path === '/shops' ? Promise.resolve({ data: [] }) : get(path)), post } as unknown as AdminApiClient);
   vi.spyOn(session, 'can').mockImplementation((resource: string, privilege: string) => rights(resource, privilege));
 });
 
@@ -122,6 +123,15 @@ describe('texts and tabs', () => {
     expect(tabOf(undefined)).toBe('orders');
   });
 
+  it('names the shop as everywhere in the backend', () => {
+    const shop = (id: number, localeName: string, mainId: number | null = null): Shop => ({ id, name: 'Hauptshop', localeName, mainId } as Shop);
+    const shops = [shop(1, 'Deutsch (Deutschland)'), shop(2, 'Englisch (Vereinigtes Königreich)', 1)];
+    expect(shopName({ id: 1, name: 'Hauptshop' }, shops)).toBe('Hauptshop (Deutsch, Deutschland)');
+    expect(shopName({ id: 2, name: 'Hauptshop' }, shops)).toBe('– Hauptshop (Englisch, Vereinigtes Königreich)');
+    expect(shopName({ id: 9, name: 'Alt' }, shops)).toBe('Alt');
+    expect(shopName(null, shops)).toBe('');
+  });
+
   it('names customers and vouchers', () => {
     const customer = { id: 1, email: 'a@example.org', company: 'Muster GmbH', firstname: 'Max', lastname: 'Muster' };
     expect(customerName(customer)).toBe('Muster GmbH (Max Muster)');
@@ -135,7 +145,7 @@ describe('texts and tabs', () => {
 
 describe('figures', () => {
   it('shows a report inside the page, with one heading and the step', async () => {
-    get.mockImplementation((path: string) => Promise.resolve(path === '/shops' ? { data: [] } : {
+    get.mockImplementation((path: string) => Promise.resolve({
       report: { name: 'baskets-daily', plugin: null, label: 'Warenkörbe', hint: '', note: null, group: 'visitors', shops: false, amounts: true, maxDays: 731, listed: false, searchable: true },
       from: '2026-12-01', to: '2026-12-02', shops: [], amount: 'gross', currency: 'EUR', columns: [], rows: [], totals: {}, sort: null, chart: null, drills: [], path: [], page: 1, limit: 25, total: 0,
     }));

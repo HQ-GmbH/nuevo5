@@ -25,7 +25,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * - Cron job "Nuevo5UpdateSearch": daily search, does nothing until it is switched on in the backend. Every shop gets
  *   its own time in the night, so that they do not all ask at once.
  */
-class Migrations_Migration3242 extends AbstractMigration
+class Migrations_Migration3224 extends AbstractMigration
 {
     public function up($modus)
     {

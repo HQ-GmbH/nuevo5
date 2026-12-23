@@ -51,10 +51,11 @@ Nur `https`, ohne Zugangsdaten und Parameter, Dateiname endet auf `.json`. Das P
 
 ## Beschreibung
 
-`update.json` enthält die Beschreibung als Base64 und eine oder mehrere Unterschriften (Ed25519). Unterschrieben sind genau die Bytes der Beschreibung mit einem festen Text davor. Felder: `format`, `product`, `version`, `package` (nur Dateiname), `size`, `sha256`, `files`, `unpackedSize`, `minimumVersion`, `minimumPhp`, `minimumMysql`, `minimumMariadb`, `created`, `expires`, `security`, `notes` (de, en, einfacher Text). Werkzeug: [`../../build/update/README.md`](../../build/update/README.md).
+`update.json` enthält die Beschreibung als Base64 und eine oder mehrere Unterschriften (Ed25519). Unterschrieben sind genau die Bytes der Beschreibung mit einem festen Text davor. Felder: `format`, `product`, `version`, `package` (nur Dateiname), `size`, `sha256`, `files`, `unpackedSize`, `minimumVersion`, `minimumPhp`, `minimumMysql`, `minimumMariadb`, `created`, `released`, `expires`, `security`, `notes` (de, en, einfacher Text). Werkzeug: [`../../build/update/README.md`](../../build/update/README.md).
 
 - Der Shop prüft die Unterschrift bei jeder Benutzung neu, auch die der gespeicherten Beschreibung.
 - Er merkt sich die höchste Version und das neueste Erstelldatum, die er gesehen hat. Älteres lehnt er ab (`rollback`), Abgelaufenes ebenso (`expired`).
+- `created` ist das Datum der Beschreibung und wird beim Erneuern neu gesetzt. `released` ist der Tag der Veröffentlichung, bleibt dabei gleich und steht auf der Seite. Fehlt es, gilt `created`.
 - Unbekannte Felder werden ignoriert. Wer die Bedeutung eines Felds ändert, erhöht `UpdateManifest::FORMAT`.
 
 ## Regeln für das Paket

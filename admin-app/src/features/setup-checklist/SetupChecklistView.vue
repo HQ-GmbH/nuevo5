@@ -143,14 +143,14 @@ onMounted(() => load());
 
     <template v-if="list && bar">
       <section class="mb-6" :aria-busy="loading">
-        <h2 ref="heading" tabindex="-1" class="progress-title">{{ t('setupChecklist.progress', { finished: formatNumber(bar.finished, 0), total: formatNumber(bar.total, 0) }) }}</h2>
+        <h2 ref="heading" tabindex="-1" class="progress-title mb-3">{{ t('setupChecklist.progress', { finished: formatNumber(bar.finished, 0), total: formatNumber(bar.total, 0) }) }}</h2>
         <v-progress-linear :model-value="bar.percent" :color="list.complete ? 'success' : 'primary'" height="8" rounded :aria-label="t('setupChecklist.title')" />
         <p v-if="list.complete" class="mt-3 mb-0">{{ t('setupChecklist.complete') }}</p>
         <p class="mt-3 mb-0 text-body-2">{{ t('setupChecklist.note') }}</p>
       </section>
 
       <section v-if="open.length > 0" class="mb-6" aria-labelledby="setup-open">
-        <h2 id="setup-open">{{ t('setupChecklist.open') }}</h2>
+        <h2 id="setup-open" class="mb-3">{{ t('setupChecklist.open') }}</h2>
         <v-card v-for="item in open" :key="item.key" variant="outlined" class="mb-3">
           <v-card-title tag="h3" class="d-flex align-center text-wrap">
             <v-icon :icon="item.status === 'unknown' ? mdiAlertCircleOutline : mdiCircleOutline" class="me-2" aria-hidden="true" />
@@ -172,7 +172,7 @@ onMounted(() => load());
       </section>
 
       <section v-if="skipped.length > 0" class="mb-6" aria-labelledby="setup-skipped">
-        <h2 id="setup-skipped">{{ t('setupChecklist.skipped') }}</h2>
+        <h2 id="setup-skipped" class="mb-3">{{ t('setupChecklist.skipped') }}</h2>
         <ul class="rows">
           <li v-for="item in skipped" :key="item.key">
             <v-icon :icon="mdiMinusCircleOutline" aria-hidden="true" />
@@ -190,7 +190,7 @@ onMounted(() => load());
       </section>
 
       <section v-if="done.length > 0" class="mb-6" aria-labelledby="setup-done">
-        <h2 id="setup-done">{{ t('setupChecklist.done') }}</h2>
+        <h2 id="setup-done" class="mb-3">{{ t('setupChecklist.done') }}</h2>
         <ul class="rows">
           <li v-for="item in done" :key="item.key">
             <v-icon :icon="mdiCheckCircle" color="success" aria-hidden="true" />
@@ -204,7 +204,7 @@ onMounted(() => load());
       </section>
 
       <section aria-labelledby="setup-more">
-        <h2 id="setup-more">{{ t('setupChecklist.more.title') }}</h2>
+        <h2 id="setup-more" class="mb-3">{{ t('setupChecklist.more.title') }}</h2>
         <ul class="rows">
           <li v-for="page in more" :key="page.page">
             <div class="rows__text">{{ t(`setupChecklist.more.${page.page}`) }}</div>
@@ -227,9 +227,6 @@ onMounted(() => load());
 <style scoped>
 .page {
   max-width: 860px;
-}
-.page h2 {
-  margin-bottom: 12px;
 }
 .progress-title:focus {
   outline: none;

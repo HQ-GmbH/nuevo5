@@ -164,10 +164,10 @@ async function remove(): Promise<void> {
       <v-chip v-if="update.security" color="error" size="small" label class="ms-2">{{ t('softwareUpdates.security') }}</v-chip>
     </v-card-title>
     <v-card-text>
-      <p>{{ t('softwareUpdates.download.facts', { installed: installedVersion ?? '–', created: formatDate(update.createdAt), size: formatFileSize(update.size) }) }}</p>
+      <p>{{ t('softwareUpdates.download.facts', { installed: installedVersion ?? '–', released: formatDate(update.releasedAt), size: formatFileSize(update.size) }) }}</p>
       <p>{{ t('softwareUpdates.download.signed') }}</p>
       <template v-if="notes">
-        <h3>{{ t('softwareUpdates.download.notes') }}</h3>
+        <h3 class="mt-4 mb-1">{{ t('softwareUpdates.download.notes') }}</h3>
         <p class="notes">{{ notes }}</p>
       </template>
       <div v-if="working === 'download'" class="mb-3">
@@ -175,7 +175,7 @@ async function remove(): Promise<void> {
         <p class="text-body-2 mt-1" role="status">{{ progressText || t('softwareUpdates.download.running') }}</p>
       </div>
       <p v-if="downloaded" role="status">{{ t('softwareUpdates.download.done') }}</p>
-      <div v-if="canUpdate" class="d-flex flex-wrap ga-2">
+      <div v-if="canUpdate" class="save-row d-flex flex-wrap ga-2">
         <v-btn v-if="!downloaded" color="primary" variant="flat" :loading="working === 'download'" :disabled="working !== null" @click="download">{{ t(update.downloadedBytes > 0 ? 'softwareUpdates.download.continue' : 'softwareUpdates.download.start') }}</v-btn>
         <v-btn v-if="downloaded || update.downloadedBytes > 0" variant="text" :loading="working === 'remove'" :disabled="working !== null" @click="remove">{{ t('softwareUpdates.download.remove') }}</v-btn>
       </div>
@@ -218,7 +218,9 @@ async function remove(): Promise<void> {
           <p class="text-body-2 mt-1" role="status">{{ progressText || t('softwareUpdates.install.running') }}</p>
         </div>
         <p v-if="missing" id="software-updates-missing" class="text-medium-emphasis">{{ t(`softwareUpdates.missing.${missing}`) }}</p>
-        <v-btn color="primary" variant="flat" :loading="working === 'install'" :disabled="missing !== null || working !== null" :aria-describedby="missing ? 'software-updates-missing' : undefined" @click="install">{{ t('softwareUpdates.install.start', { version: update.version }) }}</v-btn>
+        <div class="save-row">
+          <v-btn color="primary" variant="flat" :loading="working === 'install'" :disabled="missing !== null || working !== null" :aria-describedby="missing ? 'software-updates-missing' : undefined" @click="install">{{ t('softwareUpdates.install.start', { version: update.version }) }}</v-btn>
+        </div>
       </v-card-text>
     </v-card>
   </template>

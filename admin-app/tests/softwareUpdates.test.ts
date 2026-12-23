@@ -56,7 +56,7 @@ async function text(component: Component, props: Record<string, unknown>): Promi
 }
 
 const update = (changes: Partial<AvailableUpdate> = {}): AvailableUpdate => ({
-  version: '1.2.0', security: true, createdAt: '2027-01-10T10:00:00+01:00', expiresAt: '2027-04-10T10:00:00+02:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
+  version: '1.2.0', security: true, createdAt: '2027-02-20T10:00:00+01:00', releasedAt: '2027-01-10T10:00:00+01:00', expiresAt: '2027-04-10T10:00:00+02:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
 });
 const check = (key: UpdateCheckKey, status: UpdateCheckStatus, changes: Partial<UpdateCheck> = {}): UpdateCheck => ({ key, status, params: {}, items: [], more: 0, ...changes });
 const post = vi.fn();
