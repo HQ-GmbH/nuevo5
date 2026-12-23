@@ -81,6 +81,8 @@ class InstallerService
      */
     private $release;
 
+    private ModelManager $modelManager;
+
     public function __construct(
         ModelManager $em,
         PluginInstaller $pluginInstaller,
@@ -96,6 +98,7 @@ class InstallerService
         $this->pluginRepository = $em->getRepository(Plugin::class);
         $this->shopRepository = $em->getRepository(Shop::class);
         $this->release = $release;
+        $this->modelManager = $em;
     }
 
     /**
@@ -159,6 +162,7 @@ class InstallerService
         if ($plugin->getInstalled()) {
             return $context;
         }
+        $this->forgetModelMetadata();
 
         if (!$plugin->isLegacyPlugin()) {
             return $this->pluginInstaller->installPlugin($plugin);
@@ -205,6 +209,7 @@ class InstallerService
         if (!$plugin->getUpdateVersion()) {
             return $context;
         }
+        $this->forgetModelMetadata();
 
         if (!$plugin->isLegacyPlugin()) {
             return $this->pluginInstaller->updatePlugin($plugin);
@@ -306,6 +311,15 @@ class InstallerService
 
         $this->pluginInstaller->refreshPluginList($refreshDate);
         $this->legacyPluginInstaller->refreshPluginList($refreshDate);
+    }
+
+    /**
+     * The files of the plugin can be newer than the cache. install() and update() would otherwise create or change
+     * their tables after the former version of the models.
+     */
+    private function forgetModelMetadata(): void
+    {
+        $this->modelManager->getConfiguration()->getMetadataCache()?->clear();
     }
 
     /**

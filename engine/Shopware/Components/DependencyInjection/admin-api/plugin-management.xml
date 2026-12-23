@@ -56,6 +56,14 @@
             <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Plugin\PluginUpdateRecovery" class="Nuevo5\AdminApi\Plugin\PluginUpdateRecovery" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRescue"/>
+            <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Plugin\PluginPackageInspector" class="Nuevo5\AdminApi\Plugin\PluginPackageInspector" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>

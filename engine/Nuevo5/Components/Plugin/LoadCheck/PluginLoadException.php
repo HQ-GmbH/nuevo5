@@ -33,9 +33,19 @@ final class PluginLoadException extends RuntimeException
     /**
      * @param self::* $action
      */
-    public function __construct(string $plugin, string $action, private readonly string $reason)
+    public function __construct(string $plugin, private readonly string $action, private readonly string $reason)
     {
         parent::__construct(sprintf('The plugin "%s" was not %s, because the shop would no longer start with it. %s', $plugin, $action, $reason));
+    }
+
+    /**
+     * What the plugin was tried for. UPDATE: its update() did not run; ACTIVATE after an update: it did.
+     *
+     * @return self::*
+     */
+    public function getAction(): string
+    {
+        return $this->action;
     }
 
     /**

@@ -31,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Exception;
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
@@ -92,9 +93,12 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
         $plugin = $this->getPluginModel($technicalName);
 
         // disable plugin and save state
+        $id = (int) $plugin->getId();
         $active = $plugin->getActive();
         $plugin->setActive(false);
         $this->get(ModelManager::class)->flush();
+        $connection = $this->get(Connection::class);
+        $level = $connection->getTransactionNestingLevel();
 
         try {
             if ($plugin->getInstalled()) {
@@ -103,9 +107,22 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
                 $result = $this->pluginManager->installPlugin($plugin);
             }
         } catch (Exception $e) {
+            $message = $e->getMessage();
+            if ($active && $e instanceof PluginLoadException) {
+                $message .= ' ' . $this->get('snippets')->getNamespace('backend/plugin_manager/translation')->get(
+                    'update_switched_off',
+                    'The plugin was switched on and is now switched off, so that the shop keeps running.'
+                );
+            } elseif ($active) {
+                // The shop starts with the plugin: it is as active as before. Not with the entity manager, an error can have closed it
+                while ($connection->getTransactionNestingLevel() > $level) {
+                    $connection->rollBack();
+                }
+                $connection->executeStatement('UPDATE s_core_plugins SET active = 1 WHERE id = ?', [$id]);
+            }
             $this->View()->assign([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => $message,
             ]);
 
             return;

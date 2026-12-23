@@ -20,6 +20,9 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use RuntimeException;
+use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
@@ -119,6 +122,24 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_licenses WHERE module = ?', [self::PLUGIN]));
     }
 
+    public function testFailedUpdateLeavesThePluginAsActiveAsBefore(): void
+    {
+        $this->connection->update('s_core_plugins', ['installation_date' => '2026-12-22 10:00:00', 'active' => 1, 'update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $active = fn (): int => (int) $this->connection->fetchOne('SELECT active FROM s_core_plugins WHERE name = ?', [self::PLUGIN]);
+
+        static::assertSame('No update', $this->update(new RuntimeException('No update')));
+        static::assertSame(1, $active());
+
+        // The shop does not start with the new files: off, and the message says so
+        $message = $this->update(new PluginLoadException(self::PLUGIN, PluginLoadException::UPDATE, 'Class "X" not found'));
+        static::assertStringContainsString('Class "X" not found', $message);
+        static::assertStringContainsString((string) $this->getContainer()->get('snippets')->getNamespace('backend/plugin_manager/translation')->get('update_switched_off'), $message);
+        static::assertSame(0, $active());
+
+        static::assertSame('No update', $this->update(new RuntimeException('No update')));
+        static::assertSame(0, $active(), 'never switched on by a failure');
+    }
+
     public function testTheUploadRefersToTheNewBackend(): void
     {
         $this->dispatch('backend/PluginInstaller/upload');
@@ -133,6 +154,26 @@ class PluginInstallerTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('backend/PluginInstaller/deletePlugin');
 
         return $this->View()->getAssign('success');
+    }
+
+    private function update(RuntimeException $failure): string
+    {
+        $container = $this->getContainer();
+        $container->get('models')->clear();
+        $shop = $container->get(InstallerService::class);
+        $installer = static::createStub(InstallerService::class);
+        $installer->method('updatePlugin')->willThrowException($failure);
+        $container->set(InstallerService::class, $installer);
+        try {
+            $this->resetRequest()->resetResponse();
+            $this->Request()->setParam('technicalName', self::PLUGIN);
+            $this->dispatch('backend/PluginInstaller/update');
+        } finally {
+            $container->set(InstallerService::class, $shop);
+        }
+        static::assertFalse($this->View()->getAssign('success'));
+
+        return (string) $this->View()->getAssign('message');
     }
 
     private function entries(): int
