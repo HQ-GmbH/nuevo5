@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL;
@@ -158,7 +161,10 @@ class ListingPriceHelper
         $template = 'IFNULL(customerPrice.%s, defaultPrice.%s) as %s';
         $switch = [];
         foreach ($this->getPriceColumns() as $column) {
-            $switch[] = sprintf($template, $column, $column, $column);
+            // An empty pseudo price of the customer group is none, not the one of the fallback customer group
+            $switch[] = $column === '`pseudoprice`'
+                ? 'IF(customerPrice.id IS NULL, defaultPrice.pseudoprice, customerPrice.pseudoprice) as `pseudoprice`'
+                : sprintf($template, $column, $column, $column);
         }
 
         $switch[] = 'defaultPrice.articleID as product_id';

@@ -76,7 +76,7 @@ class ExpandedVariantPricesTest extends TestCase
         );
         $connection->executeStatement(
             "INSERT INTO s_articles_prices (pricegroup, `from`, `to`, articleID, articledetailsID, price, pseudoprice, percent)
-             SELECT 'H', `from`, `to`, articleID, articledetailsID, 8 + MOD(articledetailsID * 3, 4), IF(MOD(articledetailsID, 5) < 2, 25, 0), 0
+             SELECT 'H', `from`, `to`, articleID, articledetailsID, 8 + MOD(articledetailsID * 3, 4), IF(MOD(articledetailsID, 5) < 2, 25, IF(MOD(articledetailsID, 4) = 0, NULL, 0)), 0
                FROM s_articles_prices WHERE pricegroup = 'EK' AND MOD(articledetailsID, 3) = 0"
         );
     }
@@ -137,6 +137,19 @@ class ExpandedVariantPricesTest extends TestCase
         }
     }
 
+    public function testEmptyPseudoPriceOfTheCustomerGroupIsNone(): void
+    {
+        $this->getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE s_articles_prices SET pseudoprice = IF(pricegroup = 'H', NULL, IF(MOD(articledetailsID, 3) = 0, 30, 0))"
+        );
+        $configs = self::settings()['sold out hidden'][1];
+
+        foreach ([true, false] as $expand) {
+            static::assertNotEmpty($this->find($this->prepare('EK', $configs), [new HasPseudoPriceCondition()], false, $expand)->getProducts());
+            static::assertSame([], $this->numbers($this->find($this->prepare('H', $configs), [new HasPseudoPriceCondition()], false, $expand)->getProducts()));
+        }
+    }
+
     /**
      * @param array<string, bool> $configs
      */
@@ -154,13 +167,13 @@ class ExpandedVariantPricesTest extends TestCase
     /**
      * @param list<ConditionInterface> $conditions
      */
-    private function find(ShopContextInterface $context, array $conditions, bool $priceFilter = false): ProductSearchResult
+    private function find(ShopContextInterface $context, array $conditions, bool $priceFilter = false, bool $expand = true): ProductSearchResult
     {
         $container = $this->getContainer();
         $optionIds = array_map(intval(...), $container->get(Connection::class)->fetchFirstColumn('SELECT id FROM s_article_configurator_options WHERE group_id = ? ORDER BY id', [self::COLOR]));
         $criteria = $container->get(StoreFrontCriteriaFactoryInterface::class)->createBaseCriteria([$context->getShop()->getCategory()->getId()], $context);
         static::assertInstanceOf(Criteria::class, $criteria);
-        foreach ([new VariantCondition($optionIds, true, self::COLOR), ...$conditions] as $condition) {
+        foreach ([...($expand ? [new VariantCondition($optionIds, true, self::COLOR)] : []), ...$conditions] as $condition) {
             $criteria->addCondition($condition);
         }
         if ($priceFilter) {

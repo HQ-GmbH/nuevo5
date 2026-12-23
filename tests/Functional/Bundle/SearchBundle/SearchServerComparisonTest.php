@@ -525,7 +525,7 @@ class SearchServerComparisonTest extends TestCase
             "INSERT INTO s_articles_prices (pricegroup, `from`, `to`, articleID, articledetailsID, price, pseudoprice, percent)
              SELECT pricegroup, 10, 'beliebig', articleID, articledetailsID, price * 0.7, 0, 0 FROM s_articles_prices WHERE `from` = 1 AND `to` = '9'",
             "INSERT INTO s_articles_prices (pricegroup, `from`, `to`, articleID, articledetailsID, price, pseudoprice, percent)
-             SELECT 'H', `from`, `to`, articleID, articledetailsID, price * (0.6 + MOD(articledetailsID, 5) / 10), IF(MOD(articledetailsID, 9) = 0, price * 2, 0), 0
+             SELECT 'H', `from`, `to`, articleID, articledetailsID, price * (0.6 + MOD(articledetailsID, 5) / 10), IF(MOD(articledetailsID, 9) = 0, price * 2, NULL), 0
                FROM s_articles_prices WHERE pricegroup = 'EK' AND MOD(articledetailsID, 5) < 2",
             "UPDATE s_core_customergroups SET mode = 1, discount = 7.5 WHERE groupkey = 'H'",
             'UPDATE s_articles SET pricegroupID = 1, pricegroupActive = 1 WHERE MOD(id, 9) = 0',

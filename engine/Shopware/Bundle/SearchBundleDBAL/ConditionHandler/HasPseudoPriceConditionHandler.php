@@ -109,7 +109,7 @@ class HasPseudoPriceConditionHandler implements ConditionHandlerInterface, Crite
         $priceTable = $this->listingPriceHelper->getPriceTable($context);
 
         if ($hasDifferentCustomerGroups) {
-            $priceTable->andWhere('IFNULL(customerPrice.`pseudoprice`, defaultPrice.`pseudoprice`) > 0');
+            $priceTable->andWhere('IF(customerPrice.id IS NULL, defaultPrice.pseudoprice, customerPrice.pseudoprice) > 0');
         } else {
             $priceTable->andWhere('defaultPrice.pseudoprice > 0');
         }
