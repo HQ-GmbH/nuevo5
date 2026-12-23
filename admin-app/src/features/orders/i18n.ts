@@ -264,6 +264,7 @@ const de = {
       failed: 'Fehler: {detail}',
     },
     mailState: {
+      nothing_changed: 'Keine E-Mail: Status schon gesetzt, kein neues Dokument',
       draft: 'Entwurf',
       sent: 'Gesendet',
       failed: 'Nicht gesendet',
@@ -346,6 +347,7 @@ const de = {
     },
     mailState: {
       no_template: 'Keine Vorlage, keine E-Mail',
+      nothing_changed: 'Keine E-Mail: Status schon gesetzt, kein neues Dokument',
       draft: 'Vorbereitet',
       sent: 'Gesendet',
       failed: 'Nicht gesendet',
@@ -660,6 +662,7 @@ const en: typeof de = {
       failed: 'Error: {detail}',
     },
     mailState: {
+      nothing_changed: 'No e-mail: status already set, no new document',
       draft: 'Draft',
       sent: 'Sent',
       failed: 'Not sent',
@@ -742,6 +745,7 @@ const en: typeof de = {
     },
     mailState: {
       no_template: 'No template, no e-mail',
+      nothing_changed: 'No e-mail: status already set, no new document',
       draft: 'Prepared',
       sent: 'Sent',
       failed: 'Not sent',

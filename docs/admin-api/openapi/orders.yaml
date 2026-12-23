@@ -1590,7 +1590,7 @@ components:
         comment: {type: [string, 'null']}
     OrderBatchResult:
       type: object
-      required: [id, number, ok, orderStatus, paymentStatus, document, documentSkipped, mail, mailError, attachments, error]
+      required: [id, number, ok, orderStatus, paymentStatus, document, documentSkipped, mail, mailSkipped, mailError, attachments, error]
       properties:
         id: {type: integer}
         number: {type: [string, 'null'], description: 'null if the order is unknown'}
@@ -1603,6 +1603,7 @@ components:
             - {type: 'null'}
         documentSkipped: {type: [string, 'null'], enum: [accounting_document_exists, document_exists, null]}
         mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
+        mailSkipped: {type: [string, 'null'], enum: [nothing_changed, null], description: 'The order had the status already and got no document, so there is no mail'}
         mailError: {type: boolean}
         attachments: {type: array, items: {type: integer}}
         error:
@@ -1637,13 +1638,14 @@ components:
             unclear: {type: integer}
         mails:
           type: object
-          required: [draft, sent, failed, unclear, no_template]
+          required: [draft, sent, failed, unclear, no_template, nothing_changed]
           properties:
             draft: {type: integer}
             sent: {type: integer}
             failed: {type: integer}
             unclear: {type: integer}
             no_template: {type: integer}
+            nothing_changed: {type: integer}
         operations:
           type: object
           required: [orderStatus, paymentStatus, document, overwrite, mail, attachDocument, sendMail]
@@ -1672,7 +1674,7 @@ components:
             id: {type: integer}
             number: {type: string}
         documentSkipped: {type: ['string', 'null'], enum: [accounting_document_exists, document_exists, null]}
-        mailState: {type: string, enum: [none, no_template, draft, sent, failed, unclear]}
+        mailState: {type: string, enum: [none, no_template, nothing_changed, draft, sent, failed, unclear]}
         mailTemplate: {type: ['string', 'null'], description: 'Template for GET /v1/orders/{id}/mail'}
         attachments: {type: array, items: {type: integer}}
         error: {type: ['string', 'null'], description: 'not_found, invoice_missing, order_busy, status_changed, document_unclear, mail_failed, mail_error, mail_unclear, interrupted, failed'}

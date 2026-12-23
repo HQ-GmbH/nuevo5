@@ -143,7 +143,7 @@ class OrderBatchRuns implements OrderBatchJournal
     {
         $empty = [
             'states' => array_fill_keys(OrderBatchItem::STATE_NAMES, 0),
-            'mails' => array_fill_keys([OrderBatchItem::MAIL_DRAFT, OrderBatchItem::MAIL_SENT, OrderBatchItem::MAIL_FAILED, OrderBatchItem::MAIL_UNCLEAR, OrderBatchItem::MAIL_NO_TEMPLATE], 0),
+            'mails' => array_fill_keys([OrderBatchItem::MAIL_DRAFT, OrderBatchItem::MAIL_SENT, OrderBatchItem::MAIL_FAILED, OrderBatchItem::MAIL_UNCLEAR, OrderBatchItem::MAIL_NO_TEMPLATE, OrderBatchItem::MAIL_NOTHING_CHANGED], 0),
             'documents' => 0,
         ];
         $counts = array_fill_keys($runIds, $empty);

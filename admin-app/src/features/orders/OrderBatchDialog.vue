@@ -12,7 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { OrderBatchResult, OrderBatchRun, OrderDocumentOptions } from '../../api/types/orders';
 import { apiUrl, type AdminConfig } from '../../config';
-import { batchBody, batchChunks, batchHasWork, batchOutcome, emptyBatchForm, mailBody, type BatchMailState } from './orders';
+import { batchBody, batchChunks, batchHasWork, batchMailState, batchOutcome, emptyBatchForm, mailBody, type BatchMailState } from './orders';
 import { useSessionStore } from '../../stores/session';
 import { BACKGROUND_FROM, batchRunBody, MAX_RUN_ORDERS } from './orderBatchRuns';
 import OrderBatchRunPanel from './OrderBatchRunPanel.vue';
@@ -125,7 +125,7 @@ async function run(): Promise<void> {
       }
       const answer = await session.api().post<{ items: OrderBatchResult[] }>('/orders/batch', batchBody(form.value, chunk));
       for (const result of answer.items) {
-        rows.value.push({ result, mailState: result.mail !== null ? 'draft' : (result.mailError ? 'failed' : 'none') });
+        rows.value.push({ result, mailState: batchMailState(result) });
         // the reactive row, so the table shows the state of the mail
         const row = rows.value[rows.value.length - 1];
         if (row && form.value.autoSend && row.mailState === 'draft') {

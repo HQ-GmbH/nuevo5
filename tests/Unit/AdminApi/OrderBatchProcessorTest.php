@@ -113,6 +113,29 @@ class OrderBatchProcessorTest extends TestCase
         static::assertSame(OrderBatchItem::STATE_DONE, $item->state);
     }
 
+    public function testNoMailIfNothingChanged(): void
+    {
+        $process = function (OrderBatchOperations $operations, bool $document): array {
+            $world = new OrderBatchWorld();
+            $world->statuses = [2, 17];
+            $world->documents = $document ? [['id' => 7, 'number' => '5', 'hash' => 'a']] : [];
+            $item = $this->process($world, $operations);
+            static::assertSame(OrderBatchItem::STATE_DONE, $item->state);
+
+            return [$item->mailState, $world->mailsSent, $world->drafted];
+        };
+
+        $nothing = [OrderBatchItem::MAIL_NOTHING_CHANGED, 0, []];
+        static::assertSame($nothing, $process(new OrderBatchOperations(orderStatusId: 2, mail: true, sendMail: true), false));
+        static::assertSame($nothing, $process(new OrderBatchOperations(orderStatusId: 2, type: self::INVOICE, mail: true, sendMail: true), true), 'the invoice existed');
+
+        // A new document, a document to attach or the other status are worth a mail
+        static::assertSame([OrderBatchItem::MAIL_SENT, 1, ['document_invoice']], $process(new OrderBatchOperations(orderStatusId: 2, type: self::INVOICE, mail: true, sendMail: true), false));
+        static::assertSame([OrderBatchItem::MAIL_SENT, 1, ['document_invoice']], $process(new OrderBatchOperations(orderStatusId: 2, type: self::INVOICE, mail: true, attachDocument: true, sendMail: true), true));
+        static::assertSame([OrderBatchItem::MAIL_SENT, 1, ['sORDERSTATEMAIL12']], $process(new OrderBatchOperations(orderStatusId: 2, paymentStatusId: 12, mail: true, sendMail: true), false));
+        static::assertSame([OrderBatchItem::MAIL_SENT, 1, ['sORDERDOCUMENTS']], $process(new OrderBatchOperations(mail: true, sendMail: true), false), 'a batch that only sends mails');
+    }
+
     public function testWithoutTemplateThereIsNoMail(): void
     {
         $world = new OrderBatchWorld();

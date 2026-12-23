@@ -129,6 +129,11 @@ class OrderBatchApiTest extends TestCase
         static::assertFalse($second['ok']);
         static::assertSame('not_found', $second['error']['code']);
 
+        // Again: the status is set and no document is created or attached, so there is nothing to tell the customer
+        $response = $this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$a], 'paymentStatusId' => 12, 'mail' => true]);
+        $item = $this->decode($response)['items'][0];
+        static::assertSame([true, null, 'nothing_changed', false], [$item['ok'], $item['mail'], $item['mailSkipped'], $item['mailError']]);
+
         // The invoice is kept as created (GoBD); a cancellation takes its number; B has no invoice to cancel
         $response = $this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$a], 'document' => ['typeId' => $invoice, 'overwrite' => true]]);
         $item = $this->decode($response)['items'][0];

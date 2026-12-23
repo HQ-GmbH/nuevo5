@@ -68,6 +68,17 @@ final class OrderBatchOperations
     }
 
     /**
+     * The order had the status before and got no document: a mail would tell the customer about something that did not
+     * happen. A batch that only sends mails, or attaches a document the order already has, is not affected.
+     *
+     * @param list<int> $attachments
+     */
+    public function leavesNothingToTell(?string $statusTemplate, bool $documentCreated, array $attachments): bool
+    {
+        return $this->changesStatus() && $statusTemplate === null && !$documentCreated && $attachments === [];
+    }
+
+    /**
      * Fields of the request again, for the table of the runs; read back with {@see OrderBatchInput::restore()}.
      *
      * @return array<string, mixed>

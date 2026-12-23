@@ -124,11 +124,11 @@ Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. L�
 
 ## `POST /v1/orders/batch` – Stapelverarbeitung
 
-Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. `orderIds` (1 bis 50 Bestellungen je Anfrage; das neue Backend schickt eine Bestellung je Anfrage und zeigt so den Fortschritt), dazu mindestens eines von `orderStatusId`, `paymentStatusId`, `document` (`typeId`, `overwrite`), `mail: true`; sonst `400`. Je Bestellung in dieser Reihenfolge: Status ändern (über Doctrine mit Statusverlauf, wie `PUT /v1/orders/{id}/status`, ohne Prüfung von `changed`), Dokument mit den Standardwerten erzeugen (Datum heute, ohne Kommentar und Gutschein), Mail-Entwurf. Antwort `items` mit einem Ergebnis je Bestellung: `ok`, `orderStatus`, `paymentStatus`, `document` (`id`, `number`), `documentSkipped`, `mail` (Entwurf wie `GET /v1/orders/{id}/mail`), `mailError`, `attachments`, `error` (`status`, `code`, `detail`). Ein Fehler einer Bestellung hält die anderen nicht auf.
+Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. `orderIds` (1 bis 50 Bestellungen je Anfrage; das neue Backend schickt eine Bestellung je Anfrage und zeigt so den Fortschritt), dazu mindestens eines von `orderStatusId`, `paymentStatusId`, `document` (`typeId`, `overwrite`), `mail: true`; sonst `400`. Je Bestellung in dieser Reihenfolge: Status ändern (über Doctrine mit Statusverlauf, wie `PUT /v1/orders/{id}/status`, ohne Prüfung von `changed`), Dokument mit den Standardwerten erzeugen (Datum heute, ohne Kommentar und Gutschein), Mail-Entwurf. Antwort `items` mit einem Ergebnis je Bestellung: `ok`, `orderStatus`, `paymentStatus`, `document` (`id`, `number`), `documentSkipped`, `mail` (Entwurf wie `GET /v1/orders/{id}/mail`), `mailSkipped`, `mailError`, `attachments`, `error` (`status`, `code`, `detail`). Ein Fehler einer Bestellung hält die anderen nicht auf.
 
 - Vorhandene Dokumente der Art bleiben: Buchungsbelege immer (`documentSkipped: accounting_document_exists`, GoBD), Lieferscheine ohne `overwrite` (`document_exists`). Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen.
 - Stornorechnung: mit der Nummer der neuesten Rechnung der Bestellung; ohne Rechnung `error.code: invoice_missing`. Das Ext-JS-Modul fragte die Nummer einmal für alle Bestellungen ab.
-- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
+- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Hatte die Bestellung den gewählten Status schon, wurde kein Dokument erzeugt und hängt keines an, gibt es keine Mail; dann steht in `mailSkipped` `nothing_changed`. Ein Stapel ohne Statuswechsel ist davon nicht betroffen. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
 - Abgebrochene Bestellungen (Status −1) und Bestellungen ohne Nummer: `error.code: not_found`.
 
 ## `POST /v1/orders/batch/runs` – Stapel im Hintergrund anlegen
@@ -149,7 +149,7 @@ Angemeldet, Recht `order` / `read`. Aufbau wie in der Liste. `status: open` mit 
 
 ## `GET /v1/orders/batch/runs/{id}/items` – Ergebnis je Bestellung
 
-Angemeldet, Recht `order` / `read`. Seitenweise (`page`, `limit` bis 200), mit `state` gefiltert (z. B. `state=warning,failed,unclear`). Zustände: `open`, `done`, `warning` (erledigt, nur die Mail wurde nicht gesendet), `failed`, `unclear` (bitte prüfen). `mailState`: `none`, `no_template`, `draft`, `sent`, `failed` (sicher nicht gesendet), `unclear` (vielleicht gesendet).
+Angemeldet, Recht `order` / `read`. Seitenweise (`page`, `limit` bis 200), mit `state` gefiltert (z. B. `state=warning,failed,unclear`). Zustände: `open`, `done`, `warning` (erledigt, nur die Mail wurde nicht gesendet), `failed`, `unclear` (bitte prüfen). `mailState`: `none`, `no_template`, `nothing_changed` (Status schon gesetzt, kein neues Dokument), `draft`, `sent`, `failed` (sicher nicht gesendet), `unclear` (vielleicht gesendet).
 
 ## `POST /v1/orders/batch/runs/{id}/pause` – Lauf anhalten
 
