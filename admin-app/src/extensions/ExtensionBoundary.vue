@@ -174,7 +174,7 @@ onBeforeUnmount(() => { attempt.value += 1; });
       <p class="mb-2">{{ message }} {{ note }}</p>
       <v-btn v-if="outdated" size="small" variant="outlined" @click="reloadBackend">{{ t('extensions.reloadPage') }}</v-btn>
       <v-btn v-else size="small" variant="outlined" :loading="checking" @click="retry">{{ t(failed ? 'extensions.retry' : 'extensions.reload') }}</v-btn>
-      <v-btn v-if="mode === 'page' && failed" size="small" variant="text" class="ms-2" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
+      <v-btn v-if="mode === 'page' && failed" size="small" variant="text" class="ms-2" :active="false" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
     </v-alert>
     <v-progress-linear v-if="stage === 'loading'" indeterminate :aria-label="t('extensions.loading')" />
     <div v-else-if="stage !== 'none'" :key="`${attempt}-${stage}`"><Content /></div>

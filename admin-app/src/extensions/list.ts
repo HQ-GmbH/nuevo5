@@ -10,12 +10,28 @@ const LIMIT = 10_000;
 
 export class TooSlow extends Error {}
 
+/** Longest time that counts between two looks at the clock (milliseconds) */
+const STEP = 1_000;
+
+/**
+ * Rejects if $work takes longer. While one plugin keeps the browser busy, the others cannot go on: that time, like the
+ * sleep of a laptop, hardly counts, so nobody is called slow because of another one.
+ */
 export function limited<T>(work: Promise<T>, time: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let left = time;
+  let last = Date.now();
 
   return Promise.race([work, new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new TooSlow(`Not ready within ${time / 1000} seconds`)), time);
-  })]).finally(() => clearTimeout(timer));
+    timer = setInterval(() => {
+      const now = Date.now();
+      left -= Math.min(Math.max(now - last, 0), STEP);
+      last = now;
+      if (left <= 0) {
+        reject(new TooSlow(`Not ready within ${time / 1000} seconds`));
+      }
+    }, 100);
+  })]).finally(() => clearInterval(timer));
 }
 
 export async function fetchExtensions(): Promise<ExtensionList> {

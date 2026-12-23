@@ -43,7 +43,7 @@ import { i18n, LOCALES } from '../i18n';
 import { useSessionStore } from '../stores/session';
 import { fileUrl, parts } from './files';
 import { emptyRegistration } from './registry';
-import { checkPlugins, extensions, pluginsChanged } from './state';
+import { checkPlugins, extensions } from './state';
 import type { ExtensionEntry, Registration } from './types';
 import { ui } from './ui';
 import * as validate from './validate';
@@ -167,7 +167,8 @@ export function connect(entry: ExtensionEntry, router: ReturnType<typeof useRout
   const loading = new Map<string, Promise<Component>>();
   const attempts = new Map<string, number>();
   async function loadFile(file: string): Promise<Component> {
-    if (pluginsChanged.value) {
+    // asks first: the last menu may be older than the change. While the plugins start, the list is new
+    if (extensions.mode === 'ready' && await checkPlugins()) {
       // the answer could be a file of the new version, which browsers would then keep under the address of this one
       throw new Error('Plugins have changed: the page has to be loaded anew first');
     }

@@ -6,6 +6,7 @@
 // Above every page: what the user should know about the plugins of the backend. Never reloads the page by itself.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { focusIfLost } from '../focus';
 import { useSessionStore } from '../stores/session';
 import { statusLine } from './problems';
 import { extensionProblems, extensions, pluginsChanged, reloadBackend, startAgain, windowStorage } from './state';
@@ -40,11 +41,12 @@ const problems = computed(() => (session.can('pluginmanager', 'read') && seen.va
 function dismiss(): void {
   seen.value = extensions.known;
   windowStorage.set(SEEN, extensions.known ?? '');
+  void focusIfLost(() => document.getElementById('main'));
 }
 </script>
 
 <template>
-  <div class="extension-notice">
+  <div v-if="main || failed.length > 0 || problems.length > 0" class="extension-notice">
     <v-alert v-if="main" type="info" variant="tonal" density="compact" role="status">
       <div class="extension-notice__line">
         <span>{{ main.text }}</span>

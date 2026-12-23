@@ -120,6 +120,21 @@ describe('start of the plugins', () => {
     expect([used.storage.size, updated.reload.mock.calls.length]).toEqual([0, 1]);
   });
 
+  it('does not count the time in which another plugin keeps the browser busy', async () => {
+    vi.useFakeTimers();
+    let answer = (): void => undefined;
+    const used = world({ AcmeSize: async (sdk) => { await new Promise<void>((resolve) => { answer = resolve; }); page(sdk); } });
+    const opened = open(used, '/orders');
+    await vi.waitFor(() => expect(used.imported).toHaveLength(1));
+    // no timer runs meanwhile
+    vi.setSystemTime(Date.now() + 20_000);
+    await vi.advanceTimersByTimeAsync(500);
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await opened).toBe('orders /orders');
+    expect([extensions.loaded, extensions.failed]).toEqual([['AcmeSize'], []]);
+  });
+
   it('never calls a plugin whose file arrives too late', async () => {
     vi.useFakeTimers();
     const used = world({ AcmeSize: page });
@@ -227,6 +242,17 @@ describe('plugins that change while somebody works', () => {
     const before = used.imported.length;
     await expect(sdk!.load('pages/other.js')).rejects.toThrow('changed');
     expect(used.imported).toHaveLength(before);
+  });
+
+  it('are noticed before the first file of a page is loaded, as the menu may be older', async () => {
+    let sdk: AdminSdk | null = null;
+    const used = world({ AcmeSize: (given) => { sdk = given; } });
+    used.server.menuState = 'a';
+    await open(used, '/orders');
+    await useSessionStore().loadMenu();
+    used.server.menuState = 'b';
+    await expect(sdk!.load('pages/a.js')).rejects.toThrow('changed');
+    expect(used.imported).toHaveLength(1);
   });
 
   it('need a reload after an own action only if a script changed', async () => {

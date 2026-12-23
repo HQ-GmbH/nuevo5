@@ -106,7 +106,8 @@ describe('notices', () => {
     Object.assign(extensions, { mode: 'ready', sdk: '1.0', known: 'a', entries: [entry('AcmeSize', { label: 'Größenberater', status: 'sdk_too_old', sdk: ['1.2'] }), entry('AcmeRight', { status: 'missing_rights' })] });
     const session = useSessionStore();
     const can = vi.spyOn(session, 'can').mockReturnValue(false);
-    expect(show(ExtensionNotice).text).toBe('');
+    // nothing at all, as an empty element would move the page down
+    expect(show(ExtensionNotice).all('div')).toHaveLength(0);
     close();
     can.mockReturnValue(true);
     expect(show(ExtensionNotice).text).toContain('Die Erweiterung von „Größenberater“ ist aus: Sie braucht die SDK-Version 1.2, dieser Shop hat 1.0.');
