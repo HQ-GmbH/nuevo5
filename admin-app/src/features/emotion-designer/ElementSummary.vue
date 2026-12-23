@@ -18,8 +18,10 @@ defineProps<{ element: ElementText; warnings: string[]; selected?: boolean; sele
       <!-- the space is not visible, but keeps both apart for those who read or control the page by voice -->
       <strong>{{ element.kind }}</strong>{{ ' ' }}
       <span v-if="element.text" class="summary__line">{{ element.text }}</span>
-      <!-- told by the state of the element as well -->
-      <span v-if="selected" class="text-caption" aria-hidden="true">{{ selectedText }}</span>
+      <!-- told by the name and the state of the element as well -->
+      <template v-if="selected">
+        {{ ' ' }}<span class="text-caption" aria-hidden="true">{{ selectedText }}</span>
+      </template>
       <template v-for="warning in warnings" :key="warning">
         {{ ' ' }}<span class="summary__warning text-caption text-warning">
           <v-icon :icon="mdiAlertOutline" size="16" aria-hidden="true" />{{ warning }}

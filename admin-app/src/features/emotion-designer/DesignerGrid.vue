@@ -64,7 +64,7 @@ function placeText(rect: Rect): string {
 
 function optionLabel(key: string): string {
   // begins with what is visible in the tile, in the same order, for those who control the page by voice
-  return [props.label(key), ...props.warnings(key), placeText(elementOf(layout.value, key).views[view.value])].join('. ');
+  return [props.label(key), ...(selected.value === key ? [t('designer.grid.selected')] : []), ...props.warnings(key), placeText(elementOf(layout.value, key).views[view.value])].join('. ');
 }
 
 function problemText(refusal: Refusal): string {
