@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Extension\ExtensionState;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +43,9 @@ final class MenuController
     }
 
     /**
-     * @return array{items: list<array<string, mixed>>}
+     * "extensions" changes when plugins are switched on or off or updated, so that an open backend notices it.
+     *
+     * @return array{items: list<array<string, mixed>>, extensions: string}
      */
     #[AdminRoute(path: '/menu', methods: ['GET'], name: 'menu', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function menu(Request $request, AdminApiContext $context): array
@@ -54,7 +57,7 @@ final class MenuController
 
         /** @var list<array<string, mixed>> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT m.id, m.parent, m.name, m.onclick, m.class, m.controller, m.action, m.shortcut, m.content_type
+            'SELECT m.id, m.parent, m.name, m.onclick, m.class, m.controller, m.action, m.shortcut, m.content_type, p.name AS plugin
              FROM s_core_menu m
              LEFT JOIN s_core_plugins p ON p.id = m.pluginID
              WHERE m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
@@ -66,7 +69,7 @@ final class MenuController
             $byParent[(int) ($row['parent'] ?? 0)][] = $row;
         }
 
-        return ['items' => $this->build($byParent, 0, $context)];
+        return ['items' => $this->build($byParent, 0, $context), 'extensions' => ExtensionState::read($this->connection)];
     }
 
     /**
@@ -104,6 +107,8 @@ final class MenuController
                 'shortcut' => $row['shortcut'] !== null ? (string) $row['shortcut'] : null,
                 // Technical name of the content type whose entries the menu entry opens
                 'contentType' => $row['content_type'] !== null && $row['content_type'] !== '' ? (string) $row['content_type'] : null,
+                // Technical name of the plugin the menu entry belongs to
+                'plugin' => $row['plugin'] !== null ? (string) $row['plugin'] : null,
                 'target' => 'legacy',
                 'hasLegacyHandler' => !empty($row['onclick']),
                 'children' => $children,

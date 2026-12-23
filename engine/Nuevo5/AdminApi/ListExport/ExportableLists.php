@@ -20,7 +20,9 @@ namespace Nuevo5\AdminApi\ListExport;
 
 use LogicException;
 use Nuevo5\AdminApi\Attribute\ListExport;
+use Nuevo5\AdminApi\Routing\PluginRouteGuard;
 use Nuevo5\AdminApi\Routing\RouteLoader;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use ReflectionMethod;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
@@ -42,7 +44,7 @@ final class ExportableLists
     /**
      * @param iterable<object> $services services tagged "nuevo5.admin_api.controller"; only read when a list is looked up
      */
-    public function __construct(private readonly iterable $services)
+    public function __construct(private readonly iterable $services, private readonly ?PluginRouteGuard $pluginRoutes = null)
     {
     }
 
@@ -84,6 +86,16 @@ final class ExportableLists
     }
 
     /**
+     * Names of the routes whose lists may be exported.
+     *
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return array_keys($this->routes()->all());
+    }
+
+    /**
      * Attribute of a controller method, also for the checks of the tests.
      */
     public static function exportOf(string $class, string $method): ?ListExport
@@ -105,12 +117,18 @@ final class ExportableLists
         foreach ($this->services as $service) {
             $this->controllers[$service::class] = $service;
         }
-        $routes = RouteLoader::load(array_values($this->controllers));
+        $routes = RouteLoader::load(array_values($this->controllers), $this->pluginRoutes);
         foreach ($routes->all() as $name => $route) {
             if (self::exportOf((string) $route->getDefault(RouteLoader::ATTR_CONTROLLER), (string) $route->getDefault(RouteLoader::ATTR_METHOD)) === null) {
                 $routes->remove($name);
             } elseif (!\in_array('after', RouteLoader::query($route), true)) {
-                throw new LogicException(\sprintf('List export of "%s": the list needs keyset pagination (query parameter "after").', $name));
+                $message = \sprintf('List export of "%s": the list needs keyset pagination (query parameter "after").', $name);
+                $plugin = ServiceClasses::pluginOf((string) $route->getDefault(RouteLoader::ATTR_CONTROLLER));
+                if ($plugin === null || $this->pluginRoutes === null) {
+                    throw new LogicException($message);
+                }
+                $this->pluginRoutes->report($plugin, $message);
+                $routes->remove($name);
             }
         }
 

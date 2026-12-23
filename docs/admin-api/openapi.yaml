@@ -126,6 +126,8 @@ tags:
     description: Payment methods of the checkout
   - name: risk-rules
     description: Rules that block a payment method (risk management)
+  - name: extensions
+    description: Extensions of the new backend that plugins bring
   - name: product-exports
     description: Files with articles for price portals
   - name: product-streams
@@ -6685,11 +6687,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, extensions]
                 properties:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/MenuItem'}
+                  extensions: {type: string, example: 5b1c09e2, description: 'changes when a plugin is switched on or off or updated, see GET /v1/extensions'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
   /v1/countries:
@@ -15489,7 +15492,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, label, version, author, source, core, managed, active, installed, updateVersion, updateAvailable, inSafeMode, installedAt, updatedAt, hasConfig]
+                      required: [name, label, version, author, source, core, managed, active, installed, updateVersion, updateAvailable, inSafeMode, installedAt, updatedAt, hasConfig, extension]
                       properties:
                         name: {type: string}
                         label: {type: string, description: 'in the language of the user'}
@@ -15506,6 +15509,15 @@ paths:
                         installedAt: {type: [string, 'null'], format: date-time}
                         updatedAt: {type: [string, 'null'], format: date-time}
                         hasConfig: {type: boolean, description: 'has a configuration form (GET /v1/plugins/{name}/config)'}
+                        extension:
+                          type: [object, 'null']
+                          description: 'extension of the backend, null if the plugin has none'
+                          required: [status, sdk, servicesLeftOut, message]
+                          properties:
+                            status: {type: string, enum: [ok, sdk_too_old, sdk_too_new, invalid_manifest, prefix_taken, not_public, invalid_files]}
+                            sdk: {type: array, items: {type: string}}
+                            servicesLeftOut: {type: integer, description: 'services of the plugin the shop leaves out, e.g. because of the SDK version'}
+                            message: {type: [string, 'null'], description: 'reason as a sentence in the language of the user, null with ok'}
                   meta: {$ref: '#/components/schemas/ListMeta'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
@@ -16375,6 +16387,32 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/extensions:
+    get:
+      tags: [extensions]
+      operationId: extensions.list
+      summary: Extensions of the backend the user may load
+      description: >-
+        Every signed-in user. Active plugins with Resources/admin/extension.json, in the order of their installation.
+        An extension whose rights the role lacks is only listed for users with pluginmanager:read (status
+        missing_rights); so is the text of every other problem. "state" changes when a plugin is switched on or off or
+        updated; GET /v1/menu has the same value as "extensions". Empty with "enabled": false if the operator switched
+        the extensions off.
+      responses:
+        '200':
+          description: Extensions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, sdk, state, data]
+                properties:
+                  enabled: {type: boolean, description: 'plugin_extensions in config.php'}
+                  sdk: {type: string, example: '1.0', description: version of the plugin SDK of this shop}
+                  state: {type: string, example: 5b1c09e2}
+                  data: {type: array, items: {$ref: '#/components/schemas/BackendExtension'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
   /v1/product-exports:
     get:
       tags: [product-exports]
@@ -25425,7 +25463,7 @@ components:
             legacyBackend: {type: string, example: backend}
     MenuItem:
       type: object
-      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, children]
+      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, plugin, children]
       properties:
         id: {type: integer}
         label: {type: string, description: in the language of the user}
@@ -25436,6 +25474,7 @@ components:
         contentType: {type: [string, 'null'], description: 'technical name of the content type whose entries the menu entry opens, see /v1/content-entries/{name}'}
         target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
         hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
+        plugin: {type: [string, 'null'], description: technical name of the plugin the entry belongs to}
         children:
           type: array
           items: {$ref: '#/components/schemas/MenuItem'}
@@ -28890,7 +28929,7 @@ components:
             type: object
             required: [code, level, detail]
             properties:
-              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version]}
+              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version, extension, sdk, prefix, extension_files, rights, rights_taken, rights_new, sdk_services]}
               level: {type: string, enum: [ok, warning, error]}
               detail: {type: [string, 'null']}
     PluginUploadApplied:
@@ -28961,6 +29000,21 @@ components:
             name: {type: string}
             directory: {type: string, description: 'relative to the shop, e.g. custom/plugins/<Name>'}
             activatedAt: {type: [string, 'null'], format: date-time}
+    BackendExtension:
+      type: object
+      required: [plugin, label, version, prefix, status, sdk]
+      properties:
+        plugin: {type: string, example: AcmeSizeAdvisor}
+        label: {type: string, description: in the language of the user}
+        version: {type: string}
+        prefix: {type: [string, 'null'], example: acme-size-advisor, description: null only with invalid_manifest}
+        status: {type: string, enum: [ok, sdk_too_old, sdk_too_new, invalid_manifest, prefix_taken, not_public, invalid_files, missing_rights]}
+        sdk: {type: array, items: {type: string}, description: 'versions of the SDK the plugin was made for'}
+        message: {type: string, description: 'reason as a sentence in the language of the user; only with pluginmanager:read and not with ok'}
+        baseUrl: {type: string, example: /custom/plugins/AcmeSizeAdvisor/Resources/admin/, description: 'only with ok, like the next fields'}
+        entry: {type: [string, 'null'], example: index.js}
+        styles: {type: array, items: {type: string}}
+        hash: {type: string, example: 9f3c2a71b0d4e856, description: 'changes with every change of the files; append it as ?v='}
     ProductExportInput:
       type: object
       properties:
@@ -31660,7 +31714,7 @@ components:
         editable: {type: boolean}
         changed: {type: string}
         otherRules: {type: integer, description: Rules without area; they are kept}
-        resources: {type: array, items: {type: object, required: [id, name, plugin, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
+        resources: {type: array, items: {type: object, required: [id, name, plugin, label, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, label: {type: [string, 'null'], description: 'text from the acl.xml of the plugin, in the language of the user'}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, label, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, label: {type: [string, 'null']}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
     BackendProfile:
       type: object
       required: [id, username, name, email, role, roleDescription, localeId, locales, minPasswordLength]

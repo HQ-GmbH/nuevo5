@@ -39,6 +39,17 @@ export interface PluginListItem {
   installedAt: string | null;
   updatedAt: string | null;
   hasConfig: boolean;
+  /** Extension of the new backend, null if the plugin has none */
+  extension: PluginExtensionNote | null;
+}
+
+/** Whether the extension of a plugin works, and how many of its services the shop leaves out. */
+export interface PluginExtensionNote {
+  status: 'ok' | 'sdk_too_old' | 'sdk_too_new' | 'invalid_manifest' | 'prefix_taken' | 'not_public' | 'invalid_files';
+  sdk: string[];
+  servicesLeftOut: number;
+  /** Reason in the language of the user, null if it works */
+  message: string | null;
 }
 
 export interface MigrationFinding {

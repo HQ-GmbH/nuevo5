@@ -11,9 +11,10 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
-        <!-- The controllers of all lists; the iterator is lazy, so the controller below does not depend on itself -->
+        <!-- The controllers of all lists; they are only created on demand, so the controller below does not depend on itself -->
         <service id="Nuevo5\AdminApi\ListExport\ExportableLists" class="Nuevo5\AdminApi\ListExport\ExportableLists">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.controller"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.controller"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\PluginRouteGuard"/>
         </service>
 
         <service id="Nuevo5\AdminApi\ListExport\ListExportStore" class="Nuevo5\AdminApi\ListExport\ListExportStore">

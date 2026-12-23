@@ -58,6 +58,7 @@ final class OutdatedPluginPass implements CompilerPassInterface
         /** @var array<string, bool> $outdated by name of the plugin */
         $outdated = [];
         $withdrawn = [];
+        $leftOut = [];
         foreach ($container->getDefinitions() as $id => $definition) {
             $class = $this->className($container, $id, $definition);
             $plugin = $class === null ? null : ServiceClasses::pluginOf($class);
@@ -67,7 +68,12 @@ final class OutdatedPluginPass implements CompilerPassInterface
             $outdated[$plugin] ??= $this->isOutdated($container, $directories[$plugin]);
             if ($outdated[$plugin]) {
                 $withdrawn[$id] = true;
+                $leftOut[$plugin] = ($leftOut[$plugin] ?? 0) + 1;
             }
+        }
+        if ($leftOut !== [] && $container->hasDefinition(ServiceClasses::class)) {
+            // For the list of plugins, see ExtensionPresenter
+            $container->getDefinition(ServiceClasses::class)->setArgument(1, $leftOut);
         }
 
         foreach (array_keys($this->withDependants($container, $withdrawn)) as $id) {

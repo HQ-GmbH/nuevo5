@@ -20,10 +20,13 @@ namespace Nuevo5\AdminApi\Routing;
 
 use LogicException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
+use Throwable;
 
 /**
  * Collects the routes of all Admin API controllers (core and plugins) from their {@see AdminRoute} attributes.
@@ -39,48 +42,58 @@ final class RouteLoader
     public const ATTR_QUERY = '_admin_api_query';
 
     /**
+     * With a guard, the routes of plugins come after those of the core, and a mistake in one of them only costs the
+     * plugin this route. Without it every mistake is an exception.
+     *
      * @param iterable<object|class-string> $controllers
      */
-    public static function load(iterable $controllers): RouteCollection
+    public static function load(iterable $controllers, ?PluginRouteGuard $guard = null): RouteCollection
     {
         $collection = new RouteCollection();
         $seen = [];
+        $ofPlugins = [];
 
         foreach ($controllers as $controller) {
             $class = \is_object($controller) ? $controller::class : $controller;
-            $reflection = new ReflectionClass($class);
+            $plugin = $guard !== null ? ServiceClasses::pluginOf($class) : null;
+            if ($plugin !== null) {
+                $ofPlugins[$plugin][] = $class;
+                continue;
+            }
 
-            foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-                foreach ($method->getAttributes(AdminRoute::class) as $attribute) {
-                    $definition = $attribute->newInstance();
-                    $path = '/v' . $definition->version . $definition->path;
-                    $methods = array_map('strtoupper', $definition->methods);
-
-                    if ($collection->get($definition->name) !== null) {
-                        throw new LogicException(sprintf('Admin API route name "%s" is used twice (%s::%s).', $definition->name, $class, $method->getName()));
+            foreach (self::attributes($class) as [$method, $attribute]) {
+                [$name, $route] = self::route($class, $method, $attribute->newInstance());
+                if ($collection->get($name) !== null) {
+                    throw new LogicException(sprintf('Admin API route name "%s" is used twice (%s::%s).', $name, $class, $method));
+                }
+                foreach ($route->getMethods() as $httpMethod) {
+                    $key = $httpMethod . ' ' . $route->getPath();
+                    if (isset($seen[$key])) {
+                        throw new LogicException(sprintf('Admin API route "%s" is declared twice (%s and %s).', $key, $seen[$key], $name));
                     }
-                    foreach ($methods as $httpMethod) {
-                        $key = $httpMethod . ' ' . $path;
-                        if (isset($seen[$key])) {
-                            throw new LogicException(sprintf('Admin API route "%s" is declared twice (%s and %s).', $key, $seen[$key], $definition->name));
+                    $seen[$key] = $name;
+                }
+                $collection->add($name, $route);
+            }
+        }
+
+        if ($guard === null) {
+            return $collection;
+        }
+
+        foreach ($ofPlugins as $plugin => $classes) {
+            foreach ($classes as $class) {
+                foreach (self::attributes($class) as [$method, $attribute]) {
+                    try {
+                        [$name, $route] = self::route($class, $method, $attribute->newInstance());
+                        // A pattern that is no regular expression would fail with the first request
+                        $route->compile();
+                        if ($guard->accepts($plugin, $name, $route, $collection)) {
+                            $collection->add($name, $route);
                         }
-                        $seen[$key] = $definition->name;
+                    } catch (Throwable $exception) {
+                        $guard->report($plugin, sprintf('the route of %s::%s() is left out. %s', $class, $method, $exception->getMessage()), $exception);
                     }
-
-                    $collection->add($definition->name, new Route(
-                        $path,
-                        [
-                            self::ATTR_CONTROLLER => $class,
-                            self::ATTR_METHOD => $method->getName(),
-                            self::ATTR_ACL => $definition->acl,
-                            self::ATTR_QUERY => $definition->query,
-                        ],
-                        $definition->requirements,
-                        [],
-                        '',
-                        [],
-                        $methods
-                    ));
                 }
             }
         }
@@ -122,5 +135,40 @@ final class RouteLoader
         $query = $route->getDefault(self::ATTR_QUERY);
 
         return \is_array($query) ? array_values(array_map('strval', $query)) : [];
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return iterable<array{0: string, 1: ReflectionAttribute<AdminRoute>}> name of the method and attribute
+     */
+    private static function attributes(string $class): iterable
+    {
+        foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            foreach ($method->getAttributes(AdminRoute::class) as $attribute) {
+                yield [$method->getName(), $attribute];
+            }
+        }
+    }
+
+    /**
+     * @return array{0: string, 1: Route}
+     */
+    private static function route(string $class, string $method, AdminRoute $definition): array
+    {
+        return [$definition->name, new Route(
+            '/v' . $definition->version . $definition->path,
+            [
+                self::ATTR_CONTROLLER => $class,
+                self::ATTR_METHOD => $method,
+                self::ATTR_ACL => $definition->acl,
+                self::ATTR_QUERY => $definition->query,
+            ],
+            $definition->requirements,
+            [],
+            '',
+            [],
+            array_map('strtoupper', $definition->methods)
+        )];
     }
 }

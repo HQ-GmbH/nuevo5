@@ -20,9 +20,13 @@ namespace Nuevo5\AdminApi\Translation;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\PluginEntries;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
- * All translation types: the tagged types and the types of the tagged providers, loaded on first use.
+ * All translation types: the tagged types and the types of the tagged providers, loaded on first use. Mistakes in types
+ * of nuevo5 are exceptions, a plugin only loses its type.
  */
 final class TranslationTypeRegistry
 {
@@ -45,8 +49,11 @@ final class TranslationTypeRegistry
      * @param iterable<TranslationType>         $tagged
      * @param iterable<TranslationTypeProvider> $providers
      */
-    public function __construct(private readonly iterable $tagged, private readonly iterable $providers)
-    {
+    public function __construct(
+        private readonly iterable $tagged,
+        private readonly iterable $providers,
+        private readonly LoggerInterface $logger = new NullLogger(),
+    ) {
     }
 
     /**
@@ -85,14 +92,11 @@ final class TranslationTypeRegistry
             $sources[$name] = $source;
             $objectTypes[$objectType] = $name;
         };
-        foreach ($this->tagged as $type) {
-            $add($type, $type::class);
-        }
-        foreach ($this->providers as $provider) {
-            foreach ($provider->types() as $type) {
-                $add($type, $type instanceof TableTranslationType ? $provider::class : $type::class);
-            }
-        }
+        PluginEntries::add(
+            [...PluginEntries::of($this->tagged), ...PluginEntries::of($this->providers, static fn (TranslationTypeProvider $provider): iterable => $provider->types())],
+            static fn (TranslationType $type, object $service) => $add($type, $type instanceof TableTranslationType ? $service::class : $type::class),
+            $this->logger
+        );
         ksort($types);
 
         return $this->types = $types;

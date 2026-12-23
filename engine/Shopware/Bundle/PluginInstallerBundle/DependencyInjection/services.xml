@@ -49,7 +49,7 @@
             <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
         </service>
 
-        <service id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck" class="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck">
+        <service id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck" class="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck" public="true">
             <argument>%shopware.plugin_directories%</argument>
             <argument>%shopware.plugin_management.load_check%</argument>
             <argument>%kernel.cache_dir%/plugin-check</argument>

@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Report;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -55,7 +56,7 @@ class ReportRegistry
                 try {
                     $this->add($service);
                 } catch (Throwable $exception) {
-                    $this->logger->error('Reports: ' . $service::class . ' is left out. ' . $exception->getMessage());
+                    $this->logger->error('Reports: ' . $service::class . ' is left out. ' . $exception->getMessage(), ['plugin' => ServiceClasses::pluginOf($service::class), 'exception' => $exception]);
                 }
             }
         }
@@ -68,9 +69,7 @@ class ReportRegistry
      */
     public static function plugin(Report $report): ?string
     {
-        $namespace = explode('\\', $report::class)[0];
-
-        return \in_array($namespace, ['Nuevo5', 'Shopware'], true) ? null : $namespace;
+        return ServiceClasses::pluginOf($report::class);
     }
 
     private function add(Report $report): void

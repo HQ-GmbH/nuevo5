@@ -106,6 +106,9 @@ Angemeldet, Recht `pluginmanager` / `upload`, Passwort bestätigt. `multipart/fo
 | `manifest`, `manifest_missing`, `requirements` | `plugin.xml` lesbar, Shop-Version und benötigte Plugins passen |
 | `syntax`, `syntax_foreign` | PHP-Syntax für die PHP-Version des Servers; in `vendor/` und Tests nur eine Warnung |
 | `newer_version`, `same_version`, `older_version` | Vergleich mit der installierten Version (`detail`) |
+| `extension`, `sdk`, `prefix`, `extension_files` | nur mit `extension.json`: Datei gültig, passende SDK-Version (sonst `warning`), Präfix frei, Dateien vorhanden |
+| `rights`, `rights_taken`, `rights_new` | nur mit `acl.xml`: Datei gültig, Rechte nicht schon vergeben, neue Rechte (`detail`) |
+| `sdk_services` | `warning`: Dienste mit SDK-Tag über `<prototype>` oder `<instanceof>`, siehe [`plugins.md`](./plugins.md) |
 
 `422` ohne Prüfergebnis: `not_zip`, `archive_invalid` (siehe unten), `not_one_folder`, `invalid_name`, `no_plugin`. `413` über der Grenze des Servers, `403` mit `upload_disabled`, wenn Uploads ausgeschaltet sind.
 

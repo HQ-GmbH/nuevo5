@@ -23,6 +23,9 @@ use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\PluginEntries;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Checks before deleting whether other records use a record.
@@ -44,7 +47,18 @@ final class UsageCheck
         private readonly iterable $providers,
         private readonly EntityTypeRegistry $types,
         private readonly iterable $sources = [],
+        private readonly LoggerInterface $logger = new NullLogger(),
     ) {
+    }
+
+    /**
+     * Record types someone reports usages for.
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_keys($this->providers());
     }
 
     public function supports(string $type): bool
@@ -146,15 +160,15 @@ final class UsageCheck
     private function providers(): array
     {
         if ($this->byType === null) {
-            $this->byType = [];
-            foreach ($this->providers as $provider) {
-                $this->byType[$provider->recordType()][] = $provider;
-            }
-            foreach ($this->sources as $source) {
-                foreach ($source->providers() as $provider) {
-                    $this->byType[$provider->recordType()][] = $provider;
-                }
-            }
+            $byType = [];
+            PluginEntries::add(
+                [...PluginEntries::of($this->providers), ...PluginEntries::of($this->sources, static fn (UsageProviderSource $source): iterable => $source->providers())],
+                static function (UsageProvider $provider) use (&$byType): void {
+                    $byType[$provider->recordType()][] = $provider;
+                },
+                $this->logger
+            );
+            $this->byType = $byType;
         }
 
         return $this->byType;

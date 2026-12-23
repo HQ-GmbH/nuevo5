@@ -248,6 +248,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Freie Flächen einer Einkaufswelt füllen | [`emotion-autofill.md`](./emotion-autofill.md) |
 | Vorschau einer Einkaufswelt | [`emotion-preview.md`](./emotion-preview.md) |
 | Vorlagen, Export und Import von Einkaufswelten | [`emotion-transfer.md`](./emotion-transfer.md) |
+| Erweiterungen des Backends | [`plugin-sdk-server.md`](./plugin-sdk-server.md) |
 | Updates | [`software-updates.md`](./software-updates.md) |
 
 <!-- Ende der Liste -->

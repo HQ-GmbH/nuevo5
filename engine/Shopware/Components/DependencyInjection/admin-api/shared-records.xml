@@ -16,8 +16,9 @@
             "nuevo5.admin_api.entity_type" or "nuevo5.admin_api.entity_type_provider" in their own service file.
         -->
         <service id="Nuevo5\AdminApi\Entity\EntityTypeRegistry" class="Nuevo5\AdminApi\Entity\EntityTypeRegistry" public="true">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.entity_type"/>
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.entity_type_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.entity_type"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.entity_type_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Entity\CoreEntityTypes" class="Nuevo5\AdminApi\Entity\CoreEntityTypes">
@@ -49,8 +50,9 @@
             "nuevo5.admin_api.translation_type_provider".
         -->
         <service id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry" class="Nuevo5\AdminApi\Translation\TranslationTypeRegistry" public="true">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.translation_type"/>
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.translation_type_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.translation_type"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.translation_type_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Translation\CoreTranslationTypes" class="Nuevo5\AdminApi\Translation\CoreTranslationTypes">
@@ -99,9 +101,10 @@
 
         <!-- Usages before deleting. Modules and plugins add providers with the tag "nuevo5.admin_api.usage_provider". -->
         <service id="Nuevo5\AdminApi\Usage\UsageCheck" class="Nuevo5\AdminApi\Usage\UsageCheck" public="true">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.usage_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.usage_provider"/>
             <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.usage_provider_source"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.usage_provider_source"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\UsageController" class="Nuevo5\AdminApi\Controller\UsageController">

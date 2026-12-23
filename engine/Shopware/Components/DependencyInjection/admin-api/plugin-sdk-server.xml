@@ -14,6 +14,170 @@
         <!-- Filled when the container is built (Nuevo5\PluginSdk\Internal\PluginServiceClassPass) -->
         <service id="Nuevo5\PluginSdk\Internal\ServiceClasses" class="Nuevo5\PluginSdk\Internal\ServiceClasses">
             <argument type="collection"/>
+            <argument type="collection"/>
+        </service>
+
+        <!-- Core log that also remembers mistakes of plugins for the trial start and the check command -->
+        <service id="nuevo5.plugin_sdk.faults" class="Nuevo5\PluginSdk\Internal\PluginFaults">
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Extension\PluginFolders" class="Nuevo5\PluginSdk\Extension\PluginFolders" public="true">
+            <factory class="Nuevo5\PluginSdk\Extension\PluginFolders" method="ofKernel"/>
+            <argument type="service" id="kernel"/>
+            <argument>%shopware.plugin_directories%</argument>
+            <argument>%kernel.project_dir%</argument>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Extension\ExtensionRegistry" class="Nuevo5\PluginSdk\Extension\ExtensionRegistry" public="true">
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\PluginFolders"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Extension\ExtensionHash" class="Nuevo5\PluginSdk\Extension\ExtensionHash">
+            <argument type="service" id="cache"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Extension\ExtensionPresenter" class="Nuevo5\PluginSdk\Extension\ExtensionPresenter">
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\PluginFolders"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionHash"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ExtensionController" class="Nuevo5\AdminApi\Controller\ExtensionController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionPresenter"/>
+            <argument>%shopware.plugin_extensions.enabled%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Internal\AclRights" class="Nuevo5\PluginSdk\Internal\AclRights">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\PluginFolders"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Internal\AclSynchronizer" class="Nuevo5\PluginSdk\Internal\AclSynchronizer" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Routing\PluginRouteGuard" class="Nuevo5\AdminApi\Routing\PluginRouteGuard">
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\AclRights"/>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Internal\PackageCheck" class="Nuevo5\PluginSdk\Internal\PackageCheck">
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\AclSynchronizer"/>
+        </service>
+
+        <!-- Asks every extension point once, for the trial start and the check command -->
+        <service id="Nuevo5\PluginSdk\Internal\PluginProbe" class="Nuevo5\PluginSdk\Internal\PluginProbe" public="true">
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Http\AdminApiHandler"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\PluginRouteGuard"/>
+            <argument type="service" id="Nuevo5\AdminApi\ListExport\ExportableLists"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\DashboardRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Report\ReportRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\GlobalSearch\GlobalSearch"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <argument type="collection">
+                <argument type="service" id="nuevo5.plugin_sdk.services.emotion_element"/>
+                <argument type="service" id="nuevo5.plugin_sdk.services.list_column"/>
+                <argument type="service" id="nuevo5.plugin_sdk.services.change_listener"/>
+                <argument type="service" id="nuevo5.plugin_sdk.services.system_check"/>
+            </argument>
+        </service>
+
+        <service id="Nuevo5\PluginSdk\Command\ExtensionCheckCommand" class="Nuevo5\PluginSdk\Command\ExtensionCheckCommand" public="true">
+            <tag name="console.command" command="nuevo5:extension:check"/>
+        </service>
+
+        <!--
+            Services with a tag of the SDK, those of nuevo5 first: a service of a plugin that cannot be created is left out.
+            The index method does not exist on purpose, otherwise Symfony would take a method getDefaultName() of a class.
+        -->
+        <service id="nuevo5.plugin_sdk.services" class="Nuevo5\PluginSdk\Internal\PluginServices" abstract="true">
+            <argument/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.controller" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.controller" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.dashboard_tile" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.dashboard_tile" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.dashboard_task" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.dashboard_task" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.report" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.report" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.search_provider" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.search_provider" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.usage_provider" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.usage_provider" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.usage_provider_source" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.usage_provider_source" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.entity_type" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.entity_type" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.entity_type_provider" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.entity_type_provider" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.translation_type" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.translation_type" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.translation_type_provider" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.translation_type_provider" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.background_run_handler" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.background_run_handler" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.system_check_provider" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.system_check_provider" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.emotion_element" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.admin_api.emotion_element" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.list_column" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.plugin_sdk.list_column" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.change_listener" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.system_check" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.plugin_sdk.system_check" default-index-method="getNuevo5ServiceId"/>
         </service>
     </services>
 </container>

@@ -73,11 +73,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, extensions]
                 properties:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/MenuItem'}
+                  extensions: {type: string, example: 5b1c09e2, description: 'changes when a plugin is switched on or off or updated, see GET /v1/extensions'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
 components:
@@ -116,7 +117,7 @@ components:
             legacyBackend: {type: string, example: backend}
     MenuItem:
       type: object
-      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, children]
+      required: [id, label, icon, controller, action, shortcut, contentType, target, hasLegacyHandler, plugin, children]
       properties:
         id: {type: integer}
         label: {type: string, description: in the language of the user}
@@ -127,6 +128,7 @@ components:
         contentType: {type: [string, 'null'], description: 'technical name of the content type whose entries the menu entry opens, see /v1/content-entries/{name}'}
         target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
         hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
+        plugin: {type: [string, 'null'], description: technical name of the plugin the entry belongs to}
         children:
           type: array
           items: {$ref: '#/components/schemas/MenuItem'}

@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Plugin\PluginRecords;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Extension\ExtensionPresenter;
 use Shopware\Models\Shop\Locale;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -39,7 +40,7 @@ final class PluginController
 
     private const IN_SAFE_MODE = '(p.installation_date IS NOT NULL AND p.active = 0 AND p.in_safe_mode = 1)';
 
-    public function __construct(private readonly Connection $connection)
+    public function __construct(private readonly Connection $connection, private readonly ExtensionPresenter $extensions)
     {
     }
 
@@ -123,6 +124,8 @@ final class PluginController
                 'installedAt' => self::date($row['installation_date']),
                 'updatedAt' => self::date($row['update_date']),
                 'hasConfig' => (int) $row['has_config'] === 1,
+                // Whether its extension of the backend works, null without one
+                'extension' => $this->extensions->note((string) $row['name'], str_starts_with($language, 'de') ? 'de' : 'en'),
             ];
         }
 

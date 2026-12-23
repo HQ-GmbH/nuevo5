@@ -13,8 +13,8 @@
     <services>
         <!-- Reports, also of plugins: tag "nuevo5.admin_api.report" (docs/backend/reports.md) -->
         <service id="Nuevo5\AdminApi\Report\ReportRegistry" class="Nuevo5\AdminApi\Report\ReportRegistry">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.report"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.report"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Report\ReportRunner" class="Nuevo5\AdminApi\Report\ReportRunner">

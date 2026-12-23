@@ -28,9 +28,26 @@ final class ServiceClasses
 
     /**
      * @param array<string, string> $classes services of the core are not listed; empty if the class is not known
+     * @param array<string, int>    $leftOut number of services {@see OutdatedPluginPass} has taken away, by plugin
      */
-    public function __construct(private readonly array $classes)
+    public function __construct(private readonly array $classes, private readonly array $leftOut = [])
     {
+    }
+
+    /**
+     * Number of services the shop does not use because the SDK version of the plugin does not fit.
+     */
+    public function leftOut(string $plugin): int
+    {
+        return $this->leftOut[$plugin] ?? 0;
+    }
+
+    /**
+     * Number of services of a plugin the shop knows.
+     */
+    public function count(string $plugin): int
+    {
+        return \count(array_filter(array_unique($this->classes), static fn (string $class): bool => self::pluginOf($class) === $plugin));
     }
 
     /**

@@ -96,6 +96,8 @@ export interface BackendRoleDetail {
 export interface RolePrivilege {
   id: number;
   name: string;
+  /** Text of the plugin that brought it */
+  label: string | null;
   /** Ids of the privileges this one needs */
   requires: number[];
   granted: boolean;
@@ -109,6 +111,8 @@ export interface RoleResource {
   name: string;
   /** Name of the plugin that brought the area */
   plugin: string | null;
+  /** Text of the plugin for the area */
+  label: string | null;
   /** The whole area, with everything that is added later */
   granted: boolean;
   inherited: boolean;

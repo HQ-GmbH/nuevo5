@@ -54,8 +54,8 @@ final class NoteController
 
 | Angabe | Regel |
 |---|---|
-| `path` | relativ zur Version; für Plugins `/plugins/<plugin-name-klein-mit-bindestrichen>/…`, damit sich Plugins und Kern nicht überschneiden |
-| `name` | eindeutig, `plugin.<plugin_name>.<endpunkt>` (nur `a-z`, `0-9`, `_`, `.`) |
+| `path` | relativ zur Version; für Plugins `/plugins/<präfix>/…` mit dem Präfix aus `extension.json` (Abschnitt 6) |
+| `name` | eindeutig, `plugin.<präfix_mit_unterstrichen>.<endpunkt>` (nur `a-z`, `0-9`, `_`, `.`) |
 | `acl` | Pflicht: `public`, `authenticated` oder `ressource:recht` |
 | `methods` | HTTP-Methoden, z. B. `['GET']` |
 | `version` | Standard `1` |
@@ -63,9 +63,9 @@ final class NoteController
 
 Seit 21.12.2026 gilt die Regel zu `query` auch für Plugin-Endpunkte: Ein Endpunkt, der zum Beispiel `$request->query->get('q')` liest, muss `query: ['q']` angeben, sonst kommt `q` nie an. Listen mit `ListDefinition::parse()` brauchen `['filter', 'limit', 'page', 'q', 'sort']`. `bin/console nuevo5:admin-api:routes` zeigt die Parameter je Route in der Spalte „Query“.
 
-Doppelte Namen oder doppelte Kombinationen aus Methode und Pfad brechen das Laden der Routen mit einer Fehlermeldung ab. Eine Route ohne `acl` gibt es nicht; `public` nur, wenn der Endpunkt wirklich ohne Anmeldung nutzbar sein soll.
+Seit 23.12.2026 prüft der Shop diese Regeln. Er lässt eine Route weg, wenn Pfad oder Name nicht mit dem eigenen Präfix beginnt, wenn der Name schon vergeben ist oder wenn eine frühere Route dieselben Anfragen beantwortet; das Core-Log nennt Plugin, Route und Grund. Alle anderen Routen funktionieren weiter. Ein Plugin ohne `extension.json` hat das Präfix, das es zuerst benutzt, und nur eines. Beim Einschalten und Aktualisieren des Plugins führt ein solcher Fehler zur Ablehnung. Eine Route ohne `acl` gibt es nicht; `public` nur, wenn der Endpunkt wirklich ohne Anmeldung nutzbar sein soll.
 
-Die ACL-Ressource legt das Plugin bei der Installation an, wie bisher für Ext-JS-Module (z. B. über `Shopware()->Acl()->createResource()` in der Plugin-Klasse). Eine Ressource, die es nicht gibt, ist nie erlaubt.
+Die Rechte nennt das Plugin in `Resources/acl.xml` (Abschnitt 7) oder legt sie wie bisher bei der Installation an, z. B. über `Shopware()->Acl()->createResource()` in der Plugin-Klasse. Ein Recht, das es nicht gibt, ist nie erlaubt; antwortet eine Route deshalb mit `403`, steht es im Core-Log.
 
 ## 3. Registrieren
 
@@ -78,6 +78,8 @@ In `Resources/services.xml` des Plugins:
     <tag name="nuevo5.admin_api.controller"/>
 </service>
 ```
+
+Dienste mit einem Tag des SDK immer einzeln eintragen, nicht über `<prototype>` oder `<instanceof>`: Dabei lädt der Shop die Klassen schon beim Lesen der Datei, und eine neue Hauptversion des SDK könnte ihn mit einem veralteten Plugin ganz anhalten.
 
 Plugins melden mit weiteren Tags eigene Datensätze an, die dann Auswahlfelder, Übersetzungsdialog und Löschprüfung des neuen Backends kennen: `nuevo5.admin_api.entity_type`, `nuevo5.admin_api.translation_type` und `nuevo5.admin_api.usage_provider`. Beschreibung mit Beispielen: [`../backend/shared-records.md`](../backend/shared-records.md). Für Kacheln und Aufgaben der Startseite und für Treffer der globalen Suche: `nuevo5.admin_api.dashboard_tile`, `nuevo5.admin_api.dashboard_task` und `nuevo5.admin_api.search_provider`, siehe [`../backend/dashboard.md`](../backend/dashboard.md). Für eigene Berichte: `nuevo5.admin_api.report`, siehe [`../backend/reports.md`](../backend/reports.md).
 
@@ -96,3 +98,58 @@ Jedes Plugin beschreibt seine Endpunkte selbst, am besten als OpenAPI-Datei im P
 - Schreibende Endpunkte (`POST`, `PUT`, `PATCH`, `DELETE`) sind automatisch durch den CSRF-Token geschützt; dafür muss nichts getan werden.
 - Keine Passwörter, Tokens oder vollständigen Personendaten loggen.
 - Eingaben immer prüfen (`JsonBody::string()` oder eigene Prüfung). SQL nur mit Parametern.
+
+## 6. Manifest `Resources/admin/extension.json`
+
+Nennt die SDK-Version, für die das Plugin gebaut ist, und das Präfix. Nötig für Erweiterungen des neuen Backends und empfohlen für jedes Plugin, das einen Dienst mit SDK-Tag anmeldet: Nur mit der Versionsangabe kann der Shop ein veraltetes Plugin geordnet weglassen.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```json
+{
+  "sdk": "1.0",
+  "prefix": "acme-size-advisor",
+  "entry": "index.js",
+  "styles": ["style.css"],
+  "rights": [["acme_size_advisor", "read"]]
+}
+```
+
+| Feld | Regel |
+|---|---|
+| `sdk` | Pflicht. Kleinste passende Version, bei mehreren Hauptversionen eine Liste: `["1.2", "2.0"]` |
+| `prefix` | Pflicht. Herstellername und Name des Plugins mit Bindestrich, z. B. `acme-size-advisor`: Kleinbuchstaben und Ziffern, mindestens ein Bindestrich, mit einem Buchstaben am Anfang, höchstens 32 Zeichen. Nie mehr ändern: Adressen und Routennamen hängen daran |
+| `entry` | JavaScript-Modul der Erweiterung; ohne Oberfläche weglassen |
+| `styles` | CSS-Dateien |
+| `rights` | Die Erweiterung lädt nur, wer mindestens eines dieser Rechte hat; ohne Angabe jeder angemeldete Benutzer |
+
+Der Shop übersieht unbekannte Felder, der Prüfbefehl meldet sie. Dateinamen im Ordner: Kleinbuchstaben, Ziffern, `.`, `_` und `-`; Endungen `js`, `css`, `json`, `svg`, `png`, `webp`, `jpg` und `woff2`; keine Ordner `engine`, `files`, `templates`, `themes`, `web` oder `media`, denn die sperrt der Webserver. Höchstens 300 Dateien und 5 MB. **Der Ordner ist öffentlich abrufbar:** keine Schlüssel und keine Daten hineinlegen.
+
+## 7. Rechte `Resources/acl.xml`
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<acl>
+    <resource name="acme_size_advisor">
+        <label lang="de">Größenberater</label>
+        <label lang="en">Size advisor</label>
+        <privilege name="read"/>
+        <privilege name="update" requires="read"/>
+    </resource>
+</acl>
+```
+
+- Der Shop legt die Rechte vor `install()` und `update()` an, entfernt nach einem gelungenen Update, was nicht mehr in der Datei steht, und beim Deinstallieren mit Löschen der Daten alles. Ist die Datei vorhanden, muss sie deshalb **alle** Rechte des Plugins nennen, auch früher im Code angelegte.
+- Namen: Kleinbuchstaben, Ziffern und Unterstriche, mit einem Buchstaben am Anfang. Die Ressource beginnt mit dem Präfix in Unterstrichform. Gehört sie schon dem Shop oder einem anderen Plugin, lehnt der Shop die Installation ab.
+- `requires` nennt ein Recht derselben Ressource, das dazugehört.
+- `label` erscheint bei den Rechten der Rollen. `read`, `create`, `update` und `delete` haben schon Texte.
+
+## 8. Prüfen
+
+```bash
+bin/console nuevo5:extension:check AcmeSizeAdvisor
+```
+
+Prüft Manifest, Dateien, Dienste, Rechte und Routen; der Rückgabewert ist bei Fehlern 1. Einzelheiten: [`../backend/plugin-sdk-server.md`](../backend/plugin-sdk-server.md).

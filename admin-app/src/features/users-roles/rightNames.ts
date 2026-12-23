@@ -16,10 +16,10 @@ export function useRightNames(): {
 
   /** Names come from the database, also from plugins: only simple ones can be keys */
   const text = (key: string): string | null => (/^[\w.-]+$/.test(key) && te(key) ? t(key) : null);
-  const areaLabel = (resource: RoleResource): string => text(`rights.area.${resource.name.toLowerCase()}.label`) ?? resource.plugin ?? readable(resource.name);
+  const areaLabel = (resource: RoleResource): string => text(`rights.area.${resource.name.toLowerCase()}.label`) ?? resource.label ?? resource.plugin ?? readable(resource.name);
   const areaText = (resource: RoleResource): string => text(`rights.area.${resource.name.toLowerCase()}.text`) ?? '';
   const rightLabel = (resource: RoleResource, privilege: RolePrivilege): string => text(`rights.area.${resource.name.toLowerCase()}.privilege.${privilege.name}`)
-    ?? text(`rights.privilege.${privilege.name}`) ?? readable(privilege.name);
+    ?? privilege.label ?? text(`rights.privilege.${privilege.name}`) ?? readable(privilege.name);
 
   function fullName(catalog: Catalog, id: number): string {
     const resource = catalog.resourceOf.get(id);

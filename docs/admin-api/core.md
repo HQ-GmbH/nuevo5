@@ -33,11 +33,11 @@ Angemeldet. Das Hauptmenü des Backends aus der Menüverwaltung, in der Sprache 
 ```json
 {"items": [
   {"id": 1, "label": "Artikel", "icon": "ico package_green", "controller": null, "action": null, "shortcut": null,
-   "target": "legacy", "hasLegacyHandler": false, "children": [
+   "target": "legacy", "hasLegacyHandler": false, "plugin": null, "children": [
      {"id": 2, "label": "Anlegen", "icon": "sprite-inbox--plus", "controller": "Article", "action": "Detail",
-      "shortcut": "STRG + ALT + N", "target": "legacy", "hasLegacyHandler": false, "children": []}
+      "shortcut": "STRG + ALT + N", "target": "legacy", "hasLegacyHandler": false, "plugin": null, "children": []}
   ]}
-]}
+], "extensions": "5b1c09e2"}
 ```
 
-`target` ist vorerst immer `legacy`: Der Eintrag öffnet das Ext-JS-Modul im Kompatibilitätsmodus. Das neue Backend bettet dazu `/backend/?nuevo5Embed=<id>` ein; das Ext-JS-Backend prüft den Eintrag dort mit denselben Regeln wie dieser Endpunkt. Sobald ein Modul im neuen Backend vorhanden ist, kommt ein weiterer Wert hinzu. `hasLegacyHandler` kennzeichnet Einträge, die im Ext-JS-Backend eigenen JavaScript-Code ausführen statt ein Modul zu öffnen.
+`target` ist vorerst immer `legacy`: Der Eintrag öffnet das Ext-JS-Modul im Kompatibilitätsmodus. Das neue Backend bettet dazu `/backend/?nuevo5Embed=<id>` ein; das Ext-JS-Backend prüft den Eintrag dort mit denselben Regeln wie dieser Endpunkt. Sobald ein Modul im neuen Backend vorhanden ist, kommt ein weiterer Wert hinzu. `hasLegacyHandler` kennzeichnet Einträge, die im Ext-JS-Backend eigenen JavaScript-Code ausführen statt ein Modul zu öffnen. `plugin` ist der technische Name des Plugins, dem der Eintrag gehört. `extensions` ändert sich, sobald ein Plugin ein- oder ausgeschaltet oder aktualisiert wird (gleicher Wert wie `state` bei [`GET /v1/extensions`](./plugin-sdk-server.md)).

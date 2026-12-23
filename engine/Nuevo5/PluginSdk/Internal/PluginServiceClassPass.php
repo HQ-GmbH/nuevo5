@@ -31,6 +31,11 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  */
 final class PluginServiceClassPass implements CompilerPassInterface
 {
+    /**
+     * Tags of the core that are not part of the SDK, but can be used by plugins as well
+     */
+    private const INTERNAL = ['nuevo5.system_check_provider', 'nuevo5.admin_api.usage_provider_source'];
+
     public function process(ContainerBuilder $container): void
     {
         if (!$container->hasDefinition(ServiceClasses::class)) {
@@ -38,7 +43,7 @@ final class PluginServiceClassPass implements CompilerPassInterface
         }
 
         $classes = [];
-        foreach (Tags::ALL as $tag) {
+        foreach ([...Tags::ALL, ...self::INTERNAL] as $tag) {
             foreach (array_keys($container->findTaggedServiceIds($tag)) as $id) {
                 $definition = $container->getDefinition($id);
                 $class = (string) $definition->getClass();
@@ -55,6 +60,6 @@ final class PluginServiceClassPass implements CompilerPassInterface
         }
         ksort($classes);
 
-        $container->getDefinition(ServiceClasses::class)->setArguments([$classes]);
+        $container->getDefinition(ServiceClasses::class)->setArgument(0, $classes);
     }
 }

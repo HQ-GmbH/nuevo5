@@ -18,10 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Runs;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware_Components_Config;
@@ -43,6 +45,8 @@ use Throwable;
  *   wait without a worker.
  * - Kinds with their own run table ({@see OwnTableRunHandler}, e.g. the DATEV export) list their waiting runs, their
  *   status and the stop themselves; everything else is the same.
+ * - A plugin with a mistake does not hold up the runs of others: its kind is left out or its runs are skipped, and the
+ *   log names it. If two services have the same kind, nuevo5 wins, then the first one.
  */
 final class BackgroundRuns
 {
@@ -86,7 +90,25 @@ final class BackgroundRuns
         private readonly ?Shopware_Components_Config $config = null,
     ) {
         foreach ($handlers as $handler) {
-            $this->handlers[$handler->runType()] = $handler;
+            $plugin = ServiceClasses::pluginOf($handler::class);
+            try {
+                $type = $handler->runType();
+            } catch (Throwable $exception) {
+                if ($plugin === null) {
+                    throw $exception;
+                }
+                $this->reportPlugin($plugin, \sprintf('the kind of background run of %s is left out. %s', $handler::class, $exception->getMessage()), $exception);
+                continue;
+            }
+            $known = $this->handlers[$type] ?? null;
+            if ($known !== null && ($plugin !== null || ServiceClasses::pluginOf($known::class) === null)) {
+                $this->reportPlugin($plugin, \sprintf('the kind of background run "%s" of %s is left out, it belongs to %s.', $type, $handler::class, $known::class));
+                continue;
+            }
+            if ($known !== null) {
+                $this->reportPlugin(ServiceClasses::pluginOf($known::class), \sprintf('the kind of background run "%s" of %s is left out, it belongs to %s.', $type, $known::class, $handler::class));
+            }
+            $this->handlers[$type] = $handler;
         }
     }
 
@@ -166,10 +188,10 @@ final class BackgroundRuns
         $pending = 0;
         foreach ($this->handlers as $type => $handler) {
             if ($handler instanceof OwnTableRunHandler) {
-                $pending += $handler->pendingCount();
+                $pending += $this->ask($handler, static fn (): int => $handler->pendingCount(), 0);
                 continue;
             }
-            $statuses = $handler->workingStatuses();
+            $statuses = $this->ask($handler, static fn (): array => $handler->workingStatuses(), []);
             if ($statuses === []) {
                 continue;
             }
@@ -247,9 +269,10 @@ final class BackgroundRuns
                 $types[] = $type;
                 continue;
             }
-            foreach ($handler->pendingRuns(self::PENDING_BATCH) as $run) {
-                $pending[] = ['id' => $run['id'], 'type' => $type, 'status' => $run['status']];
-            }
+            $pending = [...$pending, ...$this->ask($handler, static fn (): array => array_map(
+                static fn (array $run): array => ['id' => $run['id'], 'type' => $type, 'status' => $run['status']],
+                $handler->pendingRuns(self::PENDING_BATCH)
+            ), [])];
         }
         if ($types === []) {
             return $pending;
@@ -261,7 +284,13 @@ final class BackgroundRuns
         foreach ($rows as $row) {
             $type = (string) $row['type'];
             $status = (string) $row['status'];
-            if (\in_array($status, $this->handlers[$type]->workingStatuses(), true)) {
+            $handler = $this->handlers[$type];
+            $statuses = $this->ask($handler, static fn (): array => $handler->workingStatuses(), null);
+            if ($statuses === null) {
+                // The plugin does not say which runs it can continue; they wait until it does
+                continue;
+            }
+            if (\in_array($status, $statuses, true)) {
                 $pending[] = ['id' => (int) $row['id'], 'type' => $type, 'status' => $status];
             } else {
                 // Finished or waiting for a decision (e.g. a checked import): nothing to do in the background
@@ -299,7 +328,7 @@ final class BackgroundRuns
             }
         }
         $handler = $this->handlers[$type];
-        $after = $handler instanceof OwnTableRunHandler ? $handler->runStatus($runId) : $this->connection->fetchOne('SELECT status FROM ' . self::RUNS . ' WHERE id = ?', [$runId]);
+        $after = $handler instanceof OwnTableRunHandler ? $this->ask($handler, static fn (): ?string => $handler->runStatus($runId), $status) : $this->connection->fetchOne('SELECT status FROM ' . self::RUNS . ' WHERE id = ?', [$runId]);
         if ($rows === 0 && $after === $status) {
             // No row worked on and no change of status: do not try again and again
             $this->stop($runId, 'stalled', $type);
@@ -314,11 +343,46 @@ final class BackgroundRuns
     {
         $handler = $this->handlers[$type] ?? null;
         if ($handler instanceof OwnTableRunHandler) {
-            $handler->stopRun($runId, mb_substr($reason, 0, 255));
+            $this->ask($handler, static function () use ($handler, $runId, $reason): bool {
+                $handler->stopRun($runId, mb_substr($reason, 0, 255));
+
+                return true;
+            }, false);
 
             return;
         }
         $this->connection->update(self::RUNS, ['background' => 0, 'background_error' => mb_substr($reason, 0, 255)], ['id' => $runId]);
+    }
+
+    /**
+     * Asks a kind of run something. A mistake of a plugin gives $otherwise, one of nuevo5 stays an exception.
+     *
+     * @template T
+     * @template D
+     *
+     * @param Closure(): T $question
+     * @param D            $otherwise
+     *
+     * @return T|D
+     */
+    private function ask(BackgroundRunHandler $handler, Closure $question, mixed $otherwise): mixed
+    {
+        try {
+            return $question();
+        } catch (Throwable $exception) {
+            $plugin = ServiceClasses::pluginOf($handler::class);
+            if ($plugin === null) {
+                throw $exception;
+            }
+            $this->reportPlugin($plugin, \sprintf('its background runs (%s) are skipped. %s', $handler::class, $exception->getMessage()), $exception);
+
+            return $otherwise;
+        }
+    }
+
+    private function reportPlugin(?string $plugin, string $message, ?Throwable $exception = null): void
+    {
+        $this->logger->error(\sprintf('%s: %s', $plugin !== null ? 'Plugin ' . $plugin : 'nuevo5', $message), ['plugin' => $plugin, 'exception' => $exception]);
     }
 
     private function beat(string $via, bool $finished, int $runs, int $rows): void

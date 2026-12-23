@@ -82,7 +82,7 @@ Recht `usermanager` / `delete`. `409` mit `code: in_use`, solange Benutzer, gül
 
 ## `GET /v1/roles/{id}/privileges` – Rechte einer Rolle
 
-Recht `usermanager` / `read`. `resources` enthält jeden Bereich mit `granted` (der ganze Bereich, auch später hinzukommende Rechte), `inherited`, `grantable` (der Aufrufer darf es vergeben), dem Namen des Plugins und den einzelnen Rechten in `privileges`; dort nennt `requires` die Rechte, die ein Recht braucht. `otherRules` zählt Regeln ohne Bereich, die nur erhalten bleiben.
+Recht `usermanager` / `read`. `resources` enthält jeden Bereich mit `granted` (der ganze Bereich, auch später hinzukommende Rechte), `inherited`, `grantable` (der Aufrufer darf es vergeben), dem Namen des Plugins und den einzelnen Rechten in `privileges`; dort nennt `requires` die Rechte, die ein Recht braucht. `label` ist die Bezeichnung aus der `acl.xml` des Plugins in der Sprache des Benutzers, sonst `null`. `otherRules` zählt Regeln ohne Bereich, die nur erhalten bleiben.
 
 ## `PUT /v1/roles/{id}/privileges` – Rechte setzen
 

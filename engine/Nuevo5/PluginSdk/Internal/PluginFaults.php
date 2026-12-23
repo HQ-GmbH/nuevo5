@@ -1,0 +1,74 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\PluginSdk\Internal;
+
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
+use Stringable;
+use Throwable;
+
+/**
+ * Writes to the core log and remembers what was logged about a plugin (context "plugin"). So the trial start and the
+ * check command report the same mistakes the registers leave out while the shop is running.
+ *
+ * @phpstan-type Fault array{plugin: string, level: 'error'|'warning', message: string, exception: Throwable|null}
+ */
+final class PluginFaults extends AbstractLogger
+{
+    /**
+     * @var array<string, Fault>
+     */
+    private array $faults = [];
+
+    public function __construct(private readonly LoggerInterface $logger)
+    {
+    }
+
+    /**
+     * @param array<mixed> $context
+     */
+    public function log($level, string|Stringable $message, array $context = []): void
+    {
+        $plugin = $context['plugin'] ?? null;
+        if (\is_string($plugin) && \in_array($level, [LogLevel::ERROR, LogLevel::WARNING], true)) {
+            $exception = $context['exception'] ?? null;
+            $key = $plugin . "\0" . $level . "\0" . $message;
+            if (isset($this->faults[$key])) {
+                // Several places of one request use the same services
+                return;
+            }
+            $this->faults[$key] = [
+                'plugin' => $plugin,
+                'level' => $level,
+                'message' => (string) $message,
+                'exception' => $exception instanceof Throwable ? $exception : null,
+            ];
+        }
+        $this->logger->log($level, $message, $context);
+    }
+
+    /**
+     * @return list<Fault>
+     */
+    public function of(string $plugin): array
+    {
+        return array_values(array_filter($this->faults, static fn (array $fault): bool => $fault['plugin'] === $plugin));
+    }
+}

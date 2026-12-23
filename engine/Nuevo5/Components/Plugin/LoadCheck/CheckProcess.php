@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Plugin\LoadCheck;
 
 use Doctrine\DBAL\Exception as DatabaseException;
+use Nuevo5\PluginSdk\Internal\PluginProbe;
 use PDOException;
 use Shopware\Components\Console\Application;
 use Shopware\Components\Model\ModelManager;
@@ -27,9 +28,10 @@ use Throwable;
 
 /**
  * Runs in the PHP process of a trial start (check-plugins.php): starts the shop and its console as every request and
- * every command do, and writes what happened to report.json. The code of a plugin can end this process at any time.
+ * every command do, asks for everything the plugins add to the backend, and writes what happened to report.json. The
+ * code of a plugin can end this process at any time.
  *
- * @phpstan-type Report array{state: 'failed'|'passed'|'started', php: string, extensions: list<string>, message?: string|null, file?: string, line?: int, database?: bool}
+ * @phpstan-type Report array{state: 'failed'|'passed'|'started', php: string, extensions: list<string>, message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>}
  */
 final class CheckProcess
 {
@@ -70,7 +72,7 @@ final class CheckProcess
             $application->setAutoExit(false);
             $application->setCatchExceptions(false);
             $application->run(new ArrayInput(['command' => 'list']), new NullOutput());
-            $process->finish('passed');
+            $process->probe($container->get(PluginProbe::class), $input['active']);
         } catch (Throwable $exception) {
             $process->finish('failed', [
                 'message' => $exception->getMessage(),
@@ -95,6 +97,30 @@ final class CheckProcess
         return false;
     }
 
+    /**
+     * The running shop only leaves out what is wrong with an extension of the backend. Before a plugin is switched on or
+     * updated, a mistake is a reason to refuse it.
+     *
+     * @param list<string> $plugins
+     */
+    private function probe(PluginProbe $probe, array $plugins): void
+    {
+        $notes = [];
+        foreach ($plugins as $plugin) {
+            foreach ($probe->check($plugin) as $fault) {
+                if ($fault['level'] === 'error') {
+                    $exception = $fault['exception'];
+                    $this->finish('failed', ['message' => $fault['message'], 'database' => $exception !== null && self::isDatabaseError($exception)]
+                        + ($exception !== null ? ['file' => $exception->getFile(), 'line' => $exception->getLine()] : []));
+
+                    return;
+                }
+                $notes[] = $fault['message'];
+            }
+        }
+        $this->finish('passed', $notes !== [] ? ['notes' => $notes] : []);
+    }
+
     private function atEnd(): void
     {
         if ($this->finished) {
@@ -107,7 +133,7 @@ final class CheckProcess
     }
 
     /**
-     * @param array{message?: string|null, file?: string, line?: int, database?: bool} $details
+     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>} $details
      */
     private function finish(string $state, array $details = []): void
     {
@@ -116,7 +142,7 @@ final class CheckProcess
     }
 
     /**
-     * @param array{message?: string|null, file?: string, line?: int, database?: bool} $details
+     * @param array{message?: string|null, file?: string, line?: int, database?: bool, notes?: list<string>} $details
      */
     private function report(string $state, array $details = []): void
     {

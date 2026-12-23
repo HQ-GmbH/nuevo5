@@ -1,0 +1,51 @@
+# nuevo5 Admin API – OpenAPI description, module "plugin-sdk-server"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: extensions
+    description: Extensions of the new backend that plugins bring
+paths:
+  /v1/extensions:
+    get:
+      tags: [extensions]
+      operationId: extensions.list
+      summary: Extensions of the backend the user may load
+      description: >-
+        Every signed-in user. Active plugins with Resources/admin/extension.json, in the order of their installation.
+        An extension whose rights the role lacks is only listed for users with pluginmanager:read (status
+        missing_rights); so is the text of every other problem. "state" changes when a plugin is switched on or off or
+        updated; GET /v1/menu has the same value as "extensions". Empty with "enabled": false if the operator switched
+        the extensions off.
+      responses:
+        '200':
+          description: Extensions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, sdk, state, data]
+                properties:
+                  enabled: {type: boolean, description: 'plugin_extensions in config.php'}
+                  sdk: {type: string, example: '1.0', description: version of the plugin SDK of this shop}
+                  state: {type: string, example: 5b1c09e2}
+                  data: {type: array, items: {$ref: '#/components/schemas/BackendExtension'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    BackendExtension:
+      type: object
+      required: [plugin, label, version, prefix, status, sdk]
+      properties:
+        plugin: {type: string, example: AcmeSizeAdvisor}
+        label: {type: string, description: in the language of the user}
+        version: {type: string}
+        prefix: {type: [string, 'null'], example: acme-size-advisor, description: null only with invalid_manifest}
+        status: {type: string, enum: [ok, sdk_too_old, sdk_too_new, invalid_manifest, prefix_taken, not_public, invalid_files, missing_rights]}
+        sdk: {type: array, items: {type: string}, description: 'versions of the SDK the plugin was made for'}
+        message: {type: string, description: 'reason as a sentence in the language of the user; only with pluginmanager:read and not with ok'}
+        baseUrl: {type: string, example: /custom/plugins/AcmeSizeAdvisor/Resources/admin/, description: 'only with ok, like the next fields'}
+        entry: {type: [string, 'null'], example: index.js}
+        styles: {type: array, items: {type: string}}
+        hash: {type: string, example: 9f3c2a71b0d4e856, description: 'changes with every change of the files; append it as ?v='}

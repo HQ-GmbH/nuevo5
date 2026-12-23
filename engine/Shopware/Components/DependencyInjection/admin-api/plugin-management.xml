@@ -69,6 +69,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
             <argument type="service" id="shopware.plugin_requirement_validator"/>
             <argument type="service" id="shopware.release"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\PackageCheck"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Plugin\PluginUploads" class="Nuevo5\AdminApi\Plugin\PluginUploads">

@@ -4,7 +4,7 @@ Modul `plugin-config` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler un
 
 ## `GET /v1/plugins` – Plugins
 
-Angemeldet, Recht `pluginmanager` / `read` (wie der Plugin-Manager im Ext-JS-Backend). Liste nach dem Listen-Schema mit `name`, `label` (in der Sprache des Benutzers; sortiert wird nach der Grundbezeichnung), `version`, `author`, `source`, `core` (gehört zum Shop), `managed` (verwaltbar; die übrigen braucht der Shop selbst), `active`, `installed`, `updateVersion`, `updateAvailable`, `inSafeMode`, `installedAt`, `updatedAt`, `hasConfig`. Installieren, Aktualisieren und Entfernen: [`plugin-management.md`](./plugin-management.md). Suche in Name, Bezeichnung und Hersteller. Standardsortierung `label`.
+Angemeldet, Recht `pluginmanager` / `read` (wie der Plugin-Manager im Ext-JS-Backend). Liste nach dem Listen-Schema mit `name`, `label` (in der Sprache des Benutzers; sortiert wird nach der Grundbezeichnung), `version`, `author`, `source`, `core` (gehört zum Shop), `managed` (verwaltbar; die übrigen braucht der Shop selbst), `active`, `installed`, `updateVersion`, `updateAvailable`, `inSafeMode`, `installedAt`, `updatedAt`, `hasConfig`, `extension`. `extension` ist `null` oder nennt `status`, `sdk`, `servicesLeftOut` (Zahl der Dienste des Plugins, die der Shop weglässt) und `message`, siehe [`plugin-sdk-server.md`](./plugin-sdk-server.md). Installieren, Aktualisieren und Entfernen: [`plugin-management.md`](./plugin-management.md). Suche in Name, Bezeichnung und Hersteller. Standardsortierung `label`.
 
 ## `GET /v1/plugins/schema` – Spalten der Plugin-Liste
 

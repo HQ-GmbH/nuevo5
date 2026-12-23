@@ -689,7 +689,7 @@ components:
             type: object
             required: [code, level, detail]
             properties:
-              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version]}
+              code: {type: string, enum: [name, name_reserved, name_core, name_taken, linked, writable, encrypted, class, manifest, manifest_missing, requirements, syntax, syntax_foreign, newer_version, same_version, older_version, extension, sdk, prefix, extension_files, rights, rights_taken, rights_new, sdk_services]}
               level: {type: string, enum: [ok, warning, error]}
               detail: {type: [string, 'null']}
     PluginUploadApplied:

@@ -6,8 +6,8 @@ import { add, AREAS, buildCatalog, changes, type Choice, groupAreas, has, isPowe
 import texts from '../src/features/users-roles/i18nPrivileges';
 import { accessProblemKey, changedInput, fieldErrorKeys, languageName, passwordsDiffer, passwordStrength, randomPassword, roleFilter } from '../src/features/users-roles/usersRoles';
 
-const right = (id: number, name: string, more: Partial<RolePrivilege> = {}): RolePrivilege => ({ id, name, requires: [], granted: false, inherited: false, grantable: true, ...more });
-const area = (id: number, name: string, privileges: RolePrivilege[], more: Partial<RoleResource> = {}): RoleResource => ({ id, name, plugin: null, granted: false, inherited: false, grantable: true, privileges, ...more });
+const right = (id: number, name: string, more: Partial<RolePrivilege> = {}): RolePrivilege => ({ id, name, label: null, requires: [], granted: false, inherited: false, grantable: true, ...more });
+const area = (id: number, name: string, privileges: RolePrivilege[], more: Partial<RoleResource> = {}): RoleResource => ({ id, name, plugin: null, label: null, granted: false, inherited: false, grantable: true, privileges, ...more });
 
 const RESOURCES = [
   area(1, 'article', [right(11, 'read'), right(12, 'save', { requires: [11] }), right(13, 'delete', { requires: [11] })]),

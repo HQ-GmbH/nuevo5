@@ -714,6 +714,46 @@ class PluginManagementApiTest extends TestCase
         static::assertSame(['1.1.0', true, true, false], [$rows[self::PLUGIN]['updateVersion'], $rows[self::PLUGIN]['updateAvailable'], $rows[self::PLUGIN]['inSafeMode'], $rows[self::PLUGIN]['core']]);
     }
 
+    public function testRightsOfTheAclFileFollowThePlugin(): void
+    {
+        $this->signIn();
+        $path = '/v1/plugins/' . self::PLUGIN;
+        $rights = 'plugins/' . self::PLUGIN . '/Resources/acl.xml';
+        $this->world->write($rights, '<acl><resource name="article"><privilege name="read"/></resource></acl>');
+        $problem = $this->requestJson(422, 'POST', $path . '/install');
+        static::assertStringContainsString('already belongs to the shop', json_encode($problem, JSON_THROW_ON_ERROR));
+
+        $this->world->write($rights, '<acl><resource name="n5_world"><privilege name="read"/><privilege name="update" requires="read"/></resource></acl>');
+        $this->requestJson(200, 'POST', $path . '/install');
+        static::assertSame(['read' => null, 'update' => 'read'], $this->rightsOfTheTest());
+        $right = $this->connection->fetchAssociative("SELECT r.id AS resourceID, p.id AS privilegeID FROM s_core_acl_resources r INNER JOIN s_core_acl_privileges p ON p.resourceID = r.id WHERE r.name = 'n5_world' AND p.name = 'read'");
+        static::assertIsArray($right);
+        $this->connection->insert('s_core_acl_roles', ['roleID' => 1, 'resourceID' => (int) $right['resourceID'], 'privilegeID' => (int) $right['privilegeID']]);
+
+        // A failed update must not take a right from the roles
+        $this->world->write($rights, '<acl><resource name="n5_world"><privilege name="delete"/></resource></acl>');
+        $this->world->write('plugins/' . self::PLUGIN . '/fail', '');
+        $this->connection->update('s_core_plugins', ['update_version' => '1.1.0'], ['name' => self::PLUGIN]);
+        $this->getContainer()->get('models')->clear();
+        $this->requestJson(422, 'POST', $path . '/update');
+        static::assertSame(['delete' => null, 'read' => null, 'update' => 'read'], $this->rightsOfTheTest());
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_roles WHERE resourceID = ?', [$right['resourceID']]));
+
+        unlink($this->world->root . '/plugins/' . self::PLUGIN . '/fail');
+        $this->requestJson(200, 'POST', $path . '/update');
+        static::assertSame(['delete' => null], $this->rightsOfTheTest());
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_roles WHERE resourceID = ?', [$right['resourceID']]));
+
+        $this->requestJson(200, 'POST', $path . '/uninstall', ['keepData' => true]);
+        static::assertSame(['delete' => null], $this->rightsOfTheTest(), 'part of the kept data');
+        $this->requestJson(200, 'POST', $path . '/install');
+        // A broken file must not prevent it
+        $this->world->write($rights, '<acl>');
+        $this->confirmPassword();
+        $this->requestJson(200, 'POST', $path . '/uninstall', ['keepData' => false]);
+        static::assertFalse($this->connection->fetchOne("SELECT 1 FROM s_core_acl_resources WHERE name = 'n5_world'"));
+    }
+
     /**
      * The routes of this module go to the controllers with the temporary directories.
      */
@@ -775,6 +815,21 @@ class PluginManagementApiTest extends TestCase
     private function activeInDatabase(string $name): int
     {
         return (int) $this->connection->fetchOne('SELECT active FROM s_core_plugins WHERE name = ?', [$name]);
+    }
+
+    /**
+     * @return array<string, string|null> required right by right
+     */
+    private function rightsOfTheTest(): array
+    {
+        return $this->connection->fetchAllKeyValue(
+            "SELECT p.name, required.name AS required
+             FROM s_core_acl_privileges p
+             INNER JOIN s_core_acl_resources r ON r.id = p.resourceID
+             LEFT JOIN s_core_acl_privilege_requirements q ON q.privilege_id = p.id
+             LEFT JOIN s_core_acl_privileges required ON required.id = q.required_privilege_id
+             WHERE r.name = 'n5_world' ORDER BY p.name"
+        );
     }
 
     private function createHandler(bool $uploads = true): AdminApiHandler

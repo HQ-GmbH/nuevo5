@@ -37,6 +37,8 @@ use InvalidArgumentException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
+use Nuevo5\PluginSdk\Internal\AclFile;
+use Nuevo5\PluginSdk\Internal\AclSynchronizer;
 use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -233,6 +235,10 @@ class PluginInstaller
         $this->removeSnippets($bootstrap, $removeData);
 
         if ($removeData) {
+            // nuevo5: without reading the file, a broken one must not prevent it
+            if (is_file($bootstrap->getPath() . '/' . AclFile::PATH)) {
+                (new AclSynchronizer($this->connection))->remove($pluginId);
+            }
             $this->removeFormsAndElements($pluginId);
         }
 
@@ -264,6 +270,12 @@ class PluginInstaller
         $this->applyMigrations($pluginBootstrap, AbstractPluginMigration::MODUS_UPDATE);
 
         $pluginBootstrap->update($context);
+
+        // nuevo5: only now, a failed update must not cost the roles their rights
+        $rights = AclFile::ofPlugin($pluginBootstrap->getPath());
+        if ($rights !== null) {
+            (new AclSynchronizer($this->connection))->prune($plugin->getId(), $rights);
+        }
 
         $this->events->notify(PluginEvent::POST_UPDATE, new PostPluginUpdateEvent($context, $pluginBootstrap));
 
@@ -443,6 +455,12 @@ class PluginInstaller
      */
     private function installResources(PluginBootstrap $bootstrap, Plugin $plugin)
     {
+        // nuevo5: first, because it refuses rights that belong to the shop or to another plugin
+        $rights = AclFile::ofPlugin($bootstrap->getPath());
+        if ($rights !== null) {
+            (new AclSynchronizer($this->connection))->create($plugin->getId(), $rights);
+        }
+
         if (is_file($bootstrap->getPath() . '/Resources/config.xml')) {
             $this->installForm($plugin, $bootstrap->getPath() . '/Resources/config.xml');
         }

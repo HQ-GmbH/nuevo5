@@ -26,7 +26,9 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AccessActor;
 use Nuevo5\AdminApi\Security\AccessGuard;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Internal\AclRights;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Shop\Locale;
 use Shopware\Models\User\Privilege;
 use Shopware\Models\User\Resource;
 use Shopware\Models\User\Role;
@@ -37,7 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Rights of a role: single privileges and whole areas (rule without privilege, which also covers privileges added
  * later). Rules this page does not know, e.g. a privilege for all areas, are kept.
  *
- * @phpstan-type Catalog array<int, array{name: string, plugin: string|null, privileges: array<int, string>}>
+ * @phpstan-type Catalog array<int, array{name: string, plugin: string|null, pluginName: string|null, privileges: array<int, string>}>
  */
 final class RolePrivilegeController
 {
@@ -47,6 +49,7 @@ final class RolePrivilegeController
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly AccessGuard $guard,
+        private readonly AclRights $rights,
     ) {
     }
 
@@ -56,7 +59,7 @@ final class RolePrivilegeController
     #[AdminRoute(path: '/roles/{id}/privileges', methods: ['GET'], name: 'roles.privileges', acl: 'usermanager:read', requirements: self::ID)]
     public function privileges(Request $request, AdminApiContext $context): array
     {
-        return $this->load((int) $request->attributes->get('id'), $this->guard->actor($context));
+        return $this->load((int) $request->attributes->get('id'), $context);
     }
 
     /**
@@ -96,7 +99,7 @@ final class RolePrivilegeController
             return array_values(array_diff($privileges, $chosen));
         });
 
-        return ['added' => $added] + $this->load($id, $this->guard->actor($context));
+        return ['added' => $added] + $this->load($id, $context);
     }
 
     /**
@@ -206,8 +209,9 @@ final class RolePrivilegeController
     /**
      * @return array<string, mixed>
      */
-    private function load(int $id, AccessActor $actor): array
+    private function load(int $id, AdminApiContext $context): array
     {
+        $actor = $this->guard->actor($context);
         if (!$actor->rights->exists($id)) {
             throw ProblemException::notFound('Unknown role.');
         }
@@ -216,13 +220,20 @@ final class RolePrivilegeController
         $parent = $actor->rights->lineage($id)[1] ?? null;
         $inherited = static fn (string $resource, ?string $privilege): bool => $parent !== null && $actor->rights->allows($parent, $resource, $privilege);
 
+        $locale = $context->getIdentity()->locale ?? null;
+        $language = $locale instanceof Locale ? $locale->getLocale() : 'en_GB';
+        $labels = [];
+
         $resources = [];
         foreach ($this->catalog() as $resourceId => $resource) {
+            $plugin = $resource['pluginName'];
+            $texts = $plugin !== null ? ($labels[$plugin] ??= $this->rights->labels($plugin, $language))[$resource['name']] ?? null : null;
             $privileges = [];
             foreach ($resource['privileges'] as $privilegeId => $name) {
                 $privileges[] = [
                     'id' => $privilegeId,
                     'name' => $name,
+                    'label' => $texts['privileges'][$name] ?? null,
                     'requires' => $requirements[$privilegeId] ?? [],
                     'granted' => \in_array($privilegeId, $stored['privileges'], true),
                     'inherited' => $inherited($resource['name'], $name),
@@ -232,6 +243,8 @@ final class RolePrivilegeController
             $resources[] = [
                 'id' => $resourceId,
                 'name' => $resource['name'],
+                // Text from the acl.xml of the plugin
+                'label' => $texts['label'] ?? null,
                 'plugin' => $resource['plugin'],
                 'granted' => \in_array($resourceId, $stored['resources'], true),
                 'inherited' => $inherited($resource['name'], null),
@@ -278,14 +291,14 @@ final class RolePrivilegeController
     {
         $catalog = [];
         foreach ($this->connection->fetchAllAssociative(
-            'SELECT r.id, r.name, COALESCE(pl.label, pl.name) AS plugin, p.id AS privilege_id, p.name AS privilege
+            'SELECT r.id, r.name, COALESCE(pl.label, pl.name) AS plugin, pl.name AS plugin_name, p.id AS privilege_id, p.name AS privilege
              FROM s_core_acl_resources r
              LEFT JOIN s_core_plugins pl ON pl.id = r.pluginID
              LEFT JOIN s_core_acl_privileges p ON p.resourceID = r.id
              ORDER BY r.name, r.id, p.id'
         ) as $row) {
             $id = (int) $row['id'];
-            $catalog[$id] ??= ['name' => (string) $row['name'], 'plugin' => $row['plugin'] !== null ? (string) $row['plugin'] : null, 'privileges' => []];
+            $catalog[$id] ??= ['name' => (string) $row['name'], 'plugin' => $row['plugin'] !== null ? (string) $row['plugin'] : null, 'pluginName' => $row['plugin_name'] !== null ? (string) $row['plugin_name'] : null, 'privileges' => []];
             if ($row['privilege_id'] !== null) {
                 $catalog[$id]['privileges'][(int) $row['privilege_id']] = (string) $row['privilege'];
             }

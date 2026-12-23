@@ -18,6 +18,7 @@ import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import { oneAtATime, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
+import PluginSdkNote from './PluginSdkNote.vue';
 
 type View = 'all' | 'active' | 'inactive' | 'notInstalled' | 'updates' | 'system';
 
@@ -164,6 +165,7 @@ async function rescue(name: string): Promise<void> {
     </template>
     <template #item.active="{ item }">
       <v-chip size="small" :color="state(plugin(item)).color" variant="tonal">{{ state(plugin(item)).text }}</v-chip>
+      <PluginSdkNote v-if="plugin(item).active" :note="plugin(item).extension" />
     </template>
     <template #item.installedAt="{ item }">{{ formatDateTime(plugin(item).installedAt, locale) }}</template>
     <template #item.hasConfig="{ item }">

@@ -225,8 +225,12 @@ final class PluginLoadCheck
         $obstacle = self::compare($report);
         if ($report !== null && $report['state'] === 'passed' && ($obstacle === null || $obstacle->code === PluginLoadObstacle::MISSING_EXTENSIONS)) {
             $this->remember($obstacle);
+            $notes = $report['notes'] ?? [];
+            foreach ($notes as $note) {
+                $this->logger->warning($note, ['plugins' => $active]);
+            }
 
-            return new PluginLoadResult(PluginLoadResult::PASSED);
+            return new PluginLoadResult(PluginLoadResult::PASSED, notes: $notes);
         }
         if ($report === null || $obstacle !== null) {
             $obstacle ??= new PluginLoadObstacle(PluginLoadObstacle::NOT_STARTED);

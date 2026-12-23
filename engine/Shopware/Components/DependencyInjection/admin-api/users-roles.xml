@@ -59,6 +59,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\AccessGuard"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\AclRights"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

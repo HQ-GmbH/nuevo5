@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Exception;
 use FilesystemIterator;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
+use Nuevo5\PluginSdk\Internal\PackageCheck;
 use ParseError;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Namespace_;
@@ -67,6 +68,7 @@ final class PluginPackageInspector
         private readonly PluginDirectories $directories,
         private readonly RequirementValidator $requirements,
         private readonly ShopwareReleaseStruct $release,
+        private readonly ?PackageCheck $extensions = null,
     ) {
     }
 
@@ -101,6 +103,9 @@ final class PluginPackageInspector
         }
 
         $meta = $newStyle ? $this->readManifest($root, $name, $checks) : self::readPluginJson($root, $name);
+        if ($newStyle && $this->extensions !== null) {
+            array_push($checks, ...$this->extensions->checks($root, $name));
+        }
         [$files, $syntax] = self::checkSyntax($root);
         array_push($checks, ...$syntax);
 

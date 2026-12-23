@@ -16,9 +16,9 @@
             "Zu erledigen" "nuevo5.admin_api.dashboard_task", groups of the search "nuevo5.admin_api.search_provider"
         -->
         <service id="Nuevo5\AdminApi\Dashboard\DashboardRegistry" class="Nuevo5\AdminApi\Dashboard\DashboardRegistry">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.dashboard_tile"/>
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.dashboard_task"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.dashboard_tile"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.dashboard_task"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" class="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" public="true">
@@ -140,9 +140,9 @@
         </service>
 
         <service id="Nuevo5\AdminApi\GlobalSearch\GlobalSearch" class="Nuevo5\AdminApi\GlobalSearch\GlobalSearch">
-            <argument type="tagged_iterator" tag="nuevo5.admin_api.search_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.search_provider"/>
             <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\SearchController" class="Nuevo5\AdminApi\Controller\SearchController">

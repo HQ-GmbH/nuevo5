@@ -20,9 +20,14 @@ namespace Nuevo5\AdminApi\Entity;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\PluginEntries;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * All entity types: the core types, the tagged types and the types of the tagged providers, loaded on first use.
+ * Mistakes in types of nuevo5 are exceptions, a plugin only loses its type.
  */
 final class EntityTypeRegistry
 {
@@ -42,8 +47,11 @@ final class EntityTypeRegistry
      * @param iterable<EntityType>         $tagged
      * @param iterable<EntityTypeProvider> $providers
      */
-    public function __construct(private readonly iterable $tagged, private readonly iterable $providers)
-    {
+    public function __construct(
+        private readonly iterable $tagged,
+        private readonly iterable $providers,
+        private readonly LoggerInterface $logger = new NullLogger(),
+    ) {
     }
 
     /**
@@ -72,14 +80,11 @@ final class EntityTypeRegistry
             $types[$name] = $type;
             $sources[$name] = $source;
         };
-        foreach ($this->tagged as $type) {
-            $add($type, $type::class);
-        }
-        foreach ($this->providers as $provider) {
-            foreach ($provider->types() as $type) {
-                $add($type, $type instanceof TableEntityType ? $provider::class : $type::class);
-            }
-        }
+        PluginEntries::add(
+            [...PluginEntries::of($this->tagged), ...PluginEntries::of($this->providers, static fn (EntityTypeProvider $provider): iterable => $provider->types())],
+            static fn (EntityType $type, object $service) => $add($type, $type instanceof TableEntityType ? $service::class : $type::class),
+            $this->logger
+        );
         ksort($types);
 
         $this->sources = $sources;
@@ -99,9 +104,9 @@ final class EntityTypeRegistry
     public function plugin(string $name): ?string
     {
         $this->all();
-        $namespace = explode('\\', $this->sources[$name] ?? '')[0];
+        $source = $this->sources[$name] ?? null;
 
-        return \in_array($namespace, ['', 'Nuevo5', 'Shopware'], true) ? null : $namespace;
+        return $source !== null ? ServiceClasses::pluginOf($source) : null;
     }
 
     /**

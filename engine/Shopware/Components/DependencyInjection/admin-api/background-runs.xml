@@ -14,8 +14,8 @@
         <service id="Nuevo5\AdminApi\Runs\BackgroundRuns" class="Nuevo5\AdminApi\Runs\BackgroundRuns" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
-            <argument type="tagged_iterator" tag="nuevo5.background_run_handler"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.background_run_handler"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
             <argument type="service" id="config"/>
         </service>
 

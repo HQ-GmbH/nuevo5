@@ -585,7 +585,7 @@ components:
         editable: {type: boolean}
         changed: {type: string}
         otherRules: {type: integer, description: Rules without area; they are kept}
-        resources: {type: array, items: {type: object, required: [id, name, plugin, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
+        resources: {type: array, items: {type: object, required: [id, name, plugin, label, granted, inherited, grantable, privileges], properties: {id: {type: integer}, name: {type: string}, plugin: {type: [string, 'null']}, label: {type: [string, 'null'], description: 'text from the acl.xml of the plugin, in the language of the user'}, granted: {type: boolean, description: The whole area}, inherited: {type: boolean}, grantable: {type: boolean}, privileges: {type: array, items: {type: object, required: [id, name, label, requires, granted, inherited, grantable], properties: {id: {type: integer}, name: {type: string}, label: {type: [string, 'null']}, requires: {type: array, items: {type: integer}}, granted: {type: boolean}, inherited: {type: boolean}, grantable: {type: boolean}}}}}}}
     BackendProfile:
       type: object
       required: [id, username, name, email, role, roleDescription, localeId, locales, minPasswordLength]

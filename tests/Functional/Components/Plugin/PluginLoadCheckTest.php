@@ -94,7 +94,34 @@ class PluginLoadCheckTest extends TestCase
         yield 'class of a service is missing' => ['N5LoadMissing', $files, '', 'N5LoadMissing\\Subscriber'];
         yield 'fatal error while compiling' => ['N5LoadFatal', self::subscriber('N5LoadFatal', 'static function getSubscribedEvents($a, $b)'), '', 'must be compatible'];
         yield 'exception the console only warns of' => ['N5LoadEvent', [], 'public static function getSubscribedEvents() { return ["Enlight_Bootstrap_AfterInitResource_plugins" => "stop"]; } public function stop(): void { throw new \\RuntimeException("N5 stops the shop"); }', 'N5 stops the shop'];
+        yield 'service of the backend cannot be created' => ['N5LoadApi', self::controller('N5LoadApi', 'public function __construct() { throw new \\RuntimeException("N5 cannot start"); }'), '', 'N5 cannot start'];
+        yield 'route outside its prefix' => ['N5LoadRoute', self::controller('N5LoadRoute', "#[\\Nuevo5\\AdminApi\\Attribute\\AdminRoute(path: '/shops', methods: ['GET'], name: 'plugin.n5_load.shops', acl: 'public')]\npublic function shops(): array { return []; }"), '', '"plugin.n5_load.shops" (/v1/shops) is left out'];
+        yield 'manifest' => ['N5LoadManifest', ['Resources/admin/extension.json' => '{"sdk": "1.0"}'], '', 'field "prefix"'];
         yield 'exit' => ['N5LoadExit', [], 'public function boot(): void { exit; }', 'ends the process'];
+    }
+
+    public function testRightsOfAPluginThatIsNotInstalledYetAreKnown(): void
+    {
+        $route = "#[\\Nuevo5\\AdminApi\\Attribute\\AdminRoute(path: '/plugins/n5-rights/a', methods: ['GET'], name: 'plugin.n5_rights.a', acl: 'n5_rights:%s')]\npublic function a(): array { return []; }";
+        $this->addPlugin('N5LoadRights', ['Resources/acl.xml' => '<acl><resource name="n5_rights"><privilege name="read"/></resource></acl>'] + self::controller('N5LoadRights', sprintf($route, 'read')));
+        static::assertSame([PluginLoadResult::PASSED, []], [($result = $this->loadCheck()->check(['N5LoadRights']))->status, $result->notes]);
+
+        $this->addPlugin('N5LoadTypo', self::controller('N5LoadTypo', sprintf($route, 'raed')));
+        static::assertStringContainsString('needs the right "n5_rights:raed", which does not exist', implode('', $this->loadCheck()->check(['N5LoadTypo'])->notes));
+    }
+
+    /**
+     * Only its services for the backend stay off, the rest of the plugin works.
+     */
+    public function testOutdatedPluginStartsWithANote(): void
+    {
+        $this->addPlugin('N5LoadOld', ['Resources/admin/extension.json' => '{"sdk": "0.9", "prefix": "n5-old"}'] + self::controller('N5LoadOld', 'public function __construct() { exit; }'));
+
+        $result = $this->loadCheck()->check(['N5LoadOld']);
+
+        static::assertSame(PluginLoadResult::PASSED, $result->status, (string) $result->reason);
+        static::assertCount(1, $result->notes);
+        static::assertStringContainsString('made for the SDK version 0.9', $result->notes[0]);
     }
 
     public function testNewFilesAreTriedBeforeTheyReplaceThePresentOnes(): void
@@ -181,6 +208,18 @@ class PluginLoadCheckTest extends TestCase
     private function addPlugin(string $name, array $files, string $body = ''): void
     {
         $this->world->addPlugin('plugins/' . $name, $files + PluginWorld::files($name, '1.0.0', $body));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function controller(string $name, string $body): array
+    {
+        return [
+            'Api.php' => '<?php namespace ' . $name . '; class Api { ' . $body . ' }',
+            'Resources/services.xml' => '<?xml version="1.0"?><container xmlns="http://symfony.com/schema/dic/services"><services>'
+                . '<service id="' . $name . '\Api" class="' . $name . '\Api"><tag name="nuevo5.admin_api.controller"/></service></services></container>',
+        ];
     }
 
     /**

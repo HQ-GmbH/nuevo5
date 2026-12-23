@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Dashboard\DashboardRegistry;
 use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -98,9 +99,9 @@ class GlobalSearch
     }
 
     /**
-     * @return array<string, SearchProvider>
+     * @return array<string, SearchProvider> by name
      */
-    private function providers(): array
+    public function providers(): array
     {
         if ($this->providers !== null) {
             return $this->providers;
@@ -115,7 +116,7 @@ class GlobalSearch
                 RegisteredRights::validate($service::class, $service->rights(), false);
                 $providers[$name] = $service;
             } catch (Throwable $exception) {
-                $this->logger->error('Search: ' . $service::class . ' is left out. ' . $exception->getMessage());
+                $this->logger->error('Search: ' . $service::class . ' is left out. ' . $exception->getMessage(), ['plugin' => ServiceClasses::pluginOf($service::class), 'exception' => $exception]);
             }
         }
 

@@ -1,0 +1,190 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\PluginSdk\Internal;
+
+use InvalidArgumentException;
+use Nuevo5\PluginSdk\Extension\ExtensionFiles;
+use Nuevo5\PluginSdk\Extension\ExtensionManifest;
+
+/**
+ * Checks the files of a plugin against the rules of the SDK (docs/admin-api/plugins.md) without running its code.
+ *
+ * @phpstan-import-type AclResources from AclFile
+ *
+ * @phpstan-type Finding array{level: 'error'|'warning', text: string}
+ */
+final class ExtensionCheck
+{
+    private const EXTENSIONS = ['js', 'css', 'json', 'svg', 'png', 'webp', 'jpg', 'woff2'];
+
+    /**
+     * The rules of the web server block or redirect them
+     */
+    private const DIRECTORIES = ['engine', 'files', 'templates', 'themes', 'web', 'media'];
+
+    /**
+     * Name with a hash of the contents, e.g. "part-k3x9q2ab.js": such a file never changes
+     */
+    private const HASHED = '#[-.][a-z0-9_]{8,}\.js$#D';
+
+    /**
+     * @var list<Finding>
+     */
+    private array $findings = [];
+
+    private function __construct(private readonly string $directory)
+    {
+    }
+
+    /**
+     * @return list<Finding>
+     */
+    public static function run(string $pluginDirectory): array
+    {
+        $check = new self($pluginDirectory);
+        $manifest = ExtensionManifest::read($pluginDirectory);
+        $resources = $check->readRights();
+        $check->checkServices($manifest);
+        if ($manifest !== null) {
+            $check->checkManifest($manifest);
+            $files = ExtensionFiles::read($pluginDirectory, $manifest);
+            if ($files->problem !== null) {
+                $check->add('error', $files->problem->reason('en'));
+            }
+            $check->checkFiles($files);
+        }
+        if ($resources !== null && $manifest?->prefix !== null) {
+            $start = ExtensionManifest::underscored($manifest->prefix);
+            foreach (array_keys($resources) as $name) {
+                if ($name !== $start && !str_starts_with($name, $start . '_')) {
+                    $check->add('warning', \sprintf('%s: the resource "%s" should start with "%s", so that no other plugin uses the same name.', AclFile::PATH, $name, $start));
+                }
+            }
+        }
+
+        return $check->findings;
+    }
+
+    /**
+     * @param 'error'|'warning' $level
+     */
+    private function add(string $level, string $text): void
+    {
+        $this->findings[] = ['level' => $level, 'text' => $text];
+    }
+
+    /**
+     * @return AclResources|null
+     */
+    private function readRights(): ?array
+    {
+        try {
+            return AclFile::ofPlugin($this->directory);
+        } catch (InvalidArgumentException $exception) {
+            $this->add('error', $exception->getMessage());
+
+            return null;
+        }
+    }
+
+    private function checkServices(?ExtensionManifest $manifest): void
+    {
+        $services = ServiceFiles::read($this->directory);
+        foreach ($services->fatal as $place) {
+            $this->add('error', $place . ' has a tag of the SDK. Register these services one by one, with the tag at the <service>: otherwise a new major version of the SDK can stop the whole shop.');
+        }
+        foreach ($services->risky as $place) {
+            $this->add('warning', $place . ' also covers classes with a tag of the SDK. Exclude their directory: otherwise a new major version of the SDK can stop the whole shop.');
+        }
+        if ($manifest === null && ($services->tagged !== [] || $services->fatal !== [])) {
+            $this->add('warning', \sprintf('The plugin uses the SDK, but does not name its version. Add %s/%s.', ExtensionManifest::DIRECTORY, ExtensionManifest::FILE));
+        }
+    }
+
+    private function checkManifest(ExtensionManifest $manifest): void
+    {
+        if ($manifest->problem !== null) {
+            $this->add('error', $manifest->problem->reason('en'));
+        }
+        foreach ($manifest->unknown as $field) {
+            $this->add('error', \sprintf('%s has the unknown field "%s".', ExtensionManifest::FILE, $field));
+        }
+    }
+
+    private function checkFiles(ExtensionFiles $files): void
+    {
+        foreach (array_keys($files->files) as $path) {
+            $path = (string) $path;
+            $extension = pathinfo($path, \PATHINFO_EXTENSION);
+            if (preg_match(ExtensionFiles::PATH, $path) !== 1) {
+                $this->add('error', \sprintf('"%s": names consist of lower case letters, digits, ".", "_" and "-".', $path));
+            } elseif ($extension === 'map') {
+                $this->add('error', \sprintf('"%s": source maps do not belong into the package.', $path));
+            } elseif (!\in_array($extension, self::EXTENSIONS, true)) {
+                $this->add('error', \sprintf('"%s": only %s files are delivered.', $path, implode(', ', self::EXTENSIONS)));
+            }
+            foreach (array_intersect(\array_slice(explode('/', $path), 0, -1), self::DIRECTORIES) as $directory) {
+                $this->add('error', \sprintf('"%s": a directory must not be called "%s", the web server blocks it.', $path, $directory));
+            }
+            if ($extension === 'js') {
+                $this->checkScript($path, (string) file_get_contents($files->directory . '/' . $path));
+            } elseif ($extension === 'css') {
+                $this->checkStyles($path, (string) file_get_contents($files->directory . '/' . $path));
+            }
+        }
+    }
+
+    /**
+     * Files without a hash stay in the browser for weeks. If one of them imported another one, old and new code would
+     * run together after an update; sdk.load() adds the version instead.
+     */
+    private function checkScript(string $path, string $code): void
+    {
+        $code = (string) preg_replace('#/\*.*?\*/|^\h*//[^\n]*#ms', '', $code);
+        preg_match_all('/(?:^|[;}\n])\s*(?:import|export)\b(?:[\w\s{},*$]*?\bfrom)?\s*(["\'])([^"\'\n]+)\1/', $code, $static);
+        preg_match_all('/\bimport\s*\(\s*(["\'])([^"\'\n]+)\1/', $code, $dynamic);
+        foreach (array_unique([...$static[2], ...$dynamic[2]]) as $target) {
+            if (!str_starts_with($target, './') && !str_starts_with($target, '../')) {
+                $this->add('error', \sprintf('"%s" imports "%s". The browser only finds files of the plugin itself; vue, vue-router and vue-i18n come from the SDK.', $path, $target));
+            } elseif (preg_match(self::HASHED, $target) !== 1) {
+                $this->add('error', \sprintf('"%s" imports "%s", which has no hash in its name. After an update the browser would mix old and new files; use sdk.load().', $path, $target));
+            }
+        }
+    }
+
+    private function checkStyles(string $path, string $code): void
+    {
+        $code = (string) preg_replace(['#/\*.*?\*/#s', '/"[^"]*"|\'[^\']*\'/', '/@(?:-webkit-)?keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/'], ['', '""', ''], $code);
+        preg_match_all('/([^{};]+)\{/', $code, $blocks);
+        foreach ($blocks[1] as $selectors) {
+            $selectors = trim($selectors);
+            if ($selectors === '' || $selectors[0] === '@') {
+                continue;
+            }
+            foreach (explode(',', (string) preg_replace('/\([^()]*\)/', '', $selectors)) as $selector) {
+                if (!str_contains($selector, '.') && !str_contains($selector, '[data-v-')) {
+                    $this->add('warning', \sprintf('"%s": the selector "%s" has no class, it changes other pages of the backend as well.', $path, mb_strimwidth(trim($selector), 0, 80, '…')));
+                }
+            }
+        }
+        if (preg_match('/:[^;{}]*(#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(\s*[\d.])/i', $code, $color) === 1) {
+            $this->add('warning', \sprintf('"%s" has a fixed colour (%s). Use rgb(var(--v-theme-<name>)), so that it also fits the dark design.', $path, $color[1]));
+        }
+    }
+}

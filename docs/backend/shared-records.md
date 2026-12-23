@@ -21,7 +21,7 @@ Module und Plugins ergänzen eigene Typen über Dienst-Tags und ändern dafür k
 
 ## Eigener Entitätstyp
 
-Für eine Tabelle genügt `TableEntityType`; Spalten und Verknüpfungen stehen fest im Konstruktor, Werte aus der Anfrage werden nur gebunden. Namen von Typen aus Plugins beginnen mit dem Namen des Plugins, z. B. `acme-example-recipe`. Ein doppelter Name bricht mit beiden Klassennamen ab, Kerntypen lassen sich nicht ersetzen. `GET /v1/entities` nennt als `plugin` den ersten Teil des Klassennamens, bei `TableEntityType` den der Klasse, die den Typ liefert; deshalb solche Typen über einen `EntityTypeProvider` anmelden.
+Für eine Tabelle genügt `TableEntityType`; Spalten und Verknüpfungen stehen fest im Konstruktor, Werte aus der Anfrage werden nur gebunden. Namen von Typen aus Plugins beginnen mit dem Namen des Plugins, z. B. `acme-example-recipe`. Bei einem doppelten Namen fehlt der Typ des späteren Plugins, das Core-Log nennt beide Klassen; Kerntypen lassen sich nicht ersetzen. `GET /v1/entities` nennt als `plugin` den ersten Teil des Klassennamens, bei `TableEntityType` den der Klasse, die den Typ liefert; deshalb solche Typen über einen `EntityTypeProvider` anmelden.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

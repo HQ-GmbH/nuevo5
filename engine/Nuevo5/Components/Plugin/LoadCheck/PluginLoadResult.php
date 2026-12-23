@@ -33,11 +33,16 @@ final class PluginLoadResult
     public const SKIPPED = 'skipped';
 
     /**
-     * @param self::*     $status
-     * @param string|null $reason     English text for messages and the log, null if passed
-     * @param bool        $isDatabase failed with a query to the database
+     * @param self::*      $status
+     * @param string|null  $reason     English text for messages and the log, null if passed
+     * @param bool         $isDatabase failed with a query to the database
+     * @param list<string> $notes      hints of a passed start, e.g. an SDK version that does not fit; English
      */
-    public function __construct(public readonly string $status, public readonly ?string $reason = null, public readonly bool $isDatabase = false)
-    {
+    public function __construct(
+        public readonly string $status,
+        public readonly ?string $reason = null,
+        public readonly bool $isDatabase = false,
+        public readonly array $notes = [],
+    ) {
     }
 }

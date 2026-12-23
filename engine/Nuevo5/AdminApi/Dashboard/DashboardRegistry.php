@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Dashboard;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -78,9 +79,7 @@ class DashboardRegistry
      */
     public static function plugin(object $extension): ?string
     {
-        $namespace = explode('\\', $extension::class)[0];
-
-        return \in_array($namespace, ['Nuevo5', 'Shopware'], true) ? null : $namespace;
+        return ServiceClasses::pluginOf($extension::class);
     }
 
     /**
@@ -108,7 +107,7 @@ class DashboardRegistry
                 RegisteredRights::validate($service::class, $service->rights(), false);
                 $found[$name] = $service;
             } catch (Throwable $exception) {
-                $this->logger->error('Start page: ' . $service::class . ' is left out. ' . $exception->getMessage());
+                $this->logger->error('Start page: ' . $service::class . ' is left out. ' . $exception->getMessage(), ['plugin' => ServiceClasses::pluginOf($service::class), 'exception' => $exception]);
             }
         }
 

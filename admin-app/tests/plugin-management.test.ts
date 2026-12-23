@@ -103,7 +103,8 @@ describe('texts', () => {
   const CHECKS = [
     'name_ok', 'name_reserved_error', 'name_core_error', 'name_taken_error', 'linked_error', 'writable_ok', 'writable_error', 'encrypted_warning', 'encrypted_error',
     'class_ok', 'class_error', 'manifest_ok', 'manifest_error', 'manifest_missing_warning', 'requirements_ok', 'requirements_error', 'syntax_ok', 'syntax_error',
-    'syntax_foreign_warning', 'newer_version_ok', 'same_version_warning', 'older_version_warning',
+    'syntax_foreign_warning', 'newer_version_ok', 'same_version_warning', 'older_version_warning', 'extension_error', 'extension_files_warning', 'sdk_ok', 'sdk_warning',
+    'prefix_ok', 'prefix_error', 'rights_error', 'rights_taken_error', 'rights_new_ok', 'sdk_services_warning',
   ];
 
   it('explain every check and every problem', () => {

@@ -96,7 +96,8 @@
         </service>
 
         <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" public="true">
-            <argument type="tagged_iterator" tag="nuevo5.system_check_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.services.system_check_provider"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
         </service>
 
         <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" public="true">

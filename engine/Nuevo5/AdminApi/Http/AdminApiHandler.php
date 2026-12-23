@@ -23,11 +23,13 @@ use Enlight_Components_Session_Namespace;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Audit\ChangeLog;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Routing\PluginRouteGuard;
 use Nuevo5\AdminApi\Routing\RouteLoader;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
+use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
 use Shopware\Models\User\Role;
@@ -69,6 +71,7 @@ final class AdminApiHandler
         private readonly LoggerInterface $logger,
         private readonly ?ChangeLog $changeLog = null,
         private readonly ?ORMBacklogSaveSubscriber $searchIndexBacklog = null,
+        private readonly ?PluginRouteGuard $pluginRoutes = null,
     ) {
         foreach ($controllers as $controller) {
             $this->controllers[$controller::class] = $controller;
@@ -77,7 +80,7 @@ final class AdminApiHandler
 
     public function getRoutes(): RouteCollection
     {
-        return $this->routes ??= RouteLoader::load(array_values($this->controllers));
+        return $this->routes ??= RouteLoader::load(array_values($this->controllers), $this->pluginRoutes);
     }
 
     public function handle(Request $request): Response
@@ -111,6 +114,10 @@ final class AdminApiHandler
             if ($acl !== AdminRoute::ACL_PUBLIC && $acl !== AdminRoute::ACL_AUTHENTICATED) {
                 [$resource, $privilege] = explode(':', $acl, 2);
                 if (!$context->isAllowed($resource, $privilege)) {
+                    $plugin = ServiceClasses::pluginOf((string) $parameters[RouteLoader::ATTR_CONTROLLER]);
+                    if ($plugin !== null) {
+                        $this->pluginRoutes?->hintAtUnknownRight($plugin, (string) $parameters['_route'], $acl);
+                    }
                     throw ProblemException::forbidden('Your role does not have the privilege for this request.');
                 }
             }

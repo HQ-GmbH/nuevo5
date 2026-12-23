@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Rights of a plugin, Resources/acl.xml (docs/admin-api/plugins.md)
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+    <xsd:element name="acl" type="aclType"/>
+
+    <xsd:complexType name="aclType">
+        <xsd:sequence>
+            <xsd:element name="resource" type="resourceType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="resourceType">
+        <xsd:sequence>
+            <xsd:element name="label" type="labelType" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:element name="privilege" type="privilegeType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+        <xsd:attribute name="name" type="nameType" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="privilegeType">
+        <xsd:sequence>
+            <xsd:element name="label" type="labelType" minOccurs="0" maxOccurs="unbounded"/>
+        </xsd:sequence>
+        <xsd:attribute name="name" type="nameType" use="required"/>
+        <xsd:attribute name="requires" type="nameType"/>
+    </xsd:complexType>
+
+    <xsd:simpleType name="nameType">
+        <xsd:restriction base="xsd:string">
+            <xsd:pattern value="[a-z][a-z0-9_]*"/>
+            <xsd:maxLength value="100"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:complexType name="labelType">
+        <xsd:simpleContent>
+            <xsd:extension base="xsd:string">
+                <xsd:attribute name="lang" type="xsd:language" default="en"/>
+            </xsd:extension>
+        </xsd:simpleContent>
+    </xsd:complexType>
+
+</xsd:schema>
