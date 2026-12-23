@@ -274,7 +274,11 @@ final class CoreEntityTypes implements EntityTypeProvider
             description: 'e.is_landingpage',
             active: 'e.active',
             search: ['e.name'],
-            filters: $active + ['landingPage' => new EntityFilter(EntityFilter::BOOLEAN, 'e.is_landingpage = :value')],
+            filters: $active + [
+                'landingPage' => new EntityFilter(EntityFilter::BOOLEAN, 'e.is_landingpage = :value'),
+                // Landing page that others for single devices can belong to
+                'master' => new EntityFilter(EntityFilter::BOOLEAN, '(e.is_landingpage = 1 AND e.parent_id IS NULL)', 'NOT (e.is_landingpage = 1 AND e.parent_id IS NULL)'),
+            ],
             // Copies made for the preview
             searchOnly: 'e.preview_id IS NULL',
             finish: fn (array $rows): array => array_map(fn (array $row): array => [

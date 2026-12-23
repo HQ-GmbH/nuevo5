@@ -42,7 +42,7 @@ class ChangeLog
      * steps of runs, which are called many times and whose start is logged. Columns, views and the colour scheme of the
      * own account (user_settings) concern nobody else.
      */
-    private const NO_CHANGE = '/^auth\.|^user_settings\.|\.(?:preview(?:_\w+|\.stop)?|check|analyze|step|test_sql)$|^customer_streams\.(?:index|search_index)$/';
+    private const NO_CHANGE = '/^auth\.|^user_settings\.|\.(?:preview(?:_\w+|\.(?:stop|remove))?|check|analyze|step|test_sql)$|^customer_streams\.(?:index|search_index)$/';
 
     /**
      * Routes that write a more detailed entry themselves.

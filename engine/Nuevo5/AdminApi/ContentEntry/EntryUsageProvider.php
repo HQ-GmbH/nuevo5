@@ -110,8 +110,10 @@ final class EntryUsageProvider implements UsageProvider
              INNER JOIN s_emotion_element_value v ON v.fieldID = f.id
              INNER JOIN s_emotion_element_value t ON t.elementID = v.elementID AND t.fieldID = tf.id AND t.value = :type
              INNER JOIN s_emotion_element_value m ON m.elementID = v.elementID AND m.fieldID = mf.id AND m.value = :mode
+             INNER JOIN s_emotion_element l ON l.id = v.elementID
+             INNER JOIN s_emotion e ON e.id = l.emotionID AND e.preview_id IS NULL
              WHERE c.x_type = 'emotion-components-content-type' AND CONCAT('|', v.value, '|') LIKE :listed",
-            'v.emotionID',
+            'e.id',
             ['type' => $this->name, 'mode' => (string) ContentTypeComponentHandler::MODE_SELECTED, 'listed' => '%|' . $id . '|%']
         );
         if ($usage !== null) {

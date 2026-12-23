@@ -45,8 +45,10 @@ final class TypeUsages
     public function find(string $name, AdminApiContext $context): array
     {
         $emotions = array_map(intval(...), $this->connection->fetchFirstColumn(
-            "SELECT DISTINCT v.emotionID FROM s_library_component_field f INNER JOIN s_library_component c ON c.id = f.componentID INNER JOIN s_emotion_element_value v ON v.fieldID = f.id
-             WHERE c.x_type = 'emotion-components-content-type' AND f.name = 'content_type' AND v.value = ? ORDER BY v.emotionID",
+            "SELECT DISTINCT e.id FROM s_library_component_field f INNER JOIN s_library_component c ON c.id = f.componentID INNER JOIN s_emotion_element_value v ON v.fieldID = f.id
+             INNER JOIN s_emotion_element l ON l.id = v.elementID
+             INNER JOIN s_emotion e ON e.id = l.emotionID AND e.preview_id IS NULL
+             WHERE c.x_type = 'emotion-components-content-type' AND f.name = 'content_type' AND v.value = ? ORDER BY e.id",
             [$name]
         ));
         $columns = $this->connection->fetchAllAssociative('SELECT id, label, column_name, table_name FROM s_attribute_configuration WHERE entity = ? ORDER BY id', [$name]);

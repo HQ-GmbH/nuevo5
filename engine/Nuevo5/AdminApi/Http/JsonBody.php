@@ -29,15 +29,17 @@ final class JsonBody
     private const MAX_BYTES = 1048576;
 
     /**
+     * @param int $maxBytes only for bodies that are large by nature, such as a whole shopping world
+     *
      * @return array<string, mixed>
      */
-    public static function decode(Request $request): array
+    public static function decode(Request $request, int $maxBytes = self::MAX_BYTES): array
     {
         if ($request->getContentTypeFormat() !== 'json') {
             throw new ProblemException(415, 'Unsupported Media Type', 'Send the request body as application/json.');
         }
         $content = $request->getContent();
-        if (\strlen($content) > self::MAX_BYTES) {
+        if (\strlen($content) > $maxBytes) {
             throw new ProblemException(413, 'Content Too Large');
         }
         try {

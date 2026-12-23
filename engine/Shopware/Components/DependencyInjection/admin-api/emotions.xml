@@ -10,5 +10,161 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Emotion\ComponentLibrary" class="Nuevo5\AdminApi\Emotion\ComponentLibrary">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionFieldMapper"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionFormOptions" class="Nuevo5\AdminApi\Emotion\EmotionFormOptions">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionReader" class="Nuevo5\AdminApi\Emotion\EmotionReader">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionInput" class="Nuevo5\AdminApi\Emotion\EmotionInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\Components\Emotion\AutofillReferences"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionWarnings" class="Nuevo5\AdminApi\Emotion\EmotionWarnings">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionRefresh" class="Nuevo5\AdminApi\Emotion\EmotionRefresh">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionWriter" class="Nuevo5\AdminApi\Emotion\EmotionWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWarnings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRefresh"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\ElementTranslations" class="Nuevo5\AdminApi\Emotion\ElementTranslations">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionTranslationController" class="Nuevo5\AdminApi\Controller\EmotionTranslationController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ElementTranslations"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionController" class="Nuevo5\AdminApi\Controller\EmotionController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionFormOptions"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWarnings"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionTemplates" class="Nuevo5\AdminApi\Emotion\EmotionTemplates">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="theme_inheritance"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeNames"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.emotion_template" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory class="Nuevo5\AdminApi\Emotion\EmotionTemplateUsages" method="create"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.entity.emotion_template" class="Nuevo5\AdminApi\Entity\TableEntityType">
+            <argument type="service" id="dbal_connection"/>
+            <argument>emotion-template</argument>
+            <argument type="collection">
+                <argument type="collection">
+                    <argument>emotion</argument>
+                    <argument>read</argument>
+                </argument>
+            </argument>
+            <argument>s_emotion_templates e</argument>
+            <argument>e.id</argument>
+            <argument>e.name</argument>
+            <argument>e.file</argument>
+            <argument>null</argument>
+            <argument>null</argument>
+            <argument type="collection">
+                <argument>e.name</argument>
+                <argument>e.file</argument>
+            </argument>
+            <argument type="collection"/>
+            <argument>Shopware\Models\Emotion\Template</argument>
+            <tag name="nuevo5.admin_api.entity_type"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionTemplateController" class="Nuevo5\AdminApi\Controller\EmotionTemplateController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionTemplates"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionList" class="Nuevo5\AdminApi\Emotion\EmotionList">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionStatus" class="Nuevo5\AdminApi\Emotion\EmotionStatus">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ComponentLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWarnings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionListController" class="Nuevo5\AdminApi\Controller\EmotionListController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionList"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionStatus"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionUsages" class="Nuevo5\AdminApi\Emotion\EmotionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionRemoval" class="Nuevo5\AdminApi\Emotion\EmotionRemoval">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRefresh"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionDeleteController" class="Nuevo5\AdminApi\Controller\EmotionDeleteController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRemoval"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

@@ -755,7 +755,7 @@ final class ProductStreamController
 
         return [
             'categories' => $ids('SELECT id FROM (' . CoreUsages::STREAM_CATEGORIES . ') c WHERE stream_id = ?'),
-            'emotions' => $ids("SELECT DISTINCT v.emotionID FROM s_library_component_field f INNER JOIN s_emotion_element_value v ON v.fieldID = f.id WHERE f.name IN ('article_slider_stream', 'sideview_stream_selection') AND v.value = CAST(? AS CHAR)"),
+            'emotions' => $ids('SELECT DISTINCT e.id FROM s_product_streams r ' . CoreUsages::STREAM_EMOTIONS . ' WHERE r.id = ?'),
             'articles' => $ids('SELECT article_id FROM s_product_streams_articles WHERE stream_id = ?'),
         ];
     }

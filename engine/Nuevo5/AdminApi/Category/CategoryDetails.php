@@ -162,7 +162,7 @@ final class CategoryDetails
                 'limited' => trim((string) $emotion['customer_stream_ids'], '|') !== '',
             ],
             $this->connection->fetchAllAssociative(
-                'SELECT DISTINCT e.id, e.name, e.active, e.customer_stream_ids, e.position FROM s_emotion_categories c JOIN s_emotion e ON e.id = c.emotion_id
+                'SELECT DISTINCT e.id, e.name, e.active, e.customer_stream_ids, e.position FROM s_emotion_categories c JOIN s_emotion e ON e.id = c.emotion_id AND e.preview_id IS NULL
                  WHERE c.category_id = ? ORDER BY e.position, e.id LIMIT ' . self::MAX_EMOTIONS,
                 [$id]
             )

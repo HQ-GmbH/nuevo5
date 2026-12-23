@@ -52,7 +52,8 @@ final class MediaUsages implements UsageProvider
         's_core_config_mails' => ['mail-template', 'u.id', ''],
         's_core_config_mails_attachments' => ['mail-template', 'u.mailID', ''],
         's_filter_values' => ['property-value', 'u.id', ''],
-        's_emotion_element_value' => ['emotion', 'u.emotionID', ''],
+        // A copy made for the preview counts as its shopping world: until it is made again, it shows the medium
+        's_emotion_element_value' => ['emotion', 'COALESCE(e.preview_id, l.emotionID, u.emotionID)', 'LEFT JOIN s_emotion_element l ON l.id = u.elementID LEFT JOIN s_emotion e ON e.id = l.emotionID'],
         's_core_documents_box' => ['document-type', 'u.documentID', ''],
         's_cms_static' => ['shop-page', 'u.id', ''],
         's_cms_support' => ['form', 'u.id', ''],
@@ -72,7 +73,7 @@ final class MediaUsages implements UsageProvider
         's_emarketing_banners_attributes' => ['banner', 'u.bannerid', ''],
         's_emarketing_partner_attributes' => ['partner', 'u.partnerid', ''],
         's_emarketing_vouchers_attributes' => ['voucher', 'u.voucherid', ''],
-        's_emotion_attributes' => ['emotion', 'u.emotionid', ''],
+        's_emotion_attributes' => ['emotion', 'COALESCE(e.preview_id, u.emotionid)', 'LEFT JOIN s_emotion e ON e.id = u.emotionid'],
         's_export_attributes' => ['product-export', 'u.exportid', ''],
         's_filter_attributes' => ['property-set', 'u.filterid', ''],
         's_filter_options_attributes' => ['property-group', 'u.optionid', ''],

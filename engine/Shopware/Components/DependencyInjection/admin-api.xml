@@ -74,6 +74,7 @@
         <import resource="admin-api/dashboard.xml"/>
         <import resource="admin-api/setup-checklist.xml"/>
         <import resource="admin-api/emotions.xml"/>
+        <import resource="admin-api/emotion-autofill.xml"/>
         <import resource="admin-api/emotion-designer.xml"/>
         <import resource="admin-api/emotion-elements-content.xml"/>
         <import resource="admin-api/emotion-elements-catalog.xml"/>

@@ -46,7 +46,7 @@ final class ShopDataChecks implements SystemCheckProvider
             AND NOT EXISTS (SELECT 1 FROM s_core_shops s WHERE s.category_id = c.id)
             AND NOT EXISTS (SELECT 1 FROM s_categories child WHERE child.parent = c.id AND child.active = 1)
             AND NOT EXISTS (SELECT 1 FROM s_emotion_categories ec
-                JOIN s_emotion e ON e.id = ec.emotion_id AND e.active = 1 WHERE ec.category_id = c.id)
+                JOIN s_emotion e ON e.id = ec.emotion_id AND e.active = 1 AND e.preview_id IS NULL WHERE ec.category_id = c.id)
             AND NOT EXISTS (SELECT 1 FROM s_articles_categories_ro ro
                 JOIN s_articles a ON a.id = ro.articleID AND a.active = 1 WHERE ro.categoryID = c.id)";
 

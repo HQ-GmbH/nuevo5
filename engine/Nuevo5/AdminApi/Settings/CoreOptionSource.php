@@ -109,7 +109,7 @@ final class CoreOptionSource implements SettingsOptionSource
             [-1, $this->text($namespace, 'show_error_page', 'Show default error page')],
         ];
         $prefix = $this->text($namespace, 'emotion_page_prefix', 'Shopping world');
-        $rows = $this->connection->fetchAllAssociative('SELECT id, name FROM s_emotion WHERE is_landingpage = 1 AND parent_id IS NULL ORDER BY name, id');
+        $rows = $this->connection->fetchAllAssociative('SELECT id, name FROM s_emotion WHERE is_landingpage = 1 AND parent_id IS NULL AND preview_id IS NULL ORDER BY name, id');
         foreach ($rows as $row) {
             $choices[] = [(int) $row['id'], $prefix . ': ' . $row['name']];
         }

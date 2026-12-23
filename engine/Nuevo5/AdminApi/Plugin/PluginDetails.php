@@ -34,7 +34,7 @@ final class PluginDetails
      * What an uninstallation removes even if the data of the plugin stays.
      */
     private const CONSEQUENCES = [
-        'shoppingWorldElements' => 'SELECT COUNT(*) FROM s_emotion_element e JOIN s_library_component c ON c.id = e.componentID WHERE c.pluginID = ?',
+        'shoppingWorldElements' => 'SELECT COUNT(*) FROM s_emotion_element e JOIN s_library_component c ON c.id = e.componentID JOIN s_emotion w ON w.id = e.emotionID AND w.preview_id IS NULL WHERE c.pluginID = ?',
         'cronJobs' => 'SELECT COUNT(*) FROM s_crontab WHERE pluginID = ?',
         'menuEntries' => 'SELECT COUNT(*) FROM s_core_menu WHERE pluginID = ?',
         'themes' => 'SELECT COUNT(*) FROM s_core_templates WHERE plugin_id = ?',

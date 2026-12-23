@@ -23,7 +23,8 @@ use Nuevo5\AdminApi\Usage\UsageProvider;
 
 /**
  * Where filters and sortings are used, and product streams in combined filters. Categories and the search settings
- * lose a deleted filter or sorting; only the sorting all listings start with must be replaced first.
+ * lose a deleted filter or sorting; only the sorting all listings start with and that of a shopping world filled with
+ * articles must be replaced first.
  */
 final class ListingUsages implements UsageProvider
 {
@@ -90,6 +91,11 @@ final class ListingUsages implements UsageProvider
         if ($count > 0) {
             $label = $this->connection->fetchOne("SELECT label FROM s_core_config_elements WHERE name = 'defaultListingSorting'");
             $usages[] = new Usage('setting', $count, Usage::EFFECT_BLOCKS, [], $label !== false ? (string) $label : null, Usage::SUGGEST_REASSIGN);
+        }
+        // Order of the articles in free areas of shopping worlds
+        $emotions = $this->connection->fetchFirstColumn('SELECT id FROM s_emotion WHERE preview_id IS NULL AND autofill REGEXP ? ORDER BY id', ['"sortingId":' . $id . '[^0-9]']);
+        if ($emotions !== []) {
+            $usages[] = self::usage('emotion', $emotions, Usage::EFFECT_BLOCKS);
         }
         // They keep a copy of the sorting
         $streams = $this->connection->fetchFirstColumn('SELECT id FROM s_product_streams WHERE sorting_id = ? ORDER BY id', [$id]);

@@ -10,5 +10,24 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPreview" class="Nuevo5\AdminApi\Emotion\EmotionPreview">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRemoval"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionRefresh"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionShops"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\EmotionPreviewCleanupSubscriber" class="Nuevo5\AdminApi\Emotion\EmotionPreviewCleanupSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPreview"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EmotionPreviewController" class="Nuevo5\AdminApi\Controller\EmotionPreviewController">
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionPreview"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

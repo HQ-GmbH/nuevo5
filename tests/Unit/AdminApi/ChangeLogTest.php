@@ -58,6 +58,7 @@ class ChangeLogTest extends TestCase
         yield 'part of a name' => [true, 'steps.update'];
         yield 'preview of a draft' => [false, 'document_types.preview_pdf_draft'];
         yield 'end of a preview' => [false, 'shop_themes.preview.stop'];
+        yield 'removed copy of a preview' => [false, 'emotions.preview.remove', 204];
         yield 'test of a condition' => [false, 'shipping_methods.test_sql'];
     }
 

@@ -288,9 +288,11 @@ final class ConfigFieldMapper
     }
 
     /**
+     * Entity type of a named store of the Ext JS backend, null for a store that is not known here.
+     *
      * @return array{type: string, key: 'id'|'number'}|null
      */
-    private static function storeEntity(string $store, mixed $valueField): ?array
+    public static function storeEntity(string $store, mixed $valueField): ?array
     {
         if (preg_match('/^(?:base|Shopware\.apps\.Base\.store)\.([A-Za-z]+)$/D', $store, $match) !== 1 || !\is_string($valueField)) {
             return null;

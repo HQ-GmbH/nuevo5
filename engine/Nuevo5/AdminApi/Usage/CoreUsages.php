@@ -38,6 +38,14 @@ final class CoreUsages
         . " OR t.objectdata LIKE CONCAT('%s:8:\"streamId\";s:', CHAR_LENGTH(s.id), ':\"', s.id, '\";%') WHERE t.objecttype = 'category'";
 
     /**
+     * Joins from a product stream "r" to the shopping worlds "e" that show it: in a slider or a side view, or as a source
+     * of the articles in free areas. In one condition, so that a shopping world counts once.
+     */
+    public const STREAM_EMOTIONS = "JOIN s_emotion e ON e.preview_id IS NULL AND (e.autofill REGEXP CONCAT('\"streamId\":', r.id, '[^0-9]')"
+        . ' OR EXISTS (SELECT 1 FROM s_library_component_field f JOIN s_emotion_element_value v ON v.fieldID = f.id JOIN s_emotion_element l ON l.id = v.elementID'
+        . " WHERE f.name IN ('article_slider_stream', 'sideview_stream_selection') AND l.emotionID = e.id AND v.value = CAST(r.id AS CHAR)))";
+
+    /**
      * A category with all categories below it, because deleting a category deletes its subtree
      */
     private const SUBTREE = "JOIN s_categories c ON c.id = r.id OR c.path LIKE CONCAT('%|', r.id, '|%') ";
@@ -55,7 +63,17 @@ final class CoreUsages
     /**
      * Emotions of a category for which only one shop is chosen
      */
-    private const ONLY_SHOP_EMOTION = 'SELECT s.emotion_id, MIN(s.shop_id) AS shop_id FROM s_emotion_shops s JOIN s_emotion e ON e.id = s.emotion_id AND e.is_landingpage = 0 GROUP BY s.emotion_id HAVING COUNT(DISTINCT s.shop_id) = 1';
+    private const ONLY_SHOP_EMOTION = 'SELECT s.emotion_id, MIN(s.shop_id) AS shop_id FROM s_emotion_shops s JOIN s_emotion e ON e.id = s.emotion_id AND e.is_landingpage = 0 AND e.preview_id IS NULL GROUP BY s.emotion_id HAVING COUNT(DISTINCT s.shop_id) = 1';
+
+    /**
+     * Copies of emotions made for the preview do not count
+     */
+    private const NO_PREVIEW = 'AND e.preview_id IS NULL';
+
+    /**
+     * Emotion of a stored value, as in the shop by its element: the number at the value itself can be outdated
+     */
+    private const EMOTION_OF_VALUE = ' JOIN s_emotion_element l ON l.id = u.elementID JOIN s_emotion e ON e.id = l.emotionID ' . self::NO_PREVIEW;
 
     public function __construct(private readonly Connection $connection)
     {
@@ -69,17 +87,19 @@ final class CoreUsages
                 self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.bindtosupplier = r.id', reassign: true),
                 self::removed('product-export', 'JOIN s_export_suppliers u ON u.supplierID = r.id', 'u.feedID'),
                 // Selection of a manufacturer slider as JSON; the shop leaves out deleted ones
-                self::removed('emotion', "JOIN s_library_component_field f ON f.name = 'selected_manufacturers' JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value REGEXP CONCAT('supplierId[\": ]+', r.id, '[^0-9]')", 'u.emotionID'),
+                self::removed('emotion', "JOIN s_library_component_field f ON f.name = 'selected_manufacturers' JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value REGEXP CONCAT('supplierId[\": ]+', r.id, '[^0-9]')" . self::EMOTION_OF_VALUE, 'e.id'),
             ]],
             'category' => ['s_categories', [
                 self::inUse('shop', self::SUBTREE . 'JOIN s_core_shops u ON u.category_id = c.id', reassign: true),
                 self::inUse('blog-article', self::SUBTREE . 'JOIN s_blog u ON u.category_id = c.id', reassign: true),
                 self::inUse('product-export', self::SUBTREE . 'JOIN s_export u ON u.categoryID = c.id', reassign: true),
                 self::inUse('risk-rule', self::SUBTREE . "JOIN s_core_rulesets u ON (u.rule1 = 'ARTICLESFROM' AND u.value1 = CAST(c.id AS CHAR)) OR (u.rule2 = 'ARTICLESFROM' AND u.value2 = CAST(c.id AS CHAR))", reassign: true),
+                // Source of the articles in free areas; the plain condition first, because a subtree can be large
+                self::inUse('emotion', self::SUBTREE . "JOIN s_emotion e ON e.autofill LIKE '%\"categoryId\":%' AND e.autofill REGEXP CONCAT('\"categoryId\":', c.id, '[^0-9]') " . self::NO_PREVIEW, 'e.id', reassign: true),
                 self::removed('category', "JOIN s_categories u ON u.path LIKE CONCAT('%|', r.id, '|%')"),
                 self::removed('article', self::SUBTREE . 'JOIN s_articles_categories u ON u.categoryID = c.id', 'u.articleID'),
                 self::removed('banner', self::SUBTREE . 'JOIN s_emarketing_banners u ON u.categoryID = c.id'),
-                self::removed('emotion', self::SUBTREE . 'JOIN s_emotion_categories u ON u.category_id = c.id', 'u.emotion_id'),
+                self::removed('emotion', self::SUBTREE . 'JOIN s_emotion_categories u ON u.category_id = c.id JOIN s_emotion e ON e.id = u.emotion_id ' . self::NO_PREVIEW, 'u.emotion_id'),
                 self::removed('shipping-method', self::SUBTREE . 'JOIN s_premium_dispatch_categories u ON u.categoryID = c.id', 'u.dispatchID'),
             ]],
             'customer-group' => ['s_core_customergroups', [
@@ -157,7 +177,7 @@ final class CoreUsages
             ]],
             'product-stream' => ['s_product_streams', [
                 self::inUse('category', 'JOIN (' . self::STREAM_CATEGORIES . ') u ON u.stream_id = r.id', reassign: true),
-                self::inUse('emotion', "JOIN s_library_component_field f ON f.name IN ('article_slider_stream', 'sideview_stream_selection') JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value = CAST(r.id AS CHAR)", 'u.emotionID', reassign: true),
+                self::inUse('emotion', self::STREAM_EMOTIONS, 'e.id', reassign: true),
                 self::removed('article', 'JOIN s_product_streams_articles u ON u.stream_id = r.id', 'u.article_id'),
             ]],
             'property-set' => ['s_filter', [
@@ -180,7 +200,7 @@ final class CoreUsages
                 self::inUse('product-export', 'JOIN s_export u ON u.languageID = r.id OR u.multishopID = r.id', reassign: true),
                 // The same goes for emotions of a category; a landing page without a shop is in none
                 self::inUse('emotion', 'JOIN (' . self::ONLY_SHOP_EMOTION . ') u ON u.shop_id = r.id', 'u.emotion_id', reassign: true),
-                self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP_EMOTION . ') o WHERE o.emotion_id = u.emotion_id AND o.shop_id = r.id)', 'u.emotion_id'),
+                self::removed('emotion', 'JOIN s_emotion_shops u ON u.shop_id = r.id AND NOT EXISTS (SELECT 1 FROM (' . self::ONLY_SHOP_EMOTION . ') o WHERE o.emotion_id = u.emotion_id AND o.shop_id = r.id) JOIN s_emotion e ON e.id = u.emotion_id ' . self::NO_PREVIEW, 'u.emotion_id'),
                 self::inUse('risk-rule', "JOIN s_core_rulesets u ON (u.rule1 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value1 = CAST(r.id AS CHAR)) OR (u.rule2 IN ('SUBSHOP', 'SUBSHOPNOT') AND u.value2 = CAST(r.id AS CHAR))", reassign: true),
                 // A payment method without any shop is offered in all of them, so the last one must not be taken away
                 self::inUse('payment-method', 'JOIN (' . self::ONLY_SHOP . ') u ON u.subshopID = r.id', 'u.paymentID', reassign: true),

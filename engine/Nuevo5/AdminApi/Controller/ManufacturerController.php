@@ -219,7 +219,7 @@ final class ManufacturerController
             $refresh->category((int) $id);
         }
         foreach ($connection->fetchFirstColumn(
-            'SELECT DISTINCT e.emotionID FROM s_emotion_element e INNER JOIN s_library_component c ON c.id = e.componentID WHERE c.x_type = ?',
+            'SELECT DISTINCT e.emotionID FROM s_emotion_element e INNER JOIN s_library_component c ON c.id = e.componentID INNER JOIN s_emotion w ON w.id = e.emotionID AND w.preview_id IS NULL WHERE c.x_type = ?',
             [ManufacturerSliderComponentHandler::COMPONENT_NAME]
         ) as $id) {
             $refresh->emotion((int) $id);

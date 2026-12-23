@@ -41,7 +41,11 @@ final class LinkSearch
         'manufacturer' => ['SELECT id, description AS text FROM s_articles_supplier WHERE description'],
         'payment-method' => ['SELECT id, additionaldescription AS text FROM s_core_paymentmeans WHERE additionaldescription'],
         'shipping-method' => ['SELECT id, description AS text FROM s_premium_dispatch WHERE description'],
-        'emotion' => ['SELECT emotionID AS id, value AS text FROM s_emotion_element_value WHERE value'],
+        'emotion' => [
+            'SELECT e.id, v.value AS text FROM s_emotion_element_value v INNER JOIN s_emotion_element l ON l.id = v.elementID INNER JOIN s_emotion e ON e.id = l.emotionID AND e.preview_id IS NULL WHERE v.value',
+            "SELECT e.id, t.objectdata AS text FROM s_core_translations t INNER JOIN s_emotion_element l ON l.id = t.objectkey INNER JOIN s_emotion e ON e.id = l.emotionID AND e.preview_id IS NULL WHERE t.objecttype = 'emotionElement' AND t.objectdata",
+        ],
+        'banner' => ['SELECT id, link AS text FROM s_emarketing_banners WHERE link'],
         'setting' => ['SELECT element_id AS id, value AS text FROM s_core_config_values WHERE value'],
         'theme-setting' => ['SELECT element_id AS id, value AS text FROM s_core_templates_config_values WHERE value'],
         'translation' => ["SELECT id, objectdata AS text FROM s_core_translations WHERE objecttype IN ('page', 'category', 'blog', 'forms', 'config_mails', 'supplier', 'config_payment', 'config_dispatch') AND objectdata"],

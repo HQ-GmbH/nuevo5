@@ -210,6 +210,14 @@ final class MediaLibrary
     }
 
     /**
+     * Path as it is stored for a path or an address on this server. Whether the medium exists is not checked.
+     */
+    public function storedPath(string $path): string
+    {
+        return ($this->mediaService)()->normalize($path);
+    }
+
+    /**
      * Type of the media (IMAGE, VIDEO, ...) that exist, by id.
      *
      * @param list<int> $ids
