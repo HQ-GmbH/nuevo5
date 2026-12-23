@@ -518,6 +518,7 @@ return [
         'Nuevo5\AdminApi\Theme\ThemeConfigForm',
         'Nuevo5\AdminApi\Theme\ThemeConfigWriter',
         'Nuevo5\AdminApi\Theme\ThemeFileManager',
+        'Nuevo5\AdminApi\Theme\ThemeNames',
         'Nuevo5\AdminApi\Theme\ThemePreview',
         'Nuevo5\AdminApi\Theme\ThemeSettings',
         'Nuevo5\AdminApi\Theme\ThemeWarmUp',
