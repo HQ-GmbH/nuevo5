@@ -9,6 +9,8 @@ const { PageHeader, ErrorMessage } = sdk.ui;
 const canUpdate = sdk.can('acme_size_advisor', 'update');
 const tables = ref<TableEntry[] | null>(null);
 const secret = ref('');
+// apiUrl() starts with a slash, the other system needs the whole address
+const hookUrl = new URL(sdk.apiUrl(`${sdk.apiBase}/hooks/tables`), window.location.href).href;
 const error = ref<unknown>(null);
 
 async function load(): Promise<void> {
@@ -37,7 +39,7 @@ onMounted(load);
   <div>
     <PageHeader :title="sdk.t('title')" :subtitle="sdk.t('hint')">
       <template #actions>
-        <v-btn v-if="canUpdate" color="primary" :to="sdk.pageLink('table', { id: '0' })">{{ sdk.t('add') }}</v-btn>
+        <v-btn v-if="canUpdate" color="primary" :to="sdk.pageLink('table-new')">{{ sdk.t('add') }}</v-btn>
       </template>
     </PageHeader>
     <ErrorMessage v-if="error" :error="error" @retry="load" />
@@ -66,7 +68,7 @@ onMounted(load);
     <div v-if="canUpdate" class="mt-4">
       <v-btn v-if="!secret" variant="text" @click="showSecret">{{ sdk.t('secret') }}</v-btn>
       <p v-else role="status">
-        {{ sdk.t('secretText', { url: sdk.apiUrl(`${sdk.apiBase}/hooks/tables`) }) }}
+        {{ sdk.t('secretText', { url: hookUrl }) }}
         <code class="acme-size-advisor-secret">{{ secret }}</code>
       </p>
     </div>

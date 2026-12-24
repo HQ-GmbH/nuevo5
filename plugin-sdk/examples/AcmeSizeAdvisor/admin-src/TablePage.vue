@@ -8,8 +8,11 @@ import { MEASURES, type SizeRow, type SizeTable } from './types';
 
 const sdk = useSdk();
 const { PageHeader, ErrorMessage } = sdk.ui;
-const id = Number(useRoute().params.id);
+// Without a number it is a new table (page "table-new")
+const id = Number(useRoute().params.id ?? 0);
 const url = `${sdk.apiBase}/tables`;
+// Also the name of the page under the open records of the backend
+const title = ref(sdk.t(id > 0 ? 'editTitle' : 'add'));
 const name = ref('');
 const rows = ref<SizeRow[]>([]);
 const saved = ref('');
@@ -28,6 +31,7 @@ async function load(): Promise<void> {
   try {
     if (id > 0) {
       const table = await sdk.api.get<SizeTable>(`${url}/${id}`);
+      title.value = table.name;
       name.value = table.name;
       rows.value = table.rows;
     }
@@ -85,14 +89,14 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader :title="id > 0 ? sdk.t('editTitle') : sdk.t('add')">
+    <PageHeader :title="title">
       <template v-if="id > 0" #actions>
         <v-btn color="error" variant="text" :disabled="!ready || busy" @click="remove">{{ sdk.t('delete') }}</v-btn>
       </template>
     </PageHeader>
     <ErrorMessage v-if="loadError" :error="loadError" @retry="load" />
     <v-form v-if="ready" @submit.prevent="save">
-      <v-text-field v-model="name" :label="sdk.t('name')" maxlength="100" :error-messages="messages.name" />
+      <v-text-field v-model="name" :label="sdk.t('name')" maxlength="100" :error-messages="messages.name" class="mb-2" />
       <div v-for="(row, index) in rows" :key="index" class="acme-size-advisor-row" role="group" :aria-label="`${sdk.t('size')} ${row.size}`">
         <v-text-field v-model="row.size" :label="sdk.t('size')" maxlength="20" hide-details />
         <template v-for="measure in MEASURES" :key="measure">

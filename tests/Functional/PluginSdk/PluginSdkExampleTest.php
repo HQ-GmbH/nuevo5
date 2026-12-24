@@ -338,8 +338,12 @@ class PluginSdkExampleTest extends TestCase
         $elements = $container->get(EmotionServiceInterface::class)->getList([$emotionId], $context)[$emotionId]->getElements();
         $element = reset($elements);
         static::assertNotFalse($element);
+        // As the shop does it for a theme: the plugin has to hand in its directory
+        $directories = $container->get('events')->filter('Theme_Inheritance_Template_Directories_Collected', []);
+        static::assertIsArray($directories);
+        static::assertContains(self::$world->root . '/plugins/' . self::NAME . '/Resources/views', $directories);
         $engine = $container->get('template');
-        $engine->addTemplateDir(self::$world->root . '/plugins/' . self::NAME . '/Resources/views');
+        $engine->addTemplateDir($directories);
         $template = $engine->createTemplate('widgets/emotion/components/component_acme_size_table.tpl');
         $template->assign('Data', $container->get(StructConverter::class)->convertEmotionElement($element)['data']);
 

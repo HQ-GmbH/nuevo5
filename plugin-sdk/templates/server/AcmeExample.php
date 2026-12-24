@@ -11,6 +11,11 @@ use Shopware\Components\Plugin\Context\DeactivateContext;
 
 class AcmeExample extends Plugin
 {
+    /**
+     * The shop uses Resources/views/ only with this
+     */
+    protected $autoloadViews = true;
+
     public function activate(ActivateContext $context): void
     {
         $context->scheduleClearCache(ActivateContext::CACHE_LIST_ALL);

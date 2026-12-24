@@ -11,12 +11,13 @@ Stand: 24.12.2026, SDK-Version 1.0. Die Ausschnitte stammen aus dem Beispiel mit
 <!-- plugin-sdk/examples/AcmeSizeAdvisor/admin-src/main.ts -->
 ```ts
 sdk.pages.add({ name: 'tables', path: '', title: 'title', rights: READ, menu: { area: 'articles', order: 200, label: 'title', hint: 'hint' }, component: () => import('./TablesPage.vue') });
-// 0: new table
+sdk.pages.add({ name: 'table-new', path: 'tables/new', title: 'add', rights: UPDATE, component: () => import('./TablePage.vue') });
 sdk.pages.add({ name: 'table', path: 'tables/:id(\\d+)', title: 'editTitle', rights: UPDATE, component: () => import('./TablePage.vue') });
 sdk.pages.add({ name: 'assign', path: 'assign', title: 'assign', rights: UPDATE, component: () => import('./AssignPage.vue') });
 ```
 
 - Adresse: `/admin/ext/<präfix>/<path>`. Eine Zahl darin heißt `:id(\d+)` (in JavaScript als `'tables/:id(\\d+)'`), die Seite liest sie mit `useRoute().params`.
+- Ein neuer Datensatz bekommt eine eigene Seite: Der Name endet auf `-new`, der Pfad auf `/new`. Nur dann verschwindet „Neue Tabelle“ nach dem Speichern oder Abbrechen aus „Offene Vorgänge“.
 - `menu.area`: `orders`, `articles`, `customers`, `content`, `marketing`, `reports`, `settings` oder `own` für einen eigenen Hauptpunkt. Seiten ohne `menu` erreichst Du über `sdk.pageLink('table', { id: '5' })`.
 - `replaces: { controller: 'AcmeOld' }`: Der klassische Menüpunkt Deines Plugins öffnet diese Seite.
 - Die Seite selbst beginnt mit `sdk.ui.PageHeader`. `sdk.guardUnsaved(dirty)` fragt vor dem Verlassen nach.
@@ -35,6 +36,7 @@ sdk.cards.add('order', { name: 'advice', title: 'adviceTitle', position: 'side',
 - Die Komponente bekommt `recordId`, `changed` und `readonly`. Sie speichert selbst, über eine eigene Route.
 - Ereignisse: `saved` und `reload` laden den Datensatz neu. `dirty` mit `true` oder `false` meldet ungespeicherte Eingaben.
 - Lade in `onMounted`, nicht in `onActivated`: Beim Zurückwechseln gingen sonst Eingaben verloren.
+- Ein offener Reiter bleibt stehen, wenn der Datensatz neu geladen wird. Ändert eine Aktion Deine Daten, sag es ihm selbst ([`tabState.ts`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin-src/tabState.ts)).
 - Rahmen und Titel einer Karte kommen vom Backend, eigene Überschriften darin sind `h3`.
 
 Vollständig: [`ArticleTab.vue`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin-src/ArticleTab.vue), [`OrderCard.vue`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin-src/OrderCard.vue).

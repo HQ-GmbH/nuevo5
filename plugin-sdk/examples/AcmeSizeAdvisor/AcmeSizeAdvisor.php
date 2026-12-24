@@ -32,6 +32,11 @@ class AcmeSizeAdvisor extends Plugin
             KEY created_at (created_at)',
     ];
 
+    /**
+     * The shop uses Resources/views/ only with this
+     */
+    protected $autoloadViews = true;
+
     public function install(InstallContext $context): void
     {
         // The tables may still be there from an installation whose data were kept

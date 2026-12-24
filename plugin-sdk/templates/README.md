@@ -12,4 +12,4 @@ Anleitung: [`docs/plugins/README.md`](../../docs/plugins/README.md). Lizenz MIT-
 
 Kopiere den **Inhalt** der Ordner, die Du brauchst, zusammen nach `custom/plugins/AcmeExample/`, `server/` immer. Ersetze dann überall `AcmeExample`, `acme-example` und `acme_example` durch Deinen Namen, auch in Dateinamen.
 
-`admin-extension/` und `storefront-vue/` haben je eine `package.json` und eine `vite.config.ts`. Wer beide im selben Plugin braucht, lässt `storefront-vue/` in einem eigenen Unterordner und passt dort `outDir` an.
+`admin-extension/` und `storefront-vue/` haben je eine `package.json` und eine `vite.config.ts`. Wer beide im selben Plugin braucht, lässt `storefront-vue/` in einem eigenen Unterordner und setzt dort `outDir: '../Resources/frontend'`.

@@ -67,6 +67,11 @@ class PluginSdkExamplesTest extends TestCase
 
         static::assertFileExists($this->directory . '/plugin.xml');
         static::assertSame([], ExtensionCheck::run($this->directory));
+        if (is_dir($this->directory . '/Resources/views')) {
+            // Without it the shop does not know the templates and does not say so
+            $classes = glob($this->directory . '/Acme*.php') ?: [];
+            static::assertStringContainsString('protected $autoloadViews = true;', implode('', array_map(file_get_contents(...), $classes)));
+        }
     }
 
     /**

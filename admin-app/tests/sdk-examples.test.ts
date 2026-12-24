@@ -106,7 +106,7 @@ describe('example with a build', () => {
     expect(code.length).toBeLessThan(250_000);
 
     const used = await start('AcmeSizeAdvisor', 'acme-size-advisor', built);
-    expect(extensionPages().map(({ route }) => route)).toEqual(['tables', 'table', 'assign'].map((name) => `ext.acme-size-advisor.${name}`));
+    expect(extensionPages().map(({ route }) => route)).toEqual(['tables', 'table-new', 'table', 'assign'].map((name) => `ext.acme-size-advisor.${name}`));
     const all = (): boolean => true;
     const actions = [actionsFor('record', 'article', all, 1), actionsFor('row', 'articles', all), actionsFor('selection', 'articles', all), actionsFor('toolbar', 'articles', all)];
     expect(actions.map((found) => found.map(({ key }) => key))).toEqual(['clear', 'clear', 'assign', 'tables'].map((name) => [`acme-size-advisor.${name}`]));
@@ -117,7 +117,7 @@ describe('example with a build', () => {
       ...extensionPages(), ...tabsFor('article', 1, all), ...cardsFor('order', 'side', 1, all),
       cellFor('articles', 'ext.acme-size-advisor.table'), tileFor('acme-size-advisor-gaps'), { component: elements[0]?.element.form },
     ].map((item) => item?.component);
-    expect(components).toHaveLength(8);
+    expect(components).toHaveLength(9);
     for (const component of components) {
       expect(await component?.()).toHaveProperty('default.setup');
     }
@@ -125,12 +125,13 @@ describe('example with a build', () => {
     // and shows what the server answers
     i18n.global.locale.value = 'de';
     const table = { id: 7, name: 'Hemden', rows: [{ size: 'M', chest: [90, 96], waist: [74, 80], hip: [96, 102] }] };
-    used.server.answer = (path) => {
+    let assigned: number | null = 7;
+    const answer = (path: string): unknown => {
       const route = path.replace('/plugins/acme-size-advisor', '').replace(/\?.*/, '');
       const answers: Record<string, unknown> = {
         '/tables': { data: [{ id: 7, name: 'Hemden', rows: 1, articles: 3 }] },
         '/tables/7': table,
-        '/articles/5': { tableId: 7, tables: [{ value: 7, label: 'Hemden' }] },
+        '/articles/5': { tableId: assigned, tables: [{ value: 7, label: 'Hemden' }] },
         '/orders/5': { data: [{ id: 1, number: 'SW1', name: 'Oxford', table: 'Hemden' }] },
       };
       if (!(route in answers)) {
@@ -138,13 +139,23 @@ describe('example with a build', () => {
       }
       return answers[route];
     };
-    const [tables, edit, assign, tab, card, cell, tile, form] = components;
+    used.server.answer = answer;
+    const [tables, create, edit, assign, tab, card, cell, tile, form] = components;
     const record = { recordId: 5, changed: null, readonly: false };
     expect((await draw(tables)).text).toContain('Hemden');
+    expect((await draw(create, {}, '/ext/acme-size-advisor/tables/new')).text).toContain('Neue Tabelle');
     const fields = (await draw(edit, {}, '/ext/acme-size-advisor/tables/7')).all('v-text-field');
     expect(fields.map(({ props }) => props['modelValue'] ?? props['model-value'])).toEqual(expect.arrayContaining(['Hemden', 'M']));
     expect((await draw(assign, {}, '/ext/acme-size-advisor/assign?ids=5,6')).text).not.toBe('');
-    expect((await draw(tab, record)).all('v-select')).toHaveLength(1);
+    const open = await draw(tab, record);
+    const chosen = (): unknown => { const { props } = open.all('v-select')[0]!; return props['modelValue'] ?? props['model-value']; };
+    expect(chosen()).toBe(7);
+    // the tab that is open follows the action "remove"
+    assigned = null;
+    used.server.answer = (path) => (path.endsWith('/assign') ? { done: 1, missing: [] } : answer(path));
+    await actionsFor('record', 'article', all, 1)[0]!.action.run({ id: 5 } as never);
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(chosen()).toBe(null);
     expect((await draw(card, record)).text).toContain('Oxford');
     expect((await draw(cell, { value: 'Hemden' })).text).toBe('Hemden');
     expect((await draw(cell, { value: null })).text).toBe('–');

@@ -3,6 +3,7 @@
 import type { ActionResult, AdminSdk, Right } from '@nuevo5/admin-sdk';
 import { provideSdk } from './sdk';
 import './style.css';
+import { assignmentCleared } from './tabState';
 import { de, en } from './texts';
 
 const READ: Right[] = [['acme_size_advisor', 'read']];
@@ -13,7 +14,7 @@ export default function register(sdk: AdminSdk): void {
   sdk.texts({ de, en });
 
   sdk.pages.add({ name: 'tables', path: '', title: 'title', rights: READ, menu: { area: 'articles', order: 200, label: 'title', hint: 'hint' }, component: () => import('./TablesPage.vue') });
-  // 0: new table
+  sdk.pages.add({ name: 'table-new', path: 'tables/new', title: 'add', rights: UPDATE, component: () => import('./TablePage.vue') });
   sdk.pages.add({ name: 'table', path: 'tables/:id(\\d+)', title: 'editTitle', rights: UPDATE, component: () => import('./TablePage.vue') });
   sdk.pages.add({ name: 'assign', path: 'assign', title: 'assign', rights: UPDATE, component: () => import('./AssignPage.vue') });
 
@@ -22,6 +23,7 @@ export default function register(sdk: AdminSdk): void {
 
   const clear = async ({ id }: { id: number }): Promise<ActionResult> => {
     await sdk.api.post(`${sdk.apiBase}/assign`, { ids: [id], tableId: null });
+    assignmentCleared.value += 1;
     return { message: 'cleared', reload: true };
   };
   const confirm = { title: 'clearTitle', confirmLabel: 'clear', danger: true };

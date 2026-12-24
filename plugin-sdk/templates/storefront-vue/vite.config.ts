@@ -15,7 +15,7 @@ export default defineConfig({
     lib: {
       entry: 'storefront-src/main.js',
       formats: ['iife'],
-      name: 'acmeExampleBox',
+      name: 'acme_example_box',
       fileName: () => 'js/acme-example-box.js',
       cssFileName: 'css/acme-example-box',
     },

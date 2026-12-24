@@ -1,6 +1,13 @@
 # Templates, JavaScript und CSS im Shop
 
-Der Shop nimmt Dateien aus `Resources/` von selbst auf, ein Build ist nicht nötig. Nach einer Änderung „Cache leeren“ und das Theme neu kompilieren.
+Der Shop nimmt Dateien aus `Resources/` von selbst auf, ein Build ist nicht nötig. **Nur Templates brauchen eine Zeile in der Plugin-Klasse:** `protected $autoloadViews = true;`. Ohne sie bleibt `Resources/views/` ohne Wirkung und ohne Meldung.
+
+Nach dem Einschalten auf der Konsole und nach jeder Änderung:
+
+```bash
+bin/console sw:cache:clear
+bin/console sw:theme:cache:generate
+```
 
 Stand: 24.12.2026. Vorlage: [`plugin-sdk/templates/storefront`](../../plugin-sdk/templates/README.md).
 

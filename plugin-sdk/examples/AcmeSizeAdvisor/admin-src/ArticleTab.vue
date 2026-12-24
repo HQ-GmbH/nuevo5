@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: MIT-0 -->
 <script setup lang="ts">
 import type { RecordProps } from '@nuevo5/admin-sdk';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useSdk } from './sdk';
+import { assignmentCleared } from './tabState';
 import type { ArticleTable } from './types';
 
 const props = defineProps<RecordProps>();
@@ -51,6 +52,10 @@ async function save(): Promise<void> {
 }
 
 onMounted(load);
+watch(assignmentCleared, async () => {
+  await load();
+  changed();
+});
 </script>
 
 <template>

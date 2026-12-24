@@ -16,7 +16,7 @@ npm run dev     # baut bei jeder Änderung neu, danach die Seite im Browser neu 
 npm run build   # prüft die Typen und baut
 ```
 
-`admin-src/`, `admin-sdk/` und `node_modules/` gehören nicht in das Paket Deines Plugins, `Resources/admin/` schon.
+`admin-src/`, `admin-sdk/`, die Quellen für Vue im Shop und `node_modules/` gehören nicht in das Paket Deines Plugins, `Resources/admin/` schon.
 
 ## 2. Einstieg
 
