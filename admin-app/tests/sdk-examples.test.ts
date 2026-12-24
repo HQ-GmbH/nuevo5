@@ -75,9 +75,10 @@ async function start(plugin: string, prefix: string, folder: string): Promise<Wo
 }
 
 /** Text and content of a component, drawn without a browser: Vuetify's components stay elements with their properties */
-async function draw(load: (() => Promise<unknown>) | undefined, props: Record<string, unknown> = {}, path = '/', address = '/'): Promise<TreeNode> {
+async function draw(load: (() => Promise<unknown>) | undefined, props: Record<string, unknown> = {}, address = '/drawn'): Promise<TreeNode> {
   const { default: component } = await load!() as { default: Component };
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path, component, props: () => props }, { path: '/:rest(.*)*', component: {} }] });
+  const pages = extensionPages().map((page) => ({ path: page.path, name: page.route, component: page.component as () => Promise<Component> }));
+  const router = createRouter({ history: createMemoryHistory(), routes: [...pages, { path: '/drawn', component, props: () => props }] });
   await router.push(address);
   const app = createApp({ render: () => h(RouterView) });
   app.config.warnHandler = () => undefined;
@@ -130,7 +131,7 @@ describe('example with a build', () => {
         '/tables': { data: [{ id: 7, name: 'Hemden', rows: 1, articles: 3 }] },
         '/tables/7': table,
         '/articles/5': { tableId: 7, tables: [{ value: 7, label: 'Hemden' }] },
-        '/orders/5': { data: [{ articleId: 5, name: 'Oxford', table: 'Hemden' }] },
+        '/orders/5': { data: [{ id: 1, number: 'SW1', name: 'Oxford', table: 'Hemden' }] },
       };
       if (!(route in answers)) {
         throw new Error(`no answer for ${path}`);
@@ -140,9 +141,9 @@ describe('example with a build', () => {
     const [tables, edit, assign, tab, card, cell, tile, form] = components;
     const record = { recordId: 5, changed: null, readonly: false };
     expect((await draw(tables)).text).toContain('Hemden');
-    const fields = (await draw(edit, {}, '/ext/acme-size-advisor/tables/:id(\\d+)', '/ext/acme-size-advisor/tables/7')).all('v-text-field');
+    const fields = (await draw(edit, {}, '/ext/acme-size-advisor/tables/7')).all('v-text-field');
     expect(fields.map(({ props }) => props['modelValue'] ?? props['model-value'])).toEqual(expect.arrayContaining(['Hemden', 'M']));
-    expect((await draw(assign, {}, '/assign', '/assign?ids=5,6')).text).not.toBe('');
+    expect((await draw(assign, {}, '/ext/acme-size-advisor/assign?ids=5,6')).text).not.toBe('');
     expect((await draw(tab, record)).all('v-select')).toHaveLength(1);
     expect((await draw(card, record)).text).toContain('Oxford');
     expect((await draw(cell, { value: 'Hemden' })).text).toBe('Hemden');
