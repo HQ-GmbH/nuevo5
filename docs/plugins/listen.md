@@ -8,9 +8,12 @@ Stand: 24.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Listing`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/SizeTableColumn.php -->
 ```php
 <?php
 // SPDX-License-Identifier: MIT-0
+
+declare(strict_types=1);
 
 namespace AcmeSizeAdvisor;
 
@@ -59,6 +62,7 @@ final class SizeTableColumn implements ListColumnProvider
 
 `Resources/services.xml`:
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/Resources/services.xml -->
 ```xml
 <service id="AcmeSizeAdvisor\SizeTableColumn" class="AcmeSizeAdvisor\SizeTableColumn">
     <argument type="service" id="dbal_connection"/>

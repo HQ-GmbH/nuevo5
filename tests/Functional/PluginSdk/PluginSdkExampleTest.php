@@ -18,16 +18,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\PluginSdk;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Plugin\LoadCheck\CheckPluginInitializer;
 use Nuevo5\PluginSdk\Command\ExtensionCheckCommand;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
-use Nuevo5\PluginSdk\Event\ChangeListener;
-use Nuevo5\PluginSdk\Event\ChangeOriginInfo;
-use Nuevo5\PluginSdk\Event\ChangeOriginKind;
+use Nuevo5\PluginSdk\Event\ChangeRecorder;
 use Nuevo5\PluginSdk\Event\ChangeType;
-use Nuevo5\PluginSdk\Event\EntityChange;
 use Nuevo5\PluginSdk\Internal\WebhookSignature;
 use Nuevo5\PluginSdk\Webhook\IncomingSecrets;
 use PDO;
@@ -50,6 +46,7 @@ use Shopware\Tests\Unit\AdminApi\PluginWorld;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Zend_Db_Adapter_Abstract;
 use Zend_Db_Table_Abstract;
 
@@ -188,7 +185,7 @@ class PluginSdkExampleTest extends TestCase
         $id = $this->createTable();
         $orderId = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_order WHERE status >= 0');
 
-        $this->loginWith([['article', 'read']]);
+        $this->loginWith([['article', 'read'], ['articlelist', 'read']]);
         $this->call(403, 'GET', self::API . '/tables');
         static::assertNotContains('acme-size-advisor-gaps', array_column($this->call(200, 'GET', '/v1/dashboard')['tiles'], 'name'));
         static::assertSame([], $this->call(200, 'GET', '/v1/articles/schema')['extensionColumns']);
@@ -235,32 +232,30 @@ class PluginSdkExampleTest extends TestCase
         static::assertNull($this->call(200, 'GET', self::API . '/articles/' . $articleId)['tableId']);
     }
 
+    /**
+     * Changes are only delivered outside of a transaction, so this test ends its own and removes its row itself.
+     */
     public function testDeletedArticleLosesItsTable(): void
     {
-        $this->loginAsAdministrator();
-        $id = $this->createTable();
-        $articleId = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
-        $this->call(200, 'POST', self::API . '/assign', ['ids' => [$articleId], 'tableId' => $id]);
+        $this->connection->rollBack();
+        $row = ['article_id' => 99999999, 'table_id' => 1];
+        $left = fn (): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM acme_size_table_article WHERE article_id = 99999999');
+        try {
+            $this->connection->insert('acme_size_table_article', $row + ['created_at' => '2026-12-24 10:00:00']);
+            $recorder = $this->getContainer()->get(ChangeRecorder::class);
 
-        $listeners = [];
-        foreach ($this->getContainer()->get('nuevo5.plugin_sdk.services.change_listener') as $listener) {
-            $listeners[$listener::class] = $listener;
+            $recorder->record(ChangedEntity::Article, ChangeType::Updated, [99999999], ['name']);
+            $this->kernel->terminate(Request::create('/'), new Response());
+            static::assertSame(1, $left());
+
+            $recorder->record(ChangedEntity::Article, ChangeType::Deleted, [99999999]);
+            static::assertSame(1, $left(), 'only after the answer');
+            $this->kernel->terminate(Request::create('/'), new Response());
+            static::assertSame(0, $left());
+        } finally {
+            $this->connection->delete('acme_size_table_article', $row);
+            $this->connection->beginTransaction();
         }
-        static::assertArrayHasKey(self::NAME . '\ArticleListener', $listeners);
-        $listener = $listeners[self::NAME . '\ArticleListener'];
-        static::assertInstanceOf(ChangeListener::class, $listener);
-        $change = static fn (ChangeType $type): EntityChange => new EntityChange(
-            ChangedEntity::Article,
-            $type,
-            [$articleId],
-            [],
-            new ChangeOriginInfo(ChangeOriginKind::Shop),
-            new DateTimeImmutable()
-        );
-        $listener->onChange($change(ChangeType::Updated));
-        static::assertSame($id, $this->call(200, 'GET', self::API . '/articles/' . $articleId)['tableId']);
-        $listener->onChange($change(ChangeType::Deleted));
-        static::assertNull($this->call(200, 'GET', self::API . '/articles/' . $articleId)['tableId']);
     }
 
     public function testAnotherSystemSendsATable(): void

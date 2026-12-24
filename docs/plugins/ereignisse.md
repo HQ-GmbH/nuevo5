@@ -8,9 +8,12 @@ Stand: 23.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Event`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/ArticleListener.php -->
 ```php
 <?php
 // SPDX-License-Identifier: MIT-0
+
+declare(strict_types=1);
 
 namespace AcmeSizeAdvisor;
 
@@ -19,6 +22,9 @@ use Nuevo5\PluginSdk\Event\ChangeListener;
 use Nuevo5\PluginSdk\Event\ChangeType;
 use Nuevo5\PluginSdk\Event\EntityChange;
 
+/**
+ * Forgets the table of an article that was deleted, no matter where.
+ */
 final class ArticleListener implements ChangeListener
 {
     public function __construct(private readonly SizeTables $tables)
@@ -32,17 +38,16 @@ final class ArticleListener implements ChangeListener
 
     public function onChange(EntityChange $change): void
     {
-        match ($change->type) {
-            ChangeType::Deleted => $this->tables->remove($change->ids),
-            ChangeType::Created, ChangeType::Updated => $this->tables->check($change->ids),
-            default => null,
-        };
+        if ($change->type === ChangeType::Deleted) {
+            $this->tables->remove($change->ids);
+        }
     }
 }
 ```
 
 `Resources/services.xml`:
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/Resources/services.xml -->
 ```xml
 <service id="AcmeSizeAdvisor\ArticleListener" class="AcmeSizeAdvisor\ArticleListener">
     <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>

@@ -8,9 +8,12 @@ Stand: 23.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Check`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/EmptyTablesCheck.php -->
 ```php
 <?php
 // SPDX-License-Identifier: MIT-0
+
+declare(strict_types=1);
 
 namespace AcmeSizeAdvisor;
 
@@ -57,9 +60,10 @@ final class EmptyTablesCheck implements PluginCheck
 
 `Resources/services.xml`:
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/Resources/services.xml -->
 ```xml
 <service id="AcmeSizeAdvisor\EmptyTablesCheck" class="AcmeSizeAdvisor\EmptyTablesCheck">
-    <argument type="service" id="Doctrine\DBAL\Connection"/>
+    <argument type="service" id="dbal_connection"/>
     <tag name="nuevo5.plugin_sdk.system_check"/>
 </service>
 ```

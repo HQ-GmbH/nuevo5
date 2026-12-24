@@ -38,6 +38,6 @@ export default function register(sdk: AdminSdk): void {
     icon: 'M3 5h18v2H3zM3 11h18v2H3zM3 17h18v2H3z',
     form: () => import('./SizeTableForm.vue'),
     summary: (values) => ({ text: String(values.headline ?? '') }),
-    validate: (values) => (values.table_id ? {} : { table_id: 'required' }),
+    validate: (values): Record<string, string> => (values.table_id ? {} : { table_id: 'required' }),
   });
 }

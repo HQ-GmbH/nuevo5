@@ -21,9 +21,12 @@ Elemente ohne Definition funktionieren unverändert weiter. Felder, die das neue
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/SizeTableElement.php -->
 ```php
 <?php
 // SPDX-License-Identifier: MIT-0
+
+declare(strict_types=1);
 
 namespace AcmeSizeAdvisor;
 
@@ -66,6 +69,7 @@ final class SizeTableElement implements EmotionElementDefinition
 
 `Resources/services.xml`:
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/Resources/services.xml -->
 ```xml
 <service id="AcmeSizeAdvisor\SizeTableElement" class="AcmeSizeAdvisor\SizeTableElement">
     <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
