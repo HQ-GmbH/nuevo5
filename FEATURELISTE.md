@@ -144,6 +144,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Plugin-SDK: Reiter, Karten und Aktionen von Plugins auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Teile auf Detailseiten](docs/handbuch/STICHPUNKTE.md#plugin-detailseiten) |
 | Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, mit Seite im Backend; Nachrichten anderer Dienste für Plugins annehmen | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
 | Plugin-SDK: Anleitung mit kleinstem Plugin, Beispiel für jeden Erweiterungspunkt und Vorlagen ohne jQuery | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Eigene Plugins entwickeln](docs/handbuch/STICHPUNKTE.md#plugin-anleitung) |
+| Plugin-SDK: Bestellstatus ändern und Bestand um eine Menge buchen, auch über die Admin-API für angebundene Systeme | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Status und Bestand ändern](docs/handbuch/STICHPUNKTE.md#plugin-status-bestand) |
 
 ## PDF und Belege
 

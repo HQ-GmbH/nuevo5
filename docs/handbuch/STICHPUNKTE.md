@@ -3088,6 +3088,14 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Was: Eine öffentliche Route mit dem Attribut `IncomingWebhook` bekommt nur geprüfte Nachrichten, jede nur einmal.
 - Anleitung: `docs/plugins/webhooks.md`. Prüfhelfer für Empfänger ausgehender Webhooks: `plugin-sdk/webhook/`.
 
+### Status und Bestand ändern
+
+<a id="plugin-status-bestand"></a>
+- Was: Der Dienst `OrderStatusWriter` ändert Bestell- und Zahlungsstatus mit Kommentar, Sendungsnummer und auf Wunsch Statusmail. `StockWriter` ändert den Bestand einer Variante um eine Menge, auf Wunsch mit Untergrenze. Andere Systeme nutzen `PUT /v1/orders/{id}/status` und `POST /v1/articles/stock`.
+- Regeln: Derselbe Status noch einmal bewirkt nichts. Ein Status ändert den Bestand nicht, auch nicht „Storniert“.
+- Achtung: Jede Buchung zählt, auch eine wiederholte. Wer Nachrichten mehrfach bekommt, merkt sich ihre Kennung in einer eigenen Tabelle.
+- Anleitung: `docs/plugins/bestellung-bestand.md`.
+
 ---
 
 ## 3. Entwicklung und Betrieb
