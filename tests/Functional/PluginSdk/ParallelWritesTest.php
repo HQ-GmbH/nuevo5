@@ -43,6 +43,7 @@ use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\Model\Configuration as ModelConfiguration;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Zend_Locale;
 use Zend_Mail_Transport_Abstract;
 use Zend_Mail_Transport_Exception;
 
@@ -208,8 +209,13 @@ class ParallelWritesTest extends TestCase
             }
         };
         // Right before each mail: registering the shop of the order creates the transport of the shop again
-        $listener = new Enlight_Event_Handler_Default('Enlight_Components_Mail_Send', static fn () => Enlight_Components_Mail::setDefaultTransport($transport));
-        $events = $this->getContainer()->get('events');
+        $container = $this->getContainer();
+        $shopOfTheMail = null;
+        $listener = new Enlight_Event_Handler_Default('Enlight_Components_Mail_Send', static function () use ($transport, $container, &$shopOfTheMail): void {
+            Enlight_Components_Mail::setDefaultTransport($transport);
+            $shopOfTheMail = $container->get('shop')->getId();
+        });
+        $events = $container->get('events');
         $events->registerListener($listener);
         $writer = $this->getContainer()->get(OrderStatusWriter::class);
         try {
@@ -227,6 +233,14 @@ class ParallelWritesTest extends TestCase
                 static::assertCount($commit ? 2 : 1, $transport->delivered);
             }
 
+            // Rolled back inside a transaction that is committed: nothing was saved, so no mail
+            $this->connection->beginTransaction();
+            $this->connection->beginTransaction();
+            static::assertSame(StatusMail::AfterCommit, $writer->change('AcmeOne', $this->orderId, new OrderStatusUpdate(3, sendMail: true))->mail);
+            $this->connection->rollBack();
+            $this->connection->commit();
+            static::assertCount(2, $transport->delivered);
+
             // The status stays
             $transport->broken = true;
             static::assertSame(StatusMail::Failed, $writer->change('AcmeOne', $this->orderId, new OrderStatusUpdate(2, sendMail: true))->mail);
@@ -241,6 +255,21 @@ class ParallelWritesTest extends TestCase
             } finally {
                 $this->connection->update('s_core_config_mails', ['name' => $template['name']], ['id' => (int) $template['id']]);
             }
+
+            // The order of another shop: its mail is made in that shop, the request goes on in its own
+            $transport->broken = false;
+            $shop = $container->get('shop');
+            $locale = $container->get(Zend_Locale::class)->toString();
+            $language = $this->connection->fetchOne('SELECT language FROM s_order WHERE id = ?', [$this->orderId]);
+            $this->connection->update('s_order', ['language' => '2'], ['id' => $this->orderId]);
+            try {
+                static::assertSame(StatusMail::Sent, $writer->change('AcmeOne', $this->orderId, new OrderStatusUpdate(2, sendMail: true))->mail);
+            } finally {
+                $this->connection->update('s_order', ['language' => $language], ['id' => $this->orderId]);
+            }
+            static::assertSame(2, $shopOfTheMail);
+            static::assertSame($shop, $container->get('shop'));
+            static::assertSame($locale, $container->get(Zend_Locale::class)->toString());
         } finally {
             $events->removeListener($listener);
             $this->getContainer()->reset('mailtransport');
