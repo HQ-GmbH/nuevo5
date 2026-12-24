@@ -622,6 +622,34 @@ class AdminTest extends TestCase
         $this->getContainer()->get(ContextServiceInterface::class)->getShopContext()->getShop()->setId($shopId);
     }
 
+    public function testDispatchWithoutTranslationKeepsItsValues(): void
+    {
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext()->getShop();
+        $shopId = $context->getId();
+        $this->connection->delete('s_core_translations', ['objecttype' => 'config_dispatch', 'objectlanguage' => '2']);
+        $this->connection->insert('s_core_translations', [
+            'objectkey' => 1, 'objectlanguage' => '2', 'objecttype' => 'config_dispatch', 'objectdata' => serialize([10 => ['dispatch_name' => 'Shipping by weight']]),
+        ]);
+        $warnings = [];
+        set_error_handler(static function (int $type, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            $context->setId(2);
+            $missing = $this->module->sGetDispatchTranslation(['id' => 11, 'name' => 'Express', 'description' => 'Text', 'status_link' => 'link']);
+            $partly = $this->module->sGetDispatchTranslation(['id' => 10, 'name' => 'Gewicht', 'description' => 'Text', 'status_link' => 'link']);
+        } finally {
+            restore_error_handler();
+            $context->setId($shopId);
+        }
+
+        static::assertSame([], $warnings);
+        static::assertSame(['id' => 11, 'name' => 'Express', 'description' => 'Text', 'status_link' => 'link'], $missing);
+        static::assertSame(['id' => 10, 'name' => 'Shipping by weight', 'description' => 'Text', 'status_link' => 'link'], $partly);
+    }
+
     public function testsGetPaymentTranslation(): void
     {
         // Backup existing data and inject demo data

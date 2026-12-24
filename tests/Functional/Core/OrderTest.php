@@ -781,6 +781,9 @@ class OrderTest extends TestCase
     {
         $mail = $this->module->createStatusMail(15, 0, 'sORDERDOCUMENTS');
         static::assertInstanceOf(Enlight_Components_Mail::class, $mail);
+        $number = Shopware()->Db()->fetchOne('SELECT ordernumber FROM s_order WHERE id = 15');
+        static::assertIsString($number);
+        static::assertStringEndsWith(' ' . $number, (string) $mail->getPlainSubject());
     }
 
     public function testCreateStatusMailWithNoStatusAndNoTemplateShouldReturnNull(): void

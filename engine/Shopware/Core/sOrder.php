@@ -1044,6 +1044,8 @@ class sOrder implements Enlight_Hook
             'sOrder' => $order,
             'sOrderDetails' => $orderDetails,
             'sUser' => $user,
+            // Subject of the templates for documents
+            'orderNumber' => $order['ordernumber'],
         ];
 
         if (!empty($dispatch)) {

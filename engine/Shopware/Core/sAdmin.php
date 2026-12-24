@@ -1014,15 +1014,16 @@ class sAdmin implements \Enlight_Hook
             return $translationData;
         }
 
-        // Pass (possible) translation to country
-        if ($translationData[$dispatch['id']]['dispatch_name']) {
-            $dispatch['name'] = $translationData[$dispatch['id']]['dispatch_name'];
+        // A shipping method without translation, or with only some of its fields translated, keeps its own values
+        $translation = $translationData[$dispatch['id']] ?? [];
+        if (!empty($translation['dispatch_name'])) {
+            $dispatch['name'] = $translation['dispatch_name'];
         }
-        if ($translationData[$dispatch['id']]['dispatch_description']) {
-            $dispatch['description'] = $translationData[$dispatch['id']]['dispatch_description'];
+        if (!empty($translation['dispatch_description'])) {
+            $dispatch['description'] = $translation['dispatch_description'];
         }
-        if ($translationData[$dispatch['id']]['dispatch_status_link']) {
-            $dispatch['status_link'] = $translationData[$dispatch['id']]['dispatch_status_link'];
+        if (!empty($translation['dispatch_status_link'])) {
+            $dispatch['status_link'] = $translation['dispatch_status_link'];
         }
 
         return $dispatch;
