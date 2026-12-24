@@ -99,7 +99,7 @@ class HrefLangService implements HrefLangServiceInterface
                 $href->setLocale(explode('-', $languageShop['locale'])[0]);
             }
 
-            if ((int) $languageShop['id'] === (int) $config->get('hrefLangDefaultShop')) {
+            if ((int) $languageShop['id'] === $config->get('hrefLangDefaultShop')) {
                 $href->setLocale('x-default');
             }
 

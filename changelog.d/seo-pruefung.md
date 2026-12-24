@@ -11,8 +11,6 @@
   *Images on product, listing, blog and content type pages that only had `srcset` now also have `src` with the same thumbnail; the additional product images were empty in the structured data.*
 - **Sitemap ohne Startseiten-Doppel und gesperrte Seiten** (2026-12-24; `engine/Shopware/Bundle/SitemapBundle/Provider/StaticUrlProvider.php`, `engine/Shopware/Bundle/SitemapBundle/DependencyInjection/services.xml`, `engine/Shopware/Components/SitemapXMLRepository.php`): Shopseiten, die auf eine andere Website oder auf JavaScript verweisen, standen als zweite Startseite in der Sitemap. Sie entfallen, ebenso Verweise auf Seiten mit `noindex` (Einstellung „Seiten, die nicht in Suchmaschinen sollen“), zum Beispiel Newsletter und Händlerregistrierung.
   *Sitemap: shop pages that link to another website or to JavaScript no longer appear as a second home page; links to pages with `noindex` are left out.*
-- **hreflang: Shop für alle übrigen Sprachen** (2026-12-24; `engine/Shopware/Bundle/StoreFrontBundle/Service/Core/HrefLangService.php`): Die Auswahl wirkt auch, wenn sie als Text gespeichert ist. Der gewählte Shop trägt dann wie vorgesehen `x-default` statt seiner Sprache.
-  *hreflang: the shop chosen for all other languages also takes effect if the value is stored as text; that shop then carries `x-default` instead of its language, as intended.*
 
 ## FEATURELISTE: Themes und Frontend
 | Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
@@ -21,13 +19,12 @@
 ### Angaben für Suchmaschinen
 <a id="angaben-fuer-suchmaschinen"></a>
 
-- Was: Meta-Angaben, strukturierte Daten (schema.org), Angaben für soziale Netzwerke und Sitemap der Storefront. Adressen, Canonical-Links und Robots-Angaben bleiben, wie sie unter Shopware 5.7.20 waren.
+- Was: Meta-Angaben, strukturierte Daten (schema.org), Angaben für soziale Netzwerke und Sitemap der Storefront. Adressen, Canonical-Links, hreflang und Robots-Angaben bleiben, wie sie unter Shopware 5.7.20 waren.
 - Beschreibung: Der Shop nimmt die Meta-Beschreibung, sonst den Kurztext, sonst den Langtext, und kürzt auf die eingestellte Länge. Schreibe für wichtige Artikel und Kategorien eine eigene Meta-Beschreibung.
 - Verfügbarkeit: `InStock` bei Bestand, `PreOrder` vor dem Erscheinungsdatum, `OutOfStock` bei einem ausverkauften Abverkaufsartikel, sonst `LimitedAvailability`.
 - Bilder: Ohne Artikelbild bekommen soziale Netzwerke keine Bildangabe. Lege deshalb je Artikel mindestens ein Bild an und beschreibe es; die Beschreibung ist zugleich der Alternativtext.
 - Sitemap: Shopseiten, die auf eine andere Website, auf JavaScript oder auf eine Seite mit `noindex` verweisen, stehen nicht darin. Nach dem Update die Sitemap einmal neu erzeugen („Wartungsläufe“).
-- Sprachshops: Hast du unter „Shop für alle übrigen Sprachen“ einen Shop gewählt, steht er in den hreflang-Angaben mit `x-default` statt mit seiner Sprache. Bisher blieb die Auswahl wirkungslos, wenn sie als Text gespeichert war. Prüfe sie nach dem Update und leere sie, wenn du das nicht möchtest.
 - Eigene Themes: Wer `detail/data.tpl`, `detail/block_price.tpl` oder die Kopfvorlagen vollständig ersetzt, behält seine Fassung; dort wirken die Korrekturen nicht. Blöcke sind unverändert.
 - Eine Zusage über Platzierungen in Suchergebnissen ist damit nicht verbunden.
 
-*English: the storefront's descriptions, structured data, social network data and sitemap were checked and corrected; addresses, canonical links and robots stay as in Shopware 5.7.20. Create the sitemap again after the update. A shop chosen for all other languages carries `x-default` instead of its language; check this setting after the update. Themes that replace the templates completely keep their own version. This is no promise about rankings.*
+*English: the storefront's descriptions, structured data, social network data and sitemap were checked and corrected; addresses, canonical links, hreflang and robots stay as in Shopware 5.7.20. Create the sitemap again after the update. Themes that replace the templates completely keep their own version. This is no promise about rankings.*
