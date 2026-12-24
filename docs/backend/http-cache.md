@@ -71,6 +71,6 @@ Eigene Fassungen gibt es je Shop, Währung, Kundengruppe und Steuersatz. Bekommt
 
 - **Angezeigter Bestand:** Zeigt dein Theme die genaue Stückzahl, soll jede Bestellung die Seite erneuern. Setze dafür im Filter-Ereignis `Nuevo5_HttpCache_Stock_Change_Is_Visible` den Wert auf `true` (Argumente `number`, `articleId`, `previousStock`, `stock`).
 - **Bestand ohne Modelle geändert:** Löse `product_stock_was_changed` aus, mit `number` und `quantity` (Menge, um die der Bestand sank, bei Zugang negativ) oder `previousStock`. Suchindex und Seiten-Cache folgen.
-- **Nach dem Speichern:** `Nuevo5\Components\Dbal\Connection::runAfterCommit($connection, $callback)` führt etwas erst nach dem Ende der Transaktion aus.
+- **Nach dem Speichern:** `Nuevo5\Components\Dbal\Connection::runAfterCommit($connection, $callback)` führt etwas erst nach dem Ende der äußersten Transaktion aus. Wird die Transaktion verworfen, in der du es angemeldet hast, entfällt es, auch bei einer inneren.
 - **Zufällige oder zeitabhängige Inhalte** in einer Seite ändern das `ETag` bei jedem Erzeugen, nicht bei jedem Aufruf. Persönliche Inhalte gehören in einen eigenen Block oder werden per JavaScript nachgeladen.
 - **Inhalte für einen einzelnen Besucher:** Zeigt dein Plugin auf einer Seite oder in einem Block etwas, das vom Besucher abhängt, rufe `Nuevo5\Components\HttpCache\PersonalAnswer::mark($request)` auf, spätestens beim Ausgeben des Templates. Die Antwort wird dann nicht gespeichert.
