@@ -25,8 +25,9 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeVisitor;
 
 /**
- * Attribute type 'int' → 'integer' as third argument of CrudService::update() or third entry of a list with table,
- * column and type.
+ * Attribute type 'int' → 'string' as third argument of CrudService::update() or third entry of a list with table,
+ * column and type. The shop creates a text column for the unknown type 'int'; 'integer' would change existing columns to
+ * INT(11) and turn values such as payment IDs into 0.
  */
 final class AttributeTypeFixer implements Fixer
 {
@@ -44,7 +45,7 @@ final class AttributeTypeFixer implements Fixer
                     default => null,
                 };
                 if (($third instanceof Node\Arg || $third instanceof Node\ArrayItem) && $third->value instanceof String_ && $third->value->value === 'int') {
-                    $third->value = new String_('integer', $third->value->getAttributes());
+                    $third->value = new String_('string', $third->value->getAttributes());
                     ++$this->changes;
                 }
 

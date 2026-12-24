@@ -1188,12 +1188,12 @@ $rules = [
         'severity' => 'warning',
         'outcome' => 'works',
         'anchor' => 'plugin-migrationstool-regeln',
-        'hint' => 'Der Typ heißt `integer` (`TypeMapping::TYPE_INTEGER`). Wie in Shopware 5.7.20 legt der Shop für den unbekannten Typ `int` eine Textspalte (`TEXT`) an; ab PHP 8 kommen Warnungen dazu. Das Tool schreibt `integer`: Neue Installationen bekommen eine Spalte `INT(11)`. Ruft das Plugin `update()` für ein vorhandenes Feld auf, ändert der Shop die Spalte; stehen dort Werte, die keine Zahlen sind, vorher prüfen.',
+        'hint' => 'Den Typ `int` kennt der Shop nicht. Wie Shopware 5.7.20 legt er dafür eine Textspalte (`TEXT`) an; ab PHP 8 kommen Warnungen dazu. Das Tool schreibt `string`, damit bleiben Spalte und Werte gleich. Nicht ungeprüft `integer` eintragen: Der Shop ändert dann vorhandene Spalten in `INT(11)`, und Werte mit Buchstaben, z. B. Kennungen von Zahlungen, gehen verloren.',
         'fix' => ['fixer' => 'attribute-type'],
         'match' => [
             ['type' => 'attribute_type', 'names' => ['int']],
         ],
-        'details' => ['int' => 'integer'],
+        'details' => ['int' => 'string'],
     ],
     'nuevo5-rounding' => [
         'title' => 'round() oder number_format() (Rundung von Geldbeträgen)',

@@ -2566,7 +2566,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 | `symfony-xml-deprecated-without-package` | D2 | geht nach Anpassung (Umbau) | `<deprecated>` ohne `package` und `version` |
 | `smarty-inner-block-parent` | D3 | geht nach Anpassung (Umbau) | Neuer `{block}` mit `{$smarty.block.parent}` in einem überschriebenen Block |
 | `monolog-processor-array-call` | D5 | blockiert | Prozessor von Monolog mit einem Array aufgerufen |
-| `nuevo5-attribute-type-int` | nuevo5 | geht (Umbau) | Freitextfeld mit dem Typ `int` statt `integer` |
+| `nuevo5-attribute-type-int` | nuevo5 | geht (Umbau) | Freitextfeld mit dem unbekannten Typ `int`; wird zu `string`, die vorhandene Textspalte bleibt |
 
 - `dbal-querybuilder-value`: DBAL 4 verlangt eine Zeichenkette. Gemeldet wird nur in Dateien mit `declare(strict_types=1)`; ohne die Angabe wandelt PHP den Wert um. `values()` prüft die Werte nicht und nimmt weiter Zahlen an.
 - `orm-decimal-precision`: Shopware 5.7.20 (Doctrine DBAL 2.13.9) legte solche Spalten als `NUMERIC(10, 0)` an, also ohne Nachkommastellen; Beträge rundet die Datenbank auf ganze Einheiten. Das Tool schreibt `precision=10, scale=0` und ändert damit nichts am Verhalten. Für Beträge mit Cent muss der Hersteller `scale` erhöhen und vorhandene Tabellen selbst anpassen.
