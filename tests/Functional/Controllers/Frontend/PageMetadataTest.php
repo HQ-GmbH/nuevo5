@@ -114,7 +114,7 @@ class PageMetadataTest extends ControllerTestCase
     {
         $detail = (int) $this->connection->fetchOne('SELECT id FROM s_articles_details WHERE articleID = ? AND kind = 1', [self::PRODUCT]);
         $this->connection->delete('s_articles_prices', ['articledetailsID' => $detail]);
-        foreach ([['1', '5', 10], ['6', 'beliebig', 9]] as [$from, $to, $price]) {
+        foreach ([[1, '5', 10], [6, 'beliebig', 9]] as [$from, $to, $price]) {
             $this->connection->insert('s_articles_prices', [
                 'pricegroup' => 'EK', '`from`' => $from, '`to`' => $to, 'articleID' => self::PRODUCT, 'articledetailsID' => $detail, 'price' => $price,
             ]);
@@ -123,7 +123,9 @@ class PageMetadataTest extends ControllerTestCase
         $this->connection->update('s_articles_details', ['laststock' => 1, 'instock' => 0], ['articleID' => self::PRODUCT]);
 
         static::assertSame(['OutOfStock'], $this->availability());
-        static::assertGreaterThan(1, substr_count((string) $this->Response()->getBody(), 'https://schema.org/OutOfStock'));
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertGreaterThan(1, substr_count($body, 'https://schema.org/OutOfStock'));
     }
 
     public function testBreadcrumbStartsAtOneAndImagesHaveAnAddress(): void

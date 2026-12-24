@@ -67,7 +67,7 @@ class DetailBlogTest extends ControllerTestCase
         static::assertStringContainsString('N5 &lt;b&gt;Holz&lt;/b&gt; &amp; Wachs', $match[0]);
         static::assertStringContainsString('<time class="product-blog--date" datetime="2020-02-01">01.02.2020</time>', $match[0]);
         // The title is the name of the link, the picture adds nothing for screen readers
-        static::assertMatchesRegularExpression('#<img src(set)?="http[^"]+" alt="" loading="lazy" />#', $match[0]);
+        static::assertMatchesRegularExpression('#<img (srcset="http[^"]+" )?src="http[^"]+" alt="" loading="lazy" />#', $match[0]);
         static::assertStringContainsString('Kurz erklärt', $match[0]);
         static::assertMatchesRegularExpression('#<a class="product-blog--link" href="http[^"]+"#', $match[0]);
         static::assertCount(1, $this->View()->getAssign('nuevo5BlogCategoryIds'));
