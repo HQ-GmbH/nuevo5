@@ -101,6 +101,8 @@ public function secret(Request $request, AdminApiContext $context): array
 </service>
 ```
 
+Nenne das Geheimnis wie das Präfix deines Plugins oder, bei mehreren, `<präfix>.<name>`. Dann löscht der Shop es beim Deinstallieren zusammen mit den Daten.
+
 ## 6. Eigenes Format eines Dienstes
 
 Signiert der Dienst anders, nennt das Attribut einen Prüfer. Er ist ein **öffentlicher** Dienst des Plugins (`public="true"`):

@@ -38,8 +38,10 @@ use Nuevo5\Components\Plugin\EmotionComponents;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
+use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Internal\AclFile;
 use Nuevo5\PluginSdk\Internal\AclSynchronizer;
+use Nuevo5\PluginSdk\Webhook\IncomingSecrets;
 use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -242,6 +244,10 @@ class PluginInstaller
             $this->removeFormsAndElements($pluginId);
             // nuevo5: kept data includes the elements of the shopping worlds
             EmotionComponents::remove($this->connection, (int) $pluginId);
+            $prefix = ExtensionManifest::read($bootstrap->getPath())?->prefix;
+            if ($prefix !== null) {
+                IncomingSecrets::remove($this->connection, $prefix);
+            }
         }
 
         return $context;

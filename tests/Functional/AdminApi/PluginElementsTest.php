@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Nuevo5\Components\Plugin\LoadCheck\CheckPluginInitializer;
 use Nuevo5\PluginSdk\Internal\PluginProbe;
+use Nuevo5\PluginSdk\Webhook\IncomingSecrets;
 use PDO;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\AfterClass;
@@ -387,6 +388,24 @@ class PluginElementsTest extends TestCase
         $models->flush();
         static::assertSame([[], []], $this->rowsOf($id));
         static::assertNull($this->componentOf('n5-size'));
+    }
+
+    public function testSecretsOfIncomingWebhooksGoWithTheData(): void
+    {
+        $service = $this->getContainer()->get(InstallerService::class);
+        $secrets = $this->getContainer()->get(IncomingSecrets::class);
+        $names = ['n5-el', 'n5-el.orders', 'n5-elsewhere', 'n5-other'];
+        array_map($secrets->get(...), $names);
+        $left = fn (): array => $this->connection->fetchFirstColumn("SELECT SUBSTRING(`name`, 12) FROM s_nuevo5_secret WHERE `name` LIKE 'webhook-in:n5-%' ORDER BY `name`");
+
+        $this->install();
+        $plugin = $service->getPluginByName('N5El');
+        $service->uninstallPlugin($plugin, false);
+        static::assertSame($names, $left());
+
+        $service->installPlugin($plugin);
+        $service->uninstallPlugin($plugin);
+        static::assertSame(['n5-elsewhere', 'n5-other'], $left());
     }
 
     public function testLegacyPluginKeepsItsElementsToo(): void
