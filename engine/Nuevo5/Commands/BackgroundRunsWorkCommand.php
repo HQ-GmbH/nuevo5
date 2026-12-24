@@ -38,7 +38,7 @@ class BackgroundRunsWorkCommand extends ShopwareCommand
     {
         $this
             ->setName('nuevo5:runs:work')
-            ->setDescription('Continues mass editing, imports and exports in the background (worker for Supervisor or systemd).')
+            ->setDescription('Continues mass editing, imports, exports and webhooks in the background (worker for Supervisor or systemd).')
             ->addOption('once', null, InputOption::VALUE_NONE, 'One pass like the cron job, then end')
             ->addOption('time', null, InputOption::VALUE_REQUIRED, 'Seconds per pass', '30')
             ->addOption('max-runtime', null, InputOption::VALUE_REQUIRED, 'End after this many seconds (0 = never)', '3600')
