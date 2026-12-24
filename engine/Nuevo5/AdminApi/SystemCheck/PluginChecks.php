@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\SystemCheck;
 use Doctrine\DBAL\Connection;
 use IteratorAggregate;
 use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
+use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\PluginSdk\Check\PluginCheck;
 use Nuevo5\PluginSdk\Check\PluginCheckFinding;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
@@ -44,7 +45,7 @@ final class PluginChecks implements IteratorAggregate
     private const MILLISECONDS = 5000;
 
     /**
-     * @var array<string, string>|null
+     * @var array<string, array{label: string|null, translations: string|null}>|null
      */
     private ?array $labels = null;
 
@@ -117,7 +118,7 @@ final class PluginChecks implements IteratorAggregate
 
         return [
             'name' => $check->plugin,
-            'label' => $this->label($check->plugin),
+            'label' => $this->label($check->plugin, $language),
             'title' => $info->title ?? $check->key,
             'description' => $info->description ?? '',
             'advice' => $info->advice ?? '',
@@ -126,16 +127,17 @@ final class PluginChecks implements IteratorAggregate
         ];
     }
 
-    private function label(string $plugin): string
+    private function label(string $plugin, string $language): string
     {
         if ($this->labels === null) {
-            $this->labels = [];
-            foreach ($this->connection->fetchAllKeyValue("SELECT name, label FROM s_core_plugins WHERE namespace IN ('ShopwarePlugins', 'ProjectPlugins')") as $name => $label) {
-                $this->labels[(string) $name] = (string) $label;
-            }
+            /** @var array<string, array{label: string|null, translations: string|null}> $labels */
+            $labels = $this->connection->fetchAllAssociativeIndexed("SELECT name, label, translations FROM s_core_plugins WHERE namespace IN ('ShopwarePlugins', 'ProjectPlugins')");
+            $this->labels = $labels;
         }
+        $row = $this->labels[$plugin] ?? ['label' => null, 'translations' => null];
+        $label = PluginConfigService::pluginLabel((string) $row['label'], $row['translations'], $language);
 
-        return ($this->labels[$plugin] ?? '') !== '' ? $this->labels[$plugin] : $plugin;
+        return $label !== '' ? $label : $plugin;
     }
 
     private function report(PluginCheck $check, Throwable $exception): void

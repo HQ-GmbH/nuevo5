@@ -436,6 +436,7 @@ class PluginElementsTest extends TestCase
     public function testChecksOfPluginsOnThePage(): void
     {
         $this->addRows();
+        $this->connection->update('s_core_plugins', ['translations' => '{"de": {"label": "Größenberater"}, "en": {"label": "Size advisor"}}'], ['name' => 'N5El']);
         $this->loginAsAdministrator();
         $checks = array_column($this->call(200, 'GET', '/v1/system-checks')['checks'], null, 'key');
         static::assertSame(['plugins', null, false], [$checks['n5-el-empty']['group'], $checks['n5-el-empty']['status'], $checks['n5-el-empty']['restricted']]);
@@ -447,7 +448,7 @@ class PluginElementsTest extends TestCase
         static::assertLessThan(15, microtime(true) - $start);
         $empty = $answer['n5-el-empty'];
         static::assertSame(['warning', 3, [['params' => [], 'code' => 'empty', 'severity' => 'warning', 'count' => 3]]], [$empty['status'], $empty['count'], $empty['details']]);
-        static::assertSame(['N5El', 'N5El Label', ['empty' => 'Without rows'], 'ext.n5-el.tables'], [$empty['plugin']['name'], $empty['plugin']['label'], $empty['plugin']['findings'], $empty['plugin']['link']['route']]);
+        static::assertSame(['N5El', 'Größenberater', ['empty' => 'Without rows'], 'ext.n5-el.tables'], [$empty['plugin']['name'], $empty['plugin']['label'], $empty['plugin']['findings'], $empty['plugin']['link']['route']]);
         static::assertSame(['unknown', 'unknown'], [$answer['n5-el-broken']['status'], $answer['n5-el-slow']['status']]);
         static::assertStringNotContainsString('secret', (string) json_encode($answer));
 
