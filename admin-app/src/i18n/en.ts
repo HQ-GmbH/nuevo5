@@ -148,6 +148,7 @@ export default {
     empty: 'No entries found.',
     noMatches: 'No matches. Change the search or reset the filters.',
     loading: 'Loading …',
+    actions: 'Actions',
     selected: '{n} selected',
     clearSelection: 'Clear selection',
     bulkActions: 'Actions for the selection',

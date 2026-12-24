@@ -345,3 +345,10 @@ html:has(.v-theme--dark.v-application) {
 .text-medium-emphasis {
   color: rgb(var(--v-theme-muted));
 }
+
+/* Bar above a table that is loading (components/quietDataTable.ts); takes no space, so nothing moves */
+.table-progress {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}

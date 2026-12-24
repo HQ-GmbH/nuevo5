@@ -483,7 +483,7 @@ onMounted(load);
                   <th>{{ t('customers.email') }}</th>
                   <th class="text-end">{{ t('streams.orderCount') }}</th>
                   <th class="text-end">{{ t('streams.totalAmount') }}</th>
-                  <th v-if="stream.static && !stream.frozen" />
+                  <th v-if="stream.static && !stream.frozen" class="text-end">{{ t('list.actions') }}</th>
                 </tr>
               </thead>
               <tbody>

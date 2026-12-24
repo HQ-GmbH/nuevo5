@@ -148,6 +148,7 @@ export default {
     empty: 'Keine Einträge gefunden.',
     noMatches: 'Keine Treffer. Ändere die Suche oder setze die Filter zurück.',
     loading: 'Wird geladen …',
+    actions: 'Aktionen',
     selected: '{n} ausgewählt',
     clearSelection: 'Auswahl aufheben',
     bulkActions: 'Aktionen für die Auswahl',

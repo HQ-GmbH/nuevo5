@@ -40,7 +40,7 @@ const columns = computed(() => [
   { key: 'number', title: t('categoryArticles.column.number') },
   { key: 'supplier', title: t('categoryArticles.column.supplier') },
   { key: 'active', title: t('categoryArticles.column.active') },
-  ...(canUpdate.value ? [{ key: 'actions', title: '', align: 'end' as const, exportColumns: [] }] : []),
+  ...(canUpdate.value ? [{ key: 'actions', title: t('list.actions'), align: 'end' as const, exportColumns: [] }] : []),
 ]);
 const article = (item: unknown): CategoryArticle => item as CategoryArticle;
 

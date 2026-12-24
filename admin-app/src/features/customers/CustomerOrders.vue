@@ -45,7 +45,7 @@ const headers = computed(() => [
   { title: t('orders.orderStatus'), key: 'orderStatus' },
   { title: t('orders.paymentStatus'), key: 'paymentStatus' },
   { title: t('orders.amount'), key: 'invoiceAmount', align: 'end' as const },
-  ...(orderModule.value ? [{ title: '', key: 'actions', sortable: false, align: 'end' as const }] : []),
+  ...(orderModule.value ? [{ title: t('list.actions'), key: 'actions', sortable: false, align: 'end' as const }] : []),
 ]);
 
 function problemText(error: unknown): string {

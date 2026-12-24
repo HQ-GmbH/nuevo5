@@ -46,7 +46,7 @@ const headers = computed(() => [
   { title: t('address.place'), key: 'place', sortable: false },
   { title: t('customers.country'), key: 'country', sortable: false },
   ...(props.options.settings.showPhone ? [{ title: t('customer.phone'), key: 'phone', sortable: false }] : []),
-  { title: '', key: 'actions', sortable: false, align: 'end' as const },
+  { title: t('list.actions'), key: 'actions', sortable: false, align: 'end' as const },
 ]);
 
 function problemText(error: unknown): string {

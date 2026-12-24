@@ -31,7 +31,7 @@ const columns = computed(() => [
   { key: 'queryType', title: t('hqSearch.relevance.queryType') },
   { key: 'boost', title: t('hqSearch.relevance.boost'), align: 'end' as const },
   { key: 'active', title: t('hqSearch.relevance.active') },
-  { key: 'id', title: '', align: 'end' as const },
+  { key: 'id', title: t('list.actions'), align: 'end' as const, exportColumns: [] },
 ]);
 const booleanFilters = computed(() => [{ key: 'active', title: t('hqSearch.relevance.active') }]);
 const queryTypeItems = computed(() => props.options.queryTypes.map((type) => ({ title: t(`hqSearch.relevance.queryTypes.${type}`), value: type })));

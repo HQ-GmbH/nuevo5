@@ -29,7 +29,7 @@ const columns = computed(() => [
   { key: 'freezeUp', title: t('streams.freezeUp') },
   { key: 'customerCount', title: t('streams.customerCount'), align: 'end' as const },
   { key: 'newsletterCount', title: t('streams.newsletterCount'), align: 'end' as const },
-  { key: 'id', title: '', align: 'end' as const },
+  { key: 'id', title: t('list.actions'), align: 'end' as const, exportColumns: [] },
 ]);
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Customer'));
 

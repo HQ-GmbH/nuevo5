@@ -31,7 +31,7 @@ const columns = computed(() => [
   { key: 'validFrom', title: t('hqSearch.synonyms.validFrom') },
   { key: 'validTo', title: t('hqSearch.synonyms.validTo') },
   { key: 'synonymCount', title: t('hqSearch.synonyms.synonymCount'), align: 'end' as const },
-  { key: 'id', title: '', align: 'end' as const },
+  { key: 'id', title: t('list.actions'), align: 'end' as const, exportColumns: [] },
 ]);
 const booleanFilters = computed(() => [
   { key: 'active', title: t('hqSearch.synonyms.filterActive') },

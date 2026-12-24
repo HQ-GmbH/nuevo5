@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
               <th scope="col">{{ t('datev.export.period') }}</th>
               <th scope="col">{{ t('datev.export.documents') }}</th>
               <th scope="col">{{ t('datev.export.files') }}</th>
-              <th scope="col"></th>
+              <th scope="col">{{ t('list.actions') }}</th>
             </tr>
           </thead>
           <tbody>
