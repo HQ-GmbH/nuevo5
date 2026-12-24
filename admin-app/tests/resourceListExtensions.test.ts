@@ -42,6 +42,9 @@ interface ListState {
   saveView: (input: { name: string; columns: boolean; term: boolean; favorite: boolean }) => void;
   currentQuery: () => URLSearchParams;
   loading: boolean;
+  options: { page: number; itemsPerPage: number; sortBy: Array<{ key: string; order?: string }> };
+  update: (next: object) => void;
+  goTo: (page: number) => void;
   selected: unknown[];
   selectedIds: number[];
   canSelect: boolean;
@@ -106,6 +109,22 @@ const asked = (): Array<string | null> => requests.filter((address) => !/limit=1
 const keys = (state: ListState): string[] => state.headers.map((header) => header.key);
 const add = (place: 'row' | 'selection' | 'toolbar', extra: object = {}): ExtensionAction => validate({ place, on: 'articles', name: 'assign', label: 'assign', run: () => undefined, ...extra } as never, owner, emptyRegistration());
 const register = (parts: Partial<Registration>): void => commit({ ...emptyRegistration(), ...parts });
+
+describe('pages of a list', () => {
+  it('are asked for once, although the table reports what it was given', async () => {
+    const { state, close } = await open({ extensions: undefined });
+    const pages = (): Array<string | null> => requests.filter((address) => !/limit=1(&|$)/.test(address)).map((address) => new URLSearchParams(address.split('?')[1]).get('page'));
+    state.goTo(2);
+    state.update({ ...state.options, groupBy: [], search: undefined });
+    await vi.waitFor(() => expect(state.loading).toBe(false));
+    expect([state.options.page, pages().length]).toEqual([2, 2]);
+    // the table itself changes the sorting
+    state.update({ ...state.options, sortBy: [{ key: 'id', order: 'asc' }] });
+    await vi.waitFor(() => expect(state.loading).toBe(false));
+    expect(pages()).toHaveLength(3);
+    close();
+  });
+});
 
 describe('columns of plugins', () => {
   it('ask only for what is shown and never change the list without plugins', async () => {

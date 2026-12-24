@@ -647,7 +647,12 @@ function update(next: typeof options.value): void {
   if (!ready || reading) {
     return;
   }
-  options.value = next;
+  // it also reports what it was just given, e.g. by the buttons of the pages: the rows are already on their way
+  const { page: number, itemsPerPage, sortBy } = next;
+  if (JSON.stringify([number, itemsPerPage, sortBy]) === JSON.stringify([options.value.page, options.value.itemsPerPage, options.value.sortBy])) {
+    return;
+  }
+  options.value = { page: number, itemsPerPage, sortBy };
   writeUrl();
   void load();
 }
