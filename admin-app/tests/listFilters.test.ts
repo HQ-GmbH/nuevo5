@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it, vi } from 'vitest';
 import type { ListColumnSchema } from '../src/api/types/common';
-import { canFilter, cellText, delayByKey, filterConditions, filterType, type ListFilter, readListUrl, tableLength, writeListUrl } from '../src/lists';
+import { canFilter, cellText, delayByKey, filterConditions, filterType, type ListFilter, readListUrl, renameSort, tableLength, writeListUrl } from '../src/lists';
 
 function column(name: string, type: ListColumnSchema['type'], filters: string[], more: Partial<ListColumnSchema> = {}): ListColumnSchema {
   return { name, type, filters, sortable: true, searchable: false, ...more };
@@ -73,6 +73,14 @@ describe('list state in the address', () => {
   it('ignores what does not fit, so an old link still opens the list', () => {
     const query = { page: '-1', limit: '9999', sort: '-fake,name', 'f.status': '9', 'f.created': 'gestern..', 'f.active': 'ja', 'f.shopId': 'x', 'f.unknown': '1' };
     expect(readListUrl(query, '', defaults, filters, columns)).toEqual({ page: 1, itemsPerPage: 25, sortBy: [{ key: 'name', order: 'asc' }], search: '', filters: {} });
+  });
+
+  it('finds a sort column under its former name', () => {
+    const renamed = (query: Record<string, string>, prefix = ''): unknown => renameSort(query, prefix, { name: 'title' }, { sortBy: [{ key: 'title', order: 'asc' }] });
+    expect(renamed({ sort: '-name', q: 'x' })).toEqual({ sort: '-title', q: 'x' });
+    expect(renamed({ 'o-sort': 'active,-name,title', sort: 'name' }, 'o')).toEqual({ 'o-sort': 'active,-title', sort: 'name' });
+    expect(renamed({ sort: 'name' })).toEqual({});
+    expect([renamed({ sort: '-interval' }), renamed({})]).toEqual([{ sort: '-interval' }, {}]);
   });
 });
 

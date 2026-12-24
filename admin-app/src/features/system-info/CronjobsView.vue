@@ -48,6 +48,7 @@ const filters = computed(() => [{ key: 'active', title: t('cronjobs.active') }])
     resource="/cronjobs"
     item-key="id"
     :columns="columns"
+    :renamed-columns="{ name: 'title' }"
     :filters="filters"
     :search-label="t('cronjobs.search')"
     url-state=""

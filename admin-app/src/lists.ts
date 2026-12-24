@@ -205,6 +205,25 @@ export function parseSort(value: string): Array<{ key: string; order: 'asc' | 'd
 }
 
 /**
+ * $query of an old link or view with the sort columns under their present names; $renamed: old to new. A sorting that is
+ * the default is left out, as writeListUrl() does it.
+ */
+export function renameSort<Q extends Query>(query: Q, prefix: string, renamed: Readonly<Record<string, string>>, defaults: Pick<ListUrlState, 'sortBy'>): Q {
+  const name = parameter(prefix, 'sort');
+  const text = query[name];
+  const sort = typeof text === 'string' ? parseSort(text) : [];
+  if (!sort.some((item) => Object.hasOwn(renamed, item.key))) {
+    return query;
+  }
+  const present = sort.map((item) => ({ ...item, key: Object.hasOwn(renamed, item.key) ? renamed[item.key]! : item.key }));
+  // the old and the new name may both be there
+  const value = sortText(present.filter((item, index) => present.findIndex((other) => other.key === item.key) === index));
+  const { [name]: _old, ...rest } = query;
+
+  return (value === sortText(defaults.sortBy) ? rest : { ...rest, [name]: value }) as Q;
+}
+
+/**
  * Query of the address with the state of the list; parameters of others stay. What equals $defaults is left out, so a
  * list as it opens has a clean address.
  */

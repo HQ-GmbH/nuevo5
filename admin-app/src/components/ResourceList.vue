@@ -23,7 +23,7 @@ import { focusIfLost } from '../focus';
 import { formatDate, formatNumber } from '../format';
 import {
   canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filtersToQuery, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
-  listQuery, type ListUrlState, readListUrl, tableLength, writeListUrl,
+  listQuery, type ListUrlState, readListUrl, renameSort, tableLength, writeListUrl,
 } from '../lists';
 import { copyPanel, fillPanel, newViewId, type OperatorFilters, panelFields, panelFromQuery, panelToQuery, type PresetView, showsView, viewQuery } from '../listViews';
 import { pageRights } from '../pageAccess';
@@ -61,6 +61,8 @@ const props = withDefaults(defineProps<{
     /** Fields of the rows to export instead of the column (docs/backend/list-exports.md); an empty list leaves it out */
     exportColumns?: ReadonlyArray<{ key: string; title: string }>;
   }>;
+  /** Sort columns with another name than before (old to new), so that old links and saved views keep working */
+  renamedColumns?: Readonly<Record<string, string>>;
   /** Boolean columns offered as filters (yes / no / all) */
   booleanFilters?: Array<{ key: string; title: string }>;
   /** Filters with an operator set by the parent, e.g. from a filter panel */
@@ -329,7 +331,7 @@ function readUrl(): void {
   if (!route) {
     return;
   }
-  takeState(readListUrl(route.query, props.urlState ?? '', defaults.value, urlFilters.value, schema.value?.columns));
+  takeState(readListUrl(renameSort(route.query, props.urlState ?? '', props.renamedColumns ?? {}, defaults.value), props.urlState ?? '', defaults.value, urlFilters.value, schema.value?.columns));
 }
 
 function takeState(next: ListUrlState): void {
@@ -487,7 +489,7 @@ const views = computed<ListView[]>(() => (!offersViews.value ? [] : [
   ...(props.presets ?? []).map((preset) => ({ id: preset.id, name: preset.name, own: false, query: {
     ...filtersToQuery(preset.filters ?? {}), ...panelToQuery(Object.entries(preset.panel ?? {}).map(([field, value]) => ({ path: field, value }))),
   } })),
-  ...(viewSettings.value.value.lists[list] ?? []).map((view) => ({ ...view, own: true })),
+  ...(viewSettings.value.value.lists[list] ?? []).map((view) => ({ ...view, query: renameSort(view.query, '', props.renamedColumns ?? {}, defaults.value), own: true })),
 ]));
 
 /** Filters, search and sorting as texts, in the form a view keeps them. */
