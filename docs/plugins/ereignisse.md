@@ -101,6 +101,8 @@ Was ein Zuhörer selbst speichert, meldet der Shop den Zuhörern desselben Plugi
 $changeOrigin->run('AcmeSizeAdvisor', fn () => $articles->update($id, $data));
 ```
 
+Status und Bestand änderst Du am einfachsten mit den [Diensten des SDK](bestellung-bestand.md); sie setzen die Herkunft selbst.
+
 Reagieren mehrere Plugins aufeinander, endet das nach drei Runden mit einem Eintrag im Log.
 
 ## 5. Eigenes SQL melden

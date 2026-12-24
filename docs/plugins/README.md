@@ -132,6 +132,7 @@ Melde Dich unter `/admin/` an: Die Seite steht im Menü unter „Inhalte“. Nac
 | eine Kachel auf der Startseite | [Kacheln](kacheln.md) |
 | einen Bericht in den Auswertungen | [Berichte](../backend/reports.md#plugins-eigener-bericht) |
 | auf Änderungen reagieren | [Ereignisse](ereignisse.md) |
+| Status einer Bestellung oder Bestand ändern | [Status und Bestand](bestellung-bestand.md) |
 | andere Systeme anbinden | [Webhooks](webhooks.md) |
 | ein Element für Einkaufswelten | [Elemente](einkaufswelt-elemente.md) |
 | eine Prüfung in der Systemprüfung | [Systemprüfung](systempruefung.md) |
