@@ -27,6 +27,11 @@ export class TreeNode {
     return this.tag === 'root' || this === page.body || this.parentNode?.isConnected === true;
   }
 
+  /** Asked by RouterView */
+  getRootNode(): null {
+    return null;
+  }
+
   contains(node: TreeNode | null): boolean {
     return node !== null && (node === this || this.contains(node.parentNode));
   }

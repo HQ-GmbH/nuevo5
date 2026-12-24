@@ -2,7 +2,7 @@
 
 Modulname `plugin-sdk-ui`. Plugins bringen eigene Seiten und Teile von Seiten als fertige ES-Module mit. Das Backend lädt sie nach der Anmeldung, ohne neuen Build. Der Vertrag mit den Plugins ist [`plugin-sdk/admin/index.d.ts`](../../plugin-sdk/admin/index.d.ts); alles unter `admin-app/src/extensions/` ist intern und kann sich jederzeit ändern.
 
-Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen und freigegebene Bausteine sind fertig. Reiter, Karten, Aktionen, Zellen, Kacheln und Elemente der Einkaufswelten kann ein Plugin schon anmelden, die Seiten des Kerns zeigen sie noch nicht. Der Vertrag soll sich selten ändern: Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten.
+Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen, freigegebene Bausteine sowie Reiter, Karten und Aktionen auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien sind fertig. Aktionen in Listen, Zellen, Kacheln und Elemente der Einkaufswelten kann ein Plugin schon anmelden, die Seiten des Kerns zeigen sie noch nicht. Der Vertrag soll sich selten ändern: Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten.
 
 ## Dateien
 
@@ -17,6 +17,11 @@ Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen und freigegeben
 | `validate.ts` | prüft jede Anmeldung |
 | `registry.ts` | was angemeldet ist, reaktiv; die einzige Quelle für Menü und Seiten |
 | `problems.ts`, `ExtensionNotice.vue`, `ExtensionProblems.vue`, `ExtensionMissing.vue` | Hinweise |
+| `ExtensionTabs.vue`, `ExtensionCards.vue`, `ExtensionActions.vue` | Plätze auf der Seite eines Datensatzes |
+| `ExtensionPart.vue` | Inhalt eines Reiters oder einer Karte: Eigenschaften und Ereignisse des Vertrags |
+| `recordParts.ts` | ungespeicherte Eingaben der Teile, Neuladen des Datensatzes |
+| `actions.ts`, `ExtensionActionItems.vue`, `ExtensionActionMessage.vue` | Aktionen ausführen, Menüeinträge, Meldung |
+| `i18nRecord.ts` | Texte dazu |
 | `ExtensionBoundary.vue` | Fehlergrenze um jeden Teil eines Plugins ([Bausteine](admin-app-components.md#extensionboundary)) |
 
 ## Start
@@ -66,6 +71,18 @@ Eine Änderung erkennt der Rahmen an der Prüfsumme `extensions` in `GET /v1/men
 ## Plätze auf Seiten des Kerns
 
 `registry.ts` liefert, was eine Seite zeigen soll, schon sortiert und nach Rechten gefiltert: `tabsFor`, `cardsFor`, `actionsFor`, `cellFor`, `tileFor`, `emotionElements`. Jede Komponente daraus gehört in eine `ExtensionBoundary`. `component` ist immer dieselbe Funktion, sie lässt sich direkt übergeben.
+
+### Seite eines Datensatzes
+
+Eingebaut in `CustomerDetailView.vue`, `OrderDetailView.vue`, `ArticleDetailView.vue` und `CategoryDetailView.vue`. Ohne Plugin und beim Anlegen eines Datensatzes sieht die Seite aus wie sonst.
+
+- **Reiter:** `ExtensionTabs.vue` umschließt den Inhalt unter dem Seitenkopf und nennt ihn „Übersicht“. Der Inhalt bleibt beim Wechsel stehen, Reiter von Plugins bleiben im Speicher (`KeepAlive`); so geht keine Eingabe verloren. Kategorien haben eigene Reiter, die der Plugins stehen dahinter. Der offene Reiter steht als `?tab=<prefix>.<name>` in der Adresse; einen unbekannten übergeht die Seite.
+- **Karten:** `ExtensionCards.vue` am Ende der linken (`main`) und der rechten Spalte (`side`), nicht bei Kategorien. Rahmen und Titel kommen vom Kern.
+- **Ereignisse:** `saved` und `reload` laden den Datensatz neu. Hat die Seite selbst ungespeicherte Eingaben, übernimmt sie nur die Änderungszeit (`useRecordRefresh()`); sonst meldete das nächste Speichern einen Konflikt. `dirty` zählt für die Rückfrage beim Verlassen, auch wenn der Reiter nicht offen ist; er trägt dann den Zusatz „nicht gespeichert“.
+- **Aktionen:** Menü „Weitere Aktionen“ im Seitenkopf, bei Kategorien Einträge im vorhandenen Menü. `useExtensionActions({ reload, scope })` übernimmt Rückfrage, Sperre, Meldung, Fehlschläge und Neuladen. Je Seite gibt es einen Runner; mehrere Plätze teilen sich seine Sperre und Meldung. Ändert sich `scope`, etwa auf einen anderen Datensatz, verfällt das Ergebnis einer laufenden Aktion.
+- **Meldet der Server Fehler an Feldern der Seite**, wechselt sie zur Übersicht. Dort stehen die Felder.
+
+Neue Seite anschließen: `provideDirtyParts()` in der Seite, dazu `extensions/i18n` und `extensions/i18nRecord` in `messages` ihrer `module.ts`. Vorbild ist die Kundenseite.
 
 ## Tests
 

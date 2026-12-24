@@ -36,5 +36,5 @@ export default {
       },
     },
   },
-  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../../i18n/charts')],
+  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../../i18n/charts'), () => import('../../extensions/i18n'), () => import('../../extensions/i18nRecord')],
 } satisfies AdminModule;

@@ -22,6 +22,12 @@ import PageHeader from '../../components/PageHeader.vue';
 import { provideDirtyParts } from '../../composables/useDirtyParts';
 import { useRecordChanges } from '../../composables/useRecordChanges';
 import { useDiscardQuestion } from '../../composables/useUnsavedChanges';
+import { useExtensionActions } from '../../extensions/actions';
+import ExtensionActionMessage from '../../extensions/ExtensionActionMessage.vue';
+import ExtensionActions from '../../extensions/ExtensionActions.vue';
+import ExtensionCards from '../../extensions/ExtensionCards.vue';
+import ExtensionTabs from '../../extensions/ExtensionTabs.vue';
+import { type RecordOfPage, useRecordRefresh } from '../../extensions/recordParts';
 import ArticlePriceEditor from './components/ArticlePriceEditor.vue';
 import VariantsTab from './components/VariantsTab.vue';
 // C3c4 categories and C3c5 images: own cards with their own save
@@ -221,6 +227,7 @@ async function save(force = false): Promise<void> {
   message.value = null;
   if (Object.keys(localPriceErrors.value).length > 0) {
     message.value = { type: 'error', text: t('article.invalidPrices') };
+    extensionTabs.value?.showOverview();
     return;
   }
   const request: Record<string, unknown> = { ...changes.value };
@@ -253,6 +260,7 @@ async function save(force = false): Promise<void> {
     } else if (error instanceof ApiError && error.problem.status === 422 && error.problem.errors) {
       errors.value = splitErrors(error.problem.errors, sent);
       message.value = { type: 'error', text: t('article.invalid') };
+      extensionTabs.value?.showOverview();
     } else {
       message.value = { type: 'error', text: problemText(error) };
     }
@@ -328,6 +336,22 @@ async function variantsChanged(): Promise<void> {
   }
 }
 
+// Tabs, cards and actions of plugins (docs/backend/plugin-sdk-ui.md)
+const extensionTabs = ref<{ showOverview: () => void } | null>(null);
+const extensionRecord = computed(() => ({ kind: 'article', recordId: article.value?.id ?? null, changed: article.value?.changed ?? null, readonly: !canSave.value }) satisfies RecordOfPage);
+const refreshRecord = useRecordRefresh({
+  record: article,
+  path: (id) => `/articles/${id}`,
+  dirty: () => dirty.value,
+  saving: () => saving.value,
+  show: (fresh: ArticleDetail) => {
+    apply(fresh);
+    void loadHistory();
+  },
+  setChanged: partSaved,
+});
+const extensionActions = useExtensionActions({ reload: refreshRecord, scope: () => article.value?.id });
+
 watch(() => props.id, (id) => {
   // after creating or duplicating, the route changes to the new id while the data is already there
   if (id !== undefined && article.value?.id === Number(id)) {
@@ -347,11 +371,13 @@ onMounted(load);
     <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
       <template #actions>
         <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || dirtyCards > 0 || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
+        <ExtensionActions kind="article" :record-id="extensionRecord.recordId" :runner="extensionActions" />
         <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
       </template>
     </PageHeader>
   </div>
 
+  <ExtensionActionMessage :runner="extensionActions" />
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
     {{ t('article.conflict') }}
@@ -366,6 +392,7 @@ onMounted(load);
   <v-alert v-if="article && !article.canSave" type="info" variant="tonal" density="compact" class="mb-4">{{ t('article.readOnly') }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
+  <ExtensionTabs ref="extensionTabs" v-bind="extensionRecord" @refresh="refreshRecord">
   <v-row v-if="options && (article || creating)">
     <v-col cols="12" lg="8">
       <!-- Without the privilege to save, all fields are read only (Vuetify form); tabs stay usable -->
@@ -552,6 +579,7 @@ onMounted(load);
         <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />
         <ArticleStatisticTab :key="`statistic-${article.id}`" :article-id="article.id" />
       </template>
+      <ExtensionCards v-bind="extensionRecord" kind="article" position="main" @refresh="refreshRecord" />
     </v-col>
 
     <v-col cols="12" lg="4">
@@ -617,6 +645,7 @@ onMounted(load);
           <span v-else-if="history">{{ t('article.noHistory') }}</span>
         </v-card-text>
       </v-card>
+      <ExtensionCards v-bind="extensionRecord" kind="article" position="side" @refresh="refreshRecord" />
     </v-col>
   </v-row>
 
@@ -631,6 +660,7 @@ onMounted(load);
     :article-dirty="dirty"
     @article-changed="variantsChanged"
   />
+  </ExtensionTabs>
 </template>
 
 <style scoped>

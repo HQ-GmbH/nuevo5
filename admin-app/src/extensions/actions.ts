@@ -92,7 +92,8 @@ export function useExtensionActions({ reload, scope, ask = useConfirm() }: Optio
         state.outcome = { type: failed.length > 0 ? 'warning' : 'success', text: result.message !== undefined ? words(result.message) : t('extensions.action.someFailed'), failed };
       }
       if (result.reload === true) {
-        await reload();
+        // the action itself has worked
+        await Promise.resolve().then(reload).catch((error: unknown) => { console.error(error); });
       }
       return true;
     } catch (error) {

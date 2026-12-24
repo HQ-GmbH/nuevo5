@@ -26,6 +26,8 @@ Die Komponente bekommt `category` und meldet zwei Ereignisse:
 
 Reiter bleiben im Speicher, während ein anderer offen ist (`KeepAlive`), und lesen ihre Daten deshalb in `onActivated()` neu. Die Komponente braucht genau ein Wurzelelement. Die Texte kommen aus der `module.ts` des Moduls. Blog-Kategorien zeigen den Reiter nur mit einer eigenen Funktion `visible`.
 
+Reiter von Plugins stehen dahinter; sie kommen aus dem Plugin-SDK ([`plugin-sdk-ui.md`](./plugin-sdk-ui.md#seite-eines-datensatzes)).
+
 ## Server
 
 | Klasse (`Nuevo5\AdminApi\Category`) | Aufgabe |

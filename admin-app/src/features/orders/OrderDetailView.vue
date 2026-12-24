@@ -16,7 +16,14 @@ import type { OrderDetail, OrderFilterOptions, OrderFormOptions, OrderHistoryEnt
 import AddressFields from '../customers/AddressFields.vue';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
+import { provideDirtyParts } from '../../composables/useDirtyParts';
 import { useRecordChanges } from '../../composables/useRecordChanges';
+import { useExtensionActions } from '../../extensions/actions';
+import ExtensionActionMessage from '../../extensions/ExtensionActionMessage.vue';
+import ExtensionActions from '../../extensions/ExtensionActions.vue';
+import ExtensionCards from '../../extensions/ExtensionCards.vue';
+import ExtensionTabs from '../../extensions/ExtensionTabs.vue';
+import { type RecordOfPage, useRecordRefresh } from '../../extensions/recordParts';
 import OrderDocuments from './OrderDocuments.vue';
 import OrderItems from './OrderItems.vue';
 import OrderMailDialog from './OrderMailDialog.vue';
@@ -98,7 +105,9 @@ const attributeChanges = computed(() => changedValues(attributeFields.value, att
 const attributeErrors = computed(() => Object.fromEntries(Object.entries(errors.value).filter(([key]) => key.startsWith('attributes.')).map(([key, code]) => [key.slice(11), code])));
 const changes = computed(() => (edit.value && original.value ? orderChanges(original.value, edit.value) : {}));
 const dirty = computed(() => Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(detailChanges.value).length > 0);
-useRecordChanges({ dirty, saving });
+// parts of plugins save on their own; one question covers the whole page
+const dirtyParts = provideDirtyParts();
+useRecordChanges({ dirty: computed(() => dirty.value || dirtyParts.value > 0), saving });
 
 function errorText(code: string | undefined): string[] {
   if (!code) {
@@ -184,6 +193,7 @@ async function save(force = false): Promise<void> {
     } else if (error instanceof ApiError && error.problem.status === 422 && error.problem.errors) {
       errors.value = errorsByField(error.problem.errors);
       message.value = { type: 'error', text: t('order.invalid') };
+      extensionTabs.value?.showOverview();
     } else {
       message.value = { type: 'error', text: problemText(error) };
     }
@@ -212,6 +222,22 @@ function positionsUpdated(result: OrderPositionsResult['order']): void {
 function mailSent(): void {
   message.value = { type: 'success', text: t('orderMail.sent') };
 }
+
+// Tabs, cards and actions of plugins (docs/backend/plugin-sdk-ui.md)
+const extensionTabs = ref<{ showOverview: () => void } | null>(null);
+const extensionRecord = computed(() => ({ kind: 'order', recordId: order.value?.id ?? null, changed: order.value?.changed ?? null, readonly: !session.can('order', 'update') }) satisfies RecordOfPage);
+const refreshRecord = useRecordRefresh({
+  record: order,
+  path: (id) => `/orders/${id}`,
+  dirty: () => dirty.value,
+  saving: () => saving.value,
+  show: (fresh: OrderDetail) => {
+    apply(fresh);
+    void loadHistory();
+  },
+  setChanged: (changed) => { order.value = order.value && { ...order.value, changed }; },
+});
+const extensionActions = useExtensionActions({ reload: refreshRecord, scope: () => order.value?.id });
 
 watch(() => props.id, () => void load());
 onMounted(() => void load());
@@ -248,10 +274,12 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
       >
         {{ t('order.openClassic') }}
       </v-btn>
+      <ExtensionActions kind="order" :record-id="extensionRecord.recordId" :runner="extensionActions" />
       <v-btn color="primary" :loading="saving" :disabled="!dirty || loading" @click="save()">{{ t('order.save') }}</v-btn>
     </template>
   </PageHeader>
 
+  <ExtensionActionMessage :runner="extensionActions" />
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4" role="alert">
     {{ t('order.conflict') }}
@@ -262,6 +290,7 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
   </v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
+  <ExtensionTabs ref="extensionTabs" v-bind="extensionRecord" @refresh="refreshRecord">
   <v-row v-if="order && edit">
     <v-col cols="12" lg="8">
       <v-card class="mb-4">
@@ -377,6 +406,7 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
           <p v-else class="text-medium-emphasis">{{ t('order.noHistory') }}</p>
         </v-card-text>
       </v-card>
+      <ExtensionCards v-bind="extensionRecord" kind="order" position="main" @refresh="refreshRecord" />
     </v-col>
 
     <v-col cols="12" lg="4">
@@ -438,9 +468,10 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
       </v-card>
 
       <OrderWithdrawals :order-id="order.id" :status-id="order.orderStatus.id" :payment-status-id="order.paymentStatus.id" :can-update="session.can('order', 'update')" />
-
+      <ExtensionCards v-bind="extensionRecord" kind="order" position="side" @refresh="refreshRecord" />
     </v-col>
   </v-row>
+  </ExtensionTabs>
   <template v-if="order">
     <OrderStatusDialog
       v-model="statusOpen"

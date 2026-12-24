@@ -15,7 +15,15 @@ import type { CustomerAddress, CustomerDetail, CustomerFormOptions, CustomerLogi
 import AddressFields from './AddressFields.vue';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
+import { provideDirtyParts } from '../../composables/useDirtyParts';
 import { useRecordChanges } from '../../composables/useRecordChanges';
+import { useDiscardQuestion } from '../../composables/useUnsavedChanges';
+import { useExtensionActions } from '../../extensions/actions';
+import ExtensionActionMessage from '../../extensions/ExtensionActionMessage.vue';
+import ExtensionActions from '../../extensions/ExtensionActions.vue';
+import ExtensionCards from '../../extensions/ExtensionCards.vue';
+import ExtensionTabs from '../../extensions/ExtensionTabs.vue';
+import { type RecordOfPage, useRecordRefresh } from '../../extensions/recordParts';
 import CustomerAddresses from './CustomerAddresses.vue';
 import CustomerOrders from './CustomerOrders.vue';
 import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, openShopAsCustomer, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from './customers';
@@ -55,7 +63,10 @@ const payment = computed(() => paymentChanges(creating.value ? null : customer.v
 const dirty = computed(
   () => creating.value || Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(payment.value).length > 0 || password.value !== '',
 );
-useRecordChanges({ dirty, saving, creating });
+// parts of plugins save on their own; one question covers the whole page
+const dirtyParts = provideDirtyParts();
+useRecordChanges({ dirty: computed(() => dirty.value || dirtyParts.value > 0), saving, creating });
+const confirmDiscard = useDiscardQuestion(() => dirtyParts.value > 0);
 const settings = computed(() => options.value?.settings);
 const groupItems = computed(() => (options.value?.customerGroups ?? []).map((group) => ({ title: group.name, value: group.key })));
 const shopItems = computed(() => (options.value?.shops ?? []).map((shop) => ({ title: shop.active ? shop.name : `${shop.name} (${t('customer.inactive')})`, value: shop.id, props: { disabled: !shop.active } })));
@@ -124,11 +135,19 @@ async function load(): Promise<void> {
   }
 }
 
+/** The button in the message of a conflict throws away the input of the form; asks if parts of plugins have some, too. */
+async function reload(): Promise<void> {
+  if (await confirmDiscard()) {
+    await load();
+  }
+}
+
 async function save(force = false): Promise<void> {
   conflict.value = false;
   message.value = null;
   if (password.value !== passwordRepeat.value) {
     errors.value = { ...errors.value, customer: { ...errors.value.customer, passwordRepeat: 'mismatch' } };
+    extensionTabs.value?.showOverview();
     return;
   }
   const body: Record<string, unknown> = { ...changes.value, ...payment.value };
@@ -160,6 +179,7 @@ async function save(force = false): Promise<void> {
     } else if (error instanceof ApiError && error.problem.status === 422 && error.problem.errors) {
       errors.value = splitErrors(error.problem.errors);
       message.value = { type: 'error', text: t('customer.invalid') };
+      extensionTabs.value?.showOverview();
     } else {
       message.value = { type: 'error', text: problemText(error) };
     }
@@ -270,6 +290,19 @@ function dateTime(value: string | null): string {
   return formatDateTime(value, locale.value);
 }
 
+// Tabs, cards and actions of plugins (docs/backend/plugin-sdk-ui.md)
+const extensionTabs = ref<{ showOverview: () => void } | null>(null);
+const extensionRecord = computed(() => ({ kind: 'customer', recordId: customer.value?.id ?? null, changed: customer.value?.changed ?? null, readonly: !session.can('customer', 'update') }) satisfies RecordOfPage);
+const refreshRecord = useRecordRefresh({
+  record: customer,
+  path: (id) => `/customers/${id}`,
+  dirty: () => dirty.value,
+  saving: () => saving.value,
+  show: apply,
+  setChanged: (changed) => { customer.value = customer.value && { ...customer.value, changed }; },
+});
+const extensionActions = useExtensionActions({ reload: refreshRecord, scope: () => customer.value?.id });
+
 watch(() => props.id, (id, previous) => {
   // after creating, the route changes to the new id while the data is already there
   if (id !== undefined && customer.value?.id === Number(id) && previous === undefined) {
@@ -284,20 +317,23 @@ onMounted(load);
   <PageHeader :title="heading" preview>
     <template #actions>
     <v-btn variant="text" :to="{ name: 'customers' }">{{ t('customer.back') }}</v-btn>
+    <ExtensionActions kind="customer" :record-id="extensionRecord.recordId" :runner="extensionActions" />
     <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('customer.create') : t('customer.save') }}</v-btn>
     </template>
   </PageHeader>
 
+  <ExtensionActionMessage :runner="extensionActions" />
   <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
     {{ t('customer.conflict') }}
     <template #append>
-      <v-btn variant="text" @click="load()">{{ t('customer.reload') }}</v-btn>
+      <v-btn variant="text" @click="reload()">{{ t('customer.reload') }}</v-btn>
       <v-btn variant="text" color="warning" @click="save(true)">{{ t('customer.overwrite') }}</v-btn>
     </template>
   </v-alert>
   <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
+  <ExtensionTabs ref="extensionTabs" v-bind="extensionRecord" @refresh="refreshRecord">
   <v-row v-if="options && (customer || creating)">
     <v-col cols="12" lg="8">
       <v-card class="mb-4">
@@ -454,6 +490,7 @@ onMounted(load);
           </v-alert>
         </v-card-text>
       </v-card>
+      <ExtensionCards v-bind="extensionRecord" kind="customer" position="main" @refresh="refreshRecord" />
     </v-col>
 
     <v-col v-if="customer" cols="12" lg="4">
@@ -516,8 +553,10 @@ onMounted(load);
           <span v-else>–</span>
         </v-card-text>
       </v-card>
+      <ExtensionCards v-bind="extensionRecord" kind="customer" position="side" @refresh="refreshRecord" />
     </v-col>
   </v-row>
+  </ExtensionTabs>
 </template>
 
 <style scoped>

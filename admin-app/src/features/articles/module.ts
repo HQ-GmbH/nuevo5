@@ -54,5 +54,6 @@ export default {
     () => import('../../i18n/charts'),
     // Search for blog articles
     () => import('../../i18n/shared'),
+    () => import('../../extensions/i18n'), () => import('../../extensions/i18nRecord'),
   ],
 } satisfies AdminModule;

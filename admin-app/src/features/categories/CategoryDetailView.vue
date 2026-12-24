@@ -3,9 +3,9 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Page of a category: master data and the tabs other modules add (categoryTabs.ts). Also creates a category, with
-// "?parent=42" below that one. Texts: i18n.ts.
-import { computed, defineAsyncComponent, ref, shallowRef, watch, type Component } from 'vue';
+// Page of a category: master data and the tabs other modules (categoryTabs.ts) and plugins (extensions/) add. Also creates
+// a category, with "?parent=42" below that one. Texts: i18n.ts.
+import { computed, defineAsyncComponent, ref, shallowRef, useId, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { mdiDotsVertical, mdiOpenInNew } from '@mdi/js';
@@ -20,6 +20,12 @@ import { useConfirm } from '../../composables/confirm';
 import { useDelete } from '../../composables/useDelete';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
+import { useExtensionActions } from '../../extensions/actions';
+import ExtensionActionItems from '../../extensions/ExtensionActionItems.vue';
+import ExtensionActionMessage from '../../extensions/ExtensionActionMessage.vue';
+import ExtensionPart from '../../extensions/ExtensionPart.vue';
+import { useRecordRefresh } from '../../extensions/recordParts';
+import { actionsFor, tabsFor } from '../../extensions/registry';
 import { attributeFields, changedValues, initialValues } from '../../forms';
 import { loadModuleMessages } from '../../i18n';
 import { useSessionStore } from '../../stores/session';
@@ -48,6 +54,7 @@ const attributes = ref<Record<string, FieldValue>>({});
 const loading = ref(false);
 const loadError = ref<string | null>(null);
 const tab = ref('master');
+const tabId = useId();
 const duplicate = ref<{ open: (id: number) => Promise<void> } | null>(null);
 
 const creating = computed(() => props.id === undefined);
@@ -182,6 +189,9 @@ async function mayTakeOver(): Promise<boolean | null> {
 async function submit(force = false): Promise<void> {
   if (!creating.value) {
     await save(body(), force);
+    if (errors.value.length > 0 && pluginTab.value !== null) {
+      selected.value = 'master';
+    }
     return;
   }
   let takeOverArticles: boolean | null;
@@ -266,10 +276,40 @@ function tabDirty(key: string): (value: boolean) => void {
   };
 }
 
+// Tabs and actions of plugins (docs/backend/plugin-sdk-ui.md)
+
+const pluginTabs = computed(() => (category.value === null ? [] : tabsFor('category', category.value.id, session.canAny)));
+/** In the address: "?tab=<prefix>.<name>" */
+const pluginTab = computed(() => pluginTabs.value.find((item) => item.key === route.query.tab) ?? null);
+/** Keys of plugins always have a dot, those of the core never */
+const selected = computed<string>({
+  get: () => pluginTab.value?.key ?? tab.value,
+  set: (key) => {
+    const { tab: opened, ...query } = route.query;
+    const ofPlugin = pluginTabs.value.some((item) => item.key === key);
+    if (!ofPlugin) {
+      tab.value = key;
+    }
+    if (ofPlugin || opened !== undefined) {
+      void router.replace({ query: ofPlugin ? { ...query, tab: key } : query, hash: route.hash });
+    }
+  },
+});
+const refreshRecord = useRecordRefresh({
+  record: category,
+  path: (id) => `/categories/${id}`,
+  dirty: () => dirty.value,
+  saving: () => busy.value,
+  show,
+  setChanged: (changed) => { category.value = category.value && { ...category.value, changed }; },
+});
+const extensionActions = useExtensionActions({ reload: refreshRecord, scope: () => category.value?.id });
+const pluginActions = computed(() => (category.value === null ? [] : actionsFor('record', 'category', session.canAny, category.value.id)));
+
 // Tabs of other modules
 
 const tabs = computed(() => (category.value === null ? [] : CATEGORY_TABS.filter((item) => item.visible?.(category.value!) ?? !category.value!.blog)));
-const tabItem = computed(() => tabs.value.find((item) => item.key === tab.value));
+const tabItem = computed(() => tabs.value.find((item) => item.key === selected.value));
 const components = new Map<string, Component>();
 function tabComponent(item: RegisteredCategoryTab): Component {
   let component = components.get(item.key);
@@ -313,11 +353,16 @@ watch(() => [props.id, route.query.parent], ([id]) => {
           <v-list-item v-if="session.can('category', 'create')" :title="t('categoryArticles.duplicate.menu')" @click="duplicate?.open(category.id)" />
           <v-list-item v-if="!readonly" :title="t('categories.rebuild.menuOne')" @click="rebuild" />
           <v-list-item v-if="session.can('category', 'delete')" :title="t('categories.delete')" base-color="error" @click="remove(category.id, category.name)" />
+          <template v-if="pluginActions.length > 0">
+            <v-divider class="my-1" aria-hidden="true" />
+            <ExtensionActionItems :actions="pluginActions" :runner="extensionActions" :target="{ id: category.id }" />
+          </template>
         </v-list>
       </v-menu>
     </template>
   </PageHeader>
 
+  <ExtensionActionMessage :runner="extensionActions" />
   <SaveMessages :message="messages" :conflict="conflict" @reload="load" @force="submit(true)" />
   <v-alert v-if="message?.type === 'success' && category && category.descendantCount > 0 && category.runId" type="info" color="primary" variant="tonal" density="compact" class="mb-3">{{ t('categories.renameRun') }}</v-alert>
   <v-alert v-if="deleteError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ deleteError }}</v-alert>
@@ -328,11 +373,14 @@ watch(() => [props.id, route.query.parent], ([id]) => {
   <DuplicateCategory ref="duplicate" :open-run="copyRun" @done="copied" />
 
   <template v-if="options && !loadError && (creating || category)">
-    <v-tabs v-if="tabs.length > 0 && textsReady" v-model="tab" class="mb-4">
+    <v-tabs v-if="tabs.length + pluginTabs.length > 0 && textsReady" v-model="selected" class="mb-4">
       <v-tab value="master">{{ t('categories.master') }}</v-tab>
       <v-tab v-for="item in tabs" :key="item.key" :value="item.key">{{ t(item.title) }}</v-tab>
+      <v-tab v-for="item in pluginTabs" :id="`${tabId}-${item.key}`" :key="item.key" :value="item.key" :aria-controls="`${tabId}-${item.key}-panel`">
+        {{ t(item.title.key, item.title.values) }}<template v-if="dirtyTabs[item.key]">&nbsp;({{ t('extensions.record.unsaved') }})</template>
+      </v-tab>
     </v-tabs>
-    <v-row v-show="tab === 'master'">
+    <v-row v-show="selected === 'master'">
       <v-col cols="12" lg="8">
         <CategoryFields
           v-model="form"
@@ -353,6 +401,17 @@ watch(() => [props.id, route.query.parent], ([id]) => {
     <!-- Tabs stay in memory, so that changing the tab does not lose what is typed -->
     <KeepAlive :key="category?.id">
       <component :is="tabComponent(tabItem)" v-if="category && textsReady && tabItem" :key="tabItem.key" :category="category" @changed="tabSaved" v-on="{ dirty: tabDirty(tabItem.key) }" />
+      <ExtensionPart
+        v-else-if="category && pluginTab"
+        :key="pluginTab.key"
+        :part="pluginTab"
+        :record-id="category.id"
+        :changed="category.changed"
+        :readonly="readonly"
+        :tab-id="`${tabId}-${pluginTab.key}`"
+        @dirty="(key, value) => tabDirty(key)(value)"
+        @refresh="refreshRecord"
+      />
     </KeepAlive>
   </template>
 </template>

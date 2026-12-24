@@ -37,5 +37,5 @@ export default {
     },
   },
   // Customer texts: names, salutations and the address form; hints of the background processing
-  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/backgroundRuns')],
+  messages: [() => import('../../i18n/shared'), () => import('./i18n'), () => import('../customers/i18n'), () => import('../../i18n/backgroundRuns'), () => import('../../extensions/i18n'), () => import('../../extensions/i18nRecord')],
 } satisfies AdminModule;
