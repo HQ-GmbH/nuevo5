@@ -1550,7 +1550,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 ### Einkaufswelten im neuen Backend (Vorschau)
 
 <a id="einkaufswelten-oberflaeche"></a>
-- Wo: im neuen Backend unter der Adresse `/admin/emotions`. Der Menüeintrag „Einkaufswelten“ öffnet weiterhin das klassische Modul.
+- Wo: „Marketing“ → „Einkaufswelten“. Das klassische Modul öffnest du von dort mit „Im klassischen Backend öffnen“.
 - Liste: Ansichten Aktiv, Geplant, Inaktiv, Abgelaufen und Landingpages. Den Schalter und die Position änderst du direkt in der Zeile. Bei mehreren Einkaufswelten auf einer Seite stehen kleinere Zahlen weiter oben.
 - Anlegen: Name und Kategorie oder „Als Landingpage“ wählen. Neue Einkaufswelten und Kopien sind inaktiv, bis du sie einschaltest.
 - Kopieren: mit denselben Geräten oder nur für Smartphone, Tablet oder Desktop. Die Kopie einer Landingpage wird Unterseite derselben Hauptseite.
