@@ -14,6 +14,7 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] Release-Hinweise des ersten Releases nennen, was Betreiberinnen und Betreiber vor oder nach dem Umstieg selbst tun müssen, mindestens:
   - Datenbank ab MySQL 8.0 oder MariaDB 10.6; ältere Server vorher aktualisieren, sonst brechen Installer und Updater ab.
   - Bilder von fremden Hosts in PDF-Belegen (z. B. Medien auf S3 oder einem CDN) erscheinen nur, wenn der Host in `config.php` unter `pdf.allowedRemoteHosts` steht. Standard: keiner; Bilder des eigenen Shops brauchen keinen Eintrag.
+- [ ] Schnittstelle für Plugins: `php tools/plugin-api/php.php` und `npm run plugin-api` (in `admin-app/`) sind grün (laufen auch in der CI). Erscheint mit dem Release eine neue SDK-Version, vorher `php tools/plugin-api/php.php --release` ausführen und einchecken, zum ersten Mal mit SDK 1.0. Verlangt sie Anpassungen an Plugins, nennen die Release-Hinweise sie. Regeln: [`plugin-sdk/api/README.md`](../plugin-sdk/api/README.md).
 - [ ] Systemanforderungen aktuell: [`SYSTEMANFORDERUNGEN.md`](./SYSTEMANFORDERUNGEN.md) stimmt mit `engine/Shopware/Components/Check/Data/System.xml`, den Plattform-Angaben in `composer.json` und der CI-Matrix überein; dieselben Angaben stehen auf der Projekt-Website.
 - [ ] Ab dem ersten Release mit Vue-Komponenten (Backend, Storefront): `npm audit` ohne offene Befunde der Schwere hoch/kritisch; Lizenzen der npm-Laufzeitpakete laut Lizenz-Richtlinie geprüft und in SBOM und `THIRD-PARTY-LICENSES.txt` enthalten (Werkzeug dafür wird mit Phase C ergänzt).
 

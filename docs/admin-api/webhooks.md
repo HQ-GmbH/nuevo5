@@ -1,6 +1,6 @@
 # Admin-API: Webhooks
 
-Modul `webhooks` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/webhooks.yaml`](./openapi/webhooks.yaml). Verhalten und Betrieb: [`../backend/webhooks.md`](../backend/webhooks.md). Aufbau der Nachrichten und Prüfung der Signatur: [`../plugins/webhooks.md`](../plugins/webhooks.md).
+Modul `webhooks` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/webhooks.yaml`](./openapi/webhooks.yaml). Verhalten und Betrieb: [`../backend/webhooks.md`](../backend/webhooks.md). Seite im Backend: Einstellungen → Alle Einstellungen → Webhooks. Aufbau der Nachrichten und Prüfung der Signatur: [`../plugins/webhooks.md`](../plugins/webhooks.md).
 
 Rechte: Ressource `webhooks` mit `read`, `create`, `update` und `delete`. Zugangsschlüssel dürfen nur lesen; jede Änderung verlangt eine Sitzung (`403`), alle ändernden Routen dazu `X-CSRF-Token`. „Passwort bestätigen“ heißt `POST /v1/auth/confirm-password`, sonst `403` mit `code: password_required`.
 

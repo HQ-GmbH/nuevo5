@@ -8,7 +8,7 @@ Code **im** Shop braucht keine ausgehenden Webhooks, dafür gibt es [Ereignisse]
 
 ## 1. Nachricht des Shops
 
-Der Betreiber legt den Empfänger an und wählt die Ereignisse: `order`, `customer`, `article`, `variant`, `manufacturer` und `setting`, je mit `.created`, `.updated` und `.deleted`. `webhook.test` kommt nur beim Testen.
+Der Betreiber legt den Empfänger im Backend an (Einstellungen → Alle Einstellungen → Webhooks), wählt die Ereignisse und schickt dort eine Testnachricht; das Protokoll zeigt jede Antwort. Ereignisse: `order`, `customer`, `article`, `variant`, `manufacturer` und `setting`, je mit `.created`, `.updated` und `.deleted`. `webhook.test` kommt nur beim Testen.
 
 ```
 POST /hook
@@ -44,22 +44,23 @@ webhook-signature: v1,+S5oO3XC…
 
 ## 3. Schleifen vermeiden
 
-Schreibt der Empfänger über die Admin-API zurück, trägt der Betreiber dessen Zugangsschlüssel beim Webhook ein („Änderungen dieses Zugangsschlüssels nicht melden“).
+Schreibt der Empfänger über die Admin-API zurück, trägt der Betreiber dessen Zugangsschlüssel auf der Seite des Webhooks ein („Änderungen dieses Zugangsschlüssels nicht melden“).
 
 ## 4. Nachrichten eines anderen Dienstes annehmen
 
-Eine öffentliche Route des Plugins mit dem Attribut `IncomingWebhook`. Größe, Signatur, Zeit und Wiederholung prüft der Shop, bevor er die Methode aufruft.
+Eine öffentliche Route des Plugins mit dem Attribut `IncomingWebhook`. Größe, Signatur, Zeit und Wiederholung prüft der Shop, bevor er die Methode aufruft. Das Beispiel ersetzt eine Größentabelle gleichen Namens; so schadet es nicht, wenn eine Nachricht doppelt oder verspätet ankommt. Dauert die Verarbeitung länger, lege die Nachricht ab und arbeite sie im Hintergrund ab.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/HooksController.php -->
 ```php
 #[AdminRoute(path: '/plugins/acme-size-advisor/hooks/tables', methods: ['POST'], name: 'plugin.acme_size_advisor.hook_tables', acl: AdminRoute::ACL_PUBLIC)]
-#[IncomingWebhook(secret: 'acme-size-advisor', maxBytes: 262144)]
-public function hook(Request $request): Response
+#[IncomingWebhook(secret: 'acme-size-advisor', maxBytes: 65536)]
+public function hook(Request $request, AdminApiContext $context): Response
 {
-    $this->queue->store($request->getContent());
+    $this->tables->saveByName(SizeTables::read(JsonBody::decode($request)));
 
-    return new Response(null, Response::HTTP_ACCEPTED);
+    return new Response(null, Response::HTTP_NO_CONTENT);
 }
 ```
 
@@ -79,11 +80,15 @@ Der Dienst `Nuevo5\PluginSdk\Webhook\IncomingSecrets` liefert mit `get()` das Ge
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/HooksController.php -->
 ```php
-public function __construct(private readonly IncomingSecrets $secrets, private readonly PasswordConfirmation $passwordConfirmation)
+public function __construct(private readonly SizeTables $tables, private readonly IncomingSecrets $secrets, private readonly PasswordConfirmation $passwordConfirmation)
 {
 }
+```
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/HooksController.php -->
+```php
 #[AdminRoute(path: '/plugins/acme-size-advisor/secret', methods: ['POST'], name: 'plugin.acme_size_advisor.secret', acl: 'acme_size_advisor:update')]
 public function secret(Request $request, AdminApiContext $context): array
 {
@@ -93,8 +98,10 @@ public function secret(Request $request, AdminApiContext $context): array
 }
 ```
 
+<!-- plugin-sdk/examples/AcmeSizeAdvisor/Resources/services.xml -->
 ```xml
 <service id="AcmeSizeAdvisor\HooksController" class="AcmeSizeAdvisor\HooksController">
+    <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
     <argument type="service" id="Nuevo5\PluginSdk\Webhook\IncomingSecrets"/>
     <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
     <tag name="nuevo5.admin_api.controller"/>

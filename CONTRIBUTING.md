@@ -53,6 +53,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 - Jede Änderung bekommt im selben PR einen Changelog-Eintrag, aber nicht direkt in `CHANGELOG.md`, sondern als Fragment `changelog.d/<modul>.md` (Aufbau: [`changelog.d/README.md`](./changelog.d/README.md)). So stören sich gleichzeitige PRs nicht. Die Projektleitung überträgt die Fragmente nach dem Zusammenführen mit `php tools/changelog/transfer.php` unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md); Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag trägt das Datum und nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
 - Jede Änderung mit Wirkung auf Nutzerinnen und Nutzer enthält im selben Fragment zusätzlich die Zeilen für [`FEATURELISTE.md`](./FEATURELISTE.md) und die Handbuch-Stichpunkte für [`docs/handbuch/STICHPUNKTE.md`](./docs/handbuch/STICHPUNKTE.md). Einzelheiten: `.github/PROGRAMMIERANWEISUNGEN.md`, Abschnitt 11.
 - Direkt geändert werden `CHANGELOG.md`, `FEATURELISTE.md` und `STICHPUNKTE.md` nur noch beim Übertragen und für Korrekturen vorhandener Texte, die ein Fragment nicht ausdrücken kann (z. B. Verweise).
+- Ändert ein PR die Schnittstelle für Plugins (Klassen mit `#[PluginApi]`, Dienst-Tags, `plugin-sdk/admin/index.d.ts`, Webhooks, Storefront-Ereignisse), meldet das die CI. Dann das Abbild mit `php tools/plugin-api/php.php --write` und `npm run plugin-api -- --write` (in `admin-app/`) neu schreiben und im Fragment mit dem Wort „Plugin-SDK“ sagen, was Hersteller tun müssen. Einzelheiten: [`plugin-sdk/api/README.md`](./plugin-sdk/api/README.md).
 - Migrationen (`_sql/migrations`) bekommen im Branch die nächste freie Nummer. Endgültig vergibt sie die Projektleitung beim Zusammenführen, fortlaufend. Nummernbereiche werden nie reserviert: Der Updater überspringt jede Migration mit einer Nummer unter der höchsten bereits eingespielten.
 - Vor einem Release sind alle Fragmente übertragen (`php tools/changelog/transfer.php --none`, [Release-Checkliste](./docs/RELEASE-CHECKLISTE.md)).
 - Releases werden **ausschließlich aus einem öffentlichen, annotierten Tag** dieses Repositorys erzeugt (Abschnitt 5.6). Versionsschema und Benennung werden vor dem ersten Release festgelegt; sie dürfen nicht wie ein offizielles Upstream-Release aussehen (z. B. nicht „5.8“).
@@ -160,6 +161,7 @@ Interaktive Oberflächen müssen die rechtlichen Hinweise (Copyright, Gewährlei
 Wer reviewt, prüft und bestätigt im PR ausdrücklich:
 - [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
 - [ ] Changelog-Eintrag mit betroffenen Bereichen als Fragment in `changelog.d/` (4, 5.2)
+- [ ] Schnittstelle für Plugins unverändert, oder neues Abbild in `plugin-sdk/api/` und Hinweis „Plugin-SDK“ im Fragment (4)
 - [ ] keine entfernten oder veränderten Copyright-, Lizenz- oder Markenhinweise (5.3)
 - [ ] Kopf mit SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` in neuen Dateien (5.4)
 - [ ] Beitragserklärung abgegeben (Abschnitt 8)

@@ -6,6 +6,8 @@ Stand: 17.12.2026, Schritt C1a. Seither kommen Bereiche mit den Modulwellen hinz
 
 Die bisherige REST-API unter `/api/` bleibt unverändert bestehen.
 
+Im Release-Archiv liegen nur die Seiten dieses Ordners. Links auf die OpenAPI-Dateien, `docs/backend/`, `docs/plugins/`, `docs/handbuch/` und `plugin-sdk/` führen dort ins Leere; Du findest alles im Repository beim Tag des Releases.
+
 ## Einstieg
 
 - **Adresse:** `https://<shop>/admin-api/v1/…`. Liegt der Shop in einem Unterverzeichnis, steht es davor (`https://<host>/<verzeichnis>/admin-api/v1/…`). Der Pfad `admin-api` lässt sich in `config.php` ändern:

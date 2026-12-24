@@ -153,3 +153,9 @@ bin/console nuevo5:extension:check AcmeSizeAdvisor
 ```
 
 Prüft Manifest, Dateien, Dienste, Rechte und Routen; der Rückgabewert ist bei Fehlern 1. Einzelheiten: [`../backend/plugin-sdk-server.md`](../backend/plugin-sdk-server.md).
+
+## 9. Weiter
+
+- [Anleitung für Hersteller](../plugins/README.md): vom kleinsten Plugin bis zu Oberfläche, Ereignissen und [Webhooks](../plugins/webhooks.md).
+- [Beispiel „Größenberater“](../../plugin-sdk/examples/README.md) mit Endpunkten, Rechten und Oberfläche.
+- [Versionen](../plugins/version.md) und [Abbild der Schnittstelle](../../plugin-sdk/api/README.md): was zugesagt ist und wie Änderungen auffallen.

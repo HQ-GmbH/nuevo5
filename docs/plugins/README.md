@@ -141,6 +141,8 @@ Melde Dich unter `/admin/` an: Die Seite steht im Menü unter „Inhalte“. Nac
 
 Vor der Veröffentlichung: [Sicherheit](sicherheit.md) und [Versionen](version.md).
 
+Was genau zugesagt ist, hält das [Abbild der Schnittstelle](../../plugin-sdk/api/README.md) fest. Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten, die Anpassungen an Plugins verlangt; eine Garantie ist das nicht.
+
 ## 3. Beispiel und Vorlagen
 
 Alles unter `plugin-sdk/examples/` und `plugin-sdk/templates/` steht unter MIT-0: Du darfst es ohne Nennung übernehmen.

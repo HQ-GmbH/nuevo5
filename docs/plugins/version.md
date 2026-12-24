@@ -10,7 +10,11 @@ Stand: 24.12.2026, SDK-Version 1.0.
 
 Alles andere kann sich mit jedem Update ändern, auch wenn es sich aufrufen lässt.
 
-**Nebenversion** (1.1): nur Ergänzungen. **Hauptversion** (2.0): etwas entfällt oder ändert sich. Wir versuchen, höchstens eine Hauptversion im Jahr zu gewährleisten, und kündigen sie nach Möglichkeit drei Monate vorher an.
+**Nebenversion** (1.1): nur Ergänzungen. **Hauptversion** (2.0): etwas entfällt oder ändert sich.
+
+**Wie oft?** Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten, die Anpassungen an Plugins verlangt, und kündigen sie nach Möglichkeit drei Monate vorher an. Das ist ein Ziel, keine Garantie. Schließt sich eine Sicherheitslücke nur mit einer solchen Änderung, kommt sie sofort.
+
+**Woran merkst Du es?** Der ganze zugesagte Stand liegt als Abbild im Repository: [`plugin-sdk/api/`](../../plugin-sdk/api/README.md). Unsere CI vergleicht es mit dem Code, so ändert sich die Schnittstelle nicht unbemerkt. Jede Änderung steht im [`CHANGELOG.md`](../../CHANGELOG.md) mit dem Wort „Plugin-SDK“ und dem, was zu tun ist. Bis zur Veröffentlichung von SDK 1.0 kann sich noch alles ändern.
 
 ## 2. Was Dein Plugin angibt
 
@@ -41,7 +45,7 @@ Welche Caches der Shop dabei leert, sagt `update()` mit `scheduleClearCache()`, 
 bin/console nuevo5:extension:check AcmeSizeAdvisor
 ```
 
-Der Befehl prüft Manifest, Dateien, Dienste, Rechte und Routen. Bei Fehlern ist der Rückgabewert 1, damit passt er in Deine CI. Warnungen ändern ihn nicht; dazu gehört der Hinweis auf jQuery in neuen Plugins.
+Der Befehl prüft Manifest, Dateien, Dienste, Rechte und Routen. Bei Fehlern ist der Rückgabewert 1, damit passt er in Deine CI. Warnungen ändern ihn nicht; dazu gehören die Hinweise auf jQuery in neuen Plugins und auf Templates in `Resources/views/`, die der Shop nicht kennt.
 
 Teste außerdem von Hand:
 
