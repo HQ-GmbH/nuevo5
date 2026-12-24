@@ -23,13 +23,14 @@ use Enlight_Components_Mail;
 use Nuevo5\AdminApi\Controller\OrderStatusController;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Internal\OrderStatusChanger;
+use Nuevo5\PluginSdk\Order\OrderStatusUpdate;
+use Nuevo5\PluginSdk\Order\UnknownOrderException;
 use Shopware\Components\Model\ModelManager;
-use Shopware\Models\Order\Order;
-use Shopware\Models\Order\Status;
 
 /**
- * Actions of the batch through the core: status through Doctrine, documents through the document component
- * ({@see OrderDocuments}), mails through sOrder ({@see OrderStatusController}).
+ * Actions of the batch through the core: status through Doctrine ({@see OrderStatusChanger}), documents through the
+ * document component ({@see OrderDocuments}), mails through sOrder ({@see OrderStatusController}).
  */
 final class CoreOrderBatchActions implements OrderBatchActions
 {
@@ -38,6 +39,7 @@ final class CoreOrderBatchActions implements OrderBatchActions
         private readonly ModelManager $models,
         private readonly OrderDocuments $documents,
         private readonly OrderStatusController $mails,
+        private readonly OrderStatusChanger $statuses,
     ) {
     }
 
@@ -60,19 +62,11 @@ final class CoreOrderBatchActions implements OrderBatchActions
 
     public function changeStatus(int $orderId, ?int $orderStatusId, ?int $paymentStatusId): void
     {
-        $order = $this->models->find(Order::class, $orderId);
-        if (!$order instanceof Order) {
+        try {
+            $this->statuses->apply($orderId, new OrderStatusUpdate($orderStatusId, $paymentStatusId));
+        } catch (UnknownOrderException) {
             throw ProblemException::notFound('Unknown order.');
         }
-        $status = $orderStatusId !== null ? $this->models->find(Status::class, $orderStatusId) : null;
-        if ($status instanceof Status) {
-            $order->setOrderStatus($status);
-        }
-        $status = $paymentStatusId !== null ? $this->models->find(Status::class, $paymentStatusId) : null;
-        if ($status instanceof Status) {
-            $order->setPaymentStatus($status);
-        }
-        $this->models->flush();
         $this->models->clear();
     }
 

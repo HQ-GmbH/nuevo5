@@ -29,10 +29,12 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\PluginSdk\Internal\OrderStatusChanger;
+use Nuevo5\PluginSdk\Order\OrderStatusUpdate;
+use Nuevo5\PluginSdk\Order\UnknownOrderException;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Mail;
-use Shopware\Models\Order\Order;
 use Shopware\Models\Order\Status;
 use Shopware_Components_Modules;
 use Shopware_Components_Translation;
@@ -46,7 +48,7 @@ use Zend_Mime_Part;
  * Order and payment status with the status mail (step C3b3, docs/BACKEND-ARCHITEKTUR.md), as the status fields and
  * the mail window of the Ext JS backend (Shopware_Controllers_Backend_Order: save, createMail, sendMail).
  *
- * Changing the status goes through Doctrine, so the status history records the backend user
+ * Changing the status goes through Doctrine ({@see OrderStatusChanger}), so the status history records the backend user
  * (OrderHistorySubscriber). The answer carries the draft of the status mail of the new status, if the shop has a
  * template for it; sending is a second request, so the user can edit or skip the mail.
  *
@@ -91,6 +93,7 @@ final class OrderStatusController
         private readonly FilesystemOperator $privateFiles,
         private readonly Shopware_Components_Translation $translation,
         private readonly OrderLabels $labels,
+        private readonly OrderStatusChanger $statuses,
     ) {
     }
 
@@ -179,33 +182,21 @@ final class OrderStatusController
                 $errors[] = ['field' => $name, 'code' => 'option'];
                 continue;
             }
-            $statuses[$name] = $status;
+            $statuses[$name] = $value;
         }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
 
-        $order = $this->models->find(Order::class, $id);
-        if (!$order instanceof Order) {
+        try {
+            $result = $this->statuses->apply($id, new OrderStatusUpdate($statuses['orderStatusId'] ?? null, $statuses['paymentStatusId'] ?? null));
+        } catch (UnknownOrderException) {
             throw ProblemException::notFound('Unknown order.');
         }
-        $before = [$order->getOrderStatus()->getId(), $order->getPaymentStatus()->getId()];
-        if (isset($statuses['orderStatusId'])) {
-            $order->setOrderStatus($statuses['orderStatusId']);
-        }
-        if (isset($statuses['paymentStatusId'])) {
-            $order->setPaymentStatus($statuses['paymentStatusId']);
-        }
-        $after = [$order->getOrderStatus()->getId(), $order->getPaymentStatus()->getId()];
-        $this->models->flush();
         $this->models->clear();
 
-        $template = null;
-        if ($after[0] !== $before[0]) {
-            $template = 'sORDERSTATEMAIL' . $after[0];
-        } elseif ($after[1] !== $before[1]) {
-            $template = 'sORDERSTATEMAIL' . $after[1];
-        }
+        $mailStatus = $result->status?->orderTo ?? $result->status?->paymentTo;
+        $template = $mailStatus !== null ? 'sORDERSTATEMAIL' . $mailStatus : null;
         $draft = null;
         $mailError = false;
         if ($template !== null) {
@@ -221,8 +212,8 @@ final class OrderStatusController
 
         return [
             'changed' => self::dateTime($this->connection->fetchOne('SELECT changed FROM s_order WHERE id = ?', [$id])),
-            'orderStatus' => OrderLabels::state($states['state'], $after[0]),
-            'paymentStatus' => OrderLabels::state($states['payment'], $after[1]),
+            'orderStatus' => OrderLabels::state($states['state'], $result->orderStatusId),
+            'paymentStatus' => OrderLabels::state($states['payment'], $result->paymentStatusId),
             'mail' => $draft,
             'mailError' => $mailError,
         ];
