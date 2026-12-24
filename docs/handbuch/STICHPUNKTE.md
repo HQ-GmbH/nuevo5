@@ -1584,6 +1584,42 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Bilder, die in HTML-Texten eingebaut sind, sind nicht in der Datei.
 - Emojis und andere Sonderzeichen, die der Shop nicht speichern kann, entfallen; ein Hinweis nennt die Stellen. Nicht lesbare Listen bleiben leer.
 
+### Plugins in der Systemprüfung
+
+- Was: Bereich „Plugins“ mit abgeschalteten Erweiterungen und Prüfungen, die Plugins mitbringen. Wo: „Einstellungen“ > „Systemprüfung“.
+- Eine Erweiterung ist aus: Der übrige Shop läuft weiter. Den Grund nennt die Seite des Plugins, meist hilft ein Update.
+- Rechte: zusätzlich `pluginmanager` / `read` oder die Rechte, die das Plugin nennt.
+
+### Plugins mit Elementen für Einkaufswelten
+
+- Deaktivieren: Der Shop zeigt die Elemente nicht, ihre Inhalte bleiben gespeichert und sind nach dem Aktivieren wieder da.
+- Deinstallieren mit „Daten behalten“: wie Deaktivieren. Nach einer neuen Installation sind die Inhalte wieder da.
+- Deinstallieren mit „Daten löschen“ oder das Plugin aus der Liste löschen: Die Elemente verschwinden mit ihren Inhalten aus allen Einkaufswelten. Vorher die Einkaufswelten exportieren.
+
+### Spalten von Plugins in Listen
+
+- Was: Plugins können den Listen der Kunden, Bestellungen und Artikel Spalten hinzufügen. Sie sind meist ausgeblendet, höchstens 10 lassen sich gleichzeitig einblenden.
+- Wo: Spaltenauswahl über der Liste, Abschnitt „Spalten von Plugins“. Ansichten und Export enthalten die eingeblendeten Spalten.
+- Zeigt eine Spalte „–“ und ein Hinweis nennt das Plugin, ließen sich die Werte nicht lesen; Einzelheiten stehen im Log des Shops. Die Liste funktioniert weiter. Für einen Export die Spalte ausblenden.
+- Nach diesen Spalten lässt sich nicht sortieren oder filtern.
+
+### Plugin-Teile, die nicht laufen
+
+- Was: Passt ein Plugin nicht zum Plugin-SDK des Shops oder enthält es einen Fehler, schaltet der Shop nur diesen Teil ab. Der Rest des Shops und des Backends läuft weiter.
+- Wo: Einstellungen → Plugins; passen SDK-Version oder Angaben des Plugins nicht, steht der Grund mit der Zahl der abgeschalteten Dienste unter dem Status. Andere Fehler stehen im Core-Log und in der Ausgabe von `bin/console nuevo5:extension:check <Plugin>`.
+- Löschen: Sollte das Plugin sagen, ob es einen Datensatz noch braucht, lassen sich solche Datensätze so lange nicht löschen. Die Meldung nennt das Plugin.
+- Tun: nuevo5 oder das Plugin aktualisieren, sonst den Hersteller fragen oder das Plugin ausschalten.
+
+### Webhooks
+
+<a id="webhooks"></a>
+- Was: Der Shop meldet Änderungen an Bestellungen, Kunden, Artikeln, Herstellern und Einstellungen an ein anderes System, etwa eine Warenwirtschaft. Das holt sich die Einzelheiten mit einem Zugangsschlüssel.
+- Vorgabe: aus. Zum Einschalten und Anlegen ist das eigene Passwort nötig. Bis zur Seite im Backend geht das nur über die Admin-API (`docs/admin-api/webhooks.md`).
+- Datenschutz: Übertragen werden IDs, Feldnamen, Statusnummern und Zeit, keine Namen oder E-Mail-Adressen. IDs von Kunden und Bestellungen lassen sich trotzdem auf Personen beziehen; prüfe, ob du mit dem Empfänger eine Vereinbarung brauchst.
+- Geheimnis: erscheint nur einmal nach dem Anlegen. Verloren: ein neues erzeugen, das alte gilt noch 24 Stunden.
+- Achtung: Nimmt der Empfänger fünf Tage lang nichts an, schaltet der Shop den Webhook ab. Das steht auf der Startseite und in der Systemprüfung. Änderungen aus dieser Zeit meldet er nicht nachträglich.
+- Voraussetzung: der Cronjob für Hintergrundläufe.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -2972,6 +3008,57 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Wo: Tabelle, Beispiele und Grenzen in [`storefront-ereignisse.md`](storefront-ereignisse.md).
 - Fundstellen: `themes/Frontend/Responsive/frontend/_public/src/js/nuevo5.events.js`, `themes/Frontend/Responsive/tests/nuevo5.events-spec.js`.
 
+### Elemente, Kacheln und Prüfungen
+
+<a id="plugin-elemente"></a>
+- Einkaufswelt-Elemente: Der `ComponentInstaller` bleibt. Ein Dienst mit dem Tag `nuevo5.admin_api.emotion_element` ergänzt Größe, Felder und Prüfung für das neue Backend. Anleitung: `docs/plugins/einkaufswelt-elemente.md`.
+- Bausteine und ihre Felder behalten nach „Daten behalten“ und neuer Installation ihre Namen als Schlüssel: nicht umbenennen, nur über den `ComponentInstaller` anlegen.
+- Systemprüfung: Dienst mit dem Tag `nuevo5.plugin_sdk.system_check`. Anleitung: `docs/plugins/systempruefung.md`.
+- Kacheln: eigene Darstellung mit `sdk.tiles.component()`. Anleitung: `docs/plugins/kacheln.md`.
+- Mit `extension.json` beginnen Namen von Kacheln, Aufgaben, Berichten und Prüfungen mit dem Präfix.
+
+### Ereignisse nach dem Speichern
+
+<a id="plugin-ereignisse"></a>
+- Was: Ein Dienst mit dem Tag `nuevo5.plugin_sdk.change_listener` erfährt, welche Bestellungen, Kunden, Artikel, Varianten, Hersteller und Einstellungen angelegt, geändert oder gelöscht wurden, samt Feldnamen, Statuswechsel und Herkunft.
+- Wann: nach dem Festschreiben und nach dem Senden der Antwort, bei Hintergrundläufen nach jedem Schritt, auf der Konsole am Ende des Befehls. Zuhörer kurz halten; Aufrufe anderer Server gehören in einen Hintergrundlauf.
+- Achtung: Eine Meldung kann verloren gehen, wenn PHP hart abbricht. Wer jede Änderung braucht, gleicht zusätzlich ab. Wer Tabellen des Kerns mit eigenem SQL ändert, meldet das mit `ChangeRecorder`.
+- Anleitung: `docs/plugins/ereignisse.md`.
+
+### Spalten und Aktionen in Listen
+
+<a id="plugin-listen"></a>
+- Was: Ein Dienst mit dem Tag `nuevo5.plugin_sdk.list_column` fügt der Liste der Kunden, Bestellungen oder Artikel Spalten hinzu. `sdk.actions.add()` bietet Aktionen für eine Zeile, für ausgewählte Zeilen und über der Liste an.
+- Regeln: alle Werte einer Seite mit einer Abfrage lesen, keine anderen Server aufrufen, höchstens 2 Sekunden je Dienst. In der Artikelliste keine personenbezogenen Daten.
+- Achtung: Name der Spalte und Präfix des Plugins nie ändern, Benutzer haben sie in Ansichten gespeichert.
+- Anleitung: `docs/plugins/listen.md`.
+
+### Plugin-SDK: Server
+
+<a id="plugin-sdk-server"></a>
+- `Resources/admin/extension.json`: SDK-Version, Präfix, Dateien und Rechte der Erweiterung. Auch ohne Oberfläche empfohlen, sobald das Plugin einen Dienst mit SDK-Tag anmeldet.
+- `Resources/acl.xml`: Rechte mit Bezeichnungen und Abhängigkeiten. Ist die Datei vorhanden, muss sie alle Rechte des Plugins nennen; nach einem Update entfernt der Shop die übrigen.
+- Routen beginnen mit `/plugins/<präfix>/` und `plugin.<präfix_mit_unterstrichen>.`; andere lässt der Shop weg, sobald das Plugin eine `extension.json` hat.
+- Löschprüfung: am Tag `nuevo5.admin_api.usage_provider` das Attribut `record-type` angeben, sonst sperrt ein Fehler im Plugin das Löschen aller Arten von Datensätzen.
+- Dienste mit SDK-Tag einzeln eintragen, nicht über `<prototype>` oder `<instanceof>`.
+- Prüfen, auch in der eigenen CI: `bin/console nuevo5:extension:check <Plugin>`.
+- Regeln und Beispiele: [`docs/admin-api/plugins.md`](../admin-api/plugins.md), Aufbau: [`docs/backend/plugin-sdk-server.md`](../backend/plugin-sdk-server.md).
+
+### Teile auf Detailseiten
+
+<a id="plugin-detailseiten"></a>
+- Was: `sdk.tabs.add()`, `sdk.cards.add()` und `sdk.actions.add({ place: 'record', … })` ergänzen die Seiten von Kunden, Bestellungen, Artikeln und Kategorien (Kategorien ohne Karten).
+- Eigenschaften der Komponente: `recordId`, `changed` (Änderungszeit des Datensatzes) und `readonly`.
+- Ereignisse: `dirty` mit `true` oder `false` für ungespeicherte Eingaben, `saved` nach dem Speichern, `reload` zum Neuladen des Datensatzes.
+- Daten in `onMounted()` laden, nicht in `onActivated()`: Reiter bleiben im Speicher, sonst überschreibt die Rückkehr die Eingaben.
+- Link auf einen Reiter: `?tab=<präfix>.<name>` an der Adresse des Datensatzes.
+- Rechte an Reitern, Karten und Aktionen blenden nur aus. Prüfen muss die Route auf dem Server.
+
+### Nachrichten anderer Dienste annehmen
+
+- Was: Eine öffentliche Route mit dem Attribut `IncomingWebhook` bekommt nur geprüfte Nachrichten, jede nur einmal.
+- Anleitung: `docs/plugins/webhooks.md`. Prüfhelfer für Empfänger ausgehender Webhooks: `plugin-sdk/webhook/`.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3218,8 +3305,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 ### Systemprüfung erweitern
 
-- Prüfungen liegen in `engine/Nuevo5/AdminApi/SystemCheck/Check/`. Aufbau, Regeln und Messwerte: `docs/backend/system-check.md`.
-- Prüfungen von Plugins sind vorbereitet, der Vertrag ist aber noch nicht freigegeben.
+- Prüfungen des Kerns liegen in `engine/Nuevo5/AdminApi/SystemCheck/Check/`. Aufbau, Regeln und Messwerte: `docs/backend/system-check.md`.
+- Prüfungen von Plugins: `docs/plugins/systempruefung.md`.
 - `bin/console nuevo5:cron:check` eignet sich für eigene Überwachung: Rückgabe 0, 1 oder 2.
 
 ### Blogartikel auf der Artikelseite: Themes
@@ -3277,3 +3364,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Entpackte Dateien liegen bis zum Ende des Imports unter `plugin_management.directory`; der Cronjob `Nuevo5EmotionImportCleanup` räumt stündlich auf.
 - Dateiformat und Regeln: `docs/backend/emotion-transfer.md`.
+
+### Webhooks einrichten
+
+- `config.php`: `'nuevo5_webhooks' => ['enabled' => false]` verbietet Webhooks für die ganze Installation. Ziele im eigenen Netz gibt nur `allow_internal` frei, als Liste aus `host:port`.
+- Mehr: `docs/backend/webhooks.md`.

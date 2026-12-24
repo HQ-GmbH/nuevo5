@@ -29177,7 +29177,7 @@ components:
         requiredBy: {type: array, description: active plugins that need this one, items: {$ref: '#/components/schemas/PluginReference'}}
         consequences:
           type: object
-          description: Entries an uninstallation removes in any case; configValues only together with the data
+          description: Entries an uninstallation removes in any case; shoppingWorldElements and configValues only together with the data
           required: [shoppingWorldElements, cronJobs, menuEntries, themes, paymentMethods, configValues]
           properties:
             shoppingWorldElements: {type: integer}

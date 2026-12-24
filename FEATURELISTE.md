@@ -137,6 +137,12 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Einkaufswelten im neuen Backend (Vorschau): Liste, Einstellungen, Landingpages, Designer mit Maus, Tastatur und Tabelle, Formulare aller Elemente, Übersetzung, Vorschau vor dem Speichern; der Menüeintrag bleibt klassisch | in Arbeit | Betreiber | 2026-12-23 | [Einkaufswelten im neuen Backend](docs/handbuch/STICHPUNKTE.md#einkaufswelten-oberflaeche) |
 | Einkaufswelten im neuen Backend (Vorschau): Vorlagen, Export und Import als ZIP-Datei mit Prüfung und Fortschritt | in Arbeit | Betreiber | 2026-12-23 | [Vorlagen, Export und Import](docs/handbuch/STICHPUNKTE.md#einkaufswelten-vorlagen) |
 | Einkaufswelten in der Admin-API: lesen, anlegen, speichern, kopieren, löschen, übersetzen, freie Flächen, Vorschau, Templates | in Arbeit | Entwicklung | 2026-12-23 | [Einkaufswelten in der Admin-API](docs/handbuch/STICHPUNKTE.md#einkaufswelten-admin-api) |
+| Plugin-SDK: Elemente für Einkaufswelten mit eigenen Feldern und Formularen, eigene Kacheln und eigene Prüfungen in der Systemprüfung | in Arbeit | Plugin-Anbieter | 2026-12-23 | [Elemente, Kacheln und Prüfungen](docs/handbuch/STICHPUNKTE.md#plugin-elemente) |
+| Plugin-SDK: Plugins erfahren nach dem Speichern von geänderten Bestellungen, Kunden, Artikeln und Einstellungen | in Arbeit | Plugin-Anbieter | 2026-12-23 | [Ereignisse nach dem Speichern](docs/handbuch/STICHPUNKTE.md#plugin-ereignisse) |
+| Plugin-SDK: Spalten und Aktionen von Plugins in den Listen der Kunden, Bestellungen und Artikel, auch in Ansichten und Export | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Spalten und Aktionen in Listen](docs/handbuch/STICHPUNKTE.md#plugin-listen) |
+| Plugin-SDK: Erweiterungen, Rechte und Routen von Plugins einzeln eingegrenzt, Prüfbefehl für Hersteller | in Arbeit | Plugin-Anbieter | 2026-12-23 | [Plugin-SDK: Server](docs/handbuch/STICHPUNKTE.md#plugin-sdk-server) |
+| Plugin-SDK: Reiter, Karten und Aktionen von Plugins auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Teile auf Detailseiten](docs/handbuch/STICHPUNKTE.md#plugin-detailseiten) |
+| Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, Nachrichten anderer Dienste für Plugins annehmen (Seite im Backend folgt) | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
 
 ## PDF und Belege
 
