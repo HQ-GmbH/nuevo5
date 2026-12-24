@@ -1702,6 +1702,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Für Plugin-Anbieter: Bestehende `plugin.xml` müssen nicht geändert werden, sofern bekannte Elemente gültigen Inhalt haben. Wer `plugin.xml` in der IDE gegen `plugin.xsd` prüft (`xsi:noNamespaceSchemaLocation`), sieht unbekannte Elemente jetzt als Fehler; der Shop ignoriert sie.
 - Grenzen: Die Leser für `config.xml`, `menu.xml`, `cronjob.xml` und Inhaltstypen sind nicht betroffen, ihre Schemata laden mit beiden libxml2-Versionen (Test). Die CI läuft mit libxml2 2.9.14; libxml2 2.15 wird bisher nur lokal geprüft.
 - Fundstellen: `engine/Shopware/Components/Plugin/schema/plugin.xsd`, `engine/Nuevo5/Components/Plugin/PluginXmlSchemaValidator.php`, `engine/Shopware/Components/Plugin/XmlReader/XmlReaderBase.php` (`getSchema()`), `engine/Shopware/Components/Plugin/XmlReader/XmlPluginReader.php`, `engine/Shopware/Components/Plugin/XmlPluginInfoReader.php` (veraltet), `tests/Unit/Components/Plugin/XmlReader/PluginXmlSchemaValidatorTest.php`, `tests/Unit/Components/Plugin/XmlReader/XmlPluginReaderTest.php`, `tests/Unit/Components/Plugin/XmlReader/examples/plugin/`.
+- Auszeichnung in Texten (seit 24.12.2026): `<description>` und `<changes>` dürfen Elemente wie `<br/>` oder `<b>` enthalten, an jeder Stelle der Datei. Der Shop liest nur den Text („a`<br/>`b“ wird „ab“), wie Shopware 5.7.20; Formatierung geht nur als maskierter Text oder in `<![CDATA[…]]>`. In allen anderen Elementen bleiben Unterelemente ein Fehler, ebenso unbekannte Attribute.
 
 <a id="guzzle-promises-2"></a>
 
@@ -2536,6 +2537,29 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Fehlende Klassen: Geprüft wird über den Autoloader von Composer, ohne eine Klasse zu laden. Bringt das Plugin `vendor/autoload.php` mit oder prüft es mit `class_exists()`, entfällt der Fund. In einer Entwicklungsinstallation (mit den Paketen aus `require-dev`) kann eine Klasse vorhanden sein, die im Release-Paket fehlt.
 - Name: Der Plugin-Name kommt aus der Hauptklasse (`<Name>.php` mit Namensraum und Klasse `<Name>`), sonst aus dem Ordner.
 - Nach einem Update von Composer-Paketen: `php build/plugin-migration/generate-core-data.php`.
+- Neue Regeln aus vier Zahlungs-Plugins (24.12.2026). „(Umbau)“: baut `nuevo5:plugin:migrate:apply` selbst um.
+
+| Regel | Stufe | Ergebnis | Was |
+| --- | --- | --- | --- |
+| `dbal-querybuilder-value` | D1 | geht nach Anpassung (Umbau) | `QueryBuilder::set()`/`setValue()` mit Zahl oder Wahrheitswert |
+| `dbal-driver-connection-type` | D1 | geht nach Anpassung (Umbau) | Typangabe oder Import `Doctrine\DBAL\Driver\Connection` |
+| `dbal-driver-connection-class` | D1 | blockiert | `Doctrine\DBAL\Driver\Connection` im Code (eigene Treiberklasse, `::class`) |
+| `dbal-driver-statement-type` | D1 | blockiert | Typangabe `Doctrine\DBAL\Driver\Statement` |
+| `dbal-driver-statement-import` | D1 | geht | Import von `Doctrine\DBAL\Driver\Statement`, der im Code nicht vorkommt |
+| `orm-decimal-precision` | D1 | geht nach Anpassung (Umbau) | Spalte `decimal` ohne `precision` oder `scale` |
+| `orm-metadata-cache-impl` | D1 | geht nach Anpassung (Umbau) | `getMetadataCacheImpl()`, `getQueryCacheImpl()`, `getResultCacheImpl()` |
+| `orm-event-args-entity` | D1 | geht nach Anpassung (Umbau) | `getEntity()`, `getEntityManager()` an Doctrine-Ereignissen |
+| `symfony-xml-deprecated-without-package` | D2 | geht nach Anpassung (Umbau) | `<deprecated>` ohne `package` und `version` |
+| `smarty-inner-block-parent` | D3 | geht nach Anpassung (Umbau) | Neuer `{block}` mit `{$smarty.block.parent}` in einem überschriebenen Block |
+| `monolog-processor-array-call` | D5 | blockiert | Prozessor von Monolog mit einem Array aufgerufen |
+| `nuevo5-attribute-type-int` | nuevo5 | geht (Umbau) | Freitextfeld mit dem Typ `int` statt `integer` |
+
+- `dbal-querybuilder-value`: DBAL 4 verlangt eine Zeichenkette. Gemeldet wird nur in Dateien mit `declare(strict_types=1)`; ohne die Angabe wandelt PHP den Wert um. `values()` prüft die Werte nicht und nimmt weiter Zahlen an.
+- `orm-decimal-precision`: Shopware 5.7.20 (Doctrine DBAL 2.13.9) legte solche Spalten als `NUMERIC(10, 0)` an, also ohne Nachkommastellen; Beträge rundet die Datenbank auf ganze Einheiten. Das Tool schreibt `precision=10, scale=0` und ändert damit nichts am Verhalten. Für Beträge mit Cent muss der Hersteller `scale` erhöhen und vorhandene Tabellen selbst anpassen.
+- `fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE)` und `FETCH_UNIQUE` allein werden zu `fetchAllAssociativeIndexed()`; `FETCH_GROUP` ohne `FETCH_UNIQUE` bleibt eine Meldung mit Beispiel. `$x->execute()->fetchAll(PDO::FETCH_…)` meldet das Tool auch, wenn der Typ von `$x` unbekannt ist, und es liest `@return` an Methoden derselben Klasse.
+- `smarty-inner-block-parent`: Der Umbau entfernt nur die Tags des inneren Blocks. Fremde Themes und Plugins verlieren damit diesen Block als Ansatzpunkt. Blöcke mit weiteren Angaben (`append`, `nocache` …) meldet das Tool nur. Gemeldet wird nur, wenn der innere Name in keiner Vorlage des Shops und in keiner anderen Vorlage des Plugins steht.
+- Zweige, die nie laufen: `if` mit `version_compare()` auf die Shopware-Version, mit `assertMinimumVersion()` oder mit `!class_exists()`/`!interface_exists()` auf eine vorhandene Klasse des Kerns (nicht `Shopware_Plugins_…`). Die Version nimmt das Tool aus den Release-Angaben des Shops, in dem es läuft. In einer Installation aus dem Git-Repository steht dort nur ein Platzhalter; `version_compare()` hält ihn für älter als jede Version, deshalb laufen dort die alten Zweige, und das Tool meldet sie weiter.
+- Lizenzdatei: Der Bericht (Text, JSON-Feld `plugin.licenseFile`) weist darauf hin, wenn im Plugin-Ordner keine Lizenzdatei liegt. Manche Hersteller veröffentlichen sie nur in ihrem Repository.
 
 ---
 
