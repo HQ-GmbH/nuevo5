@@ -1,7 +1,9 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Texts of the checks. A check or finding without a text of its own still shows its key.
+// Texts of the checks. Those of plugins come from the server. A check or finding without a text of its own still shows
+// its key.
 import { useI18n } from 'vue-i18n';
+import type { CheckEntry } from '../../api/types/system-check';
 import { formatDate, formatDateTime, formatNumber } from '../../format';
 
 export interface ShownFinding {
@@ -23,8 +25,8 @@ export function requirementValue(params: ShownFinding['params'], name: 'required
   return value === '' ? 'absent' : null;
 }
 
-/** To be called in setup(). */
-export function useCheckTexts(): {
+/** To be called in setup(). $entries: where the texts of plugins are */
+export function useCheckTexts(entries: () => readonly CheckEntry[]): {
   title: (key: string) => string;
   meaning: (key: string) => string;
   advice: (key: string) => string;
@@ -32,13 +34,18 @@ export function useCheckTexts(): {
 } {
   const { t, te } = useI18n();
   const text = (path: string, fallback: string): string => (te(path) ? t(path) : fallback);
+  const pluginOf = (key: string): CheckEntry['plugin'] => entries().find((entry) => entry.key === key)?.plugin ?? null;
 
   return {
     // "security" is the summary of all security checks for users who may not see them
-    title: (key) => text(`systemChecks.checks.${key}.title`, key === 'security' ? t('systemChecks.group.security') : key),
-    meaning: (key) => text(`systemChecks.checks.${key}.meaning`, ''),
-    advice: (key) => text(`systemChecks.checks.${key}.advice`, ''),
+    title: (key) => pluginOf(key)?.title ?? text(`systemChecks.checks.${key}.title`, key === 'security' ? t('systemChecks.group.security') : key),
+    meaning: (key) => pluginOf(key)?.description ?? text(`systemChecks.checks.${key}.meaning`, ''),
+    advice: (key) => pluginOf(key)?.advice ?? text(`systemChecks.checks.${key}.advice`, ''),
     finding: (key, item) => {
+      const plugin = pluginOf(key);
+      if (plugin !== null && item.code !== 'check_failed') {
+        return t('systemChecks.pluginFinding', { text: plugin.findings[item.code] ?? item.code, count: formatNumber(item.count, 0) });
+      }
       const path = item.code === 'check_failed' ? 'systemChecks.failed' : `systemChecks.checks.${key}.finding.${item.code}`;
       const values: Record<string, string> = { count: formatNumber(item.count, 0) };
       for (const [name, value] of Object.entries(item.params)) {

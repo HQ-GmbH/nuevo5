@@ -80,6 +80,7 @@ final class EmotionInput
         private readonly RecordFieldChecker $records,
         private readonly MediaLibrary $media,
         private readonly AutofillReferences $autofillReferences,
+        private readonly ElementDefinitions $definitions,
     ) {
     }
 
@@ -641,6 +642,7 @@ final class EmotionInput
         $names = array_keys($forms);
         $forms = $forms !== [] ? array_combine($names, EmotionFieldMapper::resolve(array_values($forms), $after)) : [];
         $wrong = [];
+        $isChanged = $isNew && $reference === [];
         foreach ($values as $name => ['fieldId' => $fieldId, 'json' => $json, 'value' => $value]) {
             $old = $reference[$name] ?? null;
             if ((!$isNew || $old !== null) && EmotionValues::isUnchanged($old['text'] ?? null, $value, $json)) {
@@ -649,6 +651,7 @@ final class EmotionInput
                 }
                 continue;
             }
+            $isChanged = true;
             $form = $forms[$name] ?? null;
             $found = $this->valueErrors($form, $firstOf[$name] ?? null, $value, $old, $isNew, $context);
             foreach ($found as $field => $code) {
@@ -668,6 +671,13 @@ final class EmotionInput
         foreach (array_diff(EmotionFieldMapper::missing(array_values($forms), $after), $missingBefore) as $name) {
             if (!isset($wrong[$name])) {
                 $errors[] = ['field' => $path . '.' . $name, 'code' => 'required'];
+                $wrong[$name] = true;
+            }
+        }
+        // The plugin only gets values that fit to the fields
+        if ($component !== null && $isChanged && $wrong === [] && self::isActive($component)) {
+            foreach ($this->definitions->errors($component, array_replace(array_fill_keys(array_keys($firstOf), null), array_intersect_key($after, $firstOf))) as $name => $code) {
+                $errors[] = ['field' => $path . '.' . $name, 'code' => $code];
             }
         }
 

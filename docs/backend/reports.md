@@ -113,7 +113,7 @@ final class ReturnsReport implements Report
 </service>
 ```
 
-- Namen mit dem Plugin beginnen. Ein Bericht mit einem Fehler in Name oder Rechten fehlt im Verzeichnis und steht im Core-Log; Berichte von nuevo5 lassen sich nicht ersetzen.
+- Namen mit dem Präfix aus `extension.json` beginnen, ohne diese Datei mit dem Plugin. Ein Bericht mit einem Fehler in Name oder Rechten fehlt im Verzeichnis und steht im Core-Log; Berichte von nuevo5 lassen sich nicht ersetzen.
 - Zahlen als `int` oder `float` übergeben, nicht als Text: Sortierung, Diagramm und Excel brauchen Zahlen.
 - Bei sehr vielen Zeilen `ReportResult::page()` verwenden und `offset`, `limit` und `sort` selbst in der Abfrage anwenden.
 - `searchable: true` in `ReportInfo` zeigt ein Suchfeld. Der Bericht wendet den Text aus `ReportQuery::$search` selbst an.

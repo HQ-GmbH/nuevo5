@@ -20,6 +20,8 @@ namespace Nuevo5\AdminApi\Dashboard;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Internal\PluginNames;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -49,6 +51,7 @@ class DashboardRegistry
         private readonly iterable $tileServices,
         private readonly iterable $taskServices,
         private readonly LoggerInterface $logger,
+        private readonly ?ExtensionRegistry $extensions = null,
     ) {
     }
 
@@ -97,6 +100,9 @@ class DashboardRegistry
                 $name = $service->name();
                 if (preg_match(self::NAME, $name) !== 1) {
                     throw new LogicException('The name must be lower case letters, digits and hyphens.');
+                }
+                if ($this->extensions !== null) {
+                    PluginNames::assertOwn($this->extensions, $service, $name);
                 }
                 if (isset($found[$name])) {
                     // The entries of nuevo5 are not replaced by a plugin, whatever the order of the services

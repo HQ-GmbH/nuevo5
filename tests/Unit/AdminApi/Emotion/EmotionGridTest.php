@@ -78,6 +78,17 @@ class EmotionGridTest extends TestCase
         static::assertSame([['field' => 'elements.1.position', 'code' => 'outside']], EmotionGrid::check(self::grid($places, 'fluid', 4, 1), self::grid($places)));
     }
 
+    public function testAnElementOutsideItsLimitsCanMoveAsLongAsItsSizeStays(): void
+    {
+        $limits = ['minCols' => 2, 'minRows' => 1, 'maxCols' => null, 'maxRows' => 2];
+        $grid = static fn (array $rect): array => self::grid(['a' => ['limits' => $limits] + self::place($rect, 'elements.0')]);
+        $error = [['field' => 'elements.0.position', 'code' => 'size']];
+        static::assertSame([], EmotionGrid::check($grid([2, 3, 4, 3]), $grid([1, 1, 3, 1])));
+        static::assertSame($error, EmotionGrid::check($grid([1, 1, 4, 1]), $grid([1, 1, 3, 1])));
+        static::assertSame([], EmotionGrid::check($grid([1, 1, 2, 2]), $grid([1, 1, 3, 1])));
+        static::assertSame($error, EmotionGrid::check($grid([1, 1, 1, 1]), null));
+    }
+
     public function testOnlyChangedElementsMayNotOverlap(): void
     {
         $places = ['a' => self::place([1, 1, 2, 2], 'elements.0'), 'b' => self::place([1, 1, 2, 2], 'elements.1'), 'c' => self::place([3, 1, 3, 1], 'elements.2')];

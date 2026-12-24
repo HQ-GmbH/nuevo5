@@ -95,9 +95,28 @@
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\ExtensionChecks" class="Nuevo5\AdminApi\SystemCheck\Check\ExtensionChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument>%shopware.plugin_extensions.enabled%</argument>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <!-- Checks with the contract of the plugin SDK -->
+        <service id="Nuevo5\AdminApi\SystemCheck\PluginChecks" class="Nuevo5\AdminApi\SystemCheck\PluginChecks">
+            <argument type="service" id="nuevo5.plugin_sdk.services.system_check"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry" public="true">
             <argument type="service" id="nuevo5.plugin_sdk.services.system_check_provider"/>
             <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\PluginChecks"/>
         </service>
 
         <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" class="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner" public="true">
@@ -109,6 +128,7 @@
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRunner"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\PluginChecks"/>
         </service>
 
         <service id="Nuevo5\AdminApi\SystemCheck\SystemCheckCronSubscriber" class="Nuevo5\AdminApi\SystemCheck\SystemCheckCronSubscriber">

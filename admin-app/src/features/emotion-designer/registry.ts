@@ -1,9 +1,11 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Element types and grid modes of the designer. The forms of the core use the same way as plugins will do later
-// (docs/backend/emotion-designer.md). A mistake in a plugin never stops the designer: the generic form takes over.
+// Element types and grid modes of the designer. The core adds its types here, those of plugins come from
+// extensions/registry.ts (docs/backend/emotion-designer.md). A mistake in a plugin never stops the designer: the generic
+// form takes over.
 import type { Component } from 'vue';
 import type { EmotionMedium } from '../../api/types/emotions';
+import { emotionElements } from '../../extensions/registry';
 import { CORE_MODES, MAX_ROWS } from './layout';
 import type { ElementField, ElementValue, ModeRules } from './types';
 
@@ -86,9 +88,15 @@ function validRules(rules: ModeRules | undefined): boolean {
   return typeof rules === 'object' && rules !== null && count(rules.sections) && count(rules.maxElementRows) && typeof rules.resizeRow === 'boolean';
 }
 
-export function createRegistry(report: (message: string) => void = (message) => console.warn(message)): EmotionRegistry {
+/** $ofPlugins: types plugins have added with sdk.emotion.addElement() */
+export function createRegistry(report: (message: string) => void = (message) => console.warn(message), ofPlugins: () => readonly EmotionElementType[] = () => []): EmotionRegistry {
   const types = new Map<string, EmotionElementType>();
   const modes = new Map<string, EmotionLayoutMode>();
+
+  /** The first plugin has the type; those of the core cannot be replaced. */
+  function find(xType: string): EmotionElementType | null {
+    return types.get(xType) ?? (CORE_TYPES.includes(xType) ? null : ofPlugins().find((type) => type.xType === xType) ?? null);
+  }
 
   // Plugins are not type checked, so anything may arrive here
   function add(type: EmotionElementType | null | undefined, core: boolean): boolean {
@@ -133,16 +141,16 @@ export function createRegistry(report: (message: string) => void = (message) => 
       modes.set(name, mode);
       return true;
     },
-    type: (xType) => types.get(xType) ?? null,
+    type: find,
     modes: () => [...modes.values()],
     rules: (mode) => (Object.hasOwn(CORE_MODES, mode) ? CORE_MODES[mode] : modes.get(mode)?.rules) ?? null,
     summary(xType, values) {
-      const summary = types.get(xType)?.summary;
+      const summary = find(xType)?.summary;
       const { text, mediaPath } = summary === undefined ? {} : safely(xType, 'summary', () => summary(values), {});
       return { ...(isText(text) ? { text } : {}), ...(isText(mediaPath) ? { mediaPath } : {}) };
     },
     validate(xType, values, saved = null) {
-      const validate = types.get(xType)?.validate;
+      const validate = find(xType)?.validate;
       const errors = validate === undefined ? {} : safely(xType, 'validate', () => validate(values, saved), {});
       return Object.fromEntries(Object.entries(errors).filter(([, error]) => isText(error)));
     },
@@ -150,4 +158,4 @@ export function createRegistry(report: (message: string) => void = (message) => 
 }
 
 /** The registry of the page. */
-export const emotionRegistry = createRegistry();
+export const emotionRegistry = createRegistry(undefined, () => emotionElements().map(({ element }) => element));

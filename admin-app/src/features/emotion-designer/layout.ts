@@ -161,11 +161,16 @@ export interface Conflict {
   with: string[];
 }
 
-/** Whether a visible element may have this place in the view, null if so. */
+/**
+ * Whether a visible element may have this place in the view, null if so. An element of an old world that is outside its
+ * limits can be moved as long as its size stays; the server has the same rule.
+ */
 export function check(layout: Layout, view: Alias, key: string, rect: Rect): Conflict | null {
-  const limits = layout.elements.find((element) => element.key === key)?.limits ?? NO_LIMITS;
+  const element = layout.elements.find((item) => item.key === key);
+  const current = element?.views[view];
+  const isMoved = current?.visible === true && sizeOf(current).rows === sizeOf(rect).rows && sizeOf(current).cols === sizeOf(rect).cols;
 
-  return checkRect(layout, view, key, limits, rect);
+  return checkRect(layout, view, key, isMoved ? NO_LIMITS : element?.limits ?? NO_LIMITS, rect);
 }
 
 function checkRect(layout: Layout, view: Alias, key: string, limits: Limits, rect: Rect): Conflict | null {
@@ -195,7 +200,7 @@ function checkRect(layout: Layout, view: Alias, key: string, limits: Limits, rec
 /** Everything in the world that would be refused today, for the warnings at the elements. */
 export function conflicts(layout: Layout): Array<Conflict & { view: Alias; key: string }> {
   return VIEWS.flatMap((view) => layout.elements.flatMap((element) => {
-    const conflict = element.views[view].visible ? check(layout, view, element.key, element.views[view]) : null;
+    const conflict = element.views[view].visible ? checkRect(layout, view, element.key, element.limits, element.views[view]) : null;
     return conflict === null ? [] : [{ ...conflict, view, key: element.key }];
   }));
 }

@@ -19,7 +19,7 @@ defineExpose({ focus: () => list.value?.querySelector<HTMLElement>('button:not(:
 
 <template>
   <ul ref="list" class="library">
-    <li v-for="{ component, name, problem } in items" :key="component.id">
+    <li v-for="{ component, name, icon, problem } in items" :key="component.id">
       <button
         type="button"
         class="library__item"
@@ -29,6 +29,7 @@ defineExpose({ focus: () => list.value?.querySelector<HTMLElement>('button:not(:
         @click="emit('add', component)"
         @pointerdown="draggable && emit('grab', $event, component)"
       >
+        <v-icon v-if="icon !== null" :icon="icon" size="small" aria-hidden="true" />
         {{ name }}
       </button>
       <span v-if="problem !== null" :id="`library-${component.id}`" class="text-caption text-medium-emphasis">{{ t(`designer.library.${problem}`) }}</span>

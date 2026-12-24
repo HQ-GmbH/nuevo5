@@ -14,8 +14,8 @@ import { useCheckTexts } from './texts';
 
 const { t, te } = useI18n();
 const session = useSessionStore();
-const { title } = useCheckTexts();
 const summary = ref<CheckSummary | null>(null);
+const { title } = useCheckTexts(() => summary.value?.top ?? []);
 
 onMounted(async () => {
   try {

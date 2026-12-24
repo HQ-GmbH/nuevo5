@@ -19,6 +19,7 @@
             <argument type="service" id="nuevo5.plugin_sdk.services.dashboard_tile"/>
             <argument type="service" id="nuevo5.plugin_sdk.services.dashboard_task"/>
             <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" class="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" public="true">

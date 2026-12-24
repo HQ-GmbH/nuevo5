@@ -43,7 +43,7 @@ use Throwable;
 final class PluginProbe
 {
     /**
-     * @param iterable<PluginServices<object>> $others extension points whose services only need to exist
+     * @param iterable<iterable<object>> $others registers and services that report their mistakes when they are read
      */
     public function __construct(
         private readonly PluginFaults $faults,
@@ -110,7 +110,9 @@ final class PluginProbe
         $this->runs->types(); // @phpstan-ignore method.resultUnused
         $this->extraColumns->check();
         foreach ($this->others as $services) {
-            iterator_to_array($services);
+            foreach ($services as $service) {
+                unset($service);
+            }
         }
 
         return $this->faults->of($plugin);

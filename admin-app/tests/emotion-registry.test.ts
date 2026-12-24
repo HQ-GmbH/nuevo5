@@ -21,6 +21,14 @@ describe('registration', () => {
     expect(registry.type('unknown')).toBeNull();
   });
 
+  it('finds the types of plugins, but never one for a type of the core', () => {
+    const types: EmotionElementType[] = [{ xType: 'size-guide', summary: () => ({ text: 'first' }) }, { xType: 'size-guide' }, { xType: 'emotion-components-banner' }];
+    const registry = createRegistry(vi.fn(), () => types);
+    expect(registry.type('size-guide')).toBe(types[0]);
+    expect(registry.summary('size-guide', {})).toEqual({ text: 'first' });
+    expect(registry.type('emotion-components-banner')).toBeNull();
+  });
+
   it('protects the types of the core', () => {
     const { registry, report } = setup();
     expect(CORE_TYPES).toHaveLength(13);

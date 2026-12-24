@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\SystemCheck;
 
 use DateTimeImmutable;
+use Nuevo5\AdminApi\Controller\DashboardController;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use stdClass;
 
@@ -28,8 +29,9 @@ use stdClass;
  * name of a check with its state already tells the weak spot, so they appear as one entry with the worst state.
  *
  * @phpstan-import-type StoredResult from SystemCheckRunner
+ * @phpstan-import-type PluginTexts from PluginChecks
  *
- * @phpstan-type Entry array{key: string, group: string, status: string|null, restricted: bool, count: int, details: list<array{code: string, severity: string, count: int, params: stdClass}>, acknowledged: int, checkedAt: string|null, live: bool, onDemand: bool, nightly: bool, listed: bool, acknowledgeable: bool}
+ * @phpstan-type Entry array{key: string, group: string, status: string|null, restricted: bool, count: int, details: list<array{code: string, severity: string, count: int, params: stdClass}>, acknowledged: int, checkedAt: string|null, live: bool, onDemand: bool, nightly: bool, listed: bool, acknowledgeable: bool, plugin: PluginTexts|null}
  */
 class SystemCheckOverview
 {
@@ -46,6 +48,7 @@ class SystemCheckOverview
         private readonly SystemCheckRegistry $registry,
         private readonly SystemCheckRunner $runner,
         private readonly Acknowledgements $acknowledgements,
+        private readonly PluginChecks $plugins,
     ) {
     }
 
@@ -81,7 +84,7 @@ class SystemCheckOverview
             $entries[] = [
                 'key' => SystemCheck::GROUP_SECURITY, 'group' => SystemCheck::GROUP_SECURITY, 'status' => $hidden, 'restricted' => true,
                 'count' => 0, 'details' => [], 'acknowledged' => 0, 'checkedAt' => null,
-                'live' => false, 'onDemand' => false, 'nightly' => false, 'listed' => false, 'acknowledgeable' => false,
+                'live' => false, 'onDemand' => false, 'nightly' => false, 'listed' => false, 'acknowledgeable' => false, 'plugin' => null,
             ];
         }
 
@@ -184,6 +187,7 @@ class SystemCheckOverview
             'nightly' => $check->isNightly(),
             'listed' => $check->listed,
             'acknowledgeable' => $check->acknowledgeable !== false,
+            'plugin' => $check instanceof PluginSystemCheck ? $this->plugins->describe($check, DashboardController::language($context)) : null,
         ];
     }
 }

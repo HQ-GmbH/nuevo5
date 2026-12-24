@@ -9,6 +9,7 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 | `SystemCheck`, `ListCheck`, `SqlCheck` | eine Prüfung: Schlüssel, Bereich, Rechte; Funde aus PHP oder aus einer Abfrage |
 | `Check\*Checks` | die Prüfungen selbst, je Bereich ein `SystemCheckProvider` |
 | `SystemCheckRegistry` | sammelt die Dienste mit dem Tag `nuevo5.system_check_provider` |
+| `PluginChecks`, `PluginSystemCheck` | übersetzt Prüfungen von Plugins (`Nuevo5\PluginSdk\Check\PluginCheck`) und liefert ihre Texte |
 | `SystemCheckRunner` | führt aus, sperrt je Prüfung (`ShopLock`), speichert in `s_nuevo5_system_check_results` |
 | `Acknowledgements` | als gewollt gekennzeichnete Funde (`s_nuevo5_system_check_acknowledgements`) |
 | `SystemCheckOverview` | Ampel, Rechte, Sicht des Benutzers |
@@ -37,7 +38,17 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 
 ## Anschluss für Plugins
 
-Der Container sammelt bereits alle Dienste mit dem Tag `nuevo5.system_check_provider`. Der Vertrag ist noch intern (`@internal`): Texte, Verweise und Rechte für Prüfungen von Plugins folgen.
+Plugins nutzen `Nuevo5\PluginSdk\Check\PluginCheck` mit dem Tag `nuevo5.plugin_sdk.system_check`: [`../plugins/systempruefung.md`](../plugins/systempruefung.md). `SystemCheckProvider` und `SystemCheck` bleiben intern, weil die Texte der Kernprüfungen in der Oberfläche liegen.
+
+- `SystemCheckRegistry` nimmt erst die Kernprüfungen, dann `PluginChecks`. Doppelte Schlüssel lassen nur die Prüfung des Plugins weg.
+- Bereich `plugins`. Die Texte stehen im Eintrag (`plugin`), in der Sprache des Benutzers. Die Seite ergänzt die Anzahl.
+- Zeitgrenze je Datenbankabfrage: 5 Sekunden (`QueryTimeLimit`). PHP selbst begrenzt niemand.
+
+Eigene Prüfung des Kerns in diesem Bereich (`Check\ExtensionChecks`):
+
+| Schlüssel | Fund |
+|---|---|
+| `extensions-off` | Erweiterungen aktiver Plugins, die der Shop weglässt, je Grund aus `ExtensionRegistry`; `all_off` als Hinweis, wenn die `config.php` alle abschaltet. Braucht zusätzlich `pluginmanager` / `read` |
 
 ## Rechte
 

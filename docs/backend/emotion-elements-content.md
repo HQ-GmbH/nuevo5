@@ -30,6 +30,7 @@ Modul `emotion-elements-content` des neuen Backends. Grundlagen: [`../BACKEND-AR
 - Die meisten Vorgaben und alle Abhängigkeiten des Kerns stehen nur in den Ext-JS-Formularen. Der Mapper liefert sie, z. B. 500 ms Geschwindigkeit oder „Artikel nur bei Auswahl Ausgewählter Artikel“. Eine Bedingung gilt nur, wenn der Baustein das Feld hat, von dem sie abhängt.
 - `required` in `form` weicht von der Datenbank ab: Ja/Nein-Felder sind nie Pflicht, abhängige Felder nur, wenn sie sichtbar sind, und das Vorschaubild von YouTube ist freiwillig, weil die Vorlage ohne auskommt.
 - Zahlenfelder von Plugins sind Kommazahlen, denn das Feld sagt nicht, ob es ganze Zahlen verlangt.
+- Plugins ändern `limits` und `form` ihrer eigenen Bausteine mit `EmotionElementDefinition`. `ElementDefinitions` hängt sie an, `ElementFields` prüft jede Änderung; bei einem Fehler gilt die ursprüngliche Beschreibung. Das gilt nur, solange das Plugin aktiv ist.
 - Code aus einem Formular oder Store wird nie ausgeführt. Was sich nicht darstellen lässt, hat `form: null` mit `reason`; der Wert bleibt unverändert.
 
 ## Rohwerte

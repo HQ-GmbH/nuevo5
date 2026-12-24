@@ -22,8 +22,8 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
 
 /**
- * One check of the page "System check" (docs/backend/system-check.md). Internal: the contract for checks of plugins
- * follows with the texts, links and rights they need.
+ * One check of the page "System check" (docs/backend/system-check.md). Internal: plugins use
+ * Nuevo5\PluginSdk\Check\PluginCheck, which PluginChecks translates.
  */
 abstract class SystemCheck
 {
@@ -31,8 +31,9 @@ abstract class SystemCheck
     public const GROUP_SECURITY = 'security';
     public const GROUP_DATA = 'data';
     public const GROUP_CRON = 'cron';
+    public const GROUP_PLUGINS = 'plugins';
 
-    public const GROUPS = [self::GROUP_SERVER, self::GROUP_SECURITY, self::GROUP_DATA, self::GROUP_CRON];
+    public const GROUPS = [self::GROUP_SERVER, self::GROUP_SECURITY, self::GROUP_DATA, self::GROUP_CRON, self::GROUP_PLUGINS];
 
     /**
      * Only a..z, 0..9 and "-": the key is part of an address, and names such as "server.php" are blocked by the

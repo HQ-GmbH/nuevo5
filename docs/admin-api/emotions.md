@@ -58,7 +58,7 @@ Angemeldet, Recht `emotion` / `read`. `modes` (Raster), `listingVisibilities`, `
 
 ## `GET /v1/emotions/components` – Bausteine
 
-Angemeldet, Recht `emotion` / `read`. Alle Bausteine des Kerns und der Plugins mit ihren Feldern, Texte in der Sprache des Benutzers. `xType` benennt einen Baustein unabhängig von der Installation, `id` nicht. `plugin.active` ist `false`, wenn der Baustein nur noch in vorhandenen Einkaufswelten vorkommen, aber nicht neu hinzugefügt werden kann.
+Angemeldet, Recht `emotion` / `read`. Alle Bausteine des Kerns und der Plugins mit ihren Feldern, Texte in der Sprache des Benutzers. `xType` benennt einen Baustein unabhängig von der Installation, `id` nicht. `plugin.active` ist `false`, wenn der Baustein nur noch in vorhandenen Einkaufswelten vorkommen, aber nicht neu hinzugefügt werden kann. `limits` sind die Grenzen für die Größe; `known: false` heißt, dass weder der Kern noch das Plugin sie nennt.
 
 Je Feld stehen die gespeicherten Angaben (`xType`, `valueType`, `defaultValue`, `required`, …) und `form`, die Beschreibung für das Formular des neuen Backends im Format der [Konfigurationsfelder](./plugin-config.md). Ist `form` gleich `null`, nennt `reason` den Grund:
 
@@ -68,6 +68,8 @@ Je Feld stehen die gespeicherten Angaben (`xType`, `valueType`, `defaultValue`, 
 | `unknown_store` | Auswahl aus einer Quelle, die nur das klassische Modul kennt |
 | `invalid_store` | Auswahl ohne gültige Quelle |
 | `radio_group` | weitere Auswahlmöglichkeit; das erste Feld gleichen Namens beschreibt alle |
+
+Ein Plugin kann `limits` und `form` seiner eigenen Bausteine festlegen: [`../plugins/einkaufswelt-elemente.md`](../plugins/einkaufswelt-elemente.md).
 
 `form` und die Werte einer Einkaufswelt haben verschiedene Formen: `default` ist ein Formularwert (`true`, `500`), gespeichert ist Text (`"1"`, `"500"`). Die Umrechnung steht in [`../backend/emotion-elements-content.md`](../backend/emotion-elements-content.md).
 
@@ -161,9 +163,10 @@ Eine aktive Landingpage ohne übergeordnete braucht einen Shop. `customerStreamI
 | `outside` | liegt außerhalb des Rasters, auch ausgeblendet |
 | `overlap` | geändertes Element liegt auf einem anderen sichtbaren |
 | `row_mode` | im Modus `rows` höher als eine Zeile |
-| `size` | kleiner oder größer als das Element erlaubt |
+| `size` | kleiner oder größer als das Element erlaubt; ein vorhandenes Element außerhalb der Grenzen darf mit unveränderter Größe umziehen |
 | `format` | der Wert passt nicht zum Feld, z. B. der Link eines Banners (`values.link`) oder eines Bildes im Slider (`values.banner_slider.1.link`); vorhandene Links bleiben gültig, bis sie geändert werden |
 | `too_many` | mehr als 1 000 Elemente oder 200 Werte je Element |
+| weitere | bei `elements.N.values.*` eines Plugins: Codes seiner eigenen Prüfung, z. B. `not_found` |
 
 Werden `mode`, `cols` oder `rows` kleiner oder anders, zählen alle Elemente. Ohne `elements` im Body steht der Fehler dann bei `settings.mode`, `settings.cols` oder `settings.rows`.
 

@@ -9,6 +9,6 @@ export default {
     { path: '/', name: 'home', component: () => import('./HomeView.vue') },
     { path: '/start-page', name: 'home-settings', component: () => import('./HomeSettingsView.vue') },
   ],
-  // DATEV texts: threshold for sales to other EU countries
-  messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../datev/i18n')],
+  // DATEV texts: threshold for sales to other EU countries; extensions: tiles of plugins
+  messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../datev/i18n'), () => import('../../extensions/i18n')],
 } satisfies AdminModule;

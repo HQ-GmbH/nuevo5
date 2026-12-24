@@ -5,9 +5,9 @@ import { mdiAlertCircleOutline, mdiAlertOutline, mdiCheckCircleOutline, mdiHelpC
 import type { RouteLocationRaw } from 'vue-router';
 import type { CheckEntry, CheckGroup, CheckRecord, CheckSeverity, CheckSummary, LightStatus, RecordType } from '../../api/types/system-check';
 
-export const GROUPS: readonly CheckGroup[] = ['server', 'security', 'data', 'cron'];
+export const GROUPS: readonly CheckGroup[] = ['server', 'security', 'data', 'cron', 'plugins'];
 
-/** What matters for the server and its security changes seldom, but nobody should see results of last week */
+/** What matters for the server, its security and the plugins changes seldom, but nobody should see results of last week */
 const FRESH_MS = 15 * 60 * 1000;
 
 const RANK: Record<CheckSeverity, number> = { error: 5, warning: 4, unknown: 2, hint: 1, ok: 0 };
@@ -57,19 +57,19 @@ export function runnable(entries: readonly CheckEntry[], group: CheckGroup): str
 
 /** Groups to check when the page opens. The checks of the shop data only run on request and at night. */
 export function outdated(entries: readonly CheckEntry[], now: number): CheckGroup[] {
-  return (['server', 'security'] as const).filter((group) => {
+  return (['server', 'security', 'plugins'] as const).filter((group) => {
     const keys = runnable(entries, group);
 
     return entries.some((entry) => keys.includes(entry.key) && (entry.checkedAt === null || now - Date.parse(entry.checkedAt) > FRESH_MS));
   });
 }
 
-/** One request per group, but the shop data one by one: that shows progress and keeps every request short. */
+/** One request per group, but shop data and plugins one by one: that shows progress and keeps every request short. */
 export function batches(entries: readonly CheckEntry[], groups: readonly CheckGroup[]): string[][] {
   return groups.flatMap((group) => {
     const keys = runnable(entries, group);
 
-    return group === 'data' ? keys.map((key) => [key]) : keys.length > 0 ? [keys] : [];
+    return group === 'data' || group === 'plugins' ? keys.map((key) => [key]) : keys.length > 0 ? [keys] : [];
   });
 }
 
@@ -103,6 +103,7 @@ const PAGES: Record<string, PageLink> = {
   'support-php': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
   'support-database': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
   plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
+  'extensions-off': { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
   'article-variant-image': { to: { name: 'missing-images', query: { tab: 'variants' } }, right: ['article', 'read'] },
   'article-image-file': { to: { name: 'missing-images', query: { tab: 'originals' } }, right: ['article', 'read'] },
   cron: { to: { name: 'cronjobs' }, right: ['config', 'read'] },

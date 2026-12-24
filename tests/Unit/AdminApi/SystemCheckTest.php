@@ -35,6 +35,8 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheckOverview;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
+use Nuevo5\PluginSdk\Check\PluginCheckFinding;
+use Nuevo5\PluginSdk\Check\PluginCheckInfo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -126,6 +128,24 @@ class SystemCheckTest extends TestCase
     {
         $this->expectException(LogicException::class);
         (new SystemCheckRegistry([$this->provider('one'), $this->provider('one')]))->all();
+    }
+
+    public function testFindingsOfPluginsAreCodesWithANumber(): void
+    {
+        static::assertSame(1, (new PluginCheckFinding('empty', Severity::Warning))->count);
+        $refused = 0;
+        foreach ([
+            static fn (): PluginCheckFinding => new PluginCheckFinding('Müller, Hamburg', Severity::Warning),
+            static fn (): PluginCheckFinding => new PluginCheckFinding('empty', Severity::Warning, 0),
+            static fn (): PluginCheckInfo => new PluginCheckInfo('', 'Description', []),
+        ] as $create) {
+            try {
+                $create();
+            } catch (InvalidArgumentException) {
+                ++$refused;
+            }
+        }
+        static::assertSame(3, $refused);
     }
 
     #[DataProvider('invalidKeys')]

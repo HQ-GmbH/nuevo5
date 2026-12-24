@@ -160,6 +160,7 @@ final class ComponentLibrary
         private readonly Connection $connection,
         private readonly Shopware_Components_Snippet_Manager $snippets,
         private readonly EmotionFieldMapper $mapper,
+        private readonly ElementDefinitions $definitions,
     ) {
     }
 
@@ -168,7 +169,7 @@ final class ComponentLibrary
      *
      * @param mixed $locale locale of the backend user (identity of the session)
      *
-     * @return list<array<string, mixed>> each with the form of its fields (EmotionFieldMapper)
+     * @return list<array<string, mixed>> each with the form of its fields (EmotionFieldMapper) and what its plugin says about it (ElementDefinitions)
      */
     public function all(mixed $locale): array
     {
@@ -179,7 +180,7 @@ final class ComponentLibrary
         }
 
         return array_map(
-            fn (array $row): array => $this->mapper->describe(self::present($row, $fields[(int) $row['id']] ?? [], $text), $text),
+            fn (array $row): array => $this->definitions->describe($this->mapper->describe(self::present($row, $fields[(int) $row['id']] ?? [], $text), $text)),
             $this->connection->fetchAllAssociative(
                 'SELECT c.id, c.name, c.x_type, c.cls, c.pluginID, p.name AS plugin_name, p.label AS plugin_label, p.active AS plugin_active
                  FROM s_library_component c LEFT JOIN s_core_plugins p ON p.id = c.pluginID ORDER BY c.id'

@@ -3,14 +3,17 @@
 // System check: order, what runs when, and a text in both languages for every check and finding of the server.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import type { CheckEntry, RecordType } from '../src/api/types/system-check';
 import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
 import texts from '../src/features/system-check/i18n';
-import { requirementValue } from '../src/features/system-check/texts';
+import { requirementValue, useCheckTexts } from '../src/features/system-check/texts';
+import { i18n } from '../src/i18n';
 
 const entry = (key: string, changes: Partial<CheckEntry> = {}): CheckEntry => ({
   key, group: 'server', status: 'ok', restricted: false, count: 0, details: [], acknowledged: 0, checkedAt: '2026-12-22T10:00:00+01:00',
-  live: false, onDemand: false, nightly: true, listed: false, acknowledgeable: true, ...changes,
+  live: false, onDemand: false, nightly: true, listed: false, acknowledgeable: true, plugin: null, ...changes,
 });
 
 const now = Date.parse('2026-12-22T10:10:00+01:00');
@@ -37,6 +40,12 @@ describe('system check', () => {
     const entries = [entry('a'), entry('b'), entry('live', { live: true }), entry('x', { group: 'data' }), entry('y', { group: 'data' }), entry('slow', { group: 'data', onDemand: true }), entry('no', { group: 'data', restricted: true })];
     expect(runnable(entries, 'data')).toEqual(['x', 'y']);
     expect(batches(entries, ['server', 'security', 'data'])).toEqual([['a', 'b'], ['x'], ['y']]);
+  });
+
+  it('checks plugins on opening, one by one', () => {
+    const entries = [entry('extensions-off', { group: 'plugins', checkedAt: null }), entry('acme-empty', { group: 'plugins', checkedAt: null })];
+    expect(outdated(entries, now)).toEqual(['plugins']);
+    expect(batches(entries, ['plugins'])).toEqual([['extensions-off'], ['acme-empty']]);
   });
 
   it('replaces only what was checked', () => {
@@ -79,6 +88,22 @@ describe('texts of the checks', () => {
         expect(names(english[key]?.finding[code] ?? ''), `${key}.${code}`).toEqual(names(text));
       }
     }
+  });
+
+  it('shows the texts a plugin brings, with the number, and those of the core for everything else', () => {
+    i18n.global.locale.value = 'de';
+    i18n.global.mergeLocaleMessage('de', texts.de as never);
+    const plugin = { name: 'Acme', label: 'Acme', title: 'Größentabellen', description: '', advice: 'Fülle sie', findings: { empty: 'Ohne Zeilen' }, link: null };
+    let result: ReturnType<typeof useCheckTexts> | undefined;
+    const app = createSSRApp({ setup: () => { result = useCheckTexts(() => [entry('acme-empty', { plugin })]); return () => null; } }).use(i18n);
+    return renderToString(app).then(() => {
+      const item = { severity: 'warning' as const, count: 1200, params: {} };
+      expect([result?.title('acme-empty'), result?.meaning('acme-empty'), result?.advice('acme-empty')]).toEqual(['Größentabellen', '', 'Fülle sie']);
+      expect(result?.finding('acme-empty', { ...item, code: 'empty' })).toBe('Ohne Zeilen: 1.200');
+      expect(result?.finding('acme-empty', { ...item, code: 'other' })).toBe('other: 1.200');
+      expect(result?.finding('acme-empty', { ...item, code: 'check_failed' })).toBe(texts.de.systemChecks.failed);
+      expect(result?.title('cron')).toBe(texts.de.systemChecks.checks.cron.title);
+    });
   });
 
   it('says what a requirement needs instead of 1 and nothing', () => {

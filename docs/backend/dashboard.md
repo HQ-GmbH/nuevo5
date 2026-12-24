@@ -44,9 +44,10 @@ Das Suchfeld gehört zum [Rahmen](shell.md#suche) (`components/shell/SearchDialo
 Regeln:
 
 - Eine Kachel mit `Dashboard\ConditionalTile` erscheint nur, wenn `isNeeded()` es sagt; sie wird bei jedem Aufruf der Startseite gefragt.
-- Der Name beginnt mit dem Namen des Plugins (`acme-returns`) und bleibt gleich, weil er in den Einstellungen der Benutzer steht.
+- Der Name beginnt mit dem Präfix aus `extension.json` oder ist das Präfix selbst; Kacheln und Aufgaben mit anderen Namen fehlen dann. Ohne `extension.json` genügt der Name des Plugins (`acme-returns`). Er bleibt gleich, weil er in den Einstellungen der Benutzer steht.
 - Jede Erweiterung nennt ihre Rechte. Der Server prüft sie vor dem Aufruf.
 - Texte liefert das Plugin für `de` und `en`. Die Oberfläche zeigt sie immer als Text, nie als HTML, und kennzeichnet sie mit „Plugin“.
+- Eine eigene Darstellung der Kachel in Vue ist möglich: [`../plugins/kacheln.md`](../plugins/kacheln.md). Scheitert sie, zeigt `DashboardTile.vue` die Zeilen.
 - Ein ungültiger oder doppelter Name lässt nur diesen Eintrag weg; der Grund steht im Log.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*

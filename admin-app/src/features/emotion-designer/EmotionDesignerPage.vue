@@ -183,7 +183,7 @@ function setDisplay(value: Display): void {
 const viewItems = computed(() => [...VIEWS].reverse().map((entry) => ({ value: entry, title: `${t(`designer.view.${entry}`)}, ${t(views.value.includes(entry) && views.value.length > 1 ? 'designer.view.connected' : 'designer.view.separate')}` })));
 const viewUnused = computed(() => emotion.value !== null && !emotion.value.settings.devices.includes(DEVICES[view.value]));
 
-const library = computed(() => libraryItems(components.value.values(), designer.addable, (name) => t('designer.library.pluginName', { name }), locale.value));
+const library = computed(() => libraryItems(components.value.values(), designer.addable, (name) => t('designer.library.pluginName', { name }), locale.value, (xType) => emotionRegistry.type(xType)?.icon ?? null));
 const hiddenHere = computed(() => layout.value.elements.filter((element) => !element.views[view.value].visible).map(({ key, views: places }) => ({ key, shown: [...VIEWS].reverse().filter((entry) => places[entry].visible) })));
 
 function warnings(key: string): string[] {

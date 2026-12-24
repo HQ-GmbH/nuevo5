@@ -3,8 +3,8 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Traffic light of the shop: server, security, shop data and cron jobs (docs/backend/system-check.md). Server and
-// security are checked when the page opens, the shop data only on request and at night.
+// Traffic light of the shop: server, security, shop data, cron jobs and plugins (docs/backend/system-check.md). The
+// shop data are only checked on request and at night, the others when the page opens.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
@@ -21,7 +21,6 @@ import { useCheckTexts } from './texts';
 
 const { t } = useI18n();
 const session = useSessionStore();
-const { title } = useCheckTexts();
 const { tab, select } = useTabs(() => GROUPS);
 
 const overview = ref<CheckOverview | null>(null);
@@ -36,6 +35,7 @@ let left = false;
 onBeforeUnmount(() => { left = true; });
 
 const entries = computed(() => overview.value?.checks ?? []);
+const { title } = useCheckTexts(() => entries.value);
 const inTab = computed(() => sortEntries(entries.value.filter((entry) => entry.group === tab.value)));
 const attention = computed(() => inTab.value.filter((entry) => statusOf(entry) !== 'ok'));
 const fine = computed(() => inTab.value.filter((entry) => statusOf(entry) === 'ok'));

@@ -3,13 +3,15 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Frame of a tile: heading, link, loading and errors. The content is a component below tiles/, for a plugin always
-// PluginTile.vue.
+// Frame of a tile: heading, link, loading and errors. The content is a component below tiles/, for a plugin
+// PluginTile.vue or its own display (sdk.tiles), which PluginTile.vue replaces if it fails.
 import { type Component, computed, onMounted, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import type { DashboardTile, PluginTileData } from '../../api/types/dashboard';
 import { linkTarget } from '../../backendLink';
+import ExtensionBoundary from '../../extensions/ExtensionBoundary.vue';
+import { tileFor } from '../../extensions/registry';
 import { useSessionStore } from '../../stores/session';
 import { tileError, tileLink } from './dashboard';
 import LastOrdersTile from './tiles/LastOrdersTile.vue';
@@ -50,6 +52,12 @@ const error = ref<string | null>(null);
 const loading = ref(false);
 
 const content = computed(() => (props.tile.plugin === null ? TILES[props.tile.name] ?? PluginTile : PluginTile));
+/** Only of the plugin the tile belongs to */
+const own = computed(() => {
+  const found = props.tile.plugin === null ? null : tileFor(props.tile.name);
+
+  return found?.owner.plugin === props.tile.plugin ? found : null;
+});
 const heading = computed(() => props.tile.label ?? t(`dashboard.tile.${props.tile.name}`));
 const link = computed(() => {
   if (props.tile.plugin === null) {
@@ -101,6 +109,9 @@ watch(() => props.refresh, () => {
         <v-btn size="small" variant="tonal" class="mt-2" :aria-label="t('dashboard.retryTile', { name: heading })" @click="load">{{ t('dashboard.retry') }}</v-btn>
       </div>
       <v-progress-linear v-else-if="data === null" indeterminate :aria-label="t('dashboard.loadingTile', { name: heading })" />
+      <ExtensionBoundary v-else-if="own" :component="own.component" :plugin="own.owner.label" :data="data">
+        <PluginTile :data="data as unknown as PluginTileData" />
+      </ExtensionBoundary>
       <component :is="content" v-else :data="data" />
     </v-card-text>
   </v-card>

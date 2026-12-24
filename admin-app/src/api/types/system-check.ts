@@ -1,7 +1,9 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // System check with the warning about the cron jobs (docs/admin-api/system-check.md).
-export type CheckGroup = 'server' | 'security' | 'data' | 'cron';
+import type { BackendLink } from './dashboard';
+
+export type CheckGroup = 'server' | 'security' | 'data' | 'cron' | 'plugins';
 export type CheckSeverity = 'ok' | 'hint' | 'unknown' | 'warning' | 'error';
 export type LightStatus = 'ok' | 'warning' | 'error' | 'unchecked';
 
@@ -10,6 +12,18 @@ export interface CheckDetail {
   severity: CheckSeverity;
   count: number;
   params: Record<string, string | number>;
+}
+
+/** Texts of a check a plugin brings, in the language of the user. */
+export interface CheckPlugin {
+  name: string;
+  label: string;
+  title: string;
+  description: string;
+  advice: string;
+  /** By code of the finding */
+  findings: Record<string, string>;
+  link: BackendLink | null;
 }
 
 export interface CheckEntry {
@@ -30,6 +44,8 @@ export interface CheckEntry {
   nightly: boolean;
   listed: boolean;
   acknowledgeable: boolean;
+  /** Null: a check of the core, its texts are in the backend */
+  plugin: CheckPlugin | null;
 }
 
 export interface CheckOverview {

@@ -20,6 +20,8 @@ namespace Nuevo5\AdminApi\Report;
 
 use LogicException;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Internal\PluginNames;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -42,6 +44,7 @@ class ReportRegistry
     public function __construct(
         private readonly iterable $services,
         private readonly LoggerInterface $logger,
+        private readonly ?ExtensionRegistry $extensions = null,
     ) {
     }
 
@@ -77,6 +80,9 @@ class ReportRegistry
         $name = $report->name();
         if (preg_match(self::NAME, $name) !== 1) {
             throw new LogicException('The name must be lower case letters, digits and hyphens.');
+        }
+        if ($this->extensions !== null) {
+            PluginNames::assertOwn($this->extensions, $report, $name);
         }
         RegisteredRights::validate($report::class, $report->rights(), false);
         $known = $this->reports[$name] ?? null;

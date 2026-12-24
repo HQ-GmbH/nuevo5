@@ -56,6 +56,14 @@ describe('moving and resizing', () => {
     expect(resize(grid({ a: '1/1–1/1' }, { mode: 'rows' }), 'a', XL, { rows: 2, cols: 1 })).toMatchObject({ problem: 'rowMode' });
   });
 
+  it('moves an old element outside its limits as long as its size stays', () => {
+    const old = grid({ a: '1/1–3/1' }, { limits: { a: { minCols: 2, maxRows: 2 } } });
+    expect(check(old, 'xl', 'a', { startRow: 2, startCol: 3, endRow: 4, endCol: 3 })).toBeNull();
+    expect(check(old, 'xl', 'a', { startRow: 1, startCol: 1, endRow: 4, endCol: 1 })).toMatchObject({ problem: 'size' });
+    expect(check(old, 'xl', 'a', { startRow: 1, startCol: 1, endRow: 2, endCol: 2 })).toBeNull();
+    expect(conflicts(old).filter(({ view }) => view === 'xl')).toHaveLength(1);
+  });
+
   it('sets position and size in one step and refuses numbers that are none', () => {
     const layout = grid({ a: '1/1–1/1', b: '1/2–1/2' });
     expect(placeOf(layoutOf(place(layout, 'a', XL, rect('2/2–3/4'))), 'a')).toBe('2/2–3/4');

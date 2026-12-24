@@ -22,7 +22,7 @@ const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ changed: [run: CheckRun] }>();
 const { t } = useI18n();
 const session = useSessionStore();
-const { title, finding } = useCheckTexts();
+const { title, finding } = useCheckTexts(() => (props.entry === null ? [] : [props.entry]));
 returnFocus(open);
 const id = useId();
 const closeButton = ref<{ $el: HTMLElement } | null>(null);

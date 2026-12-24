@@ -860,7 +860,7 @@ components:
             minRows: {type: integer}
             maxCols: {type: [integer, 'null']}
             maxRows: {type: [integer, 'null']}
-            known: {type: boolean, description: 'false: the element has no definition of its limits'}
+            known: {type: boolean, description: 'false: neither the core nor the plugin of the element defines its limits'}
         fields: {type: array, items: {$ref: '#/components/schemas/EmotionComponentField'}}
     EmotionComponentField:
       type: object
@@ -882,7 +882,7 @@ components:
         displayField: {type: string}
         valueField: {type: string}
         form:
-          description: 'null: the new backend cannot show the field, see reason'
+          description: 'null: the new backend cannot show the field, see reason. The plugin of the element may change the form'
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/EmotionFieldForm'}
@@ -900,7 +900,7 @@ components:
         scope: {type: string, enum: [record]}
         default: {description: value for a new element}
         readOnly: {type: boolean}
-        hidden: {type: boolean, description: 'hidden field of a plugin, the value is kept'}
+        hidden: {type: boolean, description: 'hidden field of a plugin, the value is kept; with readOnly: false the own form of the plugin sets it'}
         translatable: {type: boolean}
         code: {type: boolean, description: 'program code that runs in the shop, never here'}
         format: {type: string, enum: [url, youtube-id, css-color, banner-link, banner-areas, banner-slides, manufacturers]}

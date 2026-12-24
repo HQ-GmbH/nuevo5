@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\SystemCheck;
 
 use LogicException;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\PluginSdk\Check\PluginCheck;
 use Nuevo5\PluginSdk\Internal\PluginEntries;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -35,9 +36,13 @@ class SystemCheckRegistry
 
     /**
      * @param iterable<SystemCheckProvider> $providers
+     * @param PluginChecks|null             $plugins   checks with the contract of the SDK
      */
-    public function __construct(private readonly iterable $providers, private readonly LoggerInterface $logger = new NullLogger())
-    {
+    public function __construct(
+        private readonly iterable $providers,
+        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ?PluginChecks $plugins = null,
+    ) {
     }
 
     /**
@@ -48,7 +53,10 @@ class SystemCheckRegistry
         if ($this->checks === null) {
             $checks = $owners = [];
             PluginEntries::add(
-                PluginEntries::of($this->providers, static fn (SystemCheckProvider $provider): iterable => $provider->checks()),
+                [
+                    ...PluginEntries::of($this->providers, static fn (SystemCheckProvider $provider): iterable => $provider->checks()),
+                    ...($this->plugins === null ? [] : PluginEntries::of($this->plugins->services, fn (PluginCheck $check): iterable => [$this->plugins->translate($check)])),
+                ],
                 static function (SystemCheck $check, object $provider) use (&$checks, &$owners): void {
                     if (isset($checks[$check->key])) {
                         throw new LogicException(sprintf('System check "%s" exists twice: %s and %s.', $check->key, $owners[$check->key], $provider::class));

@@ -6,7 +6,9 @@
 // One check: what it found, what that means for the shop and what to do.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import type { CheckEntry } from '../../api/types/system-check';
+import { linkTarget } from '../../backendLink';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { pageOf, statusOf } from './checks';
@@ -17,11 +19,15 @@ const props = defineProps<{ entry: CheckEntry; busy: boolean; disabled: boolean 
 const emit = defineEmits<{ check: []; open: [] }>();
 const { t } = useI18n();
 const session = useSessionStore();
-const { title, meaning, advice, finding } = useCheckTexts();
+const router = useRouter();
+const { title, meaning, advice, finding } = useCheckTexts(() => [props.entry]);
 
 const status = computed(() => statusOf(props.entry));
 const quiet = computed(() => status.value === 'ok' || status.value === 'unchecked');
 const link = computed(() => {
+  if (props.entry.plugin !== null) {
+    return quiet.value ? null : linkTarget(props.entry.plugin.link, session.menu, (name) => router.hasRoute(name));
+  }
   const page = pageOf(props.entry.key);
 
   return page && !quiet.value && session.can(...page.right) ? page.to : null;
@@ -53,6 +59,7 @@ const openLabel = computed(() => {
     <v-card-title tag="h3" class="text-wrap d-flex flex-wrap align-center ga-2">
       <span class="name">{{ title(entry.key) }}</span>
       <StatusChip :status="status" />
+      <v-chip v-if="entry.plugin" size="small" label>{{ t('systemChecks.ofPlugin', { plugin: entry.plugin.label }) }}</v-chip>
     </v-card-title>
     <v-card-text>
       <p v-if="entry.restricted" class="mb-2">{{ t(restrictedText) }}</p>
@@ -60,8 +67,8 @@ const openLabel = computed(() => {
         <ul v-if="entry.details.length > 0" class="details mb-2">
           <li v-for="detail in entry.details" :key="`${detail.severity} ${detail.code}`">{{ finding(entry.key, detail) }}</li>
         </ul>
-        <p class="mb-2">{{ meaning(entry.key) }}</p>
-        <p v-if="!quiet && status !== 'unknown'" class="mb-2"><strong>{{ t('systemChecks.advice') }}</strong> {{ advice(entry.key) }}</p>
+        <p v-if="meaning(entry.key)" class="mb-2">{{ meaning(entry.key) }}</p>
+        <p v-if="!quiet && status !== 'unknown' && advice(entry.key)" class="mb-2"><strong>{{ t('systemChecks.advice') }}</strong> {{ advice(entry.key) }}</p>
         <p v-if="entry.onDemand" class="text-body-2 text-medium-emphasis mb-2">{{ t(entry.nightly ? 'systemChecks.slow' : 'systemChecks.slowOnRequest') }}</p>
       </template>
       <div class="d-flex flex-wrap align-center ga-2">

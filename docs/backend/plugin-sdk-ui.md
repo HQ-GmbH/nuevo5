@@ -2,7 +2,7 @@
 
 Modulname `plugin-sdk-ui`. Plugins bringen eigene Seiten und Teile von Seiten als fertige ES-Module mit. Das Backend lädt sie nach der Anmeldung, ohne neuen Build. Der Vertrag mit den Plugins ist [`plugin-sdk/admin/index.d.ts`](../../plugin-sdk/admin/index.d.ts); alles unter `admin-app/src/extensions/` ist intern und kann sich jederzeit ändern.
 
-Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen, freigegebene Bausteine sowie Reiter, Karten und Aktionen auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien sind fertig. Aktionen in Listen, Zellen, Kacheln und Elemente der Einkaufswelten kann ein Plugin schon anmelden, die Seiten des Kerns zeigen sie noch nicht. Der Vertrag soll sich selten ändern: Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten.
+Stand: SDK-Version 1.0 in Arbeit. Seiten, Menü, Texte, Anfragen, freigegebene Bausteine, Reiter, Karten und Aktionen auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien, Spalten und Aktionen in den Listen von Kunden, Bestellungen und Artikeln sowie Kacheln und Elemente der Einkaufswelten sind fertig. Der Vertrag soll sich selten ändern: Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten.
 
 ## Dateien
 

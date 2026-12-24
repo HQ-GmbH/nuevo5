@@ -15,6 +15,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>
             <argument type="service" id="Nuevo5\AdminApi\Emotion\EmotionFieldMapper"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ElementDefinitions"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Emotion\EmotionFormOptions" class="Nuevo5\AdminApi\Emotion\EmotionFormOptions">
@@ -36,6 +37,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
             <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
             <argument type="service" id="Nuevo5\Components\Emotion\AutofillReferences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ElementDefinitions"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Emotion\EmotionWarnings" class="Nuevo5\AdminApi\Emotion\EmotionWarnings">

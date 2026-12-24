@@ -229,6 +229,33 @@ final class EmotionFieldMapper
     {
     }
 
+    public static function isCore(string $xType): bool
+    {
+        return isset(self::CORE[$xType]);
+    }
+
+    /**
+     * Description of a field without its type.
+     *
+     * @param Field $field
+     *
+     * @return Form
+     */
+    public static function base(array $field): array
+    {
+        return [
+            'name' => $field['name'],
+            'type' => null,
+            'label' => ConfigFieldMapper::plainText($field['label']) ?? $field['name'],
+            'help' => ConfigFieldMapper::plainText(implode("\n", array_filter([$field['supportText'], $field['helpText']], static fn (string $part): bool => trim($part) !== ''))),
+            'required' => $field['required'],
+            'scope' => 'record',
+            'default' => null,
+            'readOnly' => false,
+            'translatable' => $field['translatable'],
+        ];
+    }
+
     /**
      * Adds "limits" to the element and "form" with "reason" to its fields.
      *
@@ -402,17 +429,7 @@ final class EmotionFieldMapper
     {
         $core = self::CORE[$component['xType']] ?? null;
         $spec = $core[$field['name']] ?? [];
-        $form = [
-            'name' => $field['name'],
-            'type' => null,
-            'label' => ConfigFieldMapper::plainText($field['label']) ?? $field['name'],
-            'help' => ConfigFieldMapper::plainText(implode("\n", array_filter([$field['supportText'], $field['helpText']], static fn (string $part): bool => trim($part) !== ''))),
-            'required' => $field['required'],
-            'scope' => 'record',
-            'default' => null,
-            'readOnly' => false,
-            'translatable' => $field['translatable'],
-        ];
+        $form = self::base($field);
         $default = $field['defaultValue'];
 
         if (EmotionValues::isJson($field['valueType'])) {

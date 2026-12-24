@@ -108,8 +108,10 @@ final class EmotionGrid
                 if (!$isChanged && !$gridChanged) {
                     continue;
                 }
-                $known = $isChanged || $before === null ? [] : self::problems($oldView, $before, $place['limits']);
-                foreach (array_diff(self::problems($view, $after, $place['limits']), $known) as $code) {
+                // An old element outside the limits can be moved as long as its size stays
+                $limits = $oldView !== null && $oldView['visible'] && self::size($oldView) === self::size($view) ? null : $place['limits'];
+                $known = $isChanged || $before === null ? [] : self::problems($oldView, $before, $limits);
+                foreach (array_diff(self::problems($view, $after, $limits), $known) as $code) {
                     $errors[] = [self::field($place, $stored, $code, $after, $view), $code];
                 }
             }
@@ -188,8 +190,7 @@ final class EmotionGrid
         if (!$view['visible']) {
             return $codes;
         }
-        $rows = $view['endRow'] - $view['startRow'] + 1;
-        $cols = $view['endCol'] - $view['startCol'] + 1;
+        [$rows, $cols] = self::size($view);
         if ($grid['mode'] === 'rows' && $rows > 1) {
             $codes[] = self::ROW_MODE;
         }
@@ -198,6 +199,16 @@ final class EmotionGrid
         }
 
         return $codes;
+    }
+
+    /**
+     * @param View $view
+     *
+     * @return array{int, int} rows and columns
+     */
+    private static function size(array $view): array
+    {
+        return [$view['endRow'] - $view['startRow'] + 1, $view['endCol'] - $view['startCol'] + 1];
     }
 
     /**

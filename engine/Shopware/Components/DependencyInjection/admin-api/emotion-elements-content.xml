@@ -14,5 +14,15 @@
         <service id="Nuevo5\AdminApi\Emotion\EmotionFieldMapper" class="Nuevo5\AdminApi\Emotion\EmotionFieldMapper">
             <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\ElementFields" class="Nuevo5\AdminApi\Emotion\ElementFields">
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Emotion\ElementDefinitions" class="Nuevo5\AdminApi\Emotion\ElementDefinitions">
+            <argument type="service" id="nuevo5.plugin_sdk.services.emotion_element"/>
+            <argument type="service" id="Nuevo5\AdminApi\Emotion\ElementFields"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+        </service>
     </services>
 </container>

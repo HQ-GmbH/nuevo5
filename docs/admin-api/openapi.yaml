@@ -163,7 +163,7 @@ tags:
   - name: stock-notifications
     description: Registrations for a mail when an article is available again
   - name: system-checks
-    description: Traffic light of the shop with checks of server, security, data and cron jobs
+    description: Traffic light of the shop with checks of server, security, data, cron jobs and plugins
   - name: system
     description: Server requirements, write permissions, files, versions and PHP
   - name: logs
@@ -27489,7 +27489,7 @@ components:
             minRows: {type: integer}
             maxCols: {type: [integer, 'null']}
             maxRows: {type: [integer, 'null']}
-            known: {type: boolean, description: 'false: the element has no definition of its limits'}
+            known: {type: boolean, description: 'false: neither the core nor the plugin of the element defines its limits'}
         fields: {type: array, items: {$ref: '#/components/schemas/EmotionComponentField'}}
     EmotionComponentField:
       type: object
@@ -27511,7 +27511,7 @@ components:
         displayField: {type: string}
         valueField: {type: string}
         form:
-          description: 'null: the new backend cannot show the field, see reason'
+          description: 'null: the new backend cannot show the field, see reason. The plugin of the element may change the form'
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/EmotionFieldForm'}
@@ -27529,7 +27529,7 @@ components:
         scope: {type: string, enum: [record]}
         default: {description: value for a new element}
         readOnly: {type: boolean}
-        hidden: {type: boolean, description: 'hidden field of a plugin, the value is kept'}
+        hidden: {type: boolean, description: 'hidden field of a plugin, the value is kept; with readOnly: false the own form of the plugin sets it'}
         translatable: {type: boolean}
         code: {type: boolean, description: 'program code that runs in the shop, never here'}
         format: {type: string, enum: [url, youtube-id, css-color, banner-link, banner-areas, banner-slides, manufacturers]}
@@ -31397,10 +31397,10 @@ components:
         force: {type: boolean, default: false, description: saves although somebody else changed it}
     SystemCheckEntry:
       type: object
-      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, nightly, listed, acknowledgeable]
+      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, nightly, listed, acknowledgeable, plugin]
       properties:
         key: {type: string, example: article-price}
-        group: {enum: [server, security, data, cron]}
+        group: {enum: [server, security, data, cron, plugins]}
         status: {enum: [ok, hint, unknown, warning, error, null], description: 'null: never checked'}
         restricted: {type: boolean, description: The user lacks a privilege for the details}
         count: {type: integer, description: Findings without those marked as intended}
@@ -31412,6 +31412,32 @@ components:
         nightly: {type: boolean, description: 'The cron job runs it, too; others read values that only the web server has'}
         listed: {type: boolean, description: Has a list of findings worth showing}
         acknowledgeable: {type: boolean}
+        plugin: {$ref: '#/components/schemas/SystemCheckPlugin'}
+    SystemCheckPlugin:
+      description: 'Texts of a check a plugin brings, in the language of the user; null: a check of the core'
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [name, label, title, description, advice, findings, link]
+          properties:
+            name: {type: string, description: Technical name of the plugin}
+            label: {type: string}
+            title: {type: string}
+            description: {type: string}
+            advice: {type: string, description: 'empty: none'}
+            findings: {type: object, description: Text by code of the finding, additionalProperties: {type: string}}
+            link:
+              description: 'Page to repair it: route with params and query, or controller and action of an entry of the menu'
+              oneOf:
+                - type: 'null'
+                - type: object
+                  required: [route, controller, action, params, query]
+                  properties:
+                    route: {type: [string, 'null']}
+                    controller: {type: [string, 'null']}
+                    action: {type: [string, 'null']}
+                    params: {type: object, additionalProperties: {type: string}}
+                    query: {type: object, additionalProperties: {type: string}}
     SystemCheckDetail:
       type: object
       required: [code, severity, count, params]
