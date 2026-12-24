@@ -275,6 +275,7 @@
                 $modalBox = me._$modalBox,
                 previous = me.options,
                 overlay = me._overlay,
+                reopened = me._closing !== null,
                 opts;
 
             // Opened while the last window still fades out: its end must not hide and empty the new one
@@ -330,6 +331,10 @@
 
             switch (opts.mode) {
                 case 'ajax':
+                    if (reopened) {
+                        // Not the content of the closed window until the answer arrives
+                        me._emptyContent();
+                    }
                     $.ajax(content, {
                         data: {
                             isXHR: 1
@@ -377,11 +382,16 @@
             var me = this,
                 opts = me.options,
                 $modalBox = me._$modalBox,
-                closing;
+                closing,
+                wasOpen;
 
             if (opts.overlay) {
                 $.overlay.close();
             }
+
+            // Before the transition: without a duration its callback comes at once
+            wasOpen = me._isOpen;
+            me._isOpen = false;
 
             $html.removeClass('no--scroll');
 
@@ -399,8 +409,7 @@
 
             $.publish('plugin/swModal/onClose', [me]);
 
-            if (me._isOpen) {
-                me._isOpen = false;
+            if (wasOpen) {
                 window.nuevo5Events.dispatch('dialog-closed', { element: $modalBox[0], type: 'modal' });
             }
 
@@ -434,10 +443,20 @@
 
             // onClose may have opened the box again
             if (!reopened && !me._isOpen) {
-                window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
-                me._$content.empty();
-                window.nuevo5Events.afterReplace(me._$content[0], 'modal');
+                me._emptyContent();
             }
+        },
+
+        /**
+         * @private
+         * @method _emptyContent
+         */
+        _emptyContent: function () {
+            var me = this;
+
+            window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
+            me._$content.empty();
+            window.nuevo5Events.afterReplace(me._$content[0], 'modal');
         },
 
         /**

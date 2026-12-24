@@ -305,6 +305,17 @@ describe('Native events, focus and announcements', function () {
             $.modal.close();
             jest.advanceTimersByTime(1000);
             expect([$box.css('display'), $box.find('.content').text(), $box.hasClass('second')]).toEqual(['none', '', false]);
+
+            // Content from the server: the old one is gone before the answer arrives
+            $.modal.open('three');
+            $.modal.close();
+            $.modal.open('/content', { mode: 'ajax' });
+            expect([$box.css('display'), $box.find('.content').text()]).toEqual(['block', '']);
+            requests.shift().success('four');
+            jest.advanceTimersByTime(1000);
+            expect([$box.css('display'), $box.find('.content').text()]).toEqual(['block', 'four']);
+            $.modal.close();
+            jest.advanceTimersByTime(1000);
         } finally {
             $.support.transition = transition;
             delete $.fn.transition;
@@ -317,6 +328,8 @@ describe('Native events, focus and announcements', function () {
         modal.setContent('two');
         modal.close();
         modal.close();
+        // Also without a fade, whose callback comes at once
+        expect([modal._$modalBox.css('display'), modal._$content.text()]).toEqual(['none', '']);
 
         expect(names().filter(function (name) { return /dialog/.test(name); })).toEqual(['dialog-opened', 'dialog-closed']);
         expect(names().slice(0, 5)).toEqual(['before-replace', 'after-replace', 'dialog-opened', 'before-replace', 'after-replace']);
