@@ -28,6 +28,7 @@
 namespace Shopware\Components\HttpCache;
 
 use Nuevo5\Components\Cache\CacheDirectory;
+use Nuevo5\Components\HttpCache\PurgeTimes;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -59,6 +60,8 @@ class Store extends BaseStore
      */
     private $ignoredUrlParameters;
 
+    private PurgeTimes $purgeTimes;
+
     /**
      * @param string   $root
      * @param string[] $cacheCookies
@@ -73,6 +76,7 @@ class Store extends BaseStore
         $this->cacheCookies = $cacheCookies;
 
         parent::__construct($root);
+        $this->purgeTimes = new PurgeTimes($root);
 
         $this->lookupOptimization = $lookupOptimization;
         $this->ignoredUrlParameters = $ignoredUrlParameters;
@@ -89,6 +93,8 @@ class Store extends BaseStore
             return false;
         }
 
+        $this->purgeTimes->note();
+
         /** @var SplFileInfo $file */
         foreach ($this->createRecursiveFileIterator($this->root) as $file) {
             if (!$file->isFile()) {
@@ -97,6 +103,11 @@ class Store extends BaseStore
 
             // skip .gitkeep
             if ($file->getFilename() === '.gitkeep') {
+                continue;
+            }
+
+            // nuevo5: keep the times of the purges, they are used as locks as well
+            if (basename($file->getPath()) === PurgeTimes::DIRECTORY) {
                 continue;
             }
 
@@ -118,8 +129,11 @@ class Store extends BaseStore
     {
         // optimized purging for x-shopware-cache-id
         if ($this->lookupOptimization && $name === 'x-shopware-cache-id') {
-            return $this->purgeByShopwareId($value);
+            return $value && $this->purgeTimes->locked($value, true, fn (): bool => $this->purgeByShopwareId($value));
         }
+
+        // nuevo5: without a value, all pages with this header are purged
+        $this->purgeTimes->note($name === 'x-shopware-cache-id' ? (string) $value : '');
 
         $headerDir = $this->root . DIRECTORY_SEPARATOR . 'md';
 
@@ -199,20 +213,32 @@ class Store extends BaseStore
 
         foreach ($cacheIds as $cacheId) {
             $key = 'ci' . hash('sha256', $cacheId);
-            if (!$content = json_decode($this->load($key), true)) {
-                $content = [];
-            }
+            // nuevo5: two pages with the same id stored at the same time must not overwrite each other here
+            $this->purgeTimes->locked($cacheId, false, function () use ($key, $cacheKey, $headerKey): void {
+                if (!$content = json_decode($this->load($key), true)) {
+                    $content = [];
+                }
 
-            // Storing the headerKey and the cacheKey will increase the lookup file size a bit
-            // but save a lot of reads when invalidating
-            $content[$cacheKey] = $headerKey;
+                // Storing the headerKey and the cacheKey will increase the lookup file size a bit
+                // but save a lot of reads when invalidating
+                $content[$cacheKey] = $headerKey;
 
-            if (!$this->save($key, json_encode($content))) {
-                throw new RuntimeException(sprintf('Could not write cacheKey "%s"', $key));
-            }
+                if (!$this->save($key, json_encode($content))) {
+                    throw new RuntimeException(sprintf('Could not write cacheKey "%s"', $key));
+                }
+            });
         }
 
         return $headerKey;
+    }
+
+    /**
+     * nuevo5: whether an id of the response was purged since the given time (microtime). The response can then contain
+     * the former values and must not be stored.
+     */
+    public function wasPurgedSince(Response $response, float $time): bool
+    {
+        return $this->purgeTimes->isPurgedSince((string) $response->headers->get('x-shopware-cache-id'), $time);
     }
 
     /**
@@ -270,7 +296,8 @@ class Store extends BaseStore
          */
         $uri = sprintf(
             '%s%s%s',
-            $request->getSchemeAndHttpHost(),
+            // nuevo5: with the base path, as getUri() above
+            $request->getSchemeAndHttpHost() . $request->getBaseUrl(),
             $path,
             empty($stringParams) ? '' : "?$stringParams"
         );

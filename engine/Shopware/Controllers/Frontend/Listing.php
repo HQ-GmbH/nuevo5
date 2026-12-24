@@ -20,9 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 use Enlight_Controller_Request_RequestHttp as Request;
+use Nuevo5\Components\HttpCache\PageParameters;
 use Shopware\Bundle\ControllerBundle\Exceptions\ResourceNotFoundException;
 use Shopware\Bundle\EmotionBundle\Service\StoreFrontEmotionDeviceConfigurationInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -164,7 +168,7 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
             'sBanner' => Shopware()->Modules()->Marketing()->sBanner($categoryId),
             'sCategoryContent' => $categoryContent,
             'Controller' => 'listing',
-            'params' => $this->Request()->getParams(),
+            'params' => $this->get(PageParameters::class)->withoutIgnored($this->Request()->getParams()),
         ]);
 
         $this->View()->assign($config);
@@ -637,7 +641,8 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
             'sCategoryContent' => $categoryContent,
             'activeFilterGroup' => $request->getQuery('sFilterGroup'),
             'ajaxCountUrlParams' => ['sCategory' => $categoryContent['id']],
-            'params' => $request->getParams(),
+            // nuevo5: links in the page must not depend on parameters of advertising
+            'params' => $this->get(PageParameters::class)->withoutIgnored($request->getParams()),
         ]);
 
         if (!empty($categoryContent['template'])) {

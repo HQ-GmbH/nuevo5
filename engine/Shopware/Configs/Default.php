@@ -344,6 +344,29 @@ return array_replace_recursive([
             'siteurl',
             '_ga',
             'fbclid',         // Facebook
+            // nuevo5: further identifiers that advertising networks and newsletter services append to links
+            'gbraid',         // Google
+            'wbraid',
+            'gclsrc',
+            'dclid',
+            'gad_source',
+            'gad_campaignid',
+            'srsltid',
+            '_gl',
+            'utm_id',
+            'msclkid',        // Microsoft
+            'ttclid',         // TikTok
+            'twclid',         // X
+            'li_fat_id',      // LinkedIn
+            'igshid',         // Instagram
+            'epik',           // Pinterest
+            'mc_cid',         // Mailchimp
+            'mc_eid',
+            'mtm_campaign',   // Matomo
+            'mtm_source',
+            'mtm_medium',
+            'mtm_content',
+            'mtm_keyword',
         ],
     ],
     'session' => [

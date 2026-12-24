@@ -1,6 +1,6 @@
 # Modul „Caches, Performance, Sitemap“
 
-Modulname `caches`. Endpunkte: [`../admin-api/caches.md`](../admin-api/caches.md). Ersetzt das Ext-JS-Modul `performance` (Tabs „Start“, „Cache“, „Einstellungen“) und den Menüpunkt „Shopcache leeren“. Läufe wie SEO-URLs, Suchindex und Aufwärmen: [`maintenance-runs.md`](./maintenance-runs.md).
+Modulname `caches`. Endpunkte: [`../admin-api/caches.md`](../admin-api/caches.md). Ersetzt das Ext-JS-Modul `performance` (Tabs „Start“, „Cache“, „Einstellungen“) und den Menüpunkt „Shopcache leeren“. Läufe wie SEO-URLs, Suchindex und Aufwärmen: [`maintenance-runs.md`](./maintenance-runs.md). Was der Seiten-Cache tut, warum der Browser „no-cache“ zeigt und wie man ihn prüft: [`http-cache.md`](./http-cache.md).
 
 ## Caches leeren
 
@@ -27,6 +27,7 @@ await askToClearCaches(['config', 'template', 'theme', 'http', 'proxy']);
 - Die laufende Anfrage und Sitzungen bleiben bestehen: Sitzungen liegen in der Datenbank, der Container im Arbeitsspeicher der Anfrage.
 - `theme` löscht nicht den ganzen Ordner. `ThemeFiles` vergibt neue Dateinamen und behält die bisher verwendeten Dateien bis zum nächsten Leeren. So verlieren Seiten, die Besucher gerade offen haben, nicht ihr Aussehen, und Browser laden keine alte Datei aus dem eigenen Cache.
 - Einträge des allgemeinen Caches nach Schlagwort entfernt nur `TaggedCache::clean()`: APCu, der übliche Speicher auf Servern mit dieser Erweiterung, kennt keine Schlagwörter. `Zend_Cache_Core::clean()` mit Schlagwörtern bewirkt dort nichts, und der Shop arbeitet bis zu einer Stunde mit alten Einstellungen.
+- `http` leert auch die eingetragenen Cache-Server (`Nuevo5\Components\HttpCache\CacheServers`, [Varnish](../handbuch/varnish.md)). Antwortet einer nicht, steht `http` in `failed`. Höchstens 3 Sekunden je Aufruf; danach fragt derselbe Vorgang den Server 30 Sekunden lang nicht und leert ihn dann ganz, weil er Änderungen verpasst hat.
 - Für einzelne Artikel oder Kategorien ist `ContentRefresh` da; dafür leert niemand den ganzen Cache.
 
 Tastenkürzel: Strg+Alt+X wie im klassischen Backend. AltGr zählt nicht, weil es Zeichen erzeugt; bei offenem Dialog ist das Kürzel aus.

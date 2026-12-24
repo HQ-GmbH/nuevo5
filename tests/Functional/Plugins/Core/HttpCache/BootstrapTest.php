@@ -31,17 +31,30 @@ use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace;
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_Response;
+use Enlight_Controller_Response_ResponseTestCase;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
+use Nuevo5\Components\HttpCache\PurgeTimes;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Bundle\AccountBundle\Service\StoreFrontCustomerGreetingServiceInterface;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginInstaller;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\Tax;
 use Shopware\Components\CacheManager;
+use Shopware\Components\HttpCache\CacheRouteGenerationService;
+use Shopware\Components\HttpCache\CacheTimeServiceInterface;
 use Shopware\Components\HttpCache\DefaultCacheTimeService;
 use Shopware\Components\HttpCache\DefaultRouteService;
 use Shopware\Components\HttpCache\DynamicCacheTimeService;
 use Shopware\Components\Plugin\CachedConfigReader;
+use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Tests\Functional\Helper\Utils;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use ShopwarePlugins\HttpCache\CacheControl;
+use Symfony\Component\Filesystem\Filesystem;
 
 class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -173,6 +186,88 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         );
     }
 
+    /**
+     * Each context (customer group, tax rules) has its own version of a page.
+     */
+    public function testPageIsStoredOnlyForItsOwnContext(): void
+    {
+        $this->resetHttpCache(['cacheControllers' => "frontend/index 100\r\n"]);
+        $this->Request()->setCookie('x-cache-context-hash', 'another-context');
+        $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+
+        $response = $this->dispatch('/');
+
+        static::assertSame('no-cache, private', $this->getHeader('Cache-Control', $response));
+        static::assertSame('', (string) $this->getCookie($response, 'x-cache-context-hash'));
+    }
+
+    /**
+     * Stored for visitors without content of their own, not stored otherwise
+     */
+    #[DataProvider('provideAnswersForOneVisitor')]
+    public function testAnswersForOneVisitorAreNotStored(string $address, string $route, string $state): void
+    {
+        foreach (['' => 'max-age=100, public, s-maxage=100', $state => 'no-cache, private'] as $case => $cacheControl) {
+            $this->reset();
+            $this->resetHttpCache(['cacheControllers' => $route . " 100\r\n"]);
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+            $session = Shopware()->Container()->get('session');
+            $this->prepareVisitor($case, $session);
+
+            try {
+                $response = $this->dispatch($address);
+            } finally {
+                Shopware()->Container()->reset('shopware_account.store_front_greeting_service');
+                $session->offsetUnset('sUserId');
+            }
+
+            static::assertSame($cacheControl, $this->getHeader('Cache-Control', $response), $state);
+        }
+    }
+
+    /**
+     * @return iterable<int, array{string, string, string}>
+     */
+    public static function provideAnswersForOneVisitor(): iterable
+    {
+        yield ['/widgets/compare', 'widgets/compare', 'compare'];
+        yield ['/widgets/checkout/info', 'widgets/checkout', 'notes'];
+        yield ['/widgets/checkout/info', 'widgets/checkout', 'greeting'];
+        yield ['/widgets/checkout/info', 'widgets/checkout', 'customer'];
+        yield ['/blog/detail/?blogArticle=3', 'frontend/blog', 'customer'];
+        yield ['/cat/?sCategory=14', 'frontend/listing', 'cookie'];
+        yield ['/', 'frontend/index', 'late'];
+    }
+
+    /**
+     * nuevo5: with a cache server in front of the shop: a change while the page is being created
+     */
+    public function testPageCreatedDuringAChangeIsNotStoredByACacheServer(): void
+    {
+        $directory = sys_get_temp_dir() . '/nuevo5-purge-' . bin2hex(random_bytes(4));
+        $purgeTimes = new PurgeTimes($directory);
+        Shopware()->Container()->reset(PurgeTimes::class);
+        Shopware()->Container()->set(PurgeTimes::class, $purgeTimes);
+
+        try {
+            foreach (['' => 'public', 'http://127.0.0.1:1' => 'private'] as $proxy => $expected) {
+                $this->reset();
+                $this->resetHttpCache(['cacheControllers' => "frontend/listing 100\r\n", 'proxy' => $proxy]);
+                $withProxy = static::createStub(ConfigurationReader::class);
+                $withProxy->method('getByPluginName')->willReturn(['proxy' => $proxy]);
+                Utils::hijackProperty(Shopware()->Plugins()->Core()->HttpCache()->Collection(), 'configReader', $withProxy);
+                $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+                $purgeTimes->note('c14');
+
+                static::assertStringContainsString($expected, (string) $this->getHeader('Cache-Control', $this->dispatch('/cat/?sCategory=14')), (string) $proxy);
+            }
+        } finally {
+            $this->reset();
+            (new Filesystem())->remove($directory);
+            Shopware()->Container()->reset(PurgeTimes::class);
+        }
+    }
+
     public function testAddArticleAddsCheckoutNoCacheCookie(): void
     {
         $this->resetHttpCache([
@@ -229,6 +324,73 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
+    /**
+     * Blocks that only differ for customers are stored for all other visitors as long as their page.
+     */
+    public function testBlocksForCustomersAreCachedForGuests(): void
+    {
+        $session = Shopware()->Container()->get('session');
+        foreach (['/listing/layout?sCategory=9' => ['frontend/listing 100', 'no-cache, private'], '/widgets/blog/form' => ['frontend/blog 100', 'private']] as $address => [$rule, $forCustomers]) {
+            foreach (['guest' => true, 'customer' => false] as $visitor => $cached) {
+                $this->reset();
+                $this->resetHttpCache(['cacheControllers' => $rule . "\r\nfrontend/listing/layout 0\r\n", 'noCacheControllers' => '', 'admin' => 0]);
+                $session->offsetSet('sUserGroup', $visitor === 'customer' ? 'EK' : null);
+                $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+
+                $response = $this->dispatch($address);
+
+                static::assertSame($cached ? 'max-age=100, public, s-maxage=100' : $forCustomers, $this->getHeader('Cache-Control', $response), $address . ' ' . $visitor);
+                if ($cached) {
+                    static::assertSame('slt', $this->getHeader('X-Shopware-Allow-Nocache', $response), $address);
+                }
+            }
+        }
+        $session->offsetUnset('sUserGroup');
+    }
+
+    /**
+     * Each set of tax rules has its own version of the pages.
+     */
+    public function testTaxRulesArePartOfTheContext(): void
+    {
+        $container = Shopware()->Container();
+        $session = $container->get('session');
+        $contextService = $container->get(ContextServiceInterface::class);
+        $context = $contextService->getShopContext();
+        $rule = $context->getTaxRules();
+        $rule = reset($rule);
+        static::assertInstanceOf(Tax::class, $rule);
+        $otherRule = clone $rule;
+        $otherRule->setTax(5.0);
+        $otherContext = static::createStub(ShopContextInterface::class);
+        $otherContext->method('getTaxRules')->willReturn([$otherRule]);
+        $otherContext->method('getShop')->willReturn($context->getShop());
+        $otherContext->method('getCurrency')->willReturn($context->getCurrency());
+        $otherContext->method('getCurrentCustomerGroup')->willReturn($context->getCurrentCustomerGroup());
+
+        $cacheControl = new CacheControl(
+            $session,
+            ['admin' => 0],
+            $container->get('events'),
+            $container->get(DefaultRouteService::class),
+            $container->get(CacheTimeServiceInterface::class),
+            $container->get(CacheRouteGenerationService::class),
+            $contextService
+        );
+
+        $session->offsetSet('sCountry', 23);
+        $hashes = [];
+        foreach ([$context, $otherContext] as $visitorContext) {
+            $response = new Enlight_Controller_Response_ResponseTestCase();
+            $cacheControl->setContextCacheKey(new Enlight_Controller_Request_RequestTestCase(), $visitorContext, $response);
+            $hashes[] = (string) $this->getCookie($response, 'x-cache-context-hash');
+        }
+        $session->offsetUnset('sCountry');
+
+        static::assertSame('', $hashes[0]);
+        static::assertSame(40, \strlen($hashes[1]));
+    }
+
     public function testClearBasketResetsNoCacheCookie(): void
     {
         $this->resetHttpCache([
@@ -250,6 +412,37 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
 
         $response = $this->dispatch('/checkout/cart');
         static::assertSame('', $this->getCookie($response, 'nocache'));
+        static::assertStringContainsString('no-store', (string) $this->getHeader('Cache-Control', $response));
+    }
+
+    private function prepareVisitor(string $state, Enlight_Components_Session_Namespace $session): void
+    {
+        switch ($state) {
+            case 'compare':
+                $sessionId = $session->get('sessionId');
+                static::assertIsString($sessionId);
+                $this->connection->insert('s_order_comparisons', ['sessionID' => $sessionId, 'articleID' => 178, 'articlename' => 'N5', 'datum' => '2026-12-23']);
+                break;
+            case 'notes':
+                $this->connection->insert('s_order_notes', ['sUniqueID' => 'n5-notes', 'userID' => 0, 'articlename' => 'N5', 'articleID' => 178, 'ordernumber' => 'SW10178', 'datum' => '2026-12-23']);
+                $this->Request()->setCookie('sUniqueID', 'n5-notes');
+                break;
+            case 'greeting':
+                // Not through the session: the real service may still hold the session and settings of an earlier test
+                $greeting = static::createStub(StoreFrontCustomerGreetingServiceInterface::class);
+                $greeting->method('fetch')->willReturn(['firstname' => 'N5', 'lastname' => 'N5', 'accountmode' => 0]);
+                Shopware()->Container()->set('shopware_account.store_front_greeting_service', $greeting);
+                break;
+            case 'customer':
+                $session->offsetSet('sUserId', 1);
+                break;
+            case 'cookie':
+                $this->Request()->setCookie('sSort', '3');
+                break;
+            case 'late':
+                PersonalAnswer::mark($this->Request());
+                break;
+        }
     }
 
     private function getCookie(Enlight_Controller_Response_Response $response, $name)

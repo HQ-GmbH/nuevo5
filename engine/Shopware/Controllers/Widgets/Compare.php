@@ -20,7 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
+
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 
 class Shopware_Controllers_Widgets_Compare extends Enlight_Controller_Action
 {
@@ -34,6 +39,10 @@ class Shopware_Controllers_Widgets_Compare extends Enlight_Controller_Action
 
     public function indexAction()
     {
-        $this->View()->assign('sComparisons', Shopware()->Modules()->Articles()->sGetComparisons());
+        $comparisons = Shopware()->Modules()->Articles()->sGetComparisons();
+        $this->View()->assign('sComparisons', $comparisons);
+        if (!empty($comparisons)) {
+            PersonalAnswer::mark($this->Request());
+        }
     }
 }

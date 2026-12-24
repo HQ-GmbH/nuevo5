@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\InvalidationDate;
@@ -32,7 +35,7 @@ trait InvalidationDateTrait
     /**
      * getMostRecentDate sorts an array of DateTime objects and returns the most recent one.
      *
-     * @param array<DateTimeInterface|string> $dates
+     * @param array<DateTimeInterface|string|null> $dates
      *
      * @return DateTimeInterface|null
      */
@@ -47,7 +50,7 @@ trait InvalidationDateTrait
             }
 
             return $now < $el ? $el : null;
-        }, $dates);
+        }, array_filter($dates)); // nuevo5: no date would become the current time
 
         // Exclude empty entries
         $dates = array_filter($dates);
@@ -61,10 +64,10 @@ trait InvalidationDateTrait
 
         // Find the nearest date
         foreach ($dates as $date) {
-            if ($now->diff($nearest) < $now->diff($date)) {
-                continue;
+            // nuevo5: PHP cannot compare the intervals of DateTime::diff()
+            if ($date < $nearest) {
+                $nearest = $date;
             }
-            $nearest = $date;
         }
 
         return $nearest;

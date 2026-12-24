@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugins\HttpCache;
@@ -28,6 +31,8 @@ use Enlight_Components_Session_Namespace as Session;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_Response as Response;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\HttpCache\CacheRouteGenerationService;
 use Shopware\Components\HttpCache\CacheTimeServiceInterface;
@@ -40,6 +45,19 @@ class CacheControl
         'frontend/note' => ['checkout'],
         'frontend/detail' => ['detail'],
         'frontend/compare' => ['compare'],
+    ];
+
+    private const CONTEXT_COOKIE = 'x-cache-context-hash';
+
+    /**
+     * nuevo5: blocks that only differ for customers. For all other visitors they are stored as long as the page they
+     * belong to; the value is the route whose cache time applies.
+     */
+    private const GUEST_BLOCKS = [
+        // Shopping worlds of a category with worlds for certain customer streams
+        'frontend/listing/layout' => ['frontend', 'listing', 'index'],
+        // Comment form of a blog article
+        'widgets/blog/form' => ['frontend', 'blog', 'index'],
     ];
 
     /**
@@ -81,7 +99,8 @@ class CacheControl
         Enlight_Event_EventManager $eventManager,
         DefaultRouteService $defaultRouteService,
         CacheTimeServiceInterface $cacheTimeService,
-        CacheRouteGenerationService $cacheRouteGeneration
+        CacheRouteGenerationService $cacheRouteGeneration,
+        private readonly ?ContextServiceInterface $contextService = null
     ) {
         $this->session = $session;
         $this->config = $config;
@@ -98,7 +117,7 @@ class CacheControl
      */
     public function isCacheableRoute(Request $request)
     {
-        $cacheTime = $this->cacheTimeService->getCacheTime($request);
+        $cacheTime = $this->getCacheTime($request);
 
         if ($cacheTime === null) {
             return false;
@@ -126,6 +145,16 @@ class CacheControl
      */
     public function getCacheTime(Request $request)
     {
+        if ($this->isGuestBlock($request)) {
+            [$module, $controller, $action] = self::GUEST_BLOCKS[$this->cacheRouteGeneration->getActionRoute($request)];
+            $page = clone $request;
+            $page->setModuleName($module);
+            $page->setControllerName($controller);
+            $page->setActionName($action);
+
+            return $this->cacheTimeService->getCacheTime($page);
+        }
+
         return $this->cacheTimeService->getCacheTime($request);
     }
 
@@ -138,7 +167,7 @@ class CacheControl
      */
     public function useNoCacheControl(Request $request, Response $response, $shopId)
     {
-        $cacheTime = $this->cacheTimeService->getCacheTime($request);
+        $cacheTime = $this->getCacheTime($request);
 
         if ($cacheTime === null) {
             return true;
@@ -156,9 +185,32 @@ class CacheControl
             return true;
         }
 
+        if ($this->isForThisVisitorOnly($request, $response)) {
+            return true;
+        }
+
         $controller = $this->cacheRouteGeneration->getControllerRoute($request);
 
         return $controller === 'widgets/checkout' && (!empty($this->session->offsetGet('sBasketQuantity')) || !empty($this->session->offsetGet('sNotesQuantity')));
+    }
+
+    /**
+     * nuevo5: whether a page or block must not be stored for others: a controller or plugin marked it
+     * ({@see PersonalAnswer}), or its context (customer group, tax rules) belongs to another version of the page.
+     */
+    public function isForThisVisitorOnly(Request $request, Response $response): bool
+    {
+        if (PersonalAnswer::isMarked($request)) {
+            return true;
+        }
+
+        foreach ($response->getCookies() as $cookie) {
+            if ($cookie['name'] === self::CONTEXT_COOKIE) {
+                return (string) $cookie['value'] !== (string) $request->getCookie(self::CONTEXT_COOKIE, '');
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -182,6 +234,11 @@ class CacheControl
 
         if (!empty($autoAdmin)) {
             $tags[] = 'admin-' . $shopId;
+        }
+
+        // A returning customer is recognised by the cookie "slt" and gets the own version
+        if ($this->isGuestBlock($request)) {
+            $tags[] = 'slt';
         }
 
         $configuredNoCacheTags = $this->defaultRouteService->getDefaultNoCacheTags();
@@ -285,7 +342,7 @@ class CacheControl
     public function setContextCacheKey(Request $request, ShopContextInterface $context, Response $response)
     {
         // not logged in => reset global context cookie
-        if (!$this->session->offsetGet('sUserGroup')) {
+        if (!$this->session->offsetGet('sUserGroup') && !$this->hasOwnTaxRules($context)) {
             $this->resetCookies($request, $response);
 
             return;
@@ -346,14 +403,49 @@ class CacheControl
         return isset($tag) && $request->getQuery('nocache') !== null;
     }
 
+    private function isGuestBlock(Request $request): bool
+    {
+        return isset(self::GUEST_BLOCKS[$this->cacheRouteGeneration->getActionRoute($request)])
+            && !$request->getCookie('slt')
+            && !$this->session->offsetGet('sUserGroup')
+            && !$this->session->offsetGet('sUserId')
+            && !$this->session->offsetGet('auto-user')
+            // Entries of a form that was sent
+            && !$request->getParam('formData')
+            && !$request->getParam('errorFlags');
+    }
+
+    /**
+     * Visitors without login whose tax rules are not the default ones of the shop have their own version of the pages.
+     */
+    private function hasOwnTaxRules(ShopContextInterface $context): bool
+    {
+        if ($this->contextService === null
+            || (!$this->session->offsetGet('sCountry') && !$this->session->offsetGet('sArea') && !$this->session->offsetGet('sState'))
+        ) {
+            return false;
+        }
+
+        $default = $this->contextService->createShopContext(
+            $context->getShop()->getId(),
+            $context->getCurrency()->getId(),
+            $context->getCurrentCustomerGroup()->getKey()
+        );
+
+        return json_encode($default->getTaxRules()) !== json_encode($context->getTaxRules());
+    }
+
     private function resetCookies(Request $request, Response $response): void
     {
-        $response->setCookie('x-cache-context-hash', null, strtotime('-1 Year'), $request->getBasePath() . '/');
+        $response->setCookie(self::CONTEXT_COOKIE, null, strtotime('-1 Year'), $request->getBasePath() . '/');
     }
 
     private function setContextCookie(Request $request, ShopContextInterface $context, Response $response): void
     {
         $hash = json_encode($context->getTaxRules()) . json_encode($context->getCurrentCustomerGroup());
+        if (!$this->session->offsetGet('sUserGroup')) {
+            $hash .= 'guest';
+        }
 
         $hash = $this->eventManager->filter('Shopware_Plugins_HttpCache_ContextCookieValue', $hash, [
             'shopContext' => $context,
@@ -362,6 +454,6 @@ class CacheControl
             'response' => $response,
         ]);
 
-        $response->setCookie('x-cache-context-hash', sha1($hash), 0, $request->getBasePath() . '/', null, $request->isSecure());
+        $response->setCookie(self::CONTEXT_COOKIE, sha1($hash), 0, $request->getBasePath() . '/', null, $request->isSecure());
     }
 }

@@ -29,12 +29,17 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\HttpCache;
 
+use ArrayObject;
+use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\HttpCache\AppCache;
+use Shopware\Components\HttpCache\Store;
 use Shopware\Kernel;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppCacheTest extends TestCase
 {
@@ -93,5 +98,147 @@ class AppCacheTest extends TestCase
             static::assertTrue($result->headers->hasCacheControlDirective('no-cache'), $cacheControl);
             static::assertSame($noStore, $result->headers->hasCacheControlDirective('no-store'), $cacheControl);
         }
+    }
+
+    /**
+     * The browser gets an unchanged page only once, also if the web server marks the entity tag of a compressed answer.
+     */
+    public function testUnchangedPageIsNotSentAgain(): void
+    {
+        $page = 'price 10';
+        $cache = $this->createCache(static function () use (&$page): Response {
+            return new Response($page, 200, ['Cache-Control' => 'public, s-maxage=100', 'X-Shopware-Cache-Id' => ';a1;']);
+        });
+
+        $first = $cache->handle($this->createPageRequest());
+        $tag = (string) $first->headers->get('ETag');
+        static::assertSame('miss', $first->headers->get(AppCache::STATE_HEADER));
+        static::assertStringStartsWith('W/"', $tag);
+        static::assertSame('no-cache, private', $first->headers->get('Cache-Control'));
+
+        foreach ([$tag, substr($tag, 0, -1) . '-gzip"', '"other", ' . substr($tag, 0, -1) . '-br"'] as $known) {
+            $again = $cache->handle($this->createPageRequest([], $known));
+            static::assertSame(304, $again->getStatusCode(), $known);
+            static::assertSame('hit', $again->headers->get(AppCache::STATE_HEADER));
+            static::assertSame('no-cache, private', $again->headers->get('Cache-Control'));
+        }
+
+        $page = 'price 12';
+        // As for another currency: other key, other content
+        $changed = $cache->handle($this->createPageRequest(['currency' => '2'], $tag));
+        static::assertSame(200, $changed->getStatusCode());
+        static::assertSame('price 12', $changed->getContent());
+    }
+
+    public function testPageWithNoStoreGetsNoEntityTag(): void
+    {
+        $cache = $this->createCache(static fn (): Response => new Response('account', 200, ['Cache-Control' => 'no-store, private']));
+
+        $response = $cache->handle($this->createPageRequest());
+
+        static::assertFalse($response->headers->has('ETag'));
+        static::assertSame('pass', $response->headers->get(AppCache::STATE_HEADER));
+    }
+
+    public function testNoCacheTagsAreComparedAsAWhole(): void
+    {
+        $calls = 0;
+        $cache = $this->createCache(static function () use (&$calls): Response {
+            return new Response('page ' . ++$calls, 200, ['Cache-Control' => 'public, s-maxage=100', 'x-shopware-allow-nocache' => 'checkout-1']);
+        });
+        $cache->handle($this->createPageRequest());
+
+        static::assertSame('page 1', $cache->handle($this->createPageRequest(['nocache' => 'checkout-10']))->getContent());
+        $response = $cache->handle($this->createPageRequest(['nocache' => 'detail-1, checkout-1']));
+        static::assertSame('page 2', $response->getContent());
+        static::assertSame('pass', $response->headers->get(AppCache::STATE_HEADER));
+    }
+
+    /**
+     * A block (ESI) that is created with every view changes neither the state nor the content of its page.
+     */
+    public function testBlocksOfAPage(): void
+    {
+        $basket = 'basket 1';
+        $cache = $this->createCache(static function (Request $request) use (&$basket): Response {
+            if (str_contains($request->getRequestUri(), 'block')) {
+                return new Response($basket, 200, ['Cache-Control' => 'private, no-cache']);
+            }
+
+            return new Response('<esi:include src="/block" />', 200, ['Cache-Control' => 'public, s-maxage=100', 'Surrogate-Control' => 'content="ESI/1.0"']);
+        });
+
+        $cache->handle($this->createPageRequest());
+        $page = $cache->handle($this->createPageRequest());
+        static::assertSame('basket 1', $page->getContent());
+        static::assertSame('hit', $page->headers->get(AppCache::STATE_HEADER));
+        $tag = (string) $page->headers->get('ETag');
+        static::assertSame(304, $cache->handle($this->createPageRequest([], $tag))->getStatusCode());
+
+        $basket = 'basket 2';
+        $changed = $cache->handle($this->createPageRequest([], $tag));
+        static::assertSame(200, $changed->getStatusCode());
+        static::assertSame('basket 2', $changed->getContent());
+    }
+
+    /**
+     * A price that changes while the page is being created: the finished page still has the former one.
+     */
+    public function testPageCreatedDuringAChangeIsNotStored(): void
+    {
+        $price = 'price 10';
+        $change = true;
+        /** @var ArrayObject<int, Store> $stores */
+        $stores = new ArrayObject();
+        $cache = $this->createCache(static function () use (&$price, &$change, $stores): Response {
+            $page = $price;
+            if ($change) {
+                $change = false;
+                $price = 'price 12';
+                foreach ($stores as $store) {
+                    $store->purgeByHeader('x-shopware-cache-id', 'a1');
+                }
+            }
+
+            return new Response($page, 200, ['Cache-Control' => 'public, s-maxage=100', 'X-Shopware-Cache-Id' => ';a1;a2;']);
+        });
+
+        $store = $cache->getStore();
+        static::assertInstanceOf(Store::class, $store);
+        $stores->append($store);
+
+        static::assertSame('price 10', $cache->handle($this->createPageRequest())->getContent());
+        static::assertSame('price 12', $cache->handle($this->createPageRequest())->getContent());
+        static::assertSame('hit', $cache->handle($this->createPageRequest())->headers->get(AppCache::STATE_HEADER));
+
+        static::assertTrue($store->purgeAll());
+        static::assertSame('miss', $cache->handle($this->createPageRequest())->headers->get(AppCache::STATE_HEADER));
+    }
+
+    /**
+     * @param Closure(Request): Response $shop
+     */
+    private function createCache(Closure $shop): AppCache
+    {
+        $kernel = static::createStub(Kernel::class);
+        $kernel->method('getCacheDir')->willReturn(sys_get_temp_dir() . '/nuevo5-appcache-test-' . bin2hex(random_bytes(4)));
+        $kernel->method('getContainer')->willReturn(static::createStub(ContainerInterface::class));
+        $kernel->method('handle')->willReturnCallback($shop);
+
+        return new AppCache($kernel, ['ignored_url_parameters' => [], 'lookup_optimization' => true]);
+    }
+
+    /**
+     * @param array<string, string> $cookies
+     */
+    private function createPageRequest(array $cookies = [], ?string $knownTag = null): Enlight_Controller_Request_RequestTestCase
+    {
+        $request = new Enlight_Controller_Request_RequestTestCase([], [], [], $cookies, [], ['REQUEST_URI' => '/page', 'REQUEST_METHOD' => 'GET']);
+        $request->setMethod('GET');
+        if ($knownTag !== null) {
+            $request->headers->set('If-None-Match', $knownTag);
+        }
+
+        return $request;
     }
 }

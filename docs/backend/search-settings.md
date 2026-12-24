@@ -64,7 +64,7 @@ Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `de
 
 ### HTTP-Cache
 
-Artikellisten liegen im HTTP-Cache. Eine geänderte Lieferzeit, ein geänderter Bestand oder ein erreichtes Erscheinungsdatum verändert die Reihenfolge einer schon gespeicherten Seite erst, wenn sie erneuert wird, wie bei der Sortierung nach Lagerbestand. Änderungen an der Sortierung selbst erneuern den Cache sofort.
+Artikellisten liegen im HTTP-Cache. Eine geänderte Lieferzeit, ein geänderter Bestand oder ein erreichtes Erscheinungsdatum verändert die Reihenfolge einer schon gespeicherten Seite erst, wenn sie erneuert wird (siehe [`http-cache.md`](./http-cache.md)), wie bei der Sortierung nach Lagerbestand. Änderungen an der Sortierung selbst erneuern den Cache sofort.
 
 ## Sicherheit
 

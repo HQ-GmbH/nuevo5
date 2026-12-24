@@ -66,6 +66,7 @@ Entschieden am 20.12.2026, offen. Vor Abnahme und Checkliste (Schritt 9) wird nu
 
 - **SEO-Prüfung:** Nach dem Umstieg bleiben URLs, Weiterleitungen, Canonical-Links, hreflang, Sitemap, robots.txt, Meta-Angaben und strukturierte Daten (schema.org) erhalten bzw. stimmen; Prüfung an einem umgestellten Testshop gegen den Stand unter Shopware 5.7.20, mit Bericht der Abweichungen.
 - **Performance-Optimierung:** Messung von Storefront (Core Web Vitals, HTTP-Cache), Backend und Admin-API (Antwortzeiten, Datenbankabfragen und Indizes, Speicher) mit festen Referenzdaten; Engpässe beheben, Messwerte vor und nach der Optimierung dokumentieren. Ziel: messbar schneller als Shopware 5.7.20 und in der Storefront die Schwellen „gut“ der Core Web Vitals (LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1); mindestens keine Verschlechterung bei irgendeinem Messwert.
+- **Varnish vor dem Shop** (✓ 23.12.2026): Konfiguration, Leeren mehrerer Adressen, Prüfung und Anleitung mit Messwerten in [`handbuch/varnish.md`](./handbuch/varnish.md). Offen: Varnish 6.0 LTS.
 - Ergebnisse fließen als Prüfpunkte in [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) ein.
 
 **Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine ORM 3 / DBAL 4 und Smarty 4. Das Plugin-Migrationstool, der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern. Der Umstieg von Shopware 5 bleibt trotzdem für Betreiber selbst durchführbar (siehe Grundsatz unten).

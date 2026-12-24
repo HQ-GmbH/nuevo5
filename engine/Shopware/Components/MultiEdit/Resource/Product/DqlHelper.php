@@ -835,7 +835,7 @@ class DqlHelper
         $foreignPrefix = strtolower($foreignPrefix);
 
         $key = $foreignPrefix . '-' . implode('_', $detailIds);
-        $value = $this->foreignEntityIDs[$key];
+        $value = $this->foreignEntityIDs[$key] ?? null;
 
         if (!$value) {
             $value = $this->getIdForForeignEntityInternal($foreignPrefix, $detailIds);

@@ -20,7 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
+
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 
 class Shopware_Controllers_Widgets_Checkout extends Enlight_Controller_Action
 {
@@ -56,5 +61,9 @@ class Shopware_Controllers_Widgets_Checkout extends Enlight_Controller_Action
         $view->assign('sNotesQuantity', isset($this->session->sNotesQuantity) ? $this->session->sNotesQuantity : $this->module->sCountNotes());
         $view->assign('sUserLoggedIn', !empty(Shopware()->Session()->get('sUserId')));
         $view->assign('sOneTimeAccount', $this->session->sOneTimeAccount);
+
+        if ($view->getAssign('sUserLoggedIn') || $view->getAssign('userInfo') || $view->getAssign('sBasketQuantity') || $view->getAssign('sNotesQuantity')) {
+            PersonalAnswer::mark($this->Request());
+        }
     }
 }

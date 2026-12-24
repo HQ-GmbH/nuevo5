@@ -286,6 +286,9 @@ class Backup
             foreach ($files as $file) {
                 unlink($file);
             }
+
+            // nuevo5: any product can have changed
+            $this->getDqlHelper()->getEventManager()->notify('Shopware_Plugins_HttpCache_ClearCache', ['subject' => $this]);
         }
 
         return [

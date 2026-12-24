@@ -40,6 +40,28 @@ class CacheIdCollectorTest extends TestCase
     }
 
     /**
+     * Pages and sliders carry the ids of all articles whose prices they show
+     */
+    public function testArticlesOfSliders(): void
+    {
+        $article = ['sRelatedArticles' => [['articleID' => 3]], 'sSimilarArticles' => ['SW4' => ['articleID' => '4']]];
+        static::assertSame(['a2', 'a3', 'a4'], $this->collect('detail', 'index', ['sArticle' => '2'], [], null, 'frontend', null, null, ['sArticle' => $article]));
+        static::assertSame(['a5'], $this->collect('recommendation', 'viewed', [], assigns: ['viewedArticles' => ['SW5' => ['articleID' => 5]]]));
+        static::assertSame(['a6'], $this->collect('recommendation', 'bought', [], assigns: ['boughtArticles' => ['SW6' => ['articleID' => 6]]]));
+        static::assertSame([], $this->collect('recommendation', 'bought', [], assigns: ['boughtArticles' => []]));
+        static::assertSame(['c3', 'a8'], $this->collect('emotion', 'emotionArticleSlider', ['category' => '3'], assigns: ['articles' => ['SW8' => ['articleID' => 8]]]));
+        static::assertSame(['ps7', 'a8'], $this->collect('emotion', 'productStreamArticleSlider', ['streamId' => '7'], assigns: ['articles' => ['SW8' => ['articleID' => 8]]]));
+    }
+
+    /**
+     * A page with shopping worlds only has no articles of its own
+     */
+    public function testListingWithoutArticles(): void
+    {
+        static::assertSame(['c3'], $this->collect('listing', 'index', ['sCategory' => '3'], [], null, 'frontend', null, null));
+    }
+
+    /**
      * Free areas of a shopping world filled with articles of streams and categories
      */
     public function testAutomaticArticlesOfAShoppingWorld(): void
@@ -74,19 +96,22 @@ class CacheIdCollectorTest extends TestCase
     }
 
     /**
-     * @param array<string, string>      $parameters
-     * @param list<array<string, mixed>> $emotions
-     * @param array<string, mixed>|null  $landingPage
-     * @param list<int>|null             $blogCategoryIds
+     * @param array<string, string>            $parameters
+     * @param list<array<string, mixed>>       $emotions
+     * @param array<string, mixed>|null        $landingPage
+     * @param list<int>|null                   $blogCategoryIds
+     * @param list<array{articleID: int}>|null $articles
+     * @param array<string, mixed>             $assigns         further values of the view
      *
      * @return array<string>
      */
-    private function collect(string $controller, string $action, array $parameters, array $emotions = [], ?array $landingPage = null, string $module = 'widgets', ?array $blogCategoryIds = null): array
+    private function collect(string $controller, string $action, array $parameters, array $emotions = [], ?array $landingPage = null, string $module = 'widgets', ?array $blogCategoryIds = null, ?array $articles = [['articleID' => 5]], array $assigns = []): array
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
         $request->setModuleName($module)->setControllerName($controller)->setActionName($action)->setParams($parameters);
         $view = static::createStub(Enlight_View_Default::class);
-        $view->method('getAssign')->willReturnMap([['sArticles', [['articleID' => 5]]], ['sCharts', []], ['sEmotions', $emotions], ['landingPage', $landingPage], ['nuevo5BlogCategoryIds', $blogCategoryIds]]);
+        $assigns += ['sArticles' => $articles, 'sCharts' => [], 'sEmotions' => $emotions, 'landingPage' => $landingPage, 'nuevo5BlogCategoryIds' => $blogCategoryIds];
+        $view->method('getAssign')->willReturnCallback(static fn (string $name) => $assigns[$name] ?? null);
         $subject = static::createStub(Enlight_Controller_Action::class);
         $subject->method('Request')->willReturn($request);
         $subject->method('View')->willReturn($view);

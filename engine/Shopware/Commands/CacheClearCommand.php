@@ -28,10 +28,12 @@
 namespace Shopware\Commands;
 
 use Nuevo5\Components\Cache\CacheDirectory;
+use Nuevo5\Components\HttpCache\CacheServers;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Throwable;
 
 class CacheClearCommand extends ShopwareCommand
 {
@@ -75,10 +77,25 @@ class CacheClearCommand extends ShopwareCommand
         $kernel = $this->getContainer()->get('kernel');
         $io->comment(sprintf('Clearing the cache for the <info>%s</info> environment', $kernel->getEnvironment()));
 
+        // nuevo5: read before the cached settings are gone
+        $cacheServers = null;
+        $addresses = [];
+        try {
+            $cacheServers = $this->getContainer()->get(CacheServers::class);
+            $addresses = $cacheServers->addresses();
+        } catch (Throwable) {
+            // The cache can also be cleared without the database
+        }
+
         // Requests that are running or start in the meantime find an empty cache directory at every moment
         CacheDirectory::clear($realCacheDir, $this->getSubdirectories($realCacheDir));
         if ($outputIsVerbose) {
             $io->comment('Finished');
+        }
+
+        // nuevo5: pages in a cache server in front of the shop name the old files of the theme
+        if ($addresses !== [] && $cacheServers !== null && !$cacheServers->ban($addresses)) {
+            $io->warning(sprintf('The cache server in front of the shop did not clear its pages: %s', implode(', ', array_map(CacheServers::name(...), $addresses))));
         }
 
         $io->success(sprintf('Cache for the "%s" environment was successfully cleared.', $kernel->getEnvironment()));

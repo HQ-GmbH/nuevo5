@@ -20149,12 +20149,6 @@ parameters:
 			path: engine/Shopware/Components/HttpCache/Store.php
 
 		-
-			rawMessage: 'Parameter #1 $id of method Shopware\Components\HttpCache\Store::purgeByShopwareId() expects string, string|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Components/HttpCache/Store.php
-
-		-
 			rawMessage: 'Parameter #2 $data of method Shopware\Components\HttpCache\Store::save() expects string, string|false given.'
 			identifier: argument.type
 			count: 1

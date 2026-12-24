@@ -19,13 +19,15 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Performance;
 
 use Nuevo5\AdminApi\Cache\CacheCleaner;
+use Nuevo5\Components\HttpCache\CacheServers;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Plugin\Plugin;
 
 /**
  * Production mode: the shop delivers finished pages from the HTTP cache. It is on while the plugin "HttpCache" is
- * active, as in the classic performance module, and only works if the cache is not switched off in config.php.
+ * active, as in the classic performance module, and only works if the cache is not switched off in config.php or if a
+ * cache server stands in front of the shop.
  */
 final class ProductionMode
 {
@@ -39,6 +41,7 @@ final class ProductionMode
         private readonly InstallerService $installer,
         private readonly CacheCleaner $cleaner,
         private readonly array $httpCache,
+        private readonly CacheServers $cacheServers,
     ) {
     }
 
@@ -52,7 +55,8 @@ final class ProductionMode
         return [
             'available' => $plugin !== null,
             'active' => $plugin !== null && $plugin->getActive() && $plugin->getInstalled() !== null,
-            'serverEnabled' => !empty($this->httpCache['enabled']),
+            // A cache server in front of the shop takes the place of the built-in cache, which is then switched off
+            'serverEnabled' => !empty($this->httpCache['enabled']) || $this->cacheServers->addresses() !== [],
         ];
     }
 

@@ -65,7 +65,13 @@ class CacheIdCollector
                 return $this->getDetailCacheIds($request, $view);
 
             case 'widgets/emotion':
-                return $this->getProductStreamCacheIds($request, 'productStreamArticleSlider') ?: $this->getEmotionCacheIds($view);
+                return [
+                    ...$this->getProductStreamCacheIds($request, 'productStreamArticleSlider'),
+                    ...$this->getEmotionCacheIds($view),
+                    // nuevo5: product sliders that load their articles on their own, of a category or a product stream
+                    ...$this->getSliderCategoryCacheIds($request),
+                    ...$this->getProductCacheIds($view->getAssign('articles')),
+                ];
 
             case 'frontend/campaign':
                 return $this->getLandingPageCacheIds($view);
@@ -94,6 +100,16 @@ class CacheIdCollector
         $streamId = (int) $request->getParam('streamId');
 
         return $streamId > 0 && strcasecmp((string) $request->getActionName(), $action) === 0 ? ['ps' . $streamId] : [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getSliderCategoryCacheIds(Request $request): array
+    {
+        $categoryId = (int) $request->getParam('category');
+
+        return $categoryId > 0 && strcasecmp((string) $request->getActionName(), 'emotionArticleSlider') === 0 ? ['c' . $categoryId] : [];
     }
 
     /**
@@ -154,6 +170,14 @@ class CacheIdCollector
     }
 
     /**
+     * @return list<string>
+     */
+    private function getProductCacheIds(mixed $products): array
+    {
+        return \is_array($products) ? array_map(static fn ($id): string => 'a' . (int) $id, array_values(array_column($products, 'articleID'))) : [];
+    }
+
+    /**
      * @return array
      */
     private function getHomePageCacheIds(ShopContextInterface $context)
@@ -168,17 +192,11 @@ class CacheIdCollector
      */
     private function getRecommendationCacheIds(View $view)
     {
-        $cacheIds = [];
-        $article = $view->getAssign('sArticle');
-
-        foreach ($article['sRelatedArticles'] as $article) {
-            $cacheIds[] = 'a' . $article['articleID'];
-        }
-        foreach ($article['sSimilarArticles'] as $article) {
-            $cacheIds[] = 'a' . $article['articleID'];
-        }
-
-        return $cacheIds;
+        // nuevo5: the controller assigns the sliders "also viewed" and "also bought" with these names
+        return [
+            ...$this->getProductCacheIds($view->getAssign('viewedArticles')),
+            ...$this->getProductCacheIds($view->getAssign('boughtArticles')),
+        ];
     }
 
     /**
@@ -188,9 +206,14 @@ class CacheIdCollector
     {
         // nuevo5: categories of the blog articles assigned to the product
         $blogCategoryIds = $view->getAssign('nuevo5BlogCategoryIds');
+        $product = $view->getAssign('sArticle');
+        $product = \is_array($product) ? $product : [];
 
         return [
             'a' . $request->getParam('sArticle', 0),
+            // nuevo5: the page shows the prices of accessories and similar articles
+            ...$this->getProductCacheIds($product['sRelatedArticles'] ?? null),
+            ...$this->getProductCacheIds($product['sSimilarArticles'] ?? null),
             ...array_map(static fn ($id): string => 'c' . (int) $id, \is_array($blogCategoryIds) ? $blogCategoryIds : []),
         ];
     }
@@ -203,7 +226,7 @@ class CacheIdCollector
         $cacheIds = [];
 
         /** @var \Shopware\Bundle\EmotionBundle\Struct\Emotion $emotion */
-        foreach ($view->getAssign('sEmotions') as $emotion) {
+        foreach ($view->getAssign('sEmotions') ?: [] as $emotion) {
             $cacheIds[] = 'e' . $emotion['id'];
             $cacheIds = [...$cacheIds, ...$this->getAutofillCacheIds($emotion)];
 
@@ -256,7 +279,8 @@ class CacheIdCollector
         $categoryId = (int) $request->getParam('sCategory');
         $cacheIds[] = 'c' . $categoryId;
 
-        foreach ($view->getAssign('sArticles') as $article) {
+        // Pages with shopping worlds only have no articles of their own
+        foreach ($view->getAssign('sArticles') ?: [] as $article) {
             $cacheIds[] = 'a' . $article['articleID'];
         }
 

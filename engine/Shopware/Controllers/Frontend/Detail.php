@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Nuevo5\Components\Blog\ProductBlogArticles;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Nuevo5\Components\Review\ReviewDecision;
 use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -98,6 +99,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
             && $this->Request()->getParam('__cache') !== null) {
             $userData = $this->container->get('modules')->Admin()->sGetUserData();
             if (\is_array($userData)) {
+                PersonalAnswer::mark($this->Request());
                 $view->assign('sFormData', [
                     'sVoteMail' => $userData['additional']['user']['email'],
                     'sVoteName' => $userData['billingaddress']['firstname'] . ' ' . $userData['billingaddress']['lastname'],

@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
@@ -138,7 +139,12 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
         $view->assign('ShowNotification', true);
 
         $sNotificationArticleWaitingForOptInApprovement = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
-        $view->assign('WaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement[$sArticle['ordernumber'] ?? ''] ?? null);
+        $waiting = $sNotificationArticleWaitingForOptInApprovement[$sArticle['ordernumber'] ?? ''] ?? null;
+        $view->assign('WaitingForOptInApprovement', $waiting);
+
+        if ($notificationVariants !== [] || $waiting) {
+            PersonalAnswer::mark($request);
+        }
     }
 
     /**

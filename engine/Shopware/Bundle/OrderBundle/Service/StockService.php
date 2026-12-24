@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\OrderBundle\Service;
 
+use Enlight_Event_EventManager;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Article\Detail as ProductDetail;
 use Shopware\Models\Order\Detail as OrderDetail;
@@ -38,7 +39,7 @@ class StockService implements StockServiceInterface
      */
     protected $entityManager;
 
-    public function __construct(ModelManager $entityManager)
+    public function __construct(ModelManager $entityManager, private readonly ?Enlight_Event_EventManager $events = null)
     {
         $this->entityManager = $entityManager;
     }
@@ -60,6 +61,7 @@ class StockService implements StockServiceInterface
                     ['instock' => $product->getInStock()],
                     ['id' => $product->getId()]
                 );
+                $this->events?->notify('product_stock_was_changed', ['number' => $product->getNumber(), 'quantity' => $detail->getQuantity()]);
             }
         }
     }

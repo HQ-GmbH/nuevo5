@@ -20,12 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\MultiEdit\Resource\Product;
 
 use Doctrine\ORM\Query\Expr\Literal;
 use Exception;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\Components\Dbal\Connection;
 use RuntimeException;
 use Shopware\Components\MultiEdit\Resource\Product;
 use Shopware\Models\MultiEdit\Queue;
@@ -285,20 +290,24 @@ class BatchProcess
 
         $entityManager->flush();
 
-        // As of Shopware 4.1.3 clearing the cache via event is possible. As this is quite slow, however,
-        // this function is optional and disabled by default.
-        $clearCache = $this->getConfig()->getByNamespace('SwagMultiEdit', 'clearCache', false);
-        if (!$clearCache) {
+        // nuevo5: the form is called "MultiEdit"; with the former name the setting had no effect
+        if (!$this->getConfig()->getByNamespace('MultiEdit', 'clearCache', false)) {
             return;
         }
 
-        // Notify event - you might want register for this in order to clear the cache?
-        foreach ($this->getDqlHelper()->getIdForForeignEntity('article', $detailIds) as $productId) {
-            $this->getDqlHelper()->getEventManager()->notify(
-                'Shopware_Plugins_HttpCache_InvalidateCacheId',
-                ['subject' => $this, 'cacheId' => 'a' . $productId]
-            );
-        }
+        $productIds = array_unique($this->getDqlHelper()->getIdForForeignEntity('article', $detailIds));
+        Connection::runAfterCommit($entityManager->getConnection(), function () use ($productIds): void {
+            $events = $this->getDqlHelper()->getEventManager();
+            // Many single pages take longer than all at once
+            if (\count($productIds) > ContentRefresh::MAX_SINGLE) {
+                $events->notify('Shopware_Plugins_HttpCache_ClearCache', ['subject' => $this]);
+
+                return;
+            }
+            foreach ($productIds as $productId) {
+                $events->notify('Shopware_Plugins_HttpCache_InvalidateCacheId', ['subject' => $this, 'cacheId' => 'a' . $productId]);
+            }
+        });
     }
 
     /**
@@ -329,7 +338,7 @@ class BatchProcess
         $connection->beginTransaction();
 
         try {
-            $details = $this->getQueue()->pop($queueId, $this->getConfig()->getByNamespace('SwagMultiEdit', 'batchItemsPerRequest', 512));
+            $details = $this->getQueue()->pop($queueId, $this->getConfig()->getByNamespace('MultiEdit', 'batchItemsPerRequest', 512));
 
             if (!empty($details)) {
                 $this->updateDetails($details, $operations);

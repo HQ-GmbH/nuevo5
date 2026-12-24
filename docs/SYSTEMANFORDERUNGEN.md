@@ -62,6 +62,10 @@ Die Pfade `/admin/` und `/admin-api/` (bzw. die eigenen Pfade aus `config.php`) 
 
 **Selbsttest:** Unter *Einstellungen > Systeminfo* zeigt die Gruppe „Webserver“, ob `/admin-app/`, `var/`, `files/documents/`, `.git/`, `.env` und `vendor/` von außen gesperrt sind. Der Shop ruft dazu seine eigene Adresse (Hauptshop, ohne Proxy-Umgehung) auf und legt für `var/` und `files/documents/` kurz eine Prüfdatei an, die danach wieder gelöscht wird. Ein Pfad gilt nur dann als erreichbar, wenn der Inhalt tatsächlich ausgeliefert wird. Kann der Shop sich selbst nicht erreichen (z. B. Firewall, interner DNS), steht der Status auf „nicht geprüft“. Dasselbe gilt, wenn der Shop hinter einem Passwortschutz liegt (HTTP 401): Dann lässt sich die Sperre nicht beurteilen; prüfe erneut, sobald der Schutz entfernt ist. Dieselbe Prüfung auf der Konsole: `bin/console nuevo5:webserver:check` (Rückgabewert 1, wenn ein Pfad erreichbar ist, 2, wenn nicht geprüft werden konnte; ein Passwortschutz vor dem Shop zählt nicht als Fehler). Der Selbsttest warnt außerdem, wenn in den Theme-Einstellungen Source-Maps für den Theme-Compiler eingeschaltet sind.
 
+## Optional: Varnish
+
+Für Shops mit vielen gleichzeitigen Besuchern kann Varnish 7 fertige Seiten ausliefern (getestet mit 7.1.1, 6.0 LTS ungetestet). Vorlage [`varnish.vcl.dist`](../varnish.vcl.dist), Anleitung [`handbuch/varnish.md`](./handbuch/varnish.md).
+
 ## Optional: Suchserver
 
 Empfohlen ist **OpenSearch 3** (geprüft mit 3.10.1). Elasticsearch 7 funktioniert weiter, bekommt aber keine Sicherheitsupdates mehr. Andere Versionen sind nicht geprüft oder nicht unterstützt. Der Suchserver braucht mindestens 1 GB eigenen Arbeitsspeicher und darf nie aus dem Internet erreichbar sein. Einrichtung: [`docs/backend/search-server.md`](./backend/search-server.md). In der CI läuft kein Suchserver.

@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Performance\HttpCacheRules;
 use Nuevo5\AdminApi\Performance\PerformanceFields;
 use Nuevo5\AdminApi\Performance\PerformanceSettings;
 use Nuevo5\AdminApi\Performance\SystemChecks;
+use Nuevo5\Components\HttpCache\CacheServers;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -68,6 +69,17 @@ class CachesTest extends TestCase
         $cleaner = $this->cleaner($this->cacheManager($calls, 'clearTemplateCache'));
 
         static::assertSame(['cleared' => ['config', 'http'], 'failed' => ['template']], $cleaner->clear(['config', 'template', 'http']));
+    }
+
+    public function testPagesKeptByACacheServerAreReported(): void
+    {
+        $calls = [];
+        $cacheServers = static::createStub(CacheServers::class);
+        $cacheServers->method('addresses')->willReturn(['http://127.0.0.1:6081']);
+        $cacheServers->method('clearFailed')->willReturn(true);
+        $cleaner = $this->cleaner($this->cacheManager($calls), true, $cacheServers);
+
+        static::assertSame(['cleared' => ['config', 'proxy'], 'failed' => ['http']], $cleaner->clear(['config', 'http', 'proxy']));
     }
 
     public function testClearingAtTheSameTimeIsRefused(): void
@@ -229,7 +241,7 @@ class CachesTest extends TestCase
         return $manager;
     }
 
-    private function cleaner(CacheManager $manager, bool $free = true): CacheCleaner
+    private function cleaner(CacheManager $manager, bool $free = true, ?CacheServers $cacheServers = null): CacheCleaner
     {
         $connection = static::createStub(Connection::class);
         $connection->method('fetchOne')->willReturn($free ? '1' : '0');
@@ -243,7 +255,8 @@ class CachesTest extends TestCase
             $manager,
             $cache,
             new ThemeFiles($connection, static::createStub(TimestampPersistor::class), static::createStub(PathResolver::class)),
-            new NullLogger()
+            new NullLogger(),
+            $cacheServers ?? static::createStub(CacheServers::class)
         );
     }
 }

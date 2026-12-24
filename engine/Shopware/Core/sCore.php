@@ -20,7 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
+
+use Nuevo5\Components\HttpCache\PageParameters;
 
 /**
  * Shopware Class providing helper functions for post dispatch url rewriting
@@ -77,6 +82,8 @@ class sCore implements \Enlight_Hook
         // Strip session from array
         unset($tempGET['coreID']);
         unset($tempGET['sPartner']);
+        // nuevo5: the page cache stores one page for all of these parameters
+        $tempGET = Shopware()->Container()->get(PageParameters::class)->withoutIgnored($tempGET);
 
         foreach ($tempGET as $getKey => $getValue) {
             if ($getValue) {

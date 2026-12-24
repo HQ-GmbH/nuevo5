@@ -388,6 +388,11 @@ class sArticles implements Enlight_Hook
         }
 
         $this->session['sArticleCommentInserts'][$article] = $insertId;
+
+        // nuevo5: without approval by the shop the review is on the pages of the product from now on
+        if ($active) {
+            $this->eventManager->notify('Shopware_Plugins_HttpCache_InvalidateCacheId', ['cacheId' => 'a' . (int) $article]);
+        }
     }
 
     /**

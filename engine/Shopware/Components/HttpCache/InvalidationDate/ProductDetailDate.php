@@ -66,8 +66,13 @@ class ProductDetailDate implements InvalidationDateInterface
     public function getInvalidationDate(Request $request)
     {
         $orderNumber = $this->front->Request()->getParam('number');
-        $releaseDates = $this->getNextDateQuery($orderNumber)->executeQuery()->fetchAllAssociative();
-        $dates = array_column($releaseDates, 'releasedate');
+        // nuevo5: without a number the page shows the main variant and can preselect others
+        $dates = $orderNumber
+            ? $this->getNextDateQuery($orderNumber)->executeQuery()->fetchFirstColumn()
+            : $this->connection->fetchFirstColumn(
+                'SELECT MIN(releasedate) FROM s_articles_details WHERE articleID = ? AND active = 1 AND releasedate > ?',
+                [(int) $request->getParam('sArticle'), date('Y-m-d')]
+            );
 
         return $this->getMostRecentDate($dates);
     }

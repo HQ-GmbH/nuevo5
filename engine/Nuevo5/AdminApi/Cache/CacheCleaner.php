@@ -21,7 +21,9 @@ namespace Nuevo5\AdminApi\Cache;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\HttpCache\CacheServers;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Shopware\Components\CacheManager;
 use Throwable;
 use Zend_Cache_Core;
@@ -77,6 +79,7 @@ final class CacheCleaner
         private readonly Zend_Cache_Core $cache,
         private readonly ThemeFiles $themeFiles,
         private readonly LoggerInterface $logger,
+        private readonly CacheServers $cacheServers,
     ) {
     }
 
@@ -151,6 +154,9 @@ final class CacheCleaner
                 break;
             case self::HTTP:
                 $this->cacheManager->clearHttpCache();
+                if ($this->cacheServers->addresses() !== [] && $this->cacheServers->clearFailed()) {
+                    throw new RuntimeException('A cache server in front of the shop did not clear its pages.');
+                }
                 break;
             case self::PROXY:
                 TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_MODELS]);

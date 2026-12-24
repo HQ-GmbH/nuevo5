@@ -20,6 +20,7 @@
 // Modified by the nuevo5 project (HQ GmbH and contributors)
 // since 2026-12-13; see CHANGELOG.md and the Git history for details.
 
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -439,6 +440,9 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
             case $this->request->has($key):
                 return $this->request->all()[$key];
             case $this->cookies->has($key):
+                // nuevo5: depends on the visitor, not on the address
+                PersonalAnswer::mark($this);
+
                 return $this->cookies->all()[$key];
             case $key === 'REQUEST_URI':
                 return $this->getRequestUri();
@@ -474,6 +478,8 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
             case $this->request->has($key):
                 return true;
             case $this->cookies->has($key):
+                PersonalAnswer::mark($this);
+
                 return true;
             case $this->server->has($key):
                 return true;

@@ -18,6 +18,7 @@
             <argument type="service" id="cache"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ThemeFiles"/>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\HttpCache\CacheServers"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Cache\ThemeFiles" class="Nuevo5\AdminApi\Cache\ThemeFiles">
@@ -36,6 +37,7 @@
             <argument type="service" id="shopware_plugininstaller.plugin_manager"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
             <argument>%shopware.httpcache%</argument>
+            <argument type="service" id="Nuevo5\Components\HttpCache\CacheServers"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Performance\SystemChecks" class="Nuevo5\AdminApi\Performance\SystemChecks"/>

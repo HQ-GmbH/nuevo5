@@ -1894,6 +1894,9 @@ EOT;
      */
     private function refreshOrderedVariant($orderNumber, $quantity)
     {
+        // nuevo5: read before the update, so that two orders at the same time do not hide that the product is sold out
+        $previousStock = $this->db->fetchOne('SELECT instock FROM s_articles_details WHERE ordernumber = ?', [$orderNumber]);
+
         $this->db->executeUpdate(
             'UPDATE s_articles_details
              SET sales = sales + :quantity,
@@ -1904,7 +1907,7 @@ EOT;
 
         $this->eventManager->notify(
             'product_stock_was_changed',
-            ['number' => $orderNumber, 'quantity' => $quantity]
+            ['number' => $orderNumber, 'quantity' => $quantity, 'previousStock' => $previousStock]
         );
     }
 

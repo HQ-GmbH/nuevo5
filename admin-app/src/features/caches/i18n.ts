@@ -18,7 +18,7 @@ const de = {
     mode: {
       title: 'Produktivmodus',
       active: 'Der Shop läuft im Produktivmodus.',
-      activeText: 'Fertige Seiten kommen aus dem Cache. Das ist die richtige Einstellung für den laufenden Betrieb.',
+      activeText: 'Fertige Seiten kommen aus dem Cache. Ändert sich ein Preis, ein Text oder die Lieferbarkeit, erneuert der Shop die betroffenen Seiten von selbst. Der Browser zeigt dabei „no-cache“ an: Er fragt bei jedem Besuch kurz nach, ob die Seite noch stimmt.',
       inactive: 'Der Shop läuft im Entwicklungsmodus.',
       inactiveText: 'Jede Seite wird bei jedem Aufruf neu erzeugt. So siehst du Änderungen sofort, der Shop ist aber deutlich langsamer. Schalte vor dem Verkaufsstart den Produktivmodus ein.',
       serverOff: 'Auf dem Server ist der Seiten-Cache in der Datei config.php ausgeschaltet („httpcache“ > „enabled“). Der Produktivmodus wirkt erst, wenn dein Hoster oder deine Agentur das ändert.',
@@ -212,7 +212,7 @@ const en: typeof de = {
     mode: {
       title: 'Production mode',
       active: 'The shop runs in production mode.',
-      activeText: 'Finished pages come from the cache. This is the right setting for a live shop.',
+      activeText: 'Finished pages come from the cache. If a price, a text or the availability changes, the shop renews the pages concerned by itself. The browser shows "no-cache": it briefly asks with every visit whether the page is still up to date.',
       inactive: 'The shop runs in development mode.',
       inactiveText: 'Every page is created again with every view. You see changes at once, but the shop is much slower. Switch on production mode before you start selling.',
       serverOff: 'On the server, the page cache is switched off in the file config.php ("httpcache" > "enabled"). Production mode only works once your hosting provider or agency changes this.',

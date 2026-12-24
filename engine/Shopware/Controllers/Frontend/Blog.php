@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Blog\BlogVisibility;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Media;
@@ -325,6 +326,7 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             && $this->Request()->getParam('__cache') === null) {
             $customerData = Shopware()->Modules()->Admin()->sGetUserData();
             if (\is_array($customerData)) {
+                PersonalAnswer::mark($this->Request());
                 $this->View()->assign('sFormData', [
                     'eMail' => $customerData['additional']['user']['email'],
                     'name' => $customerData['billingaddress']['firstname'] . ' ' . $customerData['billingaddress']['lastname'],

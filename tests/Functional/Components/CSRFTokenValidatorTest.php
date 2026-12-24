@@ -93,6 +93,23 @@ class CSRFTokenValidatorTest extends TestCase
         static::assertTrue($incomingRequest->getAttribute('isValidated'));
     }
 
+    /**
+     * nuevo5: load balancers and monitoring ask with HEAD, which changes nothing
+     */
+    public function testFrontendHeadRequestNeedsNoToken(): void
+    {
+        $this->getContainer()->get(ContextServiceInterface::class)->createShopContext(1);
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setMethod('HEAD');
+        $request->setActionName(self::EXISTING_ACTION_NAME);
+        $controller = static::createStub(Enlight_Controller_Action::class);
+        $controller->method('Request')->willReturn($request);
+
+        $this->getContainer()->get(CSRFTokenValidator::class)->checkFrontendTokenValidation(new Enlight_Event_EventArgs(['subject' => $controller]));
+
+        static::assertNull($request->getAttribute('isValidated'));
+    }
+
     public function testFrontendTokenValidationThrowsErrorWhenCookieIsNotSet(): void
     {
         $tokenValidator = $this->getContainer()->get(CSRFTokenValidator::class);

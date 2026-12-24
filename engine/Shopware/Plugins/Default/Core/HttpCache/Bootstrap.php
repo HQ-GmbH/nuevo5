@@ -29,6 +29,10 @@ use Doctrine\Common\EventArgs;
 use Doctrine\ORM\PersistentCollection;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_ResponseHttp as Response;
+use Nuevo5\Components\Dbal\Connection;
+use Nuevo5\Components\HttpCache\CacheServers;
+use Nuevo5\Components\HttpCache\PurgeTimes;
+use Nuevo5\Components\HttpCache\StockSubscriber;
 use Nuevo5\Components\Model\ClassUtils;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\ContainerAwareEventManager;
@@ -188,7 +192,8 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
             $this->get(ContainerAwareEventManager::class),
             $this->get(DefaultRouteService::class),
             $this->get(CacheTimeServiceInterface::class),
-            $this->get(CacheRouteGenerationService::class)
+            $this->get(CacheRouteGenerationService::class),
+            $this->get(ContextServiceInterface::class)
         );
     }
 
@@ -427,6 +432,11 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
         $this->setNoCacheCookie();
 
         $this->setCacheHeaders();
+
+        // nuevo5: the final decision once the page is finished
+        $this->Application()->Events()->registerListener(
+            new Enlight_Event_Handler_Default('Enlight_Controller_Front_DispatchLoopShutdown', [$this, 'onDispatchLoopShutdown'])
+        );
     }
 
     /**
@@ -532,6 +542,24 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
     }
 
     /**
+     * nuevo5: withdraws the permission to store a page if it turned out while it was being created that it is not for
+     * all visitors, or if something on it changed in the meantime.
+     */
+    public function onDispatchLoopShutdown(): void
+    {
+        if (!$this->response->headers->hasCacheControlDirective('public')) {
+            return;
+        }
+
+        if ($this->get('http_cache.cache_control')->isForThisVisitorOnly($this->request, $this->response)
+            // The built-in cache looks itself, also while it is storing the page
+            || (trim((string) $this->Config()->get('proxy')) !== '' && $this->hasChangedMeanwhile())
+        ) {
+            $this->response->headers->set('cache-control', 'private, no-cache', true);
+        }
+    }
+
+    /**
      * This methods sets the nocache-cookie if actions in the shop are triggered
      */
     public function setNoCacheCookie()
@@ -610,7 +638,8 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
             return;
         }
 
-        $cacheIds = ';' . implode(';', $cacheIds) . ';';
+        // Each id once: cache servers limit the length of a header
+        $cacheIds = ';' . implode(';', array_unique($cacheIds)) . ';';
         $this->response->headers->set('x-shopware-cache-id', $cacheIds, true);
     }
 
@@ -620,10 +649,21 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
     public function postFlush(EventArgs $eventArgs)
     {
         $cacheIds = array_keys($this->cacheInvalidationBuffer);
-        foreach ($cacheIds as $cacheId) {
-            $this->invalidateCacheId($cacheId);
-        }
         $this->cacheInvalidationBuffer = [];
+        if ($cacheIds === []) {
+            return;
+        }
+
+        // nuevo5: before the commit another visitor would store the page with the former values again
+        Connection::runAfterCommit($this->get(ModelManager::class)->getConnection(), function () use ($cacheIds): void {
+            foreach ($cacheIds as $cacheId) {
+                try {
+                    $this->invalidateCacheId($cacheId);
+                } catch (Throwable $exception) {
+                    $this->get('corelogger')->error($exception->getMessage(), ['exception' => $exception]);
+                }
+            }
+        });
     }
 
     /**
@@ -662,6 +702,14 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
 
             case Shopware\Models\Article\Detail::class:
                 $cacheIds[] = 'a' . $entity->getArticleId();
+                $formerStock = $this->get(ModelManager::class)->getUnitOfWork()->getEntityChangeSet($entity)['inStock'] ?? null;
+                if ($formerStock !== null) {
+                    $cacheIds = [...$cacheIds, ...$this->get(StockSubscriber::class)->pageIdsOfReturningProduct(
+                        (int) $entity->getId(),
+                        (int) $formerStock[0],
+                        (int) $entity->getInStock()
+                    )];
+                }
                 break;
 
             case Shopware\Models\Category\Category::class:
@@ -692,6 +740,12 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
 
             case Shopware\Models\Emotion\Emotion::class:
                 $cacheIds[] = 'e' . $entity->getId();
+                // nuevo5: the page of a category names its shopping worlds and also has to show new and switched off ones
+                $categories = $entity->getCategories();
+                $formerCategories = $categories instanceof PersistentCollection ? $categories->getSnapshot() : [];
+                foreach ([...$categories->toArray(), ...$formerCategories] as $category) {
+                    $cacheIds[] = 'c' . $category->getId();
+                }
                 break;
 
             case Shopware\Models\Site\Site::class:
@@ -731,6 +785,16 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
     public function disableControllerCache()
     {
         $this->response->headers->set('cache-control', 'private', true);
+    }
+
+    private function hasChangedMeanwhile(): bool
+    {
+        $start = $this->request->getServer('REQUEST_TIME_FLOAT') ?? $_SERVER['REQUEST_TIME_FLOAT'] ?? null;
+
+        return $this->get(PurgeTimes::class)->isPurgedSince(
+            (string) $this->response->headers->get('x-shopware-cache-id'),
+            is_numeric($start) ? (float) $start : 0.0
+        );
     }
 
     private function getResponseCookie(Response $response)
@@ -810,38 +874,7 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
      */
     private function invalidateWithBANRequest($urls, $cacheId)
     {
-        // Expand + trim proxies (comma separated)
-        $urls = array_map(
-            'trim',
-            explode(',', $urls)
-        );
-
-        $success = true;
-        foreach ($urls as $url) {
-            try {
-                $client = new Zend_Http_Client($url, [
-                    'useragent' => 'Shopware/' . Shopware()->Config()->get('version'),
-                    'timeout' => 3,
-                ]);
-
-                if ($cacheId) {
-                    $client->setHeaders('x-shopware-invalidates', $cacheId);
-                }
-
-                $response = $client->request('BAN');
-                if ($response->getStatus() < 200 || $response->getStatus() >= 300) {
-                    $this->get('corelogger')->error(
-                        'Reverse proxy returned invalid status code',
-                        ['response' => $response->getRawBody(), 'code' => $response->getStatus()]
-                    );
-                }
-            } catch (Exception $e) {
-                $this->get('corelogger')->error($e->getMessage(), ['exception' => $e]);
-                $success = false;
-            }
-        }
-
-        return $success;
+        return $this->get(CacheServers::class)->ban(CacheServers::split((string) $urls), $cacheId === null ? null : (string) $cacheId);
     }
 
     /**

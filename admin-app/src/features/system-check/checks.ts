@@ -94,6 +94,7 @@ const PAGES: Record<string, PageLink> = {
   'upload-post': { to: { name: 'system-info' }, right: ['systeminfo', 'read'] },
   'paths-writable': { to: { name: 'system-info', query: { tab: 'paths' } }, right: ['systeminfo', 'read'] },
   'http-cache': { to: { name: 'performance-settings' }, right: ['performance', 'read'] },
+  'cache-server': { to: { name: 'performance-settings' }, right: ['performance', 'read'] },
   'maintenance-mode': { to: { name: 'settings-form', params: { name: 'Service' } }, right: ['config', 'read'] },
   'webserver-paths': { to: { name: 'system-info' }, right: ['systeminfo', 'read'] },
   'cron-url': { to: { name: 'settings-form', params: { name: 'CronSecurity' } }, right: ['config', 'read'] },

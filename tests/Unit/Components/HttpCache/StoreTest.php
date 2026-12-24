@@ -183,6 +183,21 @@ class StoreTest extends TestCase
     }
 
     /**
+     * nuevo5: a shop in a subdirectory uses the same entry with and without the parameters of advertising
+     */
+    public function testParametersOfAdvertisingInASubdirectory(): void
+    {
+        $server = ['SCRIPT_NAME' => '/shop/shopware.php', 'SCRIPT_FILENAME' => '/var/www/shop/shopware.php'];
+        $method = (new ReflectionClass($this->httpCacheStore))->getMethod('generateCacheKey');
+        $keys = array_map(
+            fn (string $query): string => $method->invoke($this->httpCacheStore, Request::create('http://example.com/shop/category/' . $query, 'GET', [], [], [], $server)),
+            ['', '?foo=bar']
+        );
+
+        static::assertSame($keys[0], $keys[1]);
+    }
+
+    /**
      * @see Store::generateCacheKey
      */
     #[DataProvider('provideUrls')]

@@ -125,6 +125,9 @@ Thumbs.db
 # nuevo5: checks of the test shops after an update (build/testshop/README.md)
 !/build/testshop/
 !/build/testshop/**
+# nuevo5: check of a shop behind Varnish (build/varnish/README.md)
+!/build/varnish/
+!/build/varnish/**
 # nuevo5: tool that signs update packages, never keys (build/update/README.md)
 !/build/update/
 !/build/update/README.md

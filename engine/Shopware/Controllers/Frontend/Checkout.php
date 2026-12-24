@@ -119,6 +119,9 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
 
         $this->View()->assign('sUserLoggedIn', $this->admin->sCheckUser());
         $this->View()->assign('sUserData', $this->getUserData());
+
+        // nuevo5: basket, addresses and the order do not stay in the browser
+        $this->Response()->headers->addCacheControlDirective('no-store');
     }
 
     /**

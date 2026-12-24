@@ -53,6 +53,16 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 class AppCache extends HttpCache
 {
     /**
+     * nuevo5: tells whether the page came from the store ("hit"), was stored now ("miss") or is not stored ("pass")
+     */
+    public const STATE_HEADER = 'X-Nuevo5-Cache';
+
+    /**
+     * Suffixes that web servers append to the entity tag when they compress the answer
+     */
+    private const COMPRESSION_SUFFIXES = '/-(?:gzip|br|zstd|deflate)(?="$|"\s*,)/';
+
+    /**
      * @var HttpKernelInterface
      */
     protected $kernel;
@@ -70,6 +80,14 @@ class AppCache extends HttpCache
         'debug' => false,
         'cache_cookies' => ['shop', 'currency', 'x-cache-context-hash'],
     ];
+
+    private bool $bypassed = false;
+
+    private bool $forwarded = false;
+
+    private float $forwardedAt = 0.0;
+
+    private ?Request $mainRequest = null;
 
     /**
      * @param HttpKernelInterface  $kernel  An HttpKernelInterface instance
@@ -118,7 +136,16 @@ class AppCache extends HttpCache
             return $this->pass($request, $catch);
         }
 
+        // nuevo5: the blocks of a page (ESI) come here as well while the page is being finished
+        $isPage = $type === HttpKernelInterface::MAIN_REQUEST;
+        if ($isPage) {
+            $this->bypassed = false;
+            $this->mainRequest = $request;
+        }
         $response = parent::handle($request, $type, $catch);
+        if ($isPage && $request->isMethodCacheable()) {
+            $response->headers->set(self::STATE_HEADER, $this->getCacheState());
+        }
 
         // nuevo5: a response the shop marked as not to be stored (e.g. the article preview of the backend) keeps no-store
         $noStore = $response->headers->hasCacheControlDirective('no-store');
@@ -132,6 +159,10 @@ class AppCache extends HttpCache
         $response = $this->handleCookies($request, $response);
 
         $this->filterHttp2ServerPushHeader($request, $response);
+
+        if ($isPage && !$response->headers->hasCacheControlDirective('no-store')) {
+            $this->answerRepeatedVisit($request, $response);
+        }
 
         return $response;
     }
@@ -195,11 +226,13 @@ class AppCache extends HttpCache
      */
     protected function lookup(Request $request, bool $catch = false): Response
     {
+        $this->forwarded = false;
         $response = parent::lookup($request, $catch);
 
-        // If Response is not fresh age > 0 AND contains a matching no cache tag
-        if ($response->getAge() > 0 && $this->containsNoCacheTag($request, $response)) {
+        // nuevo5: if the response came from the store AND contains a matching no cache tag
+        if (!$this->wasForwarded() && $this->containsNoCacheTag($request, $response)) {
             $response = $this->fetch($request);
+            $this->bypassed = $this->bypassed || $request === $this->mainRequest;
         }
 
         if (!$this->options['debug']) {
@@ -221,7 +254,19 @@ class AppCache extends HttpCache
             return;
         }
 
+        // nuevo5: something on the page changed while it was being created, it can still contain the former value. For a
+        // cache server in front of the shop the plugin "HttpCache" decides this.
+        $store = $this->getStore();
+        if ($store instanceof Store && $store->wasPurgedSince($response, $this->forwardedAt)) {
+            return;
+        }
+
         parent::store($request, $response);
+
+        // The same while it was being stored
+        if ($store instanceof Store && $store->wasPurgedSince($response, $this->forwardedAt)) {
+            $store->invalidate($request);
+        }
     }
 
     /**
@@ -240,15 +285,10 @@ class AppCache extends HttpCache
 
         $cacheTag = $response->headers->get('x-shopware-allow-nocache') ?? '';
         $cacheTag = explode(', ', $cacheTag);
-        $noCacheCookie = (string) $request->cookies->get('nocache');
+        // nuevo5: compares whole tags, "checkout-1" is not "checkout-10"
+        $noCacheCookie = array_map('trim', explode(',', (string) $request->cookies->get('nocache')));
 
-        foreach ($cacheTag as $cacheTagValue) {
-            if (str_contains($noCacheCookie, $cacheTagValue)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_intersect($cacheTag, $noCacheCookie) !== [];
     }
 
     /**
@@ -262,6 +302,8 @@ class AppCache extends HttpCache
      */
     protected function forward(Request $request, bool $raw = false, ?Response $entry = null): Response
     {
+        $this->forwarded = true;
+        $this->forwardedAt = microtime(true);
         /** @var Kernel $kernel */
         $kernel = $this->getKernel();
         // nuevo5: the page of the new backend needs no container (Kernel::handle)
@@ -345,6 +387,52 @@ class AppCache extends HttpCache
     protected function getPurgeAllowedIPs()
     {
         return $this->options['purge_allowed_ips'];
+    }
+
+    /**
+     * Whether the main page came from the store, without its blocks (ESI)
+     */
+    private function getCacheState(): string
+    {
+        $traces = $this->getTraces();
+        $traces = $traces === [] ? [] : reset($traces);
+
+        if (!$this->bypassed && array_intersect($traces, ['fresh', 'valid', 'stale-while-revalidate', 'stale-if-error']) !== []) {
+            return 'hit';
+        }
+
+        return !$this->bypassed && \in_array('store', $traces, true) ? 'miss' : 'pass';
+    }
+
+    /**
+     * The browser asks again for every visit ("no-cache"), but gets the page only if it changed. The entity tag is made
+     * of the finished page including its blocks, so another basket, login, price or currency leads to another tag.
+     */
+    private function answerRepeatedVisit(Request $request, Response $response): void
+    {
+        $content = $response->getContent();
+        if ($response->getStatusCode() !== Response::HTTP_OK || !$request->isMethod('GET') || !\is_string($content) || $content === '') {
+            return;
+        }
+
+        if ($response->getEtag() === null) {
+            // Weak: the web server may compress the page
+            $response->setEtag(hash('sha256', $content), true);
+        }
+
+        $validators = new Request();
+        $validators->headers->set('If-None-Match', preg_replace(self::COMPRESSION_SUFFIXES, '', (string) $request->headers->get('If-None-Match')));
+        $response->isNotModified($validators);
+    }
+
+    /**
+     * Whether the shop itself answered since the start of lookup()
+     *
+     * @phpstan-impure
+     */
+    private function wasForwarded(): bool
+    {
+        return $this->forwarded;
     }
 
     private function checkSltCookie(Request $request): void

@@ -288,6 +288,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
     public function logoutAction()
     {
         $this->admin->logout();
+        $this->forgetPagesInBrowser();
     }
 
     /**
@@ -298,6 +299,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
     public function abortAction()
     {
         $this->admin->logout();
+        $this->forgetPagesInBrowser();
     }
 
     /**
@@ -911,5 +913,14 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
     {
         return $this->container->get('session')->offsetGet('sOneTimeAccount')
             || (int) $this->View()->getAssign('sUserData')['additional']['user']['accountmode'] === Customer::ACCOUNT_MODE_FAST_LOGIN;
+    }
+
+    /**
+     * The back button of the browser shows former pages without asking the shop. Browsers follow this header with https
+     * only.
+     */
+    private function forgetPagesInBrowser(): void
+    {
+        $this->Response()->headers->set('Clear-Site-Data', '"cache"');
     }
 }

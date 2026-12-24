@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
 use Nuevo5\AdminApi\SystemInfo\SupportEnd;
+use Nuevo5\Components\HttpCache\CacheServers;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Nuevo5\Components\SearchServer\SearchServer;
@@ -84,6 +85,7 @@ final class ServerChecks implements SystemCheckProvider
         private readonly array $pluginMigration,
         private readonly string $rootDir,
         private readonly PluginLoadCheck $pluginLoadCheck,
+        private readonly CacheServers $cacheServers,
     ) {
     }
 
@@ -127,6 +129,7 @@ final class ServerChecks implements SystemCheckProvider
                 yield CheckFinding::of('off', Severity::Warning);
             }
         });
+        yield new ListCheck('cache-server', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, fn (): iterable => self::cacheServers($this->cacheServers, !empty($this->httpCache['enabled'])));
         yield $this->web('http-cache-debug', fn (): iterable => self::flag(!empty($this->httpCache['debug']), 'debug_on'));
         yield $this->web('template-compile', fn (): iterable => self::flag(!empty($this->template['forceCompile']), 'always_compiled'));
         yield $this->web('paths-writable', $this->paths(...), listed: true);
@@ -231,6 +234,29 @@ final class ServerChecks implements SystemCheckProvider
         }
         if ($oldIndex) {
             yield CheckFinding::of('old_index', Severity::Warning);
+        }
+    }
+
+    /**
+     * @return iterable<CheckFinding>
+     */
+    public static function cacheServers(CacheServers $cacheServers, bool $builtInCache): iterable
+    {
+        $varnish = false;
+        foreach ($cacheServers->check() as $address => $answer) {
+            $varnish = $varnish || $answer['varnish'];
+            if ($answer['state'] !== CacheServers::OK) {
+                $name = CacheServers::name($address);
+                yield new CheckFinding(
+                    mb_substr($answer['state'] . ' ' . $name, 0, Acknowledgements::MAX_REASON),
+                    Severity::Error,
+                    $answer['state'],
+                    params: ['server' => $name, 'status' => $answer['status']]
+                );
+            }
+        }
+        if ($varnish && $builtInCache) {
+            yield CheckFinding::of('two_caches', Severity::Warning);
         }
     }
 

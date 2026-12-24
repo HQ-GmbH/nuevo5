@@ -1,0 +1,523 @@
+# nuevo5 – configuration for Varnish in front of the shop (VCL)
+# SPDX-License-Identifier: MIT-0
+#
+# Serves the same page to the same visitor as the page cache built into the shop. Where each rule comes from, setup,
+# check and limits (in German): docs/handbuch/varnish.md
+#
+# Tested with Varnish 7.1; not run with 6.0 LTS, which does not know "return (error(...))" in vcl_backend_fetch. No
+# additional vmods are needed.
+#
+# Requirements on the side of the shop:
+#   - the plugin "HttpCache" is active (production mode),
+#   - config.php: 'httpcache' => ['enabled' => false], because two caches behind each other do not work,
+#   - config.php: 'trustedproxies' => ['127.0.0.1'], the address of Varnish and of the server that ends HTTPS,
+#   - performance settings: the address of Varnish itself, e.g. http://127.0.0.1:6081
+#
+# Start varnishd with "-p feature=+esi_disable_xml_check", because blocks of themes and plugins may begin with text.
+#
+# Everything that has to be adjusted is in the first section and marked with "ADJUST".
+
+vcl 4.1;
+
+import std;
+
+################################################################################
+# To be adjusted
+################################################################################
+
+# Web server of the shop
+backend default {
+    .host = "127.0.0.1";                # ADJUST
+    .port = "8080";                     # ADJUST
+    .connect_timeout = 3s;
+    .first_byte_timeout = 60s;          # see also vcl_backend_fetch for the backend of the shop
+    .between_bytes_timeout = 60s;
+    .probe = {
+        # A small file that is always there. It must answer with 200, otherwise Varnish considers the shop to be down.
+        .request =
+            "GET /themes/Frontend/Responsive/frontend/_public/src/img/icons/loading-indicator.gif HTTP/1.1"
+            "Host: shop.example"        # ADJUST: host name of the shop
+            "User-Agent: varnish-probe"
+            "Connection: close";
+        .interval = 5s;
+        .timeout = 3s;
+        .window = 5;
+        .threshold = 3;
+        .initial = 3;
+    }
+}
+
+# Who may clear pages: all servers that run the shop. Requests that came through another proxy are always refused.
+acl purgers {
+    "127.0.0.1";                        # ADJUST
+    "::1";
+}
+
+# Servers in front of Varnish that end HTTPS and set X-Forwarded-Proto
+acl https_proxies {
+    "127.0.0.1";                        # ADJUST
+    "::1";
+}
+
+################################################################################
+# Request of the visitor
+################################################################################
+
+sub vcl_recv {
+    # Also for every ESI block: Varnish starts it with the headers as the visitor has sent them, not as they were changed
+    # for the page.
+    if (req.restarts == 0) {
+        # Internal notes of this file; nobody may send them from outside
+        unset req.http.X-Nuevo5-Area;
+        unset req.http.X-Nuevo5-Url;
+        unset req.http.X-Nuevo5-Context;
+        unset req.http.X-Nuevo5-Tags;
+        unset req.http.X-Nuevo5-Match;
+        unset req.http.X-Nuevo5-Stale;
+        unset req.http.X-Nuevo5-Cache;
+        unset req.http.X-Nuevo5-Step;
+        unset req.http.X-Nuevo5-Revision;
+
+        if (req.esi_level == 0) {
+            call shop_clear_pages;
+        }
+
+        # Several cookie headers become one, as web servers do it. std.collect() puts commas between them.
+        set req.http.X-Nuevo5-Context = req.http.Cookie;
+        std.collect(req.http.Cookie);
+        if (req.http.Cookie != req.http.X-Nuevo5-Context) {
+            set req.http.Cookie = regsuball(req.http.Cookie, ",\s*", "; ");
+        }
+        unset req.http.X-Nuevo5-Context;
+
+        # Only the own HTTPS server may say that the visitor uses HTTPS
+        if (client.ip ~ https_proxies && req.http.X-Forwarded-Proto ~ "(?i)^https$") {
+            set req.http.X-Forwarded-Proto = "https";
+        } else {
+            set req.http.X-Forwarded-Proto = "http";
+        }
+
+        # The shop uses these headers for its links, so those of the visitor are not passed on.
+        unset req.http.Forwarded;
+        unset req.http.X-Forwarded-Host;
+        unset req.http.X-Forwarded-Port;
+        unset req.http.X-Forwarded-Prefix;
+        unset req.http.Proxy;
+    }
+
+    set req.http.Host = std.tolower(req.http.Host);
+
+    # A stored page is delivered at most this long after its time has passed, while a new one is fetched. Only if the
+    # web server does not answer or reports an error, the time of "beresp.grace" below applies.
+    if (std.healthy(req.backend_hint) && !req.http.X-Nuevo5-Stale) {
+        set req.grace = 10s;
+    } else {
+        set req.grace = 6h;
+    }
+
+    if (req.method !~ "^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$") {
+        return (synth(405, "Method Not Allowed"));
+    }
+
+    # Files: the web server delivers them just as fast, they would only take up memory here. With a file extension only,
+    # because a category may have such a name as well, e.g. /cameras/media/
+    if (req.url ~ "^(/[^/?]+)?/(web|media|themes|engine|custom|files)/[^?]*\.[A-Za-z0-9]{1,8}(\?|$)") {
+        set req.http.X-Nuevo5-Area = "file";
+        return (pass);
+    }
+
+    # Varnish has to read the page for the ESI blocks, which it can only do with gzip
+    if (req.http.Accept-Encoding ~ "(?i)gzip") {
+        set req.http.Accept-Encoding = "gzip";
+    } else {
+        unset req.http.Accept-Encoding;
+    }
+
+    # Backends, interfaces, installer and updater. ADJUST if the new backend has another address (config.php).
+    if (req.url ~ "^(/[^/?]+)?/(backend|admin|admin-api|api|recovery)(/|\?|$)") {
+        set req.http.X-Nuevo5-Area = "backend";
+        return (pass);
+    }
+
+    set req.http.X-Nuevo5-Area = "shop";
+
+    # The shop treats a customer it recognises (cookie "slt") like the tag "slt" in the cookie "nocache"
+    if (req.http.Cookie ~ "(^|;)\s*slt=" && req.http.Cookie !~ "(^|;)\s*nocache=([^;]*(%2C|,|\s|%20|\+))?slt(%2C|,|;|\s|$)") {
+        if (req.http.Cookie ~ "(^|;)\s*nocache=[^;\s]") {
+            set req.http.Cookie = regsub(req.http.Cookie, "((?:^|;)\s*nocache=[^;]*)", "\1%2C%20slt");
+        } else {
+            # In front, because PHP uses the first of several cookies with the same name
+            set req.http.Cookie = "nocache=slt; " + req.http.Cookie;
+        }
+    }
+
+    # Orders, forms and everything else that changes something
+    if (req.method != "GET" && req.method != "HEAD") {
+        return (pass);
+    }
+
+    # Reading a page needs no content. Varnish could send it only once, but looks up pages repeatedly (return (restart)).
+    if (req.http.Transfer-Encoding || (req.http.Content-Length && req.http.Content-Length != "0")) {
+        return (synth(400, "Bad Request"));
+    }
+
+    # Basic auth
+    if (req.http.Authorization) {
+        return (pass);
+    }
+
+    # Personal pages and previews. The shop never allows to store them; this only saves the look into the cache.
+    # Up to two folders in front: subdirectory of the shop and address of a language shop.
+    if (req.url ~ "^(/[^/?]+){0,2}/(account|address|checkout|register|note|newsletter|captcha|csrftoken)(/|\?|$)"
+        || req.url ~ "(?i)^(/[^/?]+){0,2}/widgets/(index/refreshStatistic|CookieController|emotion/preview)(/|\?|$)"
+        || req.url ~ "[/?&]secret[/=]"
+        || req.url ~ "[?&]nocache(=|&|$)") {
+        return (pass);
+    }
+
+    call shop_cache_key;
+
+    # Entity tag: first get the number of the last change, then start again with the page (section "Entity tag"). Only for
+    # visitors without anything of their own on the page: their blocks are created with every view, so nobody knows
+    # before the page is sent whether they are the same as before.
+    if (req.esi_level == 0 && req.restarts == 0 && !req.http.X-Nuevo5-Tags
+        && req.http.Cookie !~ "(^|;)\s*(x-cache-context-hash|slt|sUniqueID)=") {
+        set req.http.X-Nuevo5-Step = "revision";
+    }
+
+    return (hash);
+}
+
+# BAN and PURGE of the shop, as the built in cache understands them
+sub shop_clear_pages {
+    if (req.method == "BAN" || req.method == "PURGE") {
+        # Varnish adds the address of its client to X-Forwarded-For. More than one address, or a protocol, means that
+        # the request came through the HTTPS server: then the client address is not the one of the sender.
+        if (client.ip !~ purgers || req.http.X-Forwarded-For ~ "," || req.http.X-Forwarded-Proto) {
+            return (synth(405, "Not allowed"));
+        }
+
+        if (req.method == "PURGE") {
+            if (req.url ~ {"["\s]"} || req.http.Host ~ {"["\s]"}) {
+                return (synth(400, "Bad address"));
+            }
+            call shop_cache_key;
+            ban("obj.http.X-Nuevo5-Url == " + req.http.X-Nuevo5-Url + " && obj.http.X-Nuevo5-Host == " + std.tolower(req.http.Host));
+            # After the pages, so that no new number goes with an old block
+            ban("obj.http.X-Nuevo5-Revision ~ .");
+            return (synth(200, "Purged"));
+        }
+
+        if (!req.http.x-shopware-invalidates) {
+            # ADJUST if several shop installations share this Varnish: add
+            #   && obj.http.X-Nuevo5-Host == <host name>
+            # for the hosts of the shop that sends the request
+            ban("obj.status != 0");
+            return (synth(200, "Banned"));
+        }
+
+        # Ids of plugins may contain "." and ":"; a "." also matches other characters, which clears rather too much
+        if (req.http.x-shopware-invalidates !~ "^[A-Za-z0-9_.:-]{1,128}$") {
+            return (synth(400, "Bad id"));
+        }
+        ban("obj.http.x-shopware-cache-id ~ ;" + req.http.x-shopware-invalidates + ";");
+        ban("obj.http.X-Nuevo5-Revision ~ .");
+        return (synth(200, "Banned"));
+    }
+}
+
+# Address and cookies that decide which stored page a visitor gets (Store::generateCacheKey)
+sub shop_cache_key {
+    # ADJUST together with 'httpcache' => ['ignored_url_parameters' => [...]] in config.php. The shop still gets the
+    # whole address if the page is not stored yet.
+    set req.http.X-Nuevo5-Url = regsuball(req.url, "([?&])(pk_campaign|piwik_campaign|pk_kwd|piwik_kwd|pk_keyword|pixelId|kwid|kw|adid|chl|dv|nk|pa|camid|adgid|utm_term|utm_source|utm_medium|utm_campaign|utm_content|gclid|cx|ie|cof|siteurl|_ga|fbclid|gbraid|wbraid|gclsrc|dclid|gad_source|gad_campaignid|srsltid|_gl|utm_id|msclkid|ttclid|twclid|li_fat_id|igshid|epik|mc_cid|mc_eid|mtm_campaign|mtm_source|mtm_medium|mtm_content|mtm_keyword)(=[^&]*)?(?=&|$)", "\1");
+    set req.http.X-Nuevo5-Url = regsuball(req.http.X-Nuevo5-Url, "&{2,}", "&");
+    set req.http.X-Nuevo5-Url = regsub(req.http.X-Nuevo5-Url, "\?&", "?");
+    set req.http.X-Nuevo5-Url = std.querysort(regsub(req.http.X-Nuevo5-Url, "[?&]$", ""));
+
+    # Always the first of several cookies with the same name, as PHP does it
+    # ADJUST together with 'httpcache' => ['cache_cookies' => [...]] in config.php
+    set req.http.X-Nuevo5-Context = "";
+    if (req.http.Cookie ~ "(^|;)\s*shop=") {
+        set req.http.X-Nuevo5-Context = req.http.X-Nuevo5-Context + ";shop=" + regsub(req.http.Cookie, "^(?:.*?;)??\s*shop=([^;]*).*$", "\1");
+    }
+    if (req.http.Cookie ~ "(^|;)\s*currency=") {
+        set req.http.X-Nuevo5-Context = req.http.X-Nuevo5-Context + ";currency=" + regsub(req.http.Cookie, "^(?:.*?;)??\s*currency=([^;]*).*$", "\1");
+    }
+    # Customer group and taxes
+    if (req.http.Cookie ~ "(^|;)\s*x-cache-context-hash=") {
+        set req.http.X-Nuevo5-Context = req.http.X-Nuevo5-Context + ";context=" + regsub(req.http.Cookie, "^(?:.*?;)??\s*x-cache-context-hash=([^;]*).*$", "\1");
+    }
+
+    # Tags of the visitor, "checkout-1, slt" becomes ",checkout-1,slt,"
+    unset req.http.X-Nuevo5-Tags;
+    if (req.http.Cookie ~ "(^|;)\s*nocache=[^;\s]") {
+        set req.http.X-Nuevo5-Tags = regsub(req.http.Cookie, "^(?:.*?;)??\s*nocache=([^;]*).*$", "\1");
+        set req.http.X-Nuevo5-Tags = "," + regsuball(req.http.X-Nuevo5-Tags, "(?i)(%2C|%20|\+|,|\s)+", ",") + ",";
+    }
+}
+
+################################################################################
+# Entity tag
+################################################################################
+
+# The browser asks again with every visit and gets "304 Not Modified" without content if the page is the same. Varnish
+# puts the page together while it is sending it, so the tag cannot be made of the content. It consists of the number of
+# the stored page and the number of the last change: a small object of its own that disappears whenever the shop clears
+# anything. So any change leads to new tags for all pages; the next visit then transfers the page once more.
+
+# How long the number is valid if the shop clears nothing: blocks whose time has passed, e.g. shopping worlds with an end
+# date, are renewed without a message of the shop.
+sub shop_new_revision {
+    set beresp.http.X-Nuevo5-Revision = bereq.xid + "." + std.time2integer(now, 0);
+    set beresp.ttl = 5m;                # ADJUST
+    set beresp.grace = 0s;
+    set beresp.keep = 0s;
+    synthetic("");
+}
+
+# Compares with the tags of the browser. Web servers mark the tag of a compressed page, e.g. "...-gzip".
+sub shop_entity_tag {
+    set resp.http.ETag = {"W/""} + resp.http.X-Nuevo5-Object + "-" + req.http.X-Nuevo5-Revision + {"""};
+    if (req.http.If-None-Match) {
+        set req.http.X-Nuevo5-Match = req.http.If-None-Match + "|" + resp.http.ETag;
+        if (req.http.X-Nuevo5-Match ~ {""([0-9.-]+)(-(gzip|br|zstd|deflate))?"[^|]*\|W/"\1"$"}) {
+            set req.http.If-None-Match = resp.http.ETag;
+        } else {
+            unset req.http.If-None-Match;
+        }
+    }
+}
+
+sub vcl_hash {
+    if (req.http.X-Nuevo5-Step) {
+        hash_data("nuevo5 revision");
+        return (lookup);
+    }
+    hash_data(req.http.Host);
+    hash_data(req.http.X-Forwarded-Proto);
+    if (req.http.X-Nuevo5-Url) {
+        hash_data(req.http.X-Nuevo5-Url);
+        hash_data(req.http.X-Nuevo5-Context);
+    } else {
+        hash_data(req.url);
+    }
+    return (lookup);
+}
+
+sub vcl_hit {
+    if (req.http.X-Nuevo5-Step) {
+        return (deliver);
+    }
+    set req.http.X-Nuevo5-Cache = "HIT";
+
+    # The page names tags, e.g. "checkout-1" for the number of articles in the basket. Visitors who carry one of them in
+    # their cookie get a page of their own (AppCache::containsNoCacheTag).
+    if (req.http.X-Nuevo5-Tags && obj.http.x-shopware-allow-nocache) {
+        set req.http.X-Nuevo5-Match = "," + regsuball(obj.http.x-shopware-allow-nocache, "\s", "") + ",|" + req.http.X-Nuevo5-Tags;
+        if (req.http.X-Nuevo5-Match ~ ",([^,|]+),[^|]*\|.*,\1,") {
+            return (pass);
+        }
+    }
+    return (deliver);
+}
+
+sub vcl_miss {
+    if (req.http.X-Nuevo5-Step) {
+        return (fetch);
+    }
+    set req.http.X-Nuevo5-Cache = "MISS";
+    return (fetch);
+}
+
+sub vcl_pass {
+    set req.http.X-Nuevo5-Cache = "PASS";
+    return (fetch);
+}
+
+################################################################################
+# Request to the shop and its answer
+################################################################################
+
+sub vcl_backend_fetch {
+    # Needs no answer of the shop, see "Entity tag"
+    if (bereq.http.X-Nuevo5-Step) {
+        return (error(200, "Revision"));
+    }
+
+    # Without this header the shop neither sends ESI blocks nor allows to store pages
+    set bereq.http.Surrogate-Capability = {"varnish="ESI/1.0""};
+
+    # Imports, exports and long lists
+    if (bereq.http.X-Nuevo5-Area == "backend") {
+        set bereq.first_byte_timeout = 600s;
+        set bereq.between_bytes_timeout = 600s;
+    }
+    return (fetch);
+}
+
+sub vcl_backend_response {
+    if (bereq.http.X-Nuevo5-Area != "shop") {
+        # A page of the shop whose address looks like that of a backend, e.g. a category /service/api/
+        if (beresp.http.Surrogate-Control ~ "ESI/1\.0") {
+            set beresp.do_esi = true;
+            set beresp.http.Cache-Control = "no-cache, private";
+            unset beresp.http.ETag;
+            unset beresp.http.Last-Modified;
+        }
+        set beresp.uncacheable = true;
+        return (deliver);
+    }
+
+    if (beresp.http.Surrogate-Control ~ "ESI/1\.0") {
+        set beresp.do_esi = true;
+        # The assembled page is another one than the shop has sent
+        unset beresp.http.ETag;
+        unset beresp.http.Last-Modified;
+    }
+    unset beresp.http.Surrogate-Control;
+
+    if (!beresp.http.Content-Encoding && beresp.http.Content-Type ~ "(?i)^(text/|application/(json|javascript|xml|[a-z]+\+xml)|image/svg)") {
+        set beresp.do_gzip = true;
+    }
+
+    if (bereq.uncacheable) {
+        return (deliver);
+    }
+
+    # An error must not replace a page that is still there. For a waiting visitor vcl_synth looks for such a page.
+    if (beresp.status >= 500 && (bereq.is_bgfetch || !bereq.http.X-Nuevo5-Stale)) {
+        return (abandon);
+    }
+
+    # Only what the shop allows for everybody. All other pages have "no-cache, private".
+    if ((beresp.status == 200 || beresp.status == 203 || beresp.status == 300 || beresp.status == 301
+            || beresp.status == 302 || beresp.status == 404 || beresp.status == 410)
+        && beresp.http.Cache-Control ~ "(?i)(^|[\s,])(public|s-maxage=[0-9]+)([\s,]|$)"
+        && beresp.http.Cache-Control !~ "(?i)(^|[\s,])(private|no-store|no-cache)"
+        && beresp.http.Vary != "*"
+        && beresp.ttl > 0s) {
+        # Cookies belong to the visitor who came first, not to the page
+        unset beresp.http.Set-Cookie;
+        set beresp.grace = 6h;
+        set beresp.http.X-Nuevo5-Url = bereq.http.X-Nuevo5-Url;
+        set beresp.http.X-Nuevo5-Host = bereq.http.Host;
+        set beresp.http.X-Nuevo5-Object = bereq.xid + "." + std.time2integer(now, 0);
+        return (deliver);
+    }
+
+    # "Do not wait for each other": other visitors ask the shop at once. An answer that may be stored ends this early.
+    set beresp.uncacheable = true;
+    if (beresp.status >= 500) {
+        set beresp.ttl = 5s;
+    } else {
+        set beresp.ttl = 120s;
+    }
+    return (deliver);
+}
+
+sub vcl_backend_error {
+    if (bereq.http.X-Nuevo5-Step) {
+        call shop_new_revision;
+        return (deliver);
+    }
+
+    set beresp.http.Content-Type = "text/html; charset=utf-8";
+    set beresp.http.Retry-After = "30";
+    set beresp.http.Cache-Control = "no-store";
+    synthetic({"<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Der Shop ist gleich wieder da</title></head>
+<body><h1>Der Shop ist gleich wieder da</h1><p>Bitte versuche es in einer Minute noch einmal.</p>
+<p lang="en">The shop will be back shortly. Please try again in a minute.</p></body></html>
+"});
+    return (deliver);
+}
+
+################################################################################
+# Answer to the visitor
+################################################################################
+
+sub vcl_deliver {
+    if (req.http.X-Nuevo5-Step) {
+        unset req.http.X-Nuevo5-Step;
+        set req.http.X-Nuevo5-Revision = resp.http.X-Nuevo5-Revision;
+        return (restart);
+    }
+
+    # The web server cannot be reached, but the probe has not noticed it yet: as in vcl_synth
+    if (resp.status >= 500 && req.http.X-Nuevo5-Cache == "MISS" && !req.http.X-Nuevo5-Stale) {
+        set req.http.X-Nuevo5-Stale = "1";
+        return (restart);
+    }
+
+    # A block that failed stays empty instead of showing an error page in the middle of the shop
+    if (req.esi_level > 0) {
+        if (resp.status != 200) {
+            return (synth(200, "Empty block"));
+        }
+        return (deliver);
+    }
+
+    if (req.http.X-Nuevo5-Area == "shop") {
+        # The browser asks again each time, so that changes in the shop are visible at once (AppCache::handle)
+        if (resp.http.Cache-Control ~ "(?i)no-store" || req.url ~ "^(/[^/?]+){0,2}/account(/|\?|$)") {
+            set resp.http.Cache-Control = "no-cache, no-store, private";
+        } else {
+            set resp.http.Cache-Control = "no-cache, private";
+            if (resp.status == 200 && resp.http.X-Nuevo5-Object && req.http.X-Nuevo5-Revision && !resp.http.ETag) {
+                call shop_entity_tag;
+            }
+        }
+        unset resp.http.Expires;
+        unset resp.http.Pragma;
+        unset resp.http.Age;
+
+        # Announce CSS and JavaScript only to new visitors (AppCache::filterHttp2ServerPushHeader)
+        if (req.http.Cookie ~ "(^|;)\s*session-") {
+            unset resp.http.Link;
+        }
+
+        # For checks, as the built-in cache does it: "hit", "miss" (stored now) or "pass" (not stored)
+        if (req.http.X-Nuevo5-Cache == "MISS" && !obj.uncacheable) {
+            set resp.http.X-Nuevo5-Cache = "miss";
+        } else if (req.http.X-Nuevo5-Cache == "HIT") {
+            set resp.http.X-Nuevo5-Cache = "hit";
+        } else if (req.method == "GET" || req.method == "HEAD") {
+            set resp.http.X-Nuevo5-Cache = "pass";
+        }
+    }
+
+    unset resp.http.Surrogate-Control;
+    unset resp.http.x-shopware-cache-id;
+    unset resp.http.x-shopware-allow-nocache;
+    unset resp.http.x-shopware-cookie-config;
+    unset resp.http.x-shopware-cookie-group-collection;
+    unset resp.http.X-Nuevo5-Url;
+    unset resp.http.X-Nuevo5-Host;
+    unset resp.http.X-Nuevo5-Object;
+    unset resp.http.X-Varnish;
+    unset resp.http.Via;
+    return (deliver);
+}
+
+sub vcl_synth {
+    # The shop answered with an error (vcl_backend_response). A page that is too old is still better: look again and
+    # accept it this time.
+    if (resp.status == 503 && req.http.X-Nuevo5-Cache == "MISS" && !req.http.X-Nuevo5-Stale) {
+        set req.http.X-Nuevo5-Stale = "1";
+        return (restart);
+    }
+
+    if (req.esi_level > 0) {
+        synthetic("");
+        return (deliver);
+    }
+    # The system check of the shop recognises Varnish by the header X-Varnish of the answer to BAN
+    if (req.method != "BAN") {
+        unset resp.http.X-Varnish;
+    }
+    set resp.http.Content-Type = "text/plain; charset=utf-8";
+    set resp.http.Cache-Control = "no-store";
+    synthetic(resp.status + " " + resp.reason);
+    return (deliver);
+}

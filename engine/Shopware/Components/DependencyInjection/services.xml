@@ -237,6 +237,22 @@
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
         </service>
 
+        <!-- nuevo5: cache servers in front of the shop, e.g. Varnish (docs/handbuch/varnish.md) -->
+        <service id="Nuevo5\Components\HttpCache\CacheServers" class="Nuevo5\Components\HttpCache\CacheServers" public="true">
+            <argument type="service" id="guzzle_http_client_factory"/>
+            <argument type="service" id="shopware.plugin.cached_config_reader"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\HttpCache\PurgeTimes"/>
+        </service>
+
+        <service id="Nuevo5\Components\HttpCache\PageParameters" class="Nuevo5\Components\HttpCache\PageParameters" public="true">
+            <argument>%shopware.httpcache.ignored_url_parameters%</argument>
+        </service>
+
+        <service id="Nuevo5\Components\HttpCache\PurgeTimes" class="Nuevo5\Components\HttpCache\PurgeTimes" public="true">
+            <argument>%shopware.httpcache.cache_dir%</argument>
+        </service>
+
         <!-- nuevo5: self-test of the web server (module "System information", nuevo5:webserver:check) -->
         <service id="Nuevo5\Components\Webserver\WebserverProtectionCheck" class="Nuevo5\Components\Webserver\WebserverProtectionCheck" public="true">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
@@ -269,6 +285,21 @@
         <service id="Nuevo5\Components\Configurator\ConfiguratorSetCleanup" class="Nuevo5\Components\Configurator\ConfiguratorSetCleanup" public="true">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="models"/>
+        </service>
+
+        <!-- nuevo5: pages of a product in the HTTP cache after an order -->
+        <service id="Nuevo5\Components\HttpCache\StockSubscriber" class="Nuevo5\Components\HttpCache\StockSubscriber" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\Components\HttpCache\ReviewSubscriber" class="Nuevo5\Components\HttpCache\ReviewSubscriber">
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="shopware.event_subscriber"/>
         </service>
 
         <service id="Nuevo5\Components\PriceHistory\LowestPriceSubscriber" class="Nuevo5\Components\PriceHistory\LowestPriceSubscriber">

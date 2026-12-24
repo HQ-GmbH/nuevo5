@@ -13,6 +13,7 @@
         <!-- Subscriber to update the product stock size when a order detail will be added, updated, removed. -->
         <service id="Shopware\Bundle\OrderBundle\Service\StockServiceInterface" class="Shopware\Bundle\OrderBundle\Service\StockService" >
             <argument type="service" id="models" />
+            <argument type="service" id="events" />
         </service>
 
 

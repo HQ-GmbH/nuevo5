@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Dbal;
 
+use Closure;
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Connection as DbalConnection;
 use Doctrine\DBAL\Driver\Connection as DriverConnection;
@@ -45,9 +46,69 @@ use Stringable;
  *   sequence name and returns "0" instead of throwing an exception when there is no identity value, as in DBAL 3.
  * - Results, prepared statements, query builders and expression builders of this connection keep further methods of
  *   DBAL 3 ({@see Result}, {@see Statement}, {@see QueryBuilder}, {@see ExpressionBuilder}).
+ *
+ * Own method: afterCommit() for work that other requests may only notice once the data is saved.
  */
 class Connection extends DbalConnection
 {
+    /**
+     * @var list<Closure(): void>
+     */
+    private array $afterCommit = [];
+
+    /**
+     * Runs the callback after the commit of the outermost transaction, at once without a transaction. After a rollback
+     * of the outermost transaction it is dropped. The data is saved already, so the callback must not throw.
+     *
+     * @param Closure(): void $callback
+     */
+    public function afterCommit(Closure $callback): void
+    {
+        if ($this->isTransactionActive()) {
+            $this->afterCommit[] = $callback;
+
+            return;
+        }
+
+        $callback();
+    }
+
+    /**
+     * {@see afterCommit()} for a connection of any class; at once if it does not know the method.
+     *
+     * @param Closure(): void $callback
+     */
+    public static function runAfterCommit(DbalConnection $connection, Closure $callback): void
+    {
+        $connection instanceof self ? $connection->afterCommit($callback) : $callback();
+    }
+
+    public function commit(): void
+    {
+        parent::commit();
+
+        if ($this->isTransactionActive()) {
+            return;
+        }
+
+        $callbacks = $this->afterCommit;
+        $this->afterCommit = [];
+        foreach ($callbacks as $callback) {
+            $callback();
+        }
+    }
+
+    public function rollBack(): void
+    {
+        try {
+            parent::rollBack();
+        } finally {
+            if (!$this->isTransactionActive()) {
+                $this->afterCommit = [];
+            }
+        }
+    }
+
     public function executeQuery(
         string $sql,
         array $params = [],

@@ -36,7 +36,7 @@ Hat sich nur ein einzelner Artikel oder eine Kategorie geändert, ist kein Leere
 
 ## `GET /v1/performance/mode` – Produktivmodus
 
-Angemeldet, Recht `performance` / `read`. `active` (`true`: Produktivmodus, fertige Seiten kommen aus dem Cache), `available` (`false`: das Plugin `HttpCache` fehlt), `serverEnabled` (`false`: der HTTP-Cache ist in `config.php` ausgeschaltet, der Produktivmodus wirkt dann nicht).
+Angemeldet, Recht `performance` / `read`. `active` (`true`: Produktivmodus, fertige Seiten kommen aus dem Cache), `available` (`false`: das Plugin `HttpCache` fehlt), `serverEnabled` (`false`: der HTTP-Cache ist in `config.php` ausgeschaltet und kein Cache-Server wie [Varnish](../handbuch/varnish.md) eingetragen, der Produktivmodus wirkt dann nicht).
 
 ## `PUT /v1/performance/mode` – Produktivmodus umschalten
 

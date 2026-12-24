@@ -138,7 +138,8 @@ class CSRFTokenValidator implements SubscriberInterface
             return;
         }
 
-        if ($request->isGet() && !$this->isProtected($controller)) {
+        // nuevo5: HEAD is the same request without the content; web servers and cache servers pass it on as it is
+        if (($request->isGet() || $request->isHead()) && !$this->isProtected($controller)) {
             return;
         }
 

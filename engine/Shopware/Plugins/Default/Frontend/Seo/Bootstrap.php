@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
+use Nuevo5\Components\HttpCache\PageParameters;
 use Nuevo5\Components\PropertySlider\PropertyRange;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\QueryAliasMapper;
@@ -169,7 +170,8 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
         if (!$request->getParam('error_handler') && $this->get(Shopware_Components_Config::class)->get('hrefLangEnabled')) {
             $context = $this->get(ContextServiceInterface::class)->getShopContext();
 
-            $params = $request->getParams();
+            // nuevo5: the page cache stores one page for all addresses that only differ in these parameters
+            $params = $this->get(PageParameters::class)->withoutIgnored($request->getParams());
             $sCategoryContent = $view->getAssign('sCategoryContent');
 
             if ($sCategoryContent && $request->getControllerName() === 'listing' && isset($sCategoryContent['canonicalParams']) && \is_array($sCategoryContent['canonicalParams'])) {

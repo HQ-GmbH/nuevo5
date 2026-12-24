@@ -279,6 +279,17 @@ export default {
             off_in_config: 'Der Seiten-Cache ist auf dem Server abgeschaltet (Datei „config.php“).',
           },
         },
+        'cache-server': {
+          title: 'Cache-Server vor dem Shop',
+          meaning: 'Steht ein Cache-Server wie Varnish vor dem Shop, meldet ihm der Shop jede geänderte Seite. Kommt die Meldung nicht an, sehen Kunden alte Preise und Texte.',
+          advice: 'Prüfe die Adresse in den Performance-Einstellungen. Sie muss direkt zum Cache-Server führen, nicht zur öffentlichen Adresse des Shops. Der Cache-Server muss Anfragen von diesem Server erlauben.',
+          finding: {
+            unreachable: '{server} antwortet nicht. Geänderte Seiten bleiben dort alt, bis ihre Zeit abgelaufen ist.',
+            refused: '{server} lehnt das Leeren ab (Antwort {status}).',
+            unexpected: '{server} antwortet unerwartet (Antwort {status}). Vielleicht ist es kein Cache-Server.',
+            two_caches: 'Der Cache-Server und der eingebaute Seiten-Cache sind beide eingeschaltet. Der Cache-Server speichert dann nichts. Setze in der Datei „config.php“ im Bereich „httpcache“ den Wert „enabled“ auf „false“.',
+          },
+        },
         'http-cache-debug': {
           title: 'Seiten-Cache ohne Fehlersuche',
           meaning: 'Im Fehlersuche-Modus schreibt der Seiten-Cache zusätzliche technische Angaben in jede Antwort.',
@@ -983,6 +994,17 @@ export default {
           finding: {
             off: 'The page cache is switched off.',
             off_in_config: 'The page cache is switched off on the server (file "config.php").',
+          },
+        },
+        'cache-server': {
+          title: 'Cache server in front of the shop',
+          meaning: 'If a cache server such as Varnish stands in front of the shop, the shop tells it about every changed page. If that message does not arrive, customers see old prices and texts.',
+          advice: 'Check the address in the performance settings. It has to lead directly to the cache server, not to the public address of the shop. The cache server has to allow requests from this server.',
+          finding: {
+            unreachable: '{server} does not answer. Changed pages stay old there until their time has passed.',
+            refused: '{server} refuses to clear pages (answer {status}).',
+            unexpected: '{server} gives an unexpected answer ({status}). It may not be a cache server.',
+            two_caches: 'The cache server and the built-in page cache are both switched on. The cache server then stores nothing. Set "enabled" to "false" in the section "httpcache" of the file "config.php".',
           },
         },
         'http-cache-debug': {
