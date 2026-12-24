@@ -155,7 +155,7 @@ function formatDay(value: string): string {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="960" :fullscreen="smAndDown" scrollable>
+  <v-dialog v-model="open" max-width="960" :fullscreen="smAndDown" scrollable :aria-label="t('orderMail.title')">
     <v-card>
       <div class="mail-head">
         <div class="d-flex align-center ga-2">

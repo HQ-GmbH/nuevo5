@@ -560,6 +560,7 @@ onMounted(load);
 
     <v-dialog :model-value="confirm !== null" max-width="520" @update:model-value="!$event && (confirm = null)">
       <v-card v-if="confirm">
+        <v-card-title tag="h2">{{ t(confirm.kind === 'remove' ? 'articleEsd.remove' : 'articleEsd.deleteUnused') }}</v-card-title>
         <v-card-text>
           <template v-if="confirm.kind === 'remove'">
             <p>{{ t('articleEsd.removeConfirm', { variant: variantLabel(confirm.esd.variant) }) }}</p>

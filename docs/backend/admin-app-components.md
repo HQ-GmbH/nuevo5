@@ -244,6 +244,10 @@ Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwende
 
 Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `cancelLabel` ändert den Text von „Abbrechen“, `suggestCancel` hebt diese Schaltfläche hervor. `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche. In der Komponente selbst nimmt der Slot `actions` einen zweiten Weg auf, z. B. „Speichern“ beim Verlassen einer Seite.
 
+## Namen von Dialogen
+
+`<v-dialog>` bekommt für Screenreader den ersten `<v-card-title>` darin als Namen (`components/namedDialog.ts`, für alle Seiten in `plugins/vuetify.ts` angemeldet). Ein eigenes `aria-label` oder `aria-labelledby` hat Vorrang; ohne `v-card-title` ist eines davon Pflicht (`tests/namedDialog.test.ts`).
+
 ## useUnsavedChanges
 
 ```ts

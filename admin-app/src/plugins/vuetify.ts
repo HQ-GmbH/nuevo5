@@ -6,11 +6,12 @@ import { storedTheme, THEMES, themeName } from '../theme';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import { de, en } from 'vuetify/locale';
 import {
-  VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-  VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTable, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VListSubheader, VMain, VMenu, VNavigationDrawer, VPagination, VProgressLinear, VThemeProvider,
+  VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText,
+  VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTable, VDataTableServer, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VListSubheader, VMain, VMenu, VNavigationDrawer, VPagination, VProgressLinear, VThemeProvider,
   VRow, VSelect, VSpacer, VSwitch, VTab, VTable, VTabs, VTextarea, VTextField,
   VBtnToggle, VCardItem, VCardSubtitle, VCheckboxBtn, VChipGroup, VRadio, VRadioGroup, VSheet, VSnackbar, VWindow, VWindowItem,
 } from 'vuetify/components';
+import { NamedCardTitle as VCardTitle, NamedDialog as VDialog } from '../components/namedDialog';
 
 /** Reads the CSP nonce the server put into the page, so Vuetify's theme styles are allowed. */
 function cspNonce(): string | undefined {
