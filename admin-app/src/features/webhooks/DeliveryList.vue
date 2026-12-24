@@ -11,6 +11,7 @@ import { ApiError } from '../../api/client';
 import type { Webhook, WebhookDelivery, WebhookEventType } from '../../api/types/webhooks';
 import ResourceList from '../../components/ResourceList.vue';
 import { problemKey } from '../../composables/useSave';
+import { focusIfLost } from '../../focus';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { MAX_RESEND } from './webhooks';
@@ -56,6 +57,7 @@ const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
 const sending = ref(false);
 const message = ref<{ type: 'success' | 'info' | 'error'; text: string } | null>(null);
+const alert = ref<{ $el: HTMLElement } | null>(null);
 
 function row(item: Record<string, unknown>): WebhookDelivery {
   return item as unknown as WebhookDelivery;
@@ -85,17 +87,18 @@ async function resend(): Promise<void> {
     return;
   }
   const ids = selected.value.map(Number);
+  let sent = 0;
   sending.value = true;
   message.value = null;
   try {
     let count = 0;
-    for (let start = 0; start < ids.length; start += MAX_RESEND) {
-      count += (await session.api().post<{ count: number }>('/webhook-deliveries/resend', { ids: ids.slice(start, start + MAX_RESEND) })).count;
+    while (sent < ids.length) {
+      count += (await session.api().post<{ count: number }>('/webhook-deliveries/resend', { ids: ids.slice(sent, sent + MAX_RESEND) })).count;
+      sent += MAX_RESEND;
     }
     message.value = count > 0
       ? { type: 'success', text: t('webhooks.log.resent', { n: formatNumber(count, 0, locale.value) }, count) }
       : { type: 'info', text: t('webhooks.log.nothingResent') };
-    selected.value = [];
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
@@ -105,6 +108,10 @@ async function resend(): Promise<void> {
     sending.value = false;
     // also after an error: a part may wait again already
     await list.value?.reload();
+    // reload() clears the selection: what was not sent stays ticked
+    selected.value = ids.slice(sent);
+    // without a selection its bar is gone, and the button in it that had the focus
+    void focusIfLost(() => alert.value?.$el);
   }
 }
 
@@ -112,8 +119,8 @@ defineExpose({ reload: async () => list.value?.reload() });
 </script>
 
 <template>
-  <p class="intro">{{ t('webhooks.log.intro') }}</p>
-  <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'error' ? 'alert' : 'status'">{{ message.text }}</v-alert>
+  <p class="intro">{{ t('webhooks.log.intro') }} <template v-if="canResend">{{ t('webhooks.log.introResend') }}</template></p>
+  <v-alert v-if="message" ref="alert" tabindex="-1" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'error' ? 'alert' : 'status'">{{ message.text }}</v-alert>
   <ResourceList
     ref="list"
     v-model:selected="selected"

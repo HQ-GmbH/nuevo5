@@ -18,6 +18,7 @@ import { useConfirm } from '../../composables/confirm';
 import { useDelete } from '../../composables/useDelete';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
+import { focusHeading, focusIfLost } from '../../focus';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import DeliveryList from './DeliveryList.vue';
@@ -76,9 +77,12 @@ async function loadTokens(): Promise<IntegrationToken[] | null> {
 
 async function load(): Promise<void> {
   const { id } = props;
+  // the page of a new webhook takes the place of the form, whose button had the focus
+  const created = leaving.value;
   leaving.value = false;
   loadError.value = null;
   test.value = null;
+  actionError.value = null;
   secret.value = null;
   clear();
   apply(null);
@@ -97,6 +101,9 @@ async function load(): Promise<void> {
     types.value = events.data;
     tokens.value = choices;
     apply(webhook);
+    if (created) {
+      void focusHeading();
+    }
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
@@ -125,6 +132,8 @@ const { saving, conflict, errors, message, save, fieldErrors, clear } = useSave<
       secret.value = { value: answer.secret, createdId: answer.id };
     } else {
       apply(answer);
+      // it was about the address saved before
+      test.value = null;
     }
   },
   problemKey: (problem) => (problem.code === 'limit' ? 'webhooks.limit' : null),
@@ -197,7 +206,7 @@ async function sendTest(): Promise<void> {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    test.value = { type: 'error', text: t(error.problem.code === 'off' ? 'webhooks.test.off' : problemKey(error.problem)) };
+    test.value = { type: 'error', text: t(error.problem.code !== 'off' ? problemKey(error.problem) : settings.value?.allowed === false ? 'webhooks.switch.blocked' : 'webhooks.test.off') };
   } finally {
     testing.value = false;
   }
@@ -212,6 +221,13 @@ const { remove, busy, error: deleteError } = useDelete({
     void router.push({ name: 'webhooks' });
   },
 });
+const more = ref<{ $el: HTMLElement } | null>(null);
+async function removeWebhook({ id, name }: WebhookDetail): Promise<void> {
+  if (!(await remove(id, name))) {
+    // the entry of the menu that had the focus is gone
+    void focusIfLost(() => more.value?.$el);
+  }
+}
 
 const groups = computed(() => eventGroups(types.value));
 const tokenItems = computed(() => {
@@ -233,10 +249,10 @@ watch(() => props.id, () => void load(), { immediate: true });
       <v-btn variant="text" :to="{ name: 'webhooks' }">{{ t('webhooks.back') }}</v-btn>
       <v-menu v-if="data && session.can('webhooks', 'delete')">
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" variant="text" :append-icon="mdiDotsVertical" :loading="busy">{{ t('webhooks.more') }}</v-btn>
+          <v-btn v-bind="activator" ref="more" variant="text" :append-icon="mdiDotsVertical" :loading="busy">{{ t('webhooks.more') }}</v-btn>
         </template>
         <v-list>
-          <v-list-item :prepend-icon="mdiDeleteOutline" base-color="error" :title="t('webhooks.delete')" @click="remove(data.id, data.name)" />
+          <v-list-item :prepend-icon="mdiDeleteOutline" base-color="error" :title="t('webhooks.delete')" @click="removeWebhook(data)" />
         </v-list>
       </v-menu>
       <v-btn v-if="!readonly" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || loadError !== null" @click="save(body)">{{ t(isNew ? 'webhooks.createButton' : 'webhooks.save') }}</v-btn>
@@ -266,7 +282,7 @@ watch(() => props.id, () => void load(), { immediate: true });
     </v-alert>
 
     <v-form :readonly="readonly" @submit.prevent>
-      <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t('webhooks.readOnly') }}</v-alert>
+      <v-alert v-if="readonly" type="info" variant="tonal" density="compact" class="mb-4">{{ t(isNew ? 'webhooks.mayNotCreate' : 'webhooks.readOnly') }}</v-alert>
       <v-card tag="section" class="mb-4">
         <v-card-title tag="h2">{{ t('webhooks.group.receiver') }}</v-card-title>
         <v-card-text>
@@ -301,12 +317,12 @@ watch(() => props.id, () => void load(), { immediate: true });
     </v-form>
 
     <template v-if="data">
-      <v-card tag="section" class="mb-4">
+      <v-card v-if="canUpdate" tag="section" class="mb-4">
         <v-card-title tag="h2">{{ t('webhooks.test.title') }}</v-card-title>
         <v-card-text>
           <p class="explanation">{{ t('webhooks.test.text') }}</p>
-          <p v-if="dirty && canUpdate" class="explanation">{{ t('webhooks.test.saved') }}</p>
-          <v-btn v-if="canUpdate" variant="tonal" :prepend-icon="mdiSendOutline" :loading="testing" @click="sendTest">{{ t('webhooks.test.send') }}</v-btn>
+          <p v-if="dirty" class="explanation">{{ t('webhooks.test.saved') }}</p>
+          <v-btn variant="tonal" :prepend-icon="mdiSendOutline" :loading="testing" @click="sendTest">{{ t('webhooks.test.send') }}</v-btn>
           <v-alert v-if="test" :type="test.type" variant="tonal" density="compact" class="mt-3" :role="test.type === 'success' ? 'status' : 'alert'">{{ test.text }}</v-alert>
         </v-card-text>
       </v-card>

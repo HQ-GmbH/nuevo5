@@ -17,6 +17,7 @@ const de = {
     retry: 'Erneut versuchen',
     loading: 'Der Webhook wird geladen',
     readOnly: 'Du kannst diesen Webhook ansehen. Zum Ändern fehlt dir das Recht.',
+    mayNotCreate: 'Zum Anlegen eines Webhooks fehlt dir das Recht.',
     limit: 'Ein Shop kann höchstens 50 Webhooks haben. Lösche zuerst einen, den du nicht mehr brauchst.',
     search: 'Name',
     empty: 'Kein Webhook gefunden. Mit „Neuer Webhook“ trägst du ein System ein, das Änderungen erfahren soll.',
@@ -102,7 +103,7 @@ const de = {
       switchOn: 'Wieder einschalten',
       switchOnAndSave: 'Einschalten und Änderungen speichern',
     },
-    pausedText: 'Der Empfänger war nicht erreichbar. Der Shop versucht es ab {until} von selbst wieder. Es geht nichts verloren.',
+    pausedText: 'Der Empfänger war nicht erreichbar oder überlastet. Der Shop versucht es ab {until} von selbst wieder. Bis dahin warten die Nachrichten.',
     failingText: 'Seit {since} hat der Empfänger keine Nachricht angenommen. Der Shop versucht es von selbst weiter. Nach fünf Tagen ohne Erfolg schaltet er den Webhook ab.',
     test: {
       title: 'Verbindung testen',
@@ -150,7 +151,8 @@ const de = {
       unknown: 'Unbekannter Fehler.',
     },
     log: {
-      intro: 'Hier steht, was der Shop gemeldet hat und was der Empfänger geantwortet hat. Angenommene Nachrichten bleiben 14 Tage stehen, alle übrigen 30 Tage. Zum erneuten Senden die Zeilen ankreuzen.',
+      intro: 'Hier steht, was der Shop gemeldet hat und was der Empfänger geantwortet hat. Angenommene Nachrichten bleiben 14 Tage stehen, alle übrigen 30 Tage.',
+      introResend: 'Zum erneuten Senden die Zeilen ankreuzen.',
       createdAt: 'Zeitpunkt',
       webhook: 'Webhook',
       type: 'Ereignis',
@@ -198,6 +200,7 @@ const en: typeof de = {
     retry: 'Try again',
     loading: 'Loading the webhook',
     readOnly: 'You can view this webhook. You lack the right to change it.',
+    mayNotCreate: 'You lack the right to create a webhook.',
     limit: 'A shop can have at most 50 webhooks. Delete one you no longer need first.',
     search: 'Name',
     empty: 'No webhook found. With "New webhook" you enter a system that should hear of changes.',
@@ -283,7 +286,7 @@ const en: typeof de = {
       switchOn: 'Switch on again',
       switchOnAndSave: 'Switch on and save changes',
     },
-    pausedText: 'The receiver could not be reached. The shop tries again by itself from {until}. Nothing gets lost.',
+    pausedText: 'The receiver could not be reached or was overloaded. The shop tries again by itself from {until}. Until then the messages wait.',
     failingText: 'The receiver has not accepted any message since {since}. The shop keeps trying by itself. After five days without success it switches the webhook off.',
     test: {
       title: 'Test the connection',
@@ -331,7 +334,8 @@ const en: typeof de = {
       unknown: 'Unknown error.',
     },
     log: {
-      intro: 'This is what the shop has reported and what the receiver has answered. Accepted messages are kept for 14 days, all others for 30 days. To send messages again, tick their rows.',
+      intro: 'This is what the shop has reported and what the receiver has answered. Accepted messages are kept for 14 days, all others for 30 days.',
+      introResend: 'To send messages again, tick their rows.',
       createdAt: 'Time',
       webhook: 'Webhook',
       type: 'Event',

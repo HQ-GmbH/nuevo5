@@ -5,8 +5,9 @@
 <script setup lang="ts">
 // The secret of a webhook, right after it was made: no route gives it out a second time. Closes only with its button.
 import { mdiContentCopy } from '@mdi/js';
-import { nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { returnFocus } from '../../focus';
 
 const props = defineProps<{
   /** null: closed */
@@ -20,6 +21,7 @@ const id = useId();
 const copied = ref<'yes' | 'no' | null>(null);
 const field = ref<{ focus: () => void } | null>(null);
 
+returnFocus(computed(() => props.secret !== null));
 watch(() => props.secret, () => { copied.value = null; });
 
 async function copy(): Promise<void> {

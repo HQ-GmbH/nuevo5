@@ -7,7 +7,7 @@ import { type Component, createRenderer, h, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { IntegrationToken } from '../src/api/types/integration-tokens';
-import type { WebhookDetail } from '../src/api/types/webhooks';
+import type { WebhookDetail, WebhookSettings } from '../src/api/types/webhooks';
 import DeliveryList from '../src/features/webhooks/DeliveryList.vue';
 import module from '../src/features/webhooks/module';
 import { eventGroups, tokenChoices, webhookBody, type WebhookEdit, webhookEdit, webhookState } from '../src/features/webhooks/webhooks';
@@ -120,6 +120,7 @@ interface PageState {
   secret: { value: string; createdId: number | null } | null;
   test: { type: string; text: string } | null;
   message: { type: string; text: string } | null;
+  settings: WebhookSettings;
   save: (body: WebhookEdit) => Promise<boolean>;
   urlErrors: () => string[];
   closeSecret: () => void;
@@ -225,6 +226,13 @@ describe('page of a webhook', () => {
     post.mockRejectedValueOnce(refused(409, 'off'));
     await state().sendTest();
     expect(state().test?.text).toContain('Schalte sie zuerst für den ganzen Shop ein.');
+    // the result was about the address saved before
+    await state().save(state().body);
+    expect(state().test).toBeNull();
+    state().settings.allowed = false;
+    post.mockRejectedValueOnce(refused(409, 'off'));
+    await state().sendTest();
+    expect(state().test?.text).toContain('in der Datei config.php verboten');
   });
 });
 
@@ -257,5 +265,15 @@ describe('parts of the page', () => {
     state.selected = [1];
     await state.resend();
     expect(state.message?.text).toContain('Nichts davon lässt sich erneut senden.');
+    expect(state.selected).toEqual([]);
+  });
+
+  it('keeps the messages ticked that were not sent because of an error', async () => {
+    post.mockResolvedValueOnce({ count: 500 }).mockRejectedValueOnce(refused(0, 'offline'));
+    const state = mount<{ selected: number[]; resend: () => Promise<void>; message: { type: string } | null }>(DeliveryList, router(), { types: TYPES });
+    state.selected = Array.from({ length: 501 }, (_, index) => index + 1);
+    await state.resend();
+    expect(state.message?.type).toBe('error');
+    expect(state.selected).toEqual([501]);
   });
 });
