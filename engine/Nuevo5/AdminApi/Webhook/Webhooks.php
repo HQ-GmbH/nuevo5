@@ -117,15 +117,17 @@ final class Webhooks
 
     /**
      * @param array<string, mixed> $body
+     * @param callable(): void     $confirm called once the fields are valid
      *
      * @return array{id: int, secret: string}
      */
-    public function create(array $body): array
+    public function create(array $body, callable $confirm): array
     {
         $values = $this->values($body);
         if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_nuevo5_webhook') >= self::MAX) {
             throw new ProblemException(409, 'Conflict', \sprintf('A shop can have at most %d webhooks.', self::MAX), extensions: ['code' => 'limit']);
         }
+        $confirm();
         $secret = WebhookSignature::newSecret();
         $now = date(self::FORMAT);
         $this->connection->insert('s_nuevo5_webhook', $values + ['secret' => $secret, 'created_at' => $now, 'changed_at' => $now]);

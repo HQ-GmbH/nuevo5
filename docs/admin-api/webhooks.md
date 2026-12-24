@@ -33,7 +33,7 @@ Recht `read`. Zusätzlich die ganze Adresse (`url`), das Ende des alten Geheimni
 
 ## `POST /v1/webhooks` – Webhook anlegen
 
-Recht `create`, Passwort bestätigen. Inhalt:
+Recht `create`, Passwort bestätigen (geprüft erst, wenn die Felder gültig sind, sonst `422`). Inhalt:
 
 | Feld | Bedeutung |
 |---|---|

@@ -145,14 +145,14 @@ final class WebhookController
     }
 
     /**
-     * The answer is the only one with the secret.
+     * The answer is the only one with the secret. The password is asked for only once the fields are valid.
      */
     #[AdminRoute(path: '/webhooks', methods: ['POST'], name: 'webhooks.create', acl: 'webhooks:create')]
     public function create(Request $request, AdminApiContext $context): Response
     {
-        $this->password->require($context);
+        self::requireSession($context);
 
-        return ResponseFactory::json($this->webhooks->create(JsonBody::decode($request)), 201);
+        return ResponseFactory::json($this->webhooks->create(JsonBody::decode($request), fn () => $this->password->require($context)), 201);
     }
 
     /**

@@ -105,6 +105,9 @@ class WebhookApiTest extends TestCase
     public function testInvalidFields(): void
     {
         $this->signIn();
+        // The fields come first, the password is asked for once they are valid
+        static::assertSame(['name' => 'required'], array_column($this->requestJson(422, 'POST', '/v1/webhooks', ['name' => ''] + self::WEBHOOK)['errors'], 'code', 'field'));
+        static::assertSame('password_required', $this->requestJson(403, 'POST', '/v1/webhooks', self::WEBHOOK)['code']);
         $this->confirmPassword();
         foreach ([
             [['url' => 'http://93.184.216.34/'], ['url' => 'https']],
