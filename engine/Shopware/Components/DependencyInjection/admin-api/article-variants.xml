@@ -48,5 +48,10 @@
             <argument type="service" id="events"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleStockController" class="Nuevo5\AdminApi\Controller\ArticleStockController">
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\StockChanger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

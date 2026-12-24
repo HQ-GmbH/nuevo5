@@ -91,3 +91,9 @@ Angemeldet, Recht `article` / `save`. `{"pattern": "{mainDetail.number}.{n}", "o
 ## `POST /v1/articles/{id}/variants/apply-main-data` – Stammdaten übernehmen (ein Schritt)
 
 Angemeldet, Recht `article` / `save`. `{"fields": ["settings", "stock", "prices", "basePrice", "purchasePrice", "attributes"], "translations": false, "variantIds": null, "offset": 0}`. Die Varianten erhalten die gewählten Daten der Hauptvariante wie „Stammdaten übernehmen“ im Ext-JS-Modul; Preise werden je Kundengruppe und Staffel abgeglichen, damit die Preishistorie (R7) nur Änderungen sieht. Mit `translations` ersetzen die Übersetzungen des Artikels die der Varianten (ohne Name, Beschreibungen, Keywords und Meta-Titel). Antwort `{"offset", "total", "processed", "finished"}`.
+
+## `POST /v1/articles/stock` – Bestand um eine Menge ändern
+
+Angemeldet, Recht `article` / `save`. Für angebundene Systeme: `{"number": "SW10001", "quantity": -3, "minimum": 0}`. Pflicht ist `quantity` (positiv oder negativ, nicht 0) und entweder `number` (Artikelnummer der Variante) oder `variantId`. Der Shop rechnet mit dem aktuellen Bestand, Bestellungen, die gleichzeitig eingehen, gehen also nicht verloren. Mit `minimum` lehnt er ab, was den Bestand unter diesen Wert senken würde (`409`, `code: stock_limit`, `stock` mit dem aktuellen Bestand); ohne `minimum` kann er negativ werden. Antwort: `variantId`, `number`, `before`, `after`. `404` bei unbekannter Variante.
+
+Jeder Aufruf zählt, auch ein wiederholter. Bleibt die Antwort aus, prüfe den Bestand, bevor Du die Buchung noch einmal schickst.

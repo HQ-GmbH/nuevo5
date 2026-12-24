@@ -31,6 +31,7 @@ return [
     'articles.configurator' => ['GET /v1/articles/{id}/configurator', 'article:read'],
     'articles.configurator.update' => ['PUT /v1/articles/{id}/configurator', 'article:save'],
     'articles.configurator.load_set' => ['POST /v1/articles/{id}/configurator/load-set', 'article:save'],
+    'articles.stock' => ['POST /v1/articles/stock', 'article:save'],
     'articles.variants' => ['GET /v1/articles/{id}/variants', 'article:read'],
     'articles.variants.generation' => ['GET /v1/articles/{id}/variants/generation', 'article:read'],
     'articles.variants.generate' => ['POST /v1/articles/{id}/variants/generate', 'article:save'],

@@ -1519,6 +1519,56 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/stock:
+    post:
+      tags: [articles]
+      operationId: articles.stock
+      summary: Change the stock of a variant by a quantity
+      description: >-
+        Needs the privilege article/save. For external systems: unlike saving a stock that was read before, this does
+        not undo orders that came in meanwhile. Either "variantId" or "number". 409 with code "stock_limit" and the
+        current "stock" if it would fall below "minimum". A repeated request counts again.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              additionalProperties: false
+              properties:
+                variantId: {type: integer, minimum: 1}
+                number: {type: string, minLength: 1, description: order number of the variant}
+                quantity:
+                  type: integer
+                  minimum: -1000000000
+                  maximum: 1000000000
+                  description: added to the stock, negative to reduce it, not 0
+                minimum:
+                  type: [integer, 'null']
+                  description: the stock may not fall below this value; without it, it may become negative
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [variantId, number, before, after]
+                properties:
+                  variantId: {type: integer}
+                  number: {type: string}
+                  before: {type: integer}
+                  after: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/{id}/configurator:
     get:
       tags: [articles]
