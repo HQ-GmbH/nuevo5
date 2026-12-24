@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\SystemCheck\Cron;
 
 use DateTimeImmutable;
 use Nuevo5\AdminApi\Cronjob\CronjobRepository;
+use Nuevo5\AdminApi\Cronjob\CronjobTitles;
 use Nuevo5\AdminApi\Cronjob\CronStatus;
 
 /**
@@ -26,7 +27,7 @@ use Nuevo5\AdminApi\Cronjob\CronStatus;
  *
  * @phpstan-import-type CronjobRow from CronjobRepository
  *
- * @phpstan-type Problem array{key: string, type: string, jobId: int, jobName: string|null, detail: string|null, since: string|null, count: int}
+ * @phpstan-type Problem array{key: string, type: string, jobId: int, jobName: array{de: string, en: string}|null, detail: string|null, since: string|null, count: int}
  */
 class CronWatch
 {
@@ -162,7 +163,10 @@ class CronWatch
      */
     private static function ofJob(string $type, array $job): array
     {
-        return ['key' => $type . '-' . $job['id'], 'type' => $type, 'jobId' => $job['id'], 'jobName' => $job['name'], 'detail' => null, 'since' => $job['start'], 'count' => 1];
+        // As in the list of the cron jobs
+        $name = ['de' => CronjobTitles::title($job, 'de'), 'en' => CronjobTitles::title($job, 'en')];
+
+        return ['key' => $type . '-' . $job['id'], 'type' => $type, 'jobId' => $job['id'], 'jobName' => $name, 'detail' => null, 'since' => $job['start'], 'count' => 1];
     }
 
     /**

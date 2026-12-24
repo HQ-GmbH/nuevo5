@@ -148,7 +148,7 @@ final class SystemCheckController
         $checkContext = new CheckContext($request, language: DashboardController::language($context));
         @set_time_limit(self::TIME_LIMIT);
         $findings = $check->findings($checkContext, self::MAX_FINDINGS);
-        $labels = $this->labelsOf(array_map(static fn (CheckFinding $finding): array => ['record' => $finding->record, 'entityId' => $finding->entityId], $findings));
+        $labels = $this->labelsOf(array_map(static fn (CheckFinding $finding): array => ['record' => $finding->record, 'entityId' => $finding->entityId], $findings), $checkContext->language);
 
         return [
             'total' => \count($findings) < self::MAX_FINDINGS ? \count($findings) : max(\count($findings), $check->run($checkContext)->count),
@@ -174,7 +174,7 @@ final class SystemCheckController
         $check = $this->allowed($request, $context);
         $now = new DateTimeImmutable();
         $rows = $this->acknowledgements->list($check->key, $now, self::MAX_FINDINGS);
-        $labels = $this->labelsOf($rows);
+        $labels = $this->labelsOf($rows, DashboardController::language($context));
         $users = $this->connection->fetchAllKeyValue('SELECT id, username FROM s_core_auth WHERE id IN (?)', [array_values(array_unique(array_filter(array_column($rows, 'userId'))))], [ArrayParameterType::INTEGER]);
 
         return [
@@ -320,7 +320,7 @@ final class SystemCheckController
      *
      * @return array<string, array<int, array{label: string, pageId: int}>>
      */
-    private function labelsOf(array $rows): array
+    private function labelsOf(array $rows, string $language): array
     {
         $ids = [];
         foreach ($rows as $row) {
@@ -330,7 +330,7 @@ final class SystemCheckController
         }
         $labels = [];
         foreach ($ids as $record => $list) {
-            $labels[$record] = $this->labels->find($record, array_values($list));
+            $labels[$record] = $this->labels->find($record, array_values($list), $language);
         }
 
         return $labels;

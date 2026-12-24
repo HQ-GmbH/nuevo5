@@ -67,7 +67,7 @@ final class CronAlertController
     #[AdminRoute(path: '/system-checks/cron-alert', methods: ['GET'], name: 'system_checks.cron_alert', acl: 'config:read')]
     public function read(Request $request, AdminApiContext $context): array
     {
-        return $this->state();
+        return $this->state(DashboardController::language($context));
     }
 
     /**
@@ -108,7 +108,7 @@ final class CronAlertController
             }
         });
 
-        return $this->state();
+        return $this->state(DashboardController::language($context));
     }
 
     /**
@@ -176,7 +176,7 @@ final class CronAlertController
     /**
      * @return array<string, mixed>
      */
-    private function state(): array
+    private function state(string $language): array
     {
         $settings = $this->settings->read();
         $host = $this->settings->currentHost();
@@ -186,7 +186,7 @@ final class CronAlertController
             $problems[] = [
                 'type' => $problem['type'],
                 'jobId' => $problem['jobId'] > 0 ? $problem['jobId'] : null,
-                'jobName' => $problem['jobName'],
+                'jobName' => $problem['jobName'][$language] ?? null,
                 'firstSeenAt' => CronStatus::time($stored[$problem['key']]['firstSeenAt'] ?? null),
                 'notifiedAt' => CronStatus::time($stored[$problem['key']]['notifiedAt'] ?? null),
             ];

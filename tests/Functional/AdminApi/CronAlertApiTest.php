@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Cronjob\CronjobTitles;
 use Nuevo5\AdminApi\SystemCheck\Cron\CronAlert;
 use Nuevo5\AdminApi\SystemCheck\Cron\CronAlertMailer;
 use Nuevo5\AdminApi\SystemCheck\Cron\CronAlertSettings;
@@ -170,7 +171,12 @@ class CronAlertApiTest extends TestCase
         $id = (int) $this->connection->fetchOne("SELECT id FROM s_crontab WHERE action = 'Nuevo5PriceHistory'");
         $this->connection->update('s_crontab', ['active' => 0, 'disable_on_error' => 1, 'data' => serialize(['error' => 'x'])], ['id' => $id]);
         $this->signIn();
+        $title = $this->requestJson(200, 'GET', '/v1/cronjobs/' . $id)['title'];
+        static::assertContains($title, CronjobTitles::TITLES['nuevo5pricehistory']);
+        $this->connection->update('s_crontab', ['name' => 'n5 raw name'], ['id' => $id]);
         $findings = $this->requestJson(200, 'GET', '/v1/system-checks/results/cron/findings')['data'];
+        static::assertSame([$title], array_column($findings, 'label'), 'the name of the list');
+        static::assertSame([$title], array_column($this->requestJson(200, 'GET', self::PATH)['problems'], 'jobName'));
         static::assertSame([['disabled', $id, 'cronjob', true]], array_map(static fn (array $finding): array => [$finding['code'], $finding['entityId'], $finding['record']['type'], $finding['acknowledgeable']], $findings));
         $entry = $this->requestJson(200, 'POST', '/v1/system-checks/results/cron/acknowledgements', ['findings' => [['entityId' => $id, 'reason' => 'disabled']], 'comment' => 'x'])['data'][0];
         static::assertSame(['ok', 1], [$entry['status'], $entry['acknowledged']]);
@@ -292,7 +298,7 @@ class CronAlertApiTest extends TestCase
      */
     private static function problem(string $type, int $jobId = 0): array
     {
-        return ['key' => $type . ($jobId > 0 ? '-' . $jobId : ''), 'type' => $type, 'jobId' => $jobId, 'jobName' => $jobId > 0 ? 'Job ' . $jobId : null, 'detail' => null, 'since' => '2026-12-22 01:00:00', 'count' => 1];
+        return ['key' => $type . ($jobId > 0 ? '-' . $jobId : ''), 'type' => $type, 'jobId' => $jobId, 'jobName' => $jobId > 0 ? ['de' => 'Job ' . $jobId, 'en' => 'Job no. ' . $jobId] : null, 'detail' => null, 'since' => '2026-12-22 01:00:00', 'count' => 1];
     }
 
     private function deliver(string $recipients, string $header, string $body): void

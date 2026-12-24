@@ -73,11 +73,11 @@ class CronCheckCommand extends ShopwareCommand
         foreach ($problems as $problem) {
             $output->writeln(match ($problem['type']) {
                 CronWatch::CRON => \sprintf('No cron job starts any more. Last start: %s, overdue: %d', $problem['since'] ?? 'never', $problem['count']),
-                CronWatch::LONG => \sprintf('Cron job %d "%s" has been working since %s', $problem['jobId'], $problem['jobName'], $problem['since']),
+                CronWatch::LONG => \sprintf('Cron job %d "%s" has been working since %s', $problem['jobId'], $problem['jobName']['en'] ?? '', $problem['since']),
                 CronWatch::STARVING => \sprintf('%d cron job(s) never get their turn, the oldest is due since %s', $problem['count'], $problem['since']),
-                CronWatch::STUCK => \sprintf('Cron job %d "%s" was interrupted and does not start again', $problem['jobId'], $problem['jobName']),
-                CronWatch::DISABLED => \sprintf('Cron job %d "%s" was switched off after an error', $problem['jobId'], $problem['jobName']),
-                CronWatch::FAILED => \sprintf('Cron job %d "%s" ended with an error', $problem['jobId'], $problem['jobName']),
+                CronWatch::STUCK => \sprintf('Cron job %d "%s" was interrupted and does not start again', $problem['jobId'], $problem['jobName']['en'] ?? ''),
+                CronWatch::DISABLED => \sprintf('Cron job %d "%s" was switched off after an error', $problem['jobId'], $problem['jobName']['en'] ?? ''),
+                CronWatch::FAILED => \sprintf('Cron job %d "%s" ended with an error', $problem['jobId'], $problem['jobName']['en'] ?? ''),
                 default => \sprintf('The background processing has stopped (%s)', $problem['detail']),
             });
         }

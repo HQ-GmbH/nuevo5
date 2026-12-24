@@ -80,6 +80,17 @@ class CronWatchTest extends TestCase
         static::assertSame([4], $found['working']);
     }
 
+    public function testJobsHaveTheNamesOfTheList(): void
+    {
+        $names = static fn (array $found): array => array_column($found['problems'], 'jobName');
+        $failed = ['data' => serialize(['error' => 'x'])];
+        $jobs = [$this->job(['id' => 4, 'name' => 'Check Eol', 'action' => 'Shopware_CronJob_Nuevo5PriceHistory'] + $failed), $this->job(['id' => 5, 'name' => 'Eigener Job'] + $failed)];
+        static::assertSame(
+            [['de' => 'Preisverlauf', 'en' => 'Price history'], ['de' => 'Eigener Job', 'en' => 'Eigener Job']],
+            $names(CronWatch::find($jobs, ['problem' => null, 'jobId' => null], self::HOUR, time()))
+        );
+    }
+
     public function testAddressOfTheInstallationIsNoProposal(): void
     {
         static::assertNull(CronAlertSettings::suggestion('info@example.com'));

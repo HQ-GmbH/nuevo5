@@ -54,16 +54,17 @@ class CronAlertMailer
     }
 
     /**
-     * @param list<string>                                                                                                                                       $recipients
-     * @param list<array{key: string, type: string, jobId: int, jobName: string|null, detail: string|null, since: string|null, count: int, firstSeenAt: string}> $problems
+     * @param list<string>                                                                                                                                                              $recipients
+     * @param list<array{key: string, type: string, jobId: int, jobName: array{de: string, en: string}|null, detail: string|null, since: string|null, count: int, firstSeenAt: string}> $problems
      */
     public function warning(array $recipients, array $problems, bool $reminder, DateTimeImmutable $now): void
     {
         $t = $this->texts();
+        $language = $this->isGerman() ? 'de' : 'en';
         $lines = [$t['intro'], ''];
         foreach ($problems as $problem) {
             $lines[] = '- ' . strtr($t['problem'][$problem['type']], [
-                '{job}' => (string) $problem['jobName'],
+                '{job}' => $problem['jobName'][$language] ?? '',
                 '{count}' => (string) $problem['count'],
                 '{since}' => $problem['since'] !== null ? $this->time($problem['since']) : $t['never'],
             ]);

@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\SystemCheck;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Cronjob\CronjobTitles;
 
 /**
  * Names of the records of findings, and the record whose page opens: a variant belongs to the page of its article.
@@ -67,18 +68,21 @@ class RecordLabels
 
     /**
      * @param list<int> $ids
+     * @param string    $language "de" or "en"
      *
      * @return array<int, array{label: string, pageId: int}> without records that do not exist any more
      */
-    public function find(string $record, array $ids): array
+    public function find(string $record, array $ids, string $language): array
     {
         if ($ids === [] || !isset(self::TABLES[$record])) {
             return [];
         }
         [$table, $name, $page] = self::TABLES[$record];
+        // The names in the database are a mix of languages, the list of the cron jobs has its own
+        $label = $record === self::CRONJOB ? CronjobTitles::sql($this->connection, $language) : sprintf('c.`%s`', $name);
         $labels = [];
         foreach ($this->connection->fetchAllAssociative(
-            sprintf('SELECT id, `%s` AS label, `%s` AS page_id FROM `%s` WHERE id IN (?)', $name, $page, $table),
+            sprintf('SELECT c.id, %s AS label, c.`%s` AS page_id FROM `%s` c WHERE c.id IN (?)', $label, $page, $table),
             [$ids],
             [ArrayParameterType::INTEGER]
         ) as $row) {
