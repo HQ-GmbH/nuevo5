@@ -166,6 +166,7 @@ interface PluginPage {
   openUninstall: () => void;
   uninstall: () => Promise<void>;
   reinstall: () => Promise<void>;
+  remove: () => Promise<void>;
   deactivate: () => Promise<void>;
   rescue: (name: string) => Promise<void>;
   activate: () => Promise<void>;
@@ -276,6 +277,22 @@ describe('page of a plugin', () => {
     expect(post).toHaveBeenLastCalledWith('/plugins/QxDemo/uninstall', { keepData: false });
     expect(state.message?.text).toBe(texts.de.pluginManage.done.uninstall);
     close();
+  });
+
+  it('says that elements in shopping worlds go only with the data', async () => {
+    const consequences = { ...details().consequences, shoppingWorldElements: 3 };
+    const asked = (): string => (ask.mock.lastCall as [{ text: string }])[0].text;
+    const keeping = await page(details({ consequences }), vi.fn().mockResolvedValue(result));
+    await keeping.state.reinstall();
+    expect(asked()).not.toContain('Einkaufswelten');
+    keeping.close();
+    const losing = await page(details({ consequences, can: { ...details().can, keepData: false } }), vi.fn().mockResolvedValue(result));
+    await losing.state.reinstall();
+    expect(asked()).toContain('Auch seine Elemente in Einkaufswelten (3) werden mit ihren Inhalten gelöscht.');
+    ask.mockResolvedValueOnce(false);
+    await losing.state.remove();
+    expect(asked()).toContain('Auch seine Elemente in Einkaufswelten (3)');
+    losing.close();
   });
 
   it('never proposes to delete data, unless the plugin cannot keep it', async () => {

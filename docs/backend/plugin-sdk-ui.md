@@ -82,7 +82,7 @@ Eingebaut in `CustomerDetailView.vue`, `OrderDetailView.vue`, `ArticleDetailView
 - **Aktionen:** Menü „Weitere Aktionen“ im Seitenkopf, bei Kategorien Einträge im vorhandenen Menü. `useExtensionActions({ reload, scope })` übernimmt Rückfrage, Sperre, Meldung, Fehlschläge und Neuladen. Je Seite gibt es einen Runner; mehrere Plätze teilen sich seine Sperre und Meldung. Ändert sich `scope`, etwa auf einen anderen Datensatz, verfällt das Ergebnis einer laufenden Aktion.
 - **Meldet der Server Fehler an Feldern der Seite**, wechselt sie zur Übersicht. Dort stehen die Felder.
 
-Neue Seite anschließen: `provideDirtyParts()` in der Seite, dazu `extensions/i18n` und `extensions/i18nRecord` in `messages` ihrer `module.ts`. Vorbild ist die Kundenseite.
+Neue Seite anschließen: `provideDirtyParts()` in der Seite, dazu `extensions/i18n` und `extensions/i18nRecord` in `messages` ihrer `module.ts`; gehört zum Modul auch eine Liste mit Plugins, genügt `extensions/i18nLists`. Vorbild ist die Kundenseite.
 
 ### Listen
 

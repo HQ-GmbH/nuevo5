@@ -31,7 +31,7 @@ use Throwable;
 final class PluginDetails
 {
     /**
-     * What an uninstallation removes even if the data of the plugin stays.
+     * What an uninstallation removes: elements of shopping worlds and settings only with the data, payment methods never.
      */
     private const CONSEQUENCES = [
         'shoppingWorldElements' => 'SELECT COUNT(*) FROM s_emotion_element e JOIN s_library_component c ON c.id = e.componentID JOIN s_emotion w ON w.id = e.emotionID AND w.preview_id IS NULL WHERE c.pluginID = ?',

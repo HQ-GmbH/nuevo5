@@ -128,4 +128,10 @@ sdk.emotion.addElement({
 
 Beim Ausschalten bleiben Element, Lage und Werte gespeichert. Der Shop zeigt das Element nicht, im Designer sind seine Werte nur lesbar. Nach dem Einschalten ist alles wieder da.
 
-Beim Deinstallieren löscht der Shop die Bausteine des Plugins und mit ihnen ihre Elemente samt Inhalten aus allen Einkaufswelten, auch bei „Daten behalten“. Eine neue Installation bringt sie nicht zurück. Zum vorübergehenden Abschalten genügt „Deaktivieren“; vor dem Deinstallieren hilft ein Export der Einkaufswelten.
+Beim Deinstallieren mit „Daten behalten“ (`sw:plugin:uninstall --secure`) gilt dasselbe, auch für ältere Plugins. Bei der nächsten Installation findet der `ComponentInstaller` die Bausteine am Namen wieder und `createField()` ihre Felder: Beide werden geändert statt neu angelegt, deshalb passen die gespeicherten Werte wieder.
+
+- Benenne Bausteine und Felder nicht um. Ein neuer Name ergibt einen neuen Baustein oder ein neues Feld ohne Inhalt.
+- Felder, die `install()` nicht mehr anlegt, bleiben mit ihren Werten bestehen.
+- Wer Bausteine ohne den `ComponentInstaller` in die Datenbank schreibt, muss bei der Installation selbst prüfen, ob es sie schon gibt.
+
+Ohne „Daten behalten“ löscht der Shop die Bausteine und mit ihnen ihre Elemente samt Inhalten aus allen Einkaufswelten. Dasselbe geschieht, wenn jemand das deinstallierte Plugin aus der Liste löscht. Vorher hilft ein Export der Einkaufswelten.

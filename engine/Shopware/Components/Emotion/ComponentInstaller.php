@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-24; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion;
@@ -74,6 +77,8 @@ class ComponentInstaller
         ]);
         if (!$component) {
             $component = new Component();
+        } elseif ($plugin->getInstalled() === null) {
+            $component->reuseFields();
         }
 
         $config = array_merge(static::COMPONENT_DEFAULTS, ['name' => $componentName], $data);

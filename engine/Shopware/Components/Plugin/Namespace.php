@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Plugin\EmotionComponents;
 use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Components\Snippet\DatabaseHandler;
 use Shopware\Kernel;
@@ -416,24 +417,10 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         $sql = 'DELETE FROM s_core_templates WHERE plugin_id = ?';
         $connection->executeStatement($sql, [$id]);
 
-        // Remove emotion-components
-        $sql = 'DELETE s_emotion_element_value, s_emotion_element
-                FROM s_emotion_element_value
-                RIGHT JOIN s_emotion_element
-                    ON s_emotion_element.id = s_emotion_element_value.elementID
-                INNER JOIN s_library_component
-                    ON s_library_component.id = s_emotion_element.componentID
-                    AND s_library_component.pluginID = :pluginId';
-
-        $connection->executeStatement($sql, ['pluginId' => $id]);
-
-        $sql = 'DELETE s_library_component_field, s_library_component
-                FROM s_library_component_field
-                INNER JOIN s_library_component
-                    ON s_library_component.id = s_library_component_field.componentID
-                    AND s_library_component.pluginID = :pluginId';
-
-        $connection->executeStatement($sql, ['pluginId' => $id]);
+        // nuevo5: kept data includes the elements of the shopping worlds
+        if ($removeData) {
+            EmotionComponents::remove($connection, (int) $id);
+        }
 
         $this->removePluginWidgets($id);
 

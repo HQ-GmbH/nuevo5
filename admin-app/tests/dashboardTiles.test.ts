@@ -64,6 +64,10 @@ describe('tiles', () => {
     expect(html).toContain('Die Anzahl konnte nicht ermittelt werden.');
     expect(html).toContain('Retouren &lt;b&gt;');
     expect(html).toContain('>Plugin</i>');
+    // Their page does not exist yet: named, but without a link or button that leads nowhere
+    const webhooks = await render(TodoTile, { data: { tasks: [{ ...task, name: 'webhooks-disabled', details: { name: 'ERP' } }] } });
+    expect(webhooks).toContain('<span class="task__title">Webhooks prüfen</span>');
+    expect(webhooks).not.toMatch(/<a |<button/);
     expect(await render(TodoTile, { data: { tasks: [] } })).toContain('Zurzeit ist nichts zu erledigen.');
   });
 

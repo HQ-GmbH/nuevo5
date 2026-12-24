@@ -131,6 +131,13 @@ class Component extends ModelEntity
      */
     private $maxFieldPositionValue;
 
+    /**
+     * nuevo5: fields of an earlier installation that createField() takes again
+     *
+     * @var array<array-key, Field>
+     */
+    private array $keptFields = [];
+
     public function __construct()
     {
         $this->fields = new ArrayCollection();
@@ -344,6 +351,15 @@ class Component extends ModelEntity
 
         $this->maxFieldPositionValue = max($data['position'], $this->maxFieldPositionValue) + 1;
 
+        foreach ($this->keptFields as $key => $field) {
+            if ($field->getName() === ($data['name'] ?? null)) {
+                unset($this->keptFields[$key]);
+                $field->fromArray($data);
+
+                return $field;
+            }
+        }
+
         $field = new Field();
         $field->fromArray($data);
 
@@ -351,6 +367,17 @@ class Component extends ModelEntity
         $this->fields->add($field);
 
         return $field;
+    }
+
+    /**
+     * nuevo5: for the installation of a plugin whose data was kept. The values in the shopping worlds belong to the fields,
+     * so createField() changes the field with the same name instead of adding a second one, each at most once: the options
+     * of a radio field share their name.
+     */
+    public function reuseFields(): void
+    {
+        $this->keptFields = $this->fields->toArray();
+        $this->maxFieldPositionValue = 0;
     }
 
     /**

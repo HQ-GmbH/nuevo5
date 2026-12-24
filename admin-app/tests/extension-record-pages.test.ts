@@ -263,3 +263,14 @@ it('goes back to the fields of the customer if the passwords differ', async () =
   expect([router.currentRoute.value.query.tab, shown(input!)]).toEqual([undefined, true]);
   expect(root.all('v-text-field').some((node) => (node.props['error-messages'] as string[] | undefined)?.length)).toBe(true);
 });
+
+it('puts entries with an address into list items of the menu of a category', async () => {
+  server = { links: [{ shopId: 1, shopName: 'Deutsch', url: 'https://shop.example/hemden' }] };
+  vi.spyOn(useSessionStore(), 'can').mockReturnValue(true);
+  const { root } = await open('category');
+  const entries = root.all('v-menu').flatMap((menu) => menu.all('v-list-item'));
+  const links = entries.filter((node) => node.props.to !== undefined || node.props.href !== undefined);
+  expect(links.map((node) => node.props.title)).toEqual(['Im Shop ansehen: Deutsch', 'Unterkategorie anlegen']);
+  expect(links.map((node) => node.parentNode?.props.role)).toEqual(['listitem', 'listitem']);
+  expect(entries.length).toBeGreaterThan(links.length);
+});

@@ -34,6 +34,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Plugin\EmotionComponents;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
@@ -230,7 +231,6 @@ class PluginInstaller
         $this->removeCrontabEntries($pluginId);
         $this->removeMenuEntries($pluginId);
         $this->removeTemplates($pluginId);
-        $this->removeEmotionComponents($pluginId);
 
         $this->removeSnippets($bootstrap, $removeData);
 
@@ -240,6 +240,8 @@ class PluginInstaller
                 (new AclSynchronizer($this->connection))->remove($pluginId);
             }
             $this->removeFormsAndElements($pluginId);
+            // nuevo5: kept data includes the elements of the shopping worlds
+            EmotionComponents::remove($this->connection, (int) $pluginId);
         }
 
         return $context;
@@ -552,33 +554,6 @@ class PluginInstaller
         }
 
         return $plugins[$pluginName];
-    }
-
-    /**
-     * @param int $pluginId
-     *
-     * @throws \Doctrine\DBAL\Exception
-     */
-    private function removeEmotionComponents($pluginId)
-    {
-        // Remove emotion-components
-        $sql = 'DELETE s_emotion_element_value, s_emotion_element
-                FROM s_emotion_element_value
-                RIGHT JOIN s_emotion_element
-                    ON s_emotion_element.id = s_emotion_element_value.elementID
-                INNER JOIN s_library_component
-                    ON s_library_component.id = s_emotion_element.componentID
-                    AND s_library_component.pluginID = :pluginId';
-
-        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
-
-        $sql = 'DELETE s_library_component_field, s_library_component
-                FROM s_library_component_field
-                INNER JOIN s_library_component
-                    ON s_library_component.id = s_library_component_field.componentID
-                    AND s_library_component.pluginID = :pluginId';
-
-        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**

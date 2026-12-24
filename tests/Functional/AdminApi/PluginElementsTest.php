@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Shopware;
 use Shopware\Bundle\EmotionBundle\Service\EmotionServiceInterface;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
+use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginInitializer;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\DependencyInjection\Container;
@@ -95,6 +96,39 @@ class PluginElementsTest extends TestCase
         }
         PHP;
 
+    /**
+     * Installs the elements with another label and one more field
+     */
+    private const INSTALL = <<<'PHP'
+        public function install(\Shopware\Components\Plugin\Context\InstallContext $context)
+        {
+            $size = $this->container->get('shopware.emotion_component_installer')->createOrUpdate($this->getName(), 'N5 Size', ['name' => 'N5 Size', 'xtype' => 'n5-size', 'template' => 'component_n5_size', 'cls' => 'n5-size-new']);
+            $size->createTextField(['name' => 'intro', 'fieldLabel' => 'Intro', 'allowBlank' => true]);
+            $size->createTextField(['name' => 'headline', 'fieldLabel' => 'New headline', 'allowBlank' => true]);
+            $size->createComboBoxField(['name' => 'table_id', 'fieldLabel' => 'Size table', 'store' => 'Shopware.apps.N5El.store.Table', 'displayField' => 'name', 'valueField' => 'id', 'allowBlank' => false]);
+        }
+        PHP;
+
+    private const LEGACY = <<<'PHP'
+        <?php
+        class Shopware_Plugins_Backend_N5ElLegacy_Bootstrap extends Shopware_Components_Plugin_Bootstrap
+        {
+            public function getVersion() { return '1.0.0'; }
+            public function getCapabilities() { return ['install' => true, 'update' => true, 'enable' => true, 'secureUninstall' => true]; }
+            public function secureUninstall() { return true; }
+            public function install()
+            {
+                $component = $this->createEmotionComponent(['name' => 'N5 Legacy', 'xtype' => 'n5-legacy', 'template' => 'component_n5_legacy', 'cls' => 'n5-legacy']);
+                // The options of a radio field share their name
+                $component->createRadioField(['name' => 'kind', 'fieldLabel' => 'Kind', 'allowBlank' => true]);
+                $component->createRadioField(['name' => 'kind', 'fieldLabel' => 'Other kind', 'allowBlank' => true]);
+                $component->createTextField(['name' => 'text', 'fieldLabel' => 'Text', 'allowBlank' => true]);
+
+                return true;
+            }
+        }
+        PHP;
+
     private static PluginWorld $world;
 
     private TestKernel $kernel;
@@ -154,8 +188,9 @@ class PluginElementsTest extends TestCase
             $services[$class] = 'nuevo5.admin_api.dashboard_tile';
         }
         $files['Resources/admin/extension.json'] = '{"sdk": "1.0", "prefix": "n5-el"}';
-        self::addPlugin('N5El', $files, $services);
+        self::addPlugin('N5El', $files + PluginWorld::files('N5El', body: self::INSTALL), $services);
         self::addPlugin('N5ElOld', [], []);
+        self::$world->write('Local/Backend/N5ElLegacy/Bootstrap.php', self::LEGACY);
     }
 
     #[AfterClass]
@@ -279,6 +314,86 @@ class PluginElementsTest extends TestCase
         $this->connection->executeStatement("UPDATE s_core_plugins SET active = 1 WHERE name IN ('N5El', 'N5ElOld')");
         $this->call(200, 'PUT', '/v1/emotions/' . $id, $this->body($id));
         static::assertSame($before, $values());
+    }
+
+    public function testContentSurvivesAnUninstallationThatKeepsTheData(): void
+    {
+        $this->install();
+        $this->loginAsAdministrator();
+        $id = $this->emotion(['name' => 'N5 Sizes']);
+        $this->element($id, 'n5-size', [1, 1, 1, 2], ['table_id' => '1', 'headline' => 'Kept', 'rows' => '[{"a":1}]'], ['xl' => 1]);
+        $before = $this->rowsOf($id);
+        $component = $this->componentOf('n5-size');
+        static::assertNotNull($component);
+        $service = $this->getContainer()->get(InstallerService::class);
+        $plugin = $service->getPluginByName('N5El');
+
+        $service->uninstallPlugin($plugin, false);
+        static::assertSame($before, $this->rowsOf($id));
+        static::assertSame($component, $this->componentOf('n5-size'));
+        $described = array_column($this->call(200, 'GET', '/v1/emotions/components')['data'], null, 'xType')['n5-size'];
+        static::assertSame(['name' => 'N5El', 'label' => 'N5El Label', 'active' => false], $described['plugin'], 'still an element of the plugin, not of the core');
+        $this->call(200, 'PUT', '/v1/emotions/' . $id, $this->body($id));
+        static::assertSame($before, $this->rowsOf($id));
+
+        $service->installPlugin($plugin);
+        static::assertSame($before, $this->rowsOf($id));
+        $installed = $this->componentOf('n5-size');
+        static::assertNotNull($installed);
+        static::assertSame([$component['id'], 'n5-size-new'], [$installed['id'], $installed['cls']]);
+        foreach ($component['fields'] as $name => $fieldId) {
+            static::assertSame($fieldId, $installed['fields'][$name]);
+        }
+        static::assertCount(5, $installed['fields'], 'one new field, none twice');
+        static::assertSame('New headline', $this->connection->fetchOne('SELECT field_label FROM s_library_component_field WHERE id = ?', [$installed['fields']['headline']]));
+
+        // Together with the data everything goes
+        $service->uninstallPlugin($plugin, true);
+        static::assertSame([[], []], $this->rowsOf($id));
+        static::assertNull($this->componentOf('n5-size'));
+        static::assertNotNull($this->componentOf('n5-classic'), 'only elements of this plugin');
+    }
+
+    public function testKeptContentGoesWithTheEntryOfThePlugin(): void
+    {
+        $this->install();
+        $id = $this->emotion(['name' => 'N5 Sizes']);
+        $this->element($id, 'n5-size', [1, 1, 1, 2], ['headline' => 'Kept']);
+        $service = $this->getContainer()->get(InstallerService::class);
+        $plugin = $service->getPluginByName('N5El');
+        $service->uninstallPlugin($plugin, false);
+        static::assertNotSame([[], []], $this->rowsOf($id));
+
+        $models = $this->getContainer()->get('models');
+        $models->remove($plugin);
+        $models->flush();
+        static::assertSame([[], []], $this->rowsOf($id));
+        static::assertNull($this->componentOf('n5-size'));
+    }
+
+    public function testLegacyPluginKeepsItsElementsToo(): void
+    {
+        $service = $this->getContainer()->get(InstallerService::class);
+        $service->refreshPluginList();
+        $plugin = $service->getPluginByName('N5ElLegacy');
+        $service->installPlugin($plugin);
+        $fields = fn (): array => $this->connection->fetchAllAssociative("SELECT f.* FROM s_library_component_field f JOIN s_library_component c ON c.id = f.componentID WHERE c.x_type = 'n5-legacy' ORDER BY f.id");
+        $installed = $fields();
+        static::assertSame(['kind', 'kind', 'text'], array_column($installed, 'name'));
+        $id = $this->emotion(['name' => 'N5 Legacy']);
+        $this->element($id, 'n5-legacy', [1, 1, 1, 1], ['text' => 'Kept']);
+        $before = $this->rowsOf($id);
+
+        // As sw:plugin:uninstall --secure
+        $service->uninstallPlugin($plugin, false);
+        static::assertSame($before, $this->rowsOf($id));
+        $service->installPlugin($plugin);
+        static::assertSame($before, $this->rowsOf($id));
+        static::assertSame($installed, $fields());
+
+        $service->uninstallPlugin($plugin, true);
+        static::assertSame([[], []], $this->rowsOf($id));
+        static::assertNull($this->componentOf('n5-legacy'));
     }
 
     public function testChecksOfPluginsOnThePage(): void
@@ -422,6 +537,32 @@ class PluginElementsTest extends TestCase
     }
 
     /**
+     * @return array{list<array<string, mixed>>, list<array<string, mixed>>} elements and values of a shopping world
+     */
+    private function rowsOf(int $emotionId): array
+    {
+        return [
+            $this->connection->fetchAllAssociative('SELECT * FROM s_emotion_element WHERE emotionID = ? ORDER BY id', [$emotionId]),
+            $this->connection->fetchAllAssociative('SELECT * FROM s_emotion_element_value WHERE emotionID = ? ORDER BY id', [$emotionId]),
+        ];
+    }
+
+    /**
+     * @return array{id: int, cls: string, fields: array<string, string|null>}|null
+     */
+    private function componentOf(string $xType): ?array
+    {
+        $rows = $this->connection->fetchAllAssociative('SELECT id, cls FROM s_library_component WHERE x_type = ?', [$xType]);
+        static::assertLessThan(2, \count($rows), 'never twice');
+
+        return $rows === [] ? null : [
+            'id' => (int) $rows[0]['id'],
+            'cls' => (string) $rows[0]['cls'],
+            'fields' => $this->connection->fetchAllKeyValue('SELECT name, id FROM s_library_component_field WHERE componentID = ? ORDER BY id', [$rows[0]['id']]),
+        ];
+    }
+
+    /**
      * @return array<string, string|null>
      */
     private function stored(int $emotionId): array
@@ -447,6 +588,7 @@ class PluginElementsTest extends TestCase
                 $this->config['plugin_directories'] = [
                     'ShopwarePlugins' => $this->pluginDirectories['ShopwarePlugins'],
                     'ProjectPlugins' => $this->pluginDirectories['ProjectPlugins'],
+                    'Local' => $this->pluginDirectories['Local'],
                 ] + $this->config['plugin_directories'];
             }
 

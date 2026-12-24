@@ -348,8 +348,13 @@ watch(() => [props.id, route.query.parent], ([id]) => {
           <v-btn v-bind="activator" :icon="mdiDotsVertical" variant="text" :aria-label="t('categories.more')" />
         </template>
         <v-list>
-          <v-list-item v-for="link in category.links" :key="link.shopId" :title="t('categories.openIn', { shop: link.shopName })" :append-icon="mdiOpenInNew" :href="link.url" target="_blank" rel="noopener" />
-          <v-list-item v-if="session.can('category', 'create')" :title="t('categories.createSub')" :to="{ name: 'category-new', query: { parent: category.id } }" />
+          <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+          <div v-for="link in category.links" :key="link.shopId" role="listitem">
+            <v-list-item :title="t('categories.openIn', { shop: link.shopName })" :append-icon="mdiOpenInNew" :href="link.url" target="_blank" rel="noopener" />
+          </div>
+          <div v-if="session.can('category', 'create')" role="listitem">
+            <v-list-item :title="t('categories.createSub')" :to="{ name: 'category-new', query: { parent: category.id } }" />
+          </div>
           <v-list-item v-if="session.can('category', 'create')" :title="t('categoryArticles.duplicate.menu')" @click="duplicate?.open(category.id)" />
           <v-list-item v-if="!readonly" :title="t('categories.rebuild.menuOne')" @click="rebuild" />
           <v-list-item v-if="session.can('category', 'delete')" :title="t('categories.delete')" base-color="error" @click="remove(category.id, category.name)" />

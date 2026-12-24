@@ -57,9 +57,12 @@ const state = computed(() => {
     : { text: t('plugins.inactive'), hint: t('pluginManage.hint.inactive'), color: undefined };
 });
 /** What an uninstallation removes in any case */
-const removed = computed(() => (['shoppingWorldElements', 'cronJobs', 'menuEntries', 'themes'] as PluginConsequence[])
+const removed = computed(() => (['cronJobs', 'menuEntries', 'themes'] as PluginConsequence[])
   .filter((key) => (plugin.value?.consequences[key] ?? 0) > 0)
   .map((key) => t(`pluginManage.consequence.${key}`, { count: plugin.value?.consequences[key] ?? 0 })));
+/** Elements in shopping worlds belong to the data of the plugin */
+const elements = computed(() => plugin.value?.consequences.shoppingWorldElements ?? 0);
+const lostElements = computed(() => (elements.value > 0 ? t('pluginManage.loseElements', { count: elements.value }) : ''));
 
 onMounted(load);
 watch(() => props.name, load);
@@ -172,7 +175,11 @@ const reinstall = once(async () => {
   const value = plugin.value;
   if (value && await ask({
     title: t('pluginManage.reinstallTitle', { label: value.label }),
-    text: `${t(value.can.keepData ? 'pluginManage.reinstallKeep' : 'pluginManage.reinstallLose')} ${removed.value.length > 0 ? t('pluginManage.alsoRemoved', { list: removed.value.join(', ') }) : ''}`.trim(),
+    text: [
+      t(value.can.keepData ? 'pluginManage.reinstallKeep' : 'pluginManage.reinstallLose'),
+      value.can.keepData ? '' : lostElements.value,
+      removed.value.length > 0 ? t('pluginManage.alsoRemoved', { list: removed.value.join(', ') }) : '',
+    ].filter(Boolean).join(' '),
     warning: value.active ? await trialWarning() : undefined,
     confirmLabel: t('pluginManage.action.reinstall'),
     danger: !value.can.keepData,
@@ -184,7 +191,7 @@ const reinstall = once(async () => {
 
 async function remove(): Promise<void> {
   const value = plugin.value;
-  if (!value || !await ask({ title: t('pluginManage.deleteTitle', { label: value.label }), text: t('pluginManage.deleteText'), confirmLabel: t('pluginManage.action.delete'), danger: true })) {
+  if (!value || !await ask({ title: t('pluginManage.deleteTitle', { label: value.label }), text: `${t('pluginManage.deleteText')} ${lostElements.value}`.trim(), confirmLabel: t('pluginManage.action.delete'), danger: true })) {
     return;
   }
   const deleted = await run('delete', async () => {
@@ -337,6 +344,7 @@ async function rescue(name: string): Promise<void> {
             <p class="mt-4">{{ t('pluginManage.removedInAnyCase') }}</p>
             <ul class="ms-5"><li v-for="entry in removed" :key="entry">{{ entry }}</li></ul>
           </template>
+          <p v-if="elements > 0" class="mt-3">{{ keepData ? t('pluginManage.keepElements', { count: elements }) : lostElements }}</p>
           <p v-if="plugin.consequences.paymentMethods > 0" class="mt-3">{{ t('pluginManage.paymentMethods', { count: plugin.consequences.paymentMethods }) }}</p>
           <v-alert v-if="plugin.requiredBy.length > 0" type="warning" variant="tonal" density="compact" class="mt-4">{{ t('pluginManage.requiredByText', { names: plugin.requiredBy.map((entry) => entry.label).join(', ') }) }}</v-alert>
           <v-alert v-if="!keepData" type="error" variant="tonal" density="compact" class="mt-4">{{ t('pluginManage.loseWarning') }}</v-alert>

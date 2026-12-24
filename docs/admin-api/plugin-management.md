@@ -25,7 +25,7 @@ Angemeldet, Recht `pluginmanager` / `read`. Texte in der Sprache des Benutzers, 
 
 - `can`: was im jetzigen Zustand möglich ist (`install`, `activate`, `deactivate`, `update`, `uninstall`, `delete`), unabhängig von den Rechten. `keepData` sagt, ob das Plugin seine Daten beim Deinstallieren behalten kann.
 - `requires`, `requiredBy`: Plugins, die dieses braucht, und aktive Plugins, die dieses brauchen (aus `plugin.xml`).
-- `consequences`: Zahl der Einkaufswelten-Elemente, Cronjobs, Menüeinträge und Themes, die eine Deinstallation in jedem Fall entfernt, der Einstellungen (`configValues`, nur mit den Daten) und der Zahlungsarten (bleiben).
+- `consequences`: Zahl der Cronjobs, Menüeinträge und Themes, die eine Deinstallation in jedem Fall entfernt, der Elemente in Einkaufswelten (`shoppingWorldElements`) und Einstellungen (`configValues`), beide nur mit den Daten, und der Zahlungsarten (bleiben).
 - `licence`, `packages`: nur mit einer Erweiterung, die sie liefert, sonst `null` und `[]`.
 
 ## `GET /v1/plugins/{name}/icon` – Symbol
@@ -40,7 +40,7 @@ Angemeldet, Recht `pluginmanager` / `install`. Das Plugin bleibt zunächst ausge
 
 Angemeldet, Recht `pluginmanager` / `install`. Inhalt:
 
-- `keepData` (Pflicht): `true` behält Tabellen, Einstellungen und Texte des Plugins für eine spätere Installation, `false` löscht sie und verlangt das bestätigte Passwort.
+- `keepData` (Pflicht): `true` behält Tabellen, Einstellungen, Texte und Elemente in Einkaufswelten für eine spätere Installation, `false` löscht sie und verlangt das bestätigte Passwort.
 - `force`: trotzdem deinstallieren, wenn andere aktive Plugins dieses brauchen.
 
 `409` mit `not_installed`, `cannot_keep_data` (das Plugin kann seine Daten nicht behalten), `theme_in_use` oder `required_by` (mit `plugins`). `theme_in_use`: Ein Shop nutzt ein Theme des Plugins (`usedBy`) oder ein anderes Theme erbt davon (`childNames`); erst ein anderes zuweisen, `force` hilft hier nicht.
@@ -65,7 +65,7 @@ Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin au
 
 ## `DELETE /v1/plugins/{name}` – Dateien löschen
 
-Angemeldet, Recht `pluginmanager` / `install`, Passwort bestätigt. Löscht den Ordner und den Eintrag eines nicht installierten Plugins. Ist der Ordner eine Verknüpfung, wird nur die Verknüpfung entfernt. `409` mit `installed`, `core_plugin` (gehört zum Shop) oder `not_writable`.
+Angemeldet, Recht `pluginmanager` / `install`, Passwort bestätigt. Löscht den Ordner und den Eintrag eines nicht installierten Plugins, dazu behaltene Einstellungen und Elemente in Einkaufswelten. Ist der Ordner eine Verknüpfung, wird nur die Verknüpfung entfernt. `409` mit `installed`, `core_plugin` (gehört zum Shop) oder `not_writable`.
 
 ## `GET /v1/plugin-load-check` – Probestart möglich?
 

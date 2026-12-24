@@ -30,11 +30,14 @@ namespace Shopware\Models\Plugin;
 use DateTime;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Mapping as ORM;
+use Nuevo5\Components\Plugin\EmotionComponents;
 use Shopware\Components\Model\ModelEntity;
 
 #[ORM\Table(name: 's_core_plugins')]
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Plugin extends ModelEntity
 {
     /**
@@ -753,5 +756,14 @@ class Plugin extends ModelEntity
     public function setInSafeMode($inSafeMode)
     {
         $this->inSafeMode = $inSafeMode;
+    }
+
+    /**
+     * nuevo5: an uninstallation can keep the elements of the shopping worlds. Without the plugin nothing could show them.
+     */
+    #[ORM\PreRemove]
+    public function removeEmotionElements(PreRemoveEventArgs $args): void
+    {
+        EmotionComponents::remove($args->getObjectManager()->getConnection(), (int) $this->id);
     }
 }
