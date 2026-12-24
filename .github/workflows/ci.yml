@@ -133,6 +133,7 @@ jobs:
                     cache-dependency-path: admin-app/package-lock.json
 
             -   name: npm ci
+                id: npm
                 run: npm ci --prefix ./admin-app
 
             # Types, components, colours and libraries plugins may use (plugin-sdk/api/README.md), about a second
@@ -140,7 +141,7 @@ jobs:
                 run: npm run plugin-api --prefix ./admin-app
 
             -   name: Unit tests
-                if: ${{ !cancelled() }}
+                if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
                 run: npm test --prefix ./admin-app
 
             -   name: Type check and build
@@ -338,7 +339,7 @@ jobs:
                 id: init
                 run: make init
 
-            # Classes, webhooks, tags and schemas plugins may use, and all snapshots against the last release of the SDK
+            # Classes, webhooks, storefront events, tags and schemas plugins may use, and all snapshots against the last release of the SDK
             # (plugin-sdk/api/README.md); reads only source code, less than a second
             -   name: Plugin-Schnittstelle (Server)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}

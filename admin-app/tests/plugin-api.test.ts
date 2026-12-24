@@ -33,6 +33,11 @@ describe('snapshot of the interface for plugins', () => {
     expect(describeTypes('export interface A { b: 1; a: 2 }')).toEqual(describeTypes('// other\nexport interface A {\n  a: 2;\n  b: 1;\n}'));
   });
 
+  it('keeps every signature of a method and refuses a type in two parts', () => {
+    expect(describeTypes('interface A { get(b: 2): 2; get(a: 1): 1 }')).toEqual({ A: { get: ['(a: 1): 1', '(b: 2): 2'] } });
+    expect(() => describeTypes('interface A { a: 1 } interface A { b: 1 }')).toThrow('"A" stands twice');
+  });
+
   it('refuses types plugins do not get', () => {
     expect(() => describeTypes("import type { Store } from 'pinia';")).toThrow('pinia');
   });
@@ -46,5 +51,6 @@ describe('snapshot of the interface for plugins', () => {
       '  changed  A.x\n             from: string\n             to:   number', '  removed  A.y   (was: 1)', '  added    A.z?   (2)', "  added    B.'b'",
     ]);
     expect(differences({ A: 'x' }, { A: 'x' })).toEqual([]);
+    expect(differences({ A: 'x' }, { A: 'x', B: {} })).toEqual(['  added    B   ({})']);
   });
 });

@@ -59,7 +59,7 @@ final class ApiChanges
     }
 
     /**
-     * @param array<array-key, mixed> $before snapshot of admin.json or webhooks.json
+     * @param array<array-key, mixed> $before snapshot of admin.json, storefront.json or webhooks.json
      * @param array<array-key, mixed> $after
      *
      * @return list<Change>
@@ -70,10 +70,12 @@ final class ApiChanges
         if (array_is_list($before) && array_is_list($after)) {
             // Order does not matter
             foreach (array_diff(array_map(self::text(...), $before), array_map(self::text(...), $after)) as $text) {
-                $changes[] = self::change($path, $text, null, true);
+                $changes[] = self::change($path . '.' . $text, $text, null, true);
             }
+            // Another type to inherit from can bring properties existing plugins do not fill
+            $breaking = preg_match('/\.(?:extends|&)$/D', $path) === 1 && self::isRequiredFromPlugin($path);
             foreach (array_diff(array_map(self::text(...), $after), array_map(self::text(...), $before)) as $text) {
-                $changes[] = self::change($path, null, $text, false);
+                $changes[] = self::change($path . '.' . $text, null, $text, $breaking);
             }
 
             return $changes;
@@ -117,8 +119,8 @@ final class ApiChanges
         $short = static fn (string $text): string => ($start > 0 ? '… ' : '') . mb_strcut($text, $start, 200) . (\strlen($text) > $start + 200 ? ' …' : '');
 
         return match ($change['kind']) {
-            'removed' => sprintf('  removed  %s   (was: %s)', $change['symbol'], $short($from)),
-            'added' => sprintf('  added    %s   (%s)', $change['symbol'], $short($to)),
+            'removed' => '  removed  ' . $change['symbol'] . (str_ends_with($change['symbol'], '.' . $from) ? '' : '   (was: ' . $short($from) . ')'),
+            'added' => '  added    ' . $change['symbol'] . (str_ends_with($change['symbol'], '.' . $to) ? '' : '   (' . $short($to) . ')'),
             'changed' => sprintf("  changed  %s\n             from: %s\n             to:   %s", $change['symbol'], $short($from), $short($to)),
         };
     }
@@ -133,6 +135,7 @@ final class ApiChanges
     {
         $changes = [];
         $isInterface = $before['kind'] === 'interface';
+        $isAbstract = str_contains(self::text($before['kind']), 'abstract ');
         $isFinal = str_contains(self::text($before['kind']), 'final ');
         if ($before['kind'] !== $after['kind']) {
             $changes[] = self::change($class, $before['kind'], $after['kind'], self::text($before['kind']) !== 'final ' . self::text($after['kind']));
@@ -140,9 +143,11 @@ final class ApiChanges
         if (($before['extends'] ?? null) !== ($after['extends'] ?? null)) {
             $changes[] = self::change($class . ' extends', $before['extends'] ?? null, $after['extends'] ?? null, true);
         }
-        foreach (self::tree(self::map($before['implements'] ?? []), self::map($after['implements'] ?? []), $class . ' implements') as $change) {
-            $change['breaking'] = $change['breaking'] || $isInterface;
-            $changes[] = $change;
+        foreach (['implements', 'uses'] as $section) {
+            foreach (self::tree(self::map($before[$section] ?? []), self::map($after[$section] ?? []), $class . ' ' . $section) as $change) {
+                $change['breaking'] = $change['breaking'] || $isInterface || $isAbstract;
+                $changes[] = $change;
+            }
         }
         if (($before['attribute'] ?? null) !== ($after['attribute'] ?? null)) {
             $changes[] = self::change($class . ' attribute', $before['attribute'] ?? null, $after['attribute'] ?? null, true);
@@ -157,7 +162,12 @@ final class ApiChanges
                 } elseif (!isset($old[$name])) {
                     $abstract = \is_array($new[$name]) && str_contains(self::text($new[$name]['modifiers'] ?? ''), 'abstract');
                     // Whoever implements or extends it does not have the new method or has another one with this name
-                    $changes[] = self::change($symbol, null, $new[$name], $section === 'methods' && ($isInterface || $abstract));
+                    $breaking = $section === 'methods' && ($isInterface || $abstract);
+                    if ($name === '__construct' && \is_array($new[$name])) {
+                        // "new" worked without arguments so far
+                        $breaking = $breaking || !self::onlyMoreOptionalParameters(['parameters' => []] + $new[$name], $new[$name], true);
+                    }
+                    $changes[] = self::change($symbol, null, $new[$name], $breaking);
                 } elseif ($old[$name] !== $new[$name]) {
                     $breaking = !\is_array($old[$name]) || !\is_array($new[$name])
                         || !self::onlyMoreOptionalParameters($old[$name], $new[$name], $isFinal || $name === '__construct');

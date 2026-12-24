@@ -10,15 +10,15 @@ cd "$(git rev-parse --show-toplevel)"
 base="${NOTE_BASE:?NOTE_BASE (base commit of the pull request) is not set}"
 head="${NOTE_HEAD:?NOTE_HEAD (head commit of the pull request) is not set}"
 
-changed="$(git diff --name-only "${base}...${head}" -- plugin-sdk/api/php.json plugin-sdk/api/admin.json plugin-sdk/api/webhooks.json)"
+changed="$(git diff --name-only "${base}...${head}" -- plugin-sdk/api/php.json plugin-sdk/api/admin.json plugin-sdk/api/webhooks.json plugin-sdk/api/storefront.json)"
 if [ -z "$changed" ]; then
     echo "The interface for plugins has not changed."
     exit 0
 fi
 
 # CHANGELOG.md: the fragments may be transferred in the same pull request. Read into a variable: with pipefail, grep -q
-# would end git early.
-added="$(git diff --unified=0 "${base}...${head}" -- 'changelog.d/*.md' CHANGELOG.md ':!changelog.d/README.md' | grep -E '^\+' || true)"
+# would end git early. Without the lines "+++ b/<file>", a file name is no note.
+added="$(git diff --unified=0 "${base}...${head}" -- 'changelog.d/*.md' CHANGELOG.md ':!changelog.d/README.md' | grep -E '^\+([^+]|$)' || true)"
 if grep -q 'Plugin-SDK' <<<"$added"; then
     echo "The interface for plugins has changed, and the changelog says so."
     exit 0

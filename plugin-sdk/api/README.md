@@ -7,11 +7,14 @@ Diese Dateien halten fest, worauf sich Plugins verlassen. Die CI vergleicht sie 
 |---|---|---|
 | `php.json` | Klassen mit `#[PluginApi]`, Dienst-Tags, Felder der `extension.json`, Prüfsummen der XML-Schemas | `php tools/plugin-api/php.php --write` |
 | `webhooks.json` | Arten und Felder der Webhooks | derselbe Befehl |
+| `storefront.json` | Ereignisse `nuevo5:…` der Storefront mit Feldern und festen Werten, gelesen aus den Skripten des Themes ([Beschreibung](../../docs/handbuch/storefront-ereignisse.md)) | derselbe Befehl |
 | `admin.json` | Typen aus `plugin-sdk/admin/index.d.ts`, Vuetify-Komponenten, Farbnamen, Hauptversionen der Bibliotheken | `npm run plugin-api -- --write` in `admin-app/` |
 | `changes.json` | Begründungen für Änderungen, die Plugins stören können; ab SDK 1.0 | von Hand |
 | `released/` | Abbilder der veröffentlichten SDK-Versionen; entsteht mit SDK 1.0 | `php tools/plugin-api/php.php --release` |
 
-Kommentare, Leerzeichen und die Reihenfolge von Methoden zählen nicht. Bei einem XML-Schema steht nur fest, dass es sich geändert hat, nicht was.
+Kommentare, Leerzeichen und die Reihenfolge von Methoden zählen nicht. Bei einem XML-Schema steht nur fest, dass es sich geändert hat, nicht was. Auch `readonly` an Feldern in `index.d.ts` ist nicht festgehalten.
+
+**Nicht enthalten:** die Routen der Admin-API (eigener Vertrag: [`docs/admin-api/README.md`](../../docs/admin-api/README.md) und `openapi.yaml`) und die Wege aus Shopware 5, also Models, Ressourcen, Enlight-Ereignisse und Smarty-Blöcke.
 
 ## Die CI meldet eine Änderung
 
@@ -30,8 +33,8 @@ Wir versuchen, höchstens eine Änderung im Jahr zu gewährleisten, die Anpassun
 
 | Änderung | Beispiele | Nötig |
 |---|---|---|
-| Ergänzung | neue Klasse, neue Methode einer Klasse, neuer Parameter mit Vorgabe am Ende, neues optionales Feld, neuer Enum-Wert | höhere Nebenversion |
-| Bruch | etwas entfernt oder umbenannt, anderer Typ oder andere Vorgabe, neue Methode in einem Interface, neues Pflichtfeld | höhere Hauptversion und Begründung in `changes.json` |
+| Ergänzung | neue Klasse, neue Methode einer Klasse, neuer Parameter mit Vorgabe am Ende (PHP, nicht in Interfaces), neues optionales Feld, neuer Enum-Wert | höhere Nebenversion |
+| Bruch | etwas entfernt oder umbenannt, anderer Typ oder andere Vorgabe, neue Methode in einem Interface, neues Pflichtfeld, Ereignis der Storefront ohne ein bisheriges Feld | höhere Hauptversion und Begründung in `changes.json` |
 
 Im Zweifel stuft die Prüfung eine Änderung als Bruch ein. Schadet sie nicht, genügt eine Begründung mit `"kind": "compatible"`. Die Version steht in `engine/Nuevo5/PluginSdk/SdkVersion.php` und `admin-app/src/extensions/version.ts`.
 
@@ -56,7 +59,7 @@ Kommt eine Hauptversion weniger als zwölf Monate nach der vorigen oder ohne Ank
 
 | Feld | Bedeutung |
 |---|---|
-| `symbol` | Name aus der Meldung. Der Name einer Klasse oder eines Typs gilt auch für alles darin |
+| `symbol` | Name aus der Meldung. Der Name einer Klasse oder eines Typs gilt auch für alles darin, `tags` oder `components` also für die ganze Liste; besser ist der einzelne Name, z. B. `components.VBtn` |
 | `kind` | `break`: Plugins müssen sich anpassen, braucht eine neue Hauptversion. `compatible`: sieht wie ein Bruch aus, schadet aber nicht. `security`: Sicherheitslücke, kann nicht auf eine Hauptversion warten |
 | `reason` | Pflicht, mindestens ein kurzer Satz |
 | `replacement`, `announced` | freiwillig: was Hersteller stattdessen nutzen, Tag der Ankündigung |

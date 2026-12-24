@@ -36,6 +36,10 @@ final class PluginApiCheck
 {
     private const FOLDER = '/plugin-sdk/api/';
 
+    private const SNAPSHOTS = ['php.json', 'admin.json', 'webhooks.json', 'storefront.json'];
+
+    private const STOREFRONT = '/themes/Frontend/Responsive/frontend/_public/src/js';
+
     private const SCHEMAS = [
         'engine/Shopware/Bundle/ContentTypeBundle/Resources/contenttypes.xsd',
         'engine/Shopware/Components/Plugin/schema/acl.xsd',
@@ -66,7 +70,7 @@ final class PluginApiCheck
             }
         }
         if ($lines !== []) {
-            $problems[] = "The public interface for plugins (classes with #[PluginApi], webhooks, service tags, XML schemas) has changed:\n\n"
+            $problems[] = "The public interface for plugins (classes with #[PluginApi], webhooks, events of the storefront, service tags, XML schemas) has changed:\n\n"
                 . implode("\n\n", $lines) . "\n\n"
                 . "Not on purpose: undo the change, plugins rely on it.\n"
                 . "On purpose:\n"
@@ -111,7 +115,7 @@ final class PluginApiCheck
         if (!is_dir($this->root . self::FOLDER . $folder) && !mkdir($this->root . self::FOLDER . $folder, 0o777, true)) {
             throw new RuntimeException('Cannot create ' . self::FOLDER . $folder);
         }
-        foreach (['php.json', 'admin.json', 'webhooks.json'] as $file) {
+        foreach (self::SNAPSHOTS as $file) {
             $this->put($folder . '/' . $file, $this->read($file));
         }
         $this->put('released/versions.json', $versions + [SdkVersion::current() => $today->format('Y-m-d')]);
@@ -128,7 +132,7 @@ final class PluginApiCheck
     }
 
     /**
-     * @return array{array{'php.json': array<string, mixed>, 'webhooks.json': array<string, mixed>}, list<string>}
+     * @return array{array{'php.json': array<string, mixed>, 'webhooks.json': array<string, mixed>, 'storefront.json': array<string, mixed>}, list<string>}
      */
     private function snapshots(): array
     {
@@ -168,9 +172,23 @@ final class PluginApiCheck
                     'schemas' => $schemas,
                 ],
                 'webhooks.json' => WebhookSnapshot::describe(),
+                'storefront.json' => StorefrontSnapshot::describe($this->scripts()),
             ],
             $problems,
         ];
+    }
+
+    /**
+     * @return array<string, string> name => source
+     */
+    private function scripts(): array
+    {
+        $scripts = [];
+        foreach (glob($this->root . self::STOREFRONT . '/*.js') ?: [] as $file) {
+            $scripts[basename($file)] = (string) file_get_contents($file);
+        }
+
+        return $scripts;
     }
 
     /**
@@ -202,9 +220,15 @@ final class PluginApiCheck
         }
         usort($versions, static fn (string $a, string $b): int => version_compare($a, $b));
         $released = end($versions);
-        $changes = ApiChanges::php($this->read('released/' . $released . '/php.json'), $this->read('php.json'));
-        foreach (['admin.json', 'webhooks.json'] as $file) {
-            array_push($changes, ...ApiChanges::tree($this->read('released/' . $released . '/' . $file), $this->read($file)));
+        $changes = [];
+        foreach (self::SNAPSHOTS as $file) {
+            // Without the old state every change would look like an addition
+            if (!is_file($this->root . self::FOLDER . 'released/' . $released . '/' . $file)) {
+                $problems[] = sprintf('plugin-sdk/api/released/%s/%s is missing. Snapshots of released versions stay as they are: restore the file.', $released, $file);
+                continue;
+            }
+            $before = $this->read('released/' . $released . '/' . $file);
+            array_push($changes, ...($file === 'php.json' ? ApiChanges::php($before, $this->read($file)) : ApiChanges::tree($before, $this->read($file))));
         }
 
         return [...$problems, ...ReleaseRules::check($changes, $released, SdkVersion::current(), $entries)];

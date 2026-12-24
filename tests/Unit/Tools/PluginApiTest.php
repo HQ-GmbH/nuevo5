@@ -23,11 +23,13 @@ use Nuevo5\Tools\PluginApi\ApiChanges;
 use Nuevo5\Tools\PluginApi\PhpSnapshot;
 use Nuevo5\Tools\PluginApi\PluginApiCheck;
 use Nuevo5\Tools\PluginApi\ReleaseRules;
+use Nuevo5\Tools\PluginApi\StorefrontSnapshot;
 use Nuevo5\Tools\PluginApi\WebhookSnapshot;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
-foreach (['ApiChanges', 'DocTypeVisitor', 'PhpSnapshot', 'PluginApiCheck', 'ReleaseRules', 'WebhookSnapshot'] as $class) {
+foreach (['ApiChanges', 'DocTypeVisitor', 'PhpSnapshot', 'PluginApiCheck', 'ReleaseRules', 'StorefrontSnapshot', 'WebhookSnapshot'] as $class) {
     require_once __DIR__ . '/../../../tools/plugin-api/' . $class . '.php';
 }
 
@@ -149,7 +151,62 @@ class PluginApiTest extends TestCase
         static::assertContains('webhook.test', $webhooks['types']);
         static::assertSame('int', $webhooks['fields']['order.updated']['data.status.paymentTo?'] ?? null);
         static::assertSame('string', $webhooks['fields']['order.updated']['type'] ?? null);
+        static::assertSame('list<int>', $webhooks['fields']['order.updated']['data.ids'] ?? null);
+        static::assertSame('list<string>', $webhooks['fields']['order.updated']['data.fields'] ?? null);
         static::assertArrayNotHasKey('data.status.paymentTo?', $webhooks['fields']['article.updated']);
+    }
+
+    public function testMembersOfTraitsAndDefaultsOfPropertiesCount(): void
+    {
+        $snapshot = new PhpSnapshot(static fn (string $class): ?string => $class === 'Nuevo5\A'
+            ? '<?php namespace Nuevo5; use Nuevo5\PluginSdk\PluginApi; #[PluginApi] class A { use Helper; public int $a = 1; }'
+            : null);
+
+        static::assertSame(['Nuevo5\A' => ['kind' => 'class', 'uses' => ['Nuevo5\Helper'], 'properties' => ['$a' => 'int = 1']]], $snapshot->describe(['Nuevo5\A']));
+        static::assertSame(['Nuevo5\Helper' => 'Nuevo5\A'], $snapshot->internalTypes());
+    }
+
+    public function testDescribesEventsOfTheStorefront(): void
+    {
+        $helper = "document.dispatchEvent(new window.CustomEvent('n5:' + name, { detail: detail })); this.dispatch('after', { element: element, area: area });";
+        $script = <<<'JS'
+            window.nuevo5Events.afterReplace($(me.opts.selector)[0], 'cart');
+            window.nuevo5Events.dispatch('list', { mode: 'b', count: a.count });
+            window.nuevo5Events.dispatch('list', { mode: 'a' });
+            $.each(['payment', 'shipping'], function (index, type) {
+                window.nuevo5Events.dispatch(type + '-changed', { id: current[type] });
+            });
+            JS;
+
+        static::assertSame(['events' => [
+            'n5:after' => ['area' => ['cart'], 'element' => 'any'],
+            'n5:list' => ['count?' => 'any', 'mode' => ['a', 'b']],
+            'n5:payment-changed' => ['id' => 'any'],
+            'n5:shipping-changed' => ['id' => 'any'],
+        ]], StorefrontSnapshot::describe(['a.js' => $script, 'helper.js' => $helper]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('b.js sends an event');
+        StorefrontSnapshot::describe(['b.js' => 'window.nuevo5Events.dispatch(name, detail);', 'helper.js' => $helper]);
+    }
+
+    public function testEventsOfTheStorefrontAreDocumented(): void
+    {
+        $root = \dirname(__DIR__, 3);
+        $guide = (string) file_get_contents($root . '/docs/handbuch/storefront-ereignisse.md');
+        preg_match_all('/^\| `(nuevo5:[\w-]+)` \|.*?\| (.*) \|$/m', $guide, $rows);
+        $documented = array_combine($rows[1], $rows[2]);
+        $snapshot = json_decode((string) file_get_contents($root . '/plugin-sdk/api/storefront.json'), true, 16, \JSON_THROW_ON_ERROR);
+
+        static::assertEqualsCanonicalizing(array_keys($documented), array_keys($snapshot['events']));
+        foreach ($snapshot['events'] as $event => $fields) {
+            foreach ($fields as $field => $values) {
+                static::assertStringContainsString('`' . $field . '`', $documented[$event], $event);
+                foreach (\is_array($values) ? $values : [] as $value) {
+                    static::assertStringContainsString('`' . $value . '`', $guide, $event);
+                }
+            }
+        }
     }
 
     /**
@@ -188,7 +245,10 @@ class PluginApiTest extends TestCase
         yield 'other return type' => [$method('final class', $one), $method('final class', $one, 'string'), ['A::m()' => true]];
         yield 'new case' => [['kind' => 'enum: string', 'cases' => ['X' => "'x'"]], ['kind' => 'enum: string', 'cases' => ['X' => "'x'", 'Y' => "'y'"]], ['A::Y' => false]];
         yield 'other value' => [['kind' => 'class', 'constants' => ['X' => '1']], ['kind' => 'class', 'constants' => ['X' => '2']], ['A::X' => true]];
-        yield 'interface gets a parent' => [['kind' => 'interface'], ['kind' => 'interface', 'implements' => ['Countable']], ['A implements' => true]];
+        yield 'interface gets a parent' => [['kind' => 'interface'], ['kind' => 'interface', 'implements' => ['Countable']], ['A implements.Countable' => true]];
+        yield 'class gets a parent interface' => [['kind' => 'class'], ['kind' => 'class', 'implements' => ['Countable']], ['A implements.Countable' => false]];
+        yield 'constructor with a parameter' => [['kind' => 'final class'], ['kind' => 'final class', 'methods' => ['__construct' => ['parameters' => $one]]], ['A::__construct()' => true]];
+        yield 'constructor without a required parameter' => [['kind' => 'final class'], ['kind' => 'final class', 'methods' => ['__construct' => ['parameters' => ['$a' => 'int = 1']]]], ['A::__construct()' => false]];
     }
 
     /**
@@ -214,7 +274,9 @@ class PluginApiTest extends TestCase
         yield 'no longer optional' => [['PageDefinition' => ['a?' => '1']], ['PageDefinition' => ['a' => '1']], ['types.PageDefinition.a?' => true]];
         yield 'new type' => [['A' => '1'], ['A' => '1', 'B' => ['c' => '1']], ['types.B' => false]];
         yield 'order of a list' => [['A' => ['x', 'y']], ['A' => ['y', 'x']], []];
-        yield 'value of a list removed' => [['A' => ['x', 'y']], ['A' => ['x']], ['types.A' => true]];
+        yield 'value of a list removed' => [['A' => ['x', 'y']], ['A' => ['x']], ['types.A.y' => true]];
+        yield 'another type to inherit from' => [['PageDefinition' => ['extends' => ['A']]], ['PageDefinition' => ['extends' => ['A', 'B']]], ['types.PageDefinition.extends.B' => true]];
+        yield 'another type to inherit from, given by the backend' => [['CellProps' => ['extends' => ['A']]], ['CellProps' => ['extends' => ['A', 'B']]], ['types.CellProps.extends.B' => false]];
     }
 
     /**
@@ -260,6 +322,8 @@ class PluginApiTest extends TestCase
         $line = ApiChanges::line(['symbol' => 'A::m()', 'kind' => 'changed', 'from' => str_repeat('a', 300) . 'old', 'to' => str_repeat('a', 300) . 'new', 'breaking' => true]);
 
         static::assertMatchesRegularExpression('/from: … a{60}old\n +to:   … a{60}new$/D', $line);
+        // The value of a list is part of the symbol
+        static::assertSame('  removed  tags.a', ApiChanges::line(['symbol' => 'tags.a', 'kind' => 'removed', 'from' => 'a', 'to' => null, 'breaking' => true]));
     }
 
     public function testWrongEntriesAreNamed(): void

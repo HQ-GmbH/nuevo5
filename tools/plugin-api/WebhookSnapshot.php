@@ -80,7 +80,7 @@ final class WebhookSnapshot
     /**
      * @param array<array-key, mixed> $data
      *
-     * @return array<string, string> "data.ids" => "array"
+     * @return array<string, string> "data.ids" => "list<int>"
      */
     private static function fields(array $data, string $prefix = ''): array
     {
@@ -89,7 +89,9 @@ final class WebhookSnapshot
             if (\is_array($value) && !array_is_list($value)) {
                 $fields += self::fields($value, $prefix . $name . '.');
             } else {
-                $fields[$prefix . $name] = get_debug_type($value);
+                $fields[$prefix . $name] = \is_array($value)
+                    ? 'list<' . implode('|', array_unique(array_map(get_debug_type(...), $value))) . '>'
+                    : get_debug_type($value);
             }
         }
 

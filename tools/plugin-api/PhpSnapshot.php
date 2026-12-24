@@ -201,6 +201,15 @@ final class PhpSnapshot
         }
         sort($parents);
         $result += array_filter(['implements' => $parents]);
+        // Members of a trait count as well, so it has to be public itself
+        $traits = [];
+        foreach ($node->getTraitUses() as $use) {
+            foreach ($use->traits as $trait) {
+                $traits[] = $this->uses($trait->toString(), $name);
+            }
+        }
+        sort($traits);
+        $result += array_filter(['uses' => $traits]);
         $attribute = self::attribute($node, 'Attribute');
         if ($attribute !== null) {
             $result['attribute'] = $this->targets($attribute);
@@ -231,7 +240,8 @@ final class PhpSnapshot
                 foreach ($member->props as $property) {
                     $place = $name . '::$' . $property->name->toString();
                     $sections['properties']['$' . $property->name->toString()] = self::modifiers($member->flags)
-                        . $this->type($member->type, ($doc?->getVarTagValues()[0] ?? null)?->type, $name, $place);
+                        . $this->type($member->type, ($doc?->getVarTagValues()[0] ?? null)?->type, $name, $place)
+                        . ($property->default !== null ? ' = ' . $this->value($property->default, $name) : '');
                 }
             } elseif ($member instanceof Stmt\ClassMethod) {
                 $sections['methods'][$member->name->toString()] = $this->describeMethod($member, $doc, $name);

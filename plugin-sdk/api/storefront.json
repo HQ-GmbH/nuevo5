@@ -1,0 +1,71 @@
+{
+    "events": {
+        "nuevo5:after-replace": {
+            "area": [
+                "cart",
+                "emotion",
+                "listing",
+                "modal",
+                "off-canvas",
+                "product",
+                "product-description",
+                "shipping-payment"
+            ],
+            "element": "any"
+        },
+        "nuevo5:before-replace": {
+            "area": [
+                "cart",
+                "emotion",
+                "listing",
+                "modal",
+                "off-canvas",
+                "product",
+                "product-description",
+                "shipping-payment"
+            ],
+            "element": "any"
+        },
+        "nuevo5:cart-changed": {
+            "reason": [
+                "add",
+                "remove",
+                "shipping"
+            ]
+        },
+        "nuevo5:dialog-closed": {
+            "element": "any",
+            "type": [
+                "modal",
+                "off-canvas"
+            ]
+        },
+        "nuevo5:dialog-opened": {
+            "element": "any",
+            "type": [
+                "modal",
+                "off-canvas"
+            ]
+        },
+        "nuevo5:listing-changed": {
+            "element": "any",
+            "mode": [
+                "append",
+                "prepend",
+                "replace"
+            ],
+            "totalCount": "any"
+        },
+        "nuevo5:payment-changed": {
+            "id": "any",
+            "previousId": "any"
+        },
+        "nuevo5:shipping-changed": {
+            "id": "any",
+            "previousId": "any"
+        },
+        "nuevo5:variant-changed": {
+            "orderNumber": "any"
+        }
+    }
+}

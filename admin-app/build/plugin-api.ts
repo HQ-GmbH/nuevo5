@@ -29,7 +29,16 @@ function text(node: ts.Node): string {
 }
 
 function sorted(entries: Array<[string, Description]>): Record<string, Description> {
-  return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
+  const result = new Map<string, Description>();
+  for (const [name, value] of entries.sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const other = result.get(name);
+    if (other !== undefined && (typeof value !== 'string' || (typeof other !== 'string' && !Array.isArray(other)))) {
+      throw new Error(`"${name}" stands twice in ${TYPES}. Write it in one place.`);
+    }
+    // Several signatures of one method
+    result.set(name, other === undefined ? value : [...(typeof other === 'string' ? [other] : other as string[]), value as string].sort());
+  }
+  return Object.fromEntries(result);
 }
 
 function parameters(node: ts.NodeWithTypeArguments | ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.SignatureDeclaration): string {
@@ -130,6 +139,9 @@ function flat(value: Description, path = ''): Map<string, string> {
     return new Map([[path, value]]);
   }
   const entries = Array.isArray(value) ? value.map((item): [string, Description] => [item, '']) : Object.entries(value);
+  if (entries.length === 0 && path !== '') {
+    return new Map([[path, '{}']]);
+  }
   return new Map(entries.flatMap(([name, item]) => [...flat(item, path === '' ? name : `${path}.${name}`)]));
 }
 
