@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { AdminApiClient } from '../src/api/client';
 import { parseConfig } from '../src/config';
 import { closeDeleted, pagesOf } from '../src/deletedRecords';
+import { SEARCH_API } from '../src/features/enterprise-search/enterpriseSearch';
 import { pageRoutes } from '../src/router';
 import { isRecordPage, useOpenTabsStore } from '../src/stores/openTabs';
 
@@ -76,6 +77,12 @@ describe('tabs of deleted records', () => {
         return !pagesOf(address).some((page) => ['', '/settings'].some((below) => isRecordPage(router.resolve(page + below)) && router.resolve(page + below).name !== 'not-found'));
       });
     expect(missing.sort()).toEqual([...WITHOUT_PAGE].sort());
+  });
+
+  it('closes the tab of a synonym group, whose API belongs to the plugin and is not in openapi.yaml', () => {
+    open('/hq-enterprise-search/synonym-groups/5', '/hq-enterprise-search/synonym-groups/6');
+    closeDeleted(store, 'DELETE', `${SEARCH_API}/synonym-groups/5`, undefined, undefined);
+    expect(left()).toEqual(['/hq-enterprise-search/synonym-groups/6']);
   });
 
   it('is told by the API client, only after success', async () => {

@@ -16,6 +16,7 @@ const PAGES: ReadonlyArray<readonly [api: RegExp, pages: readonly string[]]> = [
   [/^\/payment-methods\/([^/]+)$/, ['/payment-methods/$1', '/risk-rules/$1']],
   [/^\/plugins\/([^/]+)$/, ['/plugins/$1', '/plugin-config/$1']],
   [/^\/plugin-migration\/jobs\/([^/]+)$/, ['/plugin-migration/$1']],
+  [/^\/plugins\/hq-enterprise-search\/synonym-groups\/([^/]+)$/, ['/hq-enterprise-search/synonym-groups/$1']],
   [/^\/orders\/batch\/runs\/([^/]+)$/, ['/orders/batch-runs/$1']],
 ];
 
