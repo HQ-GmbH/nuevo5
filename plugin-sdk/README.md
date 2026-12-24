@@ -16,3 +16,7 @@ Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und der Anfang der
 - Jeder Ordner hat eine Datei `LICENSE`, jede Textdatei genau eine Zeile `SPDX-License-Identifier` mit der Lizenz ihres Ordners. JSON-Dateien kennen keine Kommentare und sind ausgenommen, `package.json` nennt die Lizenz im Feld `license`. Geprüft wird das mit `.github/scripts/check-php-headers.sh`.
 - Dateien unter MIT und MIT-0 werden neu geschrieben. Sie enthalten keinen Text aus Shopware und keine Beiträge Dritter ([`CONTRIBUTING.md`](../CONTRIBUTING.md), Abschnitt 5.4a).
 - Im Release-Archiv liegen nur `admin/index.d.ts` und `admin/LICENSE`, weil das Backend die Typen zum Bauen braucht. Alles andere gibt es im Repository beim Tag des Releases. Der Webserver liefert nichts aus diesem Ordner aus.
+
+## JavaScript in der Storefront
+
+Bitte nutze in neuen Plugins kein jQuery mehr, sondern reines JavaScript oder Vue. nuevo5 stellt den Shop nach Version 1.0 schrittweise auf Vue um. Bestehende Plugins mit jQuery laufen weiter. Ereignisse und Beispiele: [`docs/handbuch/storefront-ereignisse.md`](../docs/handbuch/storefront-ereignisse.md).

@@ -84,6 +84,8 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 - Läuft alles, lade das angepasste Plugin **als ZIP-Datei herunter**. So kannst Du es später, nach dem Umstieg, in Deinem Live-Shop installieren. Vorher dort eine Sicherung anlegen.
 - Das angepasste Plugin darfst Du nur in dem Umfang nutzen und weitergeben, den die Lizenz oder die Zustimmung des Herstellers erlaubt.
 
+**JavaScript in der Storefront:** Bitte nutze in neuen Plugins kein jQuery mehr, sondern reines JavaScript oder Vue. nuevo5 stellt den Shop nach Version 1.0 schrittweise auf Vue um. Bestehende Plugins mit jQuery laufen weiter. Welche Ereignisse der Shop dafür meldet, steht mit Beispielen in [`storefront-ereignisse.md`](storefront-ereignisse.md).
+
 ## 7. Grenzen
 
 - **Verschlüsselte Plugins** (zum Beispiel mit ionCube) ändert das Tool nicht. Hier hilft nur eine neue Fassung vom Hersteller.
@@ -103,5 +105,7 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 ## English summary
 
 **Development status (17 Dec 2026):** the plugin migration tool is part of nuevo5 (a pre-release, not for production use), switched off by default, and available in the new backend ("Plugin anpassen") and as console commands; checking large plugins in the background is not implemented yet. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and offers a request template to copy, it sends nothing; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and switch the tool on in `config.php` with `'plugin_migration' => ['enabled' => true]` (administrators only); with nginx, block `var/` in the server configuration (example in `docs/SYSTEMANFORDERUNGEN.md`); (3) upload the plugin ZIP in the new backend – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and the changes as a diff, then create the adapted copy; (5) install and activate the adapted copy in the test shop with "Im Testshop installieren" (this runs the plugin's code; an existing plugin of the same name is never overwritten), test it and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
+
+Please do not use jQuery in new plugins any more, but plain JavaScript or Vue; existing jQuery plugins keep working. The events of the storefront are described in [`storefront-ereignisse.md`](storefront-ereignisse.md).
 
 For developers: `bin/console nuevo5:plugin:migrate:check <plugin directory or ZIP>` reports the findings, `bin/console nuevo5:plugin:migrate:apply <plugin directory or ZIP>` shows the automatic changes as a diff and writes an adapted copy only with `--output=<new directory>`; plugins without a recognised open-source licence need `--vendor-consent` after the vendor has agreed in writing.
