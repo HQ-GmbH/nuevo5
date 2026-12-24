@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     'use strict';
 
@@ -82,6 +84,7 @@
             callback = callback || $.noop;
             scope = scope || me;
 
+            me._isClosing = false;
             me.$loader = me._createLoader();
             $(me.options.renderElement).append(me.$loader).addClass(me.options.loadingCls);
 
@@ -137,6 +140,8 @@
             callback = callback || $.noop;
             scope = scope || me;
 
+            me._isClosing = true;
+
             // We don't have a loading indicator
             if (!me.$loader || me.$loader === null) {
                 deferred.reject(new Error('Element does not contains a loading indicator.'));
@@ -165,6 +170,30 @@
             $.publish('plugin/swLoadingIndicator/onClose', [me]);
 
             return deferred;
+        },
+
+        /**
+         * Removes an indicator that is replaced by a newer one, without events. It waits until it is fully shown, so
+         * that the promise of {@link open} is still fulfilled and nothing flickers.
+         */
+        discard: function () {
+            var me = this;
+
+            if (me._isClosing || !me.$loader) {
+                return;
+            }
+
+            me._isClosing = true;
+            me.$loader.queue(function (next) {
+                me.$loader.remove();
+
+                if (me.overlay) {
+                    window.clearTimeout(me.overlay._timeout);
+                    me.overlay.isOpen = false;
+                    me.overlay.$overlay.remove();
+                }
+                next();
+            });
         },
 
         /**
@@ -231,6 +260,11 @@
 
             callback = callback || $.noop;
             scope = scope || this;
+
+            // Only the last indicator can be closed again, see close()
+            if ($.loadingIndicator.loader) {
+                $.loadingIndicator.loader.discard();
+            }
 
             $.loadingIndicator.loader = new LoadingIndicator(indicatorOptions);
             return $.loadingIndicator.loader.open(callback, scope);

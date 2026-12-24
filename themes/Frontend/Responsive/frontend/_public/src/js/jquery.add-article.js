@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     'use strict';
 
@@ -132,6 +134,7 @@
                 url: opts.addArticleUrl,
                 success: function (result) {
                     $.publish('plugin/swAddArticle/onAddArticle', [me, result]);
+                    window.nuevo5Events.dispatch('cart-changed', { reason: 'add' });
 
                     if (!opts.showModal) {
                         return;

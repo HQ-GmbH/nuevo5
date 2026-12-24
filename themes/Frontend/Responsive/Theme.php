@@ -94,6 +94,7 @@ class Theme extends BaseTheme
         'vendors/js/flatpickr/flatpickr.min.js',
 
         // Shopware specific plugins
+        'src/js/nuevo5.events.js',
         'src/js/jquery.plugin-base.js',
         'src/js/jquery.state-manager.js',
         'src/js/jquery.storage-manager.js',

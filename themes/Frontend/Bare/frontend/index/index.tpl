@@ -259,6 +259,9 @@
                 {* nuevo5 (R5): texts for screen readers, used by jquery.accessibility.js *}
                 var a11ySnippets = a11ySnippets || {
                     "cartAdded": {s json="true" name='A11yCartAdded' namespace='frontend/index/accessibility'}{/s},
+                    "cartRemoved": {s json="true" name='A11yCartRemoved' namespace='frontend/index/accessibility'}{/s},
+                    "cartEmpty": {s json="true" name='A11yCartEmpty' namespace='frontend/index/accessibility'}{/s},
+                    "checkoutTotal": {s json="true" name='A11yCheckoutTotal' namespace='frontend/index/accessibility'}{/s},
                     "filterResults": {s json="true" name='A11yFilterResults' namespace='frontend/index/accessibility'}{/s},
                     "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s},
                     "dialogClose": {s json="true" name='A11yDialogClose' namespace='frontend/index/accessibility'}{/s}

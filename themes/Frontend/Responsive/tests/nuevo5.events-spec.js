@@ -1,0 +1,212 @@
+describe('Native events, focus and announcements', function () {
+    var events, requests;
+
+    function record(event) {
+        events.push([event.type.slice(7), event.detail]);
+    }
+
+    function names() {
+        return events.map(function (entry) {
+            return entry[0];
+        });
+    }
+
+    function isPlain(value) {
+        return value === undefined || value === null || typeof value !== 'object' || value instanceof window.HTMLElement;
+    }
+
+    beforeAll(function () {
+        window.controller = { ajax_cart: '/cart' };
+        window.picturefill = function () {};
+        window.a11ySnippets = { cartRemoved: 'removed %s', cartEmpty: 'empty', checkoutTotal: 'total %s' };
+        window.StateManager = { on: function () {}, off: function () {}, registerListener: function () {}, updatePlugin: function () {} };
+        $.fn.swFormPolyfill = function () {};
+        ['overlay', 'loading-indicator', 'accessibility', 'off-canvas-menu', 'modal', 'collapse-cart', 'shipping-payment'].forEach(function (name) {
+            require('../frontend/_public/src/js/jquery.' + name + '.js');
+        });
+        ['before-replace', 'after-replace', 'cart-changed', 'payment-changed', 'shipping-changed', 'dialog-opened', 'dialog-closed'].forEach(function (name) {
+            document.addEventListener('nuevo5:' + name, record);
+        });
+    });
+
+    beforeEach(function () {
+        events = [];
+        requests = [];
+        $.fx.off = true;
+        jest.useFakeTimers();
+        jest.spyOn($, 'ajax').mockImplementation(function (options) {
+            requests.push(options);
+        });
+        jest.spyOn($.a11y, 'announce').mockImplementation(function () {});
+    });
+
+    afterEach(function () {
+        events.forEach(function (entry) {
+            Object.keys(entry[1]).forEach(function (key) {
+                expect(isPlain(entry[1][key])).toBe(true);
+            });
+        });
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+        $('body').empty();
+    });
+
+    describe('payment page', function () {
+        function radio(name, value, checked) {
+            return '<input type="radio" class="auto_submit" name="' + name + '" value="' + value + '" id="' + name + value + '"' + (checked ? ' checked="checked"' : '') + '>';
+        }
+
+        function page(payment, shipping, total) {
+            return '<form id="shippingPaymentForm" action="/save">' +
+                ['1', '2', '3'].map(function (id) { return radio('payment', id, id === payment); }).join('') +
+                ['8', '9'].map(function (id) { return radio('sDispatch', id, id === shipping); }).join('') +
+                '</form><div class="entry--total"><div class="entry--value"> ' + total + ' </div></div>';
+        }
+
+        function choose(id) {
+            $('#' + id).prop('checked', true).trigger('focus').trigger('change');
+        }
+
+        beforeEach(function () {
+            $('body').html('<div id="page">' + page('1', '8', '10 €') + '</div>');
+            $('#page').swShippingPayment();
+        });
+
+        it('keeps the focus, tells the changes and announces the total', function () {
+            choose('payment2');
+            requests[0].success(page('2', '9', '12 €'));
+
+            expect(document.activeElement.id).toBe('payment2');
+            expect(names()).toEqual(['before-replace', 'after-replace', 'payment-changed', 'shipping-changed']);
+            expect(events[0][1]).toEqual({ element: $('#page')[0], area: 'shipping-payment' });
+            expect(events[2][1]).toEqual({ id: '2', previousId: '1' });
+            expect($.a11y.announce.mock.calls).toEqual([['total  12 € ']]);
+        });
+
+        it('goes to the selected method if the focused one is gone', function () {
+            choose('payment2');
+            requests[0].success(page('1', '8', '10 €').replace(/<input[^>]*id="payment2">/, ''));
+
+            expect(document.activeElement.id).toBe('payment1');
+            expect(names()).toEqual(['before-replace', 'after-replace']);
+        });
+
+        it('leaves the focus alone if it is somewhere else', function () {
+            $('body').append('<button id="other">x</button>');
+            choose('payment2');
+            $('#other').trigger('focus');
+            requests[0].success(page('2', '8', '10 €'));
+
+            expect(document.activeElement.id).toBe('other');
+        });
+
+        it('removes the loading indicator after quick changes and announces once', function () {
+            choose('payment2');
+            choose('payment3');
+            choose('payment2');
+            jest.advanceTimersByTime(50);
+            requests[0].success(page('2', '8', '1 €'));
+            requests[1].success(page('3', '8', '2 €'));
+            jest.advanceTimersByTime(50);
+            expect($('.js--loading-indicator')).toHaveLength(1);
+
+            requests[2].success(page('2', '8', '3 €'));
+            jest.advanceTimersByTime(50);
+            $('.js--overlay').trigger('transitionend');
+
+            expect($('.js--loading-indicator')).toHaveLength(0);
+            expect($('.js--overlay')).toHaveLength(0);
+            expect($.a11y.announce.mock.calls).toEqual([['total  3 € ']]);
+        });
+
+        it('closes the loading indicator if the request fails', function () {
+            choose('payment2');
+            jest.advanceTimersByTime(50);
+            requests[0].error();
+
+            expect($('.js--loading-indicator')).toHaveLength(0);
+        });
+    });
+
+    describe('cart', function () {
+        function cart(items) {
+            return '<a href="#" class="close--off-canvas">close</a>' + (items.length ? items.map(function (id) {
+                return '<div class="cart--item"><form action="/delete/' + id + '"><button type="submit" class="action--remove" id="remove' + id + '">x</button></form></div>';
+            }).join('') + '<span class="prices--articles-amount">' + items.length + ' €*</span>' : '<div class="cart--item is--empty"></div>');
+        }
+
+        function remove(id, items) {
+            $('#remove' + id).trigger('focus').trigger('click');
+            requests.pop().success(cart(items));
+        }
+
+        beforeEach(function () {
+            $('body').html('<ul><li class="navigation--entry entry--cart"><a href="#" class="cart--link">cart</a></li></ul><div class="container--ajax-cart" data-displayMode="offcanvas">' + cart(['a', 'b', 'c']) + '</div>');
+            $('.container--ajax-cart').swCollapseCart();
+        });
+
+        afterEach(function () {
+            $('.container--ajax-cart').data('plugin_swCollapseCart').destroy();
+        });
+
+        it('moves the focus to the next remove button and announces the amount', function () {
+            remove('b', ['a', 'c']);
+            expect(document.activeElement.id).toBe('removec');
+            expect(names()).toEqual(['before-replace', 'after-replace', 'cart-changed']);
+            expect(events[2][1]).toEqual({ reason: 'remove' });
+            expect($.a11y.announce).toHaveBeenLastCalledWith('removed 2 €');
+
+            remove('c', ['a']);
+            expect(document.activeElement.id).toBe('removea');
+
+            remove('a', []);
+            expect(document.activeElement.className).toBe('close--off-canvas');
+            expect($.a11y.announce).toHaveBeenLastCalledWith('empty');
+        });
+
+        it('leaves the focus alone if the user has moved on', function () {
+            $('#removea').trigger('focus').trigger('click');
+            $('.cart--link').trigger('focus');
+            requests.pop().success(cart(['b', 'c']));
+
+            expect(document.activeElement.className).toBe('cart--link');
+        });
+
+        it('tells when the off-canvas cart opens and closes', function () {
+            var element = $('.container--ajax-cart')[0];
+
+            $('.cart--link').trigger('click');
+            expect(names()).toEqual(['dialog-opened', 'before-replace', 'after-replace']);
+            expect(events[0][1]).toEqual({ element: element, type: 'off-canvas' });
+
+            $('.container--ajax-cart').data('plugin_swCollapseCart').closeMenu();
+            expect(names().pop()).toBe('dialog-closed');
+        });
+
+        it('can be destroyed and started again', function () {
+            var $cart = $('.container--ajax-cart');
+
+            $cart.data('plugin_swCollapseCart').destroy();
+            expect($cart.data('plugin_swCollapseCart')).toBeUndefined();
+            $('.cart--link').trigger('click');
+            $.publish('plugin/swAddArticle/onBeforeAddArticle');
+            expect(events).toEqual([]);
+
+            $cart.swCollapseCart();
+            $('.cart--link').trigger('click');
+            expect(names()).toContain('dialog-opened');
+            expect(requests).toHaveLength(1);
+        });
+    });
+
+    it('tells when a modal box opens, changes and closes', function () {
+        var modal = $.modal.open('one', { animationSpeed: 0 });
+
+        modal.setContent('two');
+        modal.close();
+        modal.close();
+
+        expect(names().filter(function (name) { return /dialog/.test(name); })).toEqual(['dialog-opened', 'dialog-closed']);
+        expect(names().slice(0, 5)).toEqual(['before-replace', 'after-replace', 'dialog-opened', 'before-replace', 'after-replace']);
+    });
+});

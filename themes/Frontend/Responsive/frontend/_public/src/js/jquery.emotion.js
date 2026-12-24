@@ -208,6 +208,7 @@
             } else {
                 me.$overlay.remove();
 
+                window.nuevo5Events.beforeReplace(me.$el[0], 'emotion');
                 me.$el.html(me.$el.find('template').html());
                 me.showEmotion();
                 me.initEmotion();
@@ -225,12 +226,14 @@
             var me = this;
 
             if (html) {
+                window.nuevo5Events.beforeReplace(me.$el[0], 'emotion');
                 me.$el.html(html);
             }
 
             me.$emotion = me.$el.find('*[data-emotion="true"]');
 
             if (!me.$emotion.length) {
+                window.nuevo5Events.afterReplace(me.$el[0], 'emotion');
                 return;
             }
 
@@ -239,6 +242,8 @@
             me.$emotion.swEmotion();
 
             $.publish('plugin/swEmotionLoader/onInitEmotion', [me, html]);
+
+            window.nuevo5Events.afterReplace(me.$el[0], 'emotion');
         },
 
         /**

@@ -1266,6 +1266,8 @@
 
             html = response.listing.trim();
 
+            window.nuevo5Events.beforeReplace(listing[0], 'listing');
+
             listing.html(html);
 
             window.picturefill();
@@ -1290,6 +1292,9 @@
                 this.updatePagination(response);
                 this.scrollToTopPagination();
             }
+
+            window.nuevo5Events.afterReplace(listing[0], 'listing');
+            window.nuevo5Events.dispatch('listing-changed', { element: listing[0], mode: 'replace', totalCount: response.totalCount });
         },
 
         /**

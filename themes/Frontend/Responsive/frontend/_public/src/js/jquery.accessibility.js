@@ -19,6 +19,7 @@
  *  - $.a11y.announce(text): status message for screen readers in the live region "#a11y--status"
  *    (frontend/index/index.tpl, WCAG 4.1.3), e.g. "added to the cart" or the number of products after filtering.
  *  - $.a11y.getFocusable($container): visible, focusable elements of a container.
+ *  - $.a11y.focusFirst(candidates): puts the focus on the first element that takes it (WCAG 2.4.3).
  *  - $.a11y.trapFocus($container, event): keeps the Tab key inside a dialog (WCAG 2.4.3).
  *  - After loading a page with an error summary of a form ([data-error-summary]) the summary gets the focus
  *    (WCAG 3.3.1), so that keyboard and screen reader users find the errors first.
@@ -110,6 +111,20 @@
         getFocusable: function ($container) {
             return $container.find(focusableSelector).filter(function () {
                 return isVisible(this);
+            });
+        },
+
+        /**
+         * Focuses the first element that takes the focus; hidden and disabled elements are skipped by the browser.
+         *
+         * @param {HTMLElement[]} candidates in order of preference
+         * @returns {Boolean}
+         */
+        focusFirst: function (candidates) {
+            return candidates.some(function (el) {
+                el.focus();
+
+                return document.activeElement === el;
             });
         },
 

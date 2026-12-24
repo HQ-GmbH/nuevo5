@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     'use strict';
 
@@ -81,6 +83,12 @@
          * @type {jQuery}
          */
         _$closeButton: null,
+
+        /**
+         * @private
+         * @type {Boolean}
+         */
+        _isOpen: false,
 
         /**
          * Default options of a opening session.
@@ -328,6 +336,11 @@
 
             $.publish('plugin/swModal/onOpen', [me]);
 
+            if (!me._isOpen) {
+                me._isOpen = true;
+                window.nuevo5Events.dispatch('dialog-opened', { element: $modalBox[0], type: 'modal' });
+            }
+
             return me;
         },
 
@@ -360,11 +373,18 @@
 
                     opts.onClose.call(me);
 
+                    window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
                     me._$content.empty();
+                    window.nuevo5Events.afterReplace(me._$content[0], 'modal');
                 });
             }
 
             $.publish('plugin/swModal/onClose', [me]);
+
+            if (me._isOpen) {
+                me._isOpen = false;
+                window.nuevo5Events.dispatch('dialog-closed', { element: $modalBox[0], type: 'modal' });
+            }
 
             return me;
         },
@@ -426,6 +446,8 @@
             var me = this,
                 opts = me.options;
 
+            window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
+
             me._$content.html(content);
 
             if (opts.sizing === 'content') {
@@ -441,6 +463,8 @@
             }
 
             $.publish('plugin/swModal/onSetContent', [me]);
+
+            window.nuevo5Events.afterReplace(me._$content[0], 'modal');
         },
 
         /**
@@ -660,6 +684,7 @@
                 p;
 
             me._$modalBox.remove();
+            me._isOpen = false;
 
             me._$modalBox = null;
             me._$header = null;

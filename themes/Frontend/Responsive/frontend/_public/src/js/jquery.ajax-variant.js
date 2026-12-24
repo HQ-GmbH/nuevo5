@@ -112,6 +112,9 @@
                         $productDescription,
                         ordernumber;
 
+                    window.nuevo5Events.beforeReplace($(me.opts.productDetailsSelector)[0], 'product');
+                    window.nuevo5Events.beforeReplace($(me.opts.productDetailsDescriptionSelector)[0], 'product-description');
+
                     // Replace the content
                     $productDetails = $response.find(me.opts.productDetailsSelector);
                     $(me.opts.productDetailsSelector).html($productDetails.html());
@@ -145,6 +148,10 @@
                         me.pushState(stateObj, ordernumber);
                         $.publish('plugin/swAjaxVariant/onHistoryChanged', [me, response, values, stateObj.location]);
                     }
+
+                    window.nuevo5Events.afterReplace($(me.opts.productDetailsSelector)[0], 'product');
+                    window.nuevo5Events.afterReplace($(me.opts.productDetailsDescriptionSelector)[0], 'product-description');
+                    window.nuevo5Events.dispatch('variant-changed', { orderNumber: ordernumber });
                 },
                 complete: function (response, status) {
                     $.loadingIndicator.close();

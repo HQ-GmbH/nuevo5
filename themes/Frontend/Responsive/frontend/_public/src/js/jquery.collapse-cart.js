@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     'use strict';
 
@@ -73,7 +75,14 @@
             /**
              * @type {String} shippingCalculatorOptions
              */
-            shippingCalculatorOptions: '.table--shipping-costs select'
+            shippingCalculatorOptions: '.table--shipping-costs select',
+
+            /**
+             * Selector for the amount that is announced to screen readers after removing an item.
+             *
+             * @type {String}
+             */
+            amountSelector: '.prices--articles-amount'
         },
 
         /**
@@ -211,6 +220,8 @@
                 return;
             }
 
+            window.nuevo5Events.beforeReplace(this.$el[0], 'cart');
+
             this.$el
                 .html(response)
                 .find('.ajax--cart .alert')
@@ -219,6 +230,8 @@
             this._on(this.$el.find(this.opts.shippingCalculatorOptions), 'change', $.proxy(this.onShippingCalculationChange, this));
 
             $.publish('plugin/swCollapseCart/onArticleAdded', [this]);
+
+            window.nuevo5Events.afterReplace(this.$el[0], 'cart');
         },
 
         /**
@@ -310,6 +323,8 @@
                 $currentTarget = $(event.currentTarget),
                 $parent = $currentTarget.parent(),
                 $form = $currentTarget.closest('form'),
+                index = me.$el.find(me.opts.removeItemSelector).index($currentTarget),
+                hadFocus = $.contains($parent[0], document.activeElement),
                 url;
 
             // @deprecated: Don't use anchors for action links. Use forms with method="post" instead.
@@ -327,13 +342,59 @@
                 dataType: 'html',
                 method: 'POST',
                 success: function (result) {
+                    window.nuevo5Events.beforeReplace(me.$el[0], 'cart');
+
                     me.$el.html(result);
 
                     picturefill();
 
+                    if (hadFocus) {
+                        me.restoreFocus(index);
+                    }
+
                     $.publish('plugin/swCollapseCart/onRemoveArticleFinished', [me, event, result]);
+
+                    window.nuevo5Events.afterReplace(me.$el[0], 'cart');
+                    window.nuevo5Events.dispatch('cart-changed', { reason: 'remove' });
+                    me.announceRemoval();
                 }
             });
+        },
+
+        /**
+         * WCAG 2.4.3: after removing an item the focus goes to the remove button that took its place, otherwise to the
+         * last one, in an empty cart to the button that closes it. Does nothing if the user has moved on meanwhile.
+         *
+         * @param {Number} index position of the removed item
+         */
+        restoreFocus: function (index) {
+            var me = this,
+                active = document.activeElement,
+                $buttons = me.$el.find(me.opts.removeItemSelector);
+
+            if (active && active !== document.body && active !== me.$el[0]) {
+                return;
+            }
+
+            $.a11y.focusFirst([].concat(
+                $buttons.eq(Math.min(index, $buttons.length - 1)).get(),
+                me.$el.find(me.opts.offcanvasCloseElSelector).get()
+            ));
+        },
+
+        /**
+         * WCAG 4.1.3: the new amount for screen readers.
+         */
+        announceRemoval: function () {
+            var amount = $.trim(this.$el.find(this.opts.amountSelector).first().text().replace('*', ''));
+
+            if (amount) {
+                $.a11y.announce($.a11y.snippet('cartRemoved').replace('%s', function () {
+                    return amount;
+                }));
+            } else if (this.$el.find('.cart--item.is--empty').length) {
+                $.a11y.announce($.a11y.snippet('cartEmpty'));
+            }
         },
 
         /**
@@ -387,12 +448,16 @@
          * @method showLoadingIndicator
          */
         showLoadingIndicator: function () {
+            window.nuevo5Events.beforeReplace(this.$el[0], 'cart');
+
             this.$el.html($('<div>', {
                 class: this.opts.loadingIconWrapperClass,
                 html: this._$loadingIcon.clone()
             }));
 
             $.publish('plugin/swCollapseCart/onShowLoadingIndicator', [this]);
+
+            window.nuevo5Events.afterReplace(this.$el[0], 'cart');
         },
 
         /**
@@ -447,6 +512,8 @@
                 dataType: 'html',
                 data: settings,
                 success: function (result) {
+                    window.nuevo5Events.beforeReplace($el[0], 'cart');
+
                     $el.html(result);
                     picturefill();
                     window.StateManager.updatePlugin('*[data-notification-message-close="true"]', 'swNotificationMessageClose');
@@ -456,6 +523,8 @@
                     }
 
                     $.publish('plugin/swCollapseCart/onLoadCartFinished', [me, result]);
+
+                    window.nuevo5Events.afterReplace($el[0], 'cart');
                 },
                 complete: function () {
                     me._$linkEl.removeClass('is--disabled');
@@ -552,6 +621,7 @@
                         openShippingCalculations: true
                     });
                     $.publish('plugin/swCollapseCart/onShippingCalculationChangeFinished', [this]);
+                    window.nuevo5Events.dispatch('cart-changed', { reason: 'shipping' });
                 }
             });
         },
@@ -563,12 +633,21 @@
          * @method destroy
          */
         destroy: function () {
-            $.unsubscribe(this.getEventName('plugin/swAddArticle/onAddArticle'));
-            $.unsubscribe(this.getEventName('plugin/swAddArticle/onBeforeAddArticle'));
+            var me = this,
+                menu = me.isDisplayMode('offcanvas') && me._$triggerEl.data('plugin_swOffcanvasMenu');
 
-            this.off(this.eventSuffix);
+            $.unsubscribe(me.getEventName('plugin/swAddArticle/onAddArticle'));
+            $.unsubscribe(me.getEventName('plugin/swAddArticle/onBeforeAddArticle'));
 
-            this._destroy();
+            me.clearBuffer();
+            me.$el.add(me._$triggerEl).add('.container--ajax-cart').off(me.eventSuffix);
+
+            // Created in init(), it would open an empty cart
+            if (menu) {
+                menu.destroy();
+            }
+
+            me._destroy();
         }
     });
 })(jQuery, window);

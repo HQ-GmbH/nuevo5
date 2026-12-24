@@ -425,12 +425,15 @@
             window.history.pushState('offcanvas-open', '');
 
             $.publish('plugin/swOffcanvasMenu/onOpenMenu', [me]);
+            window.nuevo5Events.dispatch('dialog-opened', { element: me.$offCanvas[0], type: 'off-canvas' });
 
             if (opts.mode === 'ajax' && opts.ajaxURL) {
                 $.ajax({
                     url: opts.ajaxURL,
                     success: function (result) {
+                        window.nuevo5Events.beforeReplace(me.$offCanvas[0], 'off-canvas');
                         me.$offCanvas.html(result);
+                        window.nuevo5Events.afterReplace(me.$offCanvas[0], 'off-canvas');
                     }
                 });
             }
@@ -469,6 +472,7 @@
             me.restoreFocus();
 
             $.publish('plugin/swOffcanvasMenu/onCloseMenu', [me]);
+            window.nuevo5Events.dispatch('dialog-closed', { element: me.$offCanvas[0], type: 'off-canvas' });
         },
 
         /**

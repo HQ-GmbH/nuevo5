@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. */
 (function($, window) {
     'use strict';
 
@@ -499,6 +501,7 @@
             }
 
             $.publish('plugin/swInfiniteScrolling/onFetchNewPageFinished', [me, template]);
+            window.nuevo5Events.dispatch('listing-changed', { element: me.$el[0], mode: 'append', totalCount: response.totalCount });
         },
 
         /**
@@ -521,6 +524,7 @@
             me.isLoading = false;
 
             $.publish('plugin/swInfiniteScrolling/onLoadPreviousFinished', [me, response.listing]);
+            window.nuevo5Events.dispatch('listing-changed', { element: me.$el[0], mode: 'prepend', totalCount: response.totalCount });
         },
 
         /**
