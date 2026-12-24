@@ -32,11 +32,18 @@ final class UnknownAttributeTypeTest extends TestCase
     use ContainerTrait;
 
     private const TABLE = 's_order_basket_attributes';
-    private const COLUMN = 'n5_unknown_type_test';
+
+    // Not a constant: the static analysis checks constant queries against a database without this column
+    private string $column;
+
+    protected function setUp(): void
+    {
+        $this->column = 'n5_unknown_type_' . getmypid();
+    }
 
     protected function tearDown(): void
     {
-        $this->getContainer()->get(CrudServiceInterface::class)->delete(self::TABLE, self::COLUMN);
+        $this->getContainer()->get(CrudServiceInterface::class)->delete(self::TABLE, $this->column);
     }
 
     public function testValuesStayAfterTheRewriteToString(): void
@@ -44,16 +51,16 @@ final class UnknownAttributeTypeTest extends TestCase
         $connection = $this->getContainer()->get(Connection::class);
         $crud = $this->getContainer()->get(CrudServiceInterface::class);
 
-        @$crud->update(self::TABLE, self::COLUMN, 'int');
+        @$crud->update(self::TABLE, $this->column, 'int');
         static::assertStringContainsString('text', $this->columnType($connection));
 
-        $connection->insert(self::TABLE, ['basketID' => null, self::COLUMN => 'tr_7UhSN1zuXS']);
+        $connection->insert(self::TABLE, ['basketID' => null, $this->column => 'tr_7UhSN1zuXS']);
         $id = (int) $connection->lastInsertId();
         try {
-            $crud->update(self::TABLE, self::COLUMN, 'string');
+            $crud->update(self::TABLE, $this->column, 'string');
 
             static::assertStringContainsString('text', $this->columnType($connection));
-            static::assertSame('tr_7UhSN1zuXS', $connection->fetchOne('SELECT ' . self::COLUMN . ' FROM ' . self::TABLE . ' WHERE id = ?', [$id]));
+            static::assertSame('tr_7UhSN1zuXS', $connection->fetchOne('SELECT ' . $this->column . ' FROM ' . self::TABLE . ' WHERE id = ?', [$id]));
         } finally {
             $connection->delete(self::TABLE, ['id' => $id]);
         }
@@ -63,7 +70,7 @@ final class UnknownAttributeTypeTest extends TestCase
     {
         return strtolower((string) $connection->fetchOne(
             'SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [self::TABLE, self::COLUMN]
+            [self::TABLE, $this->column]
         ));
     }
 }
