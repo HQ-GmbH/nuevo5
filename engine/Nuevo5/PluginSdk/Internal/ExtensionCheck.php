@@ -18,10 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use FilesystemIterator;
 use InvalidArgumentException;
 use Nuevo5\PluginSdk\Extension\ExtensionFiles;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Tags;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * Checks the files of a plugin against the rules of the SDK (docs/admin-api/plugins.md) without running its code.
@@ -43,6 +47,16 @@ final class ExtensionCheck
      * Name with a hash of the contents, e.g. "part-k3x9q2ab.js": such a file never changes
      */
     private const HASHED = '#[-.][a-z0-9_]{8,}\.js$#D';
+
+    /**
+     * Where the theme compiler finds scripts of plugins for the shop
+     */
+    private const STOREFRONT_SCRIPTS = 'Resources/frontend/js';
+
+    /**
+     * Only clear signs of jQuery: "$" alone is also a short name in built files
+     */
+    private const JQUERY = '#\bjQuery\b|(?<![\w$.])\$(?:\.(?:fn|plugin|overridePlugin|subscribe|unsubscribe|publish|ajax|extend|each|modal|loadingIndicator)\b|\(\s*(?:document|window|this)\s*\))|\bStateManager\.\w+#';
 
     /**
      * @var list<Finding>
@@ -69,6 +83,8 @@ final class ExtensionCheck
                 $check->add('error', $files->problem->reason('en'));
             }
             $check->checkFiles($files);
+            // Plugins without a manifest are older than this rule
+            $check->checkStorefront();
         }
         if ($resources !== null && $manifest?->prefix !== null) {
             $start = ExtensionManifest::underscored($manifest->prefix);
@@ -160,7 +176,7 @@ final class ExtensionCheck
      */
     private function checkScript(string $path, string $code): void
     {
-        $code = (string) preg_replace('#/\*.*?\*/|^\h*//[^\n]*#ms', '', $code);
+        $code = self::withoutComments($code);
         preg_match_all('/(?:^|[;}\n])\s*(?:import|export)\b(?:[\w\s{},*$]*?\bfrom)?\s*(["\'])([^"\'\n]+)\1/', $code, $static);
         preg_match_all('/\bimport\s*\(\s*(["\'])([^"\'\n]+)\1/', $code, $dynamic);
         foreach (array_unique([...$static[2], ...$dynamic[2]]) as $target) {
@@ -170,6 +186,34 @@ final class ExtensionCheck
                 $this->add('error', \sprintf('"%s" imports "%s", which has no hash in its name. After an update the browser would mix old and new files; use sdk.load().', $path, $target));
             }
         }
+    }
+
+    /**
+     * jQuery still works in the shop, but new plugins should do without it (docs/handbuch/storefront-ereignisse.md).
+     */
+    private function checkStorefront(): void
+    {
+        $directory = $this->directory . '/' . self::STOREFRONT_SCRIPTS;
+        if (!is_dir($directory)) {
+            return;
+        }
+        $files = [];
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'js') {
+                $files[] = $file->getPathname();
+            }
+        }
+        sort($files);
+        foreach ($files as $path) {
+            if (preg_match(self::JQUERY, self::withoutComments((string) file_get_contents($path)), $match) === 1) {
+                $this->add('warning', \sprintf('"%s" uses jQuery (%s). It keeps working, but new plugins should use plain JavaScript or Vue with the events "nuevo5:…" of the theme.', substr($path, \strlen($this->directory) + 1), $match[0]));
+            }
+        }
+    }
+
+    private static function withoutComments(string $code): string
+    {
+        return (string) preg_replace('#/\*.*?\*/|^\h*//[^\n]*#ms', '', $code);
     }
 
     private function checkStyles(string $path, string $code): void

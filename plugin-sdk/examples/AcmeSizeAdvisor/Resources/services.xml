@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT-0 -->
+<!-- Services with a tag of the SDK are registered one by one, never with <prototype> or <instanceof> (docs/plugins/version.md) -->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="AcmeSizeAdvisor\SizeTables" class="AcmeSizeAdvisor\SizeTables">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\TablesController" class="AcmeSizeAdvisor\TablesController">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\AssignmentsController" class="AcmeSizeAdvisor\AssignmentsController">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\HooksController" class="AcmeSizeAdvisor\HooksController">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Webhook\IncomingSecrets"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\SizeTableColumn" class="AcmeSizeAdvisor\SizeTableColumn">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.plugin_sdk.list_column"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\MissingTablesTile" class="AcmeSizeAdvisor\MissingTablesTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\TableUsageReport" class="AcmeSizeAdvisor\TableUsageReport">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.report"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\ArticleListener" class="AcmeSizeAdvisor\ArticleListener">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <tag name="nuevo5.plugin_sdk.change_listener"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\SizeTableElement" class="AcmeSizeAdvisor\SizeTableElement">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <tag name="nuevo5.admin_api.emotion_element"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\SizeTableHandler" class="AcmeSizeAdvisor\SizeTableHandler">
+            <argument type="service" id="AcmeSizeAdvisor\SizeTables"/>
+            <tag name="shopware_emotion.component_handler"/>
+        </service>
+
+        <service id="AcmeSizeAdvisor\EmptyTablesCheck" class="AcmeSizeAdvisor\EmptyTablesCheck">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.plugin_sdk.system_check"/>
+        </service>
+    </services>
+</container>

@@ -1,0 +1,7 @@
+{
+  "sdk": "1.0",
+  "prefix": "acme-example",
+  "entry": "index.js",
+  "styles": ["style.css"],
+  "rights": [["acme_example", "read"]]
+}

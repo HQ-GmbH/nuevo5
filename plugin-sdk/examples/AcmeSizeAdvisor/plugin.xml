@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT-0 -->
+<plugin>
+    <label lang="de">Größenberater</label>
+    <label lang="en">Size advisor</label>
+    <version>1.0.0</version>
+    <license>MIT-0</license>
+    <author>Acme GmbH</author>
+    <description lang="de">Größentabellen für Artikel und Einkaufswelten. Beispiel für das Plugin-SDK.</description>
+    <description lang="en">Size tables for articles and shopping worlds. Example for the plugin SDK.</description>
+</plugin>

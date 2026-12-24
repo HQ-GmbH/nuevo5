@@ -57,7 +57,9 @@ class ExtensionCheckTest extends TestCase
             'Resources/services.xml' => self::services('<service id="AcmeX\Api\A"><tag name="nuevo5.admin_api.controller"/></service>'
                 . '<prototype namespace="AcmeX\Service\" resource="../Service"/><prototype namespace="AcmeX\" resource="../*" exclude="../Api"/>'
                 . '<instanceof id="AcmeX\Handler"><tag name="acme.handler"/></instanceof>'),
+            'Resources/frontend/js/acme.js' => "// like $.plugin() of jQuery\nconst $ = (a) => a; const text = `${$(1)}`; document.addEventListener('nuevo5:after-replace', () => a.$.each());",
         ]));
+        static::assertSame([], $this->check(['Resources/frontend/js/acme.js' => "$.plugin('acmeX', {});"]), 'plugins from before the SDK keep their scripts');
         static::assertSame([], $this->check([]), 'plugin that does not use the SDK');
     }
 
@@ -95,6 +97,11 @@ class ExtensionCheckTest extends TestCase
         yield 'fixed colour' => [$file('a.css', '.acme { color: #1a2b3c; }'), 'warning', 'fixed colour (#1a2b3c)'];
         yield 'resource without the prefix' => [['Resources/acl.xml' => '<acl><resource name="sizes"><privilege name="read"/></resource></acl>'], 'warning', 'should start with "acme_x"'];
         yield 'rights' => [['Resources/acl.xml' => '<acl><resource name="Acme X"><privilege name="read"/></resource></acl>'], 'error', 'Resources/acl.xml'];
+        $script = static fn (string $code): array => ['Resources/frontend/js/sub/acme.js' => $code];
+        yield 'jQuery' => [$script('(function ($) { $(".a").show(); })(jQuery);'), 'warning', '"Resources/frontend/js/sub/acme.js" uses jQuery (jQuery)'];
+        yield 'plugin of the theme' => [$script("$.plugin('acmeX', {});"), 'warning', 'uses jQuery ($.plugin)'];
+        yield 'ready event' => [$script('$(document).ready(start);'), 'warning', 'uses jQuery ($(document))'];
+        yield 'state manager' => [$script("StateManager.addPlugin('.a', 'acmeX');"), 'warning', 'uses jQuery (StateManager.addPlugin)'];
         $tag = '<tag name="nuevo5.admin_api.report"/>';
         yield 'prototype' => [['Resources/services.xml' => self::services('<prototype namespace="AcmeX\Report\" resource="../Report">' . $tag . '</prototype>')], 'error', '<prototype namespace="AcmeX\Report\">'];
         yield 'instanceof' => [['Resources/services.xml' => self::services('<instanceof id="Nuevo5\AdminApi\Report\Report">' . $tag . '</instanceof>')], 'error', '<instanceof id='];

@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: MIT-0 */
+/* Every selector needs a class of the plugin, colours come from the theme of the backend */
+.acme-example-text {
+  color: rgb(var(--v-theme-muted));
+}

@@ -1,0 +1,7 @@
+{
+  "sdk": "1.0",
+  "prefix": "acme-size-advisor",
+  "entry": "index.js",
+  "styles": ["style.css"],
+  "rights": [["acme_size_advisor", "read"]]
+}
