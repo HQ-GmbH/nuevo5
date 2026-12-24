@@ -3,6 +3,7 @@
 // Adds the record on screen to the bar of open records (stores/openTabs.ts).
 import { nextTick, type Ref, watch } from 'vue';
 import type { RouteLocationNormalizedLoaded } from 'vue-router';
+import { missingRecord } from '../missingRecord';
 import { isRecordPage, type useOpenTabsStore } from '../stores/openTabs';
 
 /** To be called in setup(), after usePageTitle(). $failed: the layout shows an error instead of the page. */
@@ -13,6 +14,12 @@ export function useRecordTabs(route: Pick<RouteLocationNormalizedLoaded, 'name' 
     }
   }
   watch(title, remember);
+  // deleted in the meantime, or never there
+  watch(missingRecord, (path) => {
+    if (path !== null) {
+      store.close(path);
+    }
+  }, { flush: 'sync' });
   watch(() => route.path, async (path, previous) => {
     // "new" becomes the saved record: the page replaces the address
     if (previous.endsWith('/new')) {

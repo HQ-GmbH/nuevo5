@@ -49,6 +49,7 @@ import { attributeFormFields } from '../customers/customers';
 import { changedValues, initialValues } from '../../forms';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 // Tiptap is loaded only when the page is opened
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
@@ -57,6 +58,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const options = ref<ArticleFormOptions | null>(null);
 
@@ -98,7 +100,8 @@ const pricesChanged = computed(() => creating.value || JSON.stringify(sentPrices
 const attributeFields = computed(() => (options.value ? attributeFormFields(withoutLegalAttributes(options.value.attributes.fields), article.value?.attributes ?? {}) : []));
 const unsupportedAttributes = computed(() => withoutLegalAttributes(options.value?.attributes.unsupported ?? []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
-const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
+// Without its article the form is empty: that is no change
+const dirty = computed(() => creating.value || (article.value !== null && (Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0)));
 // The cards below and the variants save on their own; one question covers the whole page
 const dirtyCards = provideDirtyParts();
 useRecordChanges({ dirty: computed(() => dirty.value || dirtyCards.value > 0), saving, creating });
@@ -107,7 +110,7 @@ const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups
 /** Set by the first attempt to save: until then an empty price of a new article is no mistake. */
 const priceTried = ref(false);
 const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...(creating.value && !priceTried.value ? withoutMissing(localPriceErrors.value) : localPriceErrors.value) }));
-const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
+const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t(creating.value ? 'article.newHeading' : 'article.one')));
 
 const supplierItems = computed(() => (options.value?.suppliers ?? []).map((supplier) => ({ title: supplier.name, value: supplier.id })));
 const taxItems = computed(() => (options.value?.taxes ?? []).map((tax) => ({ title: tax.name, value: tax.id })));
@@ -208,6 +211,7 @@ async function load(): Promise<void> {
       void loadHistory();
     }
   } catch (error) {
+    noteMissing(error);
     message.value = { type: 'warning', text: problemText(error) };
   } finally {
     loading.value = false;

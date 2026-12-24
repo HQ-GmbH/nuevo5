@@ -23,6 +23,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { attributeFields, fromDateTimeInput, initialValues, toDateTimeInput } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { BANNER_ALBUM, bannerBody, type BannerEdit, bannerState, copyState, LIMITS, STATUS_COLORS } from './banners';
 import BannerStatistic from './BannerStatistic.vue';
 import type { RecordBody } from './bodies';
@@ -34,6 +35,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 function number(value: unknown): number | null {
   return /^[1-9]\d{0,9}$/.test(String(value ?? '')) ? Number(value) : null;
@@ -112,6 +114,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

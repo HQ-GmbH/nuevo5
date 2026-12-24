@@ -23,6 +23,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { attributeFields, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { cut, GPSR_ATTRIBUTES, gpsrPreview, LIMITS, manufacturerBody, type ManufacturerBody, type ManufacturerEdit, manufacturerState, missingGpsr } from './manufacturers';
 
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
@@ -34,6 +35,7 @@ const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const data = ref<Manufacturer | null>(null);
 const edit = ref<ManufacturerEdit>(manufacturerState(null));
@@ -106,6 +108,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

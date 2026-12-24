@@ -24,6 +24,7 @@ import { formatDate, formatNumber } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import type { RecordBody } from './bodies';
 import HintField from './HintField.vue';
 import { cookieChoices, isReserved, LIMITS, partnerBody, type PartnerEdit, partnerState } from './partners';
@@ -34,6 +35,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<Partner | null>(null);
@@ -121,6 +123,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

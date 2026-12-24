@@ -29,6 +29,7 @@ import { formatMoney } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { exampleSurcharge, LIMITS, missingChoice, type PaymentBody, paymentBody, type PaymentEdit, paymentState, suggestName } from './payment';
 import RiskRuleEditor from './RiskRuleEditor.vue';
 
@@ -41,6 +42,7 @@ const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const labels = useEntityLabels();
 
@@ -187,6 +189,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

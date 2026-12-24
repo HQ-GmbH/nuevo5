@@ -18,6 +18,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { focusHeading, focusIfLost, returnFocus } from '../../focus';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController, recordFromQuery } from '../../legacy';
+import { missingRecord } from '../../missingRecord';
 import { useSessionStore } from '../../stores/session';
 import DesignerAutofill from '../emotion-autofill/DesignerAutofill.vue';
 import { useGridAutofill } from '../emotion-autofill/useGridAutofill';
@@ -83,6 +84,12 @@ function announce(text: string): void {
 
 const designer = useDesigner({ id: () => Number(props.id), ask, announce, label: (key) => label(key) });
 const { emotion, components, loading, loadError, state, layout, dirty, canEdit, canCreate, canArrange, view, views, selected, problems, conflictsHere, notice, undoStep, redoStep, saving, previewRefused, conflict, conflictTime, message } = designer;
+// Its own message stays for every other reason
+watch(loadError, (key) => {
+  if (key === 'designer.load.notFound') {
+    missingRecord.value = route.path;
+  }
+});
 const { texts, label } = useElementTexts({ state: () => state.value, components: () => components.value, emotion: () => emotion.value, registry: emotionRegistry });
 
 // Articles the shop puts into the free areas: shown between the elements, changed on a page of their own

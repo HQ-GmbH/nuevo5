@@ -17,6 +17,7 @@ import ExtensionProblems from '../../extensions/ExtensionProblems.vue';
 import { formatDate, formatDateTime } from '../../format';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { actionPath, oneAtATime, type PluginAction, reinstallSteps, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
@@ -24,6 +25,7 @@ const props = defineProps<{ name: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const config = inject<AdminConfig | null>('config', null);
 const ask = useConfirm();
 const { busy, message, run, finish, reloadIfNeeded, switchOff } = usePluginActions();
@@ -72,6 +74,7 @@ async function load(): Promise<void> {
   try {
     plugin.value = await session.api().get<PluginDetails>(`/plugins/${encodeURIComponent(props.name)}/details`);
   } catch (error) {
+    noteMissing(error);
     plugin.value = null;
     loadError.value = error instanceof ApiError && error.status === 404 ? t('pluginManage.unknown') : t(problemKey(error instanceof ApiError ? error.problem : { type: '', title: '', status: 500 }));
   }

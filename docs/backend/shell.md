@@ -17,7 +17,7 @@ Kopfzeile, Hauptmenü, offene Vorgänge und Fehlerseiten um jede Seite (`admin-a
 
 ## Offene Vorgänge
 
-Seiten eines Datensatzes (Parameter in der Adresse oder Name auf `-new`) erscheinen als Reiter unter der Kopfzeile, höchstens 12. Der Titel ist die `h1` der Seite. Die Liste liegt je Benutzer-ID im `sessionStorage`, weil Titel Namen von Kunden enthalten können, und wird beim Abmelden gelöscht. Seiten zum Anlegen (Adresse auf `/new`) sind nur ein Reiter, solange sie offen sind oder ungespeicherte Eingaben haben; nach dem Neuladen im Browser kommen sie nicht wieder. Ein Reiter merkt sich die Adresse, nicht die Eingaben: Vor dem Wechsel mit ungespeicherten Änderungen fragt `useUnsavedChanges` nach und meldet den Zustand auch an den Reiter („ungespeichert“).
+Seiten eines Datensatzes (Parameter in der Adresse oder Name auf `-new`) erscheinen als Reiter unter der Kopfzeile, höchstens 12. Der Titel ist die `h1` der Seite. Die Liste liegt je Benutzer-ID im `sessionStorage`, weil Titel Namen von Kunden enthalten können, und wird beim Abmelden gelöscht. Seiten zum Anlegen (Adresse auf `/new`) sind nur ein Reiter, solange sie offen sind oder ungespeicherte Eingaben haben; nach dem Neuladen im Browser kommen sie nicht wieder. Gibt es den Datensatz nicht (mehr), verschwindet der Reiter, sobald seine Seite geöffnet wird ([`useMissingRecord`](admin-app-components.md#datensatz-gibt-es-nicht)). Ein Reiter merkt sich die Adresse, nicht die Eingaben: Vor dem Wechsel mit ungespeicherten Änderungen fragt `useUnsavedChanges` nach und meldet den Zustand auch an den Reiter („ungespeichert“).
 
 ## Suche
 

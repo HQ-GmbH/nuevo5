@@ -24,6 +24,7 @@ import { focusFirstError, focusHeading } from '../../focus';
 import { formatNumber } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import PreviewButton from '../emotion-preview/PreviewButton.vue';
 import { usePagePreview } from '../emotion-preview/usePagePreview';
 import EmotionCopyDialog from './EmotionCopyDialog.vue';
@@ -41,6 +42,7 @@ const props = defineProps<{ id: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const data = shallowRef<Emotion | null>(null);
 const edit = ref<SettingsEdit | null>(null);
@@ -183,6 +185,7 @@ async function load(): Promise<void> {
       apply(emotion);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

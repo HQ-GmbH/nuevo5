@@ -23,6 +23,7 @@ import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import MailTemplateAttachments from './MailTemplateAttachments.vue';
 import MailTemplatePreview from './MailTemplatePreview.vue';
 import { codeVariables, hasVariables, LIMITS, type MailTemplateBody, type MailTemplateEdit, previewValues, templateBody, templateState } from './mailTemplates';
@@ -35,6 +36,7 @@ const props = defineProps<{ id: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const names = useTemplateNames();
 
@@ -142,6 +144,7 @@ async function load(): Promise<void> {
       source.value = answer.isHtml ? 'contentHtml' : 'content';
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

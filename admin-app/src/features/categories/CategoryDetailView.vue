@@ -29,6 +29,7 @@ import { actionsFor, tabsFor } from '../../extensions/registry';
 import { attributeFields, changedValues, initialValues } from '../../forms';
 import { loadModuleMessages } from '../../i18n';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import DuplicateCategory from '../category-articles/DuplicateCategory.vue';
 import { categoryChanges, categoryForm, type CategoryForm, pathText, ROOT } from './categories';
 import CategoryFields from './CategoryFields.vue';
@@ -41,6 +42,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const { classicTo } = useClassicCategories();
 
@@ -128,6 +130,7 @@ async function load(): Promise<void> {
       }
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

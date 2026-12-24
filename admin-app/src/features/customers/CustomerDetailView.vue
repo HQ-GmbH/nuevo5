@@ -30,11 +30,13 @@ import { addressBody, addressState, attributeFormFields, bankDataState, changedF
 import { changedValues, initialValues } from '../../forms';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const options = ref<CustomerFormOptions | null>(null);
 const customer = ref<CustomerDetail | null>(null);
@@ -61,7 +63,7 @@ const changes = computed(() => changedFields(creating.value ? null : original.va
 const paymentKind = computed(() => options.value?.payments.find((payment) => payment.id === paymentId.value)?.kind ?? null);
 const payment = computed(() => paymentChanges(creating.value ? null : customer.value, paymentId.value, paymentKind.value, bankData.value));
 const dirty = computed(
-  () => creating.value || Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(payment.value).length > 0 || password.value !== '',
+  () => creating.value || (customer.value !== null && (Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(payment.value).length > 0 || password.value !== '')),
 );
 // parts of plugins save on their own; one question covers the whole page
 const dirtyParts = provideDirtyParts();
@@ -79,7 +81,7 @@ const paymentItems = computed(() =>
   })),
 );
 const salutationItems = computed(() => (options.value?.salutations ?? []).map((item) => ({ title: item.label, value: item.value })));
-const heading = computed(() => (customer.value ? t('customer.heading', { name: `${customer.value.firstname} ${customer.value.lastname}`.trim(), number: customer.value.number }) : t('customer.newHeading')));
+const heading = computed(() => (customer.value ? t('customer.heading', { name: `${customer.value.firstname} ${customer.value.lastname}`.trim(), number: customer.value.number }) : t(creating.value ? 'customer.newHeading' : 'customer.one')));
 
 function errorText(code: string | undefined): string[] {
   if (!code) {
@@ -129,6 +131,7 @@ async function load(): Promise<void> {
       apply(await session.api().get<CustomerDetail>(`/customers/${props.id}`));
     }
   } catch (error) {
+    noteMissing(error);
     message.value = { type: 'warning', text: problemText(error) };
   } finally {
     loading.value = false;

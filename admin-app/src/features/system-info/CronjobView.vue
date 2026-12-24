@@ -17,6 +17,7 @@ import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { actionKey, fromInput, type IntervalUnit, joinInterval, splitInterval, stateColor, toInput } from './cronjobs';
 import { useCronjobTexts } from './cronjobTexts';
 import LoadState from './LoadState.vue';
@@ -24,6 +25,7 @@ import LoadState from './LoadState.vue';
 const props = defineProps<{ id?: string }>();
 const { t, te } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const router = useRouter();
 const ask = useConfirm();
 const { explanation, intervalText } = useCronjobTexts();
@@ -98,6 +100,7 @@ async function load(): Promise<void> {
       actions.value = (await session.api().get<{ data: typeof actions.value }>('/cronjobs/actions')).data;
     }
   } catch (error) {
+    noteMissing(error);
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'cronjobs.notFound' : 'systemInfo.loadFailed');
   } finally {
     loading.value = false;

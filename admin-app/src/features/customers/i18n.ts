@@ -90,6 +90,7 @@ const de = {
   customer: {
     heading: 'Kunde {name} ({number})',
     newHeading: 'Kunde anlegen',
+    one: 'Kunde',
     back: 'Zur Kundenliste',
     save: 'Speichern',
     create: 'Anlegen',
@@ -286,6 +287,7 @@ const en: typeof de = {
   customer: {
     heading: 'Customer {name} ({number})',
     newHeading: 'Create customer',
+    one: 'Customer',
     back: 'Back to the customer list',
     save: 'Save',
     create: 'Create',

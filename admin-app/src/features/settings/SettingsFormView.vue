@@ -24,6 +24,7 @@ import { changedValues, errorsByField, initialValues } from '../../forms';
 import { formatStored } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import FieldPreview from './components/FieldPreview.vue';
 import { confirmations, entryTarget, fallbackText, groupsWithOpenField, hiddenField, needsSeoRefresh, settingsRoute } from './settings';
 
@@ -34,6 +35,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const { shops } = useShops();
 
@@ -96,6 +98,7 @@ async function load(): Promise<void> {
       await showTarget();
     }
   } catch (error) {
+    noteMissing(error);
     if (current !== latest) {
       return;
     }

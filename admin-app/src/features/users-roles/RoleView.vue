@@ -19,6 +19,7 @@ import { useDelete } from '../../composables/useDelete';
 import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import PrivilegeEditor from './PrivilegeEditor.vue';
 import { buildCatalog, changes, type Choice, isPowerful, sameChoice, storedChoice } from './privileges';
 import { useRightNames } from './rightNames';
@@ -27,6 +28,7 @@ import { accessProblemKey, changedInput, fieldErrorKeys } from './usersRoles';
 const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const router = useRouter();
 const ask = useConfirm();
 const { areaLabel, rightLabel, fullName } = useRightNames();
@@ -136,6 +138,7 @@ async function load(): Promise<void> {
     form.value = { name: '', description: '', enabled: true, admin: false };
     stored.value = { ...form.value };
   } catch (error) {
+    noteMissing(error);
     const status = error instanceof ApiError ? error.status : -1;
     loadError.value = t(status === 404 ? 'access.role.notFound' : status === 403 ? 'access.user.forbidden' : 'save.failed');
   }

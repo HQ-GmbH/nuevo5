@@ -21,12 +21,14 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatMoney } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { parsePrice, premiumBody, type PremiumBody, type PremiumEdit, premiumState } from './manufacturers';
 
 const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const data = ref<Premium | null>(null);
 const edit = ref<PremiumEdit>(premiumState(null, locale.value));
@@ -112,6 +114,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

@@ -18,6 +18,7 @@ import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatDate, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { type ReviewBody, reviewBody, type ReviewEdit, reviewState } from './reviews';
 import ReviewStars from './ReviewStars.vue';
 
@@ -27,6 +28,7 @@ const props = defineProps<{ id: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<Review | null>(null);
@@ -71,6 +73,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

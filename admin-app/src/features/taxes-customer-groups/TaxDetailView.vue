@@ -20,6 +20,7 @@ import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber, formatPercent } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { ruleScope, sortRules, toNumber, useFieldErrors } from './groups';
 import TaxResolveCard from './TaxResolveCard.vue';
 import TaxRuleDialog from './TaxRuleDialog.vue';
@@ -28,6 +29,7 @@ const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const tax = ref<Tax | null>(null);
@@ -58,6 +60,7 @@ async function load(): Promise<void> {
   try {
     show(await session.api().get<Tax>(`/taxes/${props.id}`));
   } catch (error) {
+    noteMissing(error);
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'taxes.notFound' : 'groupForm.loadFailed');
   }
 }

@@ -26,6 +26,7 @@ import type { AdminConfig } from '../../config';
 import { attributeFields, initialValues } from '../../forms';
 import { mediaSrc, resolveMedia } from '../../media';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { realUsages } from '../../usages';
 import {
   cut, embedCode, groupState, groupsWithoutParent, LIMITS, mediaPaths, pageBody, type PageBody, type PageEdit, pageState, possibleParents, previewHtml,
@@ -41,6 +42,7 @@ const { t, te } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const config = inject<AdminConfig | null>('config', null);
 
@@ -248,6 +250,7 @@ async function load(): Promise<void> {
       void loadUsages(page.id);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

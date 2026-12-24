@@ -18,6 +18,7 @@ import { useDelete } from '../../composables/useDelete';
 import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import SortingPreview from './components/SortingPreview.vue';
 import { criterionKey, ownErrorKey, sortingBody, type SortingEdit, sortingState } from './searchSettings';
 
@@ -25,6 +26,7 @@ const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 type Entry = SortingCriterion & { entryKey: string };
 
@@ -141,6 +143,7 @@ async function load(): Promise<void> {
       original.value = sortingState(null);
     }
   } catch (error) {
+    noteMissing(error);
     if (current === request) {
       const status = error instanceof ApiError ? error.status : 0;
       loadError.value = t(status === 404 ? 'searchSettings.sortingNotFound' : status === 403 ? 'searchSettings.forbidden' : 'searchSettings.loadFailed');

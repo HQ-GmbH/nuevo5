@@ -57,7 +57,8 @@ export interface FieldError {
 }
 
 export class ApiError extends Error {
-  constructor(public readonly problem: Problem) {
+  /** $path: address of the request below "/v1" */
+  constructor(public readonly problem: Problem, public readonly path = '') {
     super(problem.detail ?? problem.title);
     this.name = 'ApiError';
   }
@@ -144,7 +145,7 @@ export class AdminApiClient {
         throw error;
       }
       if (!(await this.askPassword())) {
-        throw new ApiError({ ...error.problem, code: 'password_cancelled' });
+        throw new ApiError({ ...error.problem, code: 'password_cancelled' }, error.path);
       }
 
       return send();
@@ -173,7 +174,7 @@ export class AdminApiClient {
         ...(keepalive ? { keepalive } : {}),
       });
     } catch {
-      throw new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 });
+      throw new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 }, path);
     }
 
     if (!response.ok) {
@@ -182,7 +183,7 @@ export class AdminApiClient {
       if (response.status === 401 && path !== '/auth/login') {
         this.onUnauthorized();
       }
-      throw new ApiError(problem);
+      throw new ApiError(problem, path);
     }
 
     return response;

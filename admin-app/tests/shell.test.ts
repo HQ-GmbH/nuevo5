@@ -11,6 +11,7 @@ import { creatableRecords, shopLinks } from '../src/components/shell/shellAction
 import { favoriteLinks, savedViewLinks } from '../src/components/shell/shellNavigation';
 import { initials } from '../src/components/shell/initials';
 import { useRecordTabs } from '../src/composables/useRecordTabs';
+import { missingRecord } from '../src/missingRecord';
 import { buildNavigation, type NavArea, type NavEntry } from '../src/navigation';
 import { missingRight, pageRights } from '../src/pageAccess';
 import { navigationItems, searchItems } from '../src/shellSearch';
@@ -194,6 +195,25 @@ describe('open records', () => {
     await nextTick();
     scope.stop();
     expect(store.tabs).toEqual([{ path: '/banners/5', title: 'Sommer' }]);
+  });
+
+  it('drops a record that does not exist, and does not add it again', async () => {
+    const store = useOpenTabsStore();
+    store.start(1);
+    store.open('/articles/5', 'Hemd');
+    const route = reactive({ name: 'article', path: '/articles/99999', params: { id: '99999' } });
+    const title = ref('');
+    const scope = effectScope();
+    scope.run(() => useRecordTabs(route, title, () => missingRecord.value !== null, store));
+    title.value = 'Artikel';
+    await nextTick();
+    expect(store.tabs).toHaveLength(2);
+    missingRecord.value = '/articles/99999';
+    title.value = 'Diesen Datensatz gibt es nicht';
+    await nextTick();
+    scope.stop();
+    missingRecord.value = null;
+    expect(store.tabs).toEqual([{ path: '/articles/5', title: 'Hemd' }]);
   });
 
   it('counts pages of one record, not lists and classic modules', () => {

@@ -11,6 +11,7 @@ import { type SaveMessage, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { attributeFields, changedValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 interface StoredRecord {
   id: number;
@@ -35,6 +36,7 @@ export function useRecordForm<TRecord extends StoredRecord>(options: RecordFormO
   const { t } = useI18n();
   const router = useRouter();
   const session = useSessionStore();
+  const noteMissing = useMissingRecord();
 
   const record = shallowRef<TRecord | null>(null) as Ref<TRecord | null>;
   const loadError = ref<string | null>(null);
@@ -83,6 +85,7 @@ export function useRecordForm<TRecord extends StoredRecord>(options: RecordFormO
         take(answer);
       }
     } catch (error) {
+      noteMissing(error);
       ready.value = false;
       loadError.value = t(error instanceof ApiError && error.status === 404 ? 'save.notFound' : 'properties.loadFailed');
     }

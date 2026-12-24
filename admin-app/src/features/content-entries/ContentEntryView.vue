@@ -21,6 +21,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { changedValues, initialValues } from '../../forms';
 import { findMenuItem } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { entryErrors, entryFields, entryGroups, tableProblem } from './contentEntries';
 import EntryProblem from './EntryProblem.vue';
 import { entryRight } from './rights';
@@ -30,6 +31,7 @@ const props = defineProps<{ name: string; id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const texts = useEntryTexts();
 const NO_RESET = new Set<string>();
 
@@ -124,6 +126,7 @@ async function load(): Promise<void> {
       show(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

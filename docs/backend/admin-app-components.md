@@ -245,6 +245,15 @@ Fragt zuerst `GET /v1/usages/{type}`, nennt im Dialog, wo der Datensatz verwende
 
 Für andere Fragen: `const ask = useConfirm(); if (await ask({ title, text, confirmLabel, danger: true })) …` (in `setup()` aufrufen). `cancelLabel` ändert den Text von „Abbrechen“, `suggestCancel` hebt diese Schaltfläche hervor. `requireText` verlangt die Eingabe eines Worts. Der Fokus steht anfangs nicht auf der gefährlichen Schaltfläche. In der Komponente selbst nimmt der Slot `actions` einen zweiten Weg auf, z. B. „Speichern“ beim Verlassen einer Seite.
 
+## Datensatz gibt es nicht
+
+```ts
+const noteMissing = useMissingRecord(); // missingRecord.ts
+try { … } catch (error) { noteMissing(error); … }
+```
+
+Jede Seite eines Datensatzes meldet damit Fehler beim Laden. Antwortet der Server zum Datensatz aus der Adresse mit `404`, zeigt das Backend statt der Seite „Diesen Datensatz gibt es nicht“ und nimmt ihn aus „Offene Vorgänge“. Alle anderen Fehler zeigt die Seite selbst. `tests/missingRecord.test.ts` findet Seiten, die es vergessen.
+
 ## Namen von Dialogen
 
 `<v-dialog>` bekommt für Screenreader den ersten `<v-card-title>` darin als Namen (`components/namedDialog.ts`, für alle Seiten in `plugins/vuetify.ts` angemeldet). Ein eigenes `aria-label` oder `aria-labelledby` hat Vorrang; ohne `v-card-title` ist eines davon Pflicht (`tests/namedDialog.test.ts`).

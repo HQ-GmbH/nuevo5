@@ -22,6 +22,7 @@ import { useDelete } from '../../composables/useDelete';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { realUsages } from '../../usages';
 import FormFields from './FormFields.vue';
 import FormMail from './FormMail.vue';
@@ -35,6 +36,7 @@ const props = defineProps<{ id: string }>();
 const { t, te } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<ShopForm | null>(null);
@@ -178,6 +180,7 @@ async function load(): Promise<void> {
     apply(answer);
     void loadUsages(answer.id);
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

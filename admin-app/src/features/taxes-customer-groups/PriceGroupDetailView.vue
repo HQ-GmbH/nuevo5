@@ -18,12 +18,14 @@ import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatMoney, formatNumber, formatPercent } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { copyDiscounts, discounted, tierPreview, toNumber, useCurrency, useFieldErrors } from './groups';
 
 const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const currency = useCurrency();
 
 interface Row {
@@ -72,6 +74,7 @@ async function load(): Promise<void> {
     customerGroups.value = groups.data;
     show(record);
   } catch (error) {
+    noteMissing(error);
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'priceGroups.notFound' : 'groupForm.loadFailed');
   }
 }

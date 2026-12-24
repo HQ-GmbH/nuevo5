@@ -27,6 +27,7 @@ import { formatDateTime, formatNumber } from '../../format';
 import { attributeFields, initialValues, INTERVAL_PRESETS } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import ExportField from './ExportField.vue';
 import ExportPreview from './ExportPreview.vue';
 import ExportProblem from './ExportProblem.vue';
@@ -37,6 +38,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<ProductExport | null>(null);
@@ -185,6 +187,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (id === props.id) {
       loadError.value = fail(error);
     }

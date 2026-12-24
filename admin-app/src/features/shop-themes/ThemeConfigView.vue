@@ -20,6 +20,7 @@ import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import ThemeColorPreview from './ThemeColorPreview.vue';
 import ThemeConfigSetDialog from './ThemeConfigSetDialog.vue';
 import ThemeFieldInput from './ThemeFieldInput.vue';
@@ -33,6 +34,7 @@ const { t, te, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<ShopThemeConfig | null>(null);
@@ -102,6 +104,7 @@ async function load(): Promise<void> {
       shopId.value = answer.shopId;
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

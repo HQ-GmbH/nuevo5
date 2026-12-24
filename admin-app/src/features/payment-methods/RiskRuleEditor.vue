@@ -16,6 +16,7 @@ import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatMoney } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import RiskConditionFields from './RiskConditionFields.vue';
 import { type ConditionEdit, newCondition, type RuleEdit, rulesBody, ruleState, ruleText, type SentenceTexts } from './riskRules';
 
@@ -23,6 +24,7 @@ const props = defineProps<{ paymentId: number }>();
 const emit = defineEmits<{ saved: [count: number]; loaded: [set: RiskRuleSet] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const set = shallowRef<RiskRuleSet | null>(null);
@@ -70,6 +72,7 @@ async function load(): Promise<void> {
     apply(answer);
     emit('loaded', answer);
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

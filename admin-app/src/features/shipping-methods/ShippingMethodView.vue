@@ -28,6 +28,7 @@ import { formatMoney } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { parseAmount } from '../payment-methods/payment';
 import { consequencesOf, useConsequences, useShippingDelete } from './confirmation';
 import CostTable from './CostTable.vue';
@@ -45,6 +46,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const askConsequences = useConsequences();
 
@@ -248,6 +250,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

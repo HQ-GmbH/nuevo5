@@ -17,6 +17,7 @@ import { useDelete } from '../../composables/useDelete';
 import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import FacetPreview from './components/FacetPreview.vue';
 import FacetSettingsForm from './components/FacetSettingsForm.vue';
 import { facetBody, type FacetEdit, facetState, ownErrorKey } from './searchSettings';
@@ -25,6 +26,7 @@ const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const options = ref<FacetFormOptions | null>(null);
 const facet = ref<Facet | null>(null);
@@ -104,6 +106,7 @@ async function load(): Promise<void> {
       original.value = facetState(null, newType.value);
     }
   } catch (error) {
+    noteMissing(error);
     if (current === request) {
       const status = error instanceof ApiError ? error.status : 0;
       loadError.value = t(status === 404 ? 'searchSettings.facetNotFound' : status === 403 ? 'searchSettings.forbidden' : 'searchSettings.loadFailed');

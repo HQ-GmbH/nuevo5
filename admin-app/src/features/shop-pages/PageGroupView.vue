@@ -16,12 +16,14 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { groupBody, type GroupEdit, groupForm, groupState, LIMITS, menuVariable, proposedKey, replaceableGroups } from './shopPages';
 
 const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<PageGroup | null>(null);
@@ -104,6 +106,7 @@ async function load(): Promise<void> {
       }
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

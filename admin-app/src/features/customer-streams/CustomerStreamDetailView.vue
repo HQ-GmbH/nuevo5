@@ -21,11 +21,13 @@ import { attributeFormFields, formatAmount, formatDate, monthCategories } from '
 import { defaultCondition, streamBody, streamState, TYPE_GROUPS, type StreamEdit } from './customerStreams';
 import { changedValues, initialValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const PAGE_SIZE = 25;
 const SORTINGS = ['number', 'lastname', 'customerGroup', 'customerSince', 'city', 'orderCount', 'totalAmount', 'lastOrder'] as const;
@@ -134,6 +136,7 @@ async function load(): Promise<void> {
       await Promise.all([loadAssigned(), loadChart()]);
     }
   } catch (error) {
+    noteMissing(error);
     message.value = { type: 'warning', text: problemText(error) };
   } finally {
     loading.value = false;

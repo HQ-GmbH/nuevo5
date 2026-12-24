@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Component, h, onMounted, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 import type { CardKind, RecordKind } from '../../plugin-sdk/admin/index';
-import type { AdminApiClient } from '../src/api/client';
+import { type AdminApiClient, ApiError } from '../src/api/client';
 import { pageIsDirty } from '../src/dirtyPages';
 import { clearRegistry, commit, emptyRegistration } from '../src/extensions/registry';
 import type { Registration } from '../src/extensions/types';
@@ -18,6 +18,7 @@ import categories from '../src/features/categories/module';
 import customers from '../src/features/customers/module';
 import orders from '../src/features/orders/module';
 import { i18n, loadModuleMessages } from '../src/i18n';
+import { missingRecord } from '../src/missingRecord';
 import { useSessionStore } from '../src/stores/session';
 import { createApp, page, TreeNode } from './support/nodeTree';
 
@@ -122,7 +123,7 @@ beforeEach(() => {
         return Promise.resolve({ ...record, changed: `t${changed}`, ...server });
       }
     }
-    return Promise.reject(new Error(`no answer for ${address_}`));
+    return Promise.reject(address_.endsWith('/99999') ? new ApiError({ type: 'about:blank', title: 'Not Found', status: 404 }, address_) : new Error(`no answer for ${address_}`));
   };
   server = {};
   useSessionStore().use({ get, post: get, put: get } as unknown as AdminApiClient);
@@ -131,9 +132,22 @@ beforeEach(() => {
 });
 afterEach(() => {
   close();
+  missingRecord.value = null;
   clearRegistry();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe.each(KINDS)('page of a record that does not exist (%s)', (kind) => {
+  it('is reported, and is no new record with unsaved input', async () => {
+    const { root, router } = await open(kind);
+    expect(missingRecord.value).toBe(null);
+    await router.push(`${path(kind)}/99999`);
+    await settle();
+    expect(missingRecord.value).toBe(`${path(kind)}/99999`);
+    expect(pageIsDirty.value).toBe(false);
+    expect(root.all('h1')[0]?.text).not.toMatch(/^Neue|anlegen$/);
+  });
 });
 
 describe.each(KINDS)('page of a record (%s)', (kind) => {

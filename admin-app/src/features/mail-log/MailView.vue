@@ -17,6 +17,7 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
 import { type AdminConfig, apiUrl } from '../../config';
 import { formatDateTime } from '../../format';
+import { useMissingRecord } from '../../missingRecord';
 import { hasExternalContent } from '../../preview';
 import { useSessionStore } from '../../stores/session';
 import { useTemplateNames } from '../mail-templates/useTemplateNames';
@@ -26,6 +27,7 @@ const props = defineProps<{ id: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const names = useTemplateNames();
 const config = inject<AdminConfig | null>('config', null);
@@ -55,6 +57,7 @@ async function load(): Promise<void> {
       tab.value = answer.html === null ? 'text' : 'html';
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

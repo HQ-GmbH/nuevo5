@@ -38,10 +38,12 @@ import {
 } from './orders';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 const props = defineProps<{ id: string }>();
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const order = ref<OrderDetail | null>(null);
 const attributeDescription = ref<AttributeFields | null>(null);
@@ -163,6 +165,7 @@ async function load(): Promise<void> {
     apply(await session.api().get<OrderDetail>(`/orders/${props.id}`));
     void loadHistory();
   } catch (error) {
+    noteMissing(error);
     order.value = null;
     message.value = { type: 'warning', text: problemText(error) };
   } finally {

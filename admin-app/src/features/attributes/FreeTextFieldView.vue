@@ -19,6 +19,7 @@ import { problemKey, type ProblemText, type SaveMessage, useSave } from '../../c
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import FieldOptions from './FieldOptions.vue';
 import { defaultField, droppedOptions, filledTranslations, freeName, isSelection, nameError, type OptionRow, previewField } from './fields';
 import FieldTranslations from './FieldTranslations.vue';
@@ -28,6 +29,7 @@ const props = defineProps<{ table: string; name?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const { tableLabel, tableLabels } = useFreeTextLabels();
 
@@ -109,6 +111,7 @@ async function load(): Promise<void> {
     take(detail);
     void loadImpact();
   } catch (error) {
+    noteMissing(error);
     ready.value = false;
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'save.notFound' : 'freeTextFields.loadFailed');
   }

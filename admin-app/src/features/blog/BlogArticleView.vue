@@ -29,6 +29,7 @@ import { formatDateTime } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { mediaSrc, resolveMedia } from '../../media';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { cut, mediaPaths, previewHtml } from '../shop-pages/shopPages';
 import { blogBody, type BlogBody, type BlogEdit, blogState, blogStatus, cleanTags, copyTitle, escapeHtml, LIMITS, previewOf } from './blog';
 import BlogComments from './BlogComments.vue';
@@ -44,6 +45,7 @@ const { t, te } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const config = inject<AdminConfig | null>('config', null);
 
 const data = ref<BlogArticle | null>(null);
@@ -223,6 +225,7 @@ async function load(): Promise<void> {
       apply(article);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

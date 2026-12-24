@@ -24,6 +24,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatDateTime, formatNumber } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { fromTimeInput, hasSelection, LIMITS, type NewsletterBody, newsletterBody, newsletterState, PLACEHOLDERS, STATUS_COLORS, toTimeInput } from './newsletters';
 import NewsletterPreview from './NewsletterPreview.vue';
 import NewsletterResult from './NewsletterResult.vue';
@@ -38,6 +39,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<Newsletter | null>(null);
@@ -122,6 +124,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

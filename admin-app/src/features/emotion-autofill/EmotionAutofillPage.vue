@@ -16,6 +16,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { focusFirstError, focusHeading } from '../../focus';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import '../emotion-designer/coreElements';
 import { type Components, openEmotion } from '../emotion-designer/document';
 import { emotionRegistry } from '../emotion-designer/registry';
@@ -37,6 +38,7 @@ import { useSourceNames } from './useSourceNames';
 const props = defineProps<{ id: string }>();
 const { t, te } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const data = shallowRef<Emotion | null>(null);
 const components = shallowRef<Components>(new Map());
@@ -180,6 +182,7 @@ async function load(): Promise<void> {
       view.value = [...VIEWS].reverse().find((entry) => emotion.settings.devices.includes(DEVICES[entry])) ?? 'xl';
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

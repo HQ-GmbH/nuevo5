@@ -25,6 +25,7 @@ import { formatDate, formatMoney, formatNumber, formatPercent } from '../../form
 import { attributeFields, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { parsePrice } from '../manufacturers/manufacturers';
 import { copyState, endedValidity, exampleCode, LIMITS, STATUS_COLORS, type VoucherBody, voucherBody, type VoucherEdit, voucherState } from './vouchers';
 import VoucherCodes from './VoucherCodes.vue';
@@ -34,6 +35,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<Voucher | null>(null);
@@ -149,6 +151,7 @@ async function load(): Promise<void> {
       apply(answer);
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

@@ -11,6 +11,7 @@ import { useDelete } from '../../composables/useDelete';
 import { type SaveMessage, useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { errorKey, moduleProblemKey } from './helpers';
 
 /** Question about consequences, shown by ConsequencesDialog.vue. */
@@ -95,6 +96,7 @@ export function useRecord<TRecord extends { id: number; changed: string }>(optio
   const { t, te } = useI18n();
   const router = useRouter();
   const session = useSessionStore();
+  const noteMissing = useMissingRecord();
   const record = shallowRef<TRecord | null>(null) as Ref<TRecord | null>;
   const loadError = ref<string | null>(null);
   const original = ref('');
@@ -122,6 +124,7 @@ export function useRecord<TRecord extends { id: number; changed: string }>(optio
         show(answer);
       }
     } catch (error) {
+      noteMissing(error);
       loadError.value = t(error instanceof ApiError && error.status === 404 ? 'baseData.notFound' : 'baseData.loadFailed');
     }
   }

@@ -20,6 +20,7 @@ import { useSave } from '../../composables/useSave';
 import { shopTitle, useShops } from '../../composables/useShops';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import ConsequencesDialog from './ConsequencesDialog.vue';
 import { aliasList, bodyOf, checkUrl, editOf, normalizeHost, normalizePath, type ShopOwner, shopProblemKey, shopUrl, themeLabel, tidied } from './shopForm';
 
@@ -27,6 +28,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const { shops, reload: reloadShops } = useShops();
 
 const shop = shallowRef<ShopDetail | null>(null);
@@ -67,6 +69,7 @@ async function load(): Promise<void> {
       show(answer);
     }
   } catch (error) {
+    noteMissing(error);
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'shopForm.notFound' : 'shopForm.loadFailed');
   }
 }

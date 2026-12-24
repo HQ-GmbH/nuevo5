@@ -23,12 +23,14 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatDateTime } from '../../format';
 import { attributeFields, initialValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import PasswordFields from './PasswordFields.vue';
 import { accessProblemKey, changedInput, fieldErrorKeys, languageName, passwordsDiffer } from './usersRoles';
 
 const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const router = useRouter();
 const ask = useConfirm();
 
@@ -155,6 +157,7 @@ async function load(): Promise<void> {
     form.value = { username: '', name: '', email: '', active: true, roleId: null, localeId: own?.id ?? null, extendedEditor: false, disabledCache: false, attributes: initialValues(attributeFields(formOptions.attributes.fields, {})) };
     stored.value = JSON.parse(JSON.stringify(form.value)) as Form;
   } catch (error) {
+    noteMissing(error);
     const status = error instanceof ApiError ? error.status : -1;
     loadError.value = t(status === 404 ? 'access.user.notFound' : status === 403 ? 'access.user.forbidden' : 'save.failed');
   }

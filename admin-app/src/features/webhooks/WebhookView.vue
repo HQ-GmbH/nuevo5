@@ -21,6 +21,7 @@ import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { focusHeading, focusIfLost } from '../../focus';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import DeliveryList from './DeliveryList.vue';
 import SecretDialog from './SecretDialog.vue';
 import { eventGroups, tokenChoices, webhookBody, type WebhookEdit, webhookEdit, webhookState } from './webhooks';
@@ -30,6 +31,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const data = ref<WebhookDetail | null>(null);
@@ -105,6 +107,7 @@ async function load(): Promise<void> {
       void focusHeading();
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

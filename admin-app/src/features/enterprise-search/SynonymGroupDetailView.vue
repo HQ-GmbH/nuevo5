@@ -24,6 +24,7 @@ import {
 } from './enterpriseSearch';
 import { fromDateTimeInput, toDateTimeInput } from '../../forms';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 
 // loaded on demand: the editor (Tiptap/ProseMirror) is only needed for the HTML texts
 const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEditor.vue'));
@@ -32,6 +33,7 @@ const props = defineProps<{ id?: string }>();
 const { t, te } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const options = ref<SearchOptions | null>(null);
 const group = ref<SynonymGroup | null>(null);
@@ -125,6 +127,7 @@ onMounted(async () => {
       apply(await session.api().get<SynonymGroup>(`${SEARCH_API}/synonym-groups/${props.id}`));
     }
   } catch (e) {
+    noteMissing(e);
     loadError.value = e instanceof ApiError && e.problem.status === 404 && options.value !== null ? t('hqSearch.synonyms.notFound') : t(`hqSearch.error.${problemKey(e)}`);
   }
 });

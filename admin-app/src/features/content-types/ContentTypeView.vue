@@ -22,6 +22,7 @@ import { problemKey, type ProblemText, useSave } from '../../composables/useSave
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { entryRight } from '../content-entries/rights';
 import ChangeDialog from './ChangeDialog.vue';
 import {
@@ -37,6 +38,7 @@ const props = defineProps<{ name?: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 
 const options = shallowRef<ContentTypeOptions | null>(null);
@@ -103,6 +105,7 @@ async function load(): Promise<void> {
     take(detail, nextOptions);
     schedulePreview();
   } catch (error) {
+    noteMissing(error);
     ready.value = false;
     loadError.value = t(error instanceof ApiError && error.status === 404 ? 'save.notFound' : 'contentTypes.loadFailed');
   }

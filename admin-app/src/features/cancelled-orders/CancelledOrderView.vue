@@ -17,6 +17,7 @@ import { problemKey } from '../../composables/useSave';
 import { useShops } from '../../composables/useShops';
 import { formatDateTime, formatMoney, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import { customerName, shopName } from './cancelledOrders';
 import ContactDialog from './ContactDialog.vue';
 import ConvertDialog from './ConvertDialog.vue';
@@ -25,6 +26,7 @@ const props = defineProps<{ id: string }>();
 const { t, te, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const { shops } = useShops();
 
 const data = ref<CancelledOrderDetail | null>(null);
@@ -57,6 +59,7 @@ async function load(): Promise<void> {
       data.value = answer;
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

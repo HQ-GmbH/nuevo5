@@ -23,6 +23,7 @@ import { useShops } from '../../composables/useShops';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import CopyElementsDialog from './CopyElementsDialog.vue';
 import DocumentPreview from './DocumentPreview.vue';
 import {
@@ -37,6 +38,7 @@ const props = defineProps<{ id: string }>();
 const { t, te } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 const ask = useConfirm();
 const { shops } = useShops();
 
@@ -208,6 +210,7 @@ async function run(action: () => Promise<() => void>): Promise<void> {
       done();
     }
   } catch (error) {
+    noteMissing(error);
     if (!(error instanceof ApiError)) {
       throw error;
     }

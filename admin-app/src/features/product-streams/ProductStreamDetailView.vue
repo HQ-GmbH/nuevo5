@@ -21,6 +21,7 @@ import { useDelete } from '../../composables/useDelete';
 import { useSave } from '../../composables/useSave';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useSessionStore } from '../../stores/session';
+import { useMissingRecord } from '../../missingRecord';
 import DuplicateDialog from './DuplicateDialog.vue';
 import { attributeDefaults, defaultSorting, streamBody, streamState, type StreamEdit } from './productStreams';
 import StreamPreview from './StreamPreview.vue';
@@ -30,6 +31,7 @@ const props = defineProps<{ id?: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const noteMissing = useMissingRecord();
 
 const options = ref<ProductStreamFormOptions | null>(null);
 const stream = ref<ProductStream | null>(null);
@@ -100,6 +102,7 @@ async function load(): Promise<void> {
       original.value = streamState(null, defaultSorting(choices));
     }
   } catch (error) {
+    noteMissing(error);
     if (current === request) {
       const status = error instanceof ApiError ? error.status : 0;
       loadError.value = t(status === 404 ? 'productStreams.notFound' : status === 403 ? 'productStreams.forbidden' : 'productStreams.loadFailed');
