@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AccessActor;
 use Nuevo5\AdminApi\Security\AccessGuard;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -225,7 +226,7 @@ final class RolePrivilegeController
         $labels = [];
 
         $resources = [];
-        foreach ($this->catalog() as $resourceId => $resource) {
+        foreach ($this->catalog($language) as $resourceId => $resource) {
             $plugin = $resource['pluginName'];
             $texts = $plugin !== null ? ($labels[$plugin] ??= $this->rights->labels($plugin, $language))[$resource['name']] ?? null : null;
             $privileges = [];
@@ -287,18 +288,22 @@ final class RolePrivilegeController
     /**
      * @return Catalog
      */
-    private function catalog(): array
+    private function catalog(string $language = 'de'): array
     {
         $catalog = [];
         foreach ($this->connection->fetchAllAssociative(
-            'SELECT r.id, r.name, COALESCE(pl.label, pl.name) AS plugin, pl.name AS plugin_name, p.id AS privilege_id, p.name AS privilege
+            'SELECT r.id, r.name, pl.label AS plugin_label, pl.translations AS plugin_translations, pl.name AS plugin_name, p.id AS privilege_id, p.name AS privilege
              FROM s_core_acl_resources r
              LEFT JOIN s_core_plugins pl ON pl.id = r.pluginID
              LEFT JOIN s_core_acl_privileges p ON p.resourceID = r.id
              ORDER BY r.name, r.id, p.id'
         ) as $row) {
             $id = (int) $row['id'];
-            $catalog[$id] ??= ['name' => (string) $row['name'], 'plugin' => $row['plugin'] !== null ? (string) $row['plugin'] : null, 'pluginName' => $row['plugin_name'] !== null ? (string) $row['plugin_name'] : null, 'privileges' => []];
+            if (!isset($catalog[$id])) {
+                $plugin = $row['plugin_name'] !== null ? (string) $row['plugin_name'] : null;
+                $label = $plugin !== null ? PluginConfigService::pluginLabel((string) $row['plugin_label'], $row['plugin_translations'], $language) : '';
+                $catalog[$id] = ['name' => (string) $row['name'], 'plugin' => $label !== '' ? $label : $plugin, 'pluginName' => $plugin, 'privileges' => []];
+            }
             if ($row['privilege_id'] !== null) {
                 $catalog[$id]['privileges'][(int) $row['privilege_id']] = (string) $row['privilege'];
             }

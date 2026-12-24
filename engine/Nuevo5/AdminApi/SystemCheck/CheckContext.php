@@ -28,9 +28,10 @@ final class CheckContext
     public readonly DateTimeImmutable $now;
 
     /**
-     * @param Request|null $request null on the console
+     * @param Request|null $request  null on the console
+     * @param string       $language "de" or "en", for the names of plugins
      */
-    public function __construct(public readonly ?Request $request = null, ?DateTimeImmutable $now = null)
+    public function __construct(public readonly ?Request $request = null, ?DateTimeImmutable $now = null, public readonly string $language = 'de')
     {
         $this->now = $now ?? new DateTimeImmutable();
     }

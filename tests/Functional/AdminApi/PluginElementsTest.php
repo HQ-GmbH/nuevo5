@@ -474,6 +474,8 @@ class PluginElementsTest extends TestCase
         static::assertSame(['warning', ['not_public']], [$result['status'], array_column($result['details'], 'code')]);
         static::assertStringNotContainsString('N5El', (string) json_encode($result), 'stored without names');
         static::assertSame(['N5El Label'], array_column($this->call(200, 'GET', '/v1/system-checks/results/extensions-off/findings')['data'], 'label'));
+        $this->connection->update('s_core_plugins', ['translations' => '{"de": {"label": "Größenberater"}, "en": {"label": "Size advisor"}}'], ['name' => 'N5El']);
+        static::assertSame(['Größenberater'], array_column($this->call(200, 'GET', '/v1/system-checks/results/extensions-off/findings')['data'], 'label'));
     }
 
     public function testNamesInSharedRegistersBeginWithThePrefix(): void

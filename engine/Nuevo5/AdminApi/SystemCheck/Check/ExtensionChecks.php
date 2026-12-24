@@ -19,7 +19,9 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\SystemCheck\Check;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\SystemCheck\Acknowledgements;
+use Nuevo5\AdminApi\SystemCheck\CheckContext;
 use Nuevo5\AdminApi\SystemCheck\CheckFinding;
 use Nuevo5\AdminApi\SystemCheck\ListCheck;
 use Nuevo5\AdminApi\SystemCheck\Severity;
@@ -51,7 +53,7 @@ final class ExtensionChecks implements SystemCheckProvider
     /**
      * @return iterable<CheckFinding>
      */
-    private function extensions(): iterable
+    private function extensions(CheckContext $context): iterable
     {
         $plugins = $this->extensions->plugins();
         if ($plugins === []) {
@@ -60,11 +62,12 @@ final class ExtensionChecks implements SystemCheckProvider
         if (!$this->isEnabled) {
             yield CheckFinding::of('all_off', Severity::Hint);
         }
-        $labels = $this->connection->fetchAllKeyValue("SELECT name, label FROM s_core_plugins WHERE namespace IN ('ShopwarePlugins', 'ProjectPlugins')");
+        /** @var array<string, array{label: string|null, translations: string|null}> $rows */
+        $rows = $this->connection->fetchAllAssociativeIndexed("SELECT name, label, translations FROM s_core_plugins WHERE namespace IN ('ShopwarePlugins', 'ProjectPlugins')");
         foreach ($plugins as $plugin) {
             $problem = $this->extensions->serverProblem($plugin) ?? $this->extensions->filesProblem($plugin);
             if ($problem !== null) {
-                $label = (string) ($labels[$plugin] ?? '');
+                $label = PluginConfigService::pluginLabel((string) ($rows[$plugin]['label'] ?? ''), $rows[$plugin]['translations'] ?? null, $context->language);
                 // Another problem of the same plugin is a new finding
                 $reason = $problem->status . '-' . substr(hash('sha256', $plugin . ' ' . $problem->detail), 0, 16);
                 yield new CheckFinding($reason, Severity::Warning, $problem->status, label: $label !== '' ? $label : $plugin);

@@ -126,7 +126,7 @@ final class SystemCheckController
         @set_time_limit(self::TIME_LIMIT);
         $busy = $entries = [];
         foreach ($checks as $key => $check) {
-            $checkContext = new CheckContext($request);
+            $checkContext = new CheckContext($request, language: DashboardController::language($context));
             if (!$this->runner->run($check, $checkContext)) {
                 $busy[] = $key;
             }
@@ -145,7 +145,7 @@ final class SystemCheckController
     public function findings(Request $request, AdminApiContext $context): array
     {
         $check = $this->allowed($request, $context);
-        $checkContext = new CheckContext($request);
+        $checkContext = new CheckContext($request, language: DashboardController::language($context));
         @set_time_limit(self::TIME_LIMIT);
         $findings = $check->findings($checkContext, self::MAX_FINDINGS);
         $labels = $this->labelsOf(array_map(static fn (CheckFinding $finding): array => ['record' => $finding->record, 'entityId' => $finding->entityId], $findings));
@@ -201,7 +201,7 @@ final class SystemCheckController
     public function acknowledge(Request $request, AdminApiContext $context): array
     {
         $check = $this->allowed($request, $context);
-        $checkContext = new CheckContext($request);
+        $checkContext = new CheckContext($request, language: DashboardController::language($context));
         $fields = new BodyFields(JsonBody::decode($request), ['findings', 'comment', 'expiresOn']);
         $comment = trim($fields->text('comment', self::MAX_COMMENT));
         $expiresAt = $this->expiry($check, $fields, $checkContext->now);

@@ -189,10 +189,12 @@ class PluginExtensionsTest extends TestCase
         $this->addRows();
         $this->connection->insert('s_core_acl_resources', ['name' => 'n5_good', 'pluginID' => (int) $this->connection->fetchOne("SELECT id FROM s_core_plugins WHERE name = 'N5SdkGood'")]);
         $this->connection->insert('s_core_acl_privileges', ['resourceID' => (int) $this->connection->lastInsertId(), 'name' => 'read']);
+        $this->connection->update('s_core_plugins', ['translations' => '{"de": {"label": "Gutes Plugin"}, "en": {"label": "Good plugin"}}'], ['name' => 'N5SdkGood']);
         $this->loginAsAdministrator();
 
         $resources = array_column($this->call(200, 'GET', '/v1/roles/1/privileges')['resources'], null, 'name');
         static::assertSame(['Gute Rechte', 'Ansehen'], [$resources['n5_good']['label'], $resources['n5_good']['privileges'][0]['label']]);
+        static::assertSame('Gutes Plugin', $resources['n5_good']['plugin']);
         static::assertNull($resources['article']['label']);
     }
 
