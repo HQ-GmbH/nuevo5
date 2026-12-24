@@ -184,9 +184,12 @@ describe('Native events, focus and announcements', function () {
         });
 
         it('can be destroyed and started again', function () {
-            var $cart = $('.container--ajax-cart');
+            var $cart = $('.container--ajax-cart'),
+                windowEvents = $._data(window, 'events'),
+                listeners = windowEvents.popstate.length;
 
             $cart.data('plugin_swCollapseCart').destroy();
+            expect((windowEvents.popstate || []).length).toBe(listeners - 1);
             expect($cart.data('plugin_swCollapseCart')).toBeUndefined();
             $('.cart--link').trigger('click');
             $.publish('plugin/swAddArticle/onBeforeAddArticle');

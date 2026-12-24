@@ -7,7 +7,7 @@
 ## CHANGELOG: Behoben
 - **Warenkorb und Zahlungsseite: Fokus und Ansage** (2026-12-24; `jquery.collapse-cart.js`, `jquery.shipping-payment.js`, `jquery.accessibility.js`, `themes/Frontend/Bare/frontend/index/index.tpl`, `snippets/frontend/index/accessibility.ini`): Nach dem Löschen im Off-Canvas-Warenkorb und nach dem Wechsel der Zahlungs- oder Versandart bleibt der Fokus an der passenden Stelle, Screenreader hören die neue Summe.
   *Cart and payment page: the keyboard focus is kept after removing an item or changing the payment or shipping method, and the new amount is announced to screen readers.*
-- **Ladeanzeige und Abbau des Warenkorbs** (2026-12-24; `jquery.loading-indicator.js`, `jquery.shipping-payment.js`, `jquery.collapse-cart.js`): Die Ladeanzeige bleibt nach mehreren schnellen Wechseln der Zahlungsart oder einer fehlgeschlagenen Anfrage nicht mehr stehen; `swCollapseCart` lässt sich mit `StateManager.destroyPlugin` abbauen.
+- **Ladeanzeige und Abbau des Warenkorbs** (2026-12-24; `jquery.loading-indicator.js`, `jquery.shipping-payment.js`, `jquery.collapse-cart.js`, `jquery.off-canvas-menu.js`): Die Ladeanzeige bleibt nach mehreren schnellen Wechseln der Zahlungsart oder einer fehlgeschlagenen Anfrage nicht mehr stehen; `swCollapseCart` lässt sich mit `StateManager.destroyPlugin` abbauen.
   *The loading indicator no longer stays after quick changes of the payment method or a failed request; swCollapseCart can be destroyed.*
 
 ## FEATURELISTE: Geplant

@@ -574,6 +574,8 @@
 
             me._off(me.$el, 'click touch');
             me._off(window, 'popstate');
+            // _off() forgets all registered events with its first call, the listener on window would stay
+            $(window).off(me.getEventName('popstate'));
             me.$offCanvas.off(me.getEventName('click'), opts.closeButtonSelector);
 
             $.unsubscribe(me.getEventName('plugin/swOffcanvasMenu/onBeforeOpenMenu'));

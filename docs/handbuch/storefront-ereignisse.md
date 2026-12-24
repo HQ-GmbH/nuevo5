@@ -18,7 +18,7 @@ Jedes Ereignis ist ein `CustomEvent` mit dem Präfix `nuevo5:`. In `event.detail
 |---|---|---|
 | `nuevo5:before-replace` | Der Inhalt von `element` wird gleich ausgetauscht oder geleert und ist noch da. Hier eigene Teile abbauen. | `element`, `area` |
 | `nuevo5:after-replace` | Der neue Inhalt steht in der Seite, das Theme ist mit seinen Bausteinen fertig. Hier eigene Teile aufbauen. | `element`, `area` |
-| `nuevo5:cart-changed` | Der Warenkorb wurde ohne neuen Seitenaufruf geändert. | `reason`: `add` (Artikel hinzugefügt), `remove` (Position im Off-Canvas-Warenkorb gelöscht) oder `shipping` (Land oder Versandart im Versandkostenrechner) |
+| `nuevo5:cart-changed` | Der Warenkorb wurde ohne neuen Seitenaufruf geändert. Bei `shipping` wird die Anzeige danach noch nachgeladen, siehe `after-replace`. | `reason`: `add` (Artikel hinzugefügt), `remove` (Position im Off-Canvas-Warenkorb gelöscht) oder `shipping` (Land oder Versandart im Versandkostenrechner) |
 | `nuevo5:payment-changed` | Auf der Zahlungsseite ist nach der Antwort des Servers eine andere Zahlungsart gewählt. | `id`, `previousId` (Zeichenkette oder `null`) |
 | `nuevo5:shipping-changed` | Ebenso für die Versandart, auch wenn sie sich durch die Zahlungsart geändert hat. | `id`, `previousId` (Zeichenkette oder `null`) |
 | `nuevo5:variant-changed` | Auf der Artikelseite wurde eine andere Variante geladen. | `orderNumber` |
