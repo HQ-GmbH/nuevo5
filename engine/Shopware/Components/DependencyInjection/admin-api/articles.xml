@@ -16,6 +16,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service_closure" id="shopware.api.article"/>
             <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Listing\ExtraColumns"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>

@@ -110,6 +110,13 @@ components:
       in: query
       description: Search text, at most 100 characters
       schema: {type: string, maxLength: 100}
+    ListExtensionColumns:
+      name: with
+      in: query
+      description: >-
+        Columns of plugins whose values the rows contain in "ext": keys of extensionColumns of the list schema,
+        comma-separated, at most 10. Unknown ones and those without right are left out and named in meta.missingColumns.
+      schema: {type: string, example: ext.acme-reviews.rating}
   responses:
     Problem:
       description: Error (RFC 9457)
@@ -156,6 +163,7 @@ components:
           type: object
           description: 'Values of the free text fields asked for with "attributes" (C3c13), by column; types as in the attribute forms'
           additionalProperties: true
+        ext: {$ref: '#/components/schemas/ExtensionValues'}
     Problem:
       type: object
       required: [type, title, status]
@@ -298,6 +306,14 @@ components:
         next:
           type: [string, 'null']
           description: cursor for the parameter after (following page), null if this page is not full
+        missingColumns:
+          type: array
+          items: {type: string}
+          description: 'keys of the parameter with that the list does not have (any more) for this user; missing without any'
+        extensionErrors:
+          type: array
+          items: {type: string}
+          description: 'plugins whose columns could not be read, their values are null; missing without any'
     ListSchema:
       type: object
       required: [columns, defaultSort, maxLimit]
@@ -325,6 +341,25 @@ components:
                     label: {type: string}
         defaultSort: {type: string}
         maxLimit: {type: integer}
+        extensionColumns:
+          type: array
+          description: 'columns of plugins the user may see, only in the lists of customers, orders and articles; they can neither be sorted nor filtered by'
+          items:
+            type: object
+            required: [key, label, type, plugin, visible]
+            properties:
+              key: {type: string, description: 'ext.<prefix of the plugin>.<name>, for the parameter with', example: ext.acme-reviews.rating}
+              label: {type: string, description: in the language of the user}
+              type: {type: string, enum: [text, integer, decimal, money, boolean, date, datetime]}
+              plugin: {type: string, description: technical name of the plugin}
+              visible: {type: boolean, description: shown until the user hides it}
+    ExtensionValues:
+      type: object
+      description: 'Values of the columns of plugins asked for with "with", by prefix of the plugin and name of the column; missing without "with"'
+      additionalProperties:
+        type: object
+        additionalProperties: {type: [string, integer, number, boolean, 'null']}
+      example: {acme-reviews: {rating: 4.5}}
     AttributeField:
       type: object
       description: Field description of a free text field (docs/BACKEND-ARCHITEKTUR.md, C2c)

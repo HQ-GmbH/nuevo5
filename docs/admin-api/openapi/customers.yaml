@@ -19,6 +19,7 @@ paths:
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
+        - {$ref: '#/components/parameters/ListExtensionColumns'}
       responses:
         '200':
           description: One page of customers
@@ -837,6 +838,7 @@ components:
         lockedUntil: {type: [string, 'null'], format: date-time}
         birthday: {type: [string, 'null'], format: date}
         requestedGroup: {type: [string, 'null'], description: 'name of the merchant group the customer asks for, null without an open request'}
+        ext: {$ref: '#/components/schemas/ExtensionValues'}
     MerchantRequest:
       type: object
       required: [customerId, name, company, email, customerGroup, mail]

@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Customer\MerchantRequests;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Listing\ExtraColumns;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -51,6 +52,7 @@ final class CustomerController
     public function __construct(
         private readonly Connection $connection,
         private readonly Closure $customers,
+        private readonly ExtraColumns $extraColumns,
     ) {
     }
 
@@ -86,18 +88,18 @@ final class CustomerController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int, extensionColumns: list<array{key: string, label: string, type: string, plugin: string, visible: bool}>}
      */
     #[AdminRoute(path: '/customers/schema', methods: ['GET'], name: 'customers.schema', acl: 'customer:read')]
     public function schema(Request $request, AdminApiContext $context): array
     {
-        return self::definition()->describe();
+        return self::definition()->describe() + ['extensionColumns' => $this->extraColumns->describe('customers', $context)];
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null, missingColumns?: list<string>, extensionErrors?: list<string>}}
      */
-    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort', 'with'])]
     #[ListExport('kunden', personalData: true, acl: 'customer:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
@@ -170,7 +172,7 @@ final class CustomerController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query, $rows);
+        return $this->extraColumns->add('customers', ListDefinition::result($data, $total, $query, $rows), $request, $context);
     }
 
     /**

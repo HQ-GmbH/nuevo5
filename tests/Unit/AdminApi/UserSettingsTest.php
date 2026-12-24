@@ -52,7 +52,7 @@ class UserSettingsTest extends TestCase
      */
     public static function values(): iterable
     {
-        $view = ['id' => 'a1', 'name' => 'Länder 🌍', 'path' => '/customers', 'query' => ['filter[countryId]' => '2', 'sort' => '-id'], 'hidden' => ['email']];
+        $view = ['id' => 'a1', 'name' => 'Länder 🌍', 'path' => '/customers', 'query' => ['filter[countryId]' => '2', 'sort' => '-id'], 'hidden' => ['email'], 'extra' => ['ext.acme-reviews.rating']];
         yield 'empty' => ['nuevo5.shell', [], []];
         yield 'shell' => ['nuevo5.shell', ['theme' => 'dark', 'menuHints' => false, 'favorites' => ['orders', 'view:/customers:a1']], []];
         yield 'unknown option' => ['nuevo5.shell', ['theme' => 'pink'], [['field' => 'value.theme', 'code' => 'option']]];

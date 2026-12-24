@@ -36,7 +36,7 @@ paths:
         Needs the privilege of the list, for the article list also articlelist/export. The rows are those of the list
         with the same filters, search and sort. Up to 2000 rows the file is usually ready in the answer (fileReady);
         larger exports go on in the background. 409 with code no_rows, too_many (more than 200000 rows) or
-        too_many_open (3 unfinished exports); unknown filters and parameters 400 as in the list. Exports of lists with
+        too_many_open (3 unfinished exports) or plugin_columns (a column of a plugin could not be read); unknown filters and parameters 400 as in the list. Exports of lists with
         personal data are written to the backend log.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}

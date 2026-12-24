@@ -26,6 +26,11 @@ final class BackendUserSettings implements UserSettingProviderInterface
     private const COLUMN = ['type' => 'string', 'maxLength' => 100, 'pattern' => '/^[\w.-]+$/D'];
 
     /**
+     * Columns of plugins of one list, also of plugins that are switched off at the moment
+     */
+    private const MAX_EXTRA = 50;
+
+    /**
      * A list is named by its resource, e.g. "/customers"; ids in it are replaced by "0"
      */
     private const LIST_PATTERN = '~^(?:/[A-Za-z0-9_-]{1,60}){1,6}$~D';
@@ -52,8 +57,10 @@ final class BackendUserSettings implements UserSettingProviderInterface
                 'type' => 'object',
                 'properties' => [
                     'hidden' => ['type' => 'object', 'maxProperties' => 200, 'keyPattern' => self::LIST_PATTERN, 'additionalProperties' => $columns(100)],
+                    // Columns of plugins that were switched on
+                    'extra' => ['type' => 'object', 'maxProperties' => 200, 'keyPattern' => self::LIST_PATTERN, 'additionalProperties' => $columns(self::MAX_EXTRA)],
                 ],
-            ], ['hidden' => []], 32768),
+            ], ['hidden' => [], 'extra' => []], 32768),
             new UserSetting('nuevo5.views', [
                 'type' => 'object',
                 'properties' => [
@@ -79,6 +86,7 @@ final class BackendUserSettings implements UserSettingProviderInterface
                                         'additionalProperties' => ['type' => 'string', 'maxLength' => 500],
                                     ],
                                     'hidden' => $columns(100),
+                                    'extra' => $columns(self::MAX_EXTRA),
                                 ],
                             ],
                         ],

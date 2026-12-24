@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use Nuevo5\AdminApi\GlobalSearch\GlobalSearch;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\ListExport\ExportableLists;
+use Nuevo5\AdminApi\Listing\ExtraColumns;
 use Nuevo5\AdminApi\Report\ReportRegistry;
 use Nuevo5\AdminApi\Routing\PluginRouteGuard;
 use Nuevo5\AdminApi\Routing\RouteLoader;
@@ -58,6 +59,7 @@ final class PluginProbe
         private readonly UsageCheck $usages,
         private readonly SystemCheckRegistry $systemChecks,
         private readonly BackgroundRuns $runs,
+        private readonly ExtraColumns $extraColumns,
         private readonly iterable $others,
     ) {
     }
@@ -106,6 +108,7 @@ final class PluginProbe
         $this->systemChecks->all();
         // Its constructor asks the handlers for their kinds of runs and reports the mistakes
         $this->runs->types(); // @phpstan-ignore method.resultUnused
+        $this->extraColumns->check();
         foreach ($this->others as $services) {
             iterator_to_array($services);
         }

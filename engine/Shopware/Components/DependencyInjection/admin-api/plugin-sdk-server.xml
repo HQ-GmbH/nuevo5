@@ -92,9 +92,9 @@
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry"/>
             <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Listing\ExtraColumns"/>
             <argument type="collection">
                 <argument type="service" id="nuevo5.plugin_sdk.services.emotion_element"/>
-                <argument type="service" id="nuevo5.plugin_sdk.services.list_column"/>
                 <argument type="service" id="nuevo5.plugin_sdk.services.change_listener"/>
                 <argument type="service" id="nuevo5.plugin_sdk.services.system_check"/>
             </argument>

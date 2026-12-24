@@ -8,8 +8,8 @@ Persönliche Einstellungen des angemeldeten Benutzers, z. B. Darstellung, Spalte
 |---|---|---|
 | `nuevo5.shell` | `theme` (`system`, `light`, `dark`), `menuHints` (Erklärungen im Menü), `favorites` (Einträge unter „Heute“, höchstens 20) | 16 KB |
 | `nuevo5.home` | `tiles`: Kacheln der Startseite in eigener Reihenfolge mit `name` und `visible`; leer heißt Standardauswahl ([`dashboard.md`](./dashboard.md)) | 16 KB |
-| `nuevo5.lists` | `hidden`: ausgeblendete Spalten je Liste, z. B. `{"/customers": ["email"]}` | 32 KB |
-| `nuevo5.views` | `lists`: gespeicherte Ansichten je Liste (`id`, `name`, `path`, `query`, `hidden`), höchstens 20 je Liste | 64 KB |
+| `nuevo5.lists` | `hidden`: ausgeblendete Spalten je Liste, z. B. `{"/customers": ["email"]}`; `extra`: eingeschaltete Spalten von Plugins je Liste | 32 KB |
+| `nuevo5.views` | `lists`: gespeicherte Ansichten je Liste (`id`, `name`, `path`, `query`, `hidden`, `extra`), höchstens 20 je Liste | 64 KB |
 | `nuevo5.articles` | `columns`, `attributeColumns`: zusätzliche Spalten der Artikelübersicht | 16 KB |
 | `nuevo5.snippets` | `set` (Shop und Sprache), `technical` (technische Namen) | 1 KB |
 | `nuevo5.media` | `view` (`grid`, `table`), `limit` (24, 48, 96) | 1 KB |

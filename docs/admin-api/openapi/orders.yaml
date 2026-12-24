@@ -23,6 +23,7 @@ paths:
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
+        - {$ref: '#/components/parameters/ListExtensionColumns'}
       responses:
         '200':
           description: One page of orders
@@ -1317,6 +1318,7 @@ components:
         customerComment: {type: [string, 'null']}
         internalComment: {type: [string, 'null']}
         changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, for PUT /v1/orders/{id}/status'}
+        ext: {$ref: '#/components/schemas/ExtensionValues'}
     OrderPosition:
       type: object
       required: [id, articleId, variantId, number, name, quantity, price, total, taxId, taxRate, mode, status, inStock, attributes]

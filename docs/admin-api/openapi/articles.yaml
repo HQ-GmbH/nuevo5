@@ -28,6 +28,7 @@ paths:
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
+        - {$ref: '#/components/parameters/ListExtensionColumns'}
         - name: conditions
           in: query
           description: 'Conditions of the filter builder as JSON (ArticleConditionGroup), at most 8000 characters'

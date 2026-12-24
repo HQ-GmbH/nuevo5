@@ -28,7 +28,7 @@ Angemeldet, Recht der Liste. Beispiel:
 - `format`: `csv` (Standard) oder `xlsx`; `options` für CSV: `delimiter`, `encoding`, `decimal` (ohne Angabe Komma für `de`, Punkt für `en`).
 - `language`: `de` oder `en` für „ja“/„nein“. Datum mit Uhrzeit steht als `2026-12-21 14:05:00` in der Datei.
 
-Bis 2.000 Zeilen ist die Datei in der Regel in der Antwort fertig (`fileReady`), sonst läuft der Export im Hintergrund weiter ([`background-runs.md`](./background-runs.md)). `409` mit `code`: `no_rows`, `too_many` (mehr als 200.000 Zeilen), `too_many_open` (drei unfertige Exporte).
+Bis 2.000 Zeilen ist die Datei in der Regel in der Antwort fertig (`fileReady`), sonst läuft der Export im Hintergrund weiter ([`background-runs.md`](./background-runs.md)). `409` mit `code`: `no_rows`, `too_many` (mehr als 200.000 Zeilen), `too_many_open` (drei unfertige Exporte), `plugin_columns` (eine Spalte eines Plugins ließ sich nicht lesen).
 
 ## `GET /v1/list-exports/{id}` – Stand eines Exports
 

@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
+use Nuevo5\AdminApi\Listing\ExtraColumns;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -110,6 +111,7 @@ final class ArticleController
         private readonly Connection $connection,
         private readonly Closure $articles,
         private readonly Closure $variants,
+        private readonly ExtraColumns $extraColumns,
         private readonly ?ArticleFilterFields $filterFields = null,
     ) {
     }
@@ -177,22 +179,22 @@ final class ArticleController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int, extensionColumns: list<array{key: string, label: string, type: string, plugin: string, visible: bool}>}
      */
     #[AdminRoute(path: '/articles/schema', methods: ['GET'], name: 'articles.schema', acl: 'articlelist:read')]
     public function schema(Request $request, AdminApiContext $context): array
     {
-        return self::definition($this->attributeFields())->describe();
+        return self::definition($this->attributeFields())->describe() + ['extensionColumns' => $this->extraColumns->describe('articles', $context)];
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null, missingColumns?: list<string>, extensionErrors?: list<string>}}
      */
-    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['after', 'attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['after', 'attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort', 'with'])]
     #[ListExport('artikel', personalData: false, acl: 'articlelist:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
-        return $this->rows($request);
+        return $this->extraColumns->add('articles', $this->rows($request), $request, $context);
     }
 
     /**

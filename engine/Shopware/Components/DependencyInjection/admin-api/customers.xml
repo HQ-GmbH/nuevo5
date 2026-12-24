@@ -20,6 +20,7 @@
             <argument type="service" id="dbal_connection"/>
             <!-- REST resource only when deleting; the list reads with DBAL -->
             <argument type="service_closure" id="shopware.api.customer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Listing\ExtraColumns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

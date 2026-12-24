@@ -22,6 +22,7 @@ use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Listing\ExtraColumns;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Order\OrderDocuments;
@@ -67,6 +68,7 @@ final class OrderController
         private readonly ModelManager $models,
         private readonly FilesystemOperator $privateFiles,
         private readonly OrderLabels $labels,
+        private readonly ExtraColumns $extraColumns,
     ) {
     }
 
@@ -121,18 +123,18 @@ final class OrderController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int, extensionColumns: list<array{key: string, label: string, type: string, plugin: string, visible: bool}>}
      */
     #[AdminRoute(path: '/orders/schema', methods: ['GET'], name: 'orders.schema', acl: 'order:read')]
     public function schema(Request $request, AdminApiContext $context): array
     {
-        return self::definition()->describe();
+        return self::definition()->describe() + ['extensionColumns' => $this->extraColumns->describe('orders', $context)];
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null, missingColumns?: list<string>, extensionErrors?: list<string>}}
      */
-    #[AdminRoute(path: '/orders', methods: ['GET'], name: 'orders.list', acl: 'order:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/orders', methods: ['GET'], name: 'orders.list', acl: 'order:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort', 'with'])]
     #[ListExport('bestellungen', personalData: true, acl: 'order:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
@@ -214,7 +216,7 @@ final class OrderController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query, $rows);
+        return $this->extraColumns->add('orders', ListDefinition::result($data, $total, $query, $rows), $request, $context);
     }
 
     /**

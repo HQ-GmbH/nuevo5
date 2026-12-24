@@ -22,6 +22,7 @@
             <argument type="service" id="models"/>
             <argument type="service" id="shopware.filesystem.private"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Listing\ExtraColumns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

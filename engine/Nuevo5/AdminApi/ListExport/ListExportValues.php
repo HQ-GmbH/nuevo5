@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\ListExport;
 
+use Nuevo5\AdminApi\Listing\ExtraColumns;
+
 /**
  * Cells of a list export: the values of the rows of a list as text and numbers for people. Protection against
  * formulas is the job of the writer ({@see \Nuevo5\AdminApi\ImportExport\TableWriter}).
@@ -46,6 +48,15 @@ final class ListExportValues
     {
         $names = [];
         foreach ($row as $name => $value) {
+            if ($name === ExtraColumns::FIELD && \is_array($value)) {
+                // Columns of plugins, by prefix
+                foreach ($value as $prefix => $columns) {
+                    foreach (array_keys((array) $columns) as $child) {
+                        $names[] = $name . '.' . $prefix . '.' . $child;
+                    }
+                }
+                continue;
+            }
             if (\is_array($value) && !array_is_list($value) && !\array_key_exists('name', $value)) {
                 foreach (array_keys($value) as $child) {
                     $names[] = $name . '.' . $child;
@@ -60,12 +71,16 @@ final class ListExportValues
 
     /**
      * Is there such a field in the rows of the list? Fields inside an object cannot be checked, because it may be
-     * null in this row.
+     * null in this row. The columns of plugins are always there if the query asks for them.
      *
      * @param array<string, mixed> $row
      */
     public static function isKnown(array $row, string $name): bool
     {
+        if (str_starts_with($name, ExtraColumns::FIELD . '.')) {
+            return \in_array($name, self::defaultColumns(array_intersect_key($row, [ExtraColumns::FIELD => true])), true);
+        }
+
         return \array_key_exists($name, $row) || \array_key_exists(explode('.', $name, 2)[0], $row);
     }
 

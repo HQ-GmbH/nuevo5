@@ -10,5 +10,13 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Listing\ExtraColumns" class="Nuevo5\AdminApi\Listing\ExtraColumns">
+            <argument type="service" id="nuevo5.plugin_sdk.services.list_column"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ServiceClasses"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+            <argument type="service" id="nuevo5.plugin_sdk.faults"/>
+        </service>
+    </services>
 </container>

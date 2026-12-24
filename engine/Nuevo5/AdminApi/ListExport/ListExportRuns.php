@@ -453,7 +453,7 @@ final class ListExportRuns implements OwnTableRunHandler
                 foreach ($givenColumns as $index => $column) {
                     $name = \is_array($column) ? $column['name'] ?? null : null;
                     $title = \is_array($column) ? $column['title'] ?? $name : null;
-                    if (!\is_string($name) || preg_match('/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$/D', $name) !== 1 || \strlen($name) > 200) {
+                    if (!\is_string($name) || preg_match('/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_-]+)*$/D', $name) !== 1 || \strlen($name) > 200) {
                         $errors[] = ['field' => 'columns.' . $index . '.name', 'code' => 'type'];
                     } elseif (!\is_string($title)) {
                         $errors[] = ['field' => 'columns.' . $index . '.title', 'code' => 'type'];
