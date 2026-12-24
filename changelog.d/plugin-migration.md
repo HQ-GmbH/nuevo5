@@ -1,21 +1,21 @@
 # Plugin-Migrationstool
 
 ## CHANGELOG: Hinzugefügt
-- **Plugin-Migrationstool: Fälle aus vier Zahlungs-Plugins** (2026-12-24; `engine/Nuevo5/PluginMigration/Resources/rules.php`, `engine/Nuevo5/PluginMigration/Resources/types.php`, `engine/Nuevo5/PluginMigration/Rule/RuleSet.php`, `engine/Nuevo5/PluginMigration/Scanner/`, `engine/Nuevo5/PluginMigration/Fix/`, `engine/Nuevo5/PluginMigration/Plugin/`, `engine/Nuevo5/PluginMigration/Report/TextRenderer.php`, `engine/Nuevo5/PluginMigration/Support/ReceiverName.php`, `engine/Nuevo5/Commands/AbstractPluginMigrationCommand.php`, `admin-app/src/features/plugins/`, `docs/admin-api/openapi/plugin-migration.yaml`, `docs/handbuch/plugin-anpassen.md`): neun neue Regeln und acht neue Umbauten, z. B. für Zahlen in `QueryBuilder::set()`, Spalten `decimal` ohne `precision`/`scale`, neue `{block}` mit `{$smarty.block.parent}`, `getEntity()` an Doctrine-Ereignissen und `<deprecated>` ohne Attribute. Zweige, die in nuevo5 sicher nie laufen, meldet das Tool nicht mehr. Fehlt im Archiv eine Lizenzdatei, sagt es das.
-  *Plugin migration tool: nine new rules and eight new rewrites from four payment plugins, e.g. numbers in `QueryBuilder::set()`, `decimal` columns without `precision`/`scale`, new `{block}`s with `{$smarty.block.parent}`, `getEntity()` of Doctrine events and `<deprecated>` without attributes. Branches that certainly never run in nuevo5 are no longer reported. The tool points out archives without a licence file.*
+- **Plugin-Migrationstool: Fälle aus vier Zahlungs-Plugins** (2026-12-24; `engine/Nuevo5/PluginMigration/Resources/rules.php`, `engine/Nuevo5/PluginMigration/Resources/types.php`, `engine/Nuevo5/PluginMigration/Rule/RuleSet.php`, `engine/Nuevo5/PluginMigration/Scanner/`, `engine/Nuevo5/PluginMigration/Fix/`, `engine/Nuevo5/PluginMigration/Plugin/`, `engine/Nuevo5/PluginMigration/Report/TextRenderer.php`, `engine/Nuevo5/PluginMigration/Support/ReceiverName.php`, `engine/Nuevo5/Commands/AbstractPluginMigrationCommand.php`, `admin-app/src/features/plugins/`, `docs/admin-api/openapi/plugin-migration.yaml`, `docs/handbuch/plugin-anpassen.md`): zehn neue Regeln und acht neue Umbauten, z. B. für Zahlen in `QueryBuilder::set()`, Spalten `decimal` ohne `precision`/`scale`, neue `{block}` mit `{$smarty.block.parent}`, `getEntity()` an Doctrine-Ereignissen und `<deprecated>` ohne Attribute. Zweige, die in nuevo5 sicher nie laufen, meldet das Tool nicht mehr. Fehlt im Archiv eine Lizenzdatei, sagt es das.
+  *Plugin migration tool: ten new rules and eight new rewrites from four payment plugins, e.g. numbers in `QueryBuilder::set()`, `decimal` columns without `precision`/`scale`, new `{block}`s with `{$smarty.block.parent}`, `getEntity()` of Doctrine events and `<deprecated>` without attributes. Branches that certainly never run in nuevo5 are no longer reported. The tool points out archives without a licence file.*
 
 ## CHANGELOG: Behoben
 - **`plugin.xml` mit Auszeichnung in `description` und `changes`** (2026-12-24; `engine/Nuevo5/Components/Plugin/PluginXmlSchemaValidator.php`): Elemente wie `<br/>` in diesen Texten werden wieder angenommen wie in Shopware 5.7.20. Gelesen wird nur der Text; alle anderen Prüfungen bleiben.
   *`plugin.xml` with markup in `description` and `changes`: elements such as `<br/>` in these texts are accepted again, as in Shopware 5.7.20. Only the text is read; all other checks stay.*
 
-## FEATURELISTE: Plugins
+## FEATURELISTE: Umstieg von Shopware 5
 | Plugin-Migrationstool: Regeln und Umbauten aus vier quelloffenen Zahlungs-Plugins (DBAL 4, ORM 3, Smarty 4, Monolog 3, Symfony 7), Hinweis auf fehlende Lizenzdatei | in Arbeit | Plugin-Anbieter, Betreiber | 2026-12-24 | [Plugin-Migrationstool](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln) |
 
 ## HANDBUCH: Plugin-Anbieter
 ### plugin.xml und libxml2
 - Auszeichnung in Texten (seit 24.12.2026): `<description>` und `<changes>` dürfen Elemente wie `<br/>` oder `<b>` enthalten, an jeder Stelle der Datei. Der Shop liest nur den Text („a`<br/>`b“ wird „ab“) wie Shopware 5.7.20; Formatierung geht nur als maskierter Text oder in `<![CDATA[…]]>`. In allen anderen Elementen bleiben Unterelemente ein Fehler, ebenso unbekannte Attribute.
 
-### Regeln des Plugin-Migrationstools
+### Plugin-Migrationstool
 - Neue Regeln aus vier Zahlungs-Plugins (24.12.2026). „(Umbau)“: baut `nuevo5:plugin:migrate:apply` selbst um.
 
 | Regel | Stufe | Ergebnis | Was |
