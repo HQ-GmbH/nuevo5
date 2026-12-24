@@ -230,12 +230,19 @@ final class IncomingWebhookGuard
     }
 
     /**
-     * Address and minute. With IPv6 the first 64 bits count, one connection has all addresses of such a network.
+     * Address and minute. With IPv6 the first 64 bits count, one connection has all addresses of such a network. A server
+     * that listens to both kinds may write IPv4 as ::ffff:a.b.c.d: then the IPv4 address counts, otherwise all senders
+     * would share one brake.
      */
     private function addressHash(Request $request): string
     {
         $packed = @inet_pton((string) $request->getClientIp());
-        $address = $packed !== false && \strlen($packed) === 16 ? substr($packed, 0, 8) : (string) $packed;
+        $address = match (true) {
+            $packed === false => '',
+            str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff") => substr($packed, 12),
+            \strlen($packed) === 16 => substr($packed, 0, 8),
+            default => $packed,
+        };
 
         return hash_hmac('sha256', $address . '|' . intdiv(time(), 60), $this->installationSecret->get(self::SALT));
     }

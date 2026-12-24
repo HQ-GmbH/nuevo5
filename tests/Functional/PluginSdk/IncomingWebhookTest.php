@@ -142,6 +142,24 @@ class IncomingWebhookTest extends TestCase
         $this->assertStatus(202, $this->message('msg_1', '{}', '203.0.113.10'));
     }
 
+    /**
+     * Neither may one sender stop all others, nor get around the brake with other addresses of the same connection.
+     */
+    public function testTheBrakeDistinguishesSenders(): void
+    {
+        do {
+            // The brake counts by minute
+            $minute = intdiv(time(), 60);
+            $this->connection->executeStatement('DELETE FROM s_nuevo5_webhook_received');
+            foreach (['::ffff:203.0.113.9', '203.0.113.9', '::ffff:203.0.113.10', '2001:db8:1:2::1', '2001:db8:1:2:3:4:5:6', '2001:db8:1:3::1'] as $address) {
+                $this->assertStatus(401, $this->send('hook', '{}', ['msg_1', time(), 'v1,x'], $address));
+            }
+        } while ($minute !== intdiv(time(), 60));
+        $hits = array_map(intval(...), $this->connection->fetchFirstColumn("SELECT hits FROM s_nuevo5_webhook_received WHERE state = 'rejected'"));
+        sort($hits);
+        static::assertSame([1, 1, 2, 2], $hits);
+    }
+
     public function testASignatureOfAnotherKind(): void
     {
         $container = $this->getContainer();

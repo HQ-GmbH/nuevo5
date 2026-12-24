@@ -20,7 +20,7 @@ Voraussetzung ist der Cronjob für [Hintergrundläufe](background-runs.md).
 ## Vom Speichern zum Empfänger
 
 1. **Eintragen:** `ChangeCollector` gibt gesammelte Änderungen direkt vor dem äußersten Commit an `WebhookOutbox`. Ereignis und Einträge liegen in derselben Transaktion wie die Änderung: Beides steht in der Datenbank oder nichts. Ohne Transaktion wird direkt danach eingetragen, im Checkout am Ende des Sammelabschnitts.
-2. **Senden:** `WebhookRuns` läuft im Hintergrund, ein Lauf je Webhook. Ein Schritt sendet höchstens zehn Nachrichten und beginnt nach fünf Sekunden keine weitere. Ein langsamer Empfänger hält andere Läufe so höchstens 15 Sekunden auf.
+2. **Senden:** `WebhookRuns` läuft im Hintergrund, ein Lauf je Webhook. Ein Schritt sendet höchstens zehn Nachrichten und beginnt nach fünf Sekunden keine weitere. Ein langsamer Empfänger hält andere Läufe so je Schritt rund 15 Sekunden auf; dazu kommt die Zeit, die das System zum Auflösen des Namens braucht.
 3. **Zusammenfassen:** Wartende Änderungen desselben Typs mit gleicher Herkunft und ohne Statuswechsel werden eine Nachricht mit bis zu 100 IDs. 10.000 einzeln gespeicherte Artikel ergeben rund 100 Aufrufe.
 
 Schlägt das Eintragen fehl, steht das im Core-Log und das Speichern geht weiter. Nur wenn die Datenbank die Transaktion schon verworfen hat (Deadlock, Zeitüberschreitung einer Sperre), scheitert auch das Speichern.
@@ -59,4 +59,4 @@ Aufbewahrt werden angenommene Nachrichten 14 Tage, alle übrigen 30 Tage. Das Au
 | `WebhookClient`, `WebhookTarget` | eine Anfrage, erlaubte Ziele |
 | `WebhookChecks`, `DisabledWebhooksTask` | Systemprüfung, Startseite |
 
-Tests: `WebhookApiTest`, `WebhookSendingTest` (gestellte Uhr), `WebhookOutboxTest` (echte Commits), `CheckoutWebhookTest`, `IncomingWebhookTest`, `WebhookClientTest` (Empfänger auf dem eigenen Rechner). Kein Test sendet nach außen.
+Tests: `WebhookApiTest`, `WebhookSendingTest` (gestellte Uhr), `WebhookOutboxTest` (echte Commits), `CheckoutWebhookTest`, `IncomingWebhookTest`, `WebhookClientTest` und `WebhookWorkerTest` (Empfänger auf dem eigenen Rechner). Kein Test sendet nach außen.

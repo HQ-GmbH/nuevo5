@@ -71,7 +71,7 @@ public function hook(Request $request): Response
 | `429` | über 20 falsche Signaturen in einer Minute von derselben Adresse |
 | `200` mit `duplicate` | schon verarbeitet, die Methode läuft nicht noch einmal |
 
-Antwortet die Methode mit 4xx oder 5xx oder wirft sie eine Ausnahme, darf dieselbe Nachricht wiederkommen. Eine Kopfzeile `Authorization` des Dienstes hat keine Bedeutung. Jede angenommene Nachricht steht mit Plugin, Route und ID im Core-Log, nie mit Inhalt.
+Antwortet die Methode mit 4xx oder 5xx oder wirft sie eine Ausnahme, darf dieselbe Nachricht wiederkommen. Eine Kopfzeile `Authorization` des Dienstes hat keine Bedeutung. Angenommene Nachrichten vermerkt der Shop mit Plugin, Route und ID im Core-Log, nie mit Inhalt. Die Stufe ist `INFO`; in der Vorgabe schreibt der Shop im Produktivbetrieb erst ab `ERROR` (`logger.level` in der `config.php`).
 
 ## 5. Geheimnis
 

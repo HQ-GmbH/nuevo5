@@ -40,8 +40,8 @@ final class WebhookRuns implements OwnTableRunHandler
     private const STEP = 10;
 
     /**
-     * No further message begins after this time. With the time limit of a message a step takes at most 15 seconds, so
-     * that a slow receiver does not hold up imports and other runs.
+     * No further message begins after this time. With the time limit of a message a step takes about 15 seconds at most,
+     * plus the time the system needs to resolve the name, so that a slow receiver does not hold up imports and other runs.
      */
     private const STEP_SECONDS = 5.0;
 
