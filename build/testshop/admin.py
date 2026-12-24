@@ -88,6 +88,14 @@ def success(result):
     return isinstance(result, dict) and result.get('success') is True
 
 
+def ext_date(value):
+    # call() turns "new Date(<ms>)" into the number; the Ext JS backend sends dates back in ISO 8601.
+    # PHP would read some of these numbers as a date in the year 1798.
+    if isinstance(value, (int, float)):
+        return time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime(value / 1000))
+    return value
+
+
 def find_field(node, name):
     if isinstance(node, dict):
         if node.get('name') == name and 'defaultValue' in node:
@@ -124,7 +132,7 @@ product = rows(result)[-1] if success(result) and rows(result) else None
 if check('Artikel anlegen', product and product.get('id'), result if not product else f"id {product['id']}"):
     product_id = product['id']
     status, result = call('POST', '/backend/Article/save', {
-        'id': product_id, 'changed': product.get('changed'), 'name': name + ' (bearbeitet)',
+        'id': product_id, 'changed': ext_date(product.get('changed')), 'name': name + ' (bearbeitet)',
         'description': 'Beim Testlauf geändert'})
     saved = rows(result)[-1] if success(result) and rows(result) else {}
     check('Artikel bearbeiten', saved.get('name', '').endswith('(bearbeitet)'), result if not saved else '')
