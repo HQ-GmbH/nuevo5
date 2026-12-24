@@ -94,7 +94,7 @@ class PluginSdkExamplesTest extends TestCase
         $quotes = 0;
         foreach ($this->guide() as $page => $text) {
             preg_match_all('/^<!-- (plugin-sdk\/\S+) -->\n```\w*\n(.*?)^```$/ms', $text, $blocks, PREG_SET_ORDER);
-            static::assertSame(substr_count($text, '<!-- plugin-sdk/'), \count($blocks), $page . ': the comment is directly above the code');
+            static::assertCount(substr_count($text, '<!-- plugin-sdk/'), $blocks, $page . ': the comment is directly above the code');
             foreach ($blocks as [, $file, $code]) {
                 static::assertFileExists(self::ROOT . '/' . $file, $page);
                 static::assertStringContainsString(self::lines($code), self::lines((string) file_get_contents(self::ROOT . '/' . $file)), $page . ' and ' . $file . ' differ');

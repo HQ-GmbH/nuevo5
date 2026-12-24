@@ -239,9 +239,10 @@ class PluginSdkExampleTest extends TestCase
     {
         $this->connection->rollBack();
         $row = ['article_id' => 99999999, 'table_id' => 1];
-        $left = fn (): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM acme_size_table_article WHERE article_id = 99999999');
+        $table = $this->tableOfArticles();
+        $left = fn (): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE article_id = 99999999');
         try {
-            $this->connection->insert('acme_size_table_article', $row + ['created_at' => '2026-12-24 10:00:00']);
+            $this->connection->insert($table, $row + ['created_at' => '2026-12-24 10:00:00']);
             $recorder = $this->getContainer()->get(ChangeRecorder::class);
 
             $recorder->record(ChangedEntity::Article, ChangeType::Updated, [99999999], ['name']);
@@ -253,7 +254,7 @@ class PluginSdkExampleTest extends TestCase
             $this->kernel->terminate(Request::create('/'), new Response());
             static::assertSame(0, $left());
         } finally {
-            $this->connection->delete('acme_size_table_article', $row);
+            $this->connection->delete($table, $row);
             $this->connection->beginTransaction();
         }
     }
@@ -285,7 +286,8 @@ class PluginSdkExampleTest extends TestCase
         $run = fn (): array => $this->call(200, 'POST', '/v1/system-checks/check', ['keys' => ['acme-size-advisor-empty']])['data'][0];
         static::assertSame('ok', $run()['status']);
         $this->call(200, 'POST', self::API . '/tables', ['name' => 'N5 Empty', 'rows' => []]);
-        static::assertSame(['warning', 1], [$run()['status'], $run()['count']]);
+        $found = $run();
+        static::assertSame(['warning', 1], [$found['status'], $found['count']]);
     }
 
     public function testElementInTheDesignerAndInTheShop(): void
@@ -309,6 +311,14 @@ class PluginSdkExampleTest extends TestCase
 
         static::assertSame(204, $this->send('DELETE', self::API . '/tables/' . $id)->getStatusCode());
         static::assertStringNotContainsString('data-acme-size-table', $this->draw($emotionId));
+    }
+
+    /**
+     * Only the example creates it: the database of the static analysis does not know it.
+     */
+    private function tableOfArticles(): string
+    {
+        return 'acme_size_table_article';
     }
 
     private function createTable(): int

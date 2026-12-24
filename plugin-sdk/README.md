@@ -3,14 +3,14 @@
 
 Alles, was Hersteller für eigene Plugins brauchen und kopieren dürfen. Die PHP-Schnittstellen liegen in `engine/Nuevo5/PluginSdk/` und gehören zum Kern.
 
-Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und die Ordner `admin/` und `webhook/`; die übrigen Dateien der Tabelle folgen, bis dahin kann sich alles noch ändern.
+Stand: SDK-Version 1.0 in Arbeit, bis zum ersten Release kann sich noch etwas ändern. **Einstieg für Hersteller: [`docs/plugins/README.md`](../docs/plugins/README.md)**, das kleinste Plugin in wenigen Minuten.
 
 | Ordner | Inhalt | Lizenz |
 |---|---|---|
 | `admin/` | Typen für die Oberfläche (`index.d.ts`), Ersatzmodule für `vue`, `vue-router` und `vue-i18n` | MIT |
 | `webhook/` | Prüfung der Signatur beim Empfänger eines Webhooks | MIT |
-| `templates/` | Vorlagen für Plugins | MIT-0 |
-| `examples/` | Beispielplugin | MIT-0 |
+| [`templates/`](templates/README.md) | Vorlagen für Plugins | MIT-0 |
+| [`examples/`](examples/README.md) | das kleinste Plugin und ein Beispiel für jeden Erweiterungspunkt | MIT-0 |
 | `api/` | Abbilder der Schnittstelle für die Prüfung in der CI | AGPL mit Plugin-Ausnahme, wie der Kern |
 
 - `admin/shims/` erzeugt `npm run sdk-shims` in `admin-app/` aus den Namenslisten in `admin/index.d.ts`, nie von Hand ändern.

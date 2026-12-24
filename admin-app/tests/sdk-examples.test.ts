@@ -71,7 +71,9 @@ async function start(plugin: string, prefix: string, folder: string): Promise<vo
 describe('example with a build', () => {
   it('is built and adds everything to the backend', async () => {
     const folder = install('examples/AcmeSizeAdvisor');
-    await Promise.all([tool(folder, 'vite/bin/vite.js', 'build'), tool(folder, 'vue-tsc/bin/vue-tsc.js', '--noEmit')]);
+    // one after the other, so that the tests running at the same time keep their processor
+    await tool(folder, 'vite/bin/vite.js', 'build');
+    await tool(folder, 'vue-tsc/bin/vue-tsc.js', '--noEmit');
 
     const built = join(folder, 'Resources/admin');
     const files = readdirSync(built);
@@ -112,7 +114,9 @@ describe('smallest plugin', () => {
 describe('templates', () => {
   it('for the backend is built', async () => {
     const folder = install('templates/admin-extension');
-    await Promise.all([tool(folder, 'vite/bin/vite.js', 'build'), tool(folder, 'vue-tsc/bin/vue-tsc.js', '--noEmit')]);
+    // one after the other, so that the tests running at the same time keep their processor
+    await tool(folder, 'vite/bin/vite.js', 'build');
+    await tool(folder, 'vue-tsc/bin/vue-tsc.js', '--noEmit');
     await start('AcmeExample', 'acme-example', join(folder, 'Resources/admin'));
     expect(extensionPages()).toHaveLength(1);
   }, 180_000);
