@@ -14,6 +14,7 @@ Modulname `system-info`. Endpunkte: [`../admin-api/system-info.md`](../admin-api
 | `Nuevo5\AdminApi\SystemLog\LogRedactor` | personenbezogene Daten und Zugangsdaten unkenntlich machen |
 | `Nuevo5\AdminApi\Audit\ChangeLog`, `BackendLog` | Änderungen der Admin-API protokollieren |
 | `Nuevo5\AdminApi\Cronjob\CronjobRepository`, `CronjobEvents`, `CronStatus` | Zustand, bekannte Ereignisse, Einrichtung |
+| `Nuevo5\AdminApi\Cronjob\CronjobTitles` | Namen der Cronjobs des Shops auf Deutsch und Englisch; neue Cronjobs hier eintragen, die Erklärung in `i18n.ts` |
 | `Nuevo5\Components\Cron\CronjobRuns`, `RunTracking` | vermerken, welcher Lauf arbeitet |
 
 ## Protokollierung der Admin-API

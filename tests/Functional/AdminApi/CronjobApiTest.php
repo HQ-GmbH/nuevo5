@@ -70,6 +70,21 @@ class CronjobApiTest extends TestCase
         static::assertNotEmpty($this->requestJson(200, 'GET', '/v1/cronjobs?q=BackgroundRuns&filter[active]=1')['data']);
     }
 
+    public function testListIsSortedAndSearchedByTheShownName(): void
+    {
+        $this->signIn();
+        $this->connection()->insert('s_crontab', ['name' => 'n5 own', 'action' => 'Clear_ing', 'data' => '', '`interval`' => 60, 'active' => 0, 'inform_template' => '', 'inform_mail' => '', 'pluginID' => 0]);
+        $list = $this->requestJson(200, 'GET', '/v1/cronjobs?limit=500')['data'];
+        $titles = array_column($list, 'title', 'action');
+        // An own job keeps its name although its action is like one of the shop
+        static::assertSame(['Hintergrundverarbeitung', 'n5 own'], [$titles['Nuevo5BackgroundRuns'] ?? $titles['Shopware_CronJob_Nuevo5BackgroundRuns'], $titles['Clear_ing']]);
+        // The order of the database, for the names of SQL and PHP
+        $values = array_column($list, 'title');
+        $sorted = $this->connection()->fetchFirstColumn('SELECT t.title FROM (' . implode(' UNION ALL ', array_fill(0, \count($values), 'SELECT ? COLLATE utf8mb4_unicode_ci AS title')) . ') t ORDER BY t.title', $values);
+        static::assertSame($sorted, $values);
+        static::assertSame(['Hintergrundverarbeitung'], array_column($this->requestJson(200, 'GET', '/v1/cronjobs?q=Hintergrundver')['data'], 'title'));
+    }
+
     public function testCreateChangeAndDelete(): void
     {
         $this->signIn();

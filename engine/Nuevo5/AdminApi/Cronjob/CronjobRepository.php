@@ -55,7 +55,7 @@ class CronjobRepository
      * Jobs of the shop although they carry the plugin id 0 of the jobs created by hand: two of the installation, and the
      * background processing after it was missing and created again.
      */
-    private const CORE_ACTIONS = ['cleanupcancelledbaskets', 'cleanupguestcustomers', 'nuevo5backgroundruns'];
+    public const CORE_ACTIONS = ['cleanupcancelledbaskets', 'cleanupguestcustomers', 'nuevo5backgroundruns'];
 
     /**
      * Seconds a change waits for the end of a short run, e.g. of the background processing.

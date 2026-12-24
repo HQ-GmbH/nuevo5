@@ -31742,10 +31742,11 @@ components:
               value: {type: string}
     CronjobListItem:
       type: object
-      required: [id, name, action, active, interval, nextRunAt, lastStartAt, lastEndAt, state, blocked, safeToRelease, error, origin, plugin, deletable]
+      required: [id, title, name, action, active, interval, nextRunAt, lastStartAt, lastEndAt, state, blocked, safeToRelease, error, origin, plugin, deletable]
       properties:
         id: {type: integer}
-        name: {type: string}
+        title: {type: string, description: 'Name to show, in the language of the user; the list is sorted by it'}
+        name: {type: string, description: Name as stored}
         action: {type: string}
         active: {type: boolean, description: 'False as well for a job that never started and has no end or next time: the cron manager does not start it'}
         interval: {type: integer, description: Seconds}

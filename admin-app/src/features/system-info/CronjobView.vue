@@ -26,7 +26,7 @@ const { t, te } = useI18n();
 const session = useSessionStore();
 const router = useRouter();
 const ask = useConfirm();
-const { title, explanation, intervalText } = useCronjobTexts();
+const { explanation, intervalText } = useCronjobTexts();
 
 const UNITS: readonly IntervalUnit[] = ['minutes', 'hours', 'days', 'seconds'];
 /** Placeholder for the e-mail address of the shop */
@@ -229,7 +229,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
 </script>
 
 <template>
-  <PageHeader :title="job ? title(job) : t(id ? 'cronjobs.one' : 'cronjobs.create')" :subtitle="job ? (about ?? undefined) : id ? undefined : t('cronjobs.createText')">
+  <PageHeader :title="job ? job.title : t(id ? 'cronjobs.one' : 'cronjobs.create')" :subtitle="job ? (about ?? undefined) : id ? undefined : t('cronjobs.createText')">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'cronjobs' }">{{ t('cronjobs.back') }}</v-btn>
       <v-btn v-if="job && job.deletable && session.can('config', 'delete')" variant="text" color="error" :loading="deleting" @click="remove(job.id, job.name)">{{ t('confirm.delete') }}</v-btn>

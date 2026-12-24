@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use Nuevo5\AdminApi\Cronjob\CronjobTitles;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,7 +43,8 @@ class CronjobTextsTest extends TestCase
 
         $texts = (string) file_get_contents($root . '/admin-app/src/features/system-info/i18n.ts');
         foreach ($actions as $action) {
-            static::assertSame(2, preg_match_all('/^ +' . preg_quote($action, '/') . ': \{\s+name: \'[^\n]+\s+text: \'/m', $texts), $action);
+            static::assertSame(2, preg_match_all('/^ +' . preg_quote($action, '/') . ': \{\s+text: \'/m', $texts), $action);
+            static::assertArrayHasKey($action, CronjobTitles::TITLES);
         }
     }
 }

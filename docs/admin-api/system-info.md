@@ -108,7 +108,7 @@ Ganze Datei als Text, mit denselben Ersetzungen.
 
 ## `GET /v1/cronjobs` – Liste
 
-Angemeldet, Recht `config` / `read`. Liste nach [`README.md`](./README.md). `origin`: `core` (Shop), `plugin` oder `own` (von Hand angelegt).
+Angemeldet, Recht `config` / `read`. Liste nach [`README.md`](./README.md). `title` ist der Name in der Sprache des Benutzers, danach ist die Liste sortiert; `name` der gespeicherte Name. Die Suche findet beide. `origin`: `core` (Shop), `plugin` oder `own` (von Hand angelegt).
 
 ## `GET /v1/cronjobs/schema` – Spalten der Liste
 

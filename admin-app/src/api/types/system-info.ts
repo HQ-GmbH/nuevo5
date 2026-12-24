@@ -127,6 +127,9 @@ export type CronjobState = 'inactive' | 'running' | 'stuck' | 'unclear' | 'faile
 
 export interface CronjobListItem extends Record<string, unknown> {
   id: number;
+  /** Name to show, in the language of the user */
+  title: string;
+  /** Name as stored */
   name: string;
   action: string;
   active: boolean;

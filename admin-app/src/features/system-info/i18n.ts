@@ -483,127 +483,96 @@ export default {
       },
       known: {
         nuevo5cronwatch: {
-          name: 'Aufsicht über die Cronjobs',
           text: 'Sieht alle 15 Minuten nach, ob Cronjobs hängen oder scheitern, und warnt auf Wunsch per E-Mail.',
         },
         nuevo5systemchecks: {
-          name: 'Systemprüfung',
           text: 'Prüft jede Nacht Server, Sicherheit und Shopdaten.',
         },
         nuevo5updatesearch: {
-          name: 'Suche nach Updates',
           text: 'Sieht jede Nacht nach, ob es eine neue Version von nuevo5 gibt. Arbeitet nur, wenn du die tägliche Suche unter „Updates“ einschaltest, und installiert nichts.',
         },
         birthday: {
-          name: 'Geburtstagsgruß',
           text: 'Schickt Kunden zum Geburtstag eine E-Mail, auf Wunsch mit Gutschein.',
         },
         clearing: {
-          name: 'Aufräumen',
           text: 'Löscht alte Statistiken, Einträge des Backend-Protokolls und Merkzettel ohne Kundenkonto.',
         },
         articlestock: {
-          name: 'Lagerbestand-Warnung',
           text: 'Schickt dir eine E-Mail, wenn Artikel den Mindestbestand erreichen.',
         },
         search: {
-          name: 'Suchindex neu aufbauen',
           text: 'Baut das Verzeichnis der Suche neu auf, damit neue Artikel gefunden werden.',
         },
         refreshsearchindex: {
-          name: 'Suchindex auffrischen',
           text: 'Hält das Verzeichnis der Suche aktuell, wenn das in den Einstellungen so gewählt ist.',
         },
         notification: {
-          name: 'Verfügbarkeits-Benachrichtigung',
           text: 'Schreibt Kunden, die auf einen ausverkauften Artikel warten, sobald er wieder da ist.',
         },
         articlecomment: {
-          name: 'Bitte um Bewertung',
           text: 'Bittet Kunden nach einer Bestellung per E-Mail um eine Bewertung, wenn das eingeschaltet ist.',
         },
         refreshtopseller: {
-          name: 'Topseller auffrischen',
           text: 'Zählt Verkäufe für Topseller-Listen und die Sortierung nach Beliebtheit.',
         },
         refreshsimilarshown: {
-          name: '„Ebenfalls angesehen“ auffrischen',
           text: 'Berechnet, welche Artikel Kunden beim selben Besuch angesehen haben.',
         },
         refreshseoindex: {
-          name: 'SEO-URLs auffrischen',
           text: 'Schreibt die lesbaren Adressen neuer und geänderter Seiten, wenn das in den Einstellungen so gewählt ist.',
         },
         clearhttpcache: {
-          name: 'Seiten-Cache leeren',
           text: 'Leert die fertig gespeicherten Seiten, damit sie neu entstehen.',
         },
         mediacrawler: {
-          name: 'Unbenutzte Medien suchen',
           text: 'Verschiebt Medien, die nirgends verwendet werden, in den Papierkorb der Medienverwaltung. Prüfe vor dem Einschalten, ob deine Plugins ihre Bilder anmelden.',
         },
         cleanupsignatures: {
-          name: 'Warenkorb-Prüfdaten aufräumen',
           text: 'Löscht alte Prüfdaten von Zahlungen.',
         },
         refreshcustomerstreams: {
-          name: 'Customer Streams auffrischen',
           text: 'Ordnet Kunden den Customer Streams neu zu.',
         },
         cleanupcancelledbaskets: {
-          name: 'Abgebrochene Bestellungen aufräumen',
           text: 'Löscht alte abgebrochene Bestellungen, für den Datenschutz.',
         },
         cleanupguestcustomers: {
-          name: 'Gastkonten aufräumen',
           text: 'Löscht alte Konten von Schnellbestellern, für den Datenschutz.',
         },
         optincleanup: {
-          name: 'Unbestätigte Vorgänge aufräumen',
           text: 'Löscht Vorgänge, die Kunden nie per E-Mail bestätigt haben, z. B. eine Newsletter-Anmeldung.',
         },
         registrationcleanup: {
-          name: 'Unbestätigte Kundenkonten löschen',
           text: 'Löscht Kundenkonten, deren E-Mail-Adresse nie bestätigt wurde.',
         },
         sitemapgeneration: {
-          name: 'Sitemap erzeugen',
           text: 'Schreibt das Verzeichnis aller Seiten für Suchmaschinen.',
         },
         maillogcleanup: {
-          name: 'E-Mail-Protokoll aufräumen',
           text: 'Löscht alte Einträge des E-Mail-Protokolls.',
         },
         productexport: {
-          name: 'Produktexporte',
           text: 'Erzeugt die Dateien für Preisvergleiche und Marktplätze.',
         },
         nuevo5backgroundruns: {
-          name: 'Hintergrundverarbeitung',
           text: 'Arbeitet Importe, Exporte und Massenänderungen ab. Muss jede Minute laufen.',
         },
         nuevo5pricehistory: {
-          name: 'Preisverlauf',
           text: 'Merkt sich Preise für die Angabe des niedrigsten Preises der letzten 30 Tage.',
         },
         nuevo5masseditcleanup: {
-          name: 'Alte Läufe aufräumen',
           text: 'Löscht Daten alter Massenänderungen, Importe und Exporte.',
         },
         nuevo5datevcleanup: {
-          name: 'DATEV-Exporte aufräumen',
           text: 'Löscht alte Dateien des DATEV-Exports.',
         },
         nuevo5notfoundcleanup: {
-          name: 'Nicht gefundene Seiten aufräumen',
           text: 'Löscht alte Einträge der Liste „Nicht gefundene Seiten“.',
         },
         nuevo5emotionimportcleanup: {
-          name: 'Importe von Einkaufswelten aufräumen',
           text: 'Löscht hochgeladene Dateien von Importen, die niemand abgeschlossen hat.',
         },
         nuevo5emotionpreviewcleanup: {
-          name: 'Alte Vorschauen von Einkaufswelten löschen',
           text: 'Löscht Kopien für die Vorschau, die niemand geschlossen hat.',
         },
       },
@@ -1091,127 +1060,96 @@ export default {
       },
       known: {
         nuevo5cronwatch: {
-          name: 'Watching the cron jobs',
           text: 'Looks every 15 minutes whether cron jobs hang or fail, and warns by e-mail if you want.',
         },
         nuevo5systemchecks: {
-          name: 'System check',
           text: 'Checks server, security and shop data every night.',
         },
         nuevo5updatesearch: {
-          name: 'Search for updates',
           text: 'Looks every night whether there is a new version of nuevo5. Works only if you switch on the daily search under “Updates”, and installs nothing.',
         },
         birthday: {
-          name: 'Birthday greeting',
           text: 'Sends customers an e-mail on their birthday, with a voucher if set.',
         },
         clearing: {
-          name: 'Clean up',
           text: 'Deletes old statistics, entries of the backend log and wish lists without a customer account.',
         },
         articlestock: {
-          name: 'Stock warning',
           text: 'Sends you an e-mail when articles reach their minimum stock.',
         },
         search: {
-          name: 'Rebuild the search index',
           text: 'Rebuilds the index of the search so that new articles are found.',
         },
         refreshsearchindex: {
-          name: 'Refresh the search index',
           text: 'Keeps the index of the search up to date if the settings say so.',
         },
         notification: {
-          name: 'Availability notification',
           text: 'Writes to customers waiting for a sold-out article as soon as it is back.',
         },
         articlecomment: {
-          name: 'Request for a review',
           text: 'Asks customers for a review by e-mail after an order, if this is switched on.',
         },
         refreshtopseller: {
-          name: 'Refresh the top sellers',
           text: 'Counts sales for top seller lists and the sorting by popularity.',
         },
         refreshsimilarshown: {
-          name: 'Refresh “also viewed”',
           text: 'Calculates which articles customers viewed during the same visit.',
         },
         refreshseoindex: {
-          name: 'Refresh the SEO URLs',
           text: 'Writes the readable addresses of new and changed pages if the settings say so.',
         },
         clearhttpcache: {
-          name: 'Clear the page cache',
           text: 'Clears the stored pages so that they are created again.',
         },
         mediacrawler: {
-          name: 'Find unused media',
           text: 'Moves media that are not used anywhere to the recycle bin of the media manager. Before switching it on, check that your plugins register their pictures.',
         },
         cleanupsignatures: {
-          name: 'Clean up basket signatures',
           text: 'Deletes old check data of payments.',
         },
         refreshcustomerstreams: {
-          name: 'Refresh the customer streams',
           text: 'Assigns customers to the customer streams again.',
         },
         cleanupcancelledbaskets: {
-          name: 'Clean up cancelled orders',
           text: 'Deletes old cancelled orders, for data protection.',
         },
         cleanupguestcustomers: {
-          name: 'Clean up guest accounts',
           text: 'Deletes old accounts of guest customers, for data protection.',
         },
         optincleanup: {
-          name: 'Clean up unconfirmed actions',
           text: 'Deletes actions customers never confirmed by e-mail, e.g. a newsletter sign-up.',
         },
         registrationcleanup: {
-          name: 'Delete unconfirmed customer accounts',
           text: 'Deletes customer accounts whose e-mail address was never confirmed.',
         },
         sitemapgeneration: {
-          name: 'Create the sitemap',
           text: 'Writes the list of all pages for search engines.',
         },
         maillogcleanup: {
-          name: 'Clean up the e-mail log',
           text: 'Deletes old entries of the e-mail log.',
         },
         productexport: {
-          name: 'Product exports',
           text: 'Creates the files for price comparisons and marketplaces.',
         },
         nuevo5backgroundruns: {
-          name: 'Background processing',
           text: 'Works on imports, exports and mass changes. Must run every minute.',
         },
         nuevo5pricehistory: {
-          name: 'Price history',
           text: 'Stores prices for showing the lowest price of the last 30 days.',
         },
         nuevo5masseditcleanup: {
-          name: 'Clean up old runs',
           text: 'Deletes data of old mass changes, imports and exports.',
         },
         nuevo5datevcleanup: {
-          name: 'Clean up DATEV exports',
           text: 'Deletes old files of the DATEV export.',
         },
         nuevo5notfoundcleanup: {
-          name: 'Clean up pages not found',
           text: 'Deletes old entries of the list “Pages not found”.',
         },
         nuevo5emotionimportcleanup: {
-          name: 'Clean up shopping world imports',
           text: 'Deletes uploaded files of imports nobody finished.',
         },
         nuevo5emotionpreviewcleanup: {
-          name: 'Delete old previews of shopping worlds',
           text: 'Deletes copies for the preview that nobody closed.',
         },
       },

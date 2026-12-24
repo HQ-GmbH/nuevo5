@@ -22,6 +22,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Cronjob\CronjobEvents;
 use Nuevo5\AdminApi\Cronjob\CronjobRepository;
+use Nuevo5\AdminApi\Cronjob\CronjobTitles;
 use Nuevo5\AdminApi\Cronjob\CronStatus;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
@@ -73,27 +74,13 @@ final class CronjobController
     ) {
     }
 
-    public static function definition(): ListDefinition
-    {
-        return new ListDefinition([
-            new ListColumn('id', 'c.id', ListColumn::TYPE_INTEGER),
-            new ListColumn('name', 'c.name', searchable: true),
-            new ListColumn('action', 'c.action', searchable: true),
-            new ListColumn('active', CronjobRepository::ACTIVE, ListColumn::TYPE_BOOLEAN),
-            new ListColumn('interval', 'c.`interval`', ListColumn::TYPE_INTEGER),
-            new ListColumn('nextRunAt', 'c.`next`', ListColumn::TYPE_DATETIME),
-            new ListColumn('lastStartAt', 'c.`start`', ListColumn::TYPE_DATETIME),
-            new ListColumn('lastEndAt', 'c.`end`', ListColumn::TYPE_DATETIME),
-        ], 'name', 'c.id');
-    }
-
     /**
      * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/cronjobs/schema', methods: ['GET'], name: 'cronjobs.schema', acl: 'config:read')]
     public function schema(Request $request, AdminApiContext $context): array
     {
-        return self::definition()->describe();
+        return $this->definition(DashboardController::language($context))->describe();
     }
 
     /**
@@ -103,13 +90,14 @@ final class CronjobController
     #[ListExport('cronjobs', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
-        $definition = self::definition();
+        $language = DashboardController::language($context);
+        $definition = $this->definition($language);
         $query = $definition->parse($request);
         $builder = $this->cronjobs->query();
         $total = $definition->apply($builder, $query);
         $rows = $builder->executeQuery()->fetchAllAssociative();
 
-        return ListDefinition::result(array_map(fn (array $row): array => $this->present(CronjobRepository::row($row)), $rows), $total, $query, $rows);
+        return ListDefinition::result(array_map(fn (array $row): array => $this->present(CronjobRepository::row($row), $language), $rows), $total, $query, $rows);
     }
 
     /**
@@ -146,7 +134,7 @@ final class CronjobController
     #[AdminRoute(path: '/cronjobs/{id}', methods: ['GET'], name: 'cronjobs.detail', acl: 'config:read', requirements: self::ID)]
     public function detail(Request $request, AdminApiContext $context): array
     {
-        return $this->load((int) $request->attributes->get('id'));
+        return $this->load((int) $request->attributes->get('id'), $context);
     }
 
     #[AdminRoute(path: '/cronjobs', methods: ['POST'], name: 'cronjobs.create', acl: 'config:create')]
@@ -161,7 +149,7 @@ final class CronjobController
         $next ??= date('Y-m-d H:i:s');
         $this->connection->insert('s_crontab', self::columns($input) + ['data' => '', '`next`' => $next, '`end`' => $next, 'pluginID' => 0]);
 
-        return ResponseFactory::json($this->load((int) $this->connection->lastInsertId()), 201);
+        return ResponseFactory::json($this->load((int) $this->connection->lastInsertId(), $context), 201);
     }
 
     /**
@@ -200,7 +188,7 @@ final class CronjobController
             ], ['id' => $id]);
         });
 
-        return $this->load($id);
+        return $this->load($id, $context);
     }
 
     #[AdminRoute(path: '/cronjobs/{id}', methods: ['DELETE'], name: 'cronjobs.delete', acl: 'config:delete', requirements: self::ID)]
@@ -240,7 +228,7 @@ final class CronjobController
             $this->connection->update('s_crontab', self::releaseColumns($row), ['id' => $id]);
         });
 
-        return $this->load($id);
+        return $this->load($id, $context);
     }
 
     /**
@@ -263,7 +251,7 @@ final class CronjobController
             $this->connection->update('s_crontab', ['`next`' => date('Y-m-d H:i:s', self::dueTime($row['next'], $row['interval'], time()))], ['id' => $id]);
         });
 
-        return $this->load($id);
+        return $this->load($id, $context);
     }
 
     /**
@@ -280,9 +268,27 @@ final class CronjobController
     }
 
     /**
+     * @param string $language "de" or "en"
+     */
+    private function definition(string $language): ListDefinition
+    {
+        return new ListDefinition([
+            new ListColumn('id', 'c.id', ListColumn::TYPE_INTEGER),
+            new ListColumn('title', CronjobTitles::sql($this->connection, $language), searchable: true),
+            new ListColumn('name', 'c.name', searchable: true),
+            new ListColumn('action', 'c.action', searchable: true),
+            new ListColumn('active', CronjobRepository::ACTIVE, ListColumn::TYPE_BOOLEAN),
+            new ListColumn('interval', 'c.`interval`', ListColumn::TYPE_INTEGER),
+            new ListColumn('nextRunAt', 'c.`next`', ListColumn::TYPE_DATETIME),
+            new ListColumn('lastStartAt', 'c.`start`', ListColumn::TYPE_DATETIME),
+            new ListColumn('lastEndAt', 'c.`end`', ListColumn::TYPE_DATETIME),
+        ], 'title', 'c.id');
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function load(int $id): array
+    private function load(int $id, AdminApiContext $context): array
     {
         $row = $this->cronjobs->find($id);
         $result = [];
@@ -296,7 +302,7 @@ final class CronjobController
             $result[] = ['name' => '', 'value' => mb_substr($this->redactor->text((string) $data), 0, 1000)];
         }
 
-        return $this->present($row) + [
+        return $this->present($row, DashboardController::language($context)) + [
             'disableOnError' => $row['disableOnError'],
             'informTemplate' => $row['informTemplate'],
             'informMail' => $row['informMail'],
@@ -311,12 +317,13 @@ final class CronjobController
      *
      * @return array<string, mixed>
      */
-    private function present(array $row): array
+    private function present(array $row, string $language): array
     {
         $error = CronjobRepository::error($row['data']);
 
         return [
             'id' => $row['id'],
+            'title' => CronjobTitles::title($row, $language),
             'name' => $row['name'],
             'action' => $row['action'],
             'active' => $row['active'],

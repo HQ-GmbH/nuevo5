@@ -115,7 +115,7 @@ interface Page {
 }
 
 const job = (changes: Partial<Cronjob> = {}): Cronjob => ({
-  id: 7, name: 'Aufräumen', action: 'clearing', active: true, interval: 86400, nextRunAt: '2026-12-23T03:00:21+01:00', lastStartAt: '2026-12-22T03:00:00+01:00', lastEndAt: null,
+  id: 7, title: 'Aufräumen', name: 'Aufräumen', action: 'clearing', active: true, interval: 86400, nextRunAt: '2026-12-23T03:00:21+01:00', lastStartAt: '2026-12-22T03:00:00+01:00', lastEndAt: null,
   state: 'stuck', blocked: true, safeToRelease: true, error: null, origin: 'core', plugin: null, deletable: false, disableOnError: false, informTemplate: '', informMail: '', result: [], handled: true, changed: 'abc', ...changes,
 });
 const get = vi.fn();

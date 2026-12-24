@@ -18,7 +18,7 @@ import { useCronjobTexts } from './cronjobTexts';
 
 const { t } = useI18n();
 const session = useSessionStore();
-const { title, intervalText } = useCronjobTexts();
+const { intervalText } = useCronjobTexts();
 const list = ref<{ reload: () => void } | null>(null);
 
 const classicTo = computed(() => {
@@ -26,7 +26,7 @@ const classicTo = computed(() => {
   return entry ? { name: 'legacy', params: { id: String(entry.id) } } : null;
 });
 const columns = computed(() => [
-  { key: 'name', title: t('cronjobs.name'), link: (item: CronjobListItem) => ({ name: 'cronjob', params: { id: item.id } }) },
+  { key: 'title', title: t('cronjobs.name'), link: (item: CronjobListItem) => ({ name: 'cronjob', params: { id: item.id } }) },
   { key: 'state', title: t('cronjobs.stateTitle') },
   { key: 'interval', title: t('cronjobs.interval') },
   { key: 'lastStartAt', title: t('cronjobs.lastStart'), format: 'datetime' as const },
@@ -54,8 +54,8 @@ const filters = computed(() => [{ key: 'active', title: t('cronjobs.active') }])
     exportable
     :empty-text="t('cronjobs.empty')"
   >
-    <template #[`item.name`]="{ item }">
-      <router-link :to="{ name: 'cronjob', params: { id: (item as CronjobListItem).id } }">{{ title(item as CronjobListItem) }}</router-link>
+    <template #[`item.title`]="{ item }">
+      <router-link :to="{ name: 'cronjob', params: { id: (item as CronjobListItem).id } }">{{ (item as CronjobListItem).title }}</router-link>
       <div v-if="(item as CronjobListItem).plugin && (item as CronjobListItem).origin === 'plugin'" class="text-body-2 text-medium-emphasis">{{ (item as CronjobListItem).plugin }}</div>
     </template>
     <template #[`item.state`]="{ item }">
