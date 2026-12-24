@@ -460,7 +460,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
             </div>
             <v-list-item :prepend-icon="mdiFileExportOutline" :title="t('importExport.export.all')" @click="exportAll" />
             <template v-if="massEditMenu(options).menu">
-              <v-divider class="my-1" />
+              <v-divider class="my-1" aria-hidden="true" />
               <v-list-item v-if="massEditMenu(options).edit" :prepend-icon="mdiTableEdit" :title="t('massEdit.editAll')" @click="editAll" />
               <v-list-item :prepend-icon="mdiHistory" :title="t('articles.runs')" @click="runsOpen = true" />
             </template>
