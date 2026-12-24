@@ -172,6 +172,32 @@ describe('Native events, focus and announcements', function () {
             expect(document.activeElement.className).toBe('cart--link');
         });
 
+        it('calculates the shipping costs also after an item was removed, keeps the focus and announces the total', function () {
+            function calculator(country, total) {
+                return cart(['a']).replace('1 €*', total) + '<form class="table--shipping-costs" action="/shipping"><select name="sCountry" id="country">' +
+                    ['2', '5'].map(function (id) { return '<option value="' + id + '"' + (id === country ? ' selected' : '') + '>' + id + '</option>'; }).join('') +
+                    '</select><select name="sPayment" id="payment"><option value="1">1</option></select></form>';
+            }
+
+            $('#removeb').trigger('click');
+            requests.pop().success(calculator('2', '10 €*'));
+            $.a11y.announce.mockClear();
+
+            $('#country').val('5').trigger('focus').trigger('change');
+            expect(requests).toHaveLength(1);
+            expect([requests[0].url, requests[0].data]).toEqual(['/shipping', 'sCountry=5&sPayment=1']);
+            requests.pop().success('');
+            requests[0].success(calculator('5', '14 €*'));
+            requests.pop().complete();
+
+            expect(document.activeElement.id).toBe('country');
+            expect($.a11y.announce.mock.calls).toEqual([['total 14 €']]);
+
+            // Loaded another time: still one request for a change
+            $('#payment').trigger('change');
+            expect(requests).toHaveLength(1);
+        });
+
         it('tells when the off-canvas cart opens and closes', function () {
             var element = $('.container--ajax-cart')[0];
 
@@ -200,6 +226,28 @@ describe('Native events, focus and announcements', function () {
             expect(names()).toContain('dialog-opened');
             expect(requests).toHaveLength(1);
         });
+    });
+
+    it('has one overlay if a modal box is opened twice', function () {
+        var clicked;
+
+        $.modal.open('one', { animationSpeed: 0, closeOnOverlay: false });
+        jest.advanceTimersByTime(50);
+        $.modal.open('two', { animationSpeed: 0 });
+        jest.advanceTimersByTime(50);
+        expect($('.js--overlay')).toHaveLength(1);
+
+        clicked = $('.js--overlay').trigger('click').trigger('transitionend');
+        expect(clicked.hasClass('is--open')).toBe(false);
+        expect($('.js--overlay')).toHaveLength(0);
+        expect(names().filter(function (name) { return /dialog/.test(name); })).toEqual(['dialog-opened', 'dialog-closed']);
+
+        $.modal.open('one', { animationSpeed: 0 });
+        jest.advanceTimersByTime(50);
+        $.modal.open('two', { animationSpeed: 0, overlay: false });
+        $('.js--overlay').trigger('transitionend');
+        expect($('.js--overlay')).toHaveLength(0);
+        $.modal.close();
     });
 
     it('tells when a modal box opens, changes and closes', function () {

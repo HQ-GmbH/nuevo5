@@ -173,6 +173,8 @@
 
             me.$el.on(me.getEventName('click'), me.opts.removeItemSelector, $.proxy(me.onRemoveButtonClick, me));
             me.$el.on(me.getEventName('click touchstart'), me.opts.offcanvasCloseElSelector, $.proxy(me.onCloseButtonClick, me));
+            // Delegated: the content is replaced after every change of the cart
+            me.$el.on(me.getEventName('change'), me.opts.shippingCalculatorOptions, $.proxy(me.onShippingCalculationChange, me));
 
             if (me.isDisplayMode('offcanvas')) {
                 me._on(me._$triggerEl, 'click touchstart', $.proxy(me.onMouseEnter, me));
@@ -227,7 +229,6 @@
                 .find('.ajax--cart .alert')
                 .removeClass('is--hidden');
             picturefill();
-            this._on(this.$el.find(this.opts.shippingCalculatorOptions), 'change', $.proxy(this.onShippingCalculationChange, this));
 
             $.publish('plugin/swCollapseCart/onArticleAdded', [this]);
 
@@ -517,7 +518,6 @@
                     $el.html(result);
                     picturefill();
                     window.StateManager.updatePlugin('*[data-notification-message-close="true"]', 'swNotificationMessageClose');
-                    me._on(me.$el.find(me.opts.shippingCalculatorOptions), 'change', $.proxy(me.onShippingCalculationChange, me));
                     if (typeof callback === 'function') {
                         callback();
                     }
@@ -606,7 +606,8 @@
          */
         onShippingCalculationChange: function(event) {
             var me = this,
-                form = $(event.target).closest('form');
+                form = $(event.target).closest('form'),
+                fieldName = $.contains(me.$el[0], document.activeElement) ? event.target.name : null;
 
             $.publish('plugin/swCollapseCart/onShippingCalculationChange', [this]);
 
@@ -617,13 +618,55 @@
                 url: form.attr('action'),
                 data: form.serialize(),
                 success: function(res) {
-                    me.loadCart(function () {}, {
+                    me.loadCart(function () {
+                        if (fieldName) {
+                            me.restoreShippingFocus(fieldName);
+                        }
+                        me.announceTotal();
+                    }, {
                         openShippingCalculations: true
                     });
                     $.publish('plugin/swCollapseCart/onShippingCalculationChangeFinished', [this]);
                     window.nuevo5Events.dispatch('cart-changed', { reason: 'shipping' });
                 }
             });
+        },
+
+        /**
+         * WCAG 2.4.3: after a change in the shipping calculator the focus goes back to the same field, otherwise to the
+         * first field or the button that closes the cart. Does nothing if the user has moved on meanwhile.
+         *
+         * @param {String} fieldName
+         */
+        restoreShippingFocus: function (fieldName) {
+            var me = this,
+                active = document.activeElement,
+                $fields = me.$el.find(me.opts.shippingCalculatorOptions);
+
+            if (active && active !== document.body && active !== me.$el[0]) {
+                return;
+            }
+
+            $.a11y.focusFirst([].concat(
+                $fields.filter(function () {
+                    return this.name === fieldName;
+                }).get(),
+                $fields.get(),
+                me.$el.find(me.opts.offcanvasCloseElSelector).get()
+            ));
+        },
+
+        /**
+         * WCAG 4.1.3: the new total for screen readers after a change of country, payment or shipping method.
+         */
+        announceTotal: function () {
+            var amount = $.trim(this.$el.find(this.opts.amountSelector).first().text().replace('*', ''));
+
+            if (amount) {
+                $.a11y.announce($.a11y.snippet('checkoutTotal').replace('%s', function () {
+                    return amount;
+                }));
+            }
         },
 
         /**

@@ -265,15 +265,26 @@
         open: function (content, options) {
             var me = this,
                 $modalBox = me._$modalBox,
+                previous = me.options,
+                overlay = me._overlay,
                 opts;
 
             me.options = opts = $.extend({}, me.defaults, options);
 
-            if (opts.overlay) {
+            // Opened again without closing it: a second overlay would hide the first one from $.overlay.close()
+            if (me._isOpen && previous.overlay && overlay === $.overlay.overlay && (overlay.isOpen || overlay._timeout)) {
+                if (opts.overlay) {
+                    overlay.options.closeOnClick = opts.closeOnOverlay;
+                    overlay.$overlay.toggleClass(overlay.options.closableClass, opts.closeOnOverlay);
+                } else {
+                    $.overlay.close();
+                }
+            } else if (opts.overlay) {
                 $.overlay.open($.extend({}, {
                     closeOnClick: opts.closeOnOverlay,
                     onClose: $.proxy(me.onOverlayClose, me)
                 }));
+                me._overlay = $.overlay.overlay;
             }
 
             if (!$modalBox) {
