@@ -40,6 +40,7 @@ import { useConfirm } from '../composables/confirm';
 import { useUnsavedChanges } from '../composables/useUnsavedChanges';
 import { apiUrl, parseConfig } from '../config';
 import { i18n, LOCALES } from '../i18n';
+import { useOpenTabsStore } from '../stores/openTabs';
 import { useSessionStore } from '../stores/session';
 import { fileUrl, parts } from './files';
 import { emptyRegistration } from './registry';
@@ -226,6 +227,9 @@ export function connect(entry: StartableEntry, router: ReturnType<typeof useRout
     asset: (file: string) => fileUrl(entry, file),
     pageLink: (name: string, params?: Record<string, string>, query?: Record<string, string>) => ({ name: `ext.${entry.prefix}.${name}`, ...(params ? { params } : {}), ...(query ? { query } : {}) }),
     recordLink: (kind: keyof typeof RECORD_PAGES, id: number) => ({ name: RECORD_PAGES[kind], params: { id: String(id) } }),
+    closeRecord(link: RouteLocationRaw) {
+      useOpenTabsStore().close(router.resolve(link).path);
+    },
 
     pages: { add: (page: PageDefinition) => add('pages', page?.name, () => validate.page(page, owner, added)) },
     tabs: { add: (kind, tab) => add('tabs', tab?.name, () => validate.tab(kind, tab, owner, added.tabs)) },

@@ -36,6 +36,7 @@
             "cards": {
                 "add": "(kind: CardKind, card: CardDefinition): void"
             },
+            "closeRecord": "(link: RouteLocationRaw): void",
             "columns": {
                 "cell": "(list: ListKind, column: string, component: Lazy): void"
             },

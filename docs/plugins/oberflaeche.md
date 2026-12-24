@@ -21,6 +21,7 @@ sdk.pages.add({ name: 'assign', path: 'assign', title: 'assign', rights: UPDATE,
 - `menu.area`: `orders`, `articles`, `customers`, `content`, `marketing`, `reports`, `settings` oder `own` für einen eigenen Hauptpunkt. Seiten ohne `menu` erreichst Du über `sdk.pageLink('table', { id: '5' })`.
 - `replaces: { controller: 'AcmeOld' }`: Der klassische Menüpunkt Deines Plugins öffnet diese Seite.
 - Die Seite selbst beginnt mit `sdk.ui.PageHeader`. `sdk.guardUnsaved(dirty)` fragt vor dem Verlassen nach.
+- Gibt es einen Datensatz nicht mehr, weil Dein Plugin ihn gelöscht hat oder der Server mit `404` antwortet, nimmt `sdk.closeRecord(sdk.pageLink('table', { id: '5' }))` ihn aus „Offene Vorgänge“ ([`TablePage.vue`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin-src/TablePage.vue)).
 
 ## 2. Reiter und Karten
 

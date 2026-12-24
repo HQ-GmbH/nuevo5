@@ -26,6 +26,11 @@ const state = computed(() => JSON.stringify([name.value, rows.value]));
 const dirty = computed(() => ready.value && state.value !== saved.value);
 sdk.guardUnsaved(dirty);
 
+/** A deleted table does not stay under the open records of the backend */
+function closeTab(): void {
+  sdk.closeRecord(sdk.pageLink('table', { id: String(id) }));
+}
+
 async function load(): Promise<void> {
   loadError.value = null;
   try {
@@ -39,6 +44,9 @@ async function load(): Promise<void> {
     ready.value = true;
   } catch (problem) {
     loadError.value = problem;
+    if ((problem as Partial<SdkProblem>).status === 404) {
+      closeTab();
+    }
   }
 }
 
@@ -75,7 +83,10 @@ function save(): Promise<void> {
 
 async function remove(): Promise<void> {
   if (await sdk.confirm({ title: 'deleteTitle', text: 'deleteText', confirmLabel: 'delete', danger: true })) {
-    await run(() => sdk.api.delete(`${url}/${id}`));
+    await run(async () => {
+      await sdk.api.delete(`${url}/${id}`);
+      closeTab();
+    });
   }
 }
 

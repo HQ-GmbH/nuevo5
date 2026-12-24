@@ -12,10 +12,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { type Component, h } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { parts } from '../src/extensions/files';
+import { useOpenTabsStore } from '../src/stores/openTabs';
 import { actionsFor, cardsFor, cellFor, clearRegistry, emotionElements, extensionPages, tabsFor, tileFor } from '../src/extensions/registry';
 import { extensions } from '../src/extensions/state';
 import { i18n } from '../src/i18n';
-import { world, type World } from './support/extensions';
+import { problem, type World, world } from './support/extensions';
 import { createApp, TreeNode } from './support/nodeTree';
 
 // import.meta.url is the address of a page in this environment
@@ -146,6 +147,14 @@ describe('example with a build', () => {
     expect((await draw(create, {}, '/ext/acme-size-advisor/tables/new')).text).toContain('Neue Tabelle');
     const fields = (await draw(edit, {}, '/ext/acme-size-advisor/tables/7')).all('v-text-field');
     expect(fields.map(({ props }) => props['modelValue'] ?? props['model-value'])).toEqual(expect.arrayContaining(['Hemden', 'M']));
+    // a table that is gone does not stay under the open records
+    const tabs = useOpenTabsStore();
+    tabs.open('/ext/acme-size-advisor/tables/7', 'Hemden');
+    tabs.open('/ext/acme-size-advisor/tables/8', 'Hosen');
+    used.server.answer = () => { throw problem(404); };
+    await draw(edit, {}, '/ext/acme-size-advisor/tables/8');
+    expect(tabs.tabs.map(({ title }) => title)).toEqual(['Hemden']);
+    used.server.answer = answer;
     expect((await draw(assign, {}, '/ext/acme-size-advisor/assign?ids=5,6')).text).not.toBe('');
     const open = await draw(tab, record);
     const chosen = (): unknown => { const { props } = open.all('v-select')[0]!; return props['modelValue'] ?? props['model-value'] ?? null; };

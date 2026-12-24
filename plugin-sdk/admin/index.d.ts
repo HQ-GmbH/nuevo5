@@ -97,6 +97,8 @@ export interface AdminSdk {
   pageLink(name: string, params?: Record<string, string>, query?: Record<string, string>): RouteLocationRaw;
   /** Link to a page of the core */
   recordLink(kind: RecordKind, id: number): RouteLocationRaw;
+  /** Removes a record that no longer exists from the open records; $link: from pageLink() or recordLink() */
+  closeRecord(link: RouteLocationRaw): void;
 
   readonly pages: { add(page: PageDefinition): void };
   readonly tabs: { add(kind: RecordKind, tab: TabDefinition): void };

@@ -8,6 +8,7 @@ import { scriptsChanged } from '../src/extensions/list';
 import { actionsFor, extensionPages, tabsFor } from '../src/extensions/registry';
 import { checkPlugins, extensions, hasNotice, pluginsChanged, startAgain } from '../src/extensions/state';
 import { i18n } from '../src/i18n';
+import { useOpenTabsStore } from '../src/stores/openTabs';
 import { useSessionStore } from '../src/stores/session';
 import { entry, problem, world } from './support/extensions';
 
@@ -305,6 +306,12 @@ describe('object of a plugin', () => {
       expect(used.router.resolve(sdk.recordLink(kind, 5)).path).toMatch(/\/5$/);
     }
     expect([sdk.asset('icons/a.svg'), sdk.apiUrl(`${sdk.apiBase}/image`)]).toEqual(['/custom/plugins/AcmeSize/Resources/admin/icons/a.svg?v=9f3c2a71b0d4e856', '/admin-api/v1/plugins/acme-size/image']);
+    const open_ = useOpenTabsStore();
+    open_.open('/customers/5', 'Max Muster');
+    open_.open('/orders/5', '20002');
+    sdk.closeRecord(sdk.recordLink('customer', 5));
+    sdk.closeRecord(sdk.recordLink('customer', 6));
+    expect(open_.tabs.map(({ path }) => path)).toEqual(['/orders/5']);
     expect(() => sdk.asset('../../config.xml')).toThrow();
     await expect(sdk.api.get('//evil.example/x')).rejects.toThrow('one slash');
     used.server.answer = () => ({ data: [1] });
