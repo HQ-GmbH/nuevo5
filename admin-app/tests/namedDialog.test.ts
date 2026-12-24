@@ -40,6 +40,21 @@ describe('name of a dialog', () => {
     app.unmount();
   });
 
+  it('is the title of the step before after going back', async () => {
+    const root = new TreeNode('root');
+    const step = ref(1);
+    // as v-if beside each other: the title of the first step is drawn while the second one still exists
+    createApp({ render: () => h(NamedDialog, null, () => [1, 2].map((number) => (step.value === number ? h(NamedCardTitle, { key: number }, () => `Step ${number}`) : null))) }).mount(root);
+    for (const next of [2, 1]) {
+      step.value = next;
+      await nextTick();
+      await nextTick();
+      const dialog = root.all('dialog')[0];
+      expect(dialog?.props['aria-labelledby']).toBeTruthy();
+      expect(dialog?.all('h2').map((title) => [title.text, title.props.id])).toEqual([[`Step ${next}`, dialog?.props['aria-labelledby']]]);
+    }
+  });
+
   it('may be set by the page', () => {
     const root = new TreeNode('root');
     createApp({ render: () => [
