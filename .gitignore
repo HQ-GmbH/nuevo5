@@ -145,3 +145,6 @@ tests/phpunit-full-coverage.xml
 .devenv*
 devenv.local.nix
 
+
+# Git bundles for copying a state to another computer
+/*.bundle
