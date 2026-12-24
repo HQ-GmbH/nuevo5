@@ -114,11 +114,11 @@ Einschalten, im Ordner des Shops:
 
 ```bash
 bin/console sw:plugin:refresh
-bin/console sw:plugin:install --activate AcmeHello
+bin/console sw:plugin:install --activate --clear-cache AcmeHello
 bin/console nuevo5:extension:check AcmeHello
 ```
 
-Melde Dich unter `/admin/` an: Die Seite steht im Menü unter „Inhalte“. Nach einer Änderung an einer dieser Dateien genügt es, die Seite im Browser neu zu laden. Änderungen an PHP und XML brauchen „Cache leeren“.
+Melde Dich unter `/admin/` an: Die Seite steht im Menü unter „Inhalte“. Nach einer Änderung an einer dieser Dateien genügt es, die Seite im Browser neu zu laden. Änderungen an PHP und XML brauchen „Cache leeren“, ebenso Einschalten, Update und Ausschalten: Auf der Konsole erledigt das `--clear-cache`. Ohne ihn fehlen neue Routen (404) und Templates.
 
 **Es erscheint nichts?** Der Prüfbefehl nennt Fehler in den Dateien, die Konsole des Browsers Fehler im Skript. Hängt das Backend, startet `/admin/?extensions=off` dieses Fenster ohne Plugins.
 

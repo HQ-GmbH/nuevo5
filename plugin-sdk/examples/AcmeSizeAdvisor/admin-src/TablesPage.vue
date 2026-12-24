@@ -10,7 +10,7 @@ const canUpdate = sdk.can('acme_size_advisor', 'update');
 const tables = ref<TableEntry[] | null>(null);
 const secret = ref('');
 // apiUrl() starts with a slash, the other system needs the whole address
-const hookUrl = new URL(sdk.apiUrl(`${sdk.apiBase}/hooks/tables`), window.location.href).href;
+const hookUrl = window.location.origin + sdk.apiUrl(`${sdk.apiBase}/hooks/tables`);
 const error = ref<unknown>(null);
 
 async function load(): Promise<void> {

@@ -153,7 +153,7 @@ describe('example with a build', () => {
     // the tab that is open follows the action "remove"
     assigned = null;
     used.server.answer = (path) => (path.endsWith('/assign') ? { done: 1, missing: [] } : answer(path));
-    await actionsFor('record', 'article', all, 1)[0]!.action.run({ id: 5 } as never);
+    await actionsFor('record', 'article', all, 1)[0]!.run({ id: 5 });
     await new Promise((resolve) => { setTimeout(resolve, 20); });
     expect(chosen()).toBe(null);
     expect((await draw(card, record)).text).toContain('Oxford');

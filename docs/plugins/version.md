@@ -22,7 +22,20 @@ Passt die Version nicht, schaltet der Shop nur die Erweiterung ab und nennt den 
 - Gib jedem `match` über Werte des SDK einen Zweig `default`: Neue Werte kommen in Nebenversionen dazu.
 - Ändere Präfix, Namen von Seiten, Spalten, Kacheln, Berichten und Prüfungen nie. Benutzer haben sie gespeichert.
 
-## 3. Prüfen
+## 3. Update
+
+Erhöhe `<version>` in `plugin.xml`, tausche die Dateien aus und starte im Ordner des Shops:
+
+```bash
+bin/console sw:plugin:update --clear-cache AcmeSizeAdvisor
+bin/console sw:theme:cache:generate   # nur bei JavaScript oder Stilen für den Shop
+```
+
+Welche Caches der Shop dabei leert, sagt `update()` mit `scheduleClearCache()`, wie in den Vorlagen.
+
+Ändern sich Deine Tabellen, passe sie dort an: `install()` läuft beim Update nicht noch einmal. `$context->getCurrentVersion()` nennt die bisherige Version.
+
+## 4. Prüfen
 
 ```bash
 bin/console nuevo5:extension:check AcmeSizeAdvisor

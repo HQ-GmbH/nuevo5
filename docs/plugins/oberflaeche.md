@@ -49,6 +49,7 @@ Vollständig: [`ArticleTab.vue`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin
 ```ts
 const clear = async ({ id }: { id: number }): Promise<ActionResult> => {
   await sdk.api.post(`${sdk.apiBase}/assign`, { ids: [id], tableId: null });
+  assignmentCleared.value += 1;
   return { message: 'cleared', reload: true };
 };
 const confirm = { title: 'clearTitle', confirmLabel: 'clear', danger: true };
@@ -58,7 +59,7 @@ sdk.actions.add({ place: 'selection', on: 'articles', name: 'assign', label: 'as
 sdk.actions.add({ place: 'toolbar', on: 'articles', name: 'tables', label: 'title', rights: READ, run: () => sdk.router.push(sdk.pageLink('tables')) });
 ```
 
-`record` steht unter „Weitere Aktionen“ im Kopf eines Datensatzes; die übrigen Plätze beschreibt [Listen](listen.md#5-aktionen). Rückfrage, Sperre, Meldung und Neuladen übernimmt das Backend: Gib `{ message, failed, reload }` zurück oder wirf den Fehler von `sdk.api` weiter.
+`record` steht unter „Weitere Aktionen“ im Kopf eines Datensatzes; die übrigen Plätze beschreibt [Listen](listen.md#5-aktionen). `assignmentCleared` meldet es dem offenen Reiter (Abschnitt 2). Rückfrage, Sperre, Meldung und Neuladen übernimmt das Backend: Gib `{ message, failed, reload }` zurück oder wirf den Fehler von `sdk.api` weiter.
 
 ## 4. Texte
 
