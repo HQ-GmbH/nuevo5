@@ -73,6 +73,13 @@ describe('record that does not exist', () => {
     app.unmount();
   });
 
+  it('is told to screen readers', () => {
+    const template = readFileSync(join(FEATURES, '../components/ErrorPage.vue'), 'utf8');
+    const message = /<div class="error-page__message" role="alert">([\s\S]*?)<\/div>/.exec(template)?.[1] ?? '';
+    expect(message).toContain('<h1>');
+    expect(message).toContain('errorPage.text.');
+  });
+
   it('leads to the list, also without an entry in the menu', () => {
     const router = createRouter({ history: createMemoryHistory(), routes: [...emotions.routes, { path: '/things/:id', name: 'thing', component: OTHER.component }, OTHER] as never });
     expect(overviewPath('/emotions/99999/settings', router)).toBe('/emotions');

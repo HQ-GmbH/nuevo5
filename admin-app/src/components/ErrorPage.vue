@@ -23,10 +23,13 @@ function reload(): void {
 
 <template>
   <section class="error-page">
-    <p class="error-page__code">{{ t('errorPage.code', { status }) }}</p>
-    <h1>{{ title ?? t(`errorPage.title.${status}`) }}</h1>
-    <p>{{ text ?? t(`errorPage.text.${status}`) }}</p>
-    <p v-if="right">{{ t('errorPage.right', { right }) }}</p>
+    <!-- Often replaces a page after its data has been requested: screen readers have to be told -->
+    <div class="error-page__message" role="alert">
+      <p class="error-page__code">{{ t('errorPage.code', { status }) }}</p>
+      <h1>{{ title ?? t(`errorPage.title.${status}`) }}</h1>
+      <p>{{ text ?? t(`errorPage.text.${status}`) }}</p>
+      <p v-if="right">{{ t('errorPage.right', { right }) }}</p>
+    </div>
     <div class="error-page__actions">
       <v-btn v-if="status === 500" color="primary" variant="flat" @click="reload">{{ t('errorPage.reload') }}</v-btn>
       <v-btn :color="status === 500 ? undefined : 'primary'" :variant="status === 500 ? 'outlined' : 'flat'" :active="false" :to="{ name: 'home' }">{{ t('errorPage.home') }}</v-btn>
@@ -36,10 +39,13 @@ function reload(): void {
 </template>
 
 <style scoped>
-.error-page {
+.error-page,
+.error-page__message {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.error-page {
   max-width: 640px;
   padding: 24px 0;
 }
