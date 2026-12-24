@@ -28,7 +28,7 @@ import { useMenuReload } from '../menuReload';
 import { MODULES } from '../modules';
 import { activeEntry, allEntries, entryRoute } from '../navigation';
 import { missingRight } from '../pageAccess';
-import { missingRecord } from '../missingRecord';
+import { missingRecord, overviewPath } from '../missingRecord';
 import { pageFailure, reportPageFailure, stopsPage } from '../pageFailure';
 import { usePageTitle } from '../pageTitle';
 import { passwordQuestion } from '../passwordPrompt';
@@ -237,6 +237,7 @@ async function closeTab(path: string): Promise<void> {
 
 const missing = computed(() => missingRight(String(route.name ?? ''), { admin: session.session?.user.role?.admin === true, canAny: session.canAny }));
 const recordMissing = computed(() => missingRecord.value === route.path);
+const overview = computed(() => (active.value !== null ? listRoute.value : overviewPath(route.path, router)));
 const failure = computed<403 | 404 | 500 | null>(() => (pageFailure.value !== null ? 500 : missing.value !== null ? 403 : recordMissing.value ? 404 : null));
 watch(() => route.fullPath, () => {
   pageFailure.value = null;
@@ -299,7 +300,7 @@ async function logout(): Promise<void> {
     <ExtensionNotice v-if="hasNotice" />
     <div id="main" tabindex="-1" class="shell-page" :class="{ 'shell-page--fluid': fluid && failure === null, 'shell-page--legacy': route.name === 'legacy', 'shell-page--record': recordPage }">
       <ErrorPage v-if="failure === 404" :status="404" :title="t('errorPage.recordTitle')" :text="t('errorPage.recordText')">
-        <v-btn v-if="active !== null" variant="outlined" :active="false" :to="listRoute">{{ t('errorPage.list') }}</v-btn>
+        <v-btn v-if="overview !== null" variant="outlined" :active="false" :to="overview">{{ t('errorPage.list') }}</v-btn>
       </ErrorPage>
       <ErrorPage v-else-if="failure !== null" :status="failure" :right="failure === 403 ? missing : null" />
       <router-view v-else />

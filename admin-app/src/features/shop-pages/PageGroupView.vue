@@ -96,14 +96,13 @@ async function load(): Promise<void> {
   stored.value = groupForm(null);
   loading.value = true;
   try {
-    groups.value = (await session.api().get<{ data: PageGroup[] }>('/page-groups')).data;
-    if (id !== undefined && id === props.id) {
-      const group = groups.value.find((item) => item.id === Number(id));
-      if (group) {
-        apply(group);
-      } else {
-        loadError.value = t('save.notFound');
-      }
+    const [list, group] = await Promise.all([
+      session.api().get<{ data: PageGroup[] }>('/page-groups'),
+      id === undefined ? null : session.api().get<PageGroup>(`/page-groups/${id}`),
+    ]);
+    groups.value = list.data;
+    if (group !== null && id === props.id) {
+      apply(group);
     }
   } catch (error) {
     noteMissing(error);
