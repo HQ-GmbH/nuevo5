@@ -103,6 +103,7 @@ const TASKS: Readonly<Record<string, (menu: readonly MenuItem[], can: Can) => Ro
   'low-stock': () => ({ name: 'articles', query: { lowStock: '1' } }),
   reviews: (menu) => (menuTarget(menu, 'Vote') !== null ? { name: 'reviews', query: { view: 'waiting' } } : null),
   'merchant-requests': (_menu, can) => (can('customer', 'read') ? { name: 'customers', query: { merchantRequests: '1' } } : null),
+  'webhooks-disabled': () => ({ name: 'webhooks', query: { 'f.active': 'false' } }),
 };
 
 export function taskTarget(task: DashboardTask, menu: readonly MenuItem[], can: Can, hasRoute: (name: string) => boolean): RouteLocationRaw | null {

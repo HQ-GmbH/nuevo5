@@ -1,10 +1,10 @@
 # Webhooks
 
-Modul `webhooks` (24.12.2026). Der Shop meldet gespeicherte Änderungen signiert an andere Systeme und nimmt signierte Nachrichten für Plugins an. Endpunkte: [`../admin-api/webhooks.md`](../admin-api/webhooks.md). Aufbau der Nachrichten: [`../plugins/webhooks.md`](../plugins/webhooks.md). Die Seite im Backend folgt; bis dahin geht alles über die Admin-API.
+Modul `webhooks` (24.12.2026). Der Shop meldet gespeicherte Änderungen signiert an andere Systeme und nimmt signierte Nachrichten für Plugins an. Endpunkte: [`../admin-api/webhooks.md`](../admin-api/webhooks.md). Aufbau der Nachrichten: [`../plugins/webhooks.md`](../plugins/webhooks.md). Seite im Backend: Einstellungen → Alle Einstellungen → Webhooks.
 
 ## Einschalten
 
-Vorgabe ist **aus**, der Shop sendet dann nichts. Eingeschaltet wird mit bestätigtem Passwort (Einstellung `nuevo5Webhooks`). Dann verlassen Daten den Shop: Art und Zeitpunkt der Änderung, IDs, Feldnamen, Statusnummern. Namen, E-Mail-Adressen, Bestellnummern und Werte sind nie dabei. IDs von Kunden und Bestellungen lassen sich trotzdem auf Personen beziehen. Ob mit dem Empfänger eine Vereinbarung zur Auftragsverarbeitung nötig ist, klärt der Betreiber.
+Vorgabe ist **aus**, der Shop sendet dann nichts. Eingeschaltet wird auf der Seite „Webhooks“ mit bestätigtem Passwort (Einstellung `nuevo5Webhooks`). Dann verlassen Daten den Shop: Art und Zeitpunkt der Änderung, IDs, Feldnamen, Statusnummern. Namen, E-Mail-Adressen, Bestellnummern und Werte sind nie dabei. IDs von Kunden und Bestellungen lassen sich trotzdem auf Personen beziehen. Ob mit dem Empfänger eine Vereinbarung zur Auftragsverarbeitung nötig ist, klärt der Betreiber.
 
 In der `config.php`:
 
@@ -48,6 +48,21 @@ Aufbewahrt werden angenommene Nachrichten 14 Tage, alle übrigen 30 Tage. Das Au
 
 `IncomingWebhookGuard` steht vor Routen mit dem Attribut `IncomingWebhook`: Größe, Bremse, Signatur, Zeit, Wiederholung, in dieser Reihenfolge. Die Tabelle `s_nuevo5_webhook_received` merkt sich angenommene Nachrichten einen Tag als Hash und falsche Signaturen je Adresse und Minute eine Stunde als gesalzenen Hash. Ein Attribut mit unzulässigen Werten kostet nur die Route des Plugins. Öffentliche schreibende Routen ohne Attribut nennt `bin/console nuevo5:extension:check`.
 
+## Seite im Backend
+
+`admin-app/src/features/webhooks/`, Rechte der Ressource `webhooks`. Ohne `update`, `create` oder `delete` fehlen die Schaltflächen dafür.
+
+| Reiter oder Bereich | Inhalt |
+|---|---|
+| Empfänger | Schalter für den ganzen Shop; die Rückfrage nennt vorher, welche Daten den Shop verlassen. Liste mit Zustand als Symbol und Text |
+| Protokoll | Nachrichten aller Webhooks mit Antwort des Empfängers; angekreuzte erneut senden. Auf der Seite eines Webhooks dasselbe nur für ihn |
+| Eingehend | Hinweis, dass ein Plugin Adresse und Geheimnis zeigt. Der Kern hat dafür keine Endpunkte |
+| Seite eines Webhooks | Name, Adresse, Ereignisse, Zugangsschlüssel des Empfängers, Testnachricht, neues Geheimnis; „Wieder einschalten“, wenn der Shop ihn abgeschaltet hat |
+
+- **Geheimnis:** Die Seite zeigt es nur nach dem Anlegen und nach „Neues Geheimnis erzeugen“. Der Dialog schließt nur mit seiner Schaltfläche, vor dem Verlassen der Seite kommt eine Rückfrage. Es steht weder in der Adresse noch im Speicher des Browsers.
+- **Zugangsschlüssel auswählen** kann nur, wer die Benutzerverwaltung lesen darf (`usermanager:read`). Allen anderen zeigt die Seite die Nummer.
+- **Startseite:** Die Aufgabe `webhooks-disabled` öffnet die Liste, gefiltert auf ausgeschaltete Webhooks.
+
 ## Bausteine
 
 | Klasse in `Nuevo5\AdminApi\Webhook\` | Aufgabe |
@@ -59,4 +74,4 @@ Aufbewahrt werden angenommene Nachrichten 14 Tage, alle übrigen 30 Tage. Das Au
 | `WebhookClient`, `WebhookTarget` | eine Anfrage, erlaubte Ziele |
 | `WebhookChecks`, `DisabledWebhooksTask` | Systemprüfung, Startseite |
 
-Tests: `WebhookApiTest`, `WebhookSendingTest` (gestellte Uhr), `WebhookOutboxTest` (echte Commits), `CheckoutWebhookTest`, `IncomingWebhookTest`, `WebhookClientTest` und `WebhookWorkerTest` (Empfänger auf dem eigenen Rechner). Kein Test sendet nach außen.
+Tests: `WebhookApiTest`, `WebhookSendingTest` (gestellte Uhr), `WebhookOutboxTest` (echte Commits), `CheckoutWebhookTest`, `IncomingWebhookTest`, `WebhookClientTest` und `WebhookWorkerTest` (Empfänger auf dem eigenen Rechner), für die Seite `admin-app/tests/webhooks.test.ts`. Kein Test sendet nach außen.
