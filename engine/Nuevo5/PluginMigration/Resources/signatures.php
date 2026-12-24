@@ -2305,6 +2305,7 @@ return [
         'Shopware\Bundle\PluginInstallerBundle\Struct\DomainStruct' => ['getBalance' => '0 float', 'getDispo' => '0 float', 'getDomain' => '0 string', 'getId' => '0 int', 'isPartner' => '0 bool', 'jsonSerialize' => '0 array'],
         'Shopware\Bundle\SearchBundle\SearchBundle' => ['build' => '1 void'],
         'Shopware\Bundle\SearchBundleDBAL\DependencyInjection\Compiler\DBALHandlerCompilerPass' => ['process' => '1 void'],
+        'Shopware\Bundle\SearchBundleDBAL\ListingPriceHelper' => ['joinSinglePiecePriceGroup' => '1 void'],
         'Shopware\Bundle\SearchBundleDBAL\QueryBuilder' => ['getConnection' => '0 Doctrine\DBAL\Connection'],
         'Shopware\Bundle\SearchBundleDBAL\SearchBundleDBAL' => ['build' => '1 void'],
         'Shopware\Bundle\SearchBundleES\DependencyInjection\Compiler\ESHandlerCompilerPass' => ['process' => '1 void'],
