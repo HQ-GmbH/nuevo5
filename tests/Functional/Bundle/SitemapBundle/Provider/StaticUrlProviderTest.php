@@ -79,6 +79,8 @@ class StaticUrlProviderTest extends TestCase
         yield 'page with its own text' => ['', true];
         yield 'form' => ['shopware.php?sViewport=ticket&sFid=5', true];
         yield 'category' => ['shopware.php?sViewport=cat&sCategory=3', true];
+        yield 'category, other notation' => ['shopware.php?controller=cat&sCategory=3', true];
+        yield 'page with noindex, other notation' => ['shopware.php?controller=newsletter', false];
         yield 'other website' => ['https://www.example.org/page?x=1', false];
         yield 'JavaScript' => ['javascript:openCookieConsentManager()', false];
         yield 'sitemap itself' => ['shopware.php?sViewport=sitemap', false];

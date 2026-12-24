@@ -330,7 +330,7 @@ class SitemapXMLRepository
 
         $blacklist = ['', 'sitemap', 'sitemapXml'];
 
-        if (\in_array($userParams['sViewport'] ?? '', $blacklist, true)) {
+        if (\in_array($userParams['sViewport'] ?? $userParams['controller'] ?? '', $blacklist, true)) {
             return false;
         }
 

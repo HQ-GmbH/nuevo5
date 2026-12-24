@@ -172,8 +172,8 @@ class StaticUrlProvider implements UrlProviderInterface
         }
         $parsedUserParams = (string) parse_url($link, PHP_URL_QUERY);
         parse_str($parsedUserParams, $userParams);
-        // Links to other shops or with JavaScript have no viewport; the router would turn them into the address of the home page
-        $viewport = $userParams['sViewport'] ?? '';
+        // Links to other websites or with JavaScript name no page; the router would turn them into the address of the home page
+        $viewport = $userParams['sViewport'] ?? $userParams['controller'] ?? '';
         if (!\is_string($viewport)) {
             return false;
         }
