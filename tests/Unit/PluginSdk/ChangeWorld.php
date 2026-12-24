@@ -29,6 +29,7 @@ use Nuevo5\PluginSdk\Extension\PluginFolders;
 use Nuevo5\PluginSdk\Internal\CancelledOrders;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
+use Nuevo5\PluginSdk\Internal\ChangeSink;
 use Nuevo5\PluginSdk\Internal\OriginStack;
 use Nuevo5\PluginSdk\Internal\PluginServices;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
@@ -62,8 +63,9 @@ final class ChangeWorld
 
     /**
      * @param array<string, (callable(EntityChange, self): void)|Throwable> $listeners by name of the plugin; an error: its service cannot be created
+     * @param ChangeSink|null                                               $sink      the webhooks
      */
-    public function __construct(array $listeners)
+    public function __construct(array $listeners, ?ChangeSink $sink = null)
     {
         $services = [];
         $plugins = [];
@@ -76,7 +78,7 @@ final class ChangeWorld
         $locator = new ServiceLocator($services);
         $container = new Container();
         $this->origins = new OriginStack($container);
-        $this->collector = new ChangeCollector($locator, $this->origins, fn (): ChangeDispatcher => $this->dispatcher);
+        $this->collector = new ChangeCollector($locator, $this->origins, fn (): ChangeDispatcher => $this->dispatcher, $sink !== null ? static fn (): ChangeSink => $sink : null);
         $this->driver = new SilentDriver();
         // @phpstan-ignore method.internal
         $this->connection = new Connection([], $this->driver);

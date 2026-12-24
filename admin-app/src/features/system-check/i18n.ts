@@ -690,6 +690,15 @@ export default {
             blocked_setting: 'Kopf oder Fuß aller E-Mails enthält einen Befehl, der nicht erlaubt ist (Grundeinstellungen). | {count} Texte für Kopf oder Fuß aller E-Mails enthalten einen Befehl, der nicht erlaubt ist.',
           },
         },
+        'webhooks-disabled': {
+          title: 'Abgeschaltete Webhooks',
+          meaning: 'Der Shop schaltet einen Webhook ab, wenn der Empfänger seit 5 Tagen nichts mehr annimmt oder keine Nachrichten mehr will. Seitdem erfährt das andere System nichts von Änderungen.',
+          advice: 'Prüfe den Empfänger und schalte den Webhook danach wieder ein. Änderungen aus der Zwischenzeit meldet der Shop nicht nachträglich.',
+          finding: {
+            failing: 'Der Empfänger hat 5 Tage lang nichts angenommen. | {count} Webhooks sind abgeschaltet, weil ihre Empfänger nichts angenommen haben.',
+            gone: 'Der Empfänger möchte keine Nachrichten mehr (Status 410). | {count} Webhooks sind abgeschaltet, weil ihre Empfänger keine Nachrichten mehr möchten.',
+          },
+        },
         'customer-records': {
           title: 'Kundenkonten vollständig',
           meaning: 'Ein Konto braucht eine gültige Kundengruppe, sonst stimmen die Preise nicht. Ohne Standardadresse muss der Kunde sie beim nächsten Einkauf ergänzen.',
@@ -1405,6 +1414,15 @@ export default {
             blocked: 'A command is not allowed, the e-mail is not sent (line {line}). | {count} templates contain a command that is not allowed and are not sent.',
             blocked_translation: 'The translation contains a command that is not allowed (line {line}). | {count} translations contain a command that is not allowed.',
             blocked_setting: 'The header or footer of all e-mails contains a command that is not allowed (basic settings). | {count} texts for the header or footer of all e-mails contain a command that is not allowed.',
+          },
+        },
+        'webhooks-disabled': {
+          title: 'Webhooks switched off',
+          meaning: 'The shop switches a webhook off if its receiver has not accepted anything for 5 days or wants no more messages. Since then the other system hears of no changes.',
+          advice: 'Check the receiver, then switch the webhook on again. The shop does not report changes made in the meantime.',
+          finding: {
+            failing: 'The receiver has not accepted anything for 5 days. | {count} webhooks are switched off because their receivers did not accept anything.',
+            gone: 'The receiver wants no more messages (status 410). | {count} webhooks are switched off because their receivers want no more messages.',
           },
         },
         'customer-records': {

@@ -249,6 +249,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Vorschau einer Einkaufswelt | [`emotion-preview.md`](./emotion-preview.md) |
 | Vorlagen, Export und Import von Einkaufswelten | [`emotion-transfer.md`](./emotion-transfer.md) |
 | Erweiterungen des Backends | [`plugin-sdk-server.md`](./plugin-sdk-server.md) |
+| Webhooks | [`webhooks.md`](./webhooks.md) |
 | Updates | [`software-updates.md`](./software-updates.md) |
 
 <!-- Ende der Liste -->

@@ -180,6 +180,8 @@ tags:
     description: Users of the backend with their roles and rights
   - name: vouchers
     description: Vouchers with one code for everybody or individual codes
+  - name: webhooks
+    description: Messages about saved changes to other systems (docs/backend/webhooks.md)
 paths:
   /v1/articles/import-export/fields:
     get:
@@ -23015,6 +23017,307 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks:
+    get:
+      tags: [webhooks]
+      operationId: webhooks.list
+      summary: Webhooks as a list (list schema, see /v1/webhooks/schema)
+      description: >-
+        Needs the privilege webhooks/read. Search (q) in the name. Shows the host of the address only, never the secret.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of webhooks
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/Webhook'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [webhooks]
+      operationId: webhooks.create
+      summary: Create a webhook; the answer contains its secret once
+      description: >-
+        Needs the privilege webhooks/create, a session and the confirmed password (403, code password_required, see /v1/auth/confirm-password). At most 50 webhooks (409, code limit). Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WebhookFields'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {type: object, required: [id, secret], properties: {id: {type: integer}, secret: {type: string, description: 'whsec_ and 32 bytes as Base64; shown only once'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/schema:
+    get:
+      tags: [webhooks]
+      operationId: webhooks.schema
+      summary: Columns of the webhooks for sorting, filtering and search
+      description: >-
+        Needs the privilege webhooks/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/event-types:
+    get:
+      tags: [webhooks]
+      operationId: webhooks.event_types
+      summary: Kinds of messages a webhook can be subscribed to
+      description: >-
+        Needs the privilege webhooks/read. Labels in the language of the user.
+      responses:
+        '200':
+          description: Kinds of messages
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {type: object, required: [type, entity, label], properties: {type: {type: string, example: order.created}, entity: {type: string}, label: {type: string}}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/settings:
+    get:
+      tags: [webhooks]
+      operationId: webhooks.settings
+      summary: Whether the shop sends webhooks
+      description: >-
+        Needs the privilege webhooks/read. Off by default.
+      responses:
+        '200':
+          description: Switch
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [webhooks]
+      operationId: webhooks.update_settings
+      summary: Switch sending on or off
+      description: >-
+        Needs the privilege webhooks/update; switching on needs the confirmed password (403, code password_required). 409 with code changed if somebody else has switched it, or code blocked if config.php forbids webhooks. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [enabled, changed], properties: {enabled: {type: boolean}, changed: {type: [string, 'null'], description: 'value of the last answer'}, force: {type: boolean}}}
+      responses:
+        '200':
+          description: Switch
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/{id}:
+    get:
+      tags: [webhooks]
+      operationId: webhooks.detail
+      summary: One webhook with its whole address
+      description: >-
+        Needs the privilege webhooks/read. Never contains the secret.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Webhook
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [webhooks]
+      operationId: webhooks.update
+      summary: Change a webhook
+      description: >-
+        Needs the privilege webhooks/update; a new address needs the confirmed password (403, code password_required). All fields are sent. Switching on or a new address clears failures and pause. 409 with code changed if it was changed meanwhile. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/WebhookFields'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: 'value of GET /v1/webhooks/{id}'}, force: {type: boolean}}}]}
+      responses:
+        '200':
+          description: Webhook
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebhookDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [webhooks]
+      operationId: webhooks.delete
+      summary: Delete a webhook with its messages
+      description: >-
+        Needs the privilege webhooks/delete. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/{id}/secret:
+    post:
+      tags: [webhooks]
+      operationId: webhooks.renew_secret
+      summary: Make a new secret; the answer contains it once
+      description: >-
+        Needs the privilege webhooks/update and the confirmed password (403, code password_required). For 24 hours messages carry two signatures, with the new and the old secret. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: New secret
+          content:
+            application/json:
+              schema: {type: object, required: [secret, previousSecretUntil], properties: {secret: {type: string}, previousSecretUntil: {type: [string, 'null'], format: date-time}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/webhooks/{id}/test:
+    post:
+      tags: [webhooks]
+      operationId: webhooks.test
+      summary: Send the message webhook.test at once
+      description: >-
+        Needs the privilege webhooks/update. Also works while the webhook is off and does not count as a failure; 409 with code off while the shop sends no webhooks. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: What came of it
+          content:
+            application/json:
+              schema: {type: object, required: [delivered, status, durationMs, error], properties: {delivered: {type: boolean}, status: {type: [integer, 'null'], description: HTTP status of the receiver}, durationMs: {type: integer}, error: {$ref: '#/components/schemas/WebhookError'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/webhook-deliveries:
+    get:
+      tags: [webhooks]
+      operationId: webhook_deliveries.list
+      summary: Messages as a list (list schema, see /v1/webhook-deliveries/schema)
+      description: >-
+        Needs the privilege webhooks/read. One row per change and webhook; rows with the same messageId were sent as one message. Finished ones are kept for 14 days, failed ones for 30. Search (q) in webhook, kind and message id.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of messages
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/WebhookDelivery'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/webhook-deliveries/schema:
+    get:
+      tags: [webhooks]
+      operationId: webhook_deliveries.schema
+      summary: Columns of the messages for sorting, filtering and search
+      description: >-
+        Needs the privilege webhooks/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/webhook-deliveries/resend:
+    post:
+      tags: [webhooks]
+      operationId: webhook_deliveries.resend
+      summary: Send finished or failed messages again
+      description: >-
+        Needs the privilege webhooks/update. Keeps the message id; rows of the same message come along. Leaves out waiting messages, test messages and webhooks that are off. Not available with an access token.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [ids], properties: {ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer}}}}
+      responses:
+        '200':
+          description: Number of rows that wait again
+          content:
+            application/json:
+              schema: {type: object, required: [count], properties: {count: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
   - integrationToken: []
@@ -31894,3 +32197,68 @@ components:
         backgroundError: {type: [string, 'null'], description: 'why the worker stopped, e.g. codes_exhausted'}
         createdAt: {type: string}
         finishedAt: {type: [string, 'null']}
+    WebhookFields:
+      type: object
+      required: [name, url, events, active]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        url: {type: string, maxLength: 500, description: 'https, port 443 or above 1023, reachable from the internet; error codes https, port, host, invalid'}
+        events: {type: array, minItems: 1, items: {type: string}, description: 'see /v1/webhooks/event-types'}
+        ignoreTokenId: {type: [integer, 'null'], description: 'changes made with this access token are not reported, so that a receiver does not hear of its own'}
+        active: {type: boolean}
+    Webhook:
+      type: object
+      required: [id, name, host, events, ignoreTokenId, active, disabledReason, failures, failingSince, pausedUntil, open, createdAt, changedAt]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        host: {type: string, description: 'host and port of the address; the rest may hold a key'}
+        events: {type: array, items: {type: string}}
+        ignoreTokenId: {type: [integer, 'null']}
+        active: {type: boolean}
+        disabledReason: {type: [string, 'null'], enum: [failing, gone, null], description: 'why the shop has switched it off: nothing accepted for 5 days, or status 410'}
+        failures: {type: integer, description: failed attempts in a row}
+        failingSince: {type: [string, 'null'], format: date-time}
+        pausedUntil: {type: [string, 'null'], format: date-time}
+        open: {type: integer, description: waiting messages}
+        createdAt: {type: string, format: date-time}
+        changedAt: {type: string, format: date-time}
+    WebhookDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Webhook'}
+        - type: object
+          required: [url, previousSecretUntil, changed]
+          properties:
+            url: {type: string}
+            previousSecretUntil: {type: [string, 'null'], format: date-time, description: 'until then messages are signed with the old secret as well'}
+            changed: {type: string, description: send it back when saving}
+    WebhookSettings:
+      type: object
+      required: [enabled, allowed, changed]
+      properties:
+        enabled: {type: boolean}
+        allowed: {type: boolean, description: 'false if config.php forbids webhooks'}
+        changed: {type: string}
+    WebhookError:
+      type: [string, 'null']
+      enum: [invalid, https, port, host, connection, timeout, tls, redirect, status, interrupted, disabled, null]
+      description: 'null: accepted or not yet sent. host: not resolvable or internal; status: other status than 200 to 299; interrupted: PHP ended while sending; disabled: the webhook was switched off'
+    WebhookDelivery:
+      type: object
+      required: [id, webhookId, webhook, type, recordIds, fields, messageId, status, attempts, nextAttemptAt, responseStatus, durationMs, error, createdAt, finishedAt]
+      properties:
+        id: {type: integer}
+        webhookId: {type: integer}
+        webhook: {type: string, description: its name}
+        type: {type: string, example: order.updated}
+        recordIds: {type: array, items: {type: integer}}
+        fields: {type: array, items: {type: string}}
+        messageId: {type: [string, 'null'], description: 'webhook-id of the message, null before the first attempt'}
+        status: {type: string, enum: [open, done, failed]}
+        attempts: {type: integer}
+        nextAttemptAt: {type: [string, 'null'], format: date-time}
+        responseStatus: {type: [integer, 'null']}
+        durationMs: {type: [integer, 'null']}
+        error: {$ref: '#/components/schemas/WebhookError'}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}

@@ -23,7 +23,7 @@ use RuntimeException;
 
 /**
  * Random secrets of the installation (256 bits, table s_nuevo5_secret), one for each use and made on first use. They
- * sign links in mails; without its secret all links of a use become invalid.
+ * sign links in mails and check incoming webhooks; without its secret all links of a use become invalid.
  */
 final class InstallationSecret
 {
@@ -53,6 +53,20 @@ final class InstallationSecret
         if ($secret === '') {
             throw new RuntimeException('The secret of the installation could not be stored.');
         }
+
+        return $this->secrets[$name] = $secret;
+    }
+
+    /**
+     * Replaces a secret; everything signed with the old one becomes invalid at once.
+     */
+    public function renew(string $name): string
+    {
+        $secret = bin2hex(random_bytes(32));
+        $this->connection->executeStatement(
+            'INSERT INTO s_nuevo5_secret (`name`, `value`, created_at) VALUES (:name, :value, :now) ON DUPLICATE KEY UPDATE `value` = :value, created_at = :now',
+            ['name' => $name, 'value' => $secret, 'now' => date('Y-m-d H:i:s')]
+        );
 
         return $this->secrets[$name] = $secret;
     }

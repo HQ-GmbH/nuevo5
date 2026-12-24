@@ -67,6 +67,7 @@ const de = {
       'low-stock': { title: 'Artikel nachbestellen', hint: 'Lagermindestbestand unterschritten', action: 'Artikel anzeigen' },
       reviews: { title: 'Bewertungen freischalten', hint: 'Im Shop noch nicht sichtbar', action: 'Bewertungen lesen' },
       'merchant-requests': { title: 'Händler freischalten', hint: 'Kunden möchten in eine Händlergruppe', one: '{name} möchte Händlerpreise', action: 'Anfrage ansehen' },
+      'webhooks-disabled': { title: 'Webhooks prüfen', hint: 'Der Empfänger nimmt nichts mehr an', action: 'Webhooks ansehen' },
     },
     sales: {
       figure: 'Kennzahl',
@@ -176,6 +177,7 @@ const en: typeof de = {
       'low-stock': { title: 'Reorder products', hint: 'Below the minimum stock', action: 'Show products' },
       reviews: { title: 'Approve reviews', hint: 'Not visible in the shop yet', action: 'Read reviews' },
       'merchant-requests': { title: 'Approve merchants', hint: 'Customers ask for a merchant group', one: '{name} asks for merchant prices', action: 'View request' },
+      'webhooks-disabled': { title: 'Check webhooks', hint: 'The receiver does not accept messages any more', action: 'View webhooks' },
     },
     sales: {
       figure: 'Figure',

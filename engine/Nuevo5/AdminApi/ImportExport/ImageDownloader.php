@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\ImportExport;
 
 use Closure;
+use Nuevo5\Components\Http\PublicAddress;
 
 /**
  * Downloads an image from an external address for the article import (decision of the project lead 2026-12-20:
@@ -26,10 +27,8 @@ use Closure;
  *
  * Protection against requests into the network of the shop (SSRF):
  * - only http and https, no user name or password in the address, no other protocols (also not after a redirect);
- * - the host is resolved before every request, every address must be public (no private, loopback, link-local,
- *   carrier-grade NAT, multicast, reserved or documentation ranges, also not hidden in IPv6 forms such as
- *   IPv4-mapped, NAT64, 6to4 or Teredo); curl connects to the checked address (CURLOPT_RESOLVE), so that the name
- *   cannot resolve differently in between (DNS rebinding), and does not use a proxy of the environment;
+ * - the host is resolved before every request, every address must be public, and curl connects to the checked address
+ *   ({@see PublicAddress});
  * - redirects are followed by hand, at most {@see self::MAX_REDIRECTS}, each checked as above;
  * - time limits for connecting and the whole download, a size limit counted while receiving.
  *
@@ -45,33 +44,15 @@ final class ImageDownloader
 
     public const MAX_URL_LENGTH = 2000;
 
-    /**
-     * Ranges of IPv4 addresses that are not reachable from the internet besides those PHP knows as private or
-     * reserved: address => prefix length.
-     */
-    private const BLOCKED_V4 = [
-        '0.0.0.0' => 8,
-        '10.0.0.0' => 8,
-        '100.64.0.0' => 10,
-        '127.0.0.0' => 8,
-        '169.254.0.0' => 16,
-        '172.16.0.0' => 12,
-        '192.0.0.0' => 24,
-        '192.0.2.0' => 24,
-        '192.168.0.0' => 16,
-        '198.18.0.0' => 15,
-        '198.51.100.0' => 24,
-        '203.0.113.0' => 24,
-        '224.0.0.0' => 4,
-        '240.0.0.0' => 4,
-    ];
+    private readonly PublicAddress $publicAddress;
 
     /**
      * @param (Closure(string): list<string>)|null $resolver addresses of a host name (tests); default: the resolver of
      *                                                       the system
      */
-    public function __construct(private readonly ?Closure $resolver = null)
+    public function __construct(?Closure $resolver = null)
     {
+        $this->publicAddress = new PublicAddress($resolver);
     }
 
     /**
@@ -94,79 +75,6 @@ final class ImageDownloader
     }
 
     /**
-     * Whether an IP address is reachable from the internet (and may be requested).
-     */
-    public static function isPublic(string $ip): bool
-    {
-        if (filter_var($ip, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV4) !== false) {
-            $long = ip2long($ip);
-            foreach (self::BLOCKED_V4 as $network => $prefix) {
-                $mask = (-1 << (32 - $prefix)) & 0xFFFFFFFF;
-                if ($long !== false && ($long & $mask) === ((int) ip2long($network) & $mask)) {
-                    return false;
-                }
-            }
-
-            return filter_var($ip, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE | \FILTER_FLAG_GLOBAL_RANGE) !== false;
-        }
-        if (filter_var($ip, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV6) === false) {
-            return false;
-        }
-        $packed = inet_pton($ip);
-        if ($packed === false || \strlen($packed) !== 16) {
-            return false;
-        }
-        // IPv4-mapped (::ffff:a.b.c.d): the IPv4 address counts
-        if (str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-            $v4 = inet_ntop(substr($packed, 12));
-
-            return $v4 !== false && self::isPublic($v4);
-        }
-        $first = \ord($packed[0]);
-        $second = \ord($packed[1]);
-        if (str_starts_with($packed, str_repeat("\0", 12)) // ::, ::1, IPv4-compatible
-            || $first === 0xFF // multicast
-            || ($first & 0xFE) === 0xFC // unique local fc00::/7
-            || ($first === 0xFE && ($second & 0xC0) === 0x80) // link-local fe80::/10
-            || ($first === 0xFE && ($second & 0xC0) === 0xC0) // site-local fec0::/10
-            || str_starts_with($packed, "\x00\x64\xff\x9b") // NAT64 64:ff9b::/96 and 64:ff9b:1::/48
-            || str_starts_with($packed, "\x20\x02") // 6to4 2002::/16
-            || str_starts_with($packed, "\x20\x01\x00\x00") // Teredo 2001::/32
-            || str_starts_with($packed, "\x20\x01\x0d\xb8") // documentation 2001:db8::/32
-            || str_starts_with($packed, "\x01\x00\x00\x00\x00\x00\x00\x00") // discard 100::/64
-        ) {
-            return false;
-        }
-
-        return filter_var($ip, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE | \FILTER_FLAG_GLOBAL_RANGE) !== false;
-    }
-
-    /**
-     * Checks a host: its addresses, all of them public; an empty list if it cannot be resolved or one address is not
-     * public.
-     *
-     * @return list<string>
-     */
-    public function addresses(string $host): array
-    {
-        $host = strtolower(trim($host, '[]'));
-        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')) {
-            return [];
-        }
-        $ips = filter_var($host, \FILTER_VALIDATE_IP) !== false ? [$host] : $this->resolve($host);
-        if ($ips === []) {
-            return [];
-        }
-        foreach ($ips as $ip) {
-            if (!self::isPublic($ip)) {
-                return [];
-            }
-        }
-
-        return $ips;
-    }
-
-    /**
      * Downloads $url into $target. Errors: "image_url", "image_host" (not resolvable or not public), "image_redirects",
      * "image_size", "image_download" (network, time limit, HTTP status other than 200).
      *
@@ -182,13 +90,13 @@ final class ImageDownloader
             $scheme = strtolower($parts['scheme']);
             $host = $parts['host'];
             $port = isset($parts['port']) ? (int) $parts['port'] : ($scheme === 'https' ? 443 : 80);
-            $ips = $this->addresses($host);
+            $ips = $this->publicAddress->addresses($host);
             if ($ips === []) {
                 return ['error' => 'image_host'];
             }
             $ip = $ips[0];
 
-            $result = $this->request($url, trim($host, '[]'), $port, $ip, $target, $maxBytes);
+            $result = $this->request($url, $port, $ip, $target, $maxBytes);
             if (isset($result['error'])) {
                 return $result;
             }
@@ -230,36 +138,13 @@ final class ImageDownloader
     }
 
     /**
-     * @return list<string>
-     */
-    private function resolve(string $host): array
-    {
-        if ($this->resolver !== null) {
-            return ($this->resolver)($host);
-        }
-        $ips = [];
-        $v4 = @gethostbynamel($host);
-        foreach (\is_array($v4) ? $v4 : [] as $ip) {
-            $ips[] = $ip;
-        }
-        $records = @dns_get_record($host, \DNS_AAAA);
-        foreach (\is_array($records) ? $records : [] as $record) {
-            if (\is_string($record['ipv6'] ?? null)) {
-                $ips[] = $record['ipv6'];
-            }
-        }
-
-        return array_values(array_unique($ips));
-    }
-
-    /**
      * One request to the checked address, without following redirects.
      *
      * @param non-empty-string $url
      *
      * @return array{error: string}|array{status: int, location: string|null, contentType: string|null, size: int}
      */
-    private function request(string $url, string $host, int $port, string $ip, string $target, int $maxBytes): array
+    private function request(string $url, int $port, string $ip, string $target, int $maxBytes): array
     {
         $file = fopen($target, 'wb');
         if ($file === false) {
@@ -269,12 +154,9 @@ final class ImageDownloader
         $tooLarge = false;
         $location = null;
         $handle = curl_init();
-        curl_setopt_array($handle, [
+        curl_setopt_array($handle, PublicAddress::connectTo($ip, $port) + [
             \CURLOPT_URL => $url,
-            \CURLOPT_RESOLVE => [$host . ':' . $port . ':' . (str_contains($ip, ':') ? '[' . $ip . ']' : $ip)],
-            \CURLOPT_FOLLOWLOCATION => false,
             \CURLOPT_PROTOCOLS => \CURLPROTO_HTTP | \CURLPROTO_HTTPS,
-            \CURLOPT_NOPROXY => '*',
             \CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
             \CURLOPT_TIMEOUT => self::TIMEOUT,
             \CURLOPT_SSL_VERIFYPEER => true,

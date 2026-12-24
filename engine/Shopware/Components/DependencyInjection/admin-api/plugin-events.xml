@@ -35,6 +35,8 @@
             <argument type="tagged_locator" tag="nuevo5.plugin_sdk.change_listener" default-index-method="getNuevo5ServiceId"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
             <argument type="service_closure" id="Nuevo5\PluginSdk\Internal\ChangeDispatcher"/>
+            <argument type="service_closure" id="Nuevo5\AdminApi\Webhook\WebhookOutbox"/>
+            <argument>%shopware.nuevo5_webhooks.enabled%</argument>
         </service>
         <service id="Nuevo5\PluginSdk\Internal\ChangeReports" class="Nuevo5\PluginSdk\Internal\ChangeReports" public="true">
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeCollector"/>

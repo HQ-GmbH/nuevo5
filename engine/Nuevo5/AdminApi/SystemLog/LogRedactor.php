@@ -55,6 +55,8 @@ final class LogRedactor
         // user:password@ in addresses
         '~(://)[^\s/"\']{1,255}@~u' => '$1' . self::MASK . '@',
         '/\b(Bearer|Basic|Digest)\s+[\w.+\/=~-]{8,}/iu' => '$1 ' . self::MASK,
+        // Secret of a webhook
+        '/\bwhsec_[\w+\/=-]{8,}/u' => self::MASK,
         // JSON Web Token
         '/\beyJ[\w-]{5,}(?:\.[\w-]+){1,2}/u' => self::MASK,
         '/(?<![\w.-])([\w.\[-]{0,40}?(?:' . self::SECRET_NAMES . ')[\w.\]-]{0,40})(\\\\*["\']?\s{0,3}(?:=>|[:=])\s{0,3})' . self::VALUE . '/isu' => '$1$2' . self::MASK,

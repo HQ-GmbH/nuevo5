@@ -22,6 +22,8 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use Nuevo5\PluginSdk\Internal\AclRights;
+use Nuevo5\PluginSdk\Internal\IncomingWebhookGuard;
+use Nuevo5\PluginSdk\Webhook\IncomingWebhook;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -58,9 +60,11 @@ final class PluginRouteGuard
      */
     public function accepts(string $plugin, string $name, Route $route, RouteCollection $accepted): bool
     {
-        $mistake = $this->mistake($plugin, $name, $route, $accepted);
+        $mistake = $this->mistake($plugin, $name, $route, $accepted) ?? self::webhookMistake($route);
         if ($mistake !== null) {
             $this->report($plugin, \sprintf('the route "%s" (%s) is left out. %s', $name, $route->getPath(), $mistake));
+        } else {
+            $this->hintAtWebhook($plugin, $name, $route);
         }
 
         return $mistake === null;
@@ -75,8 +79,8 @@ final class PluginRouteGuard
     }
 
     /**
-     * Accepted routes of a plugin without extension.json that a plugin with the file could not have. Not in the log: the
-     * plugin works.
+     * Accepted routes of a plugin without extension.json that a plugin with the file could not have, and routes that
+     * change something for everybody without a check of the sender. Not in the log: the plugin works.
      *
      * @return list<string>
      */
@@ -104,6 +108,36 @@ final class PluginRouteGuard
         [$resource, $privilege] = explode(':', $acl, 2);
         if (!$this->rights->exists($resource, $privilege) && !($beforeInstallation && $this->rights->isNamed($plugin, $resource, $privilege))) {
             $this->logger->warning(\sprintf('Plugin %s: the route "%s" needs the right "%s", which does not exist. Nobody can use it.', $plugin, $name, $acl), ['plugin' => $plugin]);
+        }
+    }
+
+    /**
+     * Values the attribute does not allow would otherwise stop the Admin API as a whole.
+     */
+    private static function webhookMistake(Route $route): ?string
+    {
+        try {
+            self::webhook($route);
+        } catch (Throwable $exception) {
+            return 'Its attribute IncomingWebhook is not valid: ' . $exception->getMessage();
+        }
+
+        return null;
+    }
+
+    private static function webhook(Route $route): ?IncomingWebhook
+    {
+        return IncomingWebhookGuard::attribute((string) $route->getDefault(RouteLoader::ATTR_CONTROLLER), (string) $route->getDefault(RouteLoader::ATTR_METHOD));
+    }
+
+    private function hintAtWebhook(string $plugin, string $name, Route $route): void
+    {
+        $isPublic = $route->getDefault(RouteLoader::ATTR_ACL) === AdminRoute::ACL_PUBLIC;
+        $isWebhook = self::webhook($route) !== null;
+        if ($isPublic && !$isWebhook && array_diff($route->getMethods(), ['GET', 'HEAD', 'OPTIONS']) !== []) {
+            $this->hints[$plugin][$name . ' public'] = \sprintf('The route "%s" (%s) takes writing requests from everybody without a check of the sender. For messages of another service use the attribute IncomingWebhook.', $name, $route->getPath());
+        } elseif (!$isPublic && $isWebhook) {
+            $this->hints[$plugin][$name . ' public'] = \sprintf('The route "%s" (%s) has the attribute IncomingWebhook, which only works with the ACL rule "public".', $name, $route->getPath());
         }
     }
 

@@ -142,6 +142,7 @@ const de = {
         install: 'Plugins installieren und aktivieren',
         notification: 'Hinweise auf Aktualisierungen sehen',
       } },
+      webhooks: { label: 'Webhooks', text: 'Meldungen über gespeicherte Änderungen an andere Systeme' },
       performance: { label: 'Cache und Performance', text: 'Zwischenspeicher leeren und Geschwindigkeit einstellen', privilege: {
         clear: 'Cache leeren',
       } },
@@ -305,6 +306,7 @@ const en = {
         install: 'Install and activate plugins',
         notification: 'See notices of updates',
       } },
+      webhooks: { label: 'Webhooks', text: 'Messages about saved changes to other systems' },
       performance: { label: 'Cache and performance', text: 'Clear the cache and tune the speed', privilege: {
         clear: 'Clear the cache',
       } },

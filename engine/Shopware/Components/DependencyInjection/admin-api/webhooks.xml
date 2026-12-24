@@ -10,5 +10,94 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!-- For plugins -->
+        <service id="Nuevo5\PluginSdk\Webhook\IncomingSecrets" class="Nuevo5\PluginSdk\Webhook\IncomingSecrets" public="true">
+            <argument type="service" id="Nuevo5\Components\Security\InstallationSecret"/>
+        </service>
+
+        <!-- Incoming -->
+        <service id="Nuevo5\PluginSdk\Internal\IncomingWebhookGuard" class="Nuevo5\PluginSdk\Internal\IncomingWebhookGuard" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Webhook\IncomingSecrets"/>
+            <argument type="service" id="Nuevo5\Components\Security\InstallationSecret"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="service_container"/>
+        </service>
+
+        <!-- Outgoing -->
+        <service id="Nuevo5\AdminApi\Webhook\WebhookTarget" class="Nuevo5\AdminApi\Webhook\WebhookTarget">
+            <argument type="service">
+                <service class="Nuevo5\Components\Http\PublicAddress"/>
+            </argument>
+            <argument>%shopware.nuevo5_webhooks.allow_internal%</argument>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookClient" class="Nuevo5\AdminApi\Webhook\WebhookClient">
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookTarget"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookSettings" class="Nuevo5\AdminApi\Webhook\WebhookSettings">
+            <argument type="service" id="config_writer"/>
+            <argument type="service" id="shopware.cache_manager"/>
+            <argument>%shopware.nuevo5_webhooks%</argument>
+        </service>
+        <!-- Part of the connection (ChangeCollector), so nothing here may need more than that before the first change -->
+        <service id="Nuevo5\AdminApi\Webhook\WebhookOutbox" class="Nuevo5\AdminApi\Webhook\WebhookOutbox" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="config"/>
+            <argument type="service_closure" id="Nuevo5\AdminApi\Webhook\WebhookSettings"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\CancelledOrders"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookDeliveries" class="Nuevo5\AdminApi\Webhook\WebhookDeliveries">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\Webhooks" class="Nuevo5\AdminApi\Webhook\Webhooks" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookTarget"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookDeliveries"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookOutbox"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookSender" class="Nuevo5\AdminApi\Webhook\WebhookSender">
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookDeliveries"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookClient"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookRuns" class="Nuevo5\AdminApi\Webhook\WebhookRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookSender"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookCleanupSubscriber" class="Nuevo5\AdminApi\Webhook\WebhookCleanupSubscriber" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookDeliveries"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\IncomingWebhookGuard"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\WebhookChecks" class="Nuevo5\AdminApi\Webhook\WebhookChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Webhook\DisabledWebhooksTask" class="Nuevo5\AdminApi\Webhook\DisabledWebhooksTask">
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\WebhookController" class="Nuevo5\AdminApi\Controller\WebhookController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookSettings"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookSender"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookOutbox"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+        <service id="Nuevo5\AdminApi\Controller\WebhookDeliveryController" class="Nuevo5\AdminApi\Controller\WebhookDeliveryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookDeliveries"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

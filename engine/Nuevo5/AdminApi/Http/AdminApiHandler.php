@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
+use Nuevo5\PluginSdk\Internal\IncomingWebhookGuard;
 use Nuevo5\PluginSdk\Internal\OriginStack;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
@@ -100,7 +101,11 @@ final class AdminApiHandler
 
             $identity = null;
             $tokenId = null;
-            $bearer = self::bearerToken($request);
+            // Another service signs its messages, a header "Authorization" of its own means nothing here
+            $webhook = $acl === AdminRoute::ACL_PUBLIC
+                ? IncomingWebhookGuard::attribute((string) $parameters[RouteLoader::ATTR_CONTROLLER], (string) $parameters[RouteLoader::ATTR_METHOD])
+                : null;
+            $bearer = $webhook === null ? self::bearerToken($request) : null;
             if ($bearer !== null) {
                 // Integrations (C1d): access token instead of session; no cookie, so no CSRF check
                 [$identity, $tokenId] = $this->authenticateToken($bearer);
@@ -124,18 +129,15 @@ final class AdminApiHandler
                 }
             }
 
-            self::checkQuery($request, $parameters[RouteLoader::ATTR_QUERY] ?? []);
-
-            $controller = $this->controllers[$parameters[RouteLoader::ATTR_CONTROLLER]] ?? null;
-            if ($controller === null) {
-                throw ProblemException::notFound();
-            }
-            $result = $controller->{$parameters[RouteLoader::ATTR_METHOD]}($request, $context);
-
-            $response = $result instanceof Response ? ResponseFactory::secure($result) : ResponseFactory::json((array) $result);
-            if ($unsafe && $this->changeLog !== null) {
-                $this->changeLog->record((string) $parameters['_route'], $path, $request, $response, $context);
-            }
+            $response = $webhook === null
+                ? $this->call($parameters, $path, $request, $context)
+                : $this->container->get(IncomingWebhookGuard::class)->handle(
+                    $webhook,
+                    $request,
+                    (string) ServiceClasses::pluginOf((string) $parameters[RouteLoader::ATTR_CONTROLLER]),
+                    (string) $parameters['_route'],
+                    fn (): Response => $this->call($parameters, $path, $request, $context)
+                );
         } catch (ProblemException $problem) {
             $response = ResponseFactory::problem($problem);
         } catch (Throwable $exception) {
@@ -148,6 +150,27 @@ final class AdminApiHandler
         $current = $this->container->initialized('backendsession') ? $this->container->get('backendsession') : $session;
         if ($current instanceof Enlight_Components_Session_Namespace && $current->isStarted()) {
             $current->save();
+        }
+
+        return $response;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters of the route
+     */
+    private function call(array $parameters, string $path, Request $request, AdminApiContext $context): Response
+    {
+        self::checkQuery($request, $parameters[RouteLoader::ATTR_QUERY] ?? []);
+
+        $controller = $this->controllers[$parameters[RouteLoader::ATTR_CONTROLLER]] ?? null;
+        if ($controller === null) {
+            throw ProblemException::notFound();
+        }
+        $result = $controller->{$parameters[RouteLoader::ATTR_METHOD]}($request, $context);
+
+        $response = $result instanceof Response ? ResponseFactory::secure($result) : ResponseFactory::json((array) $result);
+        if ($this->changeLog !== null && !\in_array($request->getMethod(), self::SAFE_METHODS, true)) {
+            $this->changeLog->record((string) $parameters['_route'], $path, $request, $response, $context);
         }
 
         return $response;

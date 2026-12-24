@@ -34,6 +34,7 @@ parameters:
         - var/cache/production____REVISION___/proxies
         - engine/Library
         - custom/project/HQGmbHEnterpriseSearch # plugin classes used by tests/Unit/Plugin/HQGmbHEnterpriseSearch
+        - plugin-sdk/webhook # class without namespace for receivers, used by tests/Unit/PluginSdk/WebhookSignatureTest.php
 
     stubFiles:
         - tests/PHPStan/Stub/Behat/Context.stub

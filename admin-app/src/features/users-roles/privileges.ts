@@ -15,7 +15,7 @@ export const AREAS: Record<Exclude<Group, 'other'>, readonly string[]> = {
   marketing: ['banner', 'voucher', 'premium', 'newslettermanager', 'partner', 'productfeed'],
   analysis: ['overview', 'analytics', 'widgets', 'benchmark'],
   settings: ['config', 'payment', 'shipping', 'riskmanagement', 'theme', 'attributes'],
-  system: ['usermanager', 'pluginmanager', 'performance', 'log', 'maillog', 'systeminfo', 'swagupdate'],
+  system: ['usermanager', 'pluginmanager', 'performance', 'log', 'maillog', 'systeminfo', 'swagupdate', 'webhooks'],
 };
 
 /** Rights that lead to full access or to code and data of the whole shop: the page warns before giving them */

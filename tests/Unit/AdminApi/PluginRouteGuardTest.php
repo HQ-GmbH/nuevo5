@@ -19,11 +19,14 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Routing\PluginRouteGuard;
+use Nuevo5\AdminApi\Routing\RouteLoader;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use Nuevo5\PluginSdk\Extension\PluginFolders;
 use Nuevo5\PluginSdk\Internal\AclRights;
 use Nuevo5\PluginSdk\Internal\PluginFaults;
+use Nuevo5\PluginSdk\Webhook\IncomingWebhook;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Routing\Route;
@@ -128,6 +131,45 @@ class PluginRouteGuardTest extends TestCase
         $this->guard->hintAtUnknownRight('AcmeOne', 'plugin.acme_one.x', 'acme_one:read');
         $this->guard->hintAtUnknownRight('AcmeOne', 'plugin.acme_one.x', 'acme_one:read');
         static::assertSame(['warning'], array_column($this->faults->of('AcmeOne'), 'level'), 'named once');
+    }
+
+    public function testRoutesForMessagesOfOtherServices(): void
+    {
+        $controller = new class() {
+            public function open(): void
+            {
+            }
+
+            #[IncomingWebhook(secret: 'acme-one')]
+            public function checked(): void
+            {
+            }
+
+            #[IncomingWebhook(secret: 'acme-one', maxBytes: 0)]
+            public function invalid(): void
+            {
+            }
+        };
+        $add = function (string $method, string $acl, string $verb = 'POST') use ($controller): bool {
+            $name = 'plugin.acme_one.' . $method . strtolower($acl . $verb);
+            $route = new Route('/v1/plugins/acme-one/' . $name, [RouteLoader::ATTR_CONTROLLER => $controller::class, RouteLoader::ATTR_METHOD => $method, RouteLoader::ATTR_ACL => $acl], methods: [$verb]);
+
+            return $this->guard->accepts('AcmeOne', $name, $route, $this->routes);
+        };
+        static::assertTrue($add('checked', AdminRoute::ACL_PUBLIC));
+        static::assertTrue($add('open', AdminRoute::ACL_PUBLIC, 'GET'));
+        static::assertTrue($add('open', AdminRoute::ACL_AUTHENTICATED));
+        static::assertSame([], $this->guard->hints('AcmeOne'));
+
+        static::assertTrue($add('open', AdminRoute::ACL_PUBLIC));
+        static::assertTrue($add('checked', AdminRoute::ACL_AUTHENTICATED));
+        static::assertCount(2, $hints = $this->guard->hints('AcmeOne'));
+        static::assertStringContainsString('without a check of the sender', $hints[0]);
+        static::assertStringContainsString('only works with the ACL rule "public"', $hints[1]);
+
+        static::assertSame([], $this->faults->of('AcmeOne'));
+        static::assertFalse($add('invalid', AdminRoute::ACL_PUBLIC), 'only this route is missing, the Admin API goes on');
+        static::assertStringContainsString('1 byte to 10 MB', $this->faults->of('AcmeOne')[0]['message']);
     }
 
     /**

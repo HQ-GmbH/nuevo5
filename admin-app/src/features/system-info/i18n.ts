@@ -331,6 +331,8 @@ export default {
         units: 'Einheiten',
         users: 'Benutzer',
         vouchers: 'Gutscheine',
+        webhooks: 'Webhooks',
+        webhook_deliveries: 'Nachrichten der Webhooks',
       },
     },
     cronjobs: {
@@ -937,6 +939,8 @@ export default {
         units: 'Units',
         users: 'Users',
         vouchers: 'Vouchers',
+        webhooks: 'Webhooks',
+        webhook_deliveries: 'Webhook messages',
       },
     },
     cronjobs: {

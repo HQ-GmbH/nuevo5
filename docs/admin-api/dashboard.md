@@ -26,7 +26,7 @@ Antwort `{"name": …, "data": …}`. Jede Kachel ist eine eigene Anfrage mit Ze
 | Plugins | nennt das Plugin | `rows` (höchstens zehn) mit `label` und `value`, `empty`, `linkLabel`, `link` |
 
 - Umsatz: Rechnungsbeträge brutto aller Shops, geteilt durch den Währungsfaktor der Bestellung, in der Standardwährung; ohne Bestellungen mit Status −1 und 4. Tage nach der Uhr der Datenbank.
-- Aufgaben und Rechte: `ship-orders`, `clarify-orders` und `withdrawals` (`order` / `read`), `low-stock` (`articlelist` / `read`), `reviews` (`vote` / `read`), `merchant-requests` (`widgets` / `swag-merchant-widget`). Die Anzahl entspricht der Liste, zu der die Oberfläche führt.
+- Aufgaben und Rechte: `ship-orders`, `clarify-orders` und `withdrawals` (`order` / `read`), `low-stock` (`articlelist` / `read`), `reviews` (`vote` / `read`), `merchant-requests` (`widgets` / `swag-merchant-widget`), `webhooks-disabled` (`webhooks` / `read`). Die Anzahl entspricht der Liste, zu der die Oberfläche führt.
 - `failed: true` bei einer Aufgabe: Die Abfrage ist fehlgeschlagen oder hat zu lange gedauert; die übrigen Aufgaben stimmen trotzdem.
 - `link` von Plugins: `route` mit `params` und `query` (Seite des neuen Backends) oder `controller` und `action` (Menüeintrag).
 

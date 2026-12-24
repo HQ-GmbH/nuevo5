@@ -27,13 +27,17 @@ use Symfony\Contracts\Service\ServiceProviderInterface;
 
 /**
  * Collects the changes of a request, a command or a step of a background run until {@see ChangeDispatcher} delivers
- * them. Changes within a transaction count once the outermost transaction is committed.
+ * them. Changes within a transaction count once the outermost transaction is committed. The webhooks get them right
+ * before that commit, so that both are saved or neither ({@see ChangeSink}).
  *
- * Without listeners nothing is collected. Places of the core that need extra queries for a report ask
+ * Without listeners and webhooks nothing is collected. Places of the core that need extra queries for a report ask
  * {@see self::isActive()} first.
  */
 final class ChangeCollector implements TransactionObserver
 {
+    /**
+     * Whether plugins listen
+     */
     private bool $active;
 
     /**
@@ -65,10 +69,26 @@ final class ChangeCollector implements TransactionObserver
      * @param ServiceProviderInterface<ChangeListener> $listeners  only their number counts: this service is created with
      *                                                             the database connection, which {@see PluginServices} needs
      * @param Closure(): ChangeDispatcher              $dispatcher delivers at the end of PHP what is left then
+     * @param (Closure(): ChangeSink)|null             $sink       the webhooks
+     * @param bool                                     $sinkUsable false if config.php forbids webhooks
      */
-    public function __construct(ServiceProviderInterface $listeners, private readonly OriginStack $origins, private readonly Closure $dispatcher)
-    {
+    public function __construct(
+        ServiceProviderInterface $listeners,
+        private readonly OriginStack $origins,
+        private readonly Closure $dispatcher,
+        private readonly ?Closure $sink = null,
+        private readonly bool $sinkUsable = true,
+    ) {
         $this->active = $listeners->getProvidedServices() !== [];
+    }
+
+    /**
+     * Whether somebody may want to hear of changes. Asked when the connection is created and cannot be used yet; whether
+     * a webhook is in use shows with the first change.
+     */
+    public function mayBeActive(): bool
+    {
+        return $this->active || ($this->sink !== null && $this->sinkUsable);
     }
 
     /**
@@ -76,7 +96,7 @@ final class ChangeCollector implements TransactionObserver
      */
     public function isActive(): bool
     {
-        return $this->active;
+        return $this->active || $this->hasSink();
     }
 
     /**
@@ -94,7 +114,7 @@ final class ChangeCollector implements TransactionObserver
      */
     public function record(ChangedEntity $entity, ChangeType $type, array $ids, array $fields = [], ?StatusChange $status = null): void
     {
-        if (!$this->active || $ids === []) {
+        if ($ids === [] || !$this->isActive()) {
             return;
         }
         $origin = $this->origins->current();
@@ -106,6 +126,7 @@ final class ChangeCollector implements TransactionObserver
             }
         }
         if ($this->level === 0) {
+            $this->write($set);
             $this->accept($set);
         }
     }
@@ -118,7 +139,7 @@ final class ChangeCollector implements TransactionObserver
      */
     public function forNextLevel(Closure $record): void
     {
-        if (!$this->active) {
+        if (!$this->isActive()) {
             return;
         }
         if (!$this->observing) {
@@ -155,6 +176,7 @@ final class ChangeCollector implements TransactionObserver
             if (--$this->groups === 0 && $this->grouped !== null) {
                 $set = $this->grouped;
                 $this->grouped = null;
+                $this->write($set);
                 $this->accept($set);
             }
         }
@@ -168,6 +190,8 @@ final class ChangeCollector implements TransactionObserver
     public function take(bool $all = false): ?ChangeSet
     {
         if ($all && $this->grouped !== null) {
+            $this->groups = 0;
+            $this->write($this->grouped);
             $this->accepted ??= new ChangeSet();
             $this->accepted->append($this->grouped);
             $this->grouped = null;
@@ -189,8 +213,14 @@ final class ChangeCollector implements TransactionObserver
         }
     }
 
+    /**
+     * If writing for the webhooks fails, the level stays open: the caller rolls it back.
+     */
     public function transactionCommitting(int $level): void
     {
+        if ($level === 1 && isset($this->levels[1])) {
+            $this->write($this->levels[1]);
+        }
         $this->committing = $this->levels[$level] ?? null;
         $this->committingLevel = $level;
         $this->drop($level);
@@ -230,6 +260,21 @@ final class ChangeCollector implements TransactionObserver
         $this->level = max(0, $level - 1);
     }
 
+    private function hasSink(): bool
+    {
+        return $this->sink !== null && $this->sinkUsable && ($this->sink)()->isActive();
+    }
+
+    /**
+     * Changes of a group follow together at its end.
+     */
+    private function write(ChangeSet $set): void
+    {
+        if ($this->groups === 0 && $this->sink !== null && !$set->isEmpty() && $this->hasSink()) {
+            ($this->sink)()->write(clone $set);
+        }
+    }
+
     private function accept(ChangeSet $set): void
     {
         if ($set->isEmpty()) {
@@ -238,6 +283,9 @@ final class ChangeCollector implements TransactionObserver
         if ($this->groups > 0) {
             $this->grouped ??= new ChangeSet();
             $this->grouped->append($set);
+        } elseif (!$this->active) {
+            // Only the webhooks wanted to know
+            return;
         } else {
             $this->accepted ??= new ChangeSet();
             $this->accepted->append($set);

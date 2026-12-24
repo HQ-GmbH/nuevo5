@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\ImportExport\ImageDownloader;
 use Nuevo5\AdminApi\ImportExport\ImportImages;
+use Nuevo5\Components\Http\PublicAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -79,25 +80,25 @@ class ImportImagesTest extends TestCase
     #[DataProvider('addresses')]
     public function testOnlyPublicAddresses(string $ip, bool $public): void
     {
-        static::assertSame($public, ImageDownloader::isPublic($ip), $ip);
+        static::assertSame($public, PublicAddress::isPublic($ip), $ip);
     }
 
     public function testAddressesOfAHostAllMustBePublic(): void
     {
-        $downloader = new ImageDownloader(static fn (string $host): array => match ($host) {
+        $addresses = new PublicAddress(static fn (string $host): array => match ($host) {
             'bilder.example' => ['93.184.216.34'],
             'gemischt.example' => ['93.184.216.34', '10.0.0.5'],
             '2130706433' => ['127.0.0.1'],
             default => [],
         });
 
-        static::assertSame(['93.184.216.34'], $downloader->addresses('bilder.example'));
-        static::assertSame([], $downloader->addresses('gemischt.example'), 'one internal address is enough to refuse');
-        static::assertSame([], $downloader->addresses('2130706433'), 'numeric forms are checked after resolving');
-        static::assertSame([], $downloader->addresses('unbekannt.example'));
-        static::assertSame([], $downloader->addresses('localhost'));
-        static::assertSame([], $downloader->addresses('[::1]'));
-        static::assertSame(['2a00:1450:4001:82a::200e'], $downloader->addresses('[2a00:1450:4001:82a::200e]'));
+        static::assertSame(['93.184.216.34'], $addresses->addresses('bilder.example'));
+        static::assertSame([], $addresses->addresses('gemischt.example'), 'one internal address is enough to refuse');
+        static::assertSame([], $addresses->addresses('2130706433'), 'numeric forms are checked after resolving');
+        static::assertSame([], $addresses->addresses('unbekannt.example'));
+        static::assertSame([], $addresses->addresses('localhost'));
+        static::assertSame([], $addresses->addresses('[::1]'));
+        static::assertSame(['2a00:1450:4001:82a::200e'], $addresses->addresses('[2a00:1450:4001:82a::200e]'));
     }
 
     public function testDownloadsOfInternalAddressesAreRefusedWithoutARequest(): void

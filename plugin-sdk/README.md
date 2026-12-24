@@ -3,7 +3,7 @@
 
 Alles, was Hersteller für eigene Plugins brauchen und kopieren dürfen. Die PHP-Schnittstellen liegen in `engine/Nuevo5/PluginSdk/` und gehören zum Kern.
 
-Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und der Ordner `admin/`; die übrigen Dateien der Tabelle folgen, bis dahin kann sich alles noch ändern.
+Stand: SDK-Version 1.0 in Arbeit. Vorhanden sind die Lizenzen und die Ordner `admin/` und `webhook/`; die übrigen Dateien der Tabelle folgen, bis dahin kann sich alles noch ändern.
 
 | Ordner | Inhalt | Lizenz |
 |---|---|---|

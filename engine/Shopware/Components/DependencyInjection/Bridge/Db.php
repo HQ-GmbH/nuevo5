@@ -150,7 +150,7 @@ class Db
 
         // Doctrine DBAL 4 no longer has an event manager; the argument stays for compatibility (used by the ORM only)
         $connection = DriverManager::getConnection($options, $config);
-        if ($changes !== null && $changes->isActive() && $connection instanceof NuevoConnection) {
+        if ($changes !== null && $changes->mayBeActive() && $connection instanceof NuevoConnection) {
             $connection->observeTransactions($changes);
             $changes->observe();
         }
