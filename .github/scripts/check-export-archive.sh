@@ -2,7 +2,7 @@
 # Checks the release archive (git archive, .gitattributes export-ignore): the top-level build/
 # folder stays out, while nested build/ folders that are source code (e.g. admin-app/build/) stay in,
 # every script composer.json runs is included, and so are the files of the Admin API modules and the open
-# change notices (changelog.d/).
+# change notices (changelog.d/); relative links lead to files of the archive.
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
@@ -55,6 +55,21 @@ if [ "$(grep '^plugin-sdk/.*[^/]$' "$list" | LC_ALL=C sort)" != "$(printf 'plugi
     echo "::error::The release archive must contain plugin-sdk/admin/index.d.ts and plugin-sdk/admin/LICENSE and nothing else of plugin-sdk/ (.gitattributes)."
     failed=1
 fi
+
+# Relative links must lead to a file of the archive, all others to the repository (https://github.com/...). Not checked:
+# docs/admin-api/ (its README says so), CHANGELOG.md (old entries) and READMEs of included libraries.
+while IFS= read -r file; do
+    grep -qxF "${file}" "$list" || continue
+    while IFS= read -r target; do
+        path="$(dirname "$file")/${target%%#*}"
+        while [[ "$path" =~ (^|/)\./ ]]; do path="${path/"${BASH_REMATCH[0]}"/${BASH_REMATCH[1]}}"; done
+        while [[ "$path" =~ [^/]+/\.\./ ]]; do path="${path/"${BASH_REMATCH[0]}"/}"; done
+        if ! grep -qxF -e "${path%/}" -e "${path%/}/" "$list"; then
+            echo "::error::${file} links to ${target}, which is missing from the release archive; use the address in the repository."
+            failed=1
+        fi
+    done < <(git show "HEAD:${file}" | grep -oE '\]\([^) ]+\)' | sed -E 's/^\]\((.*)\)$/\1/' | grep -vE '^([a-z]+:|#)' | sort -u)
+done < <(git ls-files '*.md' | grep -vE '^(docs/admin-api/|CHANGELOG\.md$|themes/.*/vendors/)')
 
 if [ "$failed" -ne 0 ]; then
     exit 1
