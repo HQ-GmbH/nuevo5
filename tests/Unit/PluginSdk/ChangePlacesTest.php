@@ -51,6 +51,7 @@ class ChangePlacesTest extends TestCase
         'Nuevo5/AdminApi/SearchSettings/ListingElements.php:release',
         'Nuevo5/Components/Newsletter/NewsletterUnsubscriber.php:unsubscribe',
         'Nuevo5/Components/Withdrawal/WithdrawalService.php:noteAtOrder',
+        'Nuevo5/PluginSdk/Internal/StockChanger.php:save',
         'Shopware/Bundle/AttributeBundle/Service/DataPersister.php:saveTranslation',
         'Shopware/Bundle/OrderBundle/Service/StockService.php:addProductDetail',
         'Shopware/Components/Api/Resource/Article.php:removeArticleDetails',

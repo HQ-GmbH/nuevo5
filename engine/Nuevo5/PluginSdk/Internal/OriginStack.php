@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use InvalidArgumentException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\PluginSdk\Event\ChangeOriginInfo;
 use Nuevo5\PluginSdk\Event\ChangeOriginKind;
@@ -61,6 +62,18 @@ final class OriginStack
         }
 
         return new ChangeOriginInfo(ChangeOriginKind::User, (string) ($identity->username ?? ''));
+    }
+
+    /**
+     * Origin of the changes a plugin makes with a service of the SDK.
+     */
+    public static function plugin(string $name): ChangeOriginInfo
+    {
+        if ($name === '') {
+            throw new InvalidArgumentException('The technical name of the plugin is missing.');
+        }
+
+        return new ChangeOriginInfo(ChangeOriginKind::Plugin, $name);
     }
 
     /**

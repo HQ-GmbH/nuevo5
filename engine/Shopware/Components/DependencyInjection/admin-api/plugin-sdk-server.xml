@@ -11,6 +11,26 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
+        <!-- For plugins: writing orders and stock -->
+        <service id="Nuevo5\PluginSdk\Order\OrderStatusWriter" alias="Nuevo5\PluginSdk\Internal\OrderStatusChanger" public="true"/>
+        <service id="Nuevo5\PluginSdk\Stock\StockWriter" alias="Nuevo5\PluginSdk\Internal\StockChanger" public="true"/>
+        <service id="Nuevo5\PluginSdk\Internal\OrderStatusChanger" class="Nuevo5\PluginSdk\Internal\OrderStatusChanger">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service_closure" id="modules"/>
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\StockChanger" class="Nuevo5\PluginSdk\Internal\StockChanger">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service" id="shopware_bundle_es_backend.backlog_service"/>
+            <argument>%shopware.es.backend.write_backlog%</argument>
+        </service>
+
         <!-- Filled when the container is built (Nuevo5\PluginSdk\Internal\PluginServiceClassPass) -->
         <service id="Nuevo5\PluginSdk\Internal\ServiceClasses" class="Nuevo5\PluginSdk\Internal\ServiceClasses">
             <argument type="collection"/>

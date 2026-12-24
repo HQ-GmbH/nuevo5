@@ -1347,6 +1347,81 @@
                 }
             }
         },
+        "Nuevo5\\PluginSdk\\Order\\OrderStatusResult": {
+            "kind": "final class",
+            "properties": {
+                "$mail": "readonly Nuevo5\\PluginSdk\\Order\\StatusMail",
+                "$orderId": "readonly int",
+                "$orderStatusId": "readonly int",
+                "$paymentStatusId": "readonly int",
+                "$status": "readonly ?Nuevo5\\PluginSdk\\Event\\StatusChange",
+                "$trackingCodeChanged": "readonly bool"
+            },
+            "methods": {
+                "changed": {
+                    "return": "bool"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Order\\OrderStatusUpdate": {
+            "kind": "final class",
+            "properties": {
+                "$comment": "readonly string",
+                "$orderStatusId": "readonly ?int",
+                "$paymentStatusId": "readonly ?int",
+                "$sendMail": "readonly bool",
+                "$trackingCode": "readonly ?string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$orderStatusId": "?int = null",
+                        "$paymentStatusId": "?int = null",
+                        "$comment": "string = ''",
+                        "$trackingCode": "?string = null",
+                        "$sendMail": "bool = false"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Order\\OrderStatusWriter": {
+            "kind": "interface",
+            "methods": {
+                "change": {
+                    "parameters": {
+                        "$plugin": "string",
+                        "$orderId": "int",
+                        "$update": "Nuevo5\\PluginSdk\\Order\\OrderStatusUpdate"
+                    },
+                    "return": "Nuevo5\\PluginSdk\\Order\\OrderStatusResult"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Order\\StatusMail": {
+            "kind": "enum: string",
+            "cases": {
+                "AfterCommit": "'afterCommit'",
+                "Failed": "'failed'",
+                "NoTemplate": "'noTemplate'",
+                "None": "'none'",
+                "Sent": "'sent'"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Order\\UnknownOrderException": {
+            "kind": "final class",
+            "extends": "RuntimeException",
+            "properties": {
+                "$orderId": "readonly int"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Order\\UnknownOrderStatusException": {
+            "kind": "final class",
+            "extends": "RuntimeException",
+            "properties": {
+                "$payment": "readonly bool",
+                "$statusId": "readonly int"
+            }
+        },
         "Nuevo5\\PluginSdk\\SdkVersion": {
             "kind": "final class",
             "constants": {
@@ -1358,6 +1433,68 @@
                     "modifiers": "static",
                     "return": "string"
                 }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Stock\\StockChange": {
+            "kind": "final class",
+            "properties": {
+                "$minimum": "readonly ?int",
+                "$quantity": "readonly int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$quantity": "int",
+                        "$minimum": "?int = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Stock\\StockLimitException": {
+            "kind": "final class",
+            "extends": "RuntimeException",
+            "properties": {
+                "$change": "readonly Nuevo5\\PluginSdk\\Stock\\StockChange",
+                "$number": "readonly string",
+                "$stock": "readonly int",
+                "$variantId": "readonly int"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Stock\\StockResult": {
+            "kind": "final class",
+            "properties": {
+                "$after": "readonly int",
+                "$before": "readonly int",
+                "$number": "readonly string",
+                "$variantId": "readonly int"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Stock\\StockWriter": {
+            "kind": "interface",
+            "methods": {
+                "changeById": {
+                    "parameters": {
+                        "$plugin": "string",
+                        "$variantId": "int",
+                        "$change": "Nuevo5\\PluginSdk\\Stock\\StockChange"
+                    },
+                    "return": "Nuevo5\\PluginSdk\\Stock\\StockResult"
+                },
+                "changeByNumber": {
+                    "parameters": {
+                        "$plugin": "string",
+                        "$number": "string",
+                        "$change": "Nuevo5\\PluginSdk\\Stock\\StockChange"
+                    },
+                    "return": "Nuevo5\\PluginSdk\\Stock\\StockResult"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Stock\\UnknownVariantException": {
+            "kind": "final class",
+            "extends": "RuntimeException",
+            "properties": {
+                "$variant": "readonly int|string"
             }
         },
         "Nuevo5\\PluginSdk\\Webhook\\IncomingMessage": {
