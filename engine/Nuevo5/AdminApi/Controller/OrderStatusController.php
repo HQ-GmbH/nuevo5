@@ -195,7 +195,7 @@ final class OrderStatusController
         }
         $this->models->clear();
 
-        $mailStatus = $result->status?->orderTo ?? $result->status?->paymentTo;
+        $mailStatus = $result->status->orderTo ?? $result->status->paymentTo ?? null;
         $template = $mailStatus !== null ? 'sORDERSTATEMAIL' . $mailStatus : null;
         $draft = null;
         $mailError = false;

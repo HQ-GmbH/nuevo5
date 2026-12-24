@@ -74,7 +74,7 @@ final class OrderStatusChanger implements OrderStatusWriter
         $paymentStatus = $this->status($update->paymentStatusId, Status::GROUP_PAYMENT);
         $result = $this->connection->transactional(fn (): OrderStatusResult => $this->save($orderId, $orderStatus, $paymentStatus, $update));
 
-        $statusId = $result->status?->orderTo ?? $result->status?->paymentTo;
+        $statusId = $result->status->orderTo ?? $result->status->paymentTo ?? null;
         if (!$update->sendMail || $statusId === null) {
             return $result;
         }

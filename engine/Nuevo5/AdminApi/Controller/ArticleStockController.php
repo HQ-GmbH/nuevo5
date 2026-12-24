@@ -87,10 +87,11 @@ final class ArticleStockController
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
-        \assert((\is_int($variantId) || \is_string($number)) && \is_int($quantity) && ($minimum === null || \is_int($minimum)));
+        $variant = $variantId ?? $number;
+        \assert((\is_int($variant) || \is_string($variant)) && \is_int($quantity) && ($minimum === null || \is_int($minimum)));
 
         try {
-            $result = $this->stock->apply($variantId ?? $number, new StockChange($quantity, $minimum));
+            $result = $this->stock->apply($variant, new StockChange($quantity, $minimum));
         } catch (UnknownVariantException) {
             throw ProblemException::notFound('Unknown variant.');
         } catch (StockLimitException $exception) {

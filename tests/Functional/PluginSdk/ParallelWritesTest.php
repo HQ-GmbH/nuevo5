@@ -40,6 +40,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Bundle\EsBackendBundle\BacklogService;
 use Shopware\Components\DependencyInjection\Bridge\Db;
+use Shopware\Components\Model\Configuration as ModelConfiguration;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Zend_Mail_Transport_Abstract;
@@ -64,7 +65,7 @@ class ParallelWritesTest extends TestCase
     private int $orderId;
 
     /**
-     * @var array<string, mixed>
+     * @var array{int, int, string} order status, payment status, time of the last change
      */
     private array $order;
 
@@ -84,8 +85,7 @@ class ParallelWritesTest extends TestCase
         $order = $this->connection->fetchAssociative("SELECT id, status, cleared, changed FROM s_order WHERE ordernumber = '20001'");
         static::assertIsArray($order);
         $this->orderId = (int) $order['id'];
-        unset($order['id']);
-        $this->order = $order;
+        $this->order = [(int) $order['status'], (int) $order['cleared'], (string) $order['changed']];
         $this->lastHistory = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM s_order_history');
         $this->connection->update('s_order', ['status' => 0, 'cleared' => 17], ['id' => $this->orderId]);
         foreach ([$this->connection, $this->other] as $connection) {
@@ -100,7 +100,7 @@ class ParallelWritesTest extends TestCase
         $this->connection->executeStatement('SET SESSION innodb_lock_wait_timeout = DEFAULT');
         $this->connection->delete('s_articles_details', ['id' => $this->variantId]);
         $this->connection->executeStatement('DELETE FROM s_order_history WHERE orderID = ? AND id > ?', [$this->orderId, $this->lastHistory]);
-        $this->connection->update('s_order', $this->order, ['id' => $this->orderId]);
+        $this->connection->update('s_order', ['status' => $this->order[0], 'cleared' => $this->order[1], 'changed' => $this->order[2]], ['id' => $this->orderId]);
         $this->getContainer()->get('models')->clear();
         parent::tearDown();
     }
@@ -155,10 +155,9 @@ class ParallelWritesTest extends TestCase
     {
         $first = $this->getContainer()->get(OrderStatusWriter::class);
         $container = $this->getContainer();
-        $models = $container->get('models');
         $second = new OrderStatusChanger(
             $this->other,
-            ModelManager::createInstance($this->other, $models->getConfiguration(), $models->getEventManager()),
+            ModelManager::createInstance($this->other, $container->get(ModelConfiguration::class), $container->get(EventManager::class)),
             $container->get(OriginStack::class),
             static fn () => $container->get('modules'),
             $container,
@@ -236,11 +235,11 @@ class ParallelWritesTest extends TestCase
             // The operator has removed the template
             $template = $this->connection->fetchAssociative("SELECT id, name FROM s_core_config_mails WHERE name = 'sORDERSTATEMAIL1'");
             static::assertIsArray($template);
-            $this->connection->update('s_core_config_mails', ['name' => 'n5removed'], ['id' => $template['id']]);
+            $this->connection->update('s_core_config_mails', ['name' => 'n5removed'], ['id' => (int) $template['id']]);
             try {
                 static::assertSame(StatusMail::NoTemplate, $writer->change('AcmeOne', $this->orderId, new OrderStatusUpdate(1, sendMail: true))->mail);
             } finally {
-                $this->connection->update('s_core_config_mails', ['name' => $template['name']], ['id' => $template['id']]);
+                $this->connection->update('s_core_config_mails', ['name' => $template['name']], ['id' => (int) $template['id']]);
             }
         } finally {
             $events->removeListener($listener);
