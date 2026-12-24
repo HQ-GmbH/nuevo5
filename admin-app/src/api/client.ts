@@ -68,6 +68,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Gets method, path, body and answer of a request that has deleted something. */
+export type DeletionListener = (method: string, path: string, body: unknown, answer: unknown) => void;
+
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -79,6 +82,7 @@ const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export class AdminApiClient {
   private csrfToken: string | null = null;
   private askPassword: (() => Promise<boolean>) | null = null;
+  private deleted: DeletionListener = () => {};
 
   constructor(
     private readonly config: AdminConfig,
@@ -97,6 +101,11 @@ export class AdminApiClient {
    */
   setPasswordPrompt(ask: (() => Promise<boolean>) | null): void {
     this.askPassword = ask;
+  }
+
+  /** Called after every successful DELETE, and POST to ".../delete" or ".../batch-delete" (deletedRecords.ts). */
+  setDeletionListener(listener: DeletionListener): void {
+    this.deleted = listener;
   }
 
   get<T>(path: string): Promise<T> {
@@ -132,8 +141,12 @@ export class AdminApiClient {
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     return this.withPassword(async () => {
       const response = await this.send(method, path, body);
+      const answer: unknown = response.status === 204 ? undefined : await response.json().catch(() => null);
+      if (method === 'DELETE' || (method === 'POST' && /\/(?:batch-)?delete(?:\?|$)/.test(path))) {
+        this.deleted(method, path, body, answer);
+      }
 
-      return (response.status === 204 ? undefined : await response.json().catch(() => null)) as T;
+      return answer as T;
     });
   }
 

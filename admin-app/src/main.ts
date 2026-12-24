@@ -5,11 +5,13 @@ import { createApp, watch } from 'vue';
 import { AdminApiClient } from './api/client';
 import App from './App.vue';
 import { readConfig } from './config';
+import { closeDeleted } from './deletedRecords';
 import { i18n, toLocale } from './i18n';
 import { askForPassword } from './passwordPrompt';
 import { vuetify } from './plugins/vuetify';
 import { reportPageFailure } from './pageFailure';
 import { createAdminRouter } from './router';
+import { useOpenTabsStore } from './stores/openTabs';
 import { useSessionStore } from './stores/session';
 import { applyTheme, followSystem, storedTheme } from './theme';
 import './styles/backend.css';
@@ -29,6 +31,7 @@ const api = new AdminApiClient(config, undefined, () => {
   }
 });
 api.setPasswordPrompt(askForPassword);
+api.setDeletionListener((...request) => closeDeleted(useOpenTabsStore(), ...request));
 session.use(api);
 
 // Language of the signed-in user, once known.
