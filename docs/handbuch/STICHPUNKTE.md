@@ -1625,6 +1625,20 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nachrichten anderer Dienste an den Shop nimmt ein Plugin an; Adresse und Geheimnis stehen auf der Seite des Plugins.
 - Voraussetzung: der Cronjob für Hintergrundläufe.
 
+### Angaben für Suchmaschinen
+
+<a id="angaben-fuer-suchmaschinen"></a>
+
+- Was: Meta-Angaben, strukturierte Daten (schema.org), Angaben für soziale Netzwerke und Sitemap der Storefront. Adressen, Canonical-Links, hreflang und Robots-Angaben bleiben, wie sie unter Shopware 5.7.20 waren.
+- Beschreibung: Der Shop nimmt die Meta-Beschreibung, sonst den Kurztext, sonst den Langtext, und kürzt auf die eingestellte Länge. Schreibe für wichtige Artikel und Kategorien eine eigene Meta-Beschreibung.
+- Verfügbarkeit: `InStock` bei Bestand, `PreOrder` vor dem Erscheinungsdatum, `OutOfStock` bei einem ausverkauften Abverkaufsartikel, sonst `LimitedAvailability`.
+- Bilder: Ohne Artikelbild bekommen soziale Netzwerke keine Bildangabe. Lege deshalb je Artikel mindestens ein Bild an und beschreibe es; die Beschreibung ist zugleich der Alternativtext.
+- Sitemap: Shopseiten, die auf eine andere Website, auf JavaScript oder auf eine Seite mit `noindex` verweisen, stehen nicht darin. Nach dem Update die Sitemap einmal neu erzeugen („Wartungsläufe“).
+- Eigene Themes: Wer `detail/data.tpl`, `detail/block_price.tpl` oder die Kopfvorlagen vollständig ersetzt, behält seine Fassung; dort wirken die Korrekturen nicht. Blöcke sind unverändert.
+- Eine Zusage über Platzierungen in Suchergebnissen ist damit nicht verbunden.
+
+*English: the storefront's descriptions, structured data, social network data and sitemap were checked and corrected; addresses, canonical links, hreflang and robots stay as in Shopware 5.7.20. Create the sitemap again after the update. Themes that replace the templates completely keep their own version. This is no promise about rankings.*
+
 ---
 
 ## 2. Plugin-Anbieter

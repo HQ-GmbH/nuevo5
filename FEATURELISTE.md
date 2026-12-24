@@ -176,6 +176,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de, Standard-Shopname „nuevo5 Demo“ statt „Shopware Demo“ (Migrationen 3004–3006) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
 | Blogartikel auf der Artikelseite: zugeordnete Beiträge mit Bild, Datum und Kurztext, Anzahl und Reihenfolge je Shop, standardmäßig aus | in Arbeit | Kunden, Betreiber | 2026-12-22 | [Blogartikel auf der Artikelseite](docs/handbuch/STICHPUNKTE.md#blog-am-artikel) |
 | Einkaufswelten füllen freie Flächen selbst mit Artikeln aus Product Streams oder Kategorien, auch mit Schaltfläche „Weitere Artikel laden“ | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-23 | [Freie Flächen füllen](docs/handbuch/STICHPUNKTE.md#einkaufswelten-freie-flaechen) |
+| Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
 
 ## Demodaten
 
