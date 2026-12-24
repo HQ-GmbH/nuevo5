@@ -10,7 +10,10 @@ set -euo pipefail
 strict_versions=(8.3 8.4 8.5)
 
 known_file=".github/lint-known-failures.txt"
-report="$(mktemp)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+report="$work/deprecations"
+: >"$report"
 
 known=()
 while IFS= read -r line; do
@@ -26,27 +29,42 @@ is_known() {
     return 1
 }
 
-errors=0
-deprecations=0
-files=0
-
 while IFS= read -r -d '' file; do
     if is_known "$file"; then
         echo "::notice file=${file}::Skipped (listed in ${known_file})"
         continue
     fi
-    files=$((files + 1))
-    out="$(php -d error_reporting=-1 -d display_errors=stdout -d log_errors=0 -l "$file" 2>&1 || true)"
-    if grep -q -E 'Parse error|Fatal error|Errors parsing' <<<"$out"; then
-        errors=$((errors + 1))
-        echo "::error file=${file}::$(grep -m1 -E 'Parse error|Fatal error' <<<"$out")"
-    fi
-    if grep -q 'Deprecated:' <<<"$out"; then
-        n="$(grep -c 'Deprecated:' <<<"$out")"
-        deprecations=$((deprecations + n))
-        grep 'Deprecated:' <<<"$out" | sed "s|^|${file}: |" >>"$report"
-    fi
+    printf '%s\0' "$file" >>"$work/files"
 done < <(git ls-files -z -- '*.php' ':!vendor')
+files="$(tr -cd '\0' <"$work/files" | wc -c | tr -d ' ')"
+
+# PHP 8.3 and later check many files per call, each as a request of its own; one call per file takes about 50 times
+# as long. Every process writes to its own file, so messages of different files are not mixed.
+# shellcheck disable=SC2016 # expanded by the inner shell
+xargs -0 -n 100 -P "$(nproc 2>/dev/null || echo 4)" bash -c \
+    'php -d error_reporting=-1 -d display_errors=stdout -d log_errors=0 -l "$@" >"$0/out.$$" 2>&1 || true' "$work" <"$work/files"
+cat "$work"/out.* >"$work/lint"
+
+errors=0
+while IFS= read -r line; do
+    errors=$((errors + 1))
+    file="$(sed -E 's/^.* in (.+) on line [0-9]+$/\1/' <<<"$line")"
+    echo "::error file=${file}::${line}"
+done < <(grep -E '^(PHP )?(Parse|Fatal) error' "$work/lint" || true)
+# "Deprecated: <message> in <file> on line <n>"
+sed -n -E 's/^((PHP )?Deprecated: .* in (.+) on line [0-9]+)$/\3: \1/p' "$work/lint" >"$report"
+deprecations="$(wc -l <"$report" | tr -d ' ')"
+
+# Every file needs a result of its own; otherwise a PHP process ended early.
+failed="$(grep -c '^Errors parsing ' "$work/lint" || true)"
+checked=$(($(grep -c '^No syntax errors detected in ' "$work/lint" || true) + failed))
+if [[ "$checked" -ne "$files" ]]; then
+    errors=$((errors + 1))
+    echo "::error::Only ${checked} of ${files} files have a result"
+elif [[ "$errors" -lt "$failed" ]]; then
+    errors="$failed"
+    grep '^Errors parsing ' "$work/lint" | sed 's/^/::error::/'
+fi
 
 php_minor="$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
 strict=0

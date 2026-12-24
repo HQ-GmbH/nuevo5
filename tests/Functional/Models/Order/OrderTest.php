@@ -40,9 +40,12 @@ use Shopware\Models\Order\Status;
 use Shopware\Models\Partner\Partner;
 use Shopware\Models\Payment\Payment;
 use Shopware\Models\Shop\Shop;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class OrderTest extends Enlight_Components_Test_TestCase
 {
+    use DatabaseTransactionBehaviour;
+
     protected ModelManager $em;
 
     protected Repository $repo;

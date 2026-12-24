@@ -79,6 +79,8 @@ class TaxApiTest extends TestCase
 
         $id = $this->createTax();
         $rule = $this->createRule($id, ['areaId' => null]);
+        // Suggestions of the installation without a rule could already use the ID of the new rule
+        $this->connection()->executeStatement('DELETE FROM ' . OssTaxRules::TABLE);
         $this->connection()->executeStatement(
             'INSERT INTO ' . OssTaxRules::TABLE . " (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, 'AT', 1, ?, 1, 'standard', NOW())",
             [$rule['id'], $id]

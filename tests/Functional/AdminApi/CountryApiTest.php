@@ -138,6 +138,8 @@ class CountryApiTest extends TestCase
         $named = $this->riskRule($payment, 'LANDIS', 'DE|QX', 'ZONEIS', 'QX');
         $pattern = $this->riskRule($payment, 'BILLINGLANDISNOT', 'Q.');
         $rule = $this->taxRule(['areaID' => 2, 'countryID' => $country['id']]);
+        // Suggestions of the installation without a rule could already use the ID of the new rule
+        $this->connection()->executeStatement('DELETE FROM ' . OssTaxRules::TABLE);
         $this->connection()->executeStatement(
             'INSERT INTO ' . OssTaxRules::TABLE . " (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, 'QX', ?, 1, 1, 'standard', NOW())",
             [$rule, $country['id']]

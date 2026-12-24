@@ -130,9 +130,10 @@ case "$mode" in
             echo "Keine der Verzeichnisse vorhanden: $*"
             exit 0
         fi
+        # PHP 8.3 and later check many files per call, each as a request of its own (one call per file: minutes)
         find "${dirs[@]}" -type f -name '*.php' -print0 \
-            | xargs -0 -n 50 -P "$jobs" sh -c 'for f; do php -d error_reporting=-1 -d display_errors=stdout -d log_errors=0 -l "$f" 2>&1; done' sh \
-            > "$work/lint.txt" || true
+            | xargs -0 -n 100 -P "$jobs" bash -c 'php -d error_reporting=-1 -d display_errors=stdout -d log_errors=0 -l "$@" > "$0/lint.$$" 2>&1' "$work" || true
+        cat "$work"/lint.[0-9]* > "$work/lint.txt"
         files="$(find "${dirs[@]}" -type f -name '*.php' | wc -l | tr -d ' ')"
         errors="$(grep -c -E '^(PHP )?(Parse|Fatal) error' "$work/lint.txt" || true)"
         # "Deprecated: <message> in <file> on line <n>"

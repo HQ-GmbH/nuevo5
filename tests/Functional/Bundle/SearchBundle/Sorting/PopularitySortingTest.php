@@ -112,9 +112,9 @@ class PopularitySortingTest extends TestCase
         );
 
         Shopware()->Db()->query(
-            'UPDATE s_articles_top_seller_ro SET sales = ?
-             WHERE article_id = ?',
-            [$sales, $article->getId()]
+            'INSERT INTO s_articles_top_seller_ro (article_id, sales) VALUES (?, ?)
+             ON DUPLICATE KEY UPDATE sales = VALUES(sales)',
+            [$article->getId(), $sales]
         );
 
         return $article;

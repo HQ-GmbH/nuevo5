@@ -33,6 +33,13 @@ class Migrations_Migration3006Test extends TestCase
 
     private const MIGRATION_NUMBER = 3006;
 
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        // Migrations are not part of the autoloader
+        require_once __DIR__ . '/../../../../_sql/migrations/3006-neutral-shop-name.php';
+    }
+
     public function testDefaultShopNameNamesProject(): void
     {
         static::assertSame(

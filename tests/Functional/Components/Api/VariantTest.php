@@ -71,6 +71,12 @@ class VariantTest extends TestCase
         $this->productResource = new ProductResource();
         $this->productResource->setAcl(Shopware()->Acl());
         $this->productResource->setManager(Shopware()->Models());
+
+        // Folder of the ESD files: missing after the installation, tests of ESD files check less without it
+        $esdDir = Shopware()->DocPath('files_' . Shopware()->Config()->get('sESDKEY'));
+        if (!is_dir($esdDir) && is_writable(\dirname($esdDir))) {
+            mkdir($esdDir);
+        }
     }
 
     /**

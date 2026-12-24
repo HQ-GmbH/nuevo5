@@ -33,6 +33,13 @@ class Migrations_Migration3008Test extends TestCase
 
     private const MIGRATION_NUMBER = 3008;
 
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        // Migrations are not part of the autoloader
+        require_once __DIR__ . '/../../../../_sql/migrations/3008-default-listing-labels.php';
+    }
+
     public function testSnippetsExistInGermanAndEnglish(): void
     {
         foreach (Migrations_Migration3008::LABELS as [$name, $german, $english]) {

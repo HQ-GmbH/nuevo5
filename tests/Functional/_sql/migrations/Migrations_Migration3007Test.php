@@ -33,6 +33,13 @@ class Migrations_Migration3007Test extends TestCase
 
     private const MIGRATION_NUMBER = 3007;
 
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        // Migrations are not part of the autoloader
+        require_once __DIR__ . '/../../../../_sql/migrations/3007-neutral-backend-texts.php';
+    }
+
     public function testNewValuesContainNoShopwareText(): void
     {
         foreach (Migrations_Migration3007::SNIPPETS as [$namespace, $name, $locale, , $new]) {

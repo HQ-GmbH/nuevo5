@@ -80,6 +80,8 @@ class BasketTest extends TestCase
         $this->module = $this->getContainer()->get('modules')->Basket();
         $this->session = $this->getContainer()->get('session');
         $this->session->offsetSet('sessionId', null);
+        // Start as a guest, whoever was logged in by an earlier test
+        $this->session->offsetUnset('sUserId');
         $this->config = $this->getContainer()->get('config');
         $currency = $this->connection->fetchAssociative("SELECT * FROM s_core_currencies WHERE currency LIKE 'EUR'");
         static::assertIsArray($currency);

@@ -33,6 +33,13 @@ class Migrations_Migration3009Test extends TestCase
 
     private const MIGRATION_NUMBER = 3009;
 
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        // Migrations are not part of the autoloader
+        require_once __DIR__ . '/../../../../_sql/migrations/3009-store-disabled-cleanup.php';
+    }
+
     public function testNewSnippetsExistInGermanAndEnglish(): void
     {
         foreach (Migrations_Migration3009::NEW_SNIPPETS as [$namespace, $name, $german, $english]) {

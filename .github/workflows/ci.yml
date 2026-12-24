@@ -306,6 +306,10 @@ jobs:
                     php -v
                     php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
                     mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+                    # Databases of the parts of the functional tests (tests/phpunit-parallel.php)
+                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `shopware\_part%`.* TO shopware'
+                    # The database is thrown away after the job: do not wait for the disk after every transaction
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;'
 
             -   name: Composer cache directory
                 id: composer-cache
@@ -321,11 +325,26 @@ jobs:
                 id: init
                 run: make init
 
-            # Static analysis runs before the tests, like upstream (devenv: init-shopware, then check-code),
-            # so the analysed state is exactly the freshly installed shop.
+            # Static analysis and unit tests work on the freshly installed shop, one after another, while the functional
+            # tests run in parts on copies of it. Every check has its own step below with its log and result.
+            -   name: Start PHPStan, PHP-CS-Fixer and unit tests beside the functional tests
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: |
+                    bash .github/scripts/background.sh start phpstan php -d memory_limit=-1 ./vendor/bin/phpstan analyze -c .phpstan.neon --no-progress
+                    bash .github/scripts/background.sh start cs-fixer ./vendor/bin/php-cs-fixer fix --dry-run -v
+                    bash .github/scripts/background.sh start cs-fixer-enlight ./vendor/bin/php-cs-fixer fix --dry-run -v --config engine/Library/Enlight/.php-cs-fixer.php
+                    bash .github/scripts/background.sh start unit php tests/phpunit.php --config tests/phpunit_unit.xml.dist
+
+            -   name: PHPUnit (functional, without Elasticsearch)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                env:
+                    # tests/Functional/Components/EInvoice: e-invoices of demo orders for the KoSIT validation below
+                    NUEVO5_E_INVOICE_SAMPLES: ${{ runner.temp }}/e-invoices
+                run: php tests/phpunit-parallel.php --parts=3 -- --exclude-group=elasticSearch
+
             -   name: PHPStan
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: php -d memory_limit=-1 ./vendor/bin/phpstan analyze -c .phpstan.neon --no-progress
+                run: bash .github/scripts/background.sh wait phpstan
 
             -   name: PHPStan-Baseline nach Herkunft (Bericht)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
@@ -337,19 +356,14 @@ jobs:
             -   name: PHP-CS-Fixer
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: |
-                    ./vendor/bin/php-cs-fixer fix --dry-run -v
-                    ./vendor/bin/php-cs-fixer fix --dry-run -v --config engine/Library/Enlight/.php-cs-fixer.php
+                    code=0
+                    bash .github/scripts/background.sh wait cs-fixer || code=$?
+                    bash .github/scripts/background.sh wait cs-fixer-enlight || code=$?
+                    exit "$code"
 
             -   name: PHPUnit (unit)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: php tests/phpunit.php --config tests/phpunit_unit.xml.dist
-
-            -   name: PHPUnit (functional, without Elasticsearch)
-                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                env:
-                    # tests/Functional/Components/EInvoice: e-invoices of demo orders for the KoSIT validation below
-                    NUEVO5_E_INVOICE_SAMPLES: ${{ runner.temp }}/e-invoices
-                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+                run: bash .github/scripts/background.sh wait unit
 
             -   name: E-invoices of demo orders (KoSIT validator, EN 16931 and XRechnung)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
@@ -626,6 +640,10 @@ jobs:
                     php -v
                     php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
                     mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+                    # Databases of the parts of the functional tests (tests/phpunit-parallel.php)
+                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `shopware\_part%`.* TO shopware'
+                    # The database is thrown away after the job: do not wait for the disk after every transaction
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;'
 
             -   name: Composer cache directory
                 id: composer-cache
@@ -645,13 +663,18 @@ jobs:
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/deprecation-report.sh lint vendor recovery/common/vendor
 
-            -   name: PHPUnit (unit)
+            # The unit tests run beside the functional tests, which use copies of the shop
+            -   name: Start unit tests beside the functional tests
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: php tests/phpunit.php --config tests/phpunit_unit.xml.dist
+                run: bash .github/scripts/background.sh start unit php tests/phpunit.php --config tests/phpunit_unit.xml.dist
 
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+                run: php tests/phpunit-parallel.php --parts=3 -- --exclude-group=elasticSearch
+
+            -   name: PHPUnit (unit)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: bash .github/scripts/background.sh wait unit
 
             -   name: PHPUnit (recovery)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}

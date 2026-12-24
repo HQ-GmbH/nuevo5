@@ -58,6 +58,8 @@ class ArticlePreviewControllerTest extends ControllerTestCase
         static::assertGreaterThan(0, $this->backendUserId);
         $this->marker = 'n5p' . bin2hex(random_bytes(4));
         $this->categoryId = 0;
+        // Variables of earlier tests stay in the template engine of this process, e.g. SeoMetaRobots
+        $this->Template()->clearAllAssign();
     }
 
     public function tearDown(): void

@@ -33,6 +33,7 @@ use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Shopware\Models\Config\Form;
 use Shopware\Models\Shop\Locale;
+use Shopware\Models\Shop\Shop;
 use Shopware\Models\User\Role;
 use Shopware\Models\User\User;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -84,6 +85,9 @@ class ConfigGetFormTest extends ControllerTestCase
     public function tearDown(): void
     {
         $this->formLocaleTestCleanup();
+        // The snippets keep the locale of the last backend user; it was just removed and has no ID any more
+        $entityManager = $this->getContainer()->get('models');
+        $this->getContainer()->get('snippets')->setLocale($entityManager->getRepository(Shop::class)->getDefault()->getLocale());
         $this->reset();
         parent::tearDown();
     }
