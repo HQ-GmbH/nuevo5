@@ -372,6 +372,11 @@ export function priceErrors(state: PriceEdit, requiredGroups: readonly string[])
   return errors;
 }
 
+/** Errors of priceErrors() without the empty fields, for a form nobody has filled in yet. */
+export function withoutMissing(errors: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(errors).filter(([, code]) => code !== 'required'));
+}
+
 /**
  * Steps whose price is not lower than the price of the step before, as the server reports them in priceWarnings.
  * A hint only (decided 19.12.2026): the Ext JS grid refused such prices, here saving stays possible. Keys

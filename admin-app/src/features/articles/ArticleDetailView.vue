@@ -16,7 +16,7 @@ import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { ArticleDetail, ArticleFormOptions, ArticlePriceHistory } from '../../api/types/articles';
 import type { FieldValue } from '../../api/types/common';
-import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, type ArticleEdit, type PriceEdit } from './articleDetail';
+import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, withoutMissing, type ArticleEdit, type PriceEdit } from './articleDetail';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import { provideDirtyParts } from '../../composables/useDirtyParts';
@@ -104,7 +104,9 @@ const dirtyCards = provideDirtyParts();
 useRecordChanges({ dirty: computed(() => dirty.value || dirtyCards.value > 0), saving, creating });
 const confirmDiscard = useDiscardQuestion(() => true);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
-const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...localPriceErrors.value }));
+/** Set by the first attempt to save: until then an empty price of a new article is no mistake. */
+const priceTried = ref(false);
+const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...(creating.value && !priceTried.value ? withoutMissing(localPriceErrors.value) : localPriceErrors.value) }));
 const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
 
 const supplierItems = computed(() => (options.value?.suppliers ?? []).map((supplier) => ({ title: supplier.name, value: supplier.id })));
@@ -197,6 +199,7 @@ async function load(): Promise<void> {
       // As the Ext JS module: a new article starts with one price row for the customer groups that need prices
       prices.value = Object.fromEntries(requiredGroups.value.map((key) => [key, addRow([])]));
       originalPrices.value = '[]';
+      priceTried.value = false;
       attributeValues.value = initialValues(attributeFormFields(options.value.attributes.fields, {}));
       errors.value = { article: {}, attributes: {}, prices: {} };
       editorKey.value += 1;
@@ -226,6 +229,7 @@ async function save(force = false): Promise<void> {
   conflict.value = false;
   message.value = null;
   if (Object.keys(localPriceErrors.value).length > 0) {
+    priceTried.value = true;
     message.value = { type: 'error', text: t('article.invalidPrices') };
     extensionTabs.value?.showOverview();
     return;

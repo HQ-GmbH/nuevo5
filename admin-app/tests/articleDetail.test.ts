@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleDetail } from '../src/api/types/articles';
 import {
-  addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, parseNumber, percentOf, priceErrors,
+  addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, parseNumber, percentOf, priceErrors, withoutMissing,
   priceFromPercent, priceState, priceWarnings, pricesBody, removeRow, rowTo, splitErrors, type PriceRowEdit,
 } from '../src/features/articles/articleDetail';
 
@@ -155,6 +155,8 @@ describe('article prices (C3c3)', () => {
       B2B: 'required',
     });
     expect(priceErrors({ EK: [row('1', '5'), row('10', '4')] }, ['EK'])).toEqual({});
+    // a new article: nothing to complain about before the first input
+    expect(withoutMissing(priceErrors({ EK: [addRow([])[0]!].flat(), H: [row('1', 'x')] }, ['EK', 'B2B']))).toEqual({ 'H.0.price': 'type' });
   });
 
   it('warns about steps that are not cheaper than the step before', () => {
