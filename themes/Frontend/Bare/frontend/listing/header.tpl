@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/header.tpl'}
 
 {* Keywords *}
@@ -7,12 +9,12 @@
 
     {s name="IndexMetaDescriptionStandard" assign="description"}{/s}
     {if $sCategoryContent.cmstext}
-        {$description = "{$sCategoryContent.cmstext|trim|strip_tags|escapeHtml}"}
+        {$description = $sCategoryContent.cmstext|strip_tags|html_entity_decode|strip}
     {elseif $sCategoryContent.metaDescription}
-        {$description = "{$sCategoryContent.metaDescription|trim|strip_tags|escapeHtml}"}
+        {$description = $sCategoryContent.metaDescription|strip_tags|html_entity_decode|strip}
     {/if}
 
-    {$description = $description|truncate:$SeoDescriptionMaxLength:'…'}
+    {$description = $description|trim|truncate:$SeoDescriptionMaxLength:'…'}
 
     <meta property="og:type" content="product.group" />
     <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />

@@ -1,6 +1,17 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_detail_data"}
+
+    {* Availability for search engines (schema.org), also for the rows of the graduated prices. "Sold out" follows the notice above the price *}
+    {$nuevo5SoldOut = isset($sArticle.isAvailable) && !$sArticle.isAvailable && (!$sArticle.sConfigurator || $sArticle.isSelectionSpecified || !$sArticle.hasAvailableVariant)}
+    {$nuevo5Availability = 'LimitedAvailability'}
+    {if $sArticle.sReleaseDate && $sArticle.sReleaseDate|date_format:"%Y%m%d" > $smarty.now|date_format:"%Y%m%d"}
+        {$nuevo5Availability = 'PreOrder'}
+    {elseif $sArticle.esd || $sArticle.instock >= $sArticle.minpurchase}
+        {$nuevo5Availability = 'InStock'}
+    {elseif $nuevo5SoldOut}
+        {$nuevo5Availability = 'OutOfStock'}
+    {/if}
     {* Graduated prices *}
     {if $sArticle.sBlockPrices}
         {* Include block prices *}
@@ -153,7 +164,7 @@
         {elseif $sArticle.instock >= $sArticle.minpurchase}
             <link itemprop="availability" href="https://schema.org/InStock" />
         {else}
-            <link itemprop="availability" href="https://schema.org/LimitedAvailability" />
+            <link itemprop="availability" href="https://schema.org/{$nuevo5Availability}" />
         {/if}
     {/block}
 {/block}

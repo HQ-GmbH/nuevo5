@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {* Article picture *}
 {if $sArticle.media}
     <div class="blog--detail-image-container block">
@@ -55,11 +57,13 @@
 
                             {if $sArticleMedia.thumbnails[0].sourceSet}
                                 <img srcset="{$sArticleMedia.thumbnails[0].sourceSet}"
+                                     src="{$sArticleMedia.thumbnails[0].source}"
                                      class="blog--thumbnail-image"
                                      alt="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt}"
                                      title="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt|truncate:160}" />
                             {else}
                                 <img srcset="{media path=$sArticleMedia.media.path}"
+                                     src="{media path=$sArticleMedia.media.path}"
                                      class="blog--thumbnail-image"
                                      alt="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt}"
                                      title="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt|truncate:160}" />

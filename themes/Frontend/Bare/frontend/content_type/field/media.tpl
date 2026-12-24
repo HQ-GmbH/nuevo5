@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/content_type/field/base.tpl"}
 
 {block name='frontend_content_type_field_base_content'}
@@ -20,6 +22,7 @@
                         <source srcset="{$content.thumbnails[1].sourceSet}">
 
                         <img srcset="{$content.thumbnails[1].sourceSet}"
+                             src="{$content.thumbnails[1].source}"
                              alt="{$description}"
                              title="{$title}"/>
                     </picture>

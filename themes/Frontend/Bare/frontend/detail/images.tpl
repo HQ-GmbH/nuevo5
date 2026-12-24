@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {* Thumbnails *}
 {if $sArticle.images}
 
@@ -23,6 +25,7 @@
                            class="thumbnail--link is--active">
                             {block name='frontend_detail_image_thumbs_main_img'}
                                 <img srcset="{$sArticle.image.thumbnails[0].sourceSet}"
+                                     src="{$sArticle.image.thumbnails[0].source}"
                                      alt="{s name="DetailThumbnailText" namespace="frontend/detail/index"}{/s}: {$alt}"
                                      title="{s name="DetailThumbnailText" namespace="frontend/detail/index"}{/s}: {$alt|truncate:160}"
                                      class="thumbnail--image" />
@@ -47,6 +50,7 @@
                                class="thumbnail--link">
                                 {block name='frontend_detail_image_thumbs_images_img'}
                                     <img srcset="{$image.thumbnails[0].sourceSet}"
+                                         src="{$image.thumbnails[0].source}"
                                          alt="{s name="DetailThumbnailText" namespace="frontend/detail/index"}{/s}: {$alt}"
                                          title="{s name="DetailThumbnailText" namespace="frontend/detail/index"}{/s}: {$alt|truncate:160}"
                                          class="thumbnail--image" />

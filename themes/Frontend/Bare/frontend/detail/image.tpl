@@ -86,7 +86,7 @@
                                         <span class="{$imageMediaClasses}">
                                             {if isset($image.thumbnails)}
                                                 {block name='frontend_detail_images_picture_element'}
-                                                    <img srcset="{$image.thumbnails[1].sourceSet}" alt="{$alt}" itemprop="image" />
+                                                    <img srcset="{$image.thumbnails[1].sourceSet}" src="{$image.thumbnails[1].source}" alt="{$alt}" itemprop="image" />
                                                 {/block}
                                             {else}
                                                 {block name='frontend_detail_images_fallback'}

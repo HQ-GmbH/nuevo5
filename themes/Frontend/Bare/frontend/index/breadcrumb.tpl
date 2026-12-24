@@ -21,7 +21,7 @@
                                     <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name}</span>
                                 </span>
                             {/if}
-                            <meta itemprop="position" content="{$breadcrumb@index}" />
+                            <meta itemprop="position" content="{$breadcrumb@iteration}" />
                         {/block}
                     {/if}
                 </li>

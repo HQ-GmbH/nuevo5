@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file="parent:frontend/listing/index.tpl"}
 
 {namespace name="frontend/listing/listing"}
@@ -5,7 +7,7 @@
 {block name='frontend_index_header_meta_tags_opengraph'}
     {s name="IndexMetaDescriptionStandard" assign="description"}{/s}
     {if $manufacturer->getDescription()}
-        {$description = "{$manufacturer->getDescription()|strip_tags|trim|truncate:240}"}
+        {$description = $manufacturer->getDescription()|strip_tags|html_entity_decode|strip|trim|truncate:240}
     {/if}
 
     <meta property="og:type" content="product" />

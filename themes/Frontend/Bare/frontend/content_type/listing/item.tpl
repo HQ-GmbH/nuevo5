@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 <div class="blog--box panel has--border is--rounded">
     {block name='frontend_content_type_col_blog_entry'}
 
@@ -46,6 +48,7 @@
                                title="{$sItem[$sTitleKey]|escape}">
                                 {if !empty($image.thumbnails)}
                                     <img srcset="{$image.thumbnails[0].sourceSet}"
+                                         src="{$image.thumbnails[0].source}"
                                          alt="{$sItem[$sTitleKey]|escape}"
                                          title="{$sItem[$sTitleKey]|escape|truncate:160}" />
                                 {else}

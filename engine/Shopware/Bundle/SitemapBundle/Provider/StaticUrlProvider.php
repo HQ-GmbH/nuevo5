@@ -35,6 +35,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\RouterInterface;
 use Shopware\Models\Site\Site;
+use Shopware_Components_Config;
 
 class StaticUrlProvider implements UrlProviderInterface
 {
@@ -42,12 +43,15 @@ class StaticUrlProvider implements UrlProviderInterface
 
     private ConnectionInterface $connection;
 
+    private ?Shopware_Components_Config $config;
+
     private bool $allExported = false;
 
-    public function __construct(RouterInterface $router, ConnectionInterface $connection)
+    public function __construct(RouterInterface $router, ConnectionInterface $connection, ?Shopware_Components_Config $config = null)
     {
         $this->router = $router;
         $this->connection = $connection;
+        $this->config = $config;
     }
 
     /**
@@ -155,7 +159,8 @@ class StaticUrlProvider implements UrlProviderInterface
     }
 
     /**
-     * Helper function to filter predefined links, which should not be in the sitemap (external links, sitemap links itself)
+     * Helper function to filter predefined links, which should not be in the sitemap (external links, sitemap links itself,
+     * pages that carry "noindex")
      * Returns false, if the link is not allowed
      *
      * @param array<string, mixed> $userParams
@@ -167,11 +172,22 @@ class StaticUrlProvider implements UrlProviderInterface
         }
         $parsedUserParams = (string) parse_url($link, PHP_URL_QUERY);
         parse_str($parsedUserParams, $userParams);
-        $blacklist = ['', 'sitemap', 'sitemapXml'];
-        if (\in_array($userParams['sViewport'], $blacklist, true)) {
+        // Links to other shops or with JavaScript have no viewport; the router would turn them into the address of the home page
+        $viewport = $userParams['sViewport'] ?? '';
+        if (!\is_string($viewport)) {
             return false;
         }
 
-        return true;
+        return !\in_array($viewport, ['', 'sitemap', 'sitemapXml'], true) && !$this->isNoIndex($viewport);
+    }
+
+    private function isNoIndex(string $viewport): bool
+    {
+        // These two lead to the forms, which are not excluded
+        if ($this->config === null || \in_array($viewport, ['ticket', 'support'], true)) {
+            return false;
+        }
+
+        return \in_array($viewport, array_map('trim', explode(',', (string) $this->config->get('sSEOVIEWPORTBLACKLIST'))), true);
     }
 }

@@ -45,9 +45,9 @@
                                                             <span class="image--element">
                                                                 <span class="image--media">
                                                                     {if isset($media.thumbnails)}
-                                                                        <img srcset="{$media.thumbnails[0].sourceSet}" alt="{$option.optionname}" />
+                                                                        <img srcset="{$media.thumbnails[0].sourceSet}" src="{$media.thumbnails[0].source}" alt="{$option.optionname|escape}" />
                                                                     {else}
-                                                                        <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$option.optionname}">
+                                                                        <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$option.optionname|escape}">
                                                                     {/if}
                                                                 </span>
                                                             </span>

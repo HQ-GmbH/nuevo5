@@ -63,6 +63,7 @@
                  public="false">
             <argument type="service" id="Shopware\Components\Routing\RouterInterface"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Shopware_Components_Config"/>
 
             <tag name="sitemap_url_provider" />
         </service>

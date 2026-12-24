@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/listing/product-box/box-basic.tpl"}
 
 {namespace name="frontend/listing/box_article"}
@@ -23,6 +25,7 @@
 
                         {block name='frontend_listing_box_article_image_picture_element'}
                             <img srcset="{$sArticle.image.thumbnails[1].sourceSet}"
+                                 src="{$sArticle.image.thumbnails[1].source}"
                                  alt="{$desc}"
                                  title="{$desc|truncate:160}" />
                         {/block}

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/header.tpl'}
 
 {block name="frontend_index_header_meta_http_tags"}
@@ -22,12 +24,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />
     <meta property="og:title" content="{$sMetaTitle|escapeHtml}" />
-    <meta property="og:description" content="{$sMetaDescription|strip_tags|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
+    <meta property="og:description" content="{$sMetaDescription|strip_tags|html_entity_decode|strip|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
 
     <meta name="twitter:card" content="website" />
     <meta name="twitter:site" content="{{config name="sShopname"}|escapeHtml}" />
     <meta name="twitter:title" content="{$sMetaTitle|escapeHtml}" />
-    <meta name="twitter:description" content="{$sMetaDescription|strip_tags|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
+    <meta name="twitter:description" content="{$sMetaDescription|strip_tags|html_entity_decode|strip|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
 
     {$image = $sItem[$sImageKey]}
     {if is_array($image[0])}
@@ -35,13 +37,15 @@
         {$image = $image[0]}
     {/if}
 
-    <meta property="og:image" content="{$image.source}" />
-    <meta name="twitter:image" content="{$image.source}" />
+    {if $image.source}
+        <meta property="og:image" content="{$image.source}" />
+        <meta name="twitter:image" content="{$image.source}" />
+    {/if}
 {/block}
 
 {* Description *}
 {block name="frontend_index_header_meta_description"}{strip}
-    {$sMetaDescription|strip_tags|trim|truncate:$SeoDescriptionMaxLength:'…'}
+    {$sMetaDescription|strip_tags|html_entity_decode|strip|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}
 {/strip}{/block}
 
 {* Canonical link *}

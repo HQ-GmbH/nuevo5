@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 <div class="logo-main block-group" role="banner">
 
     {* Main shop logo *}
@@ -9,7 +11,7 @@
                     <source srcset="{link file=$theme.desktopLogo}" media="(min-width: 78.75em)">
                     <source srcset="{link file=$theme.tabletLandscapeLogo}" media="(min-width: 64em)">
                     <source srcset="{link file=$theme.tabletLogo}" media="(min-width: 48em)">
-                    <img srcset="{link file=$theme.mobileLogo}" alt="{"{config name="shopName"}"|escapeHtml} - {$snippetIndexLinkDefault|escape}" />
+                    <img srcset="{link file=$theme.mobileLogo}" src="{link file=$theme.mobileLogo}" alt="{"{config name="shopName"}"|escapeHtml} - {$snippetIndexLinkDefault|escape}" />
                 </picture>
             </a>
         </div>

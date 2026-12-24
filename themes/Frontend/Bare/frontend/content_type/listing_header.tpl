@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/header.tpl'}
 
 {block name="frontend_index_header_meta_keywords"}{/block}
@@ -47,8 +49,10 @@
         {/foreach}
     {/if}
 
-    <meta property="og:image" content="{$contentTypeImage}" />
-    <meta name="twitter:image" content="{$contentTypeImage}" />
+    {if $contentTypeImage}
+        <meta property="og:image" content="{$contentTypeImage}" />
+        <meta name="twitter:image" content="{$contentTypeImage}" />
+    {/if}
 {/block}
 
 {* Description *}
@@ -61,7 +65,7 @@
     {/if}
 
     {$description = $description|truncate:$SeoDescriptionMaxLength:'…'}
-    {$description}
+    {$description|escapeHtml}
 {/strip}{/block}
 
 {* Canonical link *}

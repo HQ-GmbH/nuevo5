@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/header.tpl'}
 
 {* Title *}
@@ -16,7 +18,7 @@
         <meta property="og:type" content="article" />
         <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />
         <meta property="og:title" content="{$sArticle.title|escapeHtml}" />
-        <meta property="og:description" content="{$sArticle.description|strip_tags|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
+        <meta property="og:description" content="{$sArticle.description|strip_tags|html_entity_decode|strip|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
 
         {if $sArticle.author}
         <meta property="article:author" content="{$sArticle.author.name|escapeHtml}" />
@@ -24,7 +26,7 @@
 
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="{$sArticle.title|escapeHtml}" />
-        <meta name="twitter:description" content="{$sArticle.description|strip_tags|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
+        <meta name="twitter:description" content="{$sArticle.description|strip_tags|html_entity_decode|strip|trim|truncate:$SeoDescriptionMaxLength:'…'|escapeHtml}" />
 
         {if $sArticle.preview.source}
             <meta property="og:image" content="{$sArticle.preview.source}" />
@@ -33,9 +35,9 @@
     {else}
         {s name="IndexMetaDescriptionStandard" assign="description"}{/s}
         {if $sCategoryContent.cmstext}
-            {$description = "{$sCategoryContent.cmstext|trim|strip_tags|escapeHtml}"}
+            {$description = $sCategoryContent.cmstext|strip_tags|html_entity_decode|strip}
         {elseif $sCategoryContent.metaDescription}
-            {$description = "{$sCategoryContent.metaDescription|trim|strip_tags|escapeHtml}"}
+            {$description = $sCategoryContent.metaDescription|strip_tags|html_entity_decode|strip}
         {/if}
 
         {$description = $description|trim|truncate:$SeoDescriptionMaxLength:'…'}
@@ -86,8 +88,10 @@
 
 {* RSS and Atom feeds *}
 {block name="frontend_index_header_feeds"}
+{if $sCategoryContent.rssFeed}
 <link rel="alternate" type="application/rss+xml" title="{$sCategoryContent.description|escape} RSS"
       href="{$sCategoryContent.rssFeed}"/>
 <link rel="alternate" type="application/atom+xml" title="{$sCategoryContent.description|escape} ATOM"
       href="{$sCategoryContent.atomFeed}"/>
+{/if}
 {/block}

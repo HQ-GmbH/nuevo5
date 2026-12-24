@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {block name='frontend_index_header'}
@@ -16,7 +18,7 @@
                 {block name='frontend_blog_detail_rich_snippets'}
                     <meta itemprop="image" content="{if $sArticle.preview.thumbnails[1].source}{$sArticle.preview.thumbnails[1].source}{else}{link file=$theme.desktopLogo fullPath}{/if}">
                     <meta itemprop="dateModified" content="{$sArticle.displayDate->format(DateTime::ATOM)|escapeHtml}">
-                    <meta itemprop="description" content="{$sArticle.shortDescription}">
+                    <meta itemprop="description" content="{$sArticle.shortDescription|strip_tags|html_entity_decode|strip|trim|escapeHtml}">
                     <meta itemprop="mainEntityOfPage" content="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}">
 
                     <div itemprop="publisher" itemscope itemtype="https://schema.org/Organization">
@@ -35,7 +37,7 @@
                         {* Article name *}
                         {block name='frontend_blog_detail_title'}
                             <h1 class="blog--detail-headline" itemprop="name">{$sArticle.title}</h1>
-                            <meta itemprop="headline" content="{$sArticle.title}">
+                            <meta itemprop="headline" content="{$sArticle.title|strip_tags|html_entity_decode|strip|trim|escapeHtml}">
                         {/block}
 
                         {* Metadata *}
@@ -108,7 +110,7 @@
                                     {foreach $sArticle.tags as $tag}
                                         {$tags="{$tags}{$tag.name}{if !$tag@last},{/if}"}
                                     {/foreach}
-                                    <meta itemprop="keywords" content="{$tags}">
+                                    <meta itemprop="keywords" content="{$tags|escapeHtml}">
 
                                     <span class="is--bold">{s name="BlogInfoTags"}{/s}:</span>
                                     {foreach $sArticle.tags as $tag}

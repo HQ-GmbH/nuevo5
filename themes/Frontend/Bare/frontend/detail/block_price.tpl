@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_detail_data_block_prices_start'}
     <div class="block-prices--container{if $hidden && !$sArticle.selected} is--hidden{/if} block-price--{$sArticle.ordernumber}">
 
@@ -46,7 +48,7 @@
 
                                                         <meta itemprop="priceCurrency" content="{$Shop->getCurrency()->getCurrency()}" />
                                                         <meta itemprop="price" content="{$blockPrice.price}" />
-                                                        <link itemprop="availability" href="https://schema.org/InStock" />
+                                                        <link itemprop="availability" href="https://schema.org/{$nuevo5Availability|default:'InStock'}" />
 
                                                         {if $blockPrice.from == 1}
                                                             {s namespace="frontend/detail/data" name="DetailDataInfoUntil"}{/s}

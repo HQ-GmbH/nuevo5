@@ -24,7 +24,7 @@
                                         {if $blogArticle.media}
                                             <span class="product-blog--image">
                                                 {if isset($blogArticle.media.thumbnails[0])}
-                                                    <img srcset="{$blogArticle.media.thumbnails[0].sourceSet|escape}" alt="" loading="lazy" />
+                                                    <img srcset="{$blogArticle.media.thumbnails[0].sourceSet|escape}" src="{$blogArticle.media.thumbnails[0].source|escape}" alt="" loading="lazy" />
                                                 {else}
                                                     <img src="{$blogArticle.media.source|escape}" alt="" loading="lazy" />
                                                 {/if}

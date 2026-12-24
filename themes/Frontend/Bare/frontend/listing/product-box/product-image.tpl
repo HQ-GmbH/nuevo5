@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {* Product image - uses the picture element for responsive retina images. *}
 <a href="{$sArticle.linkDetails}"
    title="{$sArticle.articleName|escape}"
@@ -19,6 +21,7 @@
 
                         {block name='frontend_listing_box_article_image_picture_element'}
                             <img srcset="{$sArticle.image.thumbnails[0].sourceSet}"
+                                 src="{$sArticle.image.thumbnails[0].source}"
                                  alt="{$desc}"
                                  data-extension="{$sArticle.image.extension}"
                                  title="{$desc|truncate:160}" />

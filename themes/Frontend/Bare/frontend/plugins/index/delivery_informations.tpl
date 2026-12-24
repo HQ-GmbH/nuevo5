@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {* Delivery informations *}
 {block name='frontend_widgets_delivery_infos'}
     <div class="product--delivery">
@@ -64,7 +66,7 @@
                 {/block}
             {elseif $sArticle.shippingtime}
                 {block name='frontend_widgets_delivery_infos_future_shipping'}
-                    <link itemprop="availability" href="https://schema.org/LimitedAvailability" />
+                    <link itemprop="availability" href="https://schema.org/{if !empty($nuevo5SoldOut)}OutOfStock{else}LimitedAvailability{/if}" />
                     <p class="delivery--information">
                         <span class="delivery--text delivery--text-more-is-coming">
                             <i class="delivery--status-icon delivery--status-more-is-coming"></i>
@@ -74,7 +76,7 @@
                 {/block}
             {else}
                 {block name='frontend_widgets_delivery_infos_not_available'}
-                    <link itemprop="availability" href="https://schema.org/LimitedAvailability" />
+                    <link itemprop="availability" href="https://schema.org/{if !empty($nuevo5SoldOut)}OutOfStock{else}LimitedAvailability{/if}" />
                     <p class="delivery--information">
                         <span class="delivery--text delivery--text-not-available">
                             <i class="delivery--status-icon delivery--status-not-available"></i>

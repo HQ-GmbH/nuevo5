@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_content_type_detail_head'}
     {$imageDescription = $image.description|escape|truncate:160}
     {$largeThumbnail = null}
@@ -27,6 +29,7 @@
                                     <source srcset="{$largeThumbnail.sourceSet}">
 
                                     <img srcset="{$largeThumbnail.sourceSet}"
+                                         src="{$largeThumbnail.source}"
                                          alt="{$imageDescription}"
                                          title="{$imageDescription}"/>
                                 </picture>

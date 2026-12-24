@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 <div class="blog--box panel has--border is--rounded">
     {block name='frontend_blog_col_blog_entry'}
 
@@ -81,6 +83,7 @@
                                title="{$sArticle.title|escape}">
                                 {if isset($sArticle.media.thumbnails)}
                                     <img srcset="{$sArticle.media.thumbnails[0].sourceSet}"
+                                         src="{$sArticle.media.thumbnails[0].source}"
                                          alt="{$sArticle.title|escape}"
                                          title="{$sArticle.title|escape|truncate:160}" />
                                 {else}

@@ -108,6 +108,8 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             }
             if (!empty($metaDescription)) {
                 $metaDescription = html_entity_decode($metaDescription, ENT_COMPAT, 'UTF-8');
+                // nuevo5: without a space, the last word of a paragraph and the first of the next one become one word
+                $metaDescription = (string) preg_replace('#</?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|table|tr|th|td|blockquote|section|article)\b[^<>]*>#i', ' $0', $metaDescription);
                 $metaDescription = trim((string) preg_replace('/\s\s+/', ' ', strip_tags($metaDescription)));
                 $metaDescription = htmlspecialchars($metaDescription, ENT_COMPAT);
             }

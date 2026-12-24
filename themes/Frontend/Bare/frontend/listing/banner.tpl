@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_listing_banner"}
     {if $sBanner}
         <div class="banner--container">
@@ -10,7 +12,7 @@
                         <picture>
                             <source srcset="{$sBanner.media.thumbnails[1].sourceSet}" media="(min-width: 48em)">
 
-                            <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" alt="{$sBanner.description|escape}" class="banner--img" />
+                            <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" />
                         </picture>
                     {/block}
                 {else}
@@ -21,7 +23,7 @@
                             <picture>
                                 <source srcset="{$sBanner.media.thumbnails[1].sourceSet}" media="(min-width: 48em)">
 
-                                <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" alt="{$sBanner.description|escape}" class="banner--img" />
+                                <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" />
                             </picture>
                         </a>
                     {/block}

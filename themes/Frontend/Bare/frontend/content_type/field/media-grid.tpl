@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/content_type/field/base.tpl"}
 
 {block name='frontend_content_type_field_base_content'}
@@ -32,6 +34,7 @@
                                                 <source srcset="{$largeThumbnail.sourceSet}">
 
                                                 <img srcset="{$largeThumbnail.sourceSet}"
+                                                     src="{$largeThumbnail.source}"
                                                      alt="{$description}"
                                                      title="{$description}"/>
                                             </picture>
@@ -65,6 +68,7 @@
                                                 <source srcset="{$image.thumbnails[0].sourceSet}">
 
                                                 <img srcset="{$image.thumbnails[0].sourceSet}"
+                                                     src="{$image.thumbnails[0].source}"
                                                      alt="{$description}"
                                                      title="{$description}"/>
                                             </picture>
