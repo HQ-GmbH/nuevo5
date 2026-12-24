@@ -35,13 +35,13 @@ use Enlight_Event_EventManager;
 use Exception;
 use InvalidArgumentException;
 use Nuevo5\Components\Plugin\EmotionComponents;
+use Nuevo5\Components\Plugin\IncomingWebhookSecrets;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Internal\AclFile;
 use Nuevo5\PluginSdk\Internal\AclSynchronizer;
-use Nuevo5\PluginSdk\Webhook\IncomingSecrets;
 use PDO;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -246,7 +246,7 @@ class PluginInstaller
             EmotionComponents::remove($this->connection, (int) $pluginId);
             $prefix = ExtensionManifest::read($bootstrap->getPath())?->prefix;
             if ($prefix !== null) {
-                IncomingSecrets::remove($this->connection, $prefix);
+                IncomingWebhookSecrets::remove($this->connection, $prefix);
             }
         }
 

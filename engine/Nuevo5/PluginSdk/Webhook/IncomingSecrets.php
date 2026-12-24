@@ -18,7 +18,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Webhook;
 
-use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Nuevo5\Components\Security\InstallationSecret;
 use Nuevo5\PluginSdk\Internal\WebhookSignature;
@@ -31,7 +30,10 @@ use Nuevo5\PluginSdk\PluginApi;
 #[PluginApi]
 final class IncomingSecrets
 {
-    private const USE = 'webhook-in:';
+    /**
+     * @internal
+     */
+    public const USE = 'webhook-in:';
 
     /**
      * @internal the container creates this service
@@ -60,19 +62,6 @@ final class IncomingSecrets
         self::assertName($name);
 
         return self::format($this->secrets->renew(self::USE . $name));
-    }
-
-    /**
-     * Removes the secrets named after the prefix of a plugin, "prefix" and "prefix.something", with its data.
-     *
-     * @internal
-     */
-    public static function remove(Connection $connection, string $prefix): void
-    {
-        $connection->executeStatement(
-            'DELETE FROM s_nuevo5_secret WHERE `name` = :name OR LEFT(`name`, CHAR_LENGTH(:name) + 1) = CONCAT(:name, \'.\')',
-            ['name' => self::USE . $prefix]
-        );
     }
 
     /**
