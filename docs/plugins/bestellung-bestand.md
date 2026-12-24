@@ -58,7 +58,7 @@ try {
 ```
 
 - `changeById()` nimmt die ID der Variante (`s_articles_details.id`), `changeByNumber()` die Artikelnummer. Gibt es sie nicht, kommt eine `UnknownVariantException`.
-- Der Shop rechnet in einer einzigen Anweisung mit dem aktuellen Bestand. Gleichzeitige Bestellungen und Buchungen gehen nicht verloren. Lies den Bestand deshalb nicht selbst, um ihn dann neu zu setzen.
+- Der Shop rechnet in einer einzigen Anweisung mit dem aktuellen Bestand. Gleichzeitige Bestellungen und Buchungen gehen nicht verloren. Lies den Bestand deshalb nicht selbst, um ihn dann neu zu setzen: Wer einen festen Wert speichert, etwa mit den Models, überschreibt, was in der Zwischenzeit gebucht wurde.
 - Ohne `minimum` kann der Bestand negativ werden, wie bei Bestellungen. Bei einer Erhöhung zählt `minimum` nicht.
 - Seiten-Cache, Suchindex, Ereignisse und Webhooks (`variant`, Feld `inStock`) folgen von selbst. Wer sich für einen Artikel vormerken ließ, wird beim nächsten Lauf des Cronjobs benachrichtigt.
 - Ein vorher geladenes Model der Variante behält den alten Bestand. Der Zeitpunkt der letzten Änderung am Artikel bleibt gleich, wie bei einer Bestellung.

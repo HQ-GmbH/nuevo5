@@ -119,8 +119,15 @@ class StockWriterTest extends TestCase
         static::assertSame([-2, -2, []], [$result->before, $result->after, $this->heard()]);
 
         // The column would silently keep its highest value
-        $this->expectException(StockLimitException::class);
-        $this->writer()->changeById('AcmeStock', $this->id, new StockChange(2147483647 + 3));
+        foreach ([2147483647 + 3, -2147483648, \PHP_INT_MAX, \PHP_INT_MIN] as $quantity) {
+            try {
+                $this->writer()->changeById('AcmeStock', $this->id, new StockChange($quantity));
+                static::fail('The stock must stay in the range of the column.');
+            } catch (StockLimitException $exception) {
+                static::assertSame(-2, $exception->stock);
+            }
+        }
+        static::assertSame(-2, $this->stock());
     }
 
     public function testUnknownVariants(): void

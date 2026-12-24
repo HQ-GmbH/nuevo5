@@ -82,10 +82,12 @@ final class StockChanger implements StockWriter
     private function save(int $id, StockChange $change): ?StockResult
     {
         $minimum = $change->quantity < 0 ? max(self::LOWEST, $change->minimum ?? self::LOWEST) : self::LOWEST;
+        // More than the range of the column never fits; the database could not calculate with it
+        $quantity = max(self::LOWEST - self::HIGHEST - 1, min(self::HIGHEST - self::LOWEST + 1, $change->quantity));
         // Condition and change in one statement: it always works with the current stock and keeps the row locked
         $changed = $change->quantity === 0 ? 0 : (int) $this->connection->executeStatement(
             'UPDATE s_articles_details SET instock = instock + :quantity WHERE id = :id AND instock + :quantity BETWEEN :minimum AND :maximum',
-            ['quantity' => $change->quantity, 'id' => $id, 'minimum' => $minimum, 'maximum' => self::HIGHEST],
+            ['quantity' => $quantity, 'id' => $id, 'minimum' => $minimum, 'maximum' => self::HIGHEST],
             ['quantity' => ParameterType::INTEGER, 'id' => ParameterType::INTEGER, 'minimum' => ParameterType::INTEGER, 'maximum' => ParameterType::INTEGER]
         );
         // The lock makes a transaction that began earlier see the current stock too
