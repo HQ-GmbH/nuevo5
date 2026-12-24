@@ -18,7 +18,7 @@ describe('Native events, focus and announcements', function () {
     beforeAll(function () {
         window.controller = { ajax_cart: '/cart' };
         window.picturefill = function () {};
-        window.a11ySnippets = { cartRemoved: 'removed %s', cartEmpty: 'empty', checkoutTotal: 'total %s' };
+        window.a11ySnippets = { cartRemoved: 'removed %s', cartEmpty: 'empty', checkoutTotal: 'total %s', cartLoadError: 'not loaded', shippingError: 'not calculated' };
         window.StateManager = { on: function () {}, off: function () {}, registerListener: function () {}, updatePlugin: function () {} };
         $.fn.swFormPolyfill = function () {};
         ['overlay', 'loading-indicator', 'accessibility', 'off-canvas-menu', 'modal', 'collapse-cart', 'shipping-payment'].forEach(function (name) {
@@ -198,6 +198,32 @@ describe('Native events, focus and announcements', function () {
             expect(requests).toHaveLength(1);
         });
 
+        it('shows a message instead of the loading indicator if the shipping calculator fails', function () {
+            var $cart = $('.container--ajax-cart'),
+                content = cart(['a']) + '<form class="table--shipping-costs" action="/shipping"><select name="sCountry" id="country"><option value="2">2</option><option value="5">5</option></select></form>';
+
+            function change() {
+                $cart.html(content);
+                $('#country').val('5').trigger('focus').trigger('change');
+                expect($cart.find('.icon--loading-indicator')).toHaveLength(1);
+                requests.shift().error();
+            }
+
+            change();
+            requests[0].success(content);
+            requests.shift().complete();
+            expect($cart.find('.icon--loading-indicator')).toHaveLength(0);
+            expect($cart.find('[role="alert"]').text()).toBe('not calculated');
+            expect([$('#country').val(), document.activeElement.id]).toEqual(['2', 'country']);
+
+            // The cart cannot be loaded either
+            change();
+            requests[0].error();
+            requests.shift().complete();
+            expect($cart.find('.icon--loading-indicator')).toHaveLength(0);
+            expect($cart.find('[role="alert"]').text()).toBe('not loaded');
+        });
+
         it('tells when the off-canvas cart opens and closes', function () {
             var element = $('.container--ajax-cart')[0];
 
@@ -248,6 +274,41 @@ describe('Native events, focus and announcements', function () {
         $('.js--overlay').trigger('transitionend');
         expect($('.js--overlay')).toHaveLength(0);
         $.modal.close();
+    });
+
+    it('keeps a modal box that opens while the last one still fades out', function () {
+        var transition = $.support.transition,
+            closed = jest.fn(),
+            $box;
+
+        // As jquery.transit: stop() does not cancel the callback
+        $.support.transition = 'transition';
+        $.fn.transition = function (css, duration, easing, callback) {
+            this.css(css);
+            if (callback) {
+                window.setTimeout(callback, duration);
+            }
+
+            return this;
+        };
+
+        try {
+            $.modal.open('one', { additionalClass: 'first', onClose: closed });
+            $.modal.close();
+            // The other tests have removed it from the page
+            $box = $.modal.open('two', { additionalClass: 'second' })._$modalBox;
+            jest.advanceTimersByTime(1000);
+            expect([$box.css('display'), $box.find('.content').text()]).toEqual(['block', 'two']);
+            expect([$box.hasClass('first'), $box.hasClass('second')]).toEqual([false, true]);
+            expect(closed).toHaveBeenCalledTimes(1);
+
+            $.modal.close();
+            jest.advanceTimersByTime(1000);
+            expect([$box.css('display'), $box.find('.content').text(), $box.hasClass('second')]).toEqual(['none', '', false]);
+        } finally {
+            $.support.transition = transition;
+            delete $.fn.transition;
+        }
     });
 
     it('tells when a modal box opens, changes and closes', function () {

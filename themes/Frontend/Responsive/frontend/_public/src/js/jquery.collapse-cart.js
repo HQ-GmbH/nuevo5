@@ -526,6 +526,12 @@
 
                     window.nuevo5Events.afterReplace($el[0], 'cart');
                 },
+                error: function () {
+                    // Instead of the loading indicator
+                    window.nuevo5Events.beforeReplace($el[0], 'cart');
+                    $el.html(me.createErrorMessage('cartLoadError'));
+                    window.nuevo5Events.afterReplace($el[0], 'cart');
+                },
                 complete: function () {
                     me._$linkEl.removeClass('is--disabled');
                     me._isCartLoading = false;
@@ -628,8 +634,32 @@
                     });
                     $.publish('plugin/swCollapseCart/onShippingCalculationChangeFinished', [this]);
                     window.nuevo5Events.dispatch('cart-changed', { reason: 'shipping' });
+                },
+                error: function () {
+                    // The cart as the server knows it, with the previous selection
+                    me.loadCart(function () {
+                        me.$el.prepend(me.createErrorMessage('shippingError'));
+                        if (fieldName) {
+                            me.restoreShippingFocus(fieldName);
+                        }
+                    }, {
+                        openShippingCalculations: true
+                    });
                 }
             });
+        },
+
+        /**
+         * Same markup as frontend/_includes/messages.tpl, WCAG 4.1.3: read out as alert.
+         *
+         * @param {String} snippet key of window.a11ySnippets
+         * @returns {jQuery}
+         */
+        createErrorMessage: function (snippet) {
+            return $('<div>', { 'class': 'alert is--error is--rounded', 'role': 'alert' }).append(
+                $('<div>', { 'class': 'alert--icon', 'aria-hidden': 'true' }).append($('<i>', { 'class': 'icon--element icon--cross' })),
+                $('<div>', { 'class': 'alert--content', 'text': $.a11y.snippet(snippet) })
+            );
         },
 
         /**

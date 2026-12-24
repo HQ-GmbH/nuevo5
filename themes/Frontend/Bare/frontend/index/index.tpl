@@ -261,6 +261,8 @@
                     "cartAdded": {s json="true" name='A11yCartAdded' namespace='frontend/index/accessibility'}{/s},
                     "cartRemoved": {s json="true" name='A11yCartRemoved' namespace='frontend/index/accessibility'}{/s},
                     "cartEmpty": {s json="true" name='A11yCartEmpty' namespace='frontend/index/accessibility'}{/s},
+                    "cartLoadError": {s json="true" name='A11yCartLoadError' namespace='frontend/index/accessibility'}{/s},
+                    "shippingError": {s json="true" name='A11yShippingError' namespace='frontend/index/accessibility'}{/s},
                     "checkoutTotal": {s json="true" name='A11yCheckoutTotal' namespace='frontend/index/accessibility'}{/s},
                     "filterResults": {s json="true" name='A11yFilterResults' namespace='frontend/index/accessibility'}{/s},
                     "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s},
