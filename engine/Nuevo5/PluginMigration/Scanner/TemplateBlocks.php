@@ -40,6 +40,7 @@ final class TemplateBlocks
         $text = TemplateAnalyzer::blank($template);
         preg_match_all('/\{block\b(?<attributes>(?:[^{}"\']|"[^"]*"|\'[^\']*\')*)\}|(?<close>\{\/block\})|(?<parent>\$smarty\.block\.parent\b|\{block_parent\})/', $text, $tags, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
         $blocks = [];
+        $close = [];
         $uses = [];
         $stack = [];
         foreach ($tags as $tag) {
@@ -52,16 +53,24 @@ final class TemplateBlocks
                 if ($index === null) {
                     return new self([], []);
                 }
-                $blocks[$index]['close'] = [$offset, $length];
+                $close[$index] = [$offset, $length];
             } else {
                 [$name, $plain] = self::name((string) $tag['attributes'][0]);
-                $blocks[] = ['name' => $name, 'plain' => $plain, 'line' => substr_count($text, "\n", 0, $offset) + 1, 'open' => [$offset, $length], 'close' => [0, 0]];
+                $blocks[] = ['name' => $name, 'plain' => $plain, 'line' => substr_count($text, "\n", 0, $offset) + 1, 'open' => [$offset, $length]];
                 $stack[] = \count($blocks) - 1;
             }
         }
 
         // Tags that do not match: say nothing about the nesting
-        return $stack === [] ? new self($blocks, $uses) : new self([], []);
+        if ($stack !== []) {
+            return new self([], []);
+        }
+        $closed = [];
+        foreach ($blocks as $index => $block) {
+            $closed[] = $block + ['close' => $close[$index] ?? [0, 0]];
+        }
+
+        return new self($closed, $uses);
     }
 
     /**

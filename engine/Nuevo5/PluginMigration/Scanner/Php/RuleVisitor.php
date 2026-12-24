@@ -377,7 +377,10 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         [$table, $column, $type] = $values + [null, null, null];
         $isAttribute = $isAttribute || ($table instanceof String_ && $column !== null && preg_match('/^s_\w+_attributes$/', $table->value));
-        foreach ($isAttribute && $type instanceof String_ ? $this->matchers['attribute_type'] : [] as $entry) {
+        if (!$isAttribute || !$type instanceof String_) {
+            return;
+        }
+        foreach ($this->matchers['attribute_type'] as $entry) {
             if (\in_array($type->value, (array) $entry['matcher']['names'], true)) {
                 $this->hit($entry['rule'], $node, $type->value);
             }

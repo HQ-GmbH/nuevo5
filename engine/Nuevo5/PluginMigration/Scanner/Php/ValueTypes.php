@@ -120,18 +120,20 @@ final class ValueTypes
      */
     public function isArrayOrOwnValue(Expr $expr): bool
     {
+        $function = end($this->functions);
+        $name = $expr instanceof Expr\Variable && \is_string($expr->name) ? $expr->name : null;
+        $param = $function === false || $name === null ? null : self::parameter($function, $name);
+        if ($function !== false && $name !== null && $param?->type instanceof Identifier && $param->type->toLowerString() === 'array'
+            && (new NodeFinder())->findFirst($function->getStmts() ?? [], static fn (Node $node): bool => $node->getStartLine() < $expr->getStartLine() && self::writes($node, $name)) === null) {
+            // Still the value of the parameter, even if the statement assigns a new one: $record = $processor($record)
+            return true;
+        }
         $atoms = $this->of($expr);
         if ($atoms !== null || $this->types->resolve($expr) !== null) {
             return $atoms === ['array'];
         }
-        $function = end($this->functions);
-        foreach ($function === false ? [] : $function->getParams() as $param) {
-            if ($param->var instanceof Expr\Variable && $expr instanceof Expr\Variable && $param->var->name === $expr->name) {
-                return false;
-            }
-        }
 
-        return true;
+        return $param === null;
     }
 
     /**
@@ -177,6 +179,17 @@ final class ValueTypes
         }
 
         return explode('|', $type);
+    }
+
+    private static function parameter(Node\FunctionLike $function, string $name): ?Node\Param
+    {
+        foreach ($function->getParams() as $param) {
+            if (self::isVariable($param->var, $name)) {
+                return $param;
+            }
+        }
+
+        return null;
     }
 
     /**

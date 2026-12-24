@@ -63,6 +63,12 @@ class StrictUsage
         $extra = $unknown->__invoke($record);
     }
 
+    public function reassigned(WebProcessor $web, array $record): void
+    {
+        $record = $web->__invoke($record); // expect: monolog-processor-array-call
+        $record = $web->__invoke($record);
+    }
+
     private function record()
     {
         return ['extra' => []];
