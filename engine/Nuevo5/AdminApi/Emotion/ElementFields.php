@@ -114,7 +114,8 @@ final class ElementFields
         $result = ['type' => $type] + $this->settings($name, $type, $form, $before) + $result;
 
         foreach (['label', 'help'] as $key) {
-            if (\array_key_exists($key, $form)) {
+            // plainText() must not run twice, it would take "&lt;b&gt;" for a tag then
+            if (\array_key_exists($key, $form) && $form[$key] !== $before[$key]) {
                 if (!\is_string($form[$key]) && ($form[$key] !== null || $key === 'label')) {
                     throw new LogicException(sprintf('"%s" of the field "%s" must be a text.', $key, $name));
                 }

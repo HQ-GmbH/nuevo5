@@ -46,7 +46,7 @@ class ElementFieldsTest extends TestCase
             'text' => ['type' => 'textarea', 'visibleWhen' => [['field' => 'table', 'op' => 'eq', 'value' => '01']]] + $fields[1]['form'],
             'records' => ['type' => 'entity', 'entity' => ['type' => 'n5-table', 'key' => 'id'], 'multiple' => true],
             'list' => ['type' => 'json'],
-            'hidden' => ['readOnly' => false],
+            'hidden' => ['readOnly' => false] + $fields[4]['form'],
         ]);
         static::assertSame([null, 'unknown_store'], [$fields[0]['form'], $fields[0]['reason']]);
         static::assertSame(
@@ -57,7 +57,7 @@ class ElementFieldsTest extends TestCase
         static::assertSame(['textarea', 'Label', 65535], [$changed['text']['form']['type'], $changed['text']['form']['label'], $changed['text']['form']['maxLength']]);
         static::assertSame([true, 100, 'n5-table'], [$changed['records']['form']['multiple'], $changed['records']['form']['maxItems'], $changed['records']['form']['entity']['type']]);
         static::assertSame([], $changed['list']['form']['default']);
-        static::assertSame([false, true, 'text'], [$changed['hidden']['form']['readOnly'], $changed['hidden']['form']['hidden'], $changed['hidden']['form']['type']]);
+        static::assertSame([false, true, 'text', 'Use <b>'], [$changed['hidden']['form']['readOnly'], $changed['hidden']['form']['hidden'], $changed['hidden']['form']['type'], $changed['hidden']['form']['label']]);
         static::assertSame($fields, array_values($this->change([])), 'nothing changed');
     }
 
@@ -128,7 +128,7 @@ class ElementFieldsTest extends TestCase
                 ['id' => 2, 'name' => 'text', 'xType' => 'textfield'] + self::FIELD,
                 ['id' => 3, 'name' => 'records', 'xType' => 'n5-records'] + self::FIELD,
                 ['id' => 4, 'name' => 'list', 'xType' => 'hiddenfield', 'valueType' => 'json'] + self::FIELD,
-                ['id' => 5, 'name' => 'hidden', 'xType' => 'hiddenfield'] + self::FIELD,
+                ['id' => 5, 'name' => 'hidden', 'xType' => 'hiddenfield', 'label' => 'Use &lt;b&gt;'] + self::FIELD,
                 ['id' => 6, 'name' => 'radio', 'xType' => 'radiofield', 'defaultValue' => 'a'] + self::FIELD,
             ],
         ], static fn (string $namespace, string $name, string $default): string => $default)['fields'];

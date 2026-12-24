@@ -93,12 +93,12 @@ Eine Definition gilt nur für Elemente des eigenen Plugins. Elemente des Kerns l
 - Ist `form` gleich `null`, nennt `reason` den Grund. Ein Array mit `type` macht das Feld bearbeitbar.
 - `json` gibt es genau für Felder mit `valueType` `json`. Ohne eigenes Formular zeigt sie der Designer nur als Text.
 - Hinzufügen, entfernen und umbenennen geht nicht, ebenso wenig Felder vom Typ `radiofield`.
-- Stimmt etwas nicht, gilt für das ganze Element die ursprüngliche Beschreibung. Der Grund steht im Core-Log und in `bin/console nuevo5:extension:check`.
+- Stimmt etwas nicht, gilt für das ganze Element die ursprüngliche Beschreibung. Der Grund steht im Core-Log. `bin/console nuevo5:extension:check` findet nur Fehler in `xType()` und `limits()`.
 - `fields()` läuft bei jedem Öffnen des Designers: keine Aufrufe anderer Server, keine langsamen Abfragen.
 
 ## 5. Werte prüfen
 
-`validate()` läuft beim Speichern für neue und geänderte Elemente, wenn alle Werte für sich gültig sind. Übergeben wird der gespeicherte Text je Feld (`null` ohne Wert), bei `json` die Liste. Zurück kommt ein Code je Feld.
+`validate()` läuft beim Speichern für neue und geänderte Elemente, wenn alle Werte für sich gültig sind. Übergeben wird der gespeicherte Text je Feld (ohne Wert `null` oder leer), bei `json` die Liste. Zurück kommt ein Code je Feld.
 
 Texte gibt es für `required`, `option`, `format`, `min`, `max` und `not_found`. Jeder andere Code erscheint als „ungültig“.
 
@@ -126,4 +126,6 @@ sdk.emotion.addElement({
 
 ## 7. Plugin aus oder gelöscht
 
-Beim Ausschalten bleiben Element, Lage und Werte gespeichert. Der Shop zeigt das Element nicht, im Designer sind seine Werte nur lesbar. Nach dem Einschalten ist alles wieder da. Beim Deinstallieren entfernt der Shop die Bausteine des Plugins.
+Beim Ausschalten bleiben Element, Lage und Werte gespeichert. Der Shop zeigt das Element nicht, im Designer sind seine Werte nur lesbar. Nach dem Einschalten ist alles wieder da.
+
+Beim Deinstallieren löscht der Shop die Bausteine des Plugins und mit ihnen ihre Elemente samt Inhalten aus allen Einkaufswelten, auch bei „Daten behalten“. Eine neue Installation bringt sie nicht zurück. Zum vorübergehenden Abschalten genügt „Deaktivieren“; vor dem Deinstallieren hilft ein Export der Einkaufswelten.

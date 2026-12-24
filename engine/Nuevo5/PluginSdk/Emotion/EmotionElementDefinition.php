@@ -58,7 +58,7 @@ interface EmotionElementDefinition
      * field name, e.g. ['table_id' => 'option']: "required", "option", "format", "min", "max" and "not_found" have texts in
      * the backend, any other code of small letters, digits and "_" is shown as "not valid". Only read here.
      *
-     * @param array<string, mixed> $values stored text by field name, null without one; a list for fields with the value type "json"
+     * @param array<string, mixed> $values stored text by field name, null or empty without one; a list for fields with the value type "json"
      *
      * @return array<string, string>
      */

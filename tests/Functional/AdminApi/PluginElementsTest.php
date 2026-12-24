@@ -330,11 +330,17 @@ class PluginElementsTest extends TestCase
         $tiles = array_column($this->call(200, 'GET', '/v1/dashboard')['tiles'], 'name');
         static::assertContains('n5-el-tile', $tiles);
         static::assertNotContains('foreign-tile', $tiles);
+        $this->call(200, 'GET', '/v1/dashboard/tiles/n5-el-tile');
 
         $faults = implode("\n", array_column($this->getContainer()->get(PluginProbe::class)->check('N5El'), 'message'));
         foreach (['"foreign-tile" must begin with the prefix "n5-el"', '"foreign-key" must begin with the prefix', 'System check "n5-el-empty" exists twice', '"emotion-components-banner" belongs to the core'] as $text) {
             static::assertStringContainsString($text, $faults);
         }
+
+        // Only with the right the tile names
+        $this->loginWith([['order', 'read']]);
+        static::assertNotContains('n5-el-tile', array_column($this->call(200, 'GET', '/v1/dashboard')['tiles'], 'name'));
+        $this->call(404, 'GET', '/v1/dashboard/tiles/n5-el-tile');
     }
 
     /**

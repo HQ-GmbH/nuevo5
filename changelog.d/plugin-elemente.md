@@ -1,8 +1,8 @@
 # Plugin-SDK: Einkaufswelt-Elemente, Kacheln und Prüfungen
 
 ## CHANGELOG: Hinzugefügt
-- **Elemente von Plugins im neuen Designer** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Emotion/`, `engine/Nuevo5/AdminApi/Emotion/ElementDefinitions.php`, `ElementFields.php`, `docs/plugins/einkaufswelt-elemente.md`; geändert `ComponentLibrary.php`, `EmotionFieldMapper.php`, `EmotionInput.php`, `admin-app/src/features/emotion-designer/`): Ein Plugin kann Größe, Felder und Prüfung seiner Elemente für das neue Backend festlegen und ein eigenes Formular mitbringen. Auswahlfelder mit eigener Quelle werden so bearbeitbar. Vorhandene Elemente ohne diese Angaben bleiben unverändert, Inhalte überstehen das Ausschalten des Plugins. Teil des Plugin-SDK 1.0, das noch in Arbeit ist.
-  *Plugins can define size limits, fields, checks and an own form for their elements in the new shopping world designer. Elements without a definition stay as they are, and contents survive a deactivated plugin.*
+- **Elemente von Plugins im neuen Designer** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Emotion/`, `engine/Nuevo5/AdminApi/Emotion/ElementDefinitions.php`, `ElementFields.php`, `docs/plugins/einkaufswelt-elemente.md`; geändert `ComponentLibrary.php`, `EmotionFieldMapper.php`, `EmotionInput.php`, `admin-app/src/features/emotion-designer/`): Ein Plugin kann Größe, Felder und Prüfung seiner Elemente für das neue Backend festlegen und ein eigenes Formular mitbringen. Auswahlfelder mit eigener Quelle werden so bearbeitbar. Vorhandene Elemente ohne diese Angaben bleiben unverändert, Inhalte überstehen das Ausschalten des Plugins, nicht das Deinstallieren. Teil des Plugin-SDK 1.0, das noch in Arbeit ist.
+  *Plugins can define size limits, fields, checks and an own form for their elements in the new shopping world designer. Elements without a definition stay as they are, and contents survive deactivating a plugin, but not uninstalling it.*
 - **Prüfungen von Plugins in der Systemprüfung** (2026-12-23; neu `engine/Nuevo5/PluginSdk/Check/`, `engine/Nuevo5/AdminApi/SystemCheck/PluginChecks.php`, `PluginSystemCheck.php`, `Check/ExtensionChecks.php`, `docs/plugins/systempruefung.md`; geändert `admin-app/src/features/system-check/`): neuer Bereich „Plugins“ mit Prüfungen, die Plugins mitbringen, dazu „Erweiterungen, die aus sind“. Eine fehlerhafte Prüfung stört die übrigen nicht.
   *System check: new section "Plugins" with checks brought by plugins and extensions that are off.*
 - **Eigene Darstellung für Kacheln von Plugins** (2026-12-23; `admin-app/src/features/dashboard/DashboardTile.vue`, neu `docs/plugins/kacheln.md`): Scheitert sie, zeigt die Startseite die Zeilen der Kachel.
@@ -22,6 +22,10 @@
 - Was: Bereich „Plugins“ mit abgeschalteten Erweiterungen und Prüfungen, die Plugins mitbringen. Wo: „Einstellungen“ > „Systemprüfung“.
 - Eine Erweiterung ist aus: Der übrige Shop läuft weiter. Den Grund nennt die Seite des Plugins, meist hilft ein Update.
 - Rechte: zusätzlich `pluginmanager` / `read` oder die Rechte, die das Plugin nennt.
+
+### Plugins mit Elementen für Einkaufswelten
+- Deaktivieren: Der Shop zeigt die Elemente nicht, ihre Inhalte bleiben gespeichert und sind nach dem Aktivieren wieder da.
+- Deinstallieren: Die Elemente verschwinden mit ihren Inhalten aus allen Einkaufswelten, auch bei „Daten behalten“. Vorher die Einkaufswelten exportieren.
 
 ## HANDBUCH: Plugin-Anbieter
 ### Elemente, Kacheln und Prüfungen

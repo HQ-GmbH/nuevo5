@@ -662,6 +662,7 @@ final class EmotionInput
                 continue;
             }
             $text = EmotionValues::toStorage($form !== null ? $this->normalized($form, $value, $old['api'] ?? null) : $value, $json, $old['text'] ?? null);
+            $after[$name] = EmotionValues::present($text, $json)['value'];
             if ($isNew || $old === null || $text !== $old['text']) {
                 $plans[] = ['rowId' => $isNew ? null : $old['rowId'] ?? null, 'fieldId' => self::fieldOfChoice($form, $value) ?? $fieldId, 'text' => $text];
             }
