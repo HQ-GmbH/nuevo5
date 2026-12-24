@@ -106,7 +106,13 @@ function short(item: PanelArea): string {
             <v-btn variant="outlined" @click="leave(() => emit('favorites'))">{{ t('nav.favoritesEdit') }}</v-btn>
           </div>
           <v-list v-if="showHelp" :aria-label="t('shell.help')">
-            <v-list-item v-for="item in help" :key="item.key" :title="item.label" :href="item.href" :to="item.to" :target="item.href ? '_blank' : undefined" :rel="item.href ? 'noopener' : undefined" :active="false" @click="item.run && leave(item.run)" />
+            <template v-for="item in help" :key="item.key">
+              <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+              <div v-if="item.href || item.to" role="listitem">
+                <v-list-item :title="item.label" :href="item.href" :to="item.to" :target="item.href ? '_blank' : undefined" :rel="item.href ? 'noopener' : undefined" :active="false" @click="item.run && leave(item.run)" />
+              </div>
+              <v-list-item v-else :title="item.label" :active="false" @click="item.run && leave(item.run)" />
+            </template>
           </v-list>
           <v-btn variant="text" color="primary" class="align-self-start" @click="leave(() => emit('about'))">{{ t('nav.license') }}</v-btn>
         </template>

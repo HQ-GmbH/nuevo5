@@ -150,7 +150,10 @@ const { remove, busy, error: deleteError } = useDelete({
           <v-btn v-bind="activator" variant="text" :append-icon="mdiDotsVertical" :loading="busy">{{ t('banners.more') }}</v-btn>
         </template>
         <v-list>
-          <v-list-item v-if="session.can('banner', 'create')" :prepend-icon="mdiContentCopy" :title="t('banners.duplicate')" :to="{ name: 'banner-new', query: { copy: String(data.id) } }" />
+          <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+          <div v-if="session.can('banner', 'create')" role="listitem">
+            <v-list-item :prepend-icon="mdiContentCopy" :title="t('banners.duplicate')" :to="{ name: 'banner-new', query: { copy: String(data.id) } }" />
+          </div>
           <v-list-item v-if="session.can('banner', 'delete')" :prepend-icon="mdiDeleteOutline" base-color="error" :title="t('banners.delete')" @click="remove(data.id, data.description || t('banners.unnamed', { id: data.id }))" />
         </v-list>
       </v-menu>

@@ -57,7 +57,10 @@ const { t } = useI18n();
               <v-btn v-bind="activator" color="primary" variant="flat" :prepend-icon="mdiPlus" class="shell-header__new">{{ t('shell.create') }}</v-btn>
             </template>
             <v-list>
-              <v-list-item v-for="item in creatable" :key="item.route" :title="item.label" :to="{ name: item.route }" :active="false" />
+              <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+              <div v-for="item in creatable" :key="item.route" role="listitem">
+                <v-list-item :title="item.label" :to="{ name: item.route }" :active="false" />
+              </div>
             </v-list>
           </v-menu>
           <v-btn v-if="canClearCaches" variant="text" class="shell-header__plain" :title="t('shell.clearCachesKey')" aria-haspopup="dialog" aria-keyshortcuts="Control+Alt+X" @click="emit('clearCaches')">{{ t('shell.clearCaches') }}</v-btn>
@@ -67,7 +70,10 @@ const { t } = useI18n();
               <v-btn v-bind="activator" variant="text" class="shell-header__plain">{{ t('shell.viewShop') }}</v-btn>
             </template>
             <v-list :aria-label="t('shell.viewShop')">
-              <v-list-item v-for="shop in shops" :key="shop.id" :title="shop.name" :href="shop.href" target="_blank" rel="noopener" :append-icon="mdiOpenInNew" />
+              <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+              <div v-for="shop in shops" :key="shop.id" role="listitem">
+                <v-list-item :title="shop.name" :href="shop.href" target="_blank" rel="noopener" :append-icon="mdiOpenInNew" />
+              </div>
             </v-list>
           </v-menu>
           <v-menu location="bottom end">
@@ -75,18 +81,21 @@ const { t } = useI18n();
               <v-btn v-bind="activator" :icon="mdiHelpCircleOutline" variant="text" density="comfortable" :aria-label="t('shell.help')" :title="t('shell.help')" />
             </template>
             <v-list :aria-label="t('shell.help')">
-              <v-list-item
-                v-for="item in help"
-                :key="item.key"
-                :title="item.label"
-                :href="item.href"
-                :to="item.to"
-                :target="item.href ? '_blank' : undefined"
-                :rel="item.href ? 'noopener' : undefined"
-                :append-icon="item.href ? mdiOpenInNew : undefined"
-                :active="false"
-                @click="item.run?.()"
-              />
+              <template v-for="item in help" :key="item.key">
+                <div v-if="item.href || item.to" role="listitem">
+                  <v-list-item
+                    :title="item.label"
+                    :href="item.href"
+                    :to="item.to"
+                    :target="item.href ? '_blank' : undefined"
+                    :rel="item.href ? 'noopener' : undefined"
+                    :append-icon="item.href ? mdiOpenInNew : undefined"
+                    :active="false"
+                    @click="item.run?.()"
+                  />
+                </div>
+                <v-list-item v-else :title="item.label" :active="false" @click="item.run?.()" />
+              </template>
             </v-list>
           </v-menu>
           <AccountMenu @logout="emit('logout')" />

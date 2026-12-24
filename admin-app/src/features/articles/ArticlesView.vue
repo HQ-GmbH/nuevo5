@@ -454,7 +454,10 @@ function article(row: Record<string, unknown>): ArticleListItem {
             <v-btn v-bind="props" variant="outlined" :append-icon="mdiChevronDown">{{ t('articles.more') }}</v-btn>
           </template>
           <v-list density="compact" :aria-label="t('articles.more')">
-            <v-list-item :prepend-icon="mdiFileImportOutline" :title="t('importExport.export.import')" :to="{ name: 'article-import' }" />
+            <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+            <div role="listitem">
+              <v-list-item :prepend-icon="mdiFileImportOutline" :title="t('importExport.export.import')" :to="{ name: 'article-import' }" />
+            </div>
             <v-list-item :prepend-icon="mdiFileExportOutline" :title="t('importExport.export.all')" @click="exportAll" />
             <template v-if="massEditMenu(options).menu">
               <v-divider class="my-1" />

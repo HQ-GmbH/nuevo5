@@ -461,7 +461,10 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
             <v-list>
               <v-list-item v-if="canCreate" :title="t('emotionTransfer.save.open')" @click="presetOpen = true" />
               <v-list-item :title="t('emotionTransfer.export.open')" @click="exportOpen = true" />
-              <v-list-item :title="t('emotionTransfer.presets.title')" :to="{ name: 'emotion-presets' }" />
+              <!-- An entry with an address has the role "link", which a list may only contain inside a list item -->
+              <div role="listitem">
+                <v-list-item :title="t('emotionTransfer.presets.title')" :to="{ name: 'emotion-presets' }" />
+              </div>
             </v-list>
           </v-menu>
           <v-btn v-if="canEdit" color="primary" variant="flat" :loading="saving" @click="save()">{{ t('designer.save.save') }}</v-btn>
