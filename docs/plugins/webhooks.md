@@ -75,7 +75,31 @@ Antwortet die Methode mit 4xx oder 5xx oder wirft sie eine Ausnahme, darf diesel
 
 ## 5. Geheimnis
 
-`IncomingSecrets::get('acme-size-advisor')` liefert das Geheimnis und erzeugt es beim ersten Mal, `renew()` ersetzt es; das alte gilt dann sofort nicht mehr. Zeige es auf der Seite des Plugins über eine eigene Route mit Schreibrecht und `PasswordConfirmation::require($context)`, nie in Listen, Exporten oder Logs.
+Der Dienst `Nuevo5\PluginSdk\Webhook\IncomingSecrets` liefert mit `get()` das Geheimnis und erzeugt es beim ersten Mal, `renew()` ersetzt es; das alte gilt dann sofort nicht mehr. Zeige es auf der Seite des Plugins, nur mit Schreibrecht und bestätigtem Passwort, nie in Listen, Exporten oder Logs. Nach dem Passwort fragt das Backend von selbst.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```php
+public function __construct(private readonly IncomingSecrets $secrets, private readonly PasswordConfirmation $passwordConfirmation)
+{
+}
+
+#[AdminRoute(path: '/plugins/acme-size-advisor/secret', methods: ['POST'], name: 'plugin.acme_size_advisor.secret', acl: 'acme_size_advisor:update')]
+public function secret(Request $request, AdminApiContext $context): array
+{
+    $this->passwordConfirmation->require($context);
+
+    return ['secret' => $this->secrets->get('acme-size-advisor')];
+}
+```
+
+```xml
+<service id="AcmeSizeAdvisor\HooksController" class="AcmeSizeAdvisor\HooksController">
+    <argument type="service" id="Nuevo5\PluginSdk\Webhook\IncomingSecrets"/>
+    <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
+    <tag name="nuevo5.admin_api.controller"/>
+</service>
+```
 
 ## 6. Eigenes Format eines Dienstes
 

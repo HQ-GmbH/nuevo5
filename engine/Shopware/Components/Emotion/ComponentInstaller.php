@@ -75,6 +75,13 @@ class ComponentInstaller
             'name' => $componentName,
             'pluginId' => $plugin->getId(),
         ]);
+        // The name in $data is the one that is stored
+        if (!$component && isset($data['name']) && $data['name'] !== $componentName) {
+            $component = $repo->findOneBy([
+                'name' => $data['name'],
+                'pluginId' => $plugin->getId(),
+            ]);
+        }
         if (!$component) {
             $component = new Component();
         } elseif ($plugin->getInstalled() === null) {

@@ -80,7 +80,7 @@ describe('page of a plugin', () => {
 
   it('is explained if the plugin is off or not loaded in this window', () => {
     extensions.mode = 'ready';
-    expect(show(ExtensionMissing, { path: '/ext/acme-size/a' }).text).toContain('Diese Seite gehört zu einem Plugin, das nicht aktiv ist');
+    expect(show(ExtensionMissing, { path: '/ext/acme-size/a' }).text).toContain('Diese Seite gehört zu einem Plugin, das du gerade nicht nutzen kannst');
     close();
     extensions.mode = 'off';
     expect(show(ExtensionMissing, { path: '/ext/acme-size/a' }).text).toContain('das gerade nicht geladen ist');

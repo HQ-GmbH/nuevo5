@@ -354,6 +354,24 @@ class PluginElementsTest extends TestCase
         static::assertNotNull($this->componentOf('n5-classic'), 'only elements of this plugin');
     }
 
+    /**
+     * Plugins may look for an element under another name than the one they store it with. Without this the next
+     * installation after one that kept the data, and every update, would fail on the unique name.
+     */
+    public function testElementIsFoundByItsStoredName(): void
+    {
+        $this->install();
+        $component = $this->componentOf('n5-size');
+        static::assertNotNull($component);
+        $installer = $this->getContainer()->get('shopware.emotion_component_installer');
+        $installer->createOrUpdate('N5El', 'N5-Size', ['name' => 'N5 Size', 'xtype' => 'n5-size', 'template' => 'component_n5_size', 'cls' => 'n5-size-new']);
+        $this->getContainer()->get('models')->flush();
+
+        $updated = $this->componentOf('n5-size');
+        static::assertNotNull($updated);
+        static::assertSame([$component['id'], 'n5-size-new', $component['fields']], [$updated['id'], $updated['cls'], $updated['fields']]);
+    }
+
     public function testKeptContentGoesWithTheEntryOfThePlugin(): void
     {
         $this->install();

@@ -7,7 +7,7 @@
 // background when the dialog is closed; it shows them again until they are deleted after a day. ResourceList shows it with
 // "exportable" and loads its texts (sharedComponent.ts); elsewhere the module lists i18n/listExport.ts and backgroundRuns.ts.
 import { mdiDelete, mdiDownload } from '@mdi/js';
-import { computed, inject, onBeforeUnmount, ref } from 'vue';
+import { computed, inject, onBeforeUnmount, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import { watchRun } from '../backgroundRuns';
@@ -28,6 +28,7 @@ const { t, te, locale } = useI18n();
 const session = useSessionStore();
 const config = inject<AdminConfig>('config')!;
 
+const id = useId();
 const open = ref(false);
 const format = ref<ListExportFormat>('xlsx');
 const runs = ref<ListExport[]>([]);
@@ -163,9 +164,9 @@ async function remove(item: ListExport): Promise<void> {
 
 <template>
   <v-btn variant="text" :prepend-icon="mdiDownload" aria-haspopup="dialog" @click="show">{{ t('listExport.open') }}</v-btn>
-  <v-dialog :model-value="open" max-width="560" @update:model-value="close">
+  <v-dialog :model-value="open" max-width="560" :aria-labelledby="`${id}-title`" @update:model-value="close">
     <v-card>
-      <v-card-title tag="h2">{{ t('listExport.title') }}</v-card-title>
+      <v-card-title :id="`${id}-title`" tag="h2">{{ t('listExport.title') }}</v-card-title>
       <v-card-text>
         <p class="text-body-2 mb-3">{{ t('listExport.intro') }}</p>
         <v-radio-group v-model="format" :label="t('listExport.format')" inline density="compact" hide-details>

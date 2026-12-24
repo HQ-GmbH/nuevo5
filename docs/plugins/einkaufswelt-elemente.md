@@ -13,6 +13,8 @@ Stand: 23.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Emotion`.
 | Ausgabe | `widgets/emotion/components/<template>.tpl` im Template des Plugins |
 | Formular im klassischen Backend | Ext JS des Plugins |
 
+In `update()` liefert `createOrUpdate()` das vorhandene Element. Lege dort nur **neue** Felder an: Ein Feld, das es schon gibt, stünde sonst doppelt im Formular.
+
 Elemente ohne Definition funktionieren unverändert weiter. Felder, die das neue Backend nicht zeigen kann, stehen dort als Text und behalten ihren Wert.
 
 ## 2. Definition

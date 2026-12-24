@@ -3,7 +3,8 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Address of a page of a plugin that is not there: the plugin is off, or it was not loaded in this window.
+// Address of a page of a plugin that is not there: the plugin is off, the role may not use it, or it was not loaded in this window. The
+// server does not say which plugins it withholds from a role.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ErrorPage from '../components/ErrorPage.vue';
