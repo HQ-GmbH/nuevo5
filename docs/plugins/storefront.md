@@ -1,6 +1,6 @@
 # Templates, JavaScript und CSS im Shop
 
-Der Shop nimmt Dateien aus `Resources/` von selbst auf, ein Build ist nicht nötig. **Nur Templates brauchen eine Zeile in der Plugin-Klasse:** `protected $autoloadViews = true;`. Ohne sie bleibt `Resources/views/` ohne Wirkung und ohne Meldung.
+Der Shop nimmt Dateien aus `Resources/` von selbst auf, ein Build ist nicht nötig. **Nur Templates brauchen eine Zeile in der Plugin-Klasse:** `protected $autoloadViews = true;`. Ohne sie bleibt `Resources/views/` im Shop ohne Wirkung und ohne Meldung; `bin/console nuevo5:extension:check` weist darauf hin.
 
 Nach jeder Änderung, ebenso nach Einschalten, Update und Ausschalten auf der Konsole:
 

@@ -46,7 +46,7 @@ Neues Register: in `plugin-sdk-server.xml` einen Dienst `nuevo5.plugin_sdk.servi
 bin/console nuevo5:extension:check AcmeSizeAdvisor
 ```
 
-Der Befehl prüft beides und dazu die Dateien: unbekannte Felder, Namen und Endungen, statische Importe zwischen Dateien ohne Hash im Namen, CSS-Selektoren ohne Klasse, feste Farben, Rechte. Ein ausgeschaltetes Plugin startet er probeweise. Bei Fehlern ist der Rückgabewert 1; Warnungen ändern ihn nicht.
+Der Befehl prüft beides und dazu die Dateien: unbekannte Felder, Namen und Endungen, statische Importe zwischen Dateien ohne Hash im Namen, CSS-Selektoren ohne Klasse, feste Farben, Rechte, jQuery im Shop und Templates in `Resources/views/`, die mangels `$autoloadViews` niemand sieht. Ein ausgeschaltetes Plugin startet er probeweise. Bei Fehlern ist der Rückgabewert 1; Warnungen ändern ihn nicht.
 
 ## Grenze: `<prototype>` und `<instanceof>`
 

@@ -60,6 +60,7 @@ class ExtensionCheckTest extends TestCase
             'Resources/frontend/js/acme.js' => "// like $.plugin() of jQuery\n" . 'const $ = (a) => a; const text = `${$(1)}`; document.addEventListener("nuevo5:after-replace", () => a.$.each());',
         ]));
         static::assertSame([], $this->check(['Resources/frontend/js/acme.js' => "$.plugin('acmeX', {});"]), 'plugins from before the SDK keep their scripts');
+        static::assertSame([], $this->check(['Resources/views/frontend/index/index.tpl' => '']), 'plugins from before the SDK may register their templates in other ways');
         static::assertSame([], $this->check([]), 'plugin that does not use the SDK');
     }
 
@@ -102,6 +103,10 @@ class ExtensionCheckTest extends TestCase
         yield 'plugin of the theme' => [$script("$.plugin('acmeX', {});"), 'warning', 'uses jQuery ($.plugin)'];
         yield 'ready event' => [$script('$(document).ready(start);'), 'warning', 'uses jQuery ($(document))'];
         yield 'state manager' => [$script("StateManager.addPlugin('.a', 'acmeX');"), 'warning', 'uses jQuery (StateManager.addPlugin)'];
+        $template = ['Resources/views/frontend/index/index.tpl' => ''];
+        yield 'templates the shop does not know' => [$template, 'warning', '$autoloadViews = true'];
+        yield 'templates with the switch off' => [$template + ['AcmeX.php' => "<?php class AcmeX extends Plugin {\n    // protected \$autoloadViews = true;\n    protected \$autoloadViews = false;\n}"], 'warning', '$autoloadViews = true'];
+        yield 'templates known only to a package' => [$template + ['vendor/acme/lib/A.php' => '<?php $view->addTemplateDir($directory);'], 'warning', '$autoloadViews = true'];
         $tag = '<tag name="nuevo5.admin_api.report"/>';
         yield 'prototype' => [['Resources/services.xml' => self::services('<prototype namespace="AcmeX\Report\" resource="../Report">' . $tag . '</prototype>')], 'error', '<prototype namespace="AcmeX\Report\">'];
         yield 'instanceof' => [['Resources/services.xml' => self::services('<instanceof id="Nuevo5\AdminApi\Report\Report">' . $tag . '</instanceof>')], 'error', '<instanceof id='];
@@ -112,6 +117,29 @@ class ExtensionCheckTest extends TestCase
             'Resources/services.xml' => '<container xmlns="http://symfony.com/schema/dic/services"><imports><import resource="services/*.xml"/></imports></container>',
             'Resources/services/admin.xml' => self::services('<prototype namespace="AcmeX\" resource="../">' . $tag . '</prototype>'),
         ], 'error', 'Resources/services/admin.xml: <prototype'];
+    }
+
+    /**
+     * @param array<string, string> $files
+     */
+    #[DataProvider('knownTemplatesProvider')]
+    public function testTemplatesTheShopKnows(array $files): void
+    {
+        static::assertSame([], $this->check($files + ['Resources/admin/extension.json' => self::MANIFEST, 'Resources/admin/index.js' => '']));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function knownTemplatesProvider(): iterable
+    {
+        $template = ['Resources/views/frontend/index/index.tpl' => ''];
+        yield 'switch of the class' => [$template + ['AcmeX.php' => "<?php class AcmeX extends Plugin {\n    protected \$autoloadViews = true;\n}"]];
+        yield 'typed switch' => [$template + ['AcmeX.php' => '<?php class AcmeX extends Plugin { protected bool $autoloadViews=TRUE; }']];
+        yield 'method of the class' => [$template + ['AcmeX.php' => '<?php class AcmeX extends Plugin { public function hasAutoloadViews(): bool { return true; } }']];
+        yield 'directory by hand' => [$template + ['Subscriber/Templates.php' => '<?php $view->addTemplateDir($this->path . "/Resources/views");']];
+        yield 'event of the theme' => [$template + ['Subscriber/Templates.php' => "<?php return ['Theme_Inheritance_Template_Directories_Collected' => 'add'];"]];
+        yield 'only elements of shopping worlds' => [['Resources/views/emotion_components/widgets/emotion/a.tpl' => '']];
     }
 
     public function testPluginWithoutAVersionOfTheSdkGetsAHint(): void

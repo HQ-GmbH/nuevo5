@@ -23,6 +23,7 @@ use InvalidArgumentException;
 use Nuevo5\PluginSdk\Extension\ExtensionFiles;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Tags;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -58,6 +59,13 @@ final class ExtensionCheck
      */
     private const JQUERY = '#\bjQuery\b|(?<![\w$.])\$(?:\.(?:fn|plugin|overridePlugin|subscribe|unsubscribe|publish|ajax|extend|each|modal|loadingIndicator)\b|\(\s*(?:document|window|this)\s*\))|\bStateManager\.\w+#';
 
+    private const VIEWS = 'Resources/views';
+
+    /**
+     * Ways to make templates known to the shop: the switch of the plugin class, or by hand as older plugins do it
+     */
+    private const VIEWS_REGISTERED = '#\$autoloadViews\s*=\s*true\b|\bhasAutoloadViews\b|\baddTemplateDir\b|\bTheme_Inheritance_Template_Directories_Collected\b#i';
+
     /**
      * @var list<Finding>
      */
@@ -83,8 +91,9 @@ final class ExtensionCheck
                 $check->add('error', $files->problem->reason('en'));
             }
             $check->checkFiles($files);
-            // Plugins without a manifest are older than this rule
+            // Plugins without a manifest are older than these rules
             $check->checkStorefront();
+            $check->checkViews();
         }
         if ($resources !== null && $manifest?->prefix !== null) {
             $start = ExtensionManifest::underscored($manifest->prefix);
@@ -193,22 +202,57 @@ final class ExtensionCheck
      */
     private function checkStorefront(): void
     {
-        $directory = $this->directory . '/' . self::STOREFRONT_SCRIPTS;
-        if (!is_dir($directory)) {
+        foreach ($this->filesOf(self::STOREFRONT_SCRIPTS, 'js') as $path) {
+            if (preg_match(self::JQUERY, self::withoutComments((string) file_get_contents($this->directory . '/' . $path)), $match) === 1) {
+                $this->add('warning', \sprintf('"%s" uses jQuery (%s). It keeps working, but new plugins should use plain JavaScript or Vue with the events "nuevo5:…" of the theme.', $path, $match[0]));
+            }
+        }
+    }
+
+    /**
+     * Without the switch the shop does not know the templates and says nothing (docs/plugins/storefront.md).
+     */
+    private function checkViews(): void
+    {
+        // The shop finds this directory through the service of the elements
+        $templates = array_filter($this->filesOf(self::VIEWS), static fn (string $path): bool => !str_starts_with($path, self::VIEWS . '/emotion_components/'));
+        if ($templates === []) {
             return;
         }
+        foreach ($this->filesOf('', 'php') as $path) {
+            if (preg_match(self::VIEWS_REGISTERED, self::withoutComments((string) file_get_contents($this->directory . '/' . $path))) === 1) {
+                return;
+            }
+        }
+        $this->add('warning', \sprintf('The shop does not know the templates in %s/. Add "protected $autoloadViews = true;" to the plugin class.', self::VIEWS));
+    }
+
+    /**
+     * Files below $directory in a fixed order, without packages of others.
+     *
+     * @param string|null $extension null for all files
+     *
+     * @return list<string> paths below the directory of the plugin
+     */
+    private function filesOf(string $directory, ?string $extension = null): array
+    {
+        $root = rtrim($this->directory . '/' . $directory, '/');
+        if (!is_dir($root)) {
+            return [];
+        }
+        $own = new RecursiveCallbackFilterIterator(
+            new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+            static fn (SplFileInfo $file): bool => !$file->isDir() || !\in_array($file->getFilename(), ['vendor', 'node_modules'], true)
+        );
         $files = [];
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'js') {
-                $files[] = $file->getPathname();
+        foreach (new RecursiveIteratorIterator($own) as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile() && ($extension === null || $file->getExtension() === $extension)) {
+                $files[] = substr($file->getPathname(), \strlen($this->directory) + 1);
             }
         }
         sort($files);
-        foreach ($files as $path) {
-            if (preg_match(self::JQUERY, self::withoutComments((string) file_get_contents($path)), $match) === 1) {
-                $this->add('warning', \sprintf('"%s" uses jQuery (%s). It keeps working, but new plugins should use plain JavaScript or Vue with the events "nuevo5:…" of the theme.', substr($path, \strlen($this->directory) + 1), $match[0]));
-            }
-        }
+
+        return $files;
     }
 
     private static function withoutComments(string $code): string
