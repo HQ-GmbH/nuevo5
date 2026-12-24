@@ -91,6 +91,14 @@
         _isOpen: false,
 
         /**
+         * The window that is fading out, see _finishClosing().
+         *
+         * @private
+         * @type {Object|null}
+         */
+        _closing: null,
+
+        /**
          * Default options of a opening session.
          *
          * @public
@@ -269,6 +277,9 @@
                 overlay = me._overlay,
                 opts;
 
+            // Opened while the last window still fades out: its end must not hide and empty the new one
+            me._finishClosing(true);
+
             me.options = opts = $.extend({}, me.defaults, options);
 
             // Opened again without closing it: a second overlay would hide the first one from $.overlay.close()
@@ -365,7 +376,8 @@
         close: function () {
             var me = this,
                 opts = me.options,
-                $modalBox = me._$modalBox;
+                $modalBox = me._$modalBox,
+                closing;
 
             if (opts.overlay) {
                 $.overlay.close();
@@ -374,19 +386,14 @@
             $html.removeClass('no--scroll');
 
             if ($modalBox !== null) {
+                me._closing = closing = { options: opts };
                 me.setTransition({
                     opacity: 0
                 }, opts.animationSpeed, 'linear', function () {
-                    $modalBox.removeClass(opts.additionalClass);
-
-                    // set display to none instead of .hide() for browser compatibility
-                    $modalBox.css('display', 'none');
-
-                    opts.onClose.call(me);
-
-                    window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
-                    me._$content.empty();
-                    window.nuevo5Events.afterReplace(me._$content[0], 'modal');
+                    // The transition cannot be cancelled, its callback comes even if the box was opened again
+                    if (me._closing === closing) {
+                        me._finishClosing(false);
+                    }
                 });
             }
 
@@ -398,6 +405,39 @@
             }
 
             return me;
+        },
+
+        /**
+         * Last step of closing. If the box is opened again meanwhile, open() calls it earlier and the box stays visible.
+         *
+         * @private
+         * @method _finishClosing
+         * @param {Boolean} reopened
+         */
+        _finishClosing: function (reopened) {
+            var me = this,
+                closing = me._closing;
+
+            if (!closing) {
+                return;
+            }
+
+            me._closing = null;
+            me._$modalBox.removeClass(closing.options.additionalClass);
+
+            if (!reopened) {
+                // set display to none instead of .hide() for browser compatibility
+                me._$modalBox.css('display', 'none');
+            }
+
+            closing.options.onClose.call(me);
+
+            // onClose may have opened the box again
+            if (!reopened && !me._isOpen) {
+                window.nuevo5Events.beforeReplace(me._$content[0], 'modal');
+                me._$content.empty();
+                window.nuevo5Events.afterReplace(me._$content[0], 'modal');
+            }
         },
 
         /**
@@ -696,6 +736,7 @@
 
             me._$modalBox.remove();
             me._isOpen = false;
+            me._closing = null;
 
             me._$modalBox = null;
             me._$header = null;
