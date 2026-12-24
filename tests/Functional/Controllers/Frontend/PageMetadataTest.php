@@ -142,6 +142,28 @@ class PageMetadataTest extends ControllerTestCase
         }
     }
 
+    public function testNamesWithSpecialCharactersAreShownAsText(): void
+    {
+        $this->connection->update('s_categories', ['description' => 'Tee <i>mild</i> & Käse', 'cmsheadline' => null], ['id' => 17]);
+        $this->connection->update('s_blog', ['title' => 'Tee <i>mild</i> &amp; Käse'], ['id' => 3]);
+
+        $page = $this->page('/blog/detail/?blogArticle=3');
+        $text = 'Tee &lt;i&gt;mild&lt;/i&gt; &amp; Käse';
+
+        static::assertStringContainsString('itemprop="name">' . $text . '</h1>', $page);
+        static::assertStringContainsString('<span class="breadcrumb--title" itemprop="name">' . $text . '</span>', $page);
+        static::assertMatchesRegularExpression('#<title itemprop="name">' . $text . ' \\| #', $page);
+    }
+
+    public function testSearchTermIsEncodedOnceInTheTitle(): void
+    {
+        $page = $this->page('/search?sSearch=' . rawurlencode('käse & "tee"'));
+
+        static::assertSame(1, preg_match('#<title itemprop="name">(.*?)</title>#s', $page, $title));
+        static::assertStringNotContainsString('&amp;amp;', $title[1]);
+        static::assertStringNotContainsString('&amp;quot;', $title[1]);
+    }
+
     public function testBlogArticleWithQuotesAndWithoutEmptyFeeds(): void
     {
         $this->connection->update('s_blog', [

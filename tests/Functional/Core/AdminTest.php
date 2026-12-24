@@ -523,6 +523,7 @@ class AdminTest extends TestCase
 
         // Test with just one country
         $result = $this->module->sGetCountryTranslation(['id' => 2, 'randomField' => 'randomValue']);
+        static::assertArrayNotHasKey('notice', $result, 'the translation has no notice');
         static::assertCount(4, $result);
         static::assertArrayHasKey('id', $result);
         static::assertArrayHasKey('active', $result);

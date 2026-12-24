@@ -978,14 +978,14 @@ class sAdmin implements \Enlight_Hook
         }
 
         // Pass (possible) translation to country
-        if ($translationData[$country['id']]['countryname']) {
+        if (!empty($translationData[$country['id']]['countryname'])) {
             $country['countryname'] = $translationData[$country['id']]['countryname'];
         }
-        if ($translationData[$country['id']]['notice']) {
+        if (!empty($translationData[$country['id']]['notice'])) {
             $country['notice'] = $translationData[$country['id']]['notice'];
         }
 
-        if ($translationData[$country['id']]['active']) {
+        if (!empty($translationData[$country['id']]['active'])) {
             $country['active'] = $translationData[$country['id']]['active'];
         }
 
@@ -3549,7 +3549,8 @@ SQL;
             ->fetchAssociative();
 
         // Get translations
-        $userData['additional'][$countryKey] = $this->sGetCountryTranslation($userData['additional'][$countryKey]);
+        // Without a country the method would return the translations of all countries
+        $userData['additional'][$countryKey] = $userData['additional'][$countryKey] ? $this->sGetCountryTranslation($userData['additional'][$countryKey]) : [];
         $userData['additional'][$stateKey] = $this->sGetCountryStateTranslation($userData['additional'][$stateKey]);
 
         // Session
@@ -3828,7 +3829,7 @@ SQL;
         );
         $userData['additional']['state'] = $userData['additional']['state'] ?: [];
 
-        $userData['additional']['country'] = $this->sGetCountryTranslation($userData['additional']['country']);
+        $userData['additional']['country'] = $userData['additional']['country'] ? $this->sGetCountryTranslation($userData['additional']['country']) : [];
         $userData['additional']['state'] = $this->sGetCountryStateTranslation($userData['additional']['state']);
 
         $additional = $this->db->fetchRow(
@@ -3880,9 +3881,9 @@ SQL;
             [$targetCountryId]
         );
         $userData['additional']['countryShipping'] = $userData['additional']['countryShipping'] ?: [];
-        $userData['additional']['countryShipping'] = $this->sGetCountryTranslation(
-            $userData['additional']['countryShipping']
-        );
+        $userData['additional']['countryShipping'] = $userData['additional']['countryShipping']
+            ? $this->sGetCountryTranslation($userData['additional']['countryShipping'])
+            : [];
 
         // State selection
         $userData['additional']['stateShipping'] = $this->db->fetchRow(

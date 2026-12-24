@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 <head>
 {* Http-Tags *}
 {block name="frontend_index_header_meta_http_tags"}
@@ -83,7 +85,7 @@
 
 {* Page title *}
 <title itemprop="name">{block name='frontend_index_header_title'}{strip}
-{if $sBreadcrumb}{foreach from=$sBreadcrumb|array_reverse item=breadcrumb}{$breadcrumb.name} | {/foreach}{/if}{{config name="sShopname"}|escapeHtml}
+{if $sBreadcrumb}{foreach from=$sBreadcrumb|array_reverse item=breadcrumb}{$breadcrumb.name|escape:'html':'UTF-8':false} | {/foreach}{/if}{{config name="sShopname"}|escapeHtml}
 {/strip}{/block}</title>
 
 {* Stylesheets *}

@@ -14,11 +14,11 @@
                             {if $breadcrumb.link}
                                 <a class="breadcrumb--link" href="{$breadcrumb.link}" title="{$breadcrumb.name|escape}" itemprop="item">
                                     <link itemprop="url" href="{$breadcrumb.link}" />
-                                    <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name}</span>
+                                    <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name|escape:'html':'UTF-8':false}</span>
                                 </a>
                             {else}
                                 <span class="breadcrumb--link" itemprop="item">
-                                    <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name}</span>
+                                    <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name|escape:'html':'UTF-8':false}</span>
                                 </span>
                             {/if}
                             <meta itemprop="position" content="{$breadcrumb@iteration}" />

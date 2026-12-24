@@ -36,7 +36,7 @@
 
                         {* Article name *}
                         {block name='frontend_blog_detail_title'}
-                            <h1 class="blog--detail-headline" itemprop="name">{$sArticle.title}</h1>
+                            <h1 class="blog--detail-headline" itemprop="name">{$sArticle.title|escape:'html':'UTF-8':false}</h1>
                             <meta itemprop="headline" content="{$sArticle.title|strip_tags|html_entity_decode|strip|trim|escapeHtml}">
                         {/block}
 
@@ -114,7 +114,7 @@
 
                                     <span class="is--bold">{s name="BlogInfoTags"}{/s}:</span>
                                     {foreach $sArticle.tags as $tag}
-                                        <a href="{url controller=blog sCategory=$sArticle.categoryId sFilterTags=$tag.name}" title="{$tag.name|escape}">{$tag.name}</a>{if !$tag@last}, {/if}
+                                        <a href="{url controller=blog sCategory=$sArticle.categoryId sFilterTags=$tag.name}" title="{$tag.name|escape}">{$tag.name|escape:'html':'UTF-8':false}</a>{if !$tag@last}, {/if}
                                     {/foreach}
                                 {/if}
                             </div>

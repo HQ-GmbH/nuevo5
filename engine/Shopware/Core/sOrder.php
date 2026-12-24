@@ -1024,7 +1024,8 @@ class sOrder implements Enlight_Hook
         }
         Shopware()->Container()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
 
-        $dispatch = Shopware()->Modules()->Admin()->sGetDispatchTranslation($dispatch);
+        // Without a shipping method the call would return the translations of all methods
+        $dispatch = $dispatch ? Shopware()->Modules()->Admin()->sGetDispatchTranslation($dispatch) : [];
         $payment = Shopware()->Modules()->Admin()->sGetPaymentTranslation(['id' => $order['paymentID']]);
 
         $order['status_description'] = Shopware()->Snippets()->getNamespace('backend/static/order_status')->get(

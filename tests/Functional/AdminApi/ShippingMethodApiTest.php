@@ -22,6 +22,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Shipping\SqlProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use sAdmin;
@@ -36,6 +37,16 @@ class ShippingMethodApiTest extends TestCase
     use AdminApiBehaviour;
 
     private const COSTS = [['from' => 0, 'value' => 4.9, 'factor' => 0], ['from' => 5, 'value' => 9.9, 'factor' => 0]];
+
+    private ?string $databaseTimeZone = null;
+
+    #[After]
+    public function restoreDatabaseTimeZone(): void
+    {
+        if ($this->databaseTimeZone !== null) {
+            $this->connection()->executeStatement('SET time_zone = ?', [$this->databaseTimeZone]);
+        }
+    }
 
     public function testRoutesNeedPrivileges(): void
     {
@@ -259,6 +270,9 @@ class ShippingMethodApiTest extends TestCase
 
     public function testHolidays(): void
     {
+        // Around midnight, a database in another time zone has another date than PHP
+        $this->databaseTimeZone = (string) $this->connection()->fetchOne('SELECT @@session.time_zone');
+        $this->connection()->executeStatement('SET time_zone = ?', [date('P')]);
         $this->signIn();
         $holidays = array_column($this->requestJson(200, 'GET', '/v1/holidays')['data'], null, 'id');
         static::assertSame(['type' => 'easter', 'offset' => -2], $holidays[6]['rule']);
