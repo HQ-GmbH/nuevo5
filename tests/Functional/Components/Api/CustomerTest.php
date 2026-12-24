@@ -403,6 +403,33 @@ class CustomerTest extends TestCase
     }
 
     #[Depends('testUpdateShouldBeSuccessful')]
+    public function testUpdateWithoutPaymentKeepsThePreset(int $id): void
+    {
+        $connection = Shopware()->Container()->get(Connection::class);
+        $payment = (int) $connection->fetchOne('SELECT paymentID FROM s_user WHERE id = ?', [$id]);
+        $preset = static fn (): int => (int) $connection->fetchOne('SELECT paymentpreset FROM s_user WHERE id = ?', [$id]);
+
+        $this->resource->update($id, ['paymentId' => $payment + 1]);
+        static::assertSame($payment + 1, $preset());
+
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        }, E_WARNING);
+        try {
+            $this->resource->update($id, ['firstname' => 'Max']);
+        } finally {
+            restore_error_handler();
+        }
+        static::assertSame([], $warnings);
+        static::assertSame($payment + 1, $preset());
+
+        $this->resource->update($id, ['paymentId' => $payment]);
+    }
+
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful(int $id): void
     {
         $customer = $this->resource->delete($id);
