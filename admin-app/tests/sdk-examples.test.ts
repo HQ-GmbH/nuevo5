@@ -148,7 +148,7 @@ describe('example with a build', () => {
     expect(fields.map(({ props }) => props['modelValue'] ?? props['model-value'])).toEqual(expect.arrayContaining(['Hemden', 'M']));
     expect((await draw(assign, {}, '/ext/acme-size-advisor/assign?ids=5,6')).text).not.toBe('');
     const open = await draw(tab, record);
-    const chosen = (): unknown => { const { props } = open.all('v-select')[0]!; return props['modelValue'] ?? props['model-value']; };
+    const chosen = (): unknown => { const { props } = open.all('v-select')[0]!; return props['modelValue'] ?? props['model-value'] ?? null; };
     expect(chosen()).toBe(7);
     // the tab that is open follows the action "remove"
     assigned = null;
