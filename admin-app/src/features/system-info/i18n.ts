@@ -475,11 +475,11 @@ export default {
         inactive: 'Der Cronjob dafür ist ausgeschaltet. Schalte ihn wieder ein.',
         blocked: 'Der Cronjob dafür hängt. Gib ihn frei.',
         not_running: 'Der Server ruft sie nicht auf. Richte den Aufruf ein, siehe „Einrichtung zeigen“.',
-        effect: 'Importe, Exporte und Massenänderungen werden so lange nicht fertig.',
+        effect: 'Importe, Exporte und Massenänderungen werden so lange nicht fertig, Webhooks melden nichts.',
         pending: 'Ein Lauf wartet darauf. | {count} Läufe warten darauf.',
         open: 'Cronjob öffnen',
         confirmTitle: 'Hintergrundverarbeitung bremsen?',
-        confirmText: 'Importe, Exporte und Massenänderungen arbeiten nur, wenn dieser Cronjob jede Minute läuft. Seltener, später oder ausgeschaltet bleiben sie stehen.',
+        confirmText: 'Importe, Exporte, Massenänderungen und Webhooks arbeiten nur, wenn dieser Cronjob jede Minute läuft. Seltener, später oder ausgeschaltet bleiben sie stehen.',
       },
       known: {
         nuevo5cronwatch: {
@@ -1052,11 +1052,11 @@ export default {
         inactive: 'Its cron job is switched off. Switch it on again.',
         blocked: 'Its cron job is stuck. Release it.',
         not_running: 'The server does not call it. Set up the call, see “Show setup”.',
-        effect: 'Imports, exports and mass changes do not finish until then.',
+        effect: 'Until then imports, exports and mass changes do not finish and webhooks report nothing.',
         pending: 'One run is waiting for it. | {count} runs are waiting for it.',
         open: 'Open cron job',
         confirmTitle: 'Slow down the background processing?',
-        confirmText: 'Imports, exports and mass changes only work if this cron job runs every minute. Less often, later or switched off, they stand still.',
+        confirmText: 'Imports, exports, mass changes and webhooks only work if this cron job runs every minute. Less often, later or switched off, they stand still.',
       },
       known: {
         nuevo5cronwatch: {

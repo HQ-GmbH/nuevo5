@@ -9,7 +9,7 @@ export default {
       staleTitle: 'Die Hintergrundverarbeitung arbeitet gerade nicht',
       staleNever: 'Bisher hat noch kein Cronjob und kein Worker gearbeitet.',
       staleSince: 'Zuletzt gearbeitet: {time} ({via}).',
-      staleHelp: 'Damit Massenbearbeitungen, Importe, Exporte und Stapelläufe weiterlaufen, muss der Cronjob „Hintergrundverarbeitung“ jede Minute laufen (Server-Cron mit „bin/console sw:cron:run“) oder der Worker „bin/console nuevo5:runs:work“. Bitte wende dich an die Betreuung des Servers; Anleitung im Handbuch unter „Hintergrundverarbeitung“.',
+      staleHelp: 'Damit Massenbearbeitungen, Importe, Exporte, Stapelläufe und Webhooks weiterlaufen, muss der Cronjob „Hintergrundverarbeitung“ jede Minute laufen (Server-Cron mit „bin/console sw:cron:run“) oder der Worker „bin/console nuevo5:runs:work“. Bitte wende dich an die Betreuung des Servers; Anleitung im Handbuch unter „Hintergrundverarbeitung“.',
       via: { cron: 'Cronjob', console: 'Worker' },
       stopped: 'Die Hintergrundverarbeitung hat diesen Lauf angehalten: {reason}',
       errors: {
@@ -47,7 +47,7 @@ export default {
       staleTitle: 'The background processing is not working at the moment',
       staleNever: 'No cron job and no worker has worked so far.',
       staleSince: 'Last worked: {time} ({via}).',
-      staleHelp: 'For mass editing, imports, exports and batch runs to go on, the cron job "Background processing" must run every minute (server cron with "bin/console sw:cron:run") or the worker "bin/console nuevo5:runs:work". Please contact whoever runs the server; see "Background processing" in the manual.',
+      staleHelp: 'For mass editing, imports, exports, batch runs and webhooks to go on, the cron job "Background processing" must run every minute (server cron with "bin/console sw:cron:run") or the worker "bin/console nuevo5:runs:work". Please contact whoever runs the server; see "Background processing" in the manual.',
       via: { cron: 'cron job', console: 'worker' },
       stopped: 'The background processing stopped this run: {reason}',
       errors: {

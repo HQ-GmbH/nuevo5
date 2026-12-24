@@ -8,6 +8,7 @@ import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-
 import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { IntegrationToken } from '../src/api/types/integration-tokens';
 import type { WebhookDetail, WebhookSettings } from '../src/api/types/webhooks';
+import { pageOf } from '../src/features/system-check/checks';
 import DeliveryList from '../src/features/webhooks/DeliveryList.vue';
 import module from '../src/features/webhooks/module';
 import { eventGroups, tokenChoices, webhookBody, type WebhookEdit, webhookEdit, webhookState } from '../src/features/webhooks/webhooks';
@@ -47,6 +48,10 @@ describe('webhook', () => {
     const edit = webhookEdit(webhook);
     expect(webhookBody({ ...edit, name: ' ERP ', events: [...edit.events].reverse() })).toEqual(webhookBody(edit));
     expect(webhookBody(edit)).toEqual({ name: 'ERP', url: 'https://erp.example/hook', events: ['article.updated', 'order.created'], ignoreTokenId: null, active: true });
+  });
+
+  it('is where the finding of the system check leads', () => {
+    expect(pageOf('webhooks-disabled')).toEqual({ to: { name: 'webhooks', query: { 'f.active': 'false' } }, right: ['webhooks', 'read'] });
   });
 
   it('groups the events by the kind of record', () => {

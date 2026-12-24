@@ -61,7 +61,7 @@ Aufbewahrt werden angenommene Nachrichten 14 Tage, alle übrigen 30 Tage. Das Au
 
 - **Geheimnis:** Die Seite zeigt es nur nach dem Anlegen und nach „Neues Geheimnis erzeugen“. Der Dialog schließt nur mit seiner Schaltfläche, vor dem Verlassen der Seite kommt eine Rückfrage. Es steht weder in der Adresse noch im Speicher des Browsers.
 - **Zugangsschlüssel auswählen** kann nur, wer die Benutzerverwaltung lesen darf (`usermanager:read`). Allen anderen zeigt die Seite die Nummer.
-- **Startseite:** Die Aufgabe `webhooks-disabled` öffnet die Liste, gefiltert auf ausgeschaltete Webhooks.
+- **Startseite und Systemprüfung:** Die Aufgabe und der Befund `webhooks-disabled` öffnen die Liste, gefiltert auf ausgeschaltete Webhooks.
 
 ## Bausteine
 

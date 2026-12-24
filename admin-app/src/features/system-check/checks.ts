@@ -107,6 +107,7 @@ const PAGES: Record<string, PageLink> = {
   'article-variant-image': { to: { name: 'missing-images', query: { tab: 'variants' } }, right: ['article', 'read'] },
   'article-image-file': { to: { name: 'missing-images', query: { tab: 'originals' } }, right: ['article', 'read'] },
   cron: { to: { name: 'cronjobs' }, right: ['config', 'read'] },
+  'webhooks-disabled': { to: { name: 'webhooks', query: { 'f.active': 'false' } }, right: ['webhooks', 'read'] },
 };
 
 export function pageOf(key: string): PageLink | undefined {

@@ -1208,7 +1208,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Was: Aufgaben, die der Shop regelmäßig von selbst erledigt, z. B. Aufräumen oder Suchindex. Wo: „Grundeinstellungen“ > „Cronjobs“.
 - Einrichten: Der Server muss den Shop jede Minute aufrufen. Die Seite zeigt den fertigen Befehl zum Kopieren und meldet, wenn der Aufruf ausbleibt.
-- Läuft die „Hintergrundverarbeitung“ nicht, bleiben Importe, Exporte und Massenänderungen stehen.
+- Läuft die „Hintergrundverarbeitung“ nicht, bleiben Importe, Exporte, Massenänderungen und Webhooks stehen.
 - „Beim nächsten Aufruf ausführen“: startet einmal zusätzlich. Die regelmäßige Uhrzeit bleibt.
 - „Hängt“: Der letzte Lauf hat sich nicht abgemeldet, der Cronjob startet nicht mehr. „Freigeben“ löst das. Ist unklar, ob der Lauf noch arbeitet, warnt die Seite: Er könnte doppelt laufen.
 - Das Löschen von Gastkonten und abgebrochenen Bestellungen ist im Auslieferungszustand ausgeschaltet und startet erst nach dem Einschalten.
