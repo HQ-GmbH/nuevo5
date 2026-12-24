@@ -19,7 +19,9 @@ final class AssignmentsController
 {
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    /** As many as an action of a list may send */
+    /**
+     * As many as an action of a list may send
+     */
     private const MAX_ARTICLES = 500;
 
     public function __construct(private readonly SizeTables $tables, private readonly Connection $connection)

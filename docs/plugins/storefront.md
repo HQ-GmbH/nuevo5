@@ -77,7 +77,7 @@ Gib eigene Werte immer mit `|escapeHtml` aus.
 
 ## 2. Vue im Shop
 
-Der Shop bringt Vue noch nicht mit. [`storefront-vue`](../../plugin-sdk/templates/README.md) baut Deine Komponente zu **einer** Datei mit eigenem Vue und hängt sie bei jedem Austausch ab und wieder ein. Das kostet jeden Besucher rund 25 kB (gepackt) oder mehr; für einen Knopf genügt reines JavaScript.
+Der Shop bringt Vue noch nicht mit. [`storefront-vue`](../../plugin-sdk/templates/README.md) baut Deine Komponente zu **einer** Datei mit eigenem Vue und hängt sie bei jedem Austausch ab und wieder ein. Jeder Besucher lädt dieses Vue mit; für einen Knopf genügt reines JavaScript.
 
 ## 3. Daten der Kunden
 

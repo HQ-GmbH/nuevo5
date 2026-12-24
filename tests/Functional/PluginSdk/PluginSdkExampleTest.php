@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\PluginSdk;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Plugin\LoadCheck\CheckPluginInitializer;
 use Nuevo5\PluginSdk\Command\ExtensionCheckCommand;
@@ -36,6 +37,7 @@ use Shopware;
 use Shopware\Bundle\EmotionBundle\Service\EmotionServiceInterface;
 use Shopware\Bundle\EmotionBundle\Service\StructConverter;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
+use Shopware\Bundle\PluginInstallerBundle\Service\PluginInstaller;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginInitializer;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\DependencyInjection\Container;
@@ -100,7 +102,8 @@ class PluginSdkExampleTest extends TestCase
 
         self::inOwnShop(static function (Container $container): void {
             $service = $container->get(InstallerService::class);
-            $service->refreshPluginList();
+            // InstallerService would also refresh the plugins of the core, which the other tests know as they were installed
+            $container->get(PluginInstaller::class)->refreshPluginList(new DateTimeImmutable());
             $plugin = $service->getPluginByName(self::NAME);
             $service->installPlugin($plugin);
             $service->activatePlugin($plugin);
