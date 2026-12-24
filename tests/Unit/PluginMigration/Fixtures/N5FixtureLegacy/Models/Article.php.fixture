@@ -19,4 +19,31 @@ class Article
      * @Assert\NotBlank() // expect: symfony-validator-annotations
      */
     private $name;
+
+    /**
+     * @ORM\Column(name="amount", type="decimal", nullable=false) // expect: orm-decimal-precision
+     */
+    private $amount;
+
+    /**
+     * @ORM\Column(
+     *     name="rate (type decimal)",
+     *     type="decimal", // expect: orm-decimal-precision
+     *     precision=8
+     * )
+     */
+    private $rate;
+
+    #[ORM\Column(name: 'factor', type: 'decimal')] // expect: orm-decimal-precision
+    private $factor;
+
+    /**
+     * @ORM\Column(name="price", type="decimal", precision=10, scale=2)
+     */
+    private $price;
+
+    /**
+     * @ORM\Column(name="own", type="decimal", columnDefinition="DECIMAL(12,4)")
+     */
+    private $own;
 }

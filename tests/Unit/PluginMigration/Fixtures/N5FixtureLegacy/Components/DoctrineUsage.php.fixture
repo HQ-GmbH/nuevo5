@@ -52,6 +52,8 @@ class DoctrineUsage
         $row = $connection->prepare('SELECT 1')->execute()->fetch(\PDO::FETCH_NUM); // expect: dbal-result-fetch
         $result->fetchAll(\PDO::FETCH_ASSOC | \PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
         $result->fetchColumn(); // expect: dbal-result-fetch-removed
+        $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
+        $result->fetchAll(\PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
         $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC); // expect: dbal-result-fetch-manual
         $result->fetchColumn(2); // expect: dbal-result-fetch-manual
         $statement = $connection->prepare('SELECT 1');
@@ -59,6 +61,19 @@ class DoctrineUsage
         $result->fetchAllAssociative();
         $result->fetchAll($mode);
         $unknown->fetchAll(\PDO::FETCH_COLUMN);
+        $unknown->execute()->fetchAll(\PDO::FETCH_KEY_PAIR); // expect: dbal-result-fetch-removed
+        $unknown->execute()->fetchAll(\PDO::FETCH_GROUP); // expect: dbal-result-fetch-manual
+        $unknown->execute()->fetchAll();
+        $unknown->query()->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $this->names()->execute(); // expect: dbal-querybuilder-execute
+    }
+
+    /**
+     * @return \Doctrine\DBAL\Query\QueryBuilder
+     */
+    private function names()
+    {
+        return $this->connection->createQueryBuilder()->select('name');
     }
 
     public function queryBuilder(): void
@@ -101,7 +116,7 @@ class DoctrineUsage
     public function driver(\Doctrine\DBAL\Driver\Connection $driverConnection): void // expect: dbal-driver-connection-type
     {
         try {
-            $driverConnection->exec('SELECT 1');
+            $driverConnection->beginTransaction();
         } catch (\Doctrine\DBAL\DBALException $exception) { // expect: dbal-exception-name
             throw new \Doctrine\DBAL\DBALException('fixture'); // expect: dbal-removed-classes
         }

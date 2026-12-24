@@ -51,7 +51,10 @@ final class TemplateAnalyzer
         return array_values($hits);
     }
 
-    private static function blank(string $content): string
+    /**
+     * The template with Smarty comments and {literal} blocks replaced by spaces.
+     */
+    public static function blank(string $content): string
     {
         $replace = static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]) ?? '';
 

@@ -32,12 +32,12 @@ use PhpParser\Node\UnionType;
 /**
  * Static, deliberately simple type inference for receivers of method calls: parameter and property types, @var
  * docblocks of properties, assignments in the same function, service IDs of the container and known return types
- * (Resources/types.php). Unknown stays unknown (null); the rules decide what to do then.
+ * (Resources/types.php, @return docblocks of the class itself). Unknown stays unknown (null); the rules decide what to do then.
  */
 final class TypeResolver
 {
     /**
-     * @var list<array{name: ?string, properties: array<string, string>}>
+     * @var list<array{name: ?string, properties: array<string, string>, returns: array<string, string>}>
      */
     private array $classes = [];
 
@@ -60,13 +60,20 @@ final class TypeResolver
     public function enterClass(Stmt\ClassLike $class): void
     {
         $properties = [];
+        $returns = [];
         foreach ($class->stmts as $statement) {
             if ($statement instanceof Stmt\Property) {
-                $type = $this->typeName($statement->type) ?? $this->docVarType($statement->getDocComment());
+                $type = $this->typeName($statement->type) ?? $this->docType($statement->getDocComment(), 'var');
                 if ($type !== null) {
                     foreach ($statement->props as $property) {
                         $properties[$property->name->toString()] = $type;
                     }
+                }
+            }
+            if ($statement instanceof Stmt\ClassMethod && $statement->returnType === null) {
+                $type = $this->docType($statement->getDocComment(), 'return');
+                if ($type !== null) {
+                    $returns[$statement->name->toLowerString()] = $type;
                 }
             }
             if ($statement instanceof Stmt\ClassMethod && $statement->name->toLowerString() === '__construct') {
@@ -81,7 +88,7 @@ final class TypeResolver
             }
         }
         $name = $class->namespacedName instanceof Name ? $class->namespacedName->toString() : null;
-        $this->classes[] = ['name' => $name, 'properties' => $properties];
+        $this->classes[] = ['name' => $name, 'properties' => $properties, 'returns' => $returns];
     }
 
     public function leaveClass(): void
@@ -268,6 +275,10 @@ final class TypeResolver
 
             return str_contains($match[1], '\\') || preg_match('/^[A-Z]/', $match[1]) ? $match[1] : null;
         }
+        $last = array_key_last($this->classes);
+        if ($receiver !== null && $last !== null && $receiver === $this->classes[$last]['name'] && isset($this->classes[$last]['returns'][strtolower($name)])) {
+            return $this->classes[$last]['returns'][strtolower($name)];
+        }
         if ($args === []) {
             foreach ($returns['*'] ?? [] as $method => $type) {
                 if (strcasecmp($method, $name) === 0) {
@@ -297,13 +308,16 @@ final class TypeResolver
         return null;
     }
 
-    private function docVarType(?Doc $doc): ?string
+    /**
+     * Class name in the "@var" or "@return" of a docblock, null if it is something else.
+     */
+    private function docType(?Doc $doc, string $tag): ?string
     {
-        if ($doc === null || !preg_match('/@var\s+\??(\\\\?[A-Za-z_][A-Za-z0-9_\\\\]*)(\s|\*|$)/', $doc->getText(), $match)) {
+        if ($doc === null || !preg_match('/@' . $tag . '\s+\??(\\\\?[A-Za-z_][A-Za-z0-9_\\\\]*)(\s|\*|$)/', $doc->getText(), $match)) {
             return null;
         }
         $name = $match[1];
-        if (\in_array(strtolower(ltrim($name, '\\')), ['int', 'string', 'bool', 'float', 'array', 'mixed', 'callable', 'iterable', 'object', 'null', 'false', 'true', 'resource', 'void'], true)) {
+        if (\in_array(strtolower(ltrim($name, '\\')), ['int', 'string', 'bool', 'float', 'array', 'mixed', 'callable', 'iterable', 'object', 'null', 'false', 'true', 'resource', 'void', 'never', 'self', 'static', 'iterator', 'numeric', 'scalar'], true)) {
             return null;
         }
 

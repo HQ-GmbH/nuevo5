@@ -48,12 +48,16 @@ final class PhpFileAnalyzer
     /**
      * @param list<array{rule: string, matcher: array<string, mixed>}>                                                                                                                                                                                                                                                            $matchers
      * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types
-     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists tells whether a library class is installed; null: not checked
+     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists     tells whether a library class is installed; null: not checked
+     * @param string|null                                                                                                                                                                                                                                                                                                         $shopwareVersion version that the shop reports to plugins; null: unknown
+     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $coreClassExists tells whether a class of the shop exists; null: not checked
      */
     public function __construct(
         private readonly array $matchers,
         private readonly array $types,
         private readonly ?Closure $classExists = null,
+        private readonly ?string $shopwareVersion = null,
+        private readonly ?Closure $coreClassExists = null,
     ) {
         $this->parser = (new ParserFactory())->createForVersion(PhpVersion::fromComponents(8, 3));
         $this->index = new ClassIndex($types['signatures']['parents'] ?? []);
@@ -99,7 +103,8 @@ final class PhpFileAnalyzer
             $this->signatures,
             new ValueTypes($types, $this->index, $this->signatures),
             $valueServices,
-            $this->classExists
+            $this->classExists,
+            new BranchCondition($types, $this->index, $this->shopwareVersion, $this->coreClassExists)
         );
         (new NodeTraverser($nameResolver, $visitor))->traverse($statements);
         foreach ($visitor->requestedServices() as $id) {

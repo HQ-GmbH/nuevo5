@@ -1,0 +1,93 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+declare(strict_types=1);
+
+namespace N5FixtureLegacy\Components;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Connection as DriverConnection; // expect: dbal-driver-connection-type
+use Doctrine\DBAL\Driver\Statement; // expect: dbal-driver-statement-type
+use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\ORM\Event\LifecycleEventArgs; // expect: orm-legacy-classes
+use Monolog\Processor\UidProcessor;
+use Monolog\Processor\WebProcessor;
+
+class StrictUsage
+{
+    /**
+     * @var UidProcessor
+     */
+    private $uid;
+
+    public function values(Connection $connection, QueryBuilder $qb, $unknown, int $position, string $name): void
+    {
+        $qb->update('s_fixture')->set('active', 0)->set('name', ':name'); // expect: dbal-querybuilder-value
+        $qb->set('position', $position); // expect: dbal-querybuilder-value
+        $connection->createQueryBuilder()->insert('s_fixture')->setValue('active', true); // expect: dbal-querybuilder-value
+        $qb->values(['active' => 0, 'name' => ':name']);
+        $qb->set('name', $name);
+        $qb->set('unknown', $unknown);
+        $unknown->set('active', 0);
+    }
+
+    public function orm(\Doctrine\ORM\QueryBuilder $qb, LifecycleEventArgs $args, $model): void // expect: orm-legacy-classes
+    {
+        $qb->set('a.active', 0);
+        $entity = $args->getEntity(); // expect: orm-event-args-entity
+        $args->getEntityManager()->flush(); // expect: orm-event-args-entity
+        $args->getObject();
+        $model->getEntity();
+    }
+
+    public function cache(): void
+    {
+        $cache = Shopware()->Models()->getConfiguration()->getMetadataCacheImpl(); // expect: orm-metadata-cache-impl
+        $cache->deleteAll();
+        Shopware()->Models()->getConfiguration()->getMetadataCache();
+    }
+
+    public function driver(DriverConnection $connection, Statement $statement): void // expect: dbal-driver-connection-type, dbal-driver-statement-type
+    {
+        $id = DriverConnection::class; // expect: dbal-driver-connection-class
+    }
+
+    public function processors(WebProcessor $web, array $record, $unknown): void
+    {
+        $extra = $web->__invoke($record)['extra']; // expect: monolog-processor-array-call
+        $extra = $web(['extra' => []]); // expect: monolog-processor-array-call
+        $own = $this->record();
+        $extra = $this->uid->__invoke($own); // expect: monolog-processor-array-call
+        $extra = $web->__invoke($unknown);
+        $extra = $unknown->__invoke($record);
+    }
+
+    private function record()
+    {
+        return ['extra' => []];
+    }
+
+    public function attributes($unknown): void
+    {
+        $service = Shopware()->Container()->get('shopware_attribute.crud_service');
+        $service->update($unknown, 'n5_flag', 'int'); // expect: nuevo5-attribute-type-int
+        $unknown->update('s_articles_attributes', 'n5_flag', 'int'); // expect: nuevo5-attribute-type-int
+        $columns = [['s_order_attributes', 'n5_flag', 'int', []]]; // expect: nuevo5-attribute-type-int
+        $service->update('s_articles_attributes', 'n5_flag', 'integer');
+        $unknown->update('s_fixture', 'n5_flag', 'int');
+        $names = ['s_fixture', 'n5_flag', 'int'];
+    }
+
+    public function guarded(): void
+    {
+        if (!class_exists('Enlight_Controller_Action')) {
+            each([]);
+        } else {
+            strtolower('a');
+        }
+        if (class_exists('Enlight_Fixture_Unknown')) {
+            each([]); // expect: php-removed-functions
+        }
+    }
+}

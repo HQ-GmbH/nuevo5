@@ -18,8 +18,11 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
+use Nuevo5\PluginMigration\Fix\FixContext;
+
 /**
- * Rewrites the text of a file that is not parsed as PHP, e.g. services.xml.
+ * Rewrites the text of a file: services.xml, templates and annotations in PHP comments. The number of lines must stay the
+ * same, so that the lines of other findings in the file stay valid.
  */
 interface TextFixer
 {
@@ -28,5 +31,5 @@ interface TextFixer
      *
      * @return string the changed text, or the text as it is
      */
-    public function fixText(string $text, array $lines): string;
+    public function fixText(string $text, array $lines, FixContext $context): string;
 }

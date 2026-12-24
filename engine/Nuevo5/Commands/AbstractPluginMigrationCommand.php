@@ -84,6 +84,7 @@ abstract class AbstractPluginMigrationCommand extends ShopwareCommand
         }
         $output->writeln(sprintf('<error>Das Plugin „%s“ hat keine erkannte Open-Source-Lizenz.</error>', $plugin->name));
         $output->writeln([
+            ...array_filter([$plugin->licenseFileHint()]),
             'Anpassen nur mit schriftlicher Zustimmung des Herstellers. Liegt sie vor, den Befehl mit --vendor-consent wiederholen.',
             'Vorlage für die Anfrage an den Hersteller (wird nicht versendet):',
             '',

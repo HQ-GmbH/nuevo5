@@ -272,7 +272,7 @@ components:
         expiresAt: {type: string, format: date-time}
         plugin:
           type: object
-          description: 'name, format, version, label, author, licenses, openSource, requiresConsent'
+          description: 'name, format, version, label, author, licenses, openSource, licenseFile (the archive contains a licence text), requiresConsent'
           additionalProperties: true
         consentRequired: {type: boolean, description: 'no recognised open-source licence'}
         consentGivenAt: {type: [string, 'null'], format: date-time}

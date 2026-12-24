@@ -21,6 +21,7 @@ namespace Nuevo5\PluginMigration\Scanner\Php;
 use Closure;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Support\PdoFetchMode;
+use Nuevo5\PluginMigration\Support\ReceiverName;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -30,7 +31,9 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeFinder;
+use PhpParser\NodeVisitor;
 use PhpParser\NodeVisitorAbstract;
+use SplObjectStorage;
 
 /**
  * Second pass over a PHP file: applies the PHP matchers of the rules (see Nuevo5\PluginMigration\Rule\RuleSet) and
@@ -69,6 +72,29 @@ final class RuleVisitor extends NodeVisitorAbstract
      */
     private array $requestedServices = [];
 
+    /**
+     * Lower-case names of classes that the code uses, apart from imports.
+     *
+     * @var array<string, true>
+     */
+    private array $usedClasses = [];
+
+    /**
+     * Imports reported only if the class is used in the code, or only if it is not.
+     *
+     * @var list<array{rule: string, name: Name, subject: string, used: bool}>
+     */
+    private array $imports = [];
+
+    /**
+     * Branches that never run in nuevo5.
+     *
+     * @var SplObjectStorage<Node, null>
+     */
+    private readonly SplObjectStorage $dead;
+
+    private bool $strictTypes = false;
+
     private readonly ReturnTypeCheck $returnTypes;
 
     /**
@@ -85,7 +111,9 @@ final class RuleVisitor extends NodeVisitorAbstract
         private readonly ValueTypes $values,
         private readonly array $valueServices = [],
         private readonly ?Closure $classExists = null,
+        private readonly ?BranchCondition $branches = null,
     ) {
+        $this->dead = new SplObjectStorage();
         $this->returnTypes = new ReturnTypeCheck($values, $index);
         foreach ($matchers as $entry) {
             $path = $entry['matcher']['path'] ?? null;
@@ -117,8 +145,19 @@ final class RuleVisitor extends NodeVisitorAbstract
         return array_map('strval', array_keys($this->requestedServices));
     }
 
-    public function enterNode(Node $node): null
+    public function enterNode(Node $node): ?int
     {
+        if ($this->dead->offsetExists($node)) {
+            return NodeVisitor::DONT_TRAVERSE_CHILDREN;
+        }
+        if ($node instanceof Stmt\If_) {
+            foreach ($this->branches?->deadNodes($node) ?? [] as $dead) {
+                $this->dead->offsetSet($dead);
+            }
+        }
+        if ($node instanceof Node\DeclareItem && $node->key->toLowerString() === 'strict_types') {
+            $this->strictTypes = $node->value instanceof Node\Scalar\Int_ && $node->value->value === 1;
+        }
         if ($node instanceof Stmt\ClassLike) {
             $this->types->enterClass($node);
             if ($this->types->currentClass() !== null) {
@@ -153,12 +192,16 @@ final class RuleVisitor extends NodeVisitorAbstract
             $this->checkClassReference($name, self::referenceContext($node));
         }
         $this->checkInstalledClasses($node);
+        $this->checkAttributeType($node);
 
         return null;
     }
 
     public function leaveNode(Node $node): null
     {
+        if ($this->dead->offsetExists($node)) {
+            return null;
+        }
         if ($node instanceof Stmt\ClassMethod) {
             // On leaving: the types of properties and variables assigned in the method are known now
             $this->checkReturnType($node);
@@ -169,6 +212,17 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Stmt\ClassLike) {
             $this->types->leaveClass();
+        }
+
+        return null;
+    }
+
+    public function afterTraverse(array $nodes): null
+    {
+        foreach ($this->imports as $import) {
+            if ($import['used'] === isset($this->usedClasses[strtolower($import['subject'])])) {
+                $this->hit($import['rule'], $import['name'], $import['subject']);
+            }
         }
 
         return null;
@@ -208,6 +262,12 @@ final class RuleVisitor extends NodeVisitorAbstract
             if (!$this->receiverMatches($node->var, $matcher['receiver'] ?? null, $matcher['unknownReceiver'] ?? false, $canonical)) {
                 continue;
             }
+            if (isset($matcher['producedBy']) && !$this->isProducedBy($node->var, (array) $matcher['producedBy'])) {
+                continue;
+            }
+            if (!empty($matcher['strictTypes']) && !$this->strictTypes) {
+                continue;
+            }
             if (!$this->argumentsMatch($node->getRawArgs(), $matcher)) {
                 continue;
             }
@@ -215,7 +275,8 @@ final class RuleVisitor extends NodeVisitorAbstract
                 $canonical = $method;
             }
             $service = isset($matcher['argStringIn']) ? self::argValue($node->getRawArgs(), (int) $matcher['argStringIn']['index']) : null;
-            $this->hit($entry['rule'], $node, $canonical, $service instanceof String_ ? $service->value : null);
+            $argument = empty($matcher['receiverArgument']) ? null : ReceiverName::of($node->var);
+            $this->hit($entry['rule'], $node, $canonical, $service instanceof String_ ? $service->value : $argument);
         }
         foreach ($this->matchers['closure_argument'] ?? [] as $entry) {
             $matcher = $entry['matcher'];
@@ -283,8 +344,75 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
     }
 
+    /**
+     * True for "$x->execute()" and the like if neither the type of the call nor the type of $x is known.
+     *
+     * @param array<mixed> $methods
+     */
+    private function isProducedBy(Expr $receiver, array $methods): bool
+    {
+        return ($receiver instanceof Expr\MethodCall || $receiver instanceof Expr\NullsafeMethodCall)
+            && $receiver->name instanceof Identifier
+            && self::listed($receiver->name->toString(), $methods) !== null
+            && $this->types->resolve($receiver) === null
+            && $this->types->resolve($receiver->var) === null;
+    }
+
+    /**
+     * Type of an attribute column: third argument of CrudService::update(), or third entry of a list that starts with the
+     * name of an attribute table.
+     */
+    private function checkAttributeType(Node $node): void
+    {
+        if (!isset($this->matchers['attribute_type'])) {
+            return;
+        }
+        $values = [];
+        $isAttribute = false;
+        if ($node instanceof Expr\MethodCall && $node->name instanceof Identifier && $node->name->toLowerString() === 'update') {
+            $values = array_map(fn (int $index): ?Expr => self::argValue($node->getRawArgs(), $index), [0, 1, 2]);
+            $isAttribute = $this->receiverMatches($node->var, ['Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface'], false, 'update');
+        } elseif ($node instanceof Expr\Array_ && \count($node->items) > 2) {
+            $values = array_map(static fn (?Node\ArrayItem $item): ?Expr => $item === null || $item->key !== null || $item->unpack ? null : $item->value, \array_slice($node->items, 0, 3));
+        }
+        [$table, $column, $type] = $values + [null, null, null];
+        $isAttribute = $isAttribute || ($table instanceof String_ && $column !== null && preg_match('/^s_\w+_attributes$/', $table->value));
+        foreach ($isAttribute && $type instanceof String_ ? $this->matchers['attribute_type'] : [] as $entry) {
+            if (\in_array($type->value, (array) $entry['matcher']['names'], true)) {
+                $this->hit($entry['rule'], $node, $type->value);
+            }
+        }
+    }
+
+    private function checkDecimalColumns(?Doc $doc, Node\Param|Stmt\Property $node): void
+    {
+        foreach ($this->matchers['decimal_column'] ?? [] as $entry) {
+            foreach (DecimalColumns::find($doc, $node->attrGroups) as $line => $missing) {
+                $this->hits[$entry['rule'] . ':' . $line] = ['rule' => $entry['rule'], 'line' => $line, 'subject' => implode(', ', $missing), 'argument' => implode(',', $missing)];
+            }
+        }
+    }
+
+    /**
+     * "$processor($record)": the methods listed as __invoke.
+     */
+    private function checkInvocation(Expr $callee, Expr\FuncCall $node): void
+    {
+        foreach ($this->matchers['method_call'] ?? [] as $entry) {
+            $matcher = $entry['matcher'];
+            if (self::listed('__invoke', array_diff((array) $matcher['methods'], ['*'])) !== null
+                && $this->receiverMatches($callee, $matcher['receiver'] ?? null, false, '__invoke')
+                && $this->argumentsMatch($node->getRawArgs(), $matcher)) {
+                $this->hit($entry['rule'], $node, '__invoke');
+            }
+        }
+    }
+
     private function checkFunctionCall(Expr\FuncCall $node): void
     {
+        if ($node->name instanceof Expr) {
+            $this->checkInvocation($node->name, $node);
+        }
         if (!$node->name instanceof Name || \count($node->name->getParts()) !== 1) {
             return;
         }
@@ -395,6 +523,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             }
         }
         $this->checkDocblock($node->getDocComment(), 'property');
+        $this->checkDecimalColumns($node->getDocComment(), $node);
     }
 
     private function checkClassLike(Stmt\ClassLike $node): void
@@ -432,6 +561,11 @@ final class RuleVisitor extends NodeVisitorAbstract
 
     private function checkParams(Node\FunctionLike $node): void
     {
+        foreach ($node->getParams() as $param) {
+            if ($param->flags !== 0) {
+                $this->checkDecimalColumns($param->getDocComment(), $param);
+            }
+        }
         if (!isset($this->matchers['implicit_nullable'])) {
             return;
         }
@@ -470,13 +604,18 @@ final class RuleVisitor extends NodeVisitorAbstract
         if (\in_array(strtolower($class), ['self', 'static', 'parent'], true)) {
             return;
         }
+        if ($context !== 'import') {
+            $this->usedClasses[strtolower($class)] = true;
+        }
         foreach ($this->matchers['class_reference'] ?? [] as $entry) {
             $contexts = $entry['matcher']['contexts'] ?? null;
             if (\is_array($contexts) && !\in_array($context, $contexts, true)) {
                 continue;
             }
             $listed = self::referenced($class, $entry['matcher']);
-            if ($listed !== null) {
+            if ($listed !== null && $context === 'import' && isset($entry['matcher']['importUsed'])) {
+                $this->imports[] = ['rule' => $entry['rule'], 'name' => $name, 'subject' => $listed, 'used' => (bool) $entry['matcher']['importUsed']];
+            } elseif ($listed !== null) {
                 $this->hit($entry['rule'], $name, $listed);
             }
         }
@@ -784,6 +923,8 @@ final class RuleVisitor extends NodeVisitorAbstract
                 'string' => $value !== null && $this->values->isString($value),
                 'unknown' => $value !== null && $this->values->mayBeString($value),
                 'literal_string' => $value instanceof String_,
+                'non_string_scalar' => $value !== null && $this->values->isNonStringScalar($value),
+                'array_value' => $value !== null && $this->values->isArrayOrOwnValue($value),
                 'array' => $value instanceof Expr\Array_,
                 'list' => $value instanceof Expr\Array_ && $value->items !== [] && array_filter($value->items, static fn ($item): bool => $item !== null && $item->key !== null) === [],
                 default => false,

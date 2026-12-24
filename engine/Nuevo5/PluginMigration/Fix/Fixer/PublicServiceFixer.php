@@ -18,12 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
+use Nuevo5\PluginMigration\Fix\FixContext;
+
 /**
  * Makes services in services.xml public (public="true"); the argument of a finding is the service ID.
  */
 final class PublicServiceFixer implements TextFixer
 {
-    public function fixText(string $text, array $lines): string
+    public function fixText(string $text, array $lines, FixContext $context): string
     {
         foreach (explode("\n", implode("\n", array_filter($lines, is_string(...)))) as $id) {
             if ($id === '') {

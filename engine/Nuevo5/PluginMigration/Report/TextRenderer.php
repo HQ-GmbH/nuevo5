@@ -42,6 +42,9 @@ final class TextRenderer
         if ($plugin->requiresConsent()) {
             $lines[] = 'Keine erkannte Open-Source-Lizenz: Anpassen nur mit schriftlicher Zustimmung des Herstellers.';
         }
+        if ($plugin->licenseFileHint() !== null) {
+            $lines[] = 'Hinweis: ' . $plugin->licenseFileHint();
+        }
         $lines[] = 'Geprüfte Dateien: ' . $report->filesScanned;
         $lines[] = 'Ergebnis: ' . $report->outcome()->label();
         $counts = $report->countByOutcome();

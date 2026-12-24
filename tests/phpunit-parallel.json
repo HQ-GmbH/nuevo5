@@ -318,6 +318,7 @@
         "tests/Unit/PluginMigration/LicenseClassifierTest.php": 0.6,
         "tests/Unit/PluginMigration/MigrationJobsTest.php": 0.9,
         "tests/Unit/PluginMigration/PluginFixerTest.php": 3.4,
+        "tests/Unit/PluginMigration/PluginMigrationCasesTest.php": 0.9,
         "tests/Unit/PluginMigration/PluginScannerTest.php": 0.9,
         "tests/Unit/PluginMigration/RuleSetTest.php": 0.6,
         "tests/Unit/PluginMigration/SafeZipExtractorTest.php": 0.5,

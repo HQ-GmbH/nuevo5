@@ -27,7 +27,8 @@ use InvalidArgumentException;
  *  - PHP: method_call, static_call, class_constant, constant, function_call, class_reference, new, class_method,
  *    class_property, class_declaration, closure_argument, docblock, property_fetch, string_literal, implicit_nullable,
  *    return_type (override without the native return type), library_class (class of a library that is not installed),
- *  - Smarty templates: template; XML files: xml, private_service (private service that the plugin reads with get()),
+ *    decimal_column (Doctrine column without precision or scale), attribute_type (type name of a free text field),
+ *  - Smarty templates: template, inner_block (new block with the content of its parent); XML files: xml, private_service (private service that the plugin reads with get()),
  *  - plugin metadata and files: plugin_compatibility, composer_php, encoded_file, parse_error, bundled_smarty.
  */
 final class RuleSet
@@ -35,14 +36,15 @@ final class RuleSet
     public const MATCHER_TYPES = [
         'method_call', 'static_call', 'class_constant', 'constant', 'function_call', 'class_reference', 'new',
         'class_method', 'class_property', 'class_declaration', 'closure_argument', 'docblock', 'property_fetch',
-        'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'template', 'xml', 'private_service',
+        'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'decimal_column', 'attribute_type',
+        'template', 'inner_block', 'xml', 'private_service',
         'bundled_smarty', 'plugin_compatibility', 'composer_php', 'encoded_file', 'parse_error',
     ];
 
     public const PHP_MATCHER_TYPES = [
         'method_call', 'static_call', 'class_constant', 'constant', 'function_call', 'class_reference', 'new',
         'class_method', 'class_property', 'class_declaration', 'closure_argument', 'docblock', 'property_fetch',
-        'string_literal', 'implicit_nullable', 'return_type', 'library_class',
+        'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'decimal_column', 'attribute_type',
     ];
 
     /**

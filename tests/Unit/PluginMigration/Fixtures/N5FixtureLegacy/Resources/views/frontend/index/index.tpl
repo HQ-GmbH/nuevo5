@@ -15,4 +15,10 @@
     {* {php} and Foo::bar inside a comment are no finding *}
     {literal}<script>var a = { b: Foo::bar };</script>{/literal}
     {$object->method()} {$object::CONSTANT}
+    {block name="frontend_index_header_n5_fixture"} {* expect: smarty-inner-block-parent *}
+        {if $sUserLoggedIn}{$smarty.block.parent}{/if}
+    {/block}
+    {block name="frontend_index_header_n5_fixture_own"}new content without parent{/block}
+    {block name="frontend_index_header_n5_{$variant}"}{$smarty.block.parent}{/block}
+    {block name="frontend_index_content"}{$smarty.block.parent}{/block}
 {/block}

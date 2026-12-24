@@ -106,6 +106,35 @@ final class ValueTypes
     }
 
     /**
+     * True if the value certainly is a number, a boolean or null, but not only null.
+     */
+    public function isNonStringScalar(Expr $expr): bool
+    {
+        $atoms = $this->of($expr);
+
+        return $atoms !== null && array_diff($atoms, ['int', 'float', 'bool', 'true', 'false', 'null']) === [] && array_diff($atoms, ['null']) !== [];
+    }
+
+    /**
+     * True if the value is an array, or if nothing is known about it and it does not come from a parameter.
+     */
+    public function isArrayOrOwnValue(Expr $expr): bool
+    {
+        $atoms = $this->of($expr);
+        if ($atoms !== null || $this->types->resolve($expr) !== null) {
+            return $atoms === ['array'];
+        }
+        $function = end($this->functions);
+        foreach ($function === false ? [] : $function->getParams() as $param) {
+            if ($param->var instanceof Expr\Variable && $expr instanceof Expr\Variable && $param->var->name === $expr->name) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * True if every value of the expression fits the native type (without relying on type juggling).
      */
     public function fits(Expr $expr, string $type): bool

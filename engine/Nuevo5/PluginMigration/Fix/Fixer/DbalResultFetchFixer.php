@@ -28,7 +28,8 @@ use PhpParser\NodeVisitor;
  * dbal-result-fetch, dbal-result-fetch-removed: "fetch()", "fetchAll()" and "fetchColumn()" of a DBAL result get the
  * methods of DBAL 4, and the PDO fetch mode argument is removed:
  *  - fetchAll(): () and FETCH_ASSOC → fetchAllAssociative(), FETCH_NUM → fetchAllNumeric(), FETCH_COLUMN →
- *    fetchFirstColumn(), FETCH_KEY_PAIR → fetchAllKeyValue(), FETCH_UNIQUE | FETCH_ASSOC → fetchAllAssociativeIndexed(),
+ *    fetchFirstColumn(), FETCH_KEY_PAIR → fetchAllKeyValue(), FETCH_UNIQUE (also with
+ *    FETCH_ASSOC or FETCH_GROUP, whose bit it contains) → fetchAllAssociativeIndexed(),
  *  - fetch(): () and FETCH_ASSOC → fetchAssociative(), FETCH_NUM → fetchNumeric(), FETCH_COLUMN → fetchOne(),
  *  - fetchColumn() (no argument or 0) → fetchOne().
  * Every other mode (FETCH_GROUP, FETCH_OBJ, FETCH_BOTH, variables) stays untouched. "execute()->fetchAll()" becomes
@@ -48,7 +49,10 @@ final class DbalResultFetchFixer implements Fixer
             'FETCH_NUM' => 'fetchAllNumeric',
             'FETCH_COLUMN' => 'fetchFirstColumn',
             'FETCH_KEY_PAIR' => 'fetchAllKeyValue',
+            'FETCH_UNIQUE' => 'fetchAllAssociativeIndexed',
             'FETCH_ASSOC|FETCH_UNIQUE' => 'fetchAllAssociativeIndexed',
+            'FETCH_GROUP|FETCH_UNIQUE' => 'fetchAllAssociativeIndexed',
+            'FETCH_ASSOC|FETCH_GROUP|FETCH_UNIQUE' => 'fetchAllAssociativeIndexed',
         ],
         'fetch' => [
             '' => 'fetchAssociative',

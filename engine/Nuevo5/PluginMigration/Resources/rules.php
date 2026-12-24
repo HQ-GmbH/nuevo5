@@ -40,11 +40,20 @@ $dbalStatement = ['Doctrine\DBAL\Statement'];
 // Fetch methods of results with their mode argument (matcher "fetchMode"/"fetchModeNot", Support/PdoFetchMode.php).
 // The receiver is a result of a known type; the types of execute(), executeQuery() and query() of the connection, the
 // query builder and prepared statements are known (Resources/types.php), so "$qb->execute()->fetchAll(...)" matches too.
+// "$x->execute()->fetchAll(PDO::FETCH_...)" with an unknown $x can only be a DBAL result: execute() of PDO and Zend_Db
+// returns true or false. Without a mode constant the call says too little.
 $resultFetch = static fn (array $methods, array $mode, bool $negate = false): array => [
     ['type' => 'method_call', 'methods' => $methods, 'receiver' => ['Doctrine\DBAL\Result'], 'unknownReceiver' => false, $negate ? 'fetchModeNot' : 'fetchMode' => $mode],
+    ['type' => 'method_call', 'methods' => $methods, 'producedBy' => ['execute', 'executeQuery', 'executeCacheQuery'], $negate ? 'fetchModeNot' : 'fetchMode' => $negate ? $mode : array_values(array_diff($mode, ['']))],
 ];
 $resultFetchModes = ['', 'FETCH_ASSOC', 'FETCH_NUM', 'FETCH_COLUMN'];
-$resultFetchRemovedModes = ['FETCH_KEY_PAIR', 'FETCH_ASSOC|FETCH_UNIQUE'];
+// FETCH_UNIQUE contains the bit of FETCH_GROUP; without a mode for the rows DBAL 2 used FETCH_ASSOC
+$resultFetchRemovedModes = ['FETCH_KEY_PAIR', 'FETCH_UNIQUE', 'FETCH_ASSOC|FETCH_UNIQUE', 'FETCH_GROUP|FETCH_UNIQUE', 'FETCH_ASSOC|FETCH_GROUP|FETCH_UNIQUE'];
+$lifecycleEventArgs = [
+    'Doctrine\ORM\Event\LifecycleEventArgs', 'Doctrine\Persistence\Event\LifecycleEventArgs', 'Doctrine\Common\Persistence\Event\LifecycleEventArgs',
+    'Doctrine\ORM\Event\PrePersistEventArgs', 'Doctrine\ORM\Event\PostPersistEventArgs', 'Doctrine\ORM\Event\PreUpdateEventArgs', 'Doctrine\ORM\Event\PostUpdateEventArgs',
+    'Doctrine\ORM\Event\PreRemoveEventArgs', 'Doctrine\ORM\Event\PostRemoveEventArgs', 'Doctrine\ORM\Event\PostLoadEventArgs',
+];
 $entityManager = ['Doctrine\ORM\EntityManagerInterface'];
 $filesystem = ['League\Flysystem\FilesystemOperator', 'Shopware\Components\Filesystem\PrefixFilesystem'];
 $container = ['Shopware\Components\DependencyInjection\Container', 'Symfony\Component\DependencyInjection\ContainerInterface'];
@@ -115,7 +124,7 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Diese Aufrufe führen am Ergebnis zu einem Fehler: `fetchAll(PDO::FETCH_KEY_PAIR)` → `fetchAllKeyValue()`, `fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC)` → `fetchAllAssociativeIndexed()`, `fetchColumn()` → `fetchOne()`. Das Tool stellt sie um und entfernt das Modus-Argument.',
+        'hint' => 'Diese Aufrufe führen am Ergebnis zu einem Fehler: `fetchAll(PDO::FETCH_KEY_PAIR)` → `fetchAllKeyValue()`, `fetchAll(PDO::FETCH_UNIQUE)`, auch mit `FETCH_ASSOC` oder `FETCH_GROUP`, → `fetchAllAssociativeIndexed()`, `fetchColumn()` → `fetchOne()`. Das Tool stellt sie um und entfernt das Modus-Argument. Kommt der Name der ersten Spalte in der Abfrage ein zweites Mal vor (z. B. `SELECT id, a.*`), fehlt diese Spalte in den Zeilen von `fetchAllAssociativeIndexed()`; dann die erste Spalte umbenennen (`SELECT id AS schluessel, a.*`).',
         'fix' => ['fixer' => 'dbal-result-fetch'],
         'match' => array_merge(
             $resultFetch(['fetchAll'], $resultFetchRemovedModes),
@@ -132,7 +141,7 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Der Aufruf nutzt einen Abrufmodus oder ein Argument, das sich nicht mechanisch ersetzen lässt (z. B. `PDO::FETCH_GROUP`, `PDO::FETCH_OBJ`, `PDO::FETCH_CLASS`, `PDO::FETCH_BOTH`, ein Spaltenindex bei `fetchColumn()`), oder ruft die Abrufmethode an einer vorbereiteten Anweisung (`Doctrine\\DBAL\\Statement`) statt am Ergebnis von `execute()` auf. Ersatz von Hand: die Methoden `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`, `fetchAllKeyValue()`, `fetchAllAssociativeIndexed()` des Ergebnisses; bei vorbereiteten Anweisungen das Ergebnis von `execute()` oder `executeQuery()` verwenden. Das Tool baut diese Stellen nicht selbst um.',
+        'hint' => 'Der Aufruf nutzt einen Abrufmodus oder ein Argument, das sich nicht mechanisch ersetzen lässt (z. B. `PDO::FETCH_GROUP` ohne `FETCH_UNIQUE`, `PDO::FETCH_OBJ`, `PDO::FETCH_CLASS`, `PDO::FETCH_BOTH`, ein Spaltenindex bei `fetchColumn()`), oder ruft die Abrufmethode an einer vorbereiteten Anweisung (`Doctrine\\DBAL\\Statement`) statt am Ergebnis von `execute()` auf. Ersatz von Hand: die Methoden `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`, `fetchAllKeyValue()`, `fetchAllAssociativeIndexed()` des Ergebnisses; bei vorbereiteten Anweisungen das Ergebnis von `execute()` oder `executeQuery()` verwenden. Für `FETCH_GROUP` die Zeilen selbst gruppieren: `foreach ($result->fetchAllAssociative() as $row) { $groups[array_shift($row)][] = $row; }` (mit `FETCH_COLUMN` ist `$row` der Wert der zweiten Spalte). Das Tool baut diese Stellen nicht selbst um.',
         'match' => array_merge(
             $resultFetch(['fetchAll'], array_merge($resultFetchModes, $resultFetchRemovedModes), true),
             $resultFetch(['fetch'], $resultFetchModes, true),
@@ -195,14 +204,13 @@ $rules = [
         'anchor' => 'doctrine-dbal-3-orm-2-20',
         'hint' => 'Diese Klassen gibt es in DBAL 4 nicht mehr.',
         'match' => [
-            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Statement', 'Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
             ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException'], 'contexts' => ['code']],
             ['type' => 'new', 'classes' => ['Doctrine\DBAL\Exception']],
         ],
         'details' => [
             'Doctrine\DBAL\DBALException' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
             'Doctrine\DBAL\Exception' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
-            'Doctrine\DBAL\Driver\Statement' => 'Doctrine\DBAL\Statement',
             'Doctrine\DBAL\Driver\ResultStatement' => 'Doctrine\DBAL\Result',
         ],
     ],
@@ -267,9 +275,106 @@ $rules = [
         'severity' => 'warning',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => '`Doctrine\DBAL\Connection` erfüllt `Doctrine\DBAL\Driver\Connection` nicht mehr. Typangaben auf `Driver\Connection` für den Dienst `dbal_connection` schlagen fehl; `Doctrine\DBAL\Connection` verwenden.',
+        'hint' => '`Doctrine\DBAL\Connection` erfüllt `Doctrine\DBAL\Driver\Connection` nicht mehr. Typangaben auf `Driver\Connection` für den Dienst `dbal_connection` schlagen fehl; `Doctrine\DBAL\Connection` verwenden. Das Tool stellt Import und Typangaben um, außer in Dateien, deren Klasse die Schnittstelle selbst implementiert.',
+        'fix' => ['fixer' => 'driver-connection'],
         'match' => [
-            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Connection']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Connection'], 'contexts' => ['import', 'type', 'instanceof', 'catch']],
+        ],
+    ],
+    'dbal-driver-connection-class' => [
+        'title' => 'Doctrine\DBAL\Driver\Connection im Code',
+        'step' => 'D1',
+        'severity' => 'warning',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Der Code implementiert oder benutzt die Schnittstelle `Doctrine\DBAL\Driver\Connection`. Ist die Verbindung des Shops gemeint (z. B. `Connection::class` als Dienst-ID), `Doctrine\DBAL\Connection` verwenden. Eine eigene Treiberklasse braucht die Methoden und Rückgabetypen von DBAL 4. Das Tool baut diese Stellen nicht selbst um; ein umgestellter Import kann sie schon beheben.',
+        'match' => [
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Connection'], 'contexts' => ['code']],
+        ],
+    ],
+    'dbal-driver-statement-type' => [
+        'title' => 'Typangabe Doctrine\DBAL\Driver\Statement',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'In DBAL 2 war das Ergebnis von `QueryBuilder::execute()` und `Connection::executeQuery()` ein `Doctrine\DBAL\Driver\Statement`. In DBAL 4 ist es ein `Doctrine\DBAL\Result`, eine vorbereitete Anweisung aus `prepare()` ein `Doctrine\DBAL\Statement`; keines von beiden erfüllt `Driver\Statement`. Welcher Typ passt, hängt vom Wert ab; das Tool baut die Stelle deshalb nicht selbst um.',
+        'match' => [
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Statement'], 'importUsed' => true],
+        ],
+        'details' => ['Doctrine\DBAL\Driver\Statement' => 'Doctrine\DBAL\Result (Ergebnis) oder Doctrine\DBAL\Statement (vorbereitete Anweisung)'],
+    ],
+    'dbal-driver-statement-import' => [
+        'title' => 'Import von Doctrine\DBAL\Driver\Statement ohne Verwendung im Code',
+        'step' => 'D1',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Der Name kommt höchstens in Kommentaren vor und stört nicht. Passend wäre `Doctrine\DBAL\Result` für ein Ergebnis oder `Doctrine\DBAL\Statement` für eine vorbereitete Anweisung.',
+        'match' => [
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Statement'], 'contexts' => ['import'], 'importUsed' => false],
+        ],
+    ],
+    'dbal-querybuilder-value' => [
+        'title' => 'QueryBuilder::set() oder setValue() mit einem Wert, der keine Zeichenkette ist',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'DBAL 4 verlangt für den Wert eine Zeichenkette (SQL-Ausdruck). In Dateien mit `declare(strict_types=1)` endet `->set(\'active\', 0)` mit einem TypeError; ohne die Angabe wandelt PHP Zahlen selbst um. Das Tool übergibt den Wert als Zeichenkette, das SQL bleibt gleich. `values()` nimmt weiter Zahlen an und wird nicht gemeldet.',
+        'fix' => ['fixer' => 'querybuilder-value'],
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['set', 'setValue'], 'receiver' => $dbalQueryBuilder, 'strictTypes' => true, 'argKind' => ['index' => 1, 'kind' => 'non_string_scalar']],
+        ],
+        'details' => [
+            'set' => 'Wert als Zeichenkette, besser als Parameter',
+            'setValue' => 'Wert als Zeichenkette, besser als Parameter',
+        ],
+    ],
+    'orm-decimal-precision' => [
+        'title' => 'Spalte vom Typ decimal ohne precision oder scale',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'DBAL 4 bricht beim Anlegen der Tabelle ohne diese Angaben ab. Shopware 5.7.20 (DBAL 2.13.9) ergänzte sie selbst: precision 10, scale 0, die Spalte wurde `NUMERIC(10, 0)`. Eine solche Spalte hat keine Nachkommastellen; Beträge rundet die Datenbank auf ganze Einheiten (19,99 wird 20). Das Tool schreibt genau diese alten Werte hinein, neue Installationen verhalten sich also wie bisher. Steht in der Spalte ein Betrag, der Cent braucht, ist `scale=2` (oder mehr) richtig; das entscheidet der Hersteller. Vorhandene Tabellen behalten ihre Spalte, bis das Plugin sie ändert.',
+        'fix' => ['fixer' => 'decimal-column'],
+        'match' => [
+            ['type' => 'decimal_column'],
+        ],
+    ],
+    'orm-metadata-cache-impl' => [
+        'title' => 'getMetadataCacheImpl(), getQueryCacheImpl(), getResultCacheImpl() der Doctrine-Konfiguration',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'ORM 3 hat die Methoden entfernt. In nuevo5 liefert `getDoctrineCache()` der Konfiguration denselben Cache mit `deleteAll()`, oder null, wenn keiner eingerichtet ist. Das Tool stellt den Aufruf um und ruft Methoden des Ergebnisses mit `?->` auf.',
+        'fix' => ['fixer' => 'doctrine-cache'],
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['getMetadataCacheImpl', 'getQueryCacheImpl', 'getResultCacheImpl'], 'receiver' => ['Doctrine\ORM\Configuration'], 'unknownReceiver' => true],
+        ],
+        'details' => [
+            'getMetadataCacheImpl' => 'getDoctrineCache()',
+            'getQueryCacheImpl' => 'getDoctrineCache()',
+            'getResultCacheImpl' => 'getDoctrineCache()',
+        ],
+    ],
+    'orm-event-args-entity' => [
+        'title' => 'getEntity() oder getEntityManager() an Doctrine-Ereignissen',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
+        'hint' => 'ORM 3 hat beide Methoden der Ereignis-Argumente (`LifecycleEventArgs`, `PrePersistEventArgs`, `OnFlushEventArgs` …) entfernt. Ersatz sind `getObject()` und `getObjectManager()`; beide gibt es auch in Shopware 5.7.',
+        'fix' => ['fixer' => 'event-args-entity'],
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['getEntity', 'getEntityManager'], 'receiver' => $lifecycleEventArgs, 'receiverArgument' => true],
+            ['type' => 'method_call', 'methods' => ['getEntityManager'], 'receiver' => ['Doctrine\ORM\Event\PreFlushEventArgs', 'Doctrine\ORM\Event\OnFlushEventArgs', 'Doctrine\ORM\Event\PostFlushEventArgs'], 'receiverArgument' => true],
+        ],
+        'details' => [
+            'getEntity' => 'getObject()',
+            'getEntityManager' => 'getObjectManager()',
         ],
     ],
     'dbal-connection-legacy-methods' => [
@@ -643,7 +748,8 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-54-aenderungen-fuer-plugins',
-        'hint' => 'Seit Symfony 6.0 bricht `<deprecated>` ohne die Attribute `package` und `version` das Laden des Containers ab.',
+        'hint' => 'Seit Symfony 6.0 bricht `<deprecated>` ohne die Attribute `package` und `version` das Laden des Containers ab. Das Tool ergänzt den Namen des Plugins und die Version aus dem Text („since 6.0.3“), sonst die Version des Plugins.',
+        'fix' => ['fixer' => 'deprecated-service'],
         'match' => [
             ['type' => 'xml', 'root' => 'container', 'xpath' => '//*[local-name()="deprecated"][not(@package) or not(@version)]'],
         ],
@@ -715,6 +821,18 @@ $rules = [
             ['type' => 'constant', 'names' => ['DS']],
         ],
         'details' => ['DS' => 'DIRECTORY_SEPARATOR'],
+    ],
+    'smarty-inner-block-parent' => [
+        'title' => 'Neuer {block} mit {$smarty.block.parent} in einem überschriebenen Block',
+        'step' => 'D3',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'smarty-4-aenderungen-fuer-themes-und-plugins',
+        'hint' => 'Der innere Block kommt weder in den Vorlagen des Shops noch in einer anderen Vorlage des Plugins vor und hat deshalb keinen Eltern-Block. Smarty 4 bricht die Seite ab („illegal {$smarty.block.parent}“), Shopware 5.7.20 setzte dort den Inhalt des äußeren, überschriebenen Blocks ein. Das Tool entfernt die Tags des inneren Blocks und behält seinen Inhalt; die Ausgabe bleibt gleich. Ein fremdes Theme oder Plugin kann den inneren Block danach nicht mehr überschreiben.',
+        'fix' => ['fixer' => 'inner-block'],
+        'match' => [
+            ['type' => 'inner_block'],
+        ],
     ],
     'smarty5-block-parent-child' => [
         'title' => '{block_parent} oder {block_child} (entfällt mit Smarty 5)',
@@ -916,6 +1034,18 @@ $rules = [
             '__invoke' => '__invoke(Monolog\LogRecord $record): Monolog\LogRecord',
         ],
     ],
+    'monolog-processor-array-call' => [
+        'title' => 'Prozessor von Monolog mit einem Array aufgerufen',
+        'step' => 'D5',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'monolog-3-aenderungen-fuer-plugins',
+        'hint' => 'Die Prozessoren von Monolog 3 (`WebProcessor`, `IntrospectionProcessor`, `UidProcessor` …) nehmen nur ein `Monolog\LogRecord` an und geben eines zurück; ein Array endet mit einem TypeError. Ersatz: ein `new LogRecord(new \DateTimeImmutable(), \'kanal\', Level::Info, \'\')` übergeben und `->extra` des Ergebnisses lesen, oder den Prozessor mit `pushProcessor()` am Logger anmelden. Das Tool baut diese Stellen nicht selbst um.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['__invoke'], 'receiver' => ['Monolog\Processor\ProcessorInterface'], 'argKind' => ['index' => 0, 'kind' => 'array_value']],
+        ],
+        'details' => ['__invoke' => '__invoke(Monolog\LogRecord $record): Monolog\LogRecord'],
+    ],
     'monolog-level-api' => [
         'title' => 'Logger::getLevels() (entfernt in Monolog 3)',
         'step' => 'D5',
@@ -1051,6 +1181,19 @@ $rules = [
         'match' => [
             ['type' => 'string_literal', 'pattern' => '/^sw:store:/'],
         ],
+    ],
+    'nuevo5-attribute-type-int' => [
+        'title' => 'Freitextfeld mit dem unbekannten Typ int',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln',
+        'hint' => 'Der Typ heißt `integer` (`TypeMapping::TYPE_INTEGER`). Wie in Shopware 5.7.20 legt der Shop für den unbekannten Typ `int` eine Textspalte (`TEXT`) an; ab PHP 8 kommen Warnungen dazu. Das Tool schreibt `integer`: Neue Installationen bekommen eine Spalte `INT(11)`. Ruft das Plugin `update()` für ein vorhandenes Feld auf, ändert der Shop die Spalte; stehen dort Werte, die keine Zahlen sind, vorher prüfen.',
+        'fix' => ['fixer' => 'attribute-type'],
+        'match' => [
+            ['type' => 'attribute_type', 'names' => ['int']],
+        ],
+        'details' => ['int' => 'integer'],
     ],
     'nuevo5-rounding' => [
         'title' => 'round() oder number_format() (Rundung von Geldbeträgen)',

@@ -89,6 +89,7 @@ export interface MigrationPlugin {
   author: string | null;
   licenses: string[];
   openSource: boolean;
+  licenseFile: boolean;
   requiresConsent: boolean;
 }
 

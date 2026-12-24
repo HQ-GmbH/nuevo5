@@ -291,6 +291,7 @@ onMounted(async () => {
         <v-card-title tag="h2">{{ t('migration.consentTitle') }}</v-card-title>
         <v-card-text>
           <p class="mb-2">{{ t('migration.consentText') }}</p>
+          <p v-if="job.plugin?.licenseFile === false" class="mb-2">{{ t('migration.noLicenceFile') }}</p>
           <v-textarea :model-value="job.consentRequest" :label="t('migration.requestTemplate')" readonly auto-grow rows="6" class="mb-2" />
           <v-btn variant="text" class="mb-4 px-0" @click="copyRequest">{{ t('migration.copy') }}</v-btn>
           <v-checkbox v-model="consentConfirmed" :label="t('migration.consentConfirm')" hide-details class="mb-2" />

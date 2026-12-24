@@ -19,17 +19,25 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Fix;
 
 use InvalidArgumentException;
+use Nuevo5\PluginMigration\Fix\Fixer\AttributeTypeFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ContainerGetValueFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalExceptionFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalFetchMethodsFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalResultFetchFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DecimalColumnFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DeprecatedServiceFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DoctrineCacheFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DriverConnectionFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\EventArgsEntityFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
 use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplicitNullableFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplodeOrderFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\InnerBlockFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ParameterColonFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ProcessStringFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\PublicServiceFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\QueryBuilderValueFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\RenameFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ReturnTypeFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
@@ -62,6 +70,14 @@ final class FixerRegistry
             'implode-order' => new ImplodeOrderFixer(),
             'dbal-exception' => new DbalExceptionFixer(),
             'public-service' => new PublicServiceFixer(),
+            'querybuilder-value' => new QueryBuilderValueFixer(),
+            'decimal-column' => new DecimalColumnFixer(),
+            'deprecated-service' => new DeprecatedServiceFixer(),
+            'inner-block' => new InnerBlockFixer(),
+            'doctrine-cache' => new DoctrineCacheFixer(),
+            'event-args-entity' => new EventArgsEntityFixer(),
+            'attribute-type' => new AttributeTypeFixer(),
+            'driver-connection' => new DriverConnectionFixer(),
             'main-request' => new RenameFixer(
                 ['isMasterRequest' => 'isMainRequest', 'getMasterRequest' => 'getMainRequest'],
                 ['Symfony\Component\HttpKernel\HttpKernelInterface' => ['MASTER_REQUEST' => ['Symfony\Component\HttpKernel\HttpKernelInterface', 'MAIN_REQUEST']]]

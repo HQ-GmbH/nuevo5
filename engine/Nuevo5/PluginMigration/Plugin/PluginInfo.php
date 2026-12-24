@@ -28,8 +28,9 @@ final class PluginInfo
     public const FORMAT_UNKNOWN = 'unknown';
 
     /**
-     * @param array<string, string> $licenses licence statements by source (plugin.xml, plugin.json, composer.json,
-     *                                        licence file name)
+     * @param array<string, string> $licenses       licence statements by source (plugin.xml, plugin.json, composer.json,
+     *                                              licence file name)
+     * @param bool                  $hasLicenseFile whether the plugin directory contains a licence text, recognised or not
      */
     public function __construct(
         public readonly string $name,
@@ -39,6 +40,7 @@ final class PluginInfo
         public readonly ?string $author,
         public readonly array $licenses,
         public readonly bool $openSource,
+        public readonly bool $hasLicenseFile,
     ) {
     }
 
@@ -50,6 +52,21 @@ final class PluginInfo
     public function requiresConsent(): bool
     {
         return !$this->openSource;
+    }
+
+    /**
+     * Hint for archives without a licence text: many vendors keep it in their repository only.
+     */
+    public function licenseFileHint(): ?string
+    {
+        if ($this->hasLicenseFile) {
+            return null;
+        }
+
+        return 'Das Archiv enthält keine Lizenzdatei (LICENSE, COPYING). '
+            . ($this->openSource
+                ? 'Die Lizenz steht nur in den Metadaten; lege den Lizenztext des Herstellers bei, wenn du das Plugin weitergibst.'
+                : 'Veröffentlicht der Hersteller diese Version in seinem Repository unter einer Open-Source-Lizenz, lege die Lizenzdatei von dort unverändert in den Plugin-Ordner und prüfe erneut.');
     }
 
     /**
@@ -65,6 +82,7 @@ final class PluginInfo
             'author' => $this->author,
             'licenses' => $this->licenses,
             'openSource' => $this->openSource,
+            'licenseFile' => $this->hasLicenseFile,
             'requiresConsent' => $this->requiresConsent(),
         ];
     }

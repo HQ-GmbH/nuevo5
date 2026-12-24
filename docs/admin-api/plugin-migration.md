@@ -29,7 +29,7 @@ curl -b cookies.txt -H "X-CSRF-Token: $CSRF" -H "Origin: https://shop.example" \
 
 ## `GET /v1/plugin-migration/jobs/{id}` – Upload mit Bericht
 
-`plugin` (Name, Format, Version, Bezeichnung, Hersteller, Lizenzen, `openSource`), `consentRequired`, `consentGivenAt`, `consentRequest` (Vorlage, nur solange die Zustimmung fehlt), `report` (Bericht wie `nuevo5:plugin:migrate:check --json`; `null` ohne Zustimmung) `applied` (`at`, `changedFiles`, `report` der angepassten Kopie) oder `null` und `installed` (`at`, `name`, `directory` relativ zum Shop, `activatedAt`) oder `null`.
+`plugin` (Name, Format, Version, Bezeichnung, Hersteller, Lizenzen, `openSource`, `licenseFile`: das Archiv enthält eine Lizenzdatei), `consentRequired`, `consentGivenAt`, `consentRequest` (Vorlage, nur solange die Zustimmung fehlt), `report` (Bericht wie `nuevo5:plugin:migrate:check --json`; `null` ohne Zustimmung) `applied` (`at`, `changedFiles`, `report` der angepassten Kopie) oder `null` und `installed` (`at`, `name`, `directory` relativ zum Shop, `activatedAt`) oder `null`.
 
 ## `DELETE /v1/plugin-migration/jobs/{id}` – Upload löschen
 

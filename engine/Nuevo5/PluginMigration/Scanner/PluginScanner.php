@@ -33,6 +33,8 @@ use Nuevo5\PluginMigration\Support\UmstiegsCheckLibrary;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionClass;
+use Shopware\Kernel;
 use SplFileInfo;
 
 /**
@@ -52,8 +54,15 @@ final class PluginScanner
     private const PHP_EXTENSIONS = ['php', 'phtml', 'inc'];
 
     /**
-     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types       static type knowledge (Resources/types.php)
-     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists tells whether a library class is installed; null: not checked
+     * Templates delivered with nuevo5, relative to the project directory.
+     */
+    private const TEMPLATE_DIRECTORIES = ['themes/Frontend/Bare', 'themes/Frontend/Responsive', 'themes/Frontend/Nuevo5', 'themes/Backend', 'engine/Shopware/Plugins/Default'];
+
+    /**
+     * @param array{services?: array<string, string>, servicePatterns?: array<string, string>, returns?: array<string, array<string, string>>, functions?: array<string, string>, parents?: array<string, list<string>>, signatures?: array{parents: array<string, list<string>>, methods: array<string, array<string, string>>}} $types               static type knowledge (Resources/types.php)
+     * @param Closure(string): bool|null                                                                                                                                                                                                                                                                                          $classExists         tells whether a library class is installed; null: not checked
+     * @param string|null                                                                                                                                                                                                                                                                                                         $shopwareVersion     version that the shop reports to plugins; null: unknown, then code for other versions is checked too
+     * @param list<string>                                                                                                                                                                                                                                                                                                        $templateDirectories directories with the templates of the shop
      */
     public function __construct(
         private readonly RuleSet $rules,
@@ -61,6 +70,8 @@ final class PluginScanner
         private readonly int $maxFiles = self::DEFAULT_MAX_FILES,
         private readonly int $maxFileBytes = self::DEFAULT_MAX_FILE_BYTES,
         private readonly ?Closure $classExists = null,
+        private readonly ?string $shopwareVersion = null,
+        private readonly array $templateDirectories = [],
     ) {
     }
 
@@ -69,7 +80,9 @@ final class PluginScanner
         return new self(
             RuleSet::createDefault(),
             require __DIR__ . '/../Resources/types.php',
-            classExists: self::isInstalled(...)
+            classExists: self::isInstalled(...),
+            shopwareVersion: self::shopwareVersion(),
+            templateDirectories: array_map(static fn (string $directory): string => __DIR__ . '/../../../../' . $directory, self::TEMPLATE_DIRECTORIES)
         );
     }
 
@@ -99,8 +112,9 @@ final class PluginScanner
         $privateServices = [];
         $valueServices = [];
         $php = [];
+        $tpl = [];
         $phpMatchers = $this->entries(RuleSet::PHP_MATCHER_TYPES);
-        $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists);
+        $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists, $this->shopwareVersion, $this->classExists);
         $templates = new TemplateAnalyzer($this->entries(['template']));
         $xml = new XmlAnalyzer($this->entries(['xml']));
 
@@ -125,6 +139,7 @@ final class PluginScanner
             }
             $content = (string) file_get_contents($path);
             if ($extension === 'tpl') {
+                $tpl[$relative] = $content;
                 $findings = array_merge($findings, $this->hitsToFindings($templates->analyze($content), $relative, $content));
             } elseif ($extension === 'xml') {
                 $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
@@ -147,6 +162,12 @@ final class PluginScanner
             }
         }
 
+        foreach ($this->innerBlocks($tpl) as $relative => $blocks) {
+            foreach ($blocks as $block) {
+                $findings = array_merge($findings, $this->findings('inner_block', (string) $relative, $block['line'], $block['name'], self::line($tpl[$relative], $block['line']), $block['name']));
+            }
+        }
+
         foreach ($php as $relative => $code) {
             $hits = $analyzer->analyze($code, $relative, $valueServices);
             if (\is_int($hits)) {
@@ -165,6 +186,69 @@ final class PluginScanner
         usort($findings, static fn (Finding $a, Finding $b): int => [$a->file, $a->line, $a->rule->id, (string) $a->subject] <=> [$b->file, $b->line, $b->rule->id, (string) $b->subject]);
 
         return new ScanReport($plugin, $findings, \count($files), $skipped, $complete, array_map('strval', array_keys($php)));
+    }
+
+    /**
+     * New blocks with {$smarty.block.parent} by template of the plugin. The templates of the shop are only read if the
+     * plugin has such a block.
+     *
+     * @param array<string, string> $templates
+     *
+     * @return array<string, list<array{line: int, name: string}>>
+     */
+    private function innerBlocks(array $templates): array
+    {
+        $parsed = [];
+        $files = [];
+        foreach ($templates as $relative => $content) {
+            $parsed[$relative] = TemplateBlocks::parse($content);
+            foreach ($parsed[$relative]->names() as $name => $_) {
+                $files[$name][$relative] = true;
+            }
+        }
+        $shop = null;
+        $result = [];
+        foreach ($parsed as $relative => $blocks) {
+            if (!$blocks->usesParent()) {
+                continue;
+            }
+            $shop ??= $this->shopBlocks();
+            $elsewhere = array_filter($files, static fn (array $names): bool => array_diff_key($names, [$relative => true]) !== []);
+            $result[$relative] = $blocks->withoutParent($shop + array_fill_keys(array_keys($elsewhere), true));
+        }
+
+        return array_filter($result);
+    }
+
+    /**
+     * @return array<string, true> names of the blocks in the templates of the shop
+     */
+    private function shopBlocks(): array
+    {
+        $names = [];
+        foreach ($this->templateDirectories as $directory) {
+            if (!is_dir($directory)) {
+                continue;
+            }
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'tpl') {
+                    $names += TemplateBlocks::parse((string) file_get_contents($file->getPathname()))->names();
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The version of the release information in the kernel, null for a checkout with the placeholder.
+     */
+    private static function shopwareVersion(): ?string
+    {
+        $release = (new ReflectionClass(Kernel::class))->getDefaultProperties()['release'] ?? null;
+        $version = \is_array($release) ? ($release['version'] ?? null) : null;
+
+        return \is_string($version) && preg_match('/^\d+(\.\d+)+$/', $version) ? $version : null;
     }
 
     /**

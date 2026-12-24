@@ -29,6 +29,11 @@ final class PluginInfoReader
 {
     public const LICENSE_FILES = ['LICENSE', 'LICENSE.txt', 'LICENSE.md', 'LICENCE', 'LICENCE.txt', 'COPYING', 'COPYING.txt', 'license.txt'];
 
+    /**
+     * Every name a licence text usually has, also those the tool does not read.
+     */
+    private const LICENSE_FILE_PATTERN = '/^(licen[cs]e|copying|lizenz)([._-].*)?$/i';
+
     private const MAX_METADATA_BYTES = 1048576;
 
     /**
@@ -145,8 +150,20 @@ final class PluginInfoReader
             $meta['label'] ?? null,
             $meta['author'] ?? null,
             $licenses,
-            $openSource
+            $openSource,
+            self::hasLicenseFile($root)
         );
+    }
+
+    private static function hasLicenseFile(string $root): bool
+    {
+        foreach (scandir($root) ?: [] as $entry) {
+            if (preg_match(self::LICENSE_FILE_PATTERN, $entry) && is_file($root . '/' . $entry) && !is_link($root . '/' . $entry)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function readFile(string $path): ?string

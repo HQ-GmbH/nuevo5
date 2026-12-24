@@ -1,0 +1,19 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Statement; // expect: dbal-driver-statement-import
+
+class CommentUsage
+{
+    public function rows(Connection $connection): void
+    {
+        $qb = $connection->createQueryBuilder();
+        $qb->set('active', 0);
+        /** @var Statement $statement */
+        $statement = $qb->executeQuery();
+    }
+}

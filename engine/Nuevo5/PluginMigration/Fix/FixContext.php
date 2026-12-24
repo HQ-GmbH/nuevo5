@@ -26,8 +26,11 @@ final class FixContext
     /**
      * @param array<string, true> $declaredMethods lower-case names of all methods declared in the plugin
      */
-    public function __construct(public readonly array $declaredMethods = [])
-    {
+    public function __construct(
+        public readonly array $declaredMethods = [],
+        public readonly string $pluginName = '',
+        public readonly ?string $pluginVersion = null,
+    ) {
     }
 
     public function declaresMethod(string $name): bool
