@@ -63,6 +63,21 @@ class SuiteRunnerTest extends TestCase
         );
     }
 
+    /**
+     * PHPUnit lists no tests of a file with a wrong class name; the run must load the file all the same.
+     */
+    public function testAllFilesOfTheSuiteAreKnown(): void
+    {
+        $files = SuiteRunner::configuredFiles(\dirname(__DIR__, 3), 'tests/phpunit.xml.dist');
+
+        static::assertContains('tests/Unit/Parallel/SuiteRunnerTest.php', $files);
+        static::assertContains('tests/Functional/Core/BasketTest.php', $files);
+        static::assertNotContains('tests/Functional/Components/CheckoutTest.php', $files);
+        static::assertNotContains('tests/Functional/bootstrap.php', $files);
+        static::assertSame($files, array_values(array_unique($files)));
+        static::assertNotContains('tests/Functional/Core/BasketTest.php', SuiteRunner::configuredFiles(\dirname(__DIR__, 3), 'tests/phpunit_unit.xml.dist'));
+    }
+
     public function testCrashIsNoResult(): void
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'n5');

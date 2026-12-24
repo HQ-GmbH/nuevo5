@@ -21,9 +21,13 @@ namespace Shopware\Tests\Parallel;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use FilesystemIterator;
 use InvalidArgumentException;
 use PDO;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
+use SplFileInfo;
 
 /**
  * Runs a PHPUnit configuration in several parts at the same time. Every part has its own copy of the installed shop
@@ -173,6 +177,52 @@ final class SuiteRunner
     }
 
     /**
+     * All test files of the default test suite, whether PHPUnit finds tests in them or not.
+     *
+     * @return list<string> paths relative to the root
+     */
+    public static function configuredFiles(string $root, string $config): array
+    {
+        $document = new DOMDocument();
+        if (!$document->load($root . '/' . $config)) {
+            throw new RuntimeException('Konfiguration nicht lesbar: ' . $config);
+        }
+        $default = $document->documentElement?->getAttribute('defaultTestSuite') ?? '';
+        $base = realpath(\dirname($root . '/' . $config)) . '/';
+        $start = \strlen((string) realpath($root)) + 1;
+
+        $files = [];
+        foreach ($document->getElementsByTagName('testsuite') as $suite) {
+            if ($default !== '' && $suite->getAttribute('name') !== $default) {
+                continue;
+            }
+            $excluded = [];
+            foreach ($suite->getElementsByTagName('exclude') as $element) {
+                $excluded[] = (string) realpath($base . trim($element->textContent));
+            }
+            foreach ($suite->getElementsByTagName('directory') as $element) {
+                $suffix = $element->getAttribute('suffix') ?: 'Test.php';
+                $directory = $base . trim($element->textContent);
+                foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator((string) realpath($directory), FilesystemIterator::SKIP_DOTS)) as $file) {
+                    \assert($file instanceof SplFileInfo);
+                    $path = $file->getPathname();
+                    $isExcluded = array_filter($excluded, static fn (string $exclude): bool => $path === $exclude || str_starts_with($path, $exclude . '/'));
+                    if (str_ends_with($path, $suffix) && $isExcluded === []) {
+                        $files[substr($path, $start)] = true;
+                    }
+                }
+            }
+            foreach ($suite->getElementsByTagName('file') as $element) {
+                $files[substr((string) realpath($base . trim($element->textContent)), $start)] = true;
+            }
+        }
+        $files = array_keys($files);
+        sort($files);
+
+        return $files;
+    }
+
+    /**
      * @param list<string> $expected tests of the whole suite
      * @param list<string> $executed tests of all parts
      *
@@ -255,11 +305,14 @@ final class SuiteRunner
         $plan = self::readPlan($this->root . '/' . self::TIMES_FILE);
         $distribution = self::distribute($files, $this->parts, $plan['times'], $plan['together']);
         $this->log(sprintf('%d Tests in %d Dateien, verteilt auf %d Teile', \count($expected), \count($files), \count($distribution)));
+        // The list leaves out files in which PHPUnit finds no test (excluded groups, but also a wrong class name). The
+        // last part loads them, so that PHPUnit reports them and fails as in a run of the whole suite.
+        $unlisted = array_values(array_diff(self::configuredFiles($this->root, $this->config), $files));
 
         $ended = [];
         foreach ($distribution as $index => $selected) {
             $part = $index + 1;
-            $this->writeConfiguration($part, $selected);
+            $this->writeConfiguration($part, $part === \count($distribution) ? [...$selected, ...$unlisted] : $selected);
             $this->processes[$part] = $this->start($part, [
                 ...$this->php, 'tests/phpunit.php', '--config', self::PART_CONFIG, '--colors=never', ...$this->arguments,
             ], $this->logFile($part));
@@ -306,6 +359,9 @@ final class SuiteRunner
                 $problems[] = sprintf('Teil %d endete ohne Ergebnis (Exit-Code %d)%s', $part, $ended[$part], $results['running'] === null ? '' : ', zuletzt lief ' . $results['running']);
             } elseif ($ended[$part] !== 0) {
                 $problems[] = sprintf('Teil %d: Exit-Code %d', $part, $ended[$part]);
+            } elseif (array_intersect(['error', 'failure'], array_column($results['tests'], 'status')) !== []) {
+                // e.g. exit(0) in a shutdown function of a test
+                $problems[] = sprintf('Teil %d: Exit-Code 0 trotz Fehlern', $part);
             }
             echo \PHP_EOL, sprintf('== Teil %d von %d (%d Dateien, %d s Testzeit)', $part, \count($distribution), \count($distribution[$index]), array_sum(array_column($results['tests'], 'seconds'))), \PHP_EOL;
             // Without the progress; the result lines are marked, so that only the common ones below start with "Tests:"/"OK"
@@ -377,9 +433,10 @@ final class SuiteRunner
         for ($part = 1; $part <= $this->parts; ++$part) {
             mkdir($this->directory($part), 0700, true);
             mkdir($this->temporary($part), 0700);
-            // Not needed by the tests or created by them: history, caches, tools of other checks, packages of the frontend builds
+            // Not needed by the tests or created by them: history, caches, tools of other checks, packages of the frontend builds.
+            // Up to three tries: tar fails if a check that runs beside the tests creates or removes a file meanwhile.
             $jobs['copy ' . $part] = sprintf(
-                "set -o pipefail; tar -C %s --exclude=./.git --exclude='./var/cache/*/*' --exclude='./vendor-bin/*/vendor' --exclude=node_modules -cf - . | tar -C %s -xf -",
+                "set -o pipefail; for try in 1 2 3; do tar -C %s --exclude=./.git --exclude='./var/cache/*/*' --exclude='./vendor-bin/*/vendor' --exclude=node_modules -cf - . | tar -C %s -xf - && exit 0; done; exit 1",
                 escapeshellarg($this->root),
                 escapeshellarg($this->directory($part))
             );
