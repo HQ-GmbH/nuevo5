@@ -45,6 +45,7 @@ interface ListState {
   selected: unknown[];
   selectedIds: number[];
   canSelect: boolean;
+  broken: { plugins: string[]; columns: string[] };
   brokenText: string;
   isBroken: (key: string, value: unknown) => boolean;
   nameOf: (id: number) => string | undefined;
@@ -165,6 +166,10 @@ describe('columns of plugins', () => {
     const { state, close } = await open();
     expect(state.brokenText).toContain('AcmeSize');
     expect([state.isBroken(RISK.key, null), state.isBroken(RISK.key, 0), state.isBroken('id', null)]).toEqual([true, false, false]);
+    // hiding the column loads again, so that the hint goes
+    meta = {};
+    state.toggleExtensionColumn(RISK.key);
+    await vi.waitFor(() => expect([state.broken, asked()]).toEqual([{ plugins: [], columns: [] }, [RISK.key, null]]));
     close();
   });
 

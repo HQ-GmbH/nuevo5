@@ -164,11 +164,11 @@ class PluginListColumnsTest extends TestCase
     public function testTheNumberOfQueriesDoesNotDependOnTheRows(): void
     {
         $this->loginAsAdministrator();
-        $this->addCustomers(5);
-        foreach (['customers', 'orders', 'articles'] as $list) {
+        $this->addCustomers(100);
+        foreach (['customers' => [10, 10, 100], 'orders' => [1, 1, 5], 'articles' => [10, 10, 100]] as $list => $limits) {
             $counts = [];
             // The first request fills caches
-            foreach ([1, 1, 5] as $limit) {
+            foreach ($limits as $limit) {
                 $before = $this->questions();
                 $answer = $this->call(200, 'GET', '/v1/' . $list . '?limit=' . $limit . '&with=' . self::ID);
                 $counts[] = [$this->questions() - $before, \count($answer['data'])];
@@ -203,6 +203,19 @@ class PluginListColumnsTest extends TestCase
         $columns = array_map(static fn (string $name): array => ['name' => $name, 'title' => $name], ['id', self::ID, 'ext.n5-col.vip', 'ext.n5-col.seen', 'ext.n5-col.note']);
         $export = $this->call(201, 'POST', '/v1/list-exports', ['list' => '/customers', 'query' => $query, 'columns' => $columns]);
         static::assertSame("\u{FEFF}id;" . self::ID . ";ext.n5-col.vip;ext.n5-col.seen;ext.n5-col.note\r\n" . $row['id'] . ';' . $row['id'] . ";ja;2026-12-23 14:05:00;'=1+1\r\n", $this->file($export['id']));
+        $this->getContainer()->get(ListExportRuns::class)->delete((int) $export['id']);
+
+        // Many rows: each has its own values, as in the list
+        $this->addCustomers(120);
+        $names = ['id', self::ID, 'ext.n5-col.name'];
+        $export = $this->call(201, 'POST', '/v1/list-exports', ['list' => '/customers', 'query' => 'sort=id&with=' . self::ID . ',ext.n5-col.name', 'columns' => array_map(static fn (string $name): array => ['name' => $name], $names)]);
+        $lines = \array_slice(explode("\r\n", trim($this->file($export['id']))), 1);
+        $rows = $this->call(200, 'GET', '/v1/customers?limit=500&sort=id&with=' . self::ID . ',ext.n5-col.name')['data'];
+        static::assertGreaterThan(120, \count($rows));
+        static::assertSame(
+            array_map(static fn (array $row): array => [(string) $row['id'], (string) $row['ext']['n5-col']['id'], $row['ext']['n5-col']['name']], $rows),
+            array_map(static fn (string $line): array => str_getcsv($line, ';', '"', ''), $lines)
+        );
         $this->getContainer()->get(ListExportRuns::class)->delete((int) $export['id']);
 
         // Without names every column of the list

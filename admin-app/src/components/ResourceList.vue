@@ -19,6 +19,7 @@ import { useExtensionActions } from '../extensions/actions';
 import { FORMATS, isExtensionColumn, MAX_EXTENSION_COLUMNS, presentColumns, shownExtensions, toggleExtension, useExtensionCells } from '../extensions/listColumns';
 import { actionsFor } from '../extensions/registry';
 import { extensions as plugins } from '../extensions/state';
+import { focusIfLost } from '../focus';
 import { formatDate, formatNumber } from '../format';
 import {
   canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filtersToQuery, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
@@ -408,7 +409,8 @@ function toggleExtensionColumn(key: string): void {
       return { extra: next.extra.length > 0 ? { ...others, [list]: [...next.extra] } : others };
     });
   }
-  if (shownOfPlugins.value.some((column) => column.key === key)) {
+  // after a failure also when switching off: the hint goes once the faulty column is hidden
+  if (shownOfPlugins.value.some((column) => column.key === key) || broken.value.plugins.length > 0 || broken.value.columns.length > 0) {
     void load();
   }
 }
@@ -442,7 +444,13 @@ const selectionActions = pluginActions('selection');
 const toolbarActions = pluginActions('toolbar');
 const hasActions = computed(() => props.columns.some((column) => column.key === 'actions'));
 const canSelect = computed(() => props.selectable || selectionActions.value.length > 0);
-const runner = props.extensions === undefined ? null : useExtensionActions({ reload: () => reload() });
+const runner = props.extensions === undefined ? null : useExtensionActions({
+  reload: async () => {
+    await reload();
+    // the bar of the selection is gone, and the button that was pressed with it
+    await focusIfLost(() => document.getElementById('main'));
+  },
+});
 
 function recordId(item: unknown): number {
   return Number((item as Record<string, unknown>)[props.recordKey ?? props.itemKey]);
