@@ -54,9 +54,10 @@ final class UnknownAttributeTypeTest extends TestCase
         @$crud->update(self::TABLE, $this->column, 'int');
         static::assertStringContainsString('text', $this->columnType($connection));
 
-        $connection->insert(self::TABLE, ['basketID' => null, $this->column => 'tr_7UhSN1zuXS']);
+        $connection->insert(self::TABLE, ['basketID' => null]);
         $id = (int) $connection->lastInsertId();
         try {
+            $connection->executeStatement('UPDATE ' . self::TABLE . ' SET ' . $this->column . ' = ? WHERE id = ?', ['tr_7UhSN1zuXS', $id]);
             $crud->update(self::TABLE, $this->column, 'string');
 
             static::assertStringContainsString('text', $this->columnType($connection));
