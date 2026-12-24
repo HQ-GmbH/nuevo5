@@ -159,6 +159,34 @@ class PageMetadataTest extends ControllerTestCase
         static::assertStringContainsString('type="application/rss+xml"', $this->head($this->page('/blog/index/?sCategory=17')));
     }
 
+    public function testDescriptionsOfCategoryAndManufacturerAreEncodedOnce(): void
+    {
+        $text = '<p>Gr&uuml;n &amp; "gut"</p><p>Zwei</p>';
+        $this->connection->update('s_categories', ['cmstext' => $text], ['id' => 5]);
+        $this->connection->update('s_articles_supplier', ['description' => $text], ['id' => 2]);
+
+        foreach (['/cat/index/sCategory/5', '/listing/manufacturer/sSupplier/2'] as $address) {
+            $this->reset();
+            $head = $this->head($this->page($address));
+            foreach (['property="og:description"', 'name="twitter:description"'] as $name) {
+                static::assertStringContainsString('<meta ' . $name . ' content="Grün &amp; &quot;gut&quot; Zwei" />', $head, $address);
+            }
+        }
+    }
+
+    public function testFeedOfABlogCategoryWithAnAmpersandIsValid(): void
+    {
+        $this->connection->update('s_categories', ['description' => 'Trends & News'], ['id' => 17]);
+
+        $this->Request()->setQuery('sRss', '1');
+        $feed = $this->dispatch('/blog/index/?sCategory=17&sRss=1')->getBody();
+        static::assertIsString($feed);
+        static::assertStringStartsWith('<?xml', $feed);
+        $xml = simplexml_load_string($feed);
+        static::assertNotFalse($xml);
+        static::assertStringContainsString('Trends & News', (string) $xml->channel->description);
+    }
+
     /**
      * @return list<string>
      */
