@@ -33,7 +33,6 @@ export default {
     viewHint: 'Saved view: {list}',
     core: {
       payments: { label: 'Payments', hint: 'Payment provider transactions', was: 'Customers' },
-      emotions: { label: 'Shopping worlds', hint: 'Design home and campaign pages' },
       settings: { label: 'Basic settings', hint: 'Taxes, countries, storefront' },
     },
   },

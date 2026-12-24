@@ -3,7 +3,7 @@
 import type { AdminModule } from '../../modules';
 
 // Designer of the shopping worlds (docs/backend/emotion-designer.md). It needs a shopping world, so it has no entry in
-// the menu; the menu keeps opening the classic module.
+// the menu; the list of the shopping worlds leads to it.
 
 export default {
   routes: [

@@ -1,6 +1,6 @@
 # Einkaufswelten: Designer
 
-Modul `emotion-designer` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md). Stand: Vorschau unter `/emotions/<ID>/designer`, ohne Eintrag im Menü; der Menüeintrag öffnet weiterhin das klassische Modul. Ansehen mit dem Recht `emotion:read`, ändern mit `emotion:update`, „Meine Fassung als Kopie“ mit `emotion:create`.
+Modul `emotion-designer` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md). Stand: Vorschau unter `/emotions/<ID>/designer`, ohne eigenen Eintrag im Menü; dorthin führt die Liste unter „Einkaufswelten“. Ansehen mit dem Recht `emotion:read`, ändern mit `emotion:update`, „Meine Fassung als Kopie“ mit `emotion:create`.
 
 Alle Dateien liegen in `admin-app/src/features/emotion-designer/`. Der Rechenkern kennt weder Vue noch DOM und ändert seine Eingaben nie:
 

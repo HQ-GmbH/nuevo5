@@ -2,7 +2,7 @@
 
 Modul `emotions` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/emotions.md`](../admin-api/emotions.md); Formulare der Elemente: [`emotion-elements-content.md`](./emotion-elements-content.md).
 
-Stand: Liste mit Status, Position und Löschen, Lesen, Anlegen, Speichern und Kopieren der ganzen Einkaufswelt, Übersetzungen der Elemente, Bausteine, Auswahl für die Einstellungen und die Verwaltung der Templates in der Admin-API. Dazu die [Oberfläche](#oberfläche) mit Liste, Einstellungen und Templates und der [Designer](./emotion-designer.md). Der Menüeintrag öffnet weiterhin das klassische Modul.
+Stand: Liste mit Status, Position und Löschen, Lesen, Anlegen, Speichern und Kopieren der ganzen Einkaufswelt, Übersetzungen der Elemente, Bausteine, Auswahl für die Einstellungen und die Verwaltung der Templates in der Admin-API. Dazu die [Oberfläche](#oberfläche) mit Liste, Einstellungen und Templates und der [Designer](./emotion-designer.md). Der Menüeintrag „Einkaufswelten“ öffnet die Liste; das klassische Modul bleibt über „Im klassischen Backend öffnen“ erreichbar.
 
 ## Ein Format für alle
 

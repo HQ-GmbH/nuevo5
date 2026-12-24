@@ -87,6 +87,15 @@ describe('main menu', () => {
     expect(active('content-entries', '/content-entries/gone')).toBeUndefined();
   });
 
+  it('opens the shopping worlds of the new backend, with the classic module behind them', () => {
+    const items = [item(4, 'Marketing', 'Marketing', null, [item(27, 'Einkaufswelten', 'Emotion', 'Index')])];
+    const role = { admin: false, canAny: () => false };
+    const { areas } = buildNavigation(items, translate, role);
+    expect(areas.map((area) => area.id)).toEqual(['marketing']);
+    expect(allEntries(areas)).toMatchObject([{ key: 'emotions', route: 'emotions' }]);
+    expect(allEntries(buildNavigation([], translate, role).areas).some((entry) => entry.route === 'emotions'), 'without the right').toBe(false);
+  });
+
   it('leads classic entries with a new page to that page, by controller and action', () => {
     expect(classicPageRoute(item(9, 'x', 'Article', 'detail'), pages.classicPages)).toBe('article-new');
     expect(classicPageRoute(item(9, 'x', 'AcmeSearch', null), pages.classicPages)).toBe('acme-search');

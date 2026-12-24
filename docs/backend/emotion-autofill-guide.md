@@ -4,7 +4,7 @@ Für Betreiberinnen und Betreiber. Technische Beschreibung: [`emotion-autofill.m
 
 Du setzt nur die Elemente, die dir wichtig sind, zum Beispiel ein Banner und zwei Artikel. Die freien Felder dazwischen füllt der Shop selbst mit Artikeln aus einem Product Stream oder einer Kategorie. Kommen neue Artikel dazu, erscheinen sie von allein.
 
-Die Seite ist eine Vorschau des neuen Backends. Der Menüeintrag „Einkaufswelten“ öffnet weiterhin das klassische Modul; die neue Liste erreichst du über die Adresse `/admin/emotions`.
+Die Seite ist eine Vorschau des neuen Backends. Du erreichst sie im Menü unter „Marketing“ → „Einkaufswelten“.
 
 ## Das brauchst du
 

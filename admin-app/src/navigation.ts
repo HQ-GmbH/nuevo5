@@ -114,7 +114,6 @@ export interface CorePlace {
 
 export const CORE_PLACES: readonly CorePlace[] = [
   { controller: 'Payments', name: 'payments', area: 'orders', order: 50 },
-  { controller: 'Emotion', action: 'Index', name: 'emotions', area: 'marketing', order: 10 },
   { controller: 'Config', action: 'Index', name: 'settings', area: 'settings', group: 'shop', order: 10 },
 ];
 

@@ -25,9 +25,10 @@ const ROW: EmotionListItem = {
 const row = (id: number, more: Partial<EmotionListItem> = {}): EmotionListItem => ({ ...ROW, id, name: `W${id}`, ...more });
 
 describe('menu', () => {
-  it('stays with the classic module', () => {
+  it('opens the list of the new backend', () => {
     const { classicPages, navPages } = module as AdminModule;
-    expect([classicPages, navPages]).toEqual([undefined, undefined]);
+    expect(classicPages).toEqual([{ controller: 'Emotion', action: 'Index', route: 'emotions' }]);
+    expect(navPages).toEqual([{ route: 'emotions', area: 'marketing', order: 10 }]);
   });
 });
 

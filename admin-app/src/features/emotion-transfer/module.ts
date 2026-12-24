@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Presets, export and import of shopping worlds (docs/backend/emotion-transfer.md). No entry in the menu: the entry of
-// the shopping worlds keeps opening the classic module, the designer links to these pages.
+// Presets, export and import of shopping worlds (docs/backend/emotion-transfer.md). No entry in the menu: the list and
+// the designer link to these pages.
 
 export default {
   routes: [
