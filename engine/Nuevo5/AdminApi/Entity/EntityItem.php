@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Entity;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * A record as selection fields show it. Only these display fields leave the server, never other columns.
  */
+#[PluginApi]
 final class EntityItem
 {
     /**

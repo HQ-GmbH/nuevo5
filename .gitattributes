@@ -32,6 +32,7 @@ changelog.d/README.md export-ignore
 /docs/backend/ export-ignore
 /tools/admin-api/ export-ignore
 /tools/changelog/ export-ignore
+/tools/plugin-api/ export-ignore
 # Plugin SDK: only the types, which admin-app/ needs for its build, and their license
 /plugin-sdk/README.md export-ignore
 /plugin-sdk/admin/* export-ignore

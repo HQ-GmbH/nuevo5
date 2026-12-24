@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Content of the tile of a plugin: short rows of text and a link. The user interface shows everything as text.
  */
+#[PluginApi]
 final class TileContent
 {
     public const MAX_ROWS = 10;

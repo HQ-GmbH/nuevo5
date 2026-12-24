@@ -18,6 +18,9 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard;
 
+use Nuevo5\PluginSdk\PluginApi;
+
+#[PluginApi]
 final class TaskResult
 {
     /**

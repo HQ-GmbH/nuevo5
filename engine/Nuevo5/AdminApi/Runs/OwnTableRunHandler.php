@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Runs;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * A kind of run with its own run table instead of s_nuevo5_article_mass_edit_runs (e.g. the DATEV export,
  * s_nuevo5_datev_runs). The background worker asks the handler for its waiting runs, their status and to take a run
  * out of the background, instead of reading the common table.
  */
+#[PluginApi]
 interface OwnTableRunHandler extends BackgroundRunHandler
 {
     /**

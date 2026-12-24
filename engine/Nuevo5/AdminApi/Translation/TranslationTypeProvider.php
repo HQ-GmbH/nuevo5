@@ -18,10 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Translation;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Several translation types at once, e.g. types that depend on the configuration (service tag
  * "nuevo5.admin_api.translation_type_provider"). Asked when a type is needed, not when the container is built.
  */
+#[PluginApi]
 interface TranslationTypeProvider
 {
     /**

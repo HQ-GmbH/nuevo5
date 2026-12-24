@@ -109,6 +109,14 @@ jobs:
             -   name: Licence check and SBOM
                 run: php .github/scripts/sbom.php check
 
+            # Changes of the interface for plugins are named in the changelog (plugin-sdk/api/README.md)
+            -   name: Plugin-Schnittstelle (Hinweis im Changelog)
+                if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+                env:
+                    NOTE_BASE: ${{ github.event.pull_request.base.sha }}
+                    NOTE_HEAD: ${{ github.event.pull_request.head.sha }}
+                run: bash .github/scripts/check-plugin-api-note.sh
+
     # New backend (admin-app/, docs/BACKEND-ARCHITEKTUR.md C1b): type check, unit tests and build. The build
     # fails if a bundled npm package has a licence outside .github/license-policy.json.
     admin-app:
@@ -127,7 +135,12 @@ jobs:
             -   name: npm ci
                 run: npm ci --prefix ./admin-app
 
+            # Types, components, colours and libraries plugins may use (plugin-sdk/api/README.md), about a second
+            -   name: Plugin-Schnittstelle (Oberfläche)
+                run: npm run plugin-api --prefix ./admin-app
+
             -   name: Unit tests
+                if: ${{ !cancelled() }}
                 run: npm test --prefix ./admin-app
 
             -   name: Type check and build
@@ -324,6 +337,12 @@ jobs:
             -   name: Install shop with demo data (make init)
                 id: init
                 run: make init
+
+            # Classes, webhooks, tags and schemas plugins may use, and all snapshots against the last release of the SDK
+            # (plugin-sdk/api/README.md); reads only source code, less than a second
+            -   name: Plugin-Schnittstelle (Server)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: php tools/plugin-api/php.php
 
             # Static analysis and unit tests work on the freshly installed shop, one after another, while the functional
             # tests run in parts on copies of it. Every check has its own step below with its log and result.

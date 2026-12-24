@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\GlobalSearch;
 
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Group of hits of the global search (docs/backend/dashboard.md). Tag "nuevo5.admin_api.search_provider"; plugins
@@ -29,6 +30,7 @@ use Nuevo5\AdminApi\Security\RegisteredRights;
  *
  * @phpstan-import-type Rights from RegisteredRights
  */
+#[PluginApi]
 interface SearchProvider
 {
     /**

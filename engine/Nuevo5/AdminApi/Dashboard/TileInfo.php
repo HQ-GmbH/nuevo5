@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * How a tile appears before its data are loaded.
  */
+#[PluginApi]
 final class TileInfo
 {
     /**

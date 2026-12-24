@@ -19,10 +19,12 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Report;
 
 use DateTimeImmutable;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * What the user has chosen for a report.
  */
+#[PluginApi]
 final class ReportQuery
 {
     /**

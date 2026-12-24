@@ -11,7 +11,7 @@ Stand: SDK-Version 1.0 in Arbeit, bis zum ersten Release kann sich noch etwas ä
 | `webhook/` | Prüfung der Signatur beim Empfänger eines Webhooks | MIT |
 | [`templates/`](templates/README.md) | Vorlagen für Plugins | MIT-0 |
 | [`examples/`](examples/README.md) | das kleinste Plugin und ein Beispiel für jeden Erweiterungspunkt | MIT-0 |
-| `api/` | Abbilder der Schnittstelle für die Prüfung in der CI | AGPL mit Plugin-Ausnahme, wie der Kern |
+| [`api/`](api/README.md) | Abbilder der Schnittstelle für die Prüfung in der CI | AGPL mit Plugin-Ausnahme, wie der Kern |
 
 - `admin/shims/` erzeugt `npm run sdk-shims` in `admin-app/` aus den Namenslisten in `admin/index.d.ts`, nie von Hand ändern.
 - Jeder Ordner hat eine Datei `LICENSE`, jede Textdatei genau eine Zeile `SPDX-License-Identifier` mit der Lizenz ihres Ordners. JSON-Dateien kennen keine Kommentare und sind ausgenommen, `package.json` nennt die Lizenz im Feld `license`. Geprüft wird das mit `.github/scripts/check-php-headers.sh`.

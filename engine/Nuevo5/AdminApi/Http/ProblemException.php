@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Http;
 
+use Nuevo5\PluginSdk\PluginApi;
 use RuntimeException;
 use Throwable;
 
@@ -26,6 +27,7 @@ use Throwable;
  *
  * Title and detail are sent to the client: never put paths, SQL, stack traces or personal data in them.
  */
+#[PluginApi]
 class ProblemException extends RuntimeException
 {
     /**

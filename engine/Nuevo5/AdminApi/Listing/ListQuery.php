@@ -17,9 +17,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Listing;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Validated list request: limit, page or keyset cursor, sort, filters and search (docs/admin-api/README.md, "Listen").
  */
+#[PluginApi]
 final class ListQuery
 {
     /**

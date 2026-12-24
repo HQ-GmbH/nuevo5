@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Report;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Link in the rows of a report that opens another report (or the same one) for the row, e.g. the subcategories.
  */
+#[PluginApi]
 final class ReportDrill
 {
     /**

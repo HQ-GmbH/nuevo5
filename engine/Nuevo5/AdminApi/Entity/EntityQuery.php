@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Entity;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Checked search request for an entity type.
  */
+#[PluginApi]
 final class EntityQuery
 {
     public const DEFAULT_LIMIT = 25;

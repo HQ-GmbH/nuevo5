@@ -19,11 +19,13 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Http;
 
 use JsonException;
+use Nuevo5\PluginSdk\PluginApi;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Reads the JSON body of a request. Other content types are rejected (415).
  */
+#[PluginApi]
 final class JsonBody
 {
     private const MAX_BYTES = 1048576;

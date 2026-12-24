@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Translation;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Kind of record whose texts can be translated per shop (service tag "nuevo5.admin_api.translation_type").
  */
+#[PluginApi]
 interface TranslationType
 {
     /**

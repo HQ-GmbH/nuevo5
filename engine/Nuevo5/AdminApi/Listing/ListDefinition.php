@@ -24,6 +24,7 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use InvalidArgumentException;
 use JsonException;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\PluginSdk\PluginApi;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -40,13 +41,20 @@ use Symfony\Component\HttpFoundation\Request;
  * holds the values of the sort columns and the tie-breaker of that row and the sort it was made for; its values
  * are bound as parameters like filter values.
  */
+#[PluginApi]
 final class ListDefinition
 {
     /**
      * Attributes a list export sets on its requests (never part of a request from outside): the cursor may be longer
      * than in an address, and the hits are only counted on demand.
+     *
+     * @internal
      */
     public const ATTR_EXPORT = '_nuevo5_list_export';
+
+    /**
+     * @internal
+     */
     public const ATTR_COUNT = '_nuevo5_list_count';
 
     public const DEFAULT_LIMIT = 25;

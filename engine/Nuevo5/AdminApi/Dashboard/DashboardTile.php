@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Dashboard;
 
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Tile of the start page (docs/backend/dashboard.md). Tag "nuevo5.admin_api.dashboard_tile"; plugins register their
@@ -30,6 +31,7 @@ use Nuevo5\AdminApi\Security\RegisteredRights;
  *
  * @phpstan-import-type Rights from RegisteredRights
  */
+#[PluginApi]
 interface DashboardTile
 {
     /**

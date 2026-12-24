@@ -18,9 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Report;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * How a report appears in the catalogue and what can be chosen for it.
  */
+#[PluginApi]
 final class ReportInfo
 {
     /**

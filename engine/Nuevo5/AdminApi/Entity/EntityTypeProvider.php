@@ -18,10 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Entity;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Entity types whose number is only known at runtime, e.g. one per content type (tag
  * "nuevo5.admin_api.entity_type_provider").
  */
+#[PluginApi]
 interface EntityTypeProvider
 {
     /**

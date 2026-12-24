@@ -1,0 +1,1459 @@
+{
+    "classes": {
+        "Nuevo5\\AdminApi\\Attribute\\AdminRoute": {
+            "kind": "final class",
+            "attribute": "method",
+            "constants": {
+                "ACL_AUTHENTICATED": "'authenticated'",
+                "ACL_PUBLIC": "'public'"
+            },
+            "properties": {
+                "$acl": "readonly string",
+                "$methods": "readonly array: list<string>",
+                "$name": "readonly string",
+                "$path": "readonly string",
+                "$query": "readonly array: list<string>",
+                "$requirements": "readonly array: array<string, string>",
+                "$version": "readonly int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$path": "string",
+                        "$methods": "array: list<string>",
+                        "$name": "string",
+                        "$acl": "string",
+                        "$version": "int = 1",
+                        "$requirements": "array: array<string, string> = []",
+                        "$query": "array: list<string> = []"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Attribute\\ListExport": {
+            "kind": "final class",
+            "attribute": "method",
+            "properties": {
+                "$acl": "readonly ?string",
+                "$fileName": "readonly string",
+                "$personalData": "readonly bool"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$fileName": "string",
+                        "$personalData": "bool",
+                        "$acl": "?string = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\BackendLink": {
+            "kind": "final class",
+            "properties": {
+                "$action": "readonly ?string",
+                "$controller": "readonly ?string",
+                "$params": "readonly array: array<string, string>",
+                "$query": "readonly array: array<string, string>",
+                "$route": "readonly ?string"
+            },
+            "methods": {
+                "menu": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$controller": "string",
+                        "$action": "string = 'Index'"
+                    },
+                    "return": "self"
+                },
+                "page": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$route": "string",
+                        "$params": "array: array<string, string> = []",
+                        "$query": "array: array<string, string> = []"
+                    },
+                    "return": "self"
+                },
+                "toArray": {
+                    "return": "array: array{route: string|null, controller: string|null, action: string|null, params: object, query: object}"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\DashboardTask": {
+            "kind": "interface",
+            "methods": {
+                "load": {
+                    "parameters": {
+                        "$context": "Nuevo5\\AdminApi\\Security\\AdminApiContext",
+                        "$language": "string"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Dashboard\\TaskResult"
+                },
+                "name": {
+                    "return": "string"
+                },
+                "position": {
+                    "return": "int"
+                },
+                "rights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\DashboardTile": {
+            "kind": "interface",
+            "methods": {
+                "info": {
+                    "parameters": {
+                        "$language": "string"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Dashboard\\TileInfo"
+                },
+                "load": {
+                    "parameters": {
+                        "$context": "Nuevo5\\AdminApi\\Security\\AdminApiContext",
+                        "$language": "string"
+                    },
+                    "return": "array: array<string, mixed>"
+                },
+                "name": {
+                    "return": "string"
+                },
+                "rights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\TaskResult": {
+            "kind": "final class",
+            "properties": {
+                "$action": "readonly ?string",
+                "$count": "readonly int",
+                "$details": "readonly array: array<string, string|null>",
+                "$hint": "readonly ?string",
+                "$label": "readonly ?string",
+                "$link": "readonly ?Nuevo5\\AdminApi\\Dashboard\\BackendLink"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$count": "int",
+                        "$details": "array: array<string, string|null> = []",
+                        "$label": "?string = null",
+                        "$hint": "?string = null",
+                        "$action": "?string = null",
+                        "$link": "?Nuevo5\\AdminApi\\Dashboard\\BackendLink = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\TileContent": {
+            "kind": "final class",
+            "constants": {
+                "MAX_ROWS": "10"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$rows": "array: list<array{label: string, value: string}>",
+                        "$empty": "?string = null",
+                        "$linkLabel": "?string = null",
+                        "$link": "?Nuevo5\\AdminApi\\Dashboard\\BackendLink = null"
+                    }
+                },
+                "toArray": {
+                    "return": "array: array{rows: list<array{label: string, value: string}>, empty: string|null, linkLabel: string|null, link: array<string, mixed>|null}"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Dashboard\\TileInfo": {
+            "kind": "final class",
+            "properties": {
+                "$hint": "readonly ?string",
+                "$label": "readonly ?string",
+                "$position": "readonly int",
+                "$visible": "readonly bool",
+                "$wide": "readonly bool"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$position": "int",
+                        "$visible": "bool = true",
+                        "$wide": "bool = false",
+                        "$label": "?string = null",
+                        "$hint": "?string = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Entity\\EntityItem": {
+            "kind": "final class",
+            "properties": {
+                "$active": "readonly ?bool",
+                "$description": "readonly ?string",
+                "$id": "readonly int",
+                "$image": "readonly ?string",
+                "$label": "readonly string",
+                "$value": "readonly int|string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$id": "int",
+                        "$value": "int|string",
+                        "$label": "string",
+                        "$description": "?string = null",
+                        "$active": "?bool = null",
+                        "$image": "?string = null"
+                    }
+                },
+                "toArray": {
+                    "return": "array: array{id: int, value: int|string, label: string, description: string|null, active: bool|null, image: string|null}"
+                },
+                "withValue": {
+                    "parameters": {
+                        "$value": "int|string"
+                    },
+                    "return": "self"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Entity\\EntityPage": {
+            "kind": "final class",
+            "properties": {
+                "$items": "readonly array: list<Nuevo5\\AdminApi\\Entity\\EntityItem>",
+                "$total": "readonly int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$items": "array: list<Nuevo5\\AdminApi\\Entity\\EntityItem>",
+                        "$total": "int"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Entity\\EntityQuery": {
+            "kind": "final class",
+            "constants": {
+                "DEFAULT_LIMIT": "25",
+                "MAX_LIMIT": "100"
+            },
+            "properties": {
+                "$filters": "readonly array: array<string, string>",
+                "$key": "readonly string: 'id'|'number'",
+                "$limit": "readonly int",
+                "$locale": "readonly string",
+                "$page": "readonly int",
+                "$search": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$search": "string = ''",
+                        "$page": "int = 1",
+                        "$limit": "int = 25",
+                        "$filters": "array: array<string, string> = []",
+                        "$key": "string: 'id'|'number' = 'id'",
+                        "$locale": "string = 'en_GB'"
+                    }
+                },
+                "offset": {
+                    "return": "int"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Entity\\EntityType": {
+            "kind": "interface",
+            "methods": {
+                "filters": {
+                    "return": "array: list<string>"
+                },
+                "keys": {
+                    "return": "array: list<'id'|'number'>"
+                },
+                "label": {
+                    "parameters": {
+                        "$locale": "string"
+                    },
+                    "return": "?string"
+                },
+                "name": {
+                    "return": "string"
+                },
+                "resolve": {
+                    "parameters": {
+                        "$values": "array: list<int|string>",
+                        "$key": "string"
+                    },
+                    "return": "array: list<Nuevo5\\AdminApi\\Entity\\EntityItem>"
+                },
+                "rights": {
+                    "return": "?array: list<array{0: string, 1: string}>|null"
+                },
+                "search": {
+                    "parameters": {
+                        "$query": "Nuevo5\\AdminApi\\Entity\\EntityQuery"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Entity\\EntityPage"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Entity\\EntityTypeProvider": {
+            "kind": "interface",
+            "methods": {
+                "types": {
+                    "return": "iterable: iterable<Nuevo5\\AdminApi\\Entity\\EntityType>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\GlobalSearch\\SearchHit": {
+            "kind": "final class",
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$label": "string",
+                        "$link": "Nuevo5\\AdminApi\\Dashboard\\BackendLink",
+                        "$place": "?string = null"
+                    }
+                },
+                "toArray": {
+                    "return": "array: array{label: string, place: string|null, link: array<string, mixed>}"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\GlobalSearch\\SearchProvider": {
+            "kind": "interface",
+            "methods": {
+                "name": {
+                    "return": "string"
+                },
+                "rights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                },
+                "search": {
+                    "parameters": {
+                        "$term": "string",
+                        "$limit": "int",
+                        "$context": "Nuevo5\\AdminApi\\Security\\AdminApiContext",
+                        "$language": "string"
+                    },
+                    "return": "array: list<array<string, mixed>>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Http\\JsonBody": {
+            "kind": "final class",
+            "methods": {
+                "decode": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$request": "Symfony\\Component\\HttpFoundation\\Request",
+                        "$maxBytes": "int = 1048576"
+                    },
+                    "return": "array: array<string, mixed>"
+                },
+                "ids": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$data": "array: array<string, mixed>",
+                        "$max": "int"
+                    },
+                    "return": "array: non-empty-list<int>"
+                },
+                "string": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$data": "array: array<string, mixed>",
+                        "$key": "string",
+                        "$maxLength": "int = 255"
+                    },
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Http\\ProblemException": {
+            "kind": "class",
+            "extends": "RuntimeException",
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$status": "int",
+                        "$title": "string",
+                        "$detail": "?string = null",
+                        "$type": "string = 'about:blank'",
+                        "$headers": "array: array<string, string> = []",
+                        "$previous": "?Throwable = null",
+                        "$extensions": "array: array<string, mixed> = []"
+                    }
+                },
+                "badRequest": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$detail": "string"
+                    },
+                    "return": "self"
+                },
+                "forbidden": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$detail": "?string = null"
+                    },
+                    "return": "self"
+                },
+                "getHeaders": {
+                    "return": "array: array<string, string>"
+                },
+                "getStatus": {
+                    "return": "int"
+                },
+                "invalidFields": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$errors": "array: list<array{field: string, code: string}>"
+                    },
+                    "return": "self"
+                },
+                "notFound": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$detail": "?string = null"
+                    },
+                    "return": "self"
+                },
+                "toArray": {
+                    "return": "array: array<string, mixed>"
+                },
+                "unauthorized": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$detail": "?string = null"
+                    },
+                    "return": "self"
+                },
+                "unknownQueryParameters": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$unknown": "array: list<string>",
+                        "$allowed": "array: list<string>"
+                    },
+                    "return": "self"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Listing\\ListColumn": {
+            "kind": "final class",
+            "constants": {
+                "TYPE_BOOLEAN": "'boolean'",
+                "TYPE_DATE": "'date'",
+                "TYPE_DATETIME": "'datetime'",
+                "TYPE_DECIMAL": "'decimal'",
+                "TYPE_INTEGER": "'integer'",
+                "TYPE_STRING": "'string'"
+            },
+            "properties": {
+                "$exists": "readonly ?string",
+                "$expression": "readonly string",
+                "$filterable": "readonly bool",
+                "$name": "readonly string",
+                "$options": "readonly ?array: list<array{value: int|string, label: string}>|null",
+                "$searchable": "readonly bool",
+                "$slowSort": "readonly bool",
+                "$sortable": "readonly bool",
+                "$type": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$name": "string",
+                        "$expression": "string",
+                        "$type": "string = 'string'",
+                        "$sortable": "bool = true",
+                        "$filterable": "bool = true",
+                        "$searchable": "bool = false",
+                        "$exists": "?string = null",
+                        "$operators": "?array: list<string>|null = null",
+                        "$slowSort": "bool = false",
+                        "$options": "?array: list<array{value: int|string, label: string}>|null = null"
+                    }
+                },
+                "describe": {
+                    "return": "array: array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}"
+                },
+                "operators": {
+                    "return": "array: list<string>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Listing\\ListDefinition": {
+            "kind": "final class",
+            "constants": {
+                "DEFAULT_LIMIT": "25",
+                "MAX_LIMIT": "500"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$columns": "array: list<Nuevo5\\AdminApi\\Listing\\ListColumn>",
+                        "$defaultSort": "string",
+                        "$tieBreaker": "string"
+                    }
+                },
+                "apply": {
+                    "parameters": {
+                        "$builder": "Doctrine\\DBAL\\Query\\QueryBuilder",
+                        "$query": "Nuevo5\\AdminApi\\Listing\\ListQuery"
+                    },
+                    "return": "int"
+                },
+                "describe": {
+                    "return": "array: array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}"
+                },
+                "encodeCursor": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$sortKey": "string",
+                        "$values": "array: list<string|int|float|null>"
+                    },
+                    "return": "string"
+                },
+                "parse": {
+                    "parameters": {
+                        "$request": "Symfony\\Component\\HttpFoundation\\Request"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Listing\\ListQuery"
+                },
+                "result": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$data": "array: list<array<string, mixed>>",
+                        "$total": "int",
+                        "$query": "Nuevo5\\AdminApi\\Listing\\ListQuery",
+                        "$rows": "?array: list<array<string, mixed>>|null = null"
+                    },
+                    "return": "array: array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Listing\\ListQuery": {
+            "kind": "final class",
+            "properties": {
+                "$after": "readonly ?array: list<string|int|float|null>|null",
+                "$countTotal": "readonly bool",
+                "$filters": "readonly array: list<array{column: Nuevo5\\AdminApi\\Listing\\ListColumn, operator: string, value: string|int|bool|list<string|int>}>",
+                "$limit": "readonly int",
+                "$page": "readonly int",
+                "$search": "readonly ?string",
+                "$sort": "readonly array: list<array{column: Nuevo5\\AdminApi\\Listing\\ListColumn, descending: bool}>"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$limit": "int",
+                        "$page": "int",
+                        "$sort": "array: list<array{column: Nuevo5\\AdminApi\\Listing\\ListColumn, descending: bool}>",
+                        "$filters": "array: list<array{column: Nuevo5\\AdminApi\\Listing\\ListColumn, operator: string, value: string|int|bool|list<string|int>}>",
+                        "$search": "?string",
+                        "$after": "?array: list<string|int|float|null>|null = null",
+                        "$countTotal": "bool = true"
+                    }
+                },
+                "offset": {
+                    "return": "int"
+                },
+                "sortKey": {
+                    "return": "string"
+                },
+                "sortKeyOf": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$sort": "array: list<array{column: Nuevo5\\AdminApi\\Listing\\ListColumn, descending: bool}>"
+                    },
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\Report": {
+            "kind": "interface",
+            "methods": {
+                "info": {
+                    "parameters": {
+                        "$language": "string"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Report\\ReportInfo"
+                },
+                "load": {
+                    "parameters": {
+                        "$query": "Nuevo5\\AdminApi\\Report\\ReportQuery"
+                    },
+                    "return": "Nuevo5\\AdminApi\\Report\\ReportResult"
+                },
+                "name": {
+                    "return": "string"
+                },
+                "rights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportChart": {
+            "kind": "final class",
+            "constants": {
+                "COLUMNS": "'columns'",
+                "LINES": "'lines'",
+                "SHARES": "'shares'"
+            },
+            "properties": {
+                "$category": "readonly string",
+                "$measures": "readonly array: list<array{label: string, columns: list<string>}>",
+                "$type": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$type": "string",
+                        "$category": "string",
+                        "$measures": "array: list<array{label: string, columns: list<string>}>"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportColumn": {
+            "kind": "final class",
+            "constants": {
+                "TYPES": "['day', 'month', 'week', 'weekday', 'hour', 'text', 'integer', 'decimal', 'money', 'percent', 'url']"
+            },
+            "properties": {
+                "$article": "readonly ?string",
+                "$help": "readonly ?string",
+                "$label": "readonly string",
+                "$name": "readonly string",
+                "$shopId": "readonly ?int",
+                "$sortable": "readonly bool",
+                "$type": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$name": "string",
+                        "$type": "string",
+                        "$label": "string",
+                        "$help": "?string = null",
+                        "$shopId": "?int = null",
+                        "$sortable": "bool = true",
+                        "$article": "?string = null"
+                    }
+                },
+                "toArray": {
+                    "return": "array: array{name: string, type: string, label: string, help: string|null, shopId: int|null, sortable: bool, article: string|null}"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportDrill": {
+            "kind": "final class",
+            "properties": {
+                "$key": "readonly string",
+                "$label": "readonly string",
+                "$report": "readonly string",
+                "$when": "readonly ?string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$report": "string",
+                        "$label": "string",
+                        "$key": "string",
+                        "$when": "?string = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportInfo": {
+            "kind": "final class",
+            "constants": {
+                "MAX_DAYS": "3660",
+                "MAX_DAYS_DAILY": "731"
+            },
+            "properties": {
+                "$amounts": "readonly bool",
+                "$group": "readonly string",
+                "$groupLabel": "readonly ?string",
+                "$hint": "readonly string",
+                "$label": "readonly string",
+                "$listed": "readonly bool",
+                "$logged": "readonly bool",
+                "$maxDays": "readonly int",
+                "$note": "readonly ?string",
+                "$position": "readonly int",
+                "$searchable": "readonly bool",
+                "$shops": "readonly bool"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$label": "string",
+                        "$hint": "string",
+                        "$group": "string",
+                        "$position": "int = 1000",
+                        "$groupLabel": "?string = null",
+                        "$shops": "bool = true",
+                        "$amounts": "bool = false",
+                        "$maxDays": "int = 3660",
+                        "$listed": "bool = true",
+                        "$note": "?string = null",
+                        "$logged": "bool = false",
+                        "$searchable": "bool = false"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportQuery": {
+            "kind": "final class",
+            "properties": {
+                "$descending": "readonly bool",
+                "$from": "readonly DateTimeImmutable",
+                "$language": "readonly string",
+                "$limit": "readonly int",
+                "$net": "readonly bool",
+                "$offset": "readonly int",
+                "$parent": "readonly ?string",
+                "$search": "readonly ?string",
+                "$shops": "readonly array: array<int, string>",
+                "$sort": "readonly ?string",
+                "$until": "readonly DateTimeImmutable"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$from": "DateTimeImmutable",
+                        "$until": "DateTimeImmutable",
+                        "$shops": "array: array<int, string> = []",
+                        "$net": "bool = false",
+                        "$parent": "?string = null",
+                        "$language": "string = 'de'",
+                        "$sort": "?string = null",
+                        "$descending": "bool = false",
+                        "$offset": "int = 0",
+                        "$limit": "int = 50",
+                        "$search": "?string = null"
+                    }
+                },
+                "comparedShops": {
+                    "return": "array: array<int, string>"
+                },
+                "days": {
+                    "return": "array: list<string>"
+                },
+                "months": {
+                    "return": "array: list<string>"
+                },
+                "weeks": {
+                    "return": "array: list<string>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Report\\ReportResult": {
+            "kind": "final class",
+            "properties": {
+                "$chart": "readonly ?Nuevo5\\AdminApi\\Report\\ReportChart",
+                "$columns": "readonly array: list<Nuevo5\\AdminApi\\Report\\ReportColumn>",
+                "$drills": "readonly array: list<Nuevo5\\AdminApi\\Report\\ReportDrill>",
+                "$path": "readonly array: list<array{parent: string, label: string}>",
+                "$rows": "readonly array: list<array<string, string|int|float|bool|null>>",
+                "$total": "readonly ?int",
+                "$totals": "readonly array: array<string, int|float|null>"
+            },
+            "methods": {
+                "all": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$columns": "array: list<Nuevo5\\AdminApi\\Report\\ReportColumn>",
+                        "$rows": "array: list<array<string, string|int|float|bool|null>>",
+                        "$totals": "array: array<string, int|float|null> = []",
+                        "$chart": "?Nuevo5\\AdminApi\\Report\\ReportChart = null",
+                        "$drills": "array: list<Nuevo5\\AdminApi\\Report\\ReportDrill> = []",
+                        "$path": "array: list<array{parent: string, label: string}> = []"
+                    },
+                    "return": "self"
+                },
+                "page": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$columns": "array: list<Nuevo5\\AdminApi\\Report\\ReportColumn>",
+                        "$rows": "array: list<array<string, string|int|float|bool|null>>",
+                        "$total": "int",
+                        "$totals": "array: array<string, int|float|null> = []",
+                        "$chart": "?Nuevo5\\AdminApi\\Report\\ReportChart = null",
+                        "$drills": "array: list<Nuevo5\\AdminApi\\Report\\ReportDrill> = []",
+                        "$path": "array: list<array{parent: string, label: string}> = []"
+                    },
+                    "return": "self"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Runs\\BackgroundRunHandler": {
+            "kind": "interface",
+            "methods": {
+                "runType": {
+                    "return": "string"
+                },
+                "workStep": {
+                    "parameters": {
+                        "$runId": "int",
+                        "$status": "string"
+                    },
+                    "return": "int"
+                },
+                "workingStatuses": {
+                    "return": "array: list<string>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Runs\\OwnTableRunHandler": {
+            "kind": "interface",
+            "implements": [
+                "Nuevo5\\AdminApi\\Runs\\BackgroundRunHandler"
+            ],
+            "methods": {
+                "pendingCount": {
+                    "return": "int"
+                },
+                "pendingRuns": {
+                    "parameters": {
+                        "$limit": "int"
+                    },
+                    "return": "array: list<array{id: int, status: string}>"
+                },
+                "runStatus": {
+                    "parameters": {
+                        "$runId": "int"
+                    },
+                    "return": "?string"
+                },
+                "stopRun": {
+                    "parameters": {
+                        "$runId": "int",
+                        "$reason": "string"
+                    },
+                    "return": "void"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Security\\AdminApiContext": {
+            "kind": "final class",
+            "methods": {
+                "getIdentity": {
+                    "return": "?stdClass"
+                },
+                "getIntegrationTokenId": {
+                    "return": "?int"
+                },
+                "getRole": {
+                    "return": "?Shopware\\Models\\User\\Role"
+                },
+                "getSession": {
+                    "return": "?Enlight_Components_Session_Namespace"
+                },
+                "isAllowed": {
+                    "parameters": {
+                        "$resource": "string",
+                        "$privilege": "string"
+                    },
+                    "return": "bool"
+                },
+                "isAuthenticated": {
+                    "return": "bool"
+                },
+                "isVisible": {
+                    "parameters": {
+                        "$resource": "string",
+                        "$privilege": "string"
+                    },
+                    "return": "bool"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\SystemCheck\\Severity": {
+            "kind": "enum: string",
+            "cases": {
+                "Error": "'error'",
+                "Hint": "'hint'",
+                "Ok": "'ok'",
+                "Unknown": "'unknown'",
+                "Warning": "'warning'"
+            },
+            "methods": {
+                "max": {
+                    "parameters": {
+                        "$other": "self"
+                    },
+                    "return": "self"
+                },
+                "rank": {
+                    "return": "int"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Translation\\TranslationField": {
+            "kind": "final class",
+            "properties": {
+                "$key": "readonly string",
+                "$label": "readonly ?string",
+                "$maxLength": "readonly ?int",
+                "$name": "readonly string",
+                "$options": "readonly array: array<string, mixed>",
+                "$type": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$name": "string",
+                        "$key": "?string = null",
+                        "$type": "string = 'text'",
+                        "$maxLength": "?int = null",
+                        "$label": "?string = null",
+                        "$options": "array: array<string, mixed> = []"
+                    }
+                },
+                "toArray": {
+                    "return": "array: array<string, mixed>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Translation\\TranslationStorage": {
+            "kind": "final class",
+            "constants": {
+                "COLLECTIVE_KEY": "1"
+            },
+            "properties": {
+                "$collective": "readonly bool",
+                "$objectType": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$objectType": "string",
+                        "$collective": "bool = false"
+                    }
+                },
+                "key": {
+                    "parameters": {
+                        "$id": "int"
+                    },
+                    "return": "int"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Translation\\TranslationType": {
+            "kind": "interface",
+            "methods": {
+                "attributeTable": {
+                    "return": "?string"
+                },
+                "fields": {
+                    "parameters": {
+                        "$id": "int"
+                    },
+                    "return": "array: list<Nuevo5\\AdminApi\\Translation\\TranslationField>"
+                },
+                "name": {
+                    "return": "string"
+                },
+                "original": {
+                    "parameters": {
+                        "$id": "int"
+                    },
+                    "return": "?array: array{label: string, values: array<string, mixed>}|null"
+                },
+                "readRights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                },
+                "saveRights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                },
+                "saved": {
+                    "parameters": {
+                        "$id": "int",
+                        "$shopId": "int"
+                    },
+                    "return": "void"
+                },
+                "storage": {
+                    "return": "Nuevo5\\AdminApi\\Translation\\TranslationStorage"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Translation\\TranslationTypeProvider": {
+            "kind": "interface",
+            "methods": {
+                "types": {
+                    "return": "iterable: iterable<Nuevo5\\AdminApi\\Translation\\TranslationType>"
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Usage\\Usage": {
+            "kind": "final class",
+            "constants": {
+                "EFFECT_BLOCKS": "'blocks'",
+                "EFFECT_BREAKS": "'breaks'",
+                "EFFECT_REMOVES": "'removes'",
+                "EFFECT_RESETS": "'resets'",
+                "MAX_EXAMPLES": "5",
+                "SUGGEST_DEACTIVATE": "'deactivate'",
+                "SUGGEST_REASSIGN": "'reassign'"
+            },
+            "properties": {
+                "$count": "readonly int",
+                "$effect": "readonly string: 'blocks'|'removes'|'resets'|'breaks'",
+                "$exampleIds": "readonly array: list<int>",
+                "$label": "readonly ?string",
+                "$suggestion": "readonly ?string: 'deactivate'|'reassign'|null",
+                "$type": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$type": "string",
+                        "$count": "int",
+                        "$effect": "string: 'blocks'|'removes'|'resets'|'breaks'",
+                        "$exampleIds": "array: list<int> = []",
+                        "$label": "?string = null",
+                        "$suggestion": "?string: 'deactivate'|'reassign'|null = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\AdminApi\\Usage\\UsageProvider": {
+            "kind": "interface",
+            "methods": {
+                "recordType": {
+                    "return": "string"
+                },
+                "usages": {
+                    "parameters": {
+                        "$ids": "array: list<int>"
+                    },
+                    "return": "array: array<int, list<Nuevo5\\AdminApi\\Usage\\Usage>>"
+                }
+            }
+        },
+        "Nuevo5\\Components\\Dbal\\ShopLock": {
+            "kind": "final class",
+            "constants": {
+                "NAME": "\"CONCAT(%s, '@', LEFT(SHA1(DATABASE()), 12))\""
+            },
+            "methods": {
+                "acquire": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$connection": "Doctrine\\DBAL\\Connection",
+                        "$name": "string",
+                        "$seconds": "int = 0"
+                    },
+                    "return": "bool"
+                },
+                "release": {
+                    "modifiers": "static",
+                    "parameters": {
+                        "$connection": "Doctrine\\DBAL\\Connection",
+                        "$name": "string"
+                    },
+                    "return": "void"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Check\\PluginCheck": {
+            "kind": "interface",
+            "methods": {
+                "info": {
+                    "parameters": {
+                        "$language": "string"
+                    },
+                    "return": "Nuevo5\\PluginSdk\\Check\\PluginCheckInfo"
+                },
+                "key": {
+                    "return": "string"
+                },
+                "rights": {
+                    "return": "array: non-empty-list<array{0: string, 1: string}>"
+                },
+                "run": {
+                    "return": "array: list<Nuevo5\\PluginSdk\\Check\\PluginCheckFinding>"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Check\\PluginCheckFinding": {
+            "kind": "final class",
+            "properties": {
+                "$code": "readonly string",
+                "$count": "readonly int",
+                "$severity": "readonly Nuevo5\\AdminApi\\SystemCheck\\Severity"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$code": "string",
+                        "$severity": "Nuevo5\\AdminApi\\SystemCheck\\Severity",
+                        "$count": "int = 1"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Check\\PluginCheckInfo": {
+            "kind": "final class",
+            "properties": {
+                "$advice": "readonly string",
+                "$description": "readonly string",
+                "$findings": "readonly array: array<string, string>",
+                "$link": "readonly ?Nuevo5\\AdminApi\\Dashboard\\BackendLink",
+                "$title": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$title": "string",
+                        "$description": "string",
+                        "$findings": "array: array<string, string>",
+                        "$advice": "string = ''",
+                        "$link": "?Nuevo5\\AdminApi\\Dashboard\\BackendLink = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Emotion\\ElementLimits": {
+            "kind": "final class",
+            "properties": {
+                "$maxCols": "readonly ?int",
+                "$maxRows": "readonly ?int",
+                "$minCols": "readonly int",
+                "$minRows": "readonly int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$minCols": "int = 1",
+                        "$minRows": "int = 1",
+                        "$maxCols": "?int = null",
+                        "$maxRows": "?int = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Emotion\\EmotionElementDefinition": {
+            "kind": "interface",
+            "methods": {
+                "fields": {
+                    "parameters": {
+                        "$fields": "array: list<array<string, mixed>>"
+                    },
+                    "return": "array: array<array<string, mixed>>"
+                },
+                "limits": {
+                    "return": "Nuevo5\\PluginSdk\\Emotion\\ElementLimits"
+                },
+                "validate": {
+                    "parameters": {
+                        "$values": "array: array<string, mixed>"
+                    },
+                    "return": "array: array<string, string>"
+                },
+                "xType": {
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeListener": {
+            "kind": "interface",
+            "methods": {
+                "entities": {
+                    "return": "array: list<Nuevo5\\PluginSdk\\Event\\ChangedEntity>"
+                },
+                "onChange": {
+                    "parameters": {
+                        "$change": "Nuevo5\\PluginSdk\\Event\\EntityChange"
+                    },
+                    "return": "void"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeOrigin": {
+            "kind": "final class",
+            "methods": {
+                "run": {
+                    "parameters": {
+                        "$plugin": "string",
+                        "$work": "callable: callable(): T"
+                    },
+                    "return": "mixed: T"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeOriginInfo": {
+            "kind": "final class",
+            "properties": {
+                "$kind": "readonly Nuevo5\\PluginSdk\\Event\\ChangeOriginKind",
+                "$name": "readonly string",
+                "$tokenId": "readonly ?int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$kind": "Nuevo5\\PluginSdk\\Event\\ChangeOriginKind",
+                        "$name": "string = ''",
+                        "$tokenId": "?int = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeOriginKind": {
+            "kind": "enum: string",
+            "cases": {
+                "Console": "'console'",
+                "Plugin": "'plugin'",
+                "Shop": "'shop'",
+                "Token": "'token'",
+                "User": "'user'"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeRecorder": {
+            "kind": "final class",
+            "methods": {
+                "record": {
+                    "parameters": {
+                        "$entity": "Nuevo5\\PluginSdk\\Event\\ChangedEntity",
+                        "$type": "Nuevo5\\PluginSdk\\Event\\ChangeType",
+                        "$ids": "array: list<int>",
+                        "$fields": "array: list<string> = []"
+                    },
+                    "return": "void"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangeType": {
+            "kind": "enum: string",
+            "cases": {
+                "Created": "'created'",
+                "Deleted": "'deleted'",
+                "Updated": "'updated'"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\ChangedEntity": {
+            "kind": "enum: string",
+            "cases": {
+                "Article": "'article'",
+                "Customer": "'customer'",
+                "Manufacturer": "'manufacturer'",
+                "Order": "'order'",
+                "Setting": "'setting'",
+                "Variant": "'variant'"
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\EntityChange": {
+            "kind": "final class",
+            "properties": {
+                "$entity": "readonly Nuevo5\\PluginSdk\\Event\\ChangedEntity",
+                "$fields": "readonly array: list<string>",
+                "$ids": "readonly array: list<int>",
+                "$origin": "readonly Nuevo5\\PluginSdk\\Event\\ChangeOriginInfo",
+                "$status": "readonly ?Nuevo5\\PluginSdk\\Event\\StatusChange",
+                "$time": "readonly DateTimeImmutable",
+                "$type": "readonly Nuevo5\\PluginSdk\\Event\\ChangeType"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$entity": "Nuevo5\\PluginSdk\\Event\\ChangedEntity",
+                        "$type": "Nuevo5\\PluginSdk\\Event\\ChangeType",
+                        "$ids": "array: list<int>",
+                        "$fields": "array: list<string>",
+                        "$origin": "Nuevo5\\PluginSdk\\Event\\ChangeOriginInfo",
+                        "$time": "DateTimeImmutable",
+                        "$status": "?Nuevo5\\PluginSdk\\Event\\StatusChange = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Event\\StatusChange": {
+            "kind": "final class",
+            "properties": {
+                "$orderFrom": "readonly ?int",
+                "$orderTo": "readonly ?int",
+                "$paymentFrom": "readonly ?int",
+                "$paymentTo": "readonly ?int"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$orderFrom": "?int = null",
+                        "$orderTo": "?int = null",
+                        "$paymentFrom": "?int = null",
+                        "$paymentTo": "?int = null"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Listing\\ExtraColumn": {
+            "kind": "final class",
+            "constants": {
+                "TYPE_BOOLEAN": "'boolean'",
+                "TYPE_DATE": "'date'",
+                "TYPE_DATETIME": "'datetime'",
+                "TYPE_DECIMAL": "'decimal'",
+                "TYPE_INTEGER": "'integer'",
+                "TYPE_MONEY": "'money'",
+                "TYPE_TEXT": "'text'"
+            },
+            "properties": {
+                "$label": "readonly string",
+                "$name": "readonly string",
+                "$type": "readonly string",
+                "$visible": "readonly bool"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$name": "string",
+                        "$label": "string",
+                        "$type": "string",
+                        "$visible": "bool = false"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Listing\\ListColumnProvider": {
+            "kind": "interface",
+            "methods": {
+                "columns": {
+                    "parameters": {
+                        "$language": "string"
+                    },
+                    "return": "array: list<Nuevo5\\PluginSdk\\Listing\\ExtraColumn>"
+                },
+                "list": {
+                    "return": "string"
+                },
+                "rights": {
+                    "return": "array: list<array{0: string, 1: string}>"
+                },
+                "values": {
+                    "parameters": {
+                        "$ids": "array: list<int>",
+                        "$columns": "array: list<string>",
+                        "$language": "string"
+                    },
+                    "return": "array: array<int, array<string, string|int|float|bool|null>>"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\SdkVersion": {
+            "kind": "final class",
+            "constants": {
+                "MAJOR": "int",
+                "MINOR": "int"
+            },
+            "methods": {
+                "current": {
+                    "modifiers": "static",
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Webhook\\IncomingMessage": {
+            "kind": "final class",
+            "properties": {
+                "$id": "readonly string",
+                "$time": "readonly DateTimeImmutable"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$id": "string",
+                        "$time": "DateTimeImmutable"
+                    }
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Webhook\\IncomingSecrets": {
+            "kind": "final class",
+            "methods": {
+                "get": {
+                    "parameters": {
+                        "$name": "string"
+                    },
+                    "return": "string"
+                },
+                "renew": {
+                    "parameters": {
+                        "$name": "string"
+                    },
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Webhook\\IncomingVerifier": {
+            "kind": "interface",
+            "methods": {
+                "verify": {
+                    "parameters": {
+                        "$request": "Symfony\\Component\\HttpFoundation\\Request"
+                    },
+                    "return": "?Nuevo5\\PluginSdk\\Webhook\\IncomingMessage"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Webhook\\IncomingWebhook": {
+            "kind": "final class",
+            "attribute": "method",
+            "properties": {
+                "$maxBytes": "readonly int",
+                "$secret": "readonly string",
+                "$toleranceSeconds": "readonly int",
+                "$verifier": "readonly ?string: class-string<Nuevo5\\PluginSdk\\Webhook\\IncomingVerifier>|null"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$secret": "string = ''",
+                        "$maxBytes": "int = 262144",
+                        "$toleranceSeconds": "int = 300",
+                        "$verifier": "?string: class-string<Nuevo5\\PluginSdk\\Webhook\\IncomingVerifier>|null = null"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        "nuevo5.admin_api.controller",
+        "nuevo5.admin_api.dashboard_task",
+        "nuevo5.admin_api.dashboard_tile",
+        "nuevo5.admin_api.emotion_element",
+        "nuevo5.admin_api.entity_type",
+        "nuevo5.admin_api.entity_type_provider",
+        "nuevo5.admin_api.report",
+        "nuevo5.admin_api.search_provider",
+        "nuevo5.admin_api.translation_type",
+        "nuevo5.admin_api.translation_type_provider",
+        "nuevo5.admin_api.usage_provider",
+        "nuevo5.background_run_handler",
+        "nuevo5.plugin_sdk.change_listener",
+        "nuevo5.plugin_sdk.list_column",
+        "nuevo5.plugin_sdk.system_check"
+    ],
+    "extension.json": [
+        "sdk",
+        "prefix",
+        "entry",
+        "styles",
+        "rights"
+    ],
+    "schemas": {
+        "engine/Shopware/Bundle/ContentTypeBundle/Resources/contenttypes.xsd": "f866f643fb3fca1d",
+        "engine/Shopware/Components/Plugin/schema/acl.xsd": "76f5debad4dee8e3",
+        "engine/Shopware/Components/Plugin/schema/config.xsd": "d0f6a8e9cfe3b901",
+        "engine/Shopware/Components/Plugin/schema/cronjob.xsd": "965c941e8baac0e9",
+        "engine/Shopware/Components/Plugin/schema/menu.xsd": "1ffe6cb56ad60c12",
+        "engine/Shopware/Components/Plugin/schema/plugin.xsd": "ae379c8604c37661"
+    }
+}

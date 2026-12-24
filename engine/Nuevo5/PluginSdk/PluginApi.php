@@ -25,8 +25,18 @@ use Attribute;
  * members within one major version of the SDK ({@see SdkVersion}). Interfaces with this attribute get no new methods
  * within a major version. Classes without the attribute are internal and may change at any time. The names of the
  * service tags ({@see Tags}) are public as well.
+ *
+ * Members with "@internal" are not part of it. A change of the rest shows up in the snapshot plugin-sdk/api/php.json, see
+ * plugin-sdk/api/README.md.
  */
 #[Attribute(Attribute::TARGET_CLASS)]
 final class PluginApi
 {
+    /**
+     * @param bool $constructor false: only the shop creates objects of the class, the constructor may change at any time.
+     *                          For classes whose constructor tests need; otherwise "@internal" at the constructor does it.
+     */
+    public function __construct(public readonly bool $constructor = true)
+    {
+    }
 }

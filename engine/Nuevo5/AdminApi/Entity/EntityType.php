@@ -18,10 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Entity;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Type of record that selection fields can search and show (GET /v1/entities/{type}). Services with the tag
  * "nuevo5.admin_api.entity_type" are added without a change to other files (docs/backend/shared-records.md).
  */
+#[PluginApi]
 interface EntityType
 {
     /**

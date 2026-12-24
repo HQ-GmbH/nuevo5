@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Report;
 
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Report of the area "Auswertungen" (docs/backend/reports.md). Tag "nuevo5.admin_api.report"; plugins register their
@@ -29,6 +30,7 @@ use Nuevo5\AdminApi\Security\RegisteredRights;
  *
  * @phpstan-import-type Rights from RegisteredRights
  */
+#[PluginApi]
 interface Report
 {
     /**

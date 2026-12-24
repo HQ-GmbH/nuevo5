@@ -1,0 +1,214 @@
+{
+    "headers": [
+        "webhook-id",
+        "webhook-timestamp",
+        "webhook-signature"
+    ],
+    "types": [
+        "order.created",
+        "order.updated",
+        "order.deleted",
+        "customer.created",
+        "customer.updated",
+        "customer.deleted",
+        "article.created",
+        "article.updated",
+        "article.deleted",
+        "variant.created",
+        "variant.updated",
+        "variant.deleted",
+        "manufacturer.created",
+        "manufacturer.updated",
+        "manufacturer.deleted",
+        "setting.created",
+        "setting.updated",
+        "setting.deleted",
+        "webhook.test"
+    ],
+    "fields": {
+        "article.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "article.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "article.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "customer.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "customer.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "customer.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "manufacturer.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "manufacturer.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "manufacturer.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "order.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "order.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "order.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "data.status.orderFrom?": "int",
+            "data.status.orderTo?": "int",
+            "data.status.paymentFrom?": "int",
+            "data.status.paymentTo?": "int",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "setting.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "setting.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "setting.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "variant.created": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "variant.deleted": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        },
+        "variant.updated": {
+            "data.entity": "string",
+            "data.fields": "array",
+            "data.ids": "array",
+            "id": "string",
+            "origin.kind": "string",
+            "origin.tokenId?": "int",
+            "time": "string",
+            "type": "string"
+        }
+    }
+}

@@ -18,6 +18,9 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Entity;
 
+use Nuevo5\PluginSdk\PluginApi;
+
+#[PluginApi]
 final class EntityPage
 {
     /**

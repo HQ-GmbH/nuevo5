@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Security;
 
 use Enlight_Components_Session_Namespace;
+use Nuevo5\PluginSdk\PluginApi;
 use Shopware\Models\User\Role;
 use Shopware_Components_Acl;
 use stdClass;
@@ -27,6 +28,7 @@ use stdClass;
  * Who calls the Admin API: the signed-in backend user, with role, session and CSRF token, or an integration
  * with an access token (role of the token, no session). For public routes without a session, getIdentity() is null.
  */
+#[PluginApi(constructor: false)]
 final class AdminApiContext
 {
     public function __construct(

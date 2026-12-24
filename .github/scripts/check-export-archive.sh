@@ -45,8 +45,8 @@ while IFS= read -r file; do
 done < <(git ls-files 'engine/Shopware/Components/DependencyInjection/admin-api/*.xml' 'docs/admin-api/*.md' 'changelog.d/*.md' | grep -vxF 'changelog.d/README.md')
 
 # Tools that work on files outside of the archive, and descriptions for the development.
-if grep -qE '^(tools/(admin-api|changelog)|docs/backend)/.' "$list"; then
-    echo "::error::tools/admin-api/, tools/changelog/ and docs/backend/ must not be part of the release archive."
+if grep -qE '^(tools/(admin-api|changelog|plugin-api)|docs/backend)/.' "$list"; then
+    echo "::error::tools/admin-api/, tools/changelog/, tools/plugin-api/ and docs/backend/ must not be part of the release archive."
     failed=1
 fi
 

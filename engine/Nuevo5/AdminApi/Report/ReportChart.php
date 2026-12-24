@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Report;
 
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Chart of a report. The user chooses one of the measures: figures with different units never share an axis.
@@ -26,6 +27,7 @@ use InvalidArgumentException;
  * - "lines" and "columns": one position for every row in the order of the rows, one line or column for every column named
  * - "shares": bars with the share of the ten largest rows, always for the first column of the measure
  */
+#[PluginApi]
 final class ReportChart
 {
     public const LINES = 'lines';

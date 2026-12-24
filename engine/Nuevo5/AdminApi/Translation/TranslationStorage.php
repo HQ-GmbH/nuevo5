@@ -18,10 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Translation;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Where the translations of a type are in s_core_translations: one row per record (objectkey = id), or one
  * collective row per shop (objectkey = 1) with an entry for every id.
  */
+#[PluginApi]
 final class TranslationStorage
 {
     public const COLLECTIVE_KEY = 1;

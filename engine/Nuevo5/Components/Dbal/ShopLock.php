@@ -19,12 +19,14 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Dbal;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Named lock of this shop. GET_LOCK() of MySQL and MariaDB is valid for the whole database server, not for one
  * database: with the bare name, shops on the same server would block each other (e.g. the background runs of all shops
  * whose cron job starts at the same minute). The name therefore gets a part that depends on the database.
  */
+#[PluginApi]
 final class ShopLock
 {
     /**

@@ -1,0 +1,659 @@
+{
+    "types": {
+        "ActionBase": {
+            "confirm?": "Confirmation",
+            "icon?": "string",
+            "label": "Text",
+            "name": "string",
+            "order?": "number",
+            "rights?": "Right[]"
+        },
+        "ActionDefinition": [
+            "ActionBase & { place: 'record'; on: RecordKind; visible?: (c: { id: number; }) => boolean; run(c: { id: number; }): ActionReturn; }",
+            "ActionBase & { place: 'row'; on: ListKind; run(c: { id: number; }): ActionReturn; }",
+            "ActionBase & { place: 'selection'; on: ListKind; max?: number; run(c: { ids: number[]; }): ActionReturn; }",
+            "ActionBase & { place: 'toolbar'; on: ListKind; run(c: Record<string, never>): ActionReturn; }"
+        ],
+        "ActionResult": {
+            "failed?": "Array<{ id: number; reason: string; }>",
+            "message?": "Text",
+            "reload?": "boolean"
+        },
+        "ActionReturn": [
+            "ActionResult",
+            "Promise<ActionResult | void>",
+            "void"
+        ],
+        "AdminSdk": {
+            "actions": {
+                "add": "(action: ActionDefinition): void"
+            },
+            "api": "SdkApi",
+            "apiBase": "string",
+            "apiUrl": "(path: string): string",
+            "asset": "(file: string): string",
+            "can": "(resource: string, privilege: string): boolean",
+            "cards": {
+                "add": "(kind: CardKind, card: CardDefinition): void"
+            },
+            "columns": {
+                "cell": "(list: ListKind, column: string, component: Lazy): void"
+            },
+            "confirm": "(question: Confirmation): Promise<boolean>",
+            "emotion": {
+                "addElement": "(element: EmotionElement): void"
+            },
+            "guardUnsaved": "(dirty: Ref<boolean>): void",
+            "load": "(file: string): Promise<Component>",
+            "locale": "Readonly<Ref<'de' | 'en'>>",
+            "pageLink": "(name: string, params?: Record<string, string>, query?: Record<string, string>): RouteLocationRaw",
+            "pages": {
+                "add": "(page: PageDefinition): void"
+            },
+            "plugin": {
+                "label": "string",
+                "name": "string",
+                "prefix": "string",
+                "version": "string"
+            },
+            "recordLink": "(kind: RecordKind, id: number): RouteLocationRaw",
+            "router": {
+                "push": "(to: RouteLocationRaw): Promise<void>"
+            },
+            "t": "(key: string, values?: Record<string, string | number>): string",
+            "tabs": {
+                "add": "(kind: RecordKind, tab: TabDefinition): void"
+            },
+            "texts": "(messages: { de: Texts; en: Texts; }): void",
+            "tiles": {
+                "component": "(tile: string, component: Lazy): void"
+            },
+            "ui": "SdkComponents",
+            "version": "string",
+            "vue": "Pick<typeof import('vue'), SharedVue> & Record<SharedVueHelper, unknown>",
+            "vueI18n": "Pick<typeof import('vue-i18n'), SharedVueI18n>",
+            "vueRouter": "Pick<typeof import('vue-router'), SharedVueRouter>"
+        },
+        "AreaId": [
+            "'articles'",
+            "'content'",
+            "'customers'",
+            "'marketing'",
+            "'orders'",
+            "'reports'",
+            "'settings'"
+        ],
+        "CardDefinition": {
+            "extends": [
+                "TabDefinition"
+            ],
+            "position": "'main' | 'side'"
+        },
+        "CardKind": "Exclude<RecordKind, 'category'>",
+        "CellProps": {
+            "recordId": "number",
+            "value": "unknown"
+        },
+        "Confirmation": {
+            "confirmLabel": "Text",
+            "danger?": "boolean",
+            "text?": "Text",
+            "title": "Text"
+        },
+        "DateRangeValue": {
+            "from": "string | null",
+            "to": "string | null"
+        },
+        "ElementValue": [
+            "FieldValue",
+            "ReadonlyArray<Record<string, unknown>>"
+        ],
+        "ElementValues": "Readonly<Record<string, ElementValue>>",
+        "EmotionElement": {
+            "form?": "Lazy",
+            "icon?": "string",
+            "summary?": "(values: ElementValues) => { text?: string; mediaPath?: string; }",
+            "validate?": "(values: ElementValues, saved: ElementValues | null) => Record<string, string>",
+            "xType": "string"
+        },
+        "EmotionFormProps": {
+            "elementId": "number | null",
+            "errors": "Record<string, string>",
+            "fields": "ReadonlyArray<FormField & { default?: unknown; format?: string; }>",
+            "media": "Readonly<Record<string, { id: number; name: string; url: string | null; path: string | null; thumbnail: string | null; width: number | null; height: number | null; }>>",
+            "modelValue": "Record<string, ElementValue>",
+            "readonly": "boolean"
+        },
+        "EntityItem": {
+            "active": "boolean | null",
+            "description": "string | null",
+            "id": "number",
+            "label": "string",
+            "value": "number | string"
+        },
+        "FieldProps<T>": {
+            "disabled?": "boolean",
+            "errorMessages?": "string[]",
+            "hint?": "string",
+            "label?": "string",
+            "modelValue": "T",
+            "onUpdate:modelValue?": "(value: T) => void"
+        },
+        "FieldValue": [
+            "Array<string | number | boolean>",
+            "boolean",
+            "null",
+            "number",
+            "string"
+        ],
+        "FormField": {
+            "entity?": {
+                "filter?": "Record<string, string | number | boolean>",
+                "key": "'id' | 'number'",
+                "sortable?": "boolean",
+                "type": "string"
+            },
+            "group?": "string",
+            "help?": "string | null",
+            "label": "string",
+            "max?": "number",
+            "maxItems?": "number",
+            "maxLength?": "number",
+            "media?": {
+                "accept": "'image' | 'video' | 'any'",
+                "albumId": "number | null",
+                "allowExternal": "boolean",
+                "store": "'id' | 'path'"
+            },
+            "min?": "number",
+            "multiple?": "boolean",
+            "name": "string",
+            "options?": "Array<{ value: string | number | boolean; label: string; }>",
+            "readOnly?": "boolean",
+            "required?": "boolean",
+            "type": "'text' | 'textarea' | 'password' | 'html' | 'color' | 'boolean' | 'integer' | 'float' | 'select' | 'date' | 'datetime' | 'time' | 'interval' | 'media' | 'entity' | 'json'"
+        },
+        "Lazy": "() => Promise<Component | { default: Component; }>",
+        "ListColumn": {
+            "align?": "'start' | 'end'",
+            "currencyKey?": "string",
+            "format?": "'date' | 'datetime' | 'money' | 'number' | 'percent' | 'boolean'",
+            "key": "string",
+            "link?": "(item: Record<string, unknown>) => RouteLocationRaw",
+            "title": "string"
+        },
+        "ListFilter": {
+            "entity?": "string",
+            "key": "string",
+            "options?": "Array<{ value: string | number | boolean; label: string; }>",
+            "title": "string",
+            "type?": "'text' | 'number' | 'date-range' | 'select' | 'boolean' | 'entity'"
+        },
+        "ListKind": [
+            "'articles'",
+            "'customers'",
+            "'orders'"
+        ],
+        "MediaItem": {
+            "file": "string | null",
+            "mediaId": "number",
+            "name": "string",
+            "path": "string | null",
+            "url": "string | null"
+        },
+        "MenuPlace": {
+            "area": "AreaId | 'own'",
+            "hint?": "Text",
+            "icon?": "string",
+            "label": "Text",
+            "order?": "number"
+        },
+        "PageDefinition": {
+            "component": "Lazy",
+            "fluid?": "boolean",
+            "menu?": "MenuPlace",
+            "name": "string",
+            "path": "string",
+            "replaces?": {
+                "action?": "string",
+                "controller": "string"
+            },
+            "rights?": "Right[]",
+            "title": "Text"
+        },
+        "RecordKind": [
+            "'article'",
+            "'category'",
+            "'customer'",
+            "'order'"
+        ],
+        "RecordProps": {
+            "changed": "string | null",
+            "readonly": "boolean",
+            "recordId": "number"
+        },
+        "Register": "(sdk: AdminSdk) => void | Promise<void>",
+        "Right": "[ resource: string, privilege: string ]",
+        "SdkApi": {
+            "delete": "<T = void>(path: string, body?: unknown): Promise<T>",
+            "download": "(path: string, fileName?: string): Promise<void>",
+            "get": "<T>(path: string): Promise<T>",
+            "patch": "<T>(path: string, body?: unknown): Promise<T>",
+            "post": "<T>(path: string, body?: unknown): Promise<T>",
+            "put": "<T>(path: string, body?: unknown): Promise<T>"
+        },
+        "SdkComponent<TProps, TSlots = Record<never, never>, TExposed = Record<never, never>>": "new () => { $props: TProps; $slots: TSlots; } & TExposed",
+        "SdkComponents": {
+            "CodeField": {
+                "props": {
+                    "&": [
+                        "FieldProps<string>"
+                    ],
+                    "label": "string",
+                    "maxlength?": "number",
+                    "readonly?": "boolean",
+                    "rows?": "number"
+                }
+            },
+            "ConfigForm": {
+                "props": {
+                    "errors?": "Record<string, string>",
+                    "fields": "FormField[]",
+                    "groups?": "Array<{ name: string; label: string; help?: string | null; collapsed?: boolean; }>",
+                    "modelValue": "Record<string, FieldValue>",
+                    "onUpdate:modelValue?": "(value: Record<string, FieldValue>) => void"
+                }
+            },
+            "DataChart": {
+                "props": {
+                    "categories": "ReadonlyArray<{ key: string; label: string; short?: string; }>",
+                    "categoryTitle": "string",
+                    "details?": "ReadonlyArray<{ key: string; name: string; values: readonly string[]; }>",
+                    "format?": "(value: number) => string",
+                    "series": "ReadonlyArray<{ key: string; name: string; values: ReadonlyArray<number | null>; }>",
+                    "title": "string",
+                    "type?": "'columns' | 'lines'",
+                    "whole?": "boolean"
+                }
+            },
+            "DateRange": {
+                "props": {
+                    "&": [
+                        "FieldProps<DateRangeValue>"
+                    ],
+                    "clearable?": "boolean",
+                    "max?": "string",
+                    "readonly?": "boolean"
+                }
+            },
+            "EntityField": {
+                "props": {
+                    "&": [
+                        "FieldProps<number | string | Array<number | string> | null>"
+                    ],
+                    "filter?": "Record<string, string | number | boolean>",
+                    "maxItems?": "number",
+                    "multiple?": "boolean",
+                    "onPicked?": "(items: EntityItem[]) => void",
+                    "readonly?": "boolean",
+                    "sortable?": "boolean",
+                    "type": "string",
+                    "valueKey?": "'id' | 'number'"
+                }
+            },
+            "ErrorMessage": {
+                "props": {
+                    "error": "unknown",
+                    "onRetry?": "() => void"
+                }
+            },
+            "HtmlEditor": {
+                "props": {
+                    "&": [
+                        "FieldProps<string>"
+                    ],
+                    "label": "string",
+                    "maxlength?": "number"
+                }
+            },
+            "InfoHint": {
+                "props": {
+                    "id": "string",
+                    "label": "string",
+                    "text": "string"
+                }
+            },
+            "MediaField": {
+                "props": {
+                    "&": [
+                        "FieldProps<number | string | Array<number | string> | null>"
+                    ],
+                    "accept?": "'image' | 'video' | 'any'",
+                    "albumId?": "number | null",
+                    "allowExternal?": "boolean",
+                    "maxItems?": "number",
+                    "multiple?": "boolean",
+                    "onPicked?": "(items: MediaItem[]) => void",
+                    "readonly?": "boolean",
+                    "store?": "'id' | 'path'"
+                }
+            },
+            "PageHeader": {
+                "props": {
+                    "subtitle?": "string",
+                    "title": "string"
+                },
+                "slots": {
+                    "actions?": "Slot",
+                    "status?": "Slot"
+                }
+            },
+            "ResourceList": {
+                "props": {
+                    "columns": "ListColumn[]",
+                    "emptyText?": "string",
+                    "exportable?": "boolean",
+                    "filters?": "ListFilter[]",
+                    "itemKey": "string",
+                    "resource": "string",
+                    "searchLabel?": "string",
+                    "selectable?": "boolean"
+                },
+                "slots": {
+                    "[cell: `item.${string}`]?": "Slot<{ item: Record<string, unknown>; value: unknown; }>",
+                    "bulk?": "Slot<{ selected: unknown[]; }>",
+                    "toolbar?": "Slot"
+                },
+                "exposed": {
+                    "reload": "(): Promise<void>"
+                }
+            },
+            "ShopSelect": {
+                "props": {
+                    "&": [
+                        "FieldProps<number | number[] | null>"
+                    ],
+                    "allLabel?": "string",
+                    "allowAll?": "boolean",
+                    "mainOnly?": "boolean",
+                    "multiple?": "boolean",
+                    "readonly?": "boolean"
+                }
+            },
+            "TranslationButton": {
+                "props": {
+                    "field?": "string",
+                    "label?": "string",
+                    "onSaved?": "() => void",
+                    "recordId": "number | null",
+                    "type": "string"
+                }
+            }
+        },
+        "SdkProblem": {
+            "code": "string | null",
+            "extends": [
+                "Error"
+            ],
+            "fields": "ReadonlyArray<{ field: string; code: string; }>",
+            "status": "number"
+        },
+        "SharedVue": [
+            "'BaseTransition'",
+            "'Comment'",
+            "'EffectScope'",
+            "'Fragment'",
+            "'KeepAlive'",
+            "'ReactiveEffect'",
+            "'Static'",
+            "'Teleport'",
+            "'Text'",
+            "'Transition'",
+            "'TransitionGroup'",
+            "'camelize'",
+            "'capitalize'",
+            "'cloneVNode'",
+            "'computed'",
+            "'createApp'",
+            "'createBlock'",
+            "'createCommentVNode'",
+            "'createElementBlock'",
+            "'createElementVNode'",
+            "'createSlots'",
+            "'createStaticVNode'",
+            "'createTextVNode'",
+            "'createVNode'",
+            "'customRef'",
+            "'defineAsyncComponent'",
+            "'defineComponent'",
+            "'defineEmits'",
+            "'defineExpose'",
+            "'defineModel'",
+            "'defineOptions'",
+            "'defineProps'",
+            "'defineSlots'",
+            "'effect'",
+            "'effectScope'",
+            "'getCurrentInstance'",
+            "'getCurrentScope'",
+            "'getCurrentWatcher'",
+            "'getTransitionRawChildren'",
+            "'guardReactiveProps'",
+            "'h'",
+            "'hasInjectionContext'",
+            "'inject'",
+            "'isMemoSame'",
+            "'isProxy'",
+            "'isReactive'",
+            "'isReadonly'",
+            "'isRef'",
+            "'isRuntimeOnly'",
+            "'isShallow'",
+            "'isVNode'",
+            "'markRaw'",
+            "'mergeProps'",
+            "'nextTick'",
+            "'normalizeClass'",
+            "'normalizeProps'",
+            "'normalizeStyle'",
+            "'onActivated'",
+            "'onBeforeMount'",
+            "'onBeforeUnmount'",
+            "'onBeforeUpdate'",
+            "'onDeactivated'",
+            "'onErrorCaptured'",
+            "'onMounted'",
+            "'onRenderTracked'",
+            "'onRenderTriggered'",
+            "'onScopeDispose'",
+            "'onServerPrefetch'",
+            "'onUnmounted'",
+            "'onUpdated'",
+            "'onWatcherCleanup'",
+            "'openBlock'",
+            "'popScopeId'",
+            "'provide'",
+            "'proxyRefs'",
+            "'pushScopeId'",
+            "'reactive'",
+            "'readonly'",
+            "'ref'",
+            "'render'",
+            "'renderList'",
+            "'renderSlot'",
+            "'resolveComponent'",
+            "'resolveDirective'",
+            "'resolveDynamicComponent'",
+            "'resolveTransitionHooks'",
+            "'setBlockTracking'",
+            "'setTransitionHooks'",
+            "'shallowReactive'",
+            "'shallowReadonly'",
+            "'shallowRef'",
+            "'stop'",
+            "'toDisplayString'",
+            "'toHandlerKey'",
+            "'toHandlers'",
+            "'toRaw'",
+            "'toRef'",
+            "'toRefs'",
+            "'toValue'",
+            "'triggerRef'",
+            "'unref'",
+            "'useAttrs'",
+            "'useCssModule'",
+            "'useCssVars'",
+            "'useId'",
+            "'useModel'",
+            "'useSlots'",
+            "'useTemplateRef'",
+            "'useTransitionState'",
+            "'vModelCheckbox'",
+            "'vModelDynamic'",
+            "'vModelRadio'",
+            "'vModelSelect'",
+            "'vModelText'",
+            "'vShow'",
+            "'version'",
+            "'warn'",
+            "'watch'",
+            "'watchEffect'",
+            "'watchPostEffect'",
+            "'watchSyncEffect'",
+            "'withCtx'",
+            "'withDefaults'",
+            "'withDirectives'",
+            "'withKeys'",
+            "'withMemo'",
+            "'withModifiers'",
+            "'withScopeId'"
+        ],
+        "SharedVueHelper": [
+            "'createPropsRestProxy'",
+            "'mergeDefaults'",
+            "'mergeModels'",
+            "'withAsyncContext'"
+        ],
+        "SharedVueI18n": [
+            "'I18nD'",
+            "'I18nN'",
+            "'I18nT'",
+            "'useI18n'"
+        ],
+        "SharedVueRouter": [
+            "'NavigationFailureType'",
+            "'RouterLink'",
+            "'RouterView'",
+            "'isNavigationFailure'",
+            "'onBeforeRouteLeave'",
+            "'onBeforeRouteUpdate'",
+            "'routeLocationKey'",
+            "'routerKey'",
+            "'useLink'",
+            "'useRoute'",
+            "'useRouter'"
+        ],
+        "Slot<T = undefined>": "(props: T) => unknown",
+        "TabDefinition": {
+            "component": "Lazy",
+            "name": "string",
+            "order?": "number",
+            "rights?": "Right[]",
+            "title": "Text",
+            "visible?": "(record: { id: number; }) => boolean"
+        },
+        "Text": [
+            "string",
+            "{ key: string; values?: Record<string, string | number>; }"
+        ],
+        "Texts": {
+            "[key: string]?": "string | Texts"
+        },
+        "TileProps": {
+            "data": "Record<string, unknown>"
+        }
+    },
+    "components": [
+        "VAlert",
+        "VApp",
+        "VAppBar",
+        "VAppBarNavIcon",
+        "VAppBarTitle",
+        "VAutocomplete",
+        "VBtn",
+        "VBtnToggle",
+        "VCard",
+        "VCardActions",
+        "VCardItem",
+        "VCardSubtitle",
+        "VCardText",
+        "VCardTitle",
+        "VCheckbox",
+        "VCheckboxBtn",
+        "VChip",
+        "VChipGroup",
+        "VCol",
+        "VCombobox",
+        "VContainer",
+        "VDataTable",
+        "VDataTableServer",
+        "VDialog",
+        "VDivider",
+        "VFileInput",
+        "VForm",
+        "VIcon",
+        "VInput",
+        "VList",
+        "VListGroup",
+        "VListItem",
+        "VListSubheader",
+        "VMain",
+        "VMenu",
+        "VNavigationDrawer",
+        "VPagination",
+        "VProgressLinear",
+        "VRadio",
+        "VRadioGroup",
+        "VRow",
+        "VSelect",
+        "VSheet",
+        "VSnackbar",
+        "VSpacer",
+        "VSwitch",
+        "VTab",
+        "VTable",
+        "VTabs",
+        "VTextField",
+        "VTextarea",
+        "VThemeProvider",
+        "VWindow",
+        "VWindowItem"
+    ],
+    "colors": [
+        "background",
+        "error",
+        "info",
+        "muted",
+        "on-background",
+        "on-error",
+        "on-primary",
+        "on-secondary",
+        "on-selection",
+        "on-success",
+        "on-surface",
+        "on-warning",
+        "primary",
+        "secondary",
+        "selection",
+        "success",
+        "surface",
+        "surface-light",
+        "warning"
+    ],
+    "libraries": {
+        "vue": "3",
+        "vue-router": "5",
+        "vue-i18n": "11",
+        "vuetify": "4"
+    }
+}

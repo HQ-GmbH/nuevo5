@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Where a tile, a task or a search hit leads: a page of the new backend by the name of its route, or an entry of the
  * menu by controller and action. The user interface opens the new page of the entry if there is one, otherwise the
  * embedded classic module, and shows no link if the role does not see the entry.
  */
+#[PluginApi]
 final class BackendLink
 {
     /**

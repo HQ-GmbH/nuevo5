@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Listing;
 
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Column of a list of the Admin API: what clients may sort and filter by (docs/BACKEND-ARCHITEKTUR.md, C2).
@@ -30,6 +31,7 @@ use InvalidArgumentException;
  * index on its attr columns): sorting by them reads and sorts all matching rows before the first page is returned.
  * The schema reports it, so that clients can warn or offer a filter first.
  */
+#[PluginApi]
 final class ListColumn
 {
     public const TYPE_STRING = 'string';

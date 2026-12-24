@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Dashboard;
 
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Row of the tile "Zu erledigen": something that waits for the user, with a number and a link. Tag
@@ -27,6 +28,7 @@ use Nuevo5\AdminApi\Security\RegisteredRights;
  *
  * @phpstan-import-type Rights from RegisteredRights
  */
+#[PluginApi]
 interface DashboardTask
 {
     /**

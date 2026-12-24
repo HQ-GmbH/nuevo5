@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Attribute;
 
 use Attribute;
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Allows exporting a list of the Admin API as CSV or XLSX (docs/backend/list-exports.md). Stands next to
@@ -28,6 +29,7 @@ use InvalidArgumentException;
  *
  * Every list says whether its rows hold personal data; exports of such lists are written to the backend log.
  */
+#[PluginApi]
 #[Attribute(Attribute::TARGET_METHOD)]
 final class ListExport
 {

@@ -19,10 +19,12 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Usage;
 
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Records of one type that use a record.
  */
+#[PluginApi]
 final class Usage
 {
     public const EFFECT_BLOCKS = 'blocks';

@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Usage;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Finds the records that use records of a type (service tag "nuevo5.admin_api.usage_provider"). Several providers
  * for the same type are combined, so a plugin reports that it uses e.g. a manufacturer. Plugins repeat the type in the
  * attribute "record-type" of the tag: the shop needs it if it cannot create the service, see {@see MissingUsageProviders}.
  */
+#[PluginApi]
 interface UsageProvider
 {
     /**

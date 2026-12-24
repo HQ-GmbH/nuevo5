@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Report;
 
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Column of a report. The type decides how the page and the export show the values:
@@ -27,6 +28,7 @@ use InvalidArgumentException;
  * - "text", "integer", "decimal", "money" (in the default currency), "percent" (12.5 is 12.5 %)
  * - "url": address of another website, shown as text with a link
  */
+#[PluginApi]
 final class ReportColumn
 {
     public const TYPES = ['day', 'month', 'week', 'weekday', 'hour', 'text', 'integer', 'decimal', 'money', 'percent', 'url'];

@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Attribute;
 
 use Attribute;
 use InvalidArgumentException;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Declares a method of an Admin API controller as an endpoint.
@@ -36,6 +37,7 @@ use InvalidArgumentException;
  * Any other query parameter is answered with 400 before the method is called, so that a typo such as "search"
  * instead of "q" does not silently return an unfiltered list. Default: no query parameters.
  */
+#[PluginApi]
 #[Attribute(Attribute::TARGET_METHOD)]
 final class AdminRoute
 {

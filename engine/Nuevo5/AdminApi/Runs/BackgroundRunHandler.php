@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Runs;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * A kind of run in the run tables (s_nuevo5_article_mass_edit_runs with "type", s_nuevo5_article_mass_edit_items)
  * that the background worker ({@see BackgroundRuns}) continues: mass editing, import and export of articles; further
@@ -28,6 +30,7 @@ namespace Nuevo5\AdminApi\Runs;
  * (as for a request), so that the browser, the console and the worker never work on a run at the same time. A run
  * leaves the working statuses when it is finished (or waits for a decision, like a checked import).
  */
+#[PluginApi]
 interface BackgroundRunHandler
 {
     /**

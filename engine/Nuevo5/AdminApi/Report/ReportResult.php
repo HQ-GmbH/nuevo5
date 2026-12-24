@@ -18,11 +18,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Report;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * Figures of a report. Rows may hold further keys that no column shows, e.g. ids for links.
  *
  * @phpstan-type Row array<string, string|int|float|bool|null>
  */
+#[PluginApi]
 final class ReportResult
 {
     /**

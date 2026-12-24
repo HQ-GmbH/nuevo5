@@ -19,10 +19,12 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\GlobalSearch;
 
 use Nuevo5\AdminApi\Dashboard\BackendLink;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Hit of a plugin in the global search, e.g. a page or a function that is not in the menu.
  */
+#[PluginApi]
 final class SearchHit
 {
     /**

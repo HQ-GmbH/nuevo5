@@ -17,9 +17,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\SystemCheck;
 
+use Nuevo5\PluginSdk\PluginApi;
+
 /**
  * How serious a result is. "unknown" means that something could not be checked: it never counts as fine.
  */
+#[PluginApi]
 enum Severity: string
 {
     case Ok = 'ok';

@@ -19,11 +19,13 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Translation;
 
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\PluginSdk\PluginApi;
 
 /**
  * Field of a translation: name in the API, key in the stored translation and one of the field types of
  * ConfigFieldMapper.
  */
+#[PluginApi]
 final class TranslationField
 {
     public readonly string $key;
