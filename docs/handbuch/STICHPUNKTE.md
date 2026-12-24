@@ -2966,6 +2966,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Ereignisse: `plugin/swEmotionAutofill/onLoad`, `onLoaded`, `onFailed`, dazu `plugin/swEmotionLoader/onLoadEmotionFailed`.
 - Einzelheiten: `docs/backend/emotion-autofill.md`.
 
+### Storefront-Ereignisse ohne jQuery
+
+- Was: Bitte nutze in neuen Plugins kein jQuery mehr, sondern reines JavaScript oder Vue. Das Theme Responsive meldet Änderungen der Seite als native Ereignisse `nuevo5:…` auf `document`; `$.publish` bleibt unverändert.
+- Wo: Tabelle, Beispiele und Grenzen in [`storefront-ereignisse.md`](storefront-ereignisse.md).
+- Fundstellen: `themes/Frontend/Responsive/frontend/_public/src/js/nuevo5.events.js`, `themes/Frontend/Responsive/tests/nuevo5.events-spec.js`.
+
 ---
 
 ## 3. Entwicklung und Betrieb
