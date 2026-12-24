@@ -260,7 +260,7 @@ class ParallelWritesTest extends TestCase
             $transport->broken = false;
             $shop = $container->get('shop');
             $locale = $container->get(Zend_Locale::class)->toString();
-            $language = $this->connection->fetchOne('SELECT language FROM s_order WHERE id = ?', [$this->orderId]);
+            $language = (string) $this->connection->fetchOne('SELECT language FROM s_order WHERE id = ?', [$this->orderId]);
             $this->connection->update('s_order', ['language' => '2'], ['id' => $this->orderId]);
             try {
                 static::assertSame(StatusMail::Sent, $writer->change('AcmeOne', $this->orderId, new OrderStatusUpdate(2, sendMail: true))->mail);
