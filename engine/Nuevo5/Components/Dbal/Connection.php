@@ -57,7 +57,9 @@ use Throwable;
 class Connection extends DbalConnection
 {
     /**
-     * @var list<Closure(): void>
+     * With the nesting level of the transaction each one belongs to
+     *
+     * @var list<array{int, Closure(): void}>
      */
     private array $afterCommit = [];
 
@@ -73,14 +75,14 @@ class Connection extends DbalConnection
 
     /**
      * Runs the callback after the commit of the outermost transaction, at once without a transaction. After a rollback
-     * of the outermost transaction it is dropped. The data is saved already, so the callback must not throw.
+     * of the transaction it was registered in, or of one around that, it is dropped. The data is saved already, so the callback must not throw.
      *
      * @param Closure(): void $callback
      */
     public function afterCommit(Closure $callback): void
     {
         if ($this->isTransactionActive()) {
-            $this->afterCommit[] = $callback;
+            $this->afterCommit[] = [$this->getTransactionNestingLevel(), $callback];
 
             return;
         }
@@ -120,10 +122,15 @@ class Connection extends DbalConnection
         $observer?->transactionCommitted();
 
         if ($this->isTransactionActive()) {
+            // They belong to the transaction around the committed one now
+            foreach ($this->afterCommit as $key => [$callbackLevel]) {
+                $this->afterCommit[$key][0] = min($callbackLevel, $level - 1);
+            }
+
             return;
         }
 
-        $callbacks = $this->afterCommit;
+        $callbacks = array_column($this->afterCommit, 1);
         $this->afterCommit = [];
         foreach ($callbacks as $callback) {
             $callback();
@@ -139,6 +146,8 @@ class Connection extends DbalConnection
             if ($level > 0) {
                 $this->transactionObserver?->transactionLost($level);
             }
+            // What was registered in the lost transaction was not saved, even if the one around it is committed
+            $this->afterCommit = array_values(array_filter($this->afterCommit, static fn (array $entry): bool => $entry[0] < $level));
             $this->dropCallbacksWithoutTransaction();
         }
     }

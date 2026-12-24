@@ -70,6 +70,27 @@ class ConnectionAfterCommitTest extends TestCase
         static::assertSame([], $this->calls);
     }
 
+    public function testIsDroppedAfterARollbackOfAnInnerTransaction(): void
+    {
+        $connection = $this->createConnection();
+        $connection->beginTransaction();
+        $this->register($connection, 'outer');
+        $connection->beginTransaction();
+        $this->register($connection, 'lost');
+        $connection->beginTransaction();
+        $this->register($connection, 'committed in the lost one');
+        $connection->commit();
+        $connection->rollBack();
+        $connection->beginTransaction();
+        $this->register($connection, 'inner');
+        $connection->commit();
+        $connection->beginTransaction();
+        $connection->rollBack();
+        $connection->commit();
+
+        static::assertSame(['outer', 'inner'], $this->calls);
+    }
+
     public function testIsDroppedWhenTheConnectionIsClosed(): void
     {
         $connection = $this->createConnection();
