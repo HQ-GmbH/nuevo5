@@ -21,7 +21,9 @@ namespace Shopware\Tests\Unit\Components\Dbal;
 use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Nuevo5\Components\Dbal\Connection;
+use Nuevo5\PluginSdk\Internal\TransactionObserver;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class ConnectionAfterCommitTest extends TestCase
 {
@@ -68,6 +70,58 @@ class ConnectionAfterCommitTest extends TestCase
         static::assertSame([], $this->calls);
     }
 
+    public function testIsDroppedWhenTheConnectionIsClosed(): void
+    {
+        $connection = $this->createConnection();
+        $connection->beginTransaction();
+        $this->register($connection, 'a');
+        $connection->close();
+        $connection->beginTransaction();
+        $connection->commit();
+
+        static::assertSame([], $this->calls);
+    }
+
+    public function testIsDroppedWhenTheCommitFails(): void
+    {
+        $driverConnection = static::createStub(Driver\Connection::class);
+        $answers = [static fn () => throw new RuntimeException('connection lost')];
+        $driverConnection->method('commit')->willReturnCallback(static function () use (&$answers): void {
+            $answer = array_shift($answers);
+            if ($answer !== null) {
+                $answer();
+            }
+        });
+        $connection = $this->createConnection($driverConnection);
+        $connection->beginTransaction();
+        $this->register($connection, 'a');
+        try {
+            $connection->commit();
+            static::fail('The commit has to fail');
+        } catch (RuntimeException $exception) {
+            static::assertSame('connection lost', $exception->getMessage());
+        }
+        $connection->beginTransaction();
+        $connection->commit();
+
+        static::assertSame([], $this->calls);
+    }
+
+    public function testTheObserverOfThePluginSdkHearsOfTheCommitFirst(): void
+    {
+        $observer = static::createStub(TransactionObserver::class);
+        $observer->method('transactionCommitted')->willReturnCallback(function (): void {
+            $this->calls[] = 'observer';
+        });
+        $connection = $this->createConnection();
+        $connection->observeTransactions($observer);
+        $connection->beginTransaction();
+        $this->register($connection, 'a');
+        $connection->commit();
+
+        static::assertSame(['observer', 'a'], $this->calls);
+    }
+
     private function register(Connection $connection, string $name): void
     {
         Connection::runAfterCommit($connection, function () use ($name): void {
@@ -75,10 +129,10 @@ class ConnectionAfterCommitTest extends TestCase
         });
     }
 
-    private function createConnection(): Connection
+    private function createConnection(?Driver\Connection $driverConnection = null): Connection
     {
         $driver = static::createStub(Driver::class);
-        $driver->method('connect')->willReturn(static::createStub(Driver\Connection::class));
+        $driver->method('connect')->willReturn($driverConnection ?? static::createStub(Driver\Connection::class));
         $driver->method('getDatabasePlatform')->willReturn(new MySQLPlatform());
 
         // DriverManager only takes the name of a driver class, not a stub
