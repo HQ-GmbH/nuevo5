@@ -6,7 +6,6 @@
 import { execFile } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,8 +18,9 @@ import { i18n } from '../src/i18n';
 import { world, type World } from './support/extensions';
 import { createApp, TreeNode } from './support/nodeTree';
 
-const app = fileURLToPath(new URL('..', import.meta.url));
-const sdk = fileURLToPath(new URL('../../plugin-sdk', import.meta.url));
+// import.meta.url is the address of a page in this environment
+const app = process.cwd();
+const sdk = join(app, '../plugin-sdk');
 const own = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
 // Below admin-app/, so that the packages of the plugin find their own dependencies as after "npm install"
 const work = mkdtempSync(join(app, '.sdk-examples-'));
@@ -129,7 +129,7 @@ describe('example with a build', () => {
       const answers: Record<string, unknown> = {
         '/tables': { data: [{ id: 7, name: 'Hemden', rows: 1, articles: 3 }] },
         '/tables/7': table,
-        '/articles/5': { articleId: 5, tableId: 7, tables: [{ id: 7, name: 'Hemden' }] },
+        '/articles/5': { tableId: 7, tables: [{ value: 7, label: 'Hemden' }] },
         '/orders/5': { data: [{ articleId: 5, name: 'Oxford', table: 'Hemden' }] },
       };
       if (!(route in answers)) {
