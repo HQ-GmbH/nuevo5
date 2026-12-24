@@ -61,7 +61,9 @@ async function start(plugin: string, prefix: string, folder: string): Promise<vo
   const used = world({ [plugin]: () => undefined });
   const { default: load } = await import(/* @vite-ignore */ native) as { default: (url: string) => Promise<{ default?: unknown }> };
   parts.importModule = (url) => load(`file://${folder}/${url.split('/Resources/admin/')[1]!}`);
-  await used.router.push(`/ext/${prefix}`).catch(() => undefined);
+  // the page itself needs a browser
+  used.router.beforeEach(() => false);
+  await used.router.push(`/ext/${prefix}`);
   expect(errors.mock.calls).toEqual([]);
   expect(extensions.loaded).toEqual([plugin]);
 }
@@ -86,11 +88,11 @@ describe('example with a build', () => {
     const actions = [actionsFor('record', 'article', all, 1), actionsFor('row', 'articles', all), actionsFor('selection', 'articles', all), actionsFor('toolbar', 'articles', all)];
     expect(actions.map((found) => found.map(({ key }) => key))).toEqual(['clear', 'clear', 'assign', 'tables'].map((name) => [`acme-size-advisor.${name}`]));
     const elements = emotionElements();
-    expect(elements.map(({ xType }) => xType)).toEqual(['acme-size-table']);
+    expect(elements.map(({ element }) => element.xType)).toEqual(['acme-size-table']);
     // every component can be loaded and is one
     const components = [
       ...extensionPages(), ...tabsFor('article', 1, all), ...cardsFor('order', 'side', 1, all),
-      cellFor('articles', 'ext.acme-size-advisor.table'), tileFor('acme-size-advisor-gaps'), { component: elements[0]?.form },
+      cellFor('articles', 'ext.acme-size-advisor.table'), tileFor('acme-size-advisor-gaps'), { component: elements[0]?.element.form },
     ].map((item) => item?.component);
     expect(components).toHaveLength(8);
     for (const component of components) {

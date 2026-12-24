@@ -57,7 +57,7 @@ class ExtensionCheckTest extends TestCase
             'Resources/services.xml' => self::services('<service id="AcmeX\Api\A"><tag name="nuevo5.admin_api.controller"/></service>'
                 . '<prototype namespace="AcmeX\Service\" resource="../Service"/><prototype namespace="AcmeX\" resource="../*" exclude="../Api"/>'
                 . '<instanceof id="AcmeX\Handler"><tag name="acme.handler"/></instanceof>'),
-            'Resources/frontend/js/acme.js' => "// like $.plugin() of jQuery\nconst $ = (a) => a; const text = `${$(1)}`; document.addEventListener('nuevo5:after-replace', () => a.$.each());",
+            'Resources/frontend/js/acme.js' => "// like $.plugin() of jQuery\n" . 'const $ = (a) => a; const text = `${$(1)}`; document.addEventListener("nuevo5:after-replace", () => a.$.each());',
         ]));
         static::assertSame([], $this->check(['Resources/frontend/js/acme.js' => "$.plugin('acmeX', {});"]), 'plugins from before the SDK keep their scripts');
         static::assertSame([], $this->check([]), 'plugin that does not use the SDK');
