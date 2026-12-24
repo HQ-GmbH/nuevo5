@@ -16,7 +16,7 @@ sdk.pages.add({ name: 'table', path: 'tables/:id(\\d+)', title: 'editTitle', rig
 sdk.pages.add({ name: 'assign', path: 'assign', title: 'assign', rights: UPDATE, component: () => import('./AssignPage.vue') });
 ```
 
-- Adresse: `/admin/ext/<präfix>/<path>`. Eine Zahl darin heißt `:id(\\d+)`, die Seite liest sie mit `useRoute().params`.
+- Adresse: `/admin/ext/<präfix>/<path>`. Eine Zahl darin heißt `:id(\d+)` (in JavaScript als `'tables/:id(\\d+)'`), die Seite liest sie mit `useRoute().params`.
 - `menu.area`: `orders`, `articles`, `customers`, `content`, `marketing`, `reports`, `settings` oder `own` für einen eigenen Hauptpunkt. Seiten ohne `menu` erreichst Du über `sdk.pageLink('table', { id: '5' })`.
 - `replaces: { controller: 'AcmeOld' }`: Der klassische Menüpunkt Deines Plugins öffnet diese Seite.
 - Die Seite selbst beginnt mit `sdk.ui.PageHeader`. `sdk.guardUnsaved(dirty)` fragt vor dem Verlassen nach.

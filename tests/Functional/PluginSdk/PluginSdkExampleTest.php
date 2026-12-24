@@ -238,11 +238,10 @@ class PluginSdkExampleTest extends TestCase
     public function testDeletedArticleLosesItsTable(): void
     {
         $this->connection->rollBack();
-        $row = ['article_id' => 99999999, 'table_id' => 1];
         $table = $this->tableOfArticles();
         $left = fn (): int => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $table . ' WHERE article_id = 99999999');
         try {
-            $this->connection->insert($table, $row + ['created_at' => '2026-12-24 10:00:00']);
+            $this->connection->executeStatement('INSERT INTO ' . $table . " (article_id, table_id, created_at) VALUES (99999999, 1, '2026-12-24 10:00:00')");
             $recorder = $this->getContainer()->get(ChangeRecorder::class);
 
             $recorder->record(ChangedEntity::Article, ChangeType::Updated, [99999999], ['name']);
@@ -254,7 +253,7 @@ class PluginSdkExampleTest extends TestCase
             $this->kernel->terminate(Request::create('/'), new Response());
             static::assertSame(0, $left());
         } finally {
-            $this->connection->delete($table, $row);
+            $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE article_id = 99999999');
             $this->connection->beginTransaction();
         }
     }

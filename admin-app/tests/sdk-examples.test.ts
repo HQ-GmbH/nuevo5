@@ -1,3 +1,4 @@
+// @vitest-environment client-templates
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Examples and templates of the plugin SDK (plugin-sdk/): they pass the type check, their build has the files the backend
@@ -9,10 +10,14 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Component, h } from 'vue';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { parts } from '../src/extensions/files';
 import { actionsFor, cardsFor, cellFor, clearRegistry, emotionElements, extensionPages, tabsFor, tileFor } from '../src/extensions/registry';
 import { extensions } from '../src/extensions/state';
-import { world } from './support/extensions';
+import { i18n } from '../src/i18n';
+import { world, type World } from './support/extensions';
+import { createApp, TreeNode } from './support/nodeTree';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const sdk = fileURLToPath(new URL('../../plugin-sdk', import.meta.url));
@@ -57,7 +62,7 @@ async function tool(folder: string, file: string, ...args: string[]): Promise<vo
 }
 
 /** Starts a built or plain plugin as the backend does. */
-async function start(plugin: string, prefix: string, folder: string): Promise<void> {
+async function start(plugin: string, prefix: string, folder: string): Promise<World> {
   const used = world({ [plugin]: () => undefined });
   const { default: load } = await import(/* @vite-ignore */ native) as { default: (url: string) => Promise<{ default?: unknown }> };
   parts.importModule = (url) => load(`file://${folder}/${url.split('/Resources/admin/')[1]!}`);
@@ -66,6 +71,21 @@ async function start(plugin: string, prefix: string, folder: string): Promise<vo
   await used.router.push(`/ext/${prefix}`);
   expect(errors.mock.calls).toEqual([]);
   expect(extensions.loaded).toEqual([plugin]);
+  return used;
+}
+
+/** Text and content of a component, drawn without a browser: Vuetify's components stay elements with their properties */
+async function draw(load: (() => Promise<unknown>) | undefined, props: Record<string, unknown> = {}, path = '/', address = '/'): Promise<TreeNode> {
+  const { default: component } = await load!() as { default: Component };
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path, component, props: () => props }, { path: '/:rest(.*)*', component: {} }] });
+  await router.push(address);
+  const app = createApp({ render: () => h(RouterView) });
+  app.config.warnHandler = () => undefined;
+  const root = new TreeNode('root');
+  app.use(router).use(i18n).mount(root);
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  expect(errors.mock.calls).toEqual([]);
+  return root;
 }
 
 describe('example with a build', () => {
@@ -84,7 +104,7 @@ describe('example with a build', () => {
     expect(code).not.toMatch(/from\s*["'](?:vue|@nuevo5)|\/index\.js["']|<style/);
     expect(code.length).toBeLessThan(250_000);
 
-    await start('AcmeSizeAdvisor', 'acme-size-advisor', built);
+    const used = await start('AcmeSizeAdvisor', 'acme-size-advisor', built);
     expect(extensionPages().map(({ route }) => route)).toEqual(['tables', 'table', 'assign'].map((name) => `ext.acme-size-advisor.${name}`));
     const all = (): boolean => true;
     const actions = [actionsFor('record', 'article', all, 1), actionsFor('row', 'articles', all), actionsFor('selection', 'articles', all), actionsFor('toolbar', 'articles', all)];
@@ -100,14 +120,50 @@ describe('example with a build', () => {
     for (const component of components) {
       expect(await component?.()).toHaveProperty('default.setup');
     }
+
+    // and shows what the server answers
+    i18n.global.locale.value = 'de';
+    const table = { id: 7, name: 'Hemden', rows: [{ size: 'M', chest: [90, 96], waist: [74, 80], hip: [96, 102] }] };
+    used.server.answer = (path) => {
+      const route = path.replace('/plugins/acme-size-advisor', '').replace(/\?.*/, '');
+      const answers: Record<string, unknown> = {
+        '/tables': { data: [{ id: 7, name: 'Hemden', rows: 1, articles: 3 }] },
+        '/tables/7': table,
+        '/articles/5': { articleId: 5, tableId: 7, tables: [{ id: 7, name: 'Hemden' }] },
+        '/orders/5': { data: [{ articleId: 5, name: 'Oxford', table: 'Hemden' }] },
+      };
+      if (!(route in answers)) {
+        throw new Error(`no answer for ${path}`);
+      }
+      return answers[route];
+    };
+    const [tables, edit, assign, tab, card, cell, tile, form] = components;
+    const record = { recordId: 5, changed: null, readonly: false };
+    expect((await draw(tables)).text).toContain('Hemden');
+    const fields = (await draw(edit, {}, '/ext/acme-size-advisor/tables/:id(\\d+)', '/ext/acme-size-advisor/tables/7')).all('v-text-field');
+    expect(fields.map(({ props }) => props['modelValue'] ?? props['model-value'])).toEqual(expect.arrayContaining(['Hemden', 'M']));
+    expect((await draw(assign, {}, '/assign', '/assign?ids=5,6')).text).not.toBe('');
+    expect((await draw(tab, record)).all('v-select')).toHaveLength(1);
+    expect((await draw(card, record)).text).toContain('Oxford');
+    expect((await draw(cell, { value: 'Hemden' })).text).toBe('Hemden');
+    expect((await draw(cell, { value: null })).text).toBe('–');
+    expect((await draw(tile, { data: { missing: 2, active: 8 } })).text).toMatch(/2.*8/);
+    expect((await draw(form, { modelValue: { table_id: '7' }, fields: [], errors: {}, readonly: false })).text).toContain('M');
   }, 180_000);
 });
 
 describe('smallest plugin', () => {
   it('works without a build', async () => {
+    i18n.global.locale.value = 'de';
     await start('AcmeHello', 'acme-hello', join(sdk, 'examples/AcmeHello/Resources/admin'));
     expect(extensionPages().map(({ path }) => path)).toEqual(['/ext/acme-hello']);
-    expect(await extensionPages()[0]!.component()).toHaveProperty('default.setup');
+    const root = await draw(extensionPages()[0]!.component);
+    expect(root.text).toContain('Diese Seite kommt aus einem Plugin.');
+    const button = root.all('v-btn')[0] ?? root.all('VBtn')[0];
+    expect(button?.text).toBe('Geklickt: 0');
+    button?.click();
+    await Promise.resolve();
+    expect(button?.text).toBe('Geklickt: 1');
   });
 });
 
