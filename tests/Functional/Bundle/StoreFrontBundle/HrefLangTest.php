@@ -30,9 +30,11 @@ use Doctrine\DBAL\Connection;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\HrefLangService;
 use Shopware\Bundle\StoreFrontBundle\Service\HrefLangServiceInterface;
 use Shopware\Components\Api\Resource\Category;
+use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware_Components_Config;
 use Shopware_Components_Translation;
 
 class HrefLangTest extends TestCase
@@ -83,6 +85,33 @@ class HrefLangTest extends TestCase
                 static::assertStringEndsWith('/en/', (string) parse_url($href->getLink(), PHP_URL_PATH));
             }
         }
+    }
+
+    /**
+     * The chosen shop is stored as text in some shops
+     */
+    public function testChosenShopIsTheDefaultForAllOtherLanguages(): void
+    {
+        $original = $this->getContainer()->get(Shopware_Components_Config::class);
+        $config = static::createStub(Shopware_Components_Config::class);
+        $config->method('get')->willReturnCallback(
+            static fn (string $name, mixed $default = null): mixed => $name === 'hrefLangDefaultShop' ? '2' : $original->get($name, $default)
+        );
+        $service = new HrefLangService(
+            $this->getContainer()->get(Connection::class),
+            $this->getContainer()->get('router'),
+            $this->getContainer()->get('router'),
+            $config,
+            $this->getContainer()->get(ModelManager::class)
+        );
+
+        $locales = [];
+        foreach ($service->getUrls(['controller' => 'index', 'action' => 'index'], $this->getContext()) as $href) {
+            $locales[$href->getShopId()] = $href->getLocale();
+        }
+
+        static::assertSame('x-default', $locales[2] ?? null);
+        static::assertNotSame('x-default', $locales[1] ?? null);
     }
 
     public function testHrefLinksListing(): void
