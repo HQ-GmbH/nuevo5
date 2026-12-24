@@ -18,6 +18,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import { provideDirtyParts } from '../../composables/useDirtyParts';
 import { useRecordChanges } from '../../composables/useRecordChanges';
 import { useDiscardQuestion } from '../../composables/useUnsavedChanges';
+import { focusFirstError, focusIfDisabled } from '../../focus';
 import { useExtensionActions } from '../../extensions/actions';
 import ExtensionActionMessage from '../../extensions/ExtensionActionMessage.vue';
 import ExtensionActions from '../../extensions/ExtensionActions.vue';
@@ -55,6 +56,8 @@ const conflict = ref(false);
 const acting = ref(false);
 const confirmConvert = ref(false);
 const message = ref<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
+const messageBox = ref<{ $el: HTMLElement } | null>(null);
+const form = ref<{ $el: HTMLElement } | null>(null);
 
 const creating = computed(() => props.id === undefined);
 const attributeFields = computed(() => (options.value ? attributeFormFields(options.value.attributes.fields, customer.value?.attributes ?? {}) : []));
@@ -151,6 +154,7 @@ async function save(force = false): Promise<void> {
   if (password.value !== passwordRepeat.value) {
     errors.value = { ...errors.value, customer: { ...errors.value.customer, passwordRepeat: 'mismatch' } };
     extensionTabs.value?.showOverview();
+    void focusFirstError(() => form.value?.$el ?? null);
     return;
   }
   const body: Record<string, unknown> = { ...changes.value, ...payment.value };
@@ -176,6 +180,8 @@ async function save(force = false): Promise<void> {
       apply(await session.api().put<CustomerDetail>(`/customers/${props.id}`, body));
       message.value = { type: 'success', text: t('customer.saved') };
     }
+    // "Save" is disabled now and would take the keyboard focus with it to the top of the page
+    void focusIfDisabled(() => messageBox.value?.$el);
   } catch (error) {
     if (error instanceof ApiError && error.problem.status === 409) {
       conflict.value = true;
@@ -183,6 +189,7 @@ async function save(force = false): Promise<void> {
       errors.value = splitErrors(error.problem.errors);
       message.value = { type: 'error', text: t('customer.invalid') };
       extensionTabs.value?.showOverview();
+      void focusFirstError(() => form.value?.$el ?? null);
     } else {
       message.value = { type: 'error', text: problemText(error) };
     }
@@ -326,7 +333,7 @@ onMounted(load);
   </PageHeader>
 
   <ExtensionActionMessage :runner="extensionActions" />
-  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="message" ref="messageBox" tabindex="-1" :role="message.type === 'success' ? 'status' : 'alert'" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
   <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
     {{ t('customer.conflict') }}
     <template #append>
@@ -337,7 +344,7 @@ onMounted(load);
   <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
   <ExtensionTabs ref="extensionTabs" v-bind="extensionRecord" @refresh="refreshRecord">
-  <v-row v-if="options && (customer || creating)">
+  <v-row v-if="options && (customer || creating)" ref="form">
     <v-col cols="12" lg="8">
       <v-card class="mb-4">
         <v-card-title tag="h2">{{ t('customer.masterData') }}</v-card-title>

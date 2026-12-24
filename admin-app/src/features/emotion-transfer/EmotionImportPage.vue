@@ -13,7 +13,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import RunProgress from '../../components/RunProgress.vue';
 import { useConfirm } from '../../composables/confirm';
 import { shopTitleOf, useShops } from '../../composables/useShops';
-import { focusIfLost } from '../../focus';
+import { focusFirstError, focusIfLost } from '../../focus';
 import { formatDateTime, formatFileSize } from '../../format';
 import { recordFromQuery } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -39,6 +39,7 @@ const problem = ref<string | null>(null);
 const busy = ref<'check' | 'start' | 'other' | null>(null);
 
 const resultHeading = ref<{ $el: HTMLElement } | null>(null);
+const form = ref<{ $el: HTMLElement } | null>(null);
 const fileField = ref<{ $el: HTMLElement } | null>(null);
 const progress = ref<{ reload: () => Promise<void> } | null>(null);
 
@@ -71,6 +72,9 @@ function showProblem(failure: Problem): void {
   const own = Object.fromEntries((failure.errors ?? []).filter(({ field }) => /^(name|categoryIds|shopIds)/.test(field)).map(({ field, code }) => [field.split('.')[0], t(code === 'characters' ? 'form.error.characters' : 'emotionTransfer.target.invalid')]));
   errors.value = own;
   problem.value = t(...transferProblem(failure));
+  if (Object.keys(own).length > 0) {
+    void focusFirstError(() => form.value?.$el ?? null);
+  }
 }
 
 async function show(next: EmotionImport): Promise<void> {
@@ -159,6 +163,7 @@ async function start(): Promise<void> {
   }
   errors.value = target.value.name.trim() === '' ? { name: t('emotionTransfer.target.nameRequired') } : {};
   if (errors.value.name !== undefined) {
+    void focusFirstError(() => form.value?.$el ?? null);
     return;
   }
   const { landingPage, categoryIds, shopIds } = target.value;
@@ -289,7 +294,7 @@ async function cancel(): Promise<void> {
         </v-card-text>
       </v-card>
 
-      <v-card v-if="run && run.status === 'checked' && run.startable" tag="form" novalidate class="mb-4" @submit.prevent="start">
+      <v-card v-if="run && run.status === 'checked' && run.startable" ref="form" tag="form" novalidate class="mb-4" @submit.prevent="start">
         <v-card-title tag="h2" class="text-wrap">{{ t(run.translations?.length ? 'emotionTransfer.import.step3' : 'emotionTransfer.import.step3Target') }}</v-card-title>
         <v-card-text>
           <TargetFields v-model="target" :errors="errors" :disabled="busy !== null" :category-hint="t('emotionTransfer.import.categoryHint')" />
