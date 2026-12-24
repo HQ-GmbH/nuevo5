@@ -8,12 +8,17 @@
 // has a format. Filters are behind one button, the active ones follow as chips; views keep filters, sorting and columns
 // for the user. Docs: docs/backend/admin-app-components.md
 import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiDeleteOutline, mdiFilterVariant, mdiMagnify, mdiPlus, mdiViewColumnOutline } from '@mdi/js';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useSlots, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useSlots, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
+import type { ListKind } from '../../../plugin-sdk/admin/index';
 import type { ListPage, ListSchema } from '../api/types/common';
 import { useEntityLabels } from '../composables/useEntityLabels';
+import { useExtensionActions } from '../extensions/actions';
+import { FORMATS, isExtensionColumn, MAX_EXTENSION_COLUMNS, presentColumns, shownExtensions, toggleExtension, useExtensionCells } from '../extensions/listColumns';
+import { actionsFor } from '../extensions/registry';
+import { extensions as plugins } from '../extensions/state';
 import { formatDate, formatNumber } from '../format';
 import {
   canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filtersToQuery, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
@@ -33,6 +38,10 @@ const EntityField = sharedComponent(() => import('./EntityField.vue'));
 const SaveViewDialog = sharedComponent(() => import('./SaveViewDialog.vue'));
 const ConfirmDialog = sharedComponent(() => import('./ConfirmDialog.vue'));
 const ListExportButton = exportComponent(() => import('./ListExportButton.vue'));
+// Parts of plugins, their texts belong to the modules of the lists (extensions/i18nLists.ts)
+const ListExtensionCell = defineAsyncComponent(() => import('../extensions/ListExtensionCell.vue'));
+const ListActionMenu = defineAsyncComponent(() => import('../extensions/ListActionMenu.vue'));
+const ExtensionActionMessage = defineAsyncComponent(() => import('../extensions/ExtensionActionMessage.vue'));
 
 const props = withDefaults(defineProps<{
   /** Path of the list endpoint, e.g. "/plugins" */
@@ -97,7 +106,11 @@ const props = withDefaults(defineProps<{
    * filters and the page sets none the view would not contain
    */
   views?: boolean;
-}>(), { columnChooser: undefined, views: undefined, searchLabel: undefined, urlState: undefined, editingKey: undefined, emptyText: undefined, booleanFilters: undefined, operatorFilters: undefined, extraQuery: undefined, filters: undefined, panelEmpty: undefined, panelConditions: undefined, panelLabel: undefined, presets: undefined, hiddenColumns: undefined });
+  /** Plugins may add columns and actions to this list; the module loads extensions/i18nLists.ts */
+  extensions?: ListKind;
+  /** Field of the rows with the ID plugins get, if it is not "itemKey": a row of the articles is a variant */
+  recordKey?: string;
+}>(), { extensions: undefined, recordKey: undefined, columnChooser: undefined, views: undefined, searchLabel: undefined, urlState: undefined, editingKey: undefined, emptyText: undefined, booleanFilters: undefined, operatorFilters: undefined, extraQuery: undefined, filters: undefined, panelEmpty: undefined, panelConditions: undefined, panelLabel: undefined, presets: undefined, hiddenColumns: undefined });
 const emit = defineEmits<{ select: [item: T]; loaded: [result: { total: number }] }>();
 /** Keys (itemKey) of the selected rows */
 const selected = defineModel<unknown[]>('selected', { default: () => [] });
@@ -119,15 +132,19 @@ const booleans = ref<Record<string, boolean | null>>({});
 const filterValues = ref<Record<string, ListFilterValue>>({});
 const options = ref({ page: 1, itemsPerPage: 25, sortBy: [] as Array<{ key: string; order?: 'asc' | 'desc' | boolean }> });
 
+type Column = (typeof props.columns)[number];
 const END_FORMATS: readonly CellFormat[] = ['money', 'number', 'percent'];
 /** The export has the columns the user sees. */
-const shownColumns = computed(() => props.columns.filter((column) => !hidden.value.includes(column.key)));
-const headers = computed(() => shownColumns.value.map((column) => ({
-  key: column.key,
-  title: column.title,
-  align: column.align ?? (column.format && END_FORMATS.includes(column.format) ? 'end' as const : undefined),
-  sortable: schema.value?.columns.find((item) => item.name === column.key)?.sortable === true,
-})));
+const shownColumns = computed<Column[]>(() => withExtensions(props.columns.filter((column) => !hidden.value.includes(column.key)), shownOfPlugins.value));
+const headers = computed(() => [
+  ...shownColumns.value.map((column) => ({
+    key: column.key,
+    title: column.title,
+    align: column.align ?? (column.format && END_FORMATS.includes(column.format) ? 'end' as const : undefined),
+    sortable: schema.value?.columns.find((item) => item.name === column.key)?.sortable === true,
+  })),
+  ...(rowActions.value.length > 0 && !hasActions.value ? [{ key: PLUGIN_ACTIONS, title: t('extensions.list.row'), align: 'end' as const, sortable: false }] : []),
+]);
 const searchable = computed(() => schema.value?.columns.some((column) => column.searchable) === true);
 const filterChoices = computed(() => [
   { title: t('list.all'), value: null },
@@ -330,13 +347,14 @@ const listSettings = useListSettings();
 const choosesColumns = computed(() => props.columnChooser ?? props.columns.length >= 5);
 /** Columns hidden by the view shown; they replace the own choice while it is shown */
 const hiddenByView = ref<string[] | null>(null);
+const extraByView = ref<string[]>([]);
+const storedHidden = computed(() => hiddenByView.value ?? listSettings.value.value.hidden[list] ?? props.hiddenColumns ?? []);
 const hidden = computed<string[]>(() => {
   if (!choosesColumns.value) {
     return [];
   }
-  const stored = hiddenByView.value ?? listSettings.value.value.hidden[list] ?? props.hiddenColumns ?? [];
   // at least one column stays
-  return stored.filter((key) => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1);
+  return storedHidden.value.filter((key) => props.columns.some((column) => column.key === key)).slice(0, props.columns.length - 1);
 });
 
 function toggleColumn(key: string): void {
@@ -344,6 +362,10 @@ function toggleColumn(key: string): void {
   if (next.length >= props.columns.length) {
     return;
   }
+  storeHidden([...next, ...pluginChoice.value.hidden]);
+}
+
+function storeHidden(next: string[]): void {
   if (hiddenByView.value !== null) {
     hiddenByView.value = next;
     writeUrl();
@@ -354,6 +376,86 @@ function toggleColumn(key: string): void {
       return { hidden: next.length > 0 || (props.hiddenColumns ?? []).length > 0 ? { ...others, [list]: next } : others };
     });
   }
+}
+
+// Columns of plugins: they have their values only while they are shown
+
+const pluginColumns = computed(() => (props.extensions === undefined ? [] : schema.value?.extensionColumns ?? []));
+/** Stored choice, also of plugins that are off now */
+const pluginChoice = computed(() => ({
+  hidden: storedHidden.value.filter(isExtensionColumn),
+  extra: hiddenByView.value !== null ? extraByView.value : listSettings.value.value.extra[list] ?? [],
+}));
+const shownOfPlugins = computed(() => shownExtensions(pluginColumns.value, pluginChoice.value));
+const pluginCells = props.extensions === undefined ? {} : useExtensionCells(props.extensions, () => shownOfPlugins.value.map((column) => column.key));
+/** For the choice of columns, also of a page with its own (slot "toolbar-end") */
+const extensionColumns = computed(() => pluginColumns.value.map(({ key, label }) => {
+  const shown = shownOfPlugins.value.some((column) => column.key === key);
+  return { key, title: label, shown, disabled: !shown && shownOfPlugins.value.length >= MAX_EXTENSION_COLUMNS };
+}));
+
+function toggleExtensionColumn(key: string): void {
+  const before = pluginChoice.value;
+  const next = toggleExtension(pluginColumns.value, before, key);
+  if (next.hidden !== before.hidden) {
+    storeHidden([...hidden.value, ...next.hidden]);
+  } else if (hiddenByView.value !== null) {
+    extraByView.value = [...next.extra];
+    writeUrl();
+  } else {
+    listSettings.update(({ extra: lists }) => {
+      const { [list]: _previous, ...others } = lists;
+      return { extra: next.extra.length > 0 ? { ...others, [list]: [...next.extra] } : others };
+    });
+  }
+  if (shownOfPlugins.value.some((column) => column.key === key)) {
+    void load();
+  }
+}
+
+/** Behind the columns of the list, but in front of its buttons */
+function withExtensions(columns: readonly Column[], ofPlugins: typeof pluginColumns.value): Column[] {
+  const added = ofPlugins.map(({ key, label, type }): Column => ({ key, title: label, format: FORMATS[type], ...(type === 'money' && props.extensions === 'orders' ? { currencyKey: 'currency' } : {}) }));
+  const end = columns.at(-1)?.key === 'actions' ? columns.length - 1 : columns.length;
+
+  return [...columns.slice(0, end), ...added, ...columns.slice(end)];
+}
+const allColumns = computed(() => withExtensions(props.columns, pluginColumns.value));
+
+/** What the last answer could not give */
+const broken = ref<{ plugins: string[]; columns: string[] }>({ plugins: [], columns: [] });
+const brokenText = computed(() => {
+  const names = broken.value.plugins.map((plugin) => plugins.entries.find((entry) => entry.plugin === plugin)?.label ?? plugin);
+  return names.length > 0 ? t('extensions.list.columnsFailed', { plugins: names.join(', ') }) : t('extensions.list.columnsMissing');
+});
+function isBroken(key: string, value: unknown): boolean {
+  const plugin = pluginColumns.value.find((column) => column.key === key)?.plugin;
+  return (value === null || value === undefined) && (broken.value.columns.includes(key) || (plugin !== undefined && broken.value.plugins.includes(plugin)));
+}
+
+// Actions of plugins
+
+const PLUGIN_ACTIONS = 'plugin-actions';
+const pluginActions = (place: 'row' | 'selection' | 'toolbar') => computed(() => (props.extensions === undefined ? [] : actionsFor(place, props.extensions, session.canAny)));
+const rowActions = pluginActions('row');
+const selectionActions = pluginActions('selection');
+const toolbarActions = pluginActions('toolbar');
+const hasActions = computed(() => props.columns.some((column) => column.key === 'actions'));
+const canSelect = computed(() => props.selectable || selectionActions.value.length > 0);
+const runner = props.extensions === undefined ? null : useExtensionActions({ reload: () => reload() });
+
+function recordId(item: unknown): number {
+  return Number((item as Record<string, unknown>)[props.recordKey ?? props.itemKey]);
+}
+function rowName(item: unknown): string {
+  const { number, name } = item as { number?: unknown; name?: unknown };
+  return [number, name].find((text): text is string => typeof text === 'string' && text !== '') ?? `#${recordId(item)}`;
+}
+/** Rows seen so far, by itemKey: rows of other pages may be chosen */
+const seen = new Map<unknown, { id: number; name: string }>();
+const selectedIds = computed(() => [...new Set(selected.value.flatMap((key) => seen.get(key)?.id ?? []))]);
+function nameOf(record: number): string | undefined {
+  return [...seen.values()].find((row) => row.id === record)?.name;
 }
 
 // Views
@@ -370,6 +472,7 @@ interface ListView {
   name: string;
   query: Record<string, string>;
   hidden?: string[];
+  extra?: string[];
   own: boolean;
 }
 const views = computed<ListView[]>(() => (!offersViews.value ? [] : [
@@ -390,7 +493,11 @@ const activeView = computed<string | null>(() => {
   if (props.viewBlocked === true) {
     return null;
   }
-  const matching = views.value.filter((view) => showsView(view, state.value, hidden.value));
+  const present = (keys: readonly string[]): string[] => presentColumns(keys, pluginColumns.value);
+  const matching = views.value.filter((view) => showsView(
+    { query: view.query, ...(view.hidden !== undefined ? { hidden: present(view.hidden), extra: present(view.extra ?? []) } : {}) },
+    state.value, [...hidden.value, ...present(pluginChoice.value.hidden)], present(pluginChoice.value.extra),
+  ));
   return (matching.find((view) => view.id === chosenView.value) ?? matching[0])?.id ?? null;
 });
 const showsAll = computed(() => props.viewBlocked !== true && activeView.value === null && Object.keys(viewQuery(state.value, { columns: false, term: true })).length === 0);
@@ -407,6 +514,7 @@ async function showView(view: ListView | null): Promise<void> {
   const next = readListUrl(view?.query ?? {}, '', defaults.value, urlFilters.value, schema.value?.columns);
   takeState({ ...next, sortBy: view === null || view.hidden !== undefined || view.query.sort !== undefined ? next.sortBy : options.value.sortBy, itemsPerPage: options.value.itemsPerPage });
   hiddenByView.value = view?.hidden ?? null;
+  extraByView.value = view?.extra ?? [];
   if (props.panelEmpty !== undefined) {
     setPanel(fillPanel(props.panelEmpty, panelFromQuery(view?.query ?? {})));
   }
@@ -414,6 +522,11 @@ async function showView(view: ListView | null): Promise<void> {
   reading = false;
   writeUrl();
   await load();
+}
+
+function columnsOfView(): Pick<SavedView, 'hidden' | 'extra'> {
+  const { hidden: ofPlugins, extra } = pluginChoice.value;
+  return { hidden: [...hidden.value, ...ofPlugins], ...(extra.length > 0 ? { extra: [...extra] } : {}) };
 }
 
 const saving = ref(false);
@@ -424,7 +537,7 @@ function saveView(input: NewView): void {
     return;
   }
   const taken = views.value.map((view) => view.id);
-  const view: SavedView = { id: newViewId(taken), name: input.name, path, query: viewQuery(state.value, input), ...(input.columns ? { hidden: [...hidden.value] } : {}) };
+  const view: SavedView = { id: newViewId(taken), name: input.name, path, query: viewQuery(state.value, input), ...(input.columns ? columnsOfView() : {}) };
   chosenView.value = view.id;
   viewSettings.update(({ lists }) => ({ lists: { ...lists, [list]: [...lists[list] ?? [], view].slice(0, MAX_VIEWS) } }));
   if (input.favorite) {
@@ -486,16 +599,25 @@ function viewTotal(id: string, shown: boolean): number | null {
   return shown && counted.value && !loading.value && failure.value === null ? total.value : counts.value[id] ?? null;
 }
 
+/** Columns of plugins the rows need values for */
+function columnsQuery(): Record<string, string> {
+  return shownOfPlugins.value.length > 0 ? { with: shownOfPlugins.value.map((column) => column.key).join(',') } : {};
+}
+
 let request = 0;
 async function load(): Promise<void> {
   const current = ++request;
   loading.value = true;
   try {
     const query = listQuery({ ...options.value, search: search.value, filters: booleans.value, operatorFilters: filterQuery.value }, schema.value?.maxLimit);
-    const extra = new URLSearchParams(props.extraQuery ?? {}).toString();
+    const extra = new URLSearchParams({ ...props.extraQuery, ...columnsQuery() }).toString();
     const page = await session.api().get<ListPage<T>>(`${props.resource}?${query}${extra !== '' ? `&${extra}` : ''}`);
     if (current === request) {
       items.value = page.data;
+      broken.value = { plugins: page.meta.extensionErrors ?? [], columns: page.meta.missingColumns ?? [] };
+      if (selectionActions.value.length > 0 || rowActions.value.length > 0) {
+        page.data.forEach((item) => seen.set(item[props.itemKey], { id: recordId(item), name: rowName(item) }));
+      }
       total.value = page.meta.total;
       counted.value = true;
       failure.value = null;
@@ -594,7 +716,7 @@ async function reload(): Promise<void> {
 function patchItems(update: (item: T) => T): void {
   items.value = items.value.map(update);
 }
-function text(column: (typeof props.columns)[number], item: unknown, value: unknown): string {
+function text(column: Column, item: unknown, value: unknown): string {
   const currency = column.currencyKey === undefined ? null : (item as Record<string, unknown>)[column.currencyKey];
 
   return cellText(value, column.format, { locale: locale.value, currency: typeof currency === 'string' ? currency : null, yes: t('list.yes'), no: t('list.no') });
@@ -607,7 +729,7 @@ function currentQuery(): URLSearchParams {
   const query = new URLSearchParams(listQuery({ ...options.value, search: search.value, filters: booleans.value, operatorFilters: filterQuery.value }));
   query.delete('page');
   query.delete('limit');
-  for (const [name, value] of Object.entries(props.extraQuery ?? {})) {
+  for (const [name, value] of Object.entries({ ...props.extraQuery, ...columnsQuery() })) {
     query.append(name, value);
   }
 
@@ -702,6 +824,7 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
       {{ activeFilters.length > 0 ? t('list.filterActive', { n: activeFilters.length }) : t('list.filter') }}
     </v-btn>
     <slot name="toolbar" />
+    <ListActionMenu v-if="runner && toolbarActions.length > 0" place="toolbar" :label="t('extensions.list.toolbar')" :actions="toolbarActions" :runner="runner" />
     <v-menu v-if="choosesColumns" :close-on-content-click="false">
       <template #activator="{ props: activator }">
         <v-btn v-bind="activator" variant="outlined" :prepend-icon="mdiViewColumnOutline">{{ t('list.columns') }}</v-btn>
@@ -718,10 +841,24 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
             hide-details
             @update:model-value="toggleColumn(column.key)"
           />
+          <div v-if="extensionColumns.length > 0" role="group" :aria-label="t('extensions.list.columns')" class="list-extension-columns">
+            <p class="text-body-2 font-weight-medium mb-0">{{ t('extensions.list.columns') }}</p>
+            <v-checkbox
+              v-for="column in extensionColumns"
+              :key="column.key"
+              :model-value="column.shown"
+              :label="column.title"
+              :disabled="column.disabled"
+              density="compact"
+              hide-details
+              @update:model-value="toggleExtensionColumn(column.key)"
+            />
+            <p v-if="extensionColumns.some((column) => column.disabled)" class="text-body-2 mb-0">{{ t('extensions.list.columnsLimit', { max: MAX_EXTENSION_COLUMNS }) }}</p>
+          </div>
         </v-card-text>
       </v-card>
     </v-menu>
-    <slot name="toolbar-end" />
+    <slot name="toolbar-end" :extension-columns="extensionColumns" :toggle-extension-column="toggleExtensionColumn" />
     <v-spacer class="list-toolbar__spacer" />
     <slot name="export">
       <ListExportButton v-if="exportable" :resource="resource" :columns="shownColumns" :query="currentQuery" />
@@ -788,12 +925,15 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
     <v-btn variant="text" size="small" color="primary" @click="resetFilters">{{ t('list.resetFilters') }}</v-btn>
   </div>
   <slot name="below-toolbar" />
+  <ExtensionActionMessage v-if="runner && (runner.running || runner.outcome)" :runner="runner" :name-of="nameOf" />
+  <v-alert v-if="broken.plugins.length > 0 || broken.columns.length > 0" type="warning" variant="tonal" density="compact" class="mb-2" role="status">{{ brokenText }}</v-alert>
   <!-- Actions for the chosen rows (slot "bulk"), shown only while rows are chosen; always on dark ground -->
-  <v-theme-provider v-if="selectable && selected.length > 0 && $slots.bulk" theme="dark">
+  <v-theme-provider v-if="canSelect && selected.length > 0 && ($slots.bulk || selectionActions.length > 0)" theme="dark">
     <div class="list-bulk" role="region" :aria-label="t('list.bulkActions')">
       <span class="list-bulk__count" aria-live="polite">{{ t('list.selected', selected.length) }}</span>
       <div class="list-bulk__actions">
         <slot name="bulk" :selected="selected" />
+        <ListActionMenu v-if="runner && selectionActions.length > 0" place="selection" :label="t('extensions.list.selection')" :actions="selectionActions" :runner="runner" :target="{ ids: selectedIds }" />
       </div>
       <v-spacer />
       <v-btn variant="text" size="small" :prepend-icon="mdiClose" @click="selected = []">{{ t('list.clearSelection') }}</v-btn>
@@ -819,7 +959,7 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
     :select-all-label="t('list.selectAll')"
     :mobile-breakpoint="760"
     :item-value="itemKey"
-    :show-select="selectable && items.length > 0"
+    :show-select="canSelect && items.length > 0"
     :model-value="selected"
     :loading-text="t('list.loading')"
     density="compact"
@@ -841,12 +981,25 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
         </template>
       </div>
     </template>
-    <template v-for="column in columns" :key="column.key" #[`item.${column.key}`]="slotProps">
+    <template v-for="column in allColumns" :key="column.key" #[`item.${column.key}`]="slotProps">
       <slot v-if="isEditing(slotProps.item) && $slots[`edit.${column.key}`]" :name="`edit.${column.key}`" v-bind="slotProps" />
       <slot v-else :name="`item.${column.key}`" v-bind="slotProps">
         <router-link v-if="column.link" :to="column.link(slotProps.item as T)" @click.stop>{{ text(column, slotProps.item, slotProps.value) }}</router-link>
+        <ListExtensionCell
+          v-else-if="extensions && isExtensionColumn(column.key)"
+          :cell="pluginCells[column.key]"
+          :value="slotProps.value"
+          :record-id="recordId(slotProps.item)"
+          :text="text(column, slotProps.item, slotProps.value)"
+          :failed="isBroken(column.key, slotProps.value)"
+        />
         <template v-else>{{ text(column, slotProps.item, slotProps.value) }}</template>
       </slot>
+      <!-- next to the buttons of the page -->
+      <ListActionMenu v-if="column.key === 'actions' && runner && rowActions.length > 0" place="row" :label="t('extensions.list.rowOf', { name: rowName(slotProps.item) })" :actions="rowActions" :runner="runner" :target="{ id: recordId(slotProps.item) }" />
+    </template>
+    <template #[`item.${PLUGIN_ACTIONS}`]="{ item }">
+      <ListActionMenu v-if="runner" place="row" :label="t('extensions.list.rowOf', { name: rowName(item) })" :actions="rowActions" :runner="runner" :target="{ id: recordId(item) }" />
     </template>
     <template #bottom>
       <!-- without rows only for screen readers: the table says it already -->
@@ -995,6 +1148,11 @@ const missingRight = computed(() => (failure.value === 'forbidden' ? pageRights(
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.list-extension-columns {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(var(--v-border-color));
 }
 .list-empty {
   display: flex;

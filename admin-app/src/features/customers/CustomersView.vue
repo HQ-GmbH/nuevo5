@@ -152,6 +152,7 @@ function salutation(value: string | null): string {
     v-model:selected="selected"
     resource="/customers"
     item-key="id"
+    extensions="customers"
     :columns="columns"
     :exportable="session.can('customer', 'export')"
     :boolean-filters="booleanFilters"

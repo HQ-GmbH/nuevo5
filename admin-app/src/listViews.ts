@@ -100,11 +100,12 @@ function sorted(query: Readonly<Record<string, string>>): string {
 }
 
 /** Whether the list shows this view: columns and sorting count only if the view contains them. */
-export function showsView(view: { query: Readonly<Record<string, string>>; hidden?: readonly string[] }, state: Readonly<Record<string, string>>, hidden: readonly string[]): boolean {
+export function showsView(view: { query: Readonly<Record<string, string>>; hidden?: readonly string[]; extra?: readonly string[] }, state: Readonly<Record<string, string>>, hidden: readonly string[], extra: readonly string[] = []): boolean {
   const columns = view.hidden !== undefined;
+  const same = (a: readonly string[], b: readonly string[]): boolean => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
   return sorted(view.query) === sorted(viewQuery(state, { columns, term: true }))
-    && (!columns || JSON.stringify([...view.hidden ?? []].sort()) === JSON.stringify([...hidden].sort()));
+    && (!columns || (same(view.hidden ?? [], hidden) && same(view.extra ?? [], extra)));
 }
 
 /** Id of a new view: letters and numbers, unique within the list. */

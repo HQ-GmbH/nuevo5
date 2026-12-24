@@ -14,6 +14,7 @@ Früher reichte ein Fehler im Konstruktor eines Controllers oder ein doppelter R
 | Recht einer Route gibt es nicht | Route antwortet `403`, das Log nennt das fehlende Recht |
 | Zuhörer für Ereignisse lässt sich nicht erzeugen | nur er fehlt, die übrigen bekommen die Änderung |
 | Dienst für die Löschprüfung lässt sich nicht erzeugen oder seine SDK-Version passt nicht | Datensätze der betroffenen Art lassen sich nicht löschen, die Meldung nennt das Plugin |
+| Dienst für Listenspalten wirft eine Ausnahme, ist zu langsam oder liefert unpassende Werte | seine Zellen bleiben leer, die Liste nennt das Plugin; ein Export bricht ab ([Listen](../plugins/listen.md)) |
 | Laufart eines Hintergrundlaufs schon vergeben oder Ausnahme bei der Abfrage | andere Läufe gehen weiter |
 | SDK-Version passt nicht, `extension.json` ungültig, Präfix vergeben | alle Dienste mit SDK-Tag fehlen, die Plugin-Liste nennt Zahl und Grund |
 
@@ -30,6 +31,7 @@ Ausnahme Löschprüfung: Kann ein aktives Plugin nicht sagen, ob es einen Datens
 - `Nuevo5\PluginSdk\Internal\PluginFaults`: Core-Log, das sich Fehler je Plugin merkt und Wiederholungen eine Stunde lang auslässt.
 - `Nuevo5\AdminApi\Usage\MissingUsageProviders`: Löschprüfungen, die der Shop nicht fragen kann.
 - `Nuevo5\AdminApi\Routing\PluginRouteGuard`: Regeln für Routen.
+- `Nuevo5\AdminApi\Listing\ExtraColumns`: Spalten von Plugins im Schema und in den Zeilen der Listen, mit Rechten und Zeitgrenze.
 - `Nuevo5\PluginSdk\Internal\AclSynchronizer`: gleicht `acl.xml` mit der Datenbank ab. Neue Rechte entstehen vor `install()` und `update()`, überzählige verschwinden erst nach einem gelungenen `update()`.
 
 Neues Register: in `plugin-sdk-server.xml` einen Dienst `nuevo5.plugin_sdk.services.<name>` mit dem Tag anlegen und ihn statt eines Tag-Iterators übergeben, Namen mit `PluginEntries` prüfen und das Register in `PluginProbe` abfragen.

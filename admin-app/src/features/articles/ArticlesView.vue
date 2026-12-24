@@ -51,6 +51,7 @@ import ArticleExportDialog from './components/ArticleExportDialog.vue';
 import FlagIcon from '../../components/FlagIcon.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
+import { MAX_EXTENSION_COLUMNS } from '../../extensions/listColumns';
 import { allOf, countConditions, type ApiGroup } from '../../filterBuilder';
 import { formatDate } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
@@ -484,6 +485,8 @@ function article(row: Record<string, unknown>): ArticleListItem {
       v-model:selected="selected"
       resource="/articles"
       item-key="id"
+      extensions="articles"
+      record-key="articleId"
       :columns="columns"
       exportable
       :column-chooser="false"
@@ -511,7 +514,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
           {{ advancedCount > 0 ? t('massEdit.advancedActive', { count: advancedCount }) : t('massEdit.advanced') }}
         </v-btn>
       </template>
-      <template #toolbar-end>
+      <template #toolbar-end="{ extensionColumns, toggleExtensionColumn }">
         <v-switch v-model="filterState.showVariants" :label="t('articles.showVariants')" color="primary" density="compact" hide-details class="flex-grow-0 mr-2" />
         <v-menu :close-on-content-click="false" location="bottom end">
           <template #activator="{ props }">
@@ -533,6 +536,13 @@ function article(row: Record<string, unknown>): ArticleListItem {
                 hide-details
               />
             </v-list-item>
+            <template v-if="extensionColumns.length > 0">
+              <v-list-subheader>{{ t('extensions.list.columns') }}</v-list-subheader>
+              <v-list-item v-for="column in extensionColumns" :key="column.key">
+                <v-checkbox :model-value="column.shown" :label="column.title" :disabled="column.disabled" density="compact" hide-details @update:model-value="toggleExtensionColumn(column.key)" />
+              </v-list-item>
+              <v-list-item v-if="extensionColumns.some((column) => column.disabled)" :subtitle="t('extensions.list.columnsLimit', { max: MAX_EXTENSION_COLUMNS })" />
+            </template>
           </v-list>
         </v-menu>
       </template>
@@ -693,7 +703,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
   color: rgb(var(--v-theme-warning));
 }
 .row-actions {
-  display: flex;
+  display: inline-flex;
   justify-content: flex-end;
   flex-wrap: nowrap;
 }

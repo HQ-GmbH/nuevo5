@@ -30,6 +30,8 @@ export interface ArticleListItem {
   hasCategory: boolean;
   /** Free text fields asked for with the query parameter "attributes" (C3c13), by column, e.g. { attr1: 'blue' } */
   attributes?: Record<string, string | number | boolean | null>;
+  /** Values of the columns of plugins, by prefix and name */
+  ext?: Record<string, Record<string, unknown>>;
 }
 
 /** Free text field of s_articles_attributes that can be a column of the article list (C3c13). */

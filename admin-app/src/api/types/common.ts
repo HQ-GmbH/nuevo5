@@ -157,18 +157,41 @@ export interface ListColumnSchema {
   options?: Array<{ value: string | number | boolean; label: string }>;
 }
 
+/** Column a plugin adds to the list of customers, orders or articles. */
+export interface ExtensionColumn {
+  /** "ext.<prefix of the plugin>.<name>" */
+  key: string;
+  label: string;
+  type: 'text' | 'integer' | 'decimal' | 'money' | 'boolean' | 'date' | 'datetime';
+  /** Technical name */
+  plugin: string;
+  /** Shown until the user hides it */
+  visible: boolean;
+}
+
 /** Answer of GET /v1/<area>/schema. */
 export interface ListSchema {
   columns: ListColumnSchema[];
   defaultSort: string;
   maxLimit: number;
+  /** Only in the lists of customers, orders and articles */
+  extensionColumns?: ExtensionColumn[];
 }
 
 /** Answer of a list endpoint. */
 export interface ListPage<T> {
   data: T[];
   /** next: cursor for the parameter "after" (keyset pagination), null on the last page. */
-  meta: { total: number; page: number; limit: number; next?: string | null };
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    next?: string | null;
+    /** Columns of plugins that were asked for and do not exist (any more) */
+    missingColumns?: string[];
+    /** Technical names of plugins whose columns could not be read */
+    extensionErrors?: string[];
+  };
 }
 
 /** Record of GET /v1/entities/{type}: only what a choice shows. */

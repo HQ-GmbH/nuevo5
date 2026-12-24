@@ -26,8 +26,18 @@ async function moduleTexts(name: string): Promise<ModuleMessages[]> {
 
 const sources = import.meta.glob<string>('../src/**/*.{ts,vue}', { eager: true, query: '?raw', import: 'default' });
 
+/**
+ * Plugins only take part in lists with the property "extensions"; the module of such a page loads extensions/i18nLists.ts.
+ * Without the property the list never uses these texts.
+ */
+const TAKES_PLUGINS = /<ResourceList\b[^>]*?\sextensions="/;
+function sourceOf(file: string, plugins: boolean): string {
+  const source = sources[file] ?? '';
+  return plugins || !file.endsWith('/components/ResourceList.vue') ? source : source.split('\n').filter((line) => !/extensions[./]/.test(line)).join('\n');
+}
+
 /** Source files reachable from the given ones, without text files */
-function reachable(start: readonly string[]): string[] {
+function reachable(start: readonly string[], plugins: boolean): string[] {
   const found = new Set<string>();
   const open = [...start];
   while (open.length > 0) {
@@ -37,7 +47,7 @@ function reachable(start: readonly string[]): string[] {
     }
     found.add(file);
     // sharedComponent() and exportComponent() load the texts of the component itself; tests/sharedTexts.test.ts checks them
-    for (const [, target] of sources[file].replace(/(?:shared|export)Component\(\(\) => import\('[^']+'\)\)/g, '').matchAll(/(?:from |import\()'(\.[^']+)'/g)) {
+    for (const [, target] of sourceOf(file, plugins).replace(/(?:shared|export)Component\(\(\) => import\('[^']+'\)\)/g, '').matchAll(/(?:from |import\()'(\.[^']+)'/g)) {
       const path = posix.join(posix.dirname(file), target ?? '');
       open.push(/\.(ts|vue)$/.test(path) ? path : `${path}.ts`);
     }
@@ -46,12 +56,12 @@ function reachable(start: readonly string[]): string[] {
 }
 
 /** Keys used in the files: whole keys of t('...'), and sections of every text that looks like a key (also "`a.${b}`") */
-function usedKeys(files: readonly string[], sections: ReadonlySet<string>): { keys: Set<string>; sections: Map<string, string> } {
+function usedKeys(files: readonly string[], sections: ReadonlySet<string>, plugins: boolean): { keys: Set<string>; sections: Map<string, string> } {
   const keys = new Set<string>();
   const used = new Map<string, string>();
   for (const file of files) {
     // fieldError(`attributes.${name}`) and errorFor(`categories.${index}`) name a field of an answer (422), not a text
-    const source = (sources[file] ?? '').replace(/\b(?:fieldErrors?|errorFor)\((?:'[^']*'|`[^`]*`)/g, '');
+    const source = sourceOf(file, plugins).replace(/\b(?:fieldErrors?|errorFor)\((?:'[^']*'|`[^`]*`)/g, '');
     for (const [, key] of source.matchAll(/\bt\('([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g)) {
       keys.add(key ?? '');
     }
@@ -103,9 +113,11 @@ describe('texts of the shell and the modules', () => {
     const declarations = `${sources[declaration] ?? ''}${sources[`../src/features/${name}/categoryTabs.ts`] ?? ''}`;
     const pages = [...declarations.matchAll(/component: \(\) => import\('(\.[^']+)'\)/g)].map(([, page]) => posix.join(posix.dirname(declaration), page ?? ''));
     expect(pages.length).toBeGreaterThan(0);
-    const files = reachable(pages);
+    const plugins = reachable(pages, false).some((file) => TAKES_PLUGINS.test(sources[file] ?? ''));
+    expect(plugins, 'lists that take additions of plugins').toBe(['customers', 'orders', 'articles'].includes(name));
+    const files = reachable(pages, plugins);
     expect(files.length).toBeGreaterThan(pages.length - 1);
-    const used = usedKeys(files, allSections);
+    const used = usedKeys(files, allSections, plugins);
     // loadModuleMessages('x') loads the texts of another module when a component needs them
     const onDemand = files.flatMap((file) => [...(sources[file] ?? '').matchAll(/\bloadModuleMessages\('([a-z0-9-]+)'\)/g)].map(([, module]) => module ?? ''));
     const loaded = (await Promise.all([name, ...onDemand].map(moduleTexts))).flat().map((texts) => texts.de);

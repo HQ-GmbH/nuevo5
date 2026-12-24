@@ -206,7 +206,12 @@ export const ARTICLE_KEYS = ['name', 'active', 'highlight', 'supplier', 'tax', '
 /** The other rows of the same article after saving one row: article fields and the time of change of the saved row. */
 export function withArticleFields(item: ArticleListItem, saved: ArticleListItem): ArticleListItem {
   if (item.id === saved.id) {
-    return { ...saved, ...(item.attributes !== undefined || saved.attributes !== undefined ? { attributes: saved.attributes } : {}) };
+    return {
+      ...saved,
+      ...(item.attributes !== undefined || saved.attributes !== undefined ? { attributes: saved.attributes } : {}),
+      // the answer has no columns of plugins
+      ...(item.ext !== undefined ? { ext: item.ext } : {}),
+    };
   }
   if (item.articleId !== saved.articleId) {
     return item;

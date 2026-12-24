@@ -84,6 +84,10 @@ Eingebaut in `CustomerDetailView.vue`, `OrderDetailView.vue`, `ArticleDetailView
 
 Neue Seite anschließen: `provideDirtyParts()` in der Seite, dazu `extensions/i18n` und `extensions/i18nRecord` in `messages` ihrer `module.ts`. Vorbild ist die Kundenseite.
 
+### Listen
+
+`ResourceList` mit `extensions` zeigt Spalten und Aktionen von Plugins ([`admin-app-components.md`](admin-app-components.md), Anleitung für Plugins: [`../plugins/listen.md`](../plugins/listen.md)). `listColumns.ts` entscheidet, welche Spalten sichtbar sind, und lädt eigene Darstellungen einmal je Spalte. Gespeichert werden ausgeblendete Spalten (`hidden`) und daneben eingeschaltete Spalten von Plugins (`extra`): Eine neue Spalte wäre sonst für jeden sichtbar, der schon einmal etwas ausgeblendet hat. Schlüssel ausgeschalteter Plugins bleiben gespeichert.
+
 ## Tests
 
 `admin-app/tests/extension-*.test.ts`, Vorgaben in `tests/support/extensions.ts` (Liste des Servers, Fenster ohne Browser, echter Start). `extension-contract.test.ts` prüft auch bei der Typprüfung, dass die Bausteine des Kerns zu den zugesagten Eigenschaften passen: Ändert sich ein Baustein, der Plugins zugesagt ist, scheitert `vue-tsc`.

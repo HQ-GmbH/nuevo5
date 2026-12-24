@@ -16,6 +16,8 @@ export interface ShellSettings {
 export interface ListSettings {
   /** Hidden columns by list (listKey()) */
   hidden: Record<string, string[]>;
+  /** Columns of plugins that were switched on, by list */
+  extra: Record<string, string[]>;
 }
 
 /** Saved view of a list. */
@@ -28,6 +30,8 @@ export interface SavedView {
   query: Record<string, string>;
   /** Hidden columns; missing if the view does not contain them */
   hidden?: string[];
+  /** Columns of plugins that were switched on; only together with "hidden" */
+  extra?: string[];
 }
 
 export interface ViewSettings {
@@ -44,7 +48,7 @@ export function useShellSettings(): UserSettings<ShellSettings> {
 }
 
 export function useListSettings(): UserSettings<ListSettings> {
-  return useUserSettings<ListSettings>('nuevo5.lists', { hidden: {} });
+  return useUserSettings<ListSettings>('nuevo5.lists', { hidden: {}, extra: {} });
 }
 
 export function useViewSettings(): UserSettings<ViewSettings> {

@@ -27,6 +27,8 @@ Heißt eine Spalte der Seite anders als das Feld der Zeilen (etwa `lastname` zum
 
 Spalten, die die Liste nicht kennt, fehlen in der Datei; der Dialog nennt sie.
 
+Eingeblendete Spalten von Plugins ([`../plugins/listen.md`](../plugins/listen.md)) stehen mit ihrem Schlüssel `ext.<Präfix>.<Name>` in `columns` und im Parameter `with` der Abfrage. Lässt sich eine nicht lesen, bricht der Export mit `plugin_columns` ab, statt leere Zellen zu liefern.
+
 ## Aufbau
 
 - `ExportableLists` findet eine Liste über ihren Pfad. Nur Routen mit dem Attribut sind erreichbar.

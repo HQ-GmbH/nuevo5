@@ -184,6 +184,7 @@ function formatTime(value: string | null): string {
     v-model:selected="selected"
     resource="/orders"
     item-key="id"
+    extensions="orders"
     selectable
     :columns="columns"
     :exportable="session.can('order', 'export')"

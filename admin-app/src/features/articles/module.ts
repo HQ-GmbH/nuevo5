@@ -38,6 +38,7 @@ export default {
   },
   messages: [
     () => import('../../i18n/shared'), () => import('./i18n/articles'),
+    () => import('../../extensions/i18nLists'),
     () => import('./i18n/articleCategoriesImages'),
     () => import('./i18n/articleVariants'),
     () => import('./i18n/articleTabs'),
