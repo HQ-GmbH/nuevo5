@@ -2456,7 +2456,7 @@ return [
         'Shopware\Controllers\Backend\ManualSorting' => ['assignPositionAction' => '3 void', 'getSortingsAction' => '1 void', 'listAction' => '4 void', 'removePositionAction' => '2 void', 'resetCategoryAction' => '1 void'],
         'Shopware\Controllers\Backend\OrderProductSearch' => ['getProductVariantsAction' => '0 void'],
         'Shopware\Controllers\Widgets\Blog' => ['formAction' => '0 void'],
-        'Shopware\Kernel' => ['boot' => '1 void', 'bootFor' => '1 void', 'bootWithoutPlugins' => '0 void', 'createPluginInitializer' => '2 Shopware\Bundle\PluginInstallerBundle\Service\PluginInitializer', 'getName' => '0 string', 'isAdminPageRequest' => '1 bool', 'isWithoutPlugins' => '0 bool', 'registerBundles' => '0 array', 'registerContainerConfiguration' => '1 void'],
+        'Shopware\Kernel' => ['boot' => '1 void', 'bootFor' => '1 void', 'bootWithoutPlugins' => '0 void', 'createPluginInitializer' => '2 Shopware\Bundle\PluginInstallerBundle\Service\PluginInitializer', 'deliverChanges' => '0 void', 'getName' => '0 string', 'isAdminPageRequest' => '1 bool', 'isWithoutPlugins' => '0 bool', 'registerBundles' => '0 array', 'registerContainerConfiguration' => '1 void'],
         'Shopware_Components_Document' => ['renderHtml' => '0 string', 'renderPdf' => '1 string'],
         'Shopware_Components_SeoIndex' => ['countContentTypes' => '0 int'],
         'Shopware_Components_Translation' => ['getFallbackLocaleId' => '1 int', 'getObjectTranslator' => '3 Shopware\Components\Translation\ObjectTranslator', 'translateDispatchMethods' => '3 array', 'translateDocuments' => '3 array', 'translateOrders' => '3 array', 'translatePaymentMethods' => '3 array'],
