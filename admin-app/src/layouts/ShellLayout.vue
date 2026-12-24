@@ -26,7 +26,7 @@ import { extensionPages } from '../extensions/registry';
 import { extensions, hasNotice } from '../extensions/state';
 import { useMenuReload } from '../menuReload';
 import { MODULES } from '../modules';
-import { activeEntry, allEntries, entryRoute } from '../navigation';
+import { absentPluginPages, activeEntry, allEntries, entryRoute } from '../navigation';
 import { missingRight } from '../pageAccess';
 import { missingRecord, overviewPath } from '../missingRecord';
 import { pageFailure, reportPageFailure, stopsPage } from '../pageFailure';
@@ -220,7 +220,9 @@ const recordPage = computed(() => isRecordPage(route));
 const listRoute = computed<RouteLocationRaw>(() => (active.value !== null ? entryRoute(active.value.entry) : { name: 'home' }));
 
 /** Records on pages of plugins that are not active are left out, but stay for when the plugin comes back */
-const openRecords = computed(() => tabsStore.tabs.filter((tab) => !tab.path.startsWith('/ext/') || router.resolve(tab.path).name !== 'not-found'));
+const absentPages = computed(() => absentPluginPages(session.menu).map((name) => `${router.resolve({ name }).path}/`));
+const openRecords = computed(() => tabsStore.tabs.filter((tab) => (!tab.path.startsWith('/ext/') || router.resolve(tab.path).name !== 'not-found')
+  && !absentPages.value.some((path) => tab.path.startsWith(path))));
 
 async function closeTab(path: string): Promise<void> {
   if (path === route.path) {

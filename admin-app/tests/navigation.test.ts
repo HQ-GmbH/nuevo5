@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuItem } from '../src/api/types/common';
 import type { AdminModule } from '../src/modules';
-import { activeEntry, allEntries, buildNavigation, classicPageRoute, entryRoute, listedSections, type MenuPages, type Navigation, type NavEntry } from '../src/navigation';
+import { absentPluginPages, activeEntry, allEntries, buildNavigation, classicPageRoute, entryRoute, listedSections, type MenuPages, type Navigation, type NavEntry } from '../src/navigation';
 
 function item(id: number, label: string, controller: string | null, action: string | null, children: MenuItem[] = []): MenuItem {
   return { id, label, icon: null, controller, action, shortcut: null, target: 'legacy', hasLegacyHandler: false, children };
@@ -160,5 +160,13 @@ describe('entry of the current page', () => {
   it('is the entry of the classic module inside the frame', () => {
     expect(active({ name: 'legacy', path: '/legacy/59', menuId: 59 })).toBe('menu-59');
     expect(active({ name: 'legacy', path: '/legacy/120', menuId: 120 })).toBe('menu-120');
+  });
+});
+
+describe('pages for a plugin', () => {
+  it('are absent while the menu has no entry of the plugin, so the tabs of their records are left out', () => {
+    expect(absentPluginPages(menu(), pages.classicPages)).toEqual(['acme-search']);
+    expect(absentPluginPages(menu([item(400, 'Suche', 'AcmeSearch', 'Index')]), pages.classicPages)).toEqual([]);
+    expect(absentPluginPages(menu())).toEqual(['hq-enterprise-search']);
   });
 });

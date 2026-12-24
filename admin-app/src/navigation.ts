@@ -9,7 +9,7 @@ import type { MenuItem } from './api/types/common';
 import { extensionPages } from './extensions/registry';
 import { extensions } from './extensions/state';
 import type { ExtensionPage } from './extensions/types';
-import { opensLegacyModule } from './legacy';
+import { findMenuItemByController, opensLegacyModule } from './legacy';
 import { type AdminModule, type AreaId, type ClassicPage, MODULES, type NavPage, type SettingsGroup } from './modules';
 
 export const AREAS: readonly AreaId[] = ['orders', 'articles', 'customers', 'content', 'marketing', 'reports', 'settings'];
@@ -132,6 +132,14 @@ function classicPage(item: MenuItem, pages: readonly ClassicPage[]): ClassicPage
   return pages.find((page) => page.action !== undefined && sameModule(item, page.controller, page.action))
     ?? pages.find((page) => page.action === undefined && page.controller === item.controller)
     ?? null;
+}
+
+/**
+ * Pages for a plugin whose entry is not in the menu: it is not active, or the user has no right to it. Only this menu
+ * knows, as these pages belong to the backend itself and stay registered.
+ */
+export function absentPluginPages(menu: readonly MenuItem[], pages: readonly ClassicPage[] = menuPages().classicPages): string[] {
+  return pages.filter((page) => page.action === undefined && findMenuItemByController(menu, page.controller) === null).map((page) => page.route);
 }
 
 /** Page a plugin declares for an entry of its own in the classic menu ("replaces"). */
