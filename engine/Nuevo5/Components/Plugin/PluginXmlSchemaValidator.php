@@ -31,8 +31,8 @@ use RuntimeException;
  * elements of <plugin> from a copy of the document before validating. The document passed in stays unchanged,
  * so the result is the same with every libxml2 version.
  *
- * Markup in <description> and <changes>, e.g. <br/>, was accepted by Shopware 5.7 as well (its elements fell under the
- * <xsd:any>). The copy contains only the text of these elements; the readers use the text, too, so no markup of the file
+ * Markup in <description> and <changes>, e.g. <br/>, was accepted by Shopware 5.7.20, too, if the element stood
+ * out of order (then it fell under the <xsd:any>). The copy contains only the text of these elements; the readers use the text, too, so no markup of the file
  * reaches the output.
  *
  * Usable as callable for Symfony\Component\Config\Util\XmlUtils::loadFile(); libxml errors are collected by

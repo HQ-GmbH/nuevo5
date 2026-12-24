@@ -30,9 +30,9 @@ final class PluginInfoReader
     public const LICENSE_FILES = ['LICENSE', 'LICENSE.txt', 'LICENSE.md', 'LICENCE', 'LICENCE.txt', 'COPYING', 'COPYING.txt', 'license.txt'];
 
     /**
-     * Every name a licence text usually has, also those the tool does not read.
+     * Every name a licence text usually has, also those the tool does not read, and the directory LICENSES.
      */
-    private const LICENSE_FILE_PATTERN = '/^(licen[cs]e|copying|lizenz)([._-].*)?$/i';
+    private const LICENSE_FILE_PATTERN = '/^([\w.]+[_-])?(licen[cs]es?|copying|lizenz)([._-].*)?$(?<!\.php)/i';
 
     private const MAX_METADATA_BYTES = 1048576;
 
@@ -158,7 +158,7 @@ final class PluginInfoReader
     private static function hasLicenseFile(string $root): bool
     {
         foreach (scandir($root) ?: [] as $entry) {
-            if (preg_match(self::LICENSE_FILE_PATTERN, $entry) && is_file($root . '/' . $entry) && !is_link($root . '/' . $entry)) {
+            if (preg_match(self::LICENSE_FILE_PATTERN, $entry) && !is_link($root . '/' . $entry) && (is_file($root . '/' . $entry) || strcasecmp($entry, 'LICENSES') === 0)) {
                 return true;
             }
         }

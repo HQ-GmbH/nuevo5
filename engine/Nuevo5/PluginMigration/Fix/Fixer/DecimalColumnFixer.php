@@ -34,7 +34,7 @@ final class DecimalColumnFixer implements TextFixer
             if (!\is_string($argument) || str_contains($argument, "\n") || !isset($rows[$line - 1])) {
                 continue;
             }
-            $rows[$line - 1] = (string) preg_replace_callback(
+            $rows[$line - 1] = preg_replace_callback(
                 '/\btype(?:(\s*=\s*)"decimal"|\s*:\s*(?:\'decimal\'|"decimal"|[A-Za-z_\\\\]+::DECIMAL\b))/',
                 static function (array $match) use ($argument): string {
                     $result = $match[0];
@@ -45,7 +45,7 @@ final class DecimalColumnFixer implements TextFixer
                     return $result;
                 },
                 $rows[$line - 1]
-            );
+            ) ?? $rows[$line - 1];
         }
 
         return implode("\n", $rows);

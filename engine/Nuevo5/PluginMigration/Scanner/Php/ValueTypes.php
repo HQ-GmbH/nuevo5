@@ -116,9 +116,9 @@ final class ValueTypes
     }
 
     /**
-     * True if the value is an array, or if nothing is known about it and it does not come from a parameter.
+     * True if the value certainly is an array.
      */
-    public function isArrayOrOwnValue(Expr $expr): bool
+    public function isArray(Expr $expr): bool
     {
         $function = end($this->functions);
         $name = $expr instanceof Expr\Variable && \is_string($expr->name) ? $expr->name : null;
@@ -128,12 +128,8 @@ final class ValueTypes
             // Still the value of the parameter, even if the statement assigns a new one: $record = $processor($record)
             return true;
         }
-        $atoms = $this->of($expr);
-        if ($atoms !== null || $this->types->resolve($expr) !== null) {
-            return $atoms === ['array'];
-        }
 
-        return $param === null;
+        return $this->of($expr) === ['array'];
     }
 
     /**
@@ -364,6 +360,9 @@ final class ValueTypes
         }
         if ($class === null) {
             return null;
+        }
+        if ($class === $this->types->currentClass() && $this->types->returnsArray($expr->name->toString())) {
+            return ['array'];
         }
         $known = self::known($this->signatures->returnType($class, $expr->name->toString())['type'] ?? '');
 

@@ -85,6 +85,7 @@ class PluginMigrationCasesTest extends TestCase
         yield 'other version' => ['if (version_compare($pluginVersion, \'5.7\', \'<\')) { each([]); }', true];
         yield 'version in a variable' => ["if (version_compare($version, \$minimum, '<')) { each([]); }", true];
         yield 'elseif before a certain branch' => ["if (\$x) { each([]); } elseif (version_compare($version, '5.5', '>=')) { a(); }", true];
+        yield 'class of another plugin' => ['if (!class_exists(\'Shopware_Plugins_Core_Router_Bootstrap\')) { each([]); }', true];
         yield 'class of the plugin' => ['if (!class_exists(\'FixtureClass\')) { each([]); }', true];
         yield 'class that does not exist in the shop' => ['if (class_exists(\'\Shopware\Components\FixtureMissing\')) { each([]); }', true];
         yield 'after the if' => ["if (version_compare($version, '5.7', '<')) { a(); } each([]);", true];
@@ -173,7 +174,7 @@ class PluginMigrationCasesTest extends TestCase
 
     public function testArchiveWithoutLicenceFile(): void
     {
-        $text = 'Hinweis: Das Archiv enthält keine Lizenzdatei';
+        $text = 'Hinweis: Im Plugin-Ordner liegt keine Lizenzdatei';
         $report = $this->scan([], license: null);
         static::assertFalse($report->plugin->toArray()['licenseFile']);
         static::assertTrue($report->plugin->requiresConsent());
@@ -188,6 +189,9 @@ class PluginMigrationCasesTest extends TestCase
         $report = $this->scan(['license.rst' => 'text'], license: 'MIT');
         static::assertTrue($report->plugin->toArray()['licenseFile']);
         static::assertStringNotContainsString($text, (new TextRenderer())->render($report));
+        static::assertTrue($this->scan(['MIT-LICENSE' => 'text'])->plugin->hasLicenseFile);
+        static::assertTrue($this->scan(['LICENSES/MIT.txt' => 'text'])->plugin->hasLicenseFile);
+        static::assertFalse($this->scan(['license.php' => '<?php'])->plugin->hasLicenseFile);
     }
 
     /**

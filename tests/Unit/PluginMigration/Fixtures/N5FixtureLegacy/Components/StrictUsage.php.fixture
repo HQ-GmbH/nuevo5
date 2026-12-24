@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\Connection as DriverConnection; // expect: dbal-driver-connection-type
 use Doctrine\DBAL\Driver\Statement; // expect: dbal-driver-statement-type
 use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\{Driver\Connection as GroupedConnection, ParameterType}; // expect: dbal-driver-connection-type
 use Doctrine\ORM\Event\LifecycleEventArgs; // expect: orm-legacy-classes
 use Monolog\Processor\UidProcessor;
 use Monolog\Processor\WebProcessor;
@@ -32,12 +33,13 @@ class StrictUsage
         $unknown->set('active', 0);
     }
 
-    public function orm(\Doctrine\ORM\QueryBuilder $qb, LifecycleEventArgs $args, $model): void // expect: orm-legacy-classes
+    public function orm(\Doctrine\ORM\QueryBuilder $qb, LifecycleEventArgs $args, $model, \Doctrine\ORM\Event\OnClearEventArgs $clear): void // expect: orm-legacy-classes
     {
         $qb->set('a.active', 0);
         $entity = $args->getEntity(); // expect: orm-event-args-entity
         $args->getEntityManager()->flush(); // expect: orm-event-args-entity
         $args->getObject();
+        $clear->getEntityManager(); // expect: orm-event-args-entity
         $model->getEntity();
     }
 
@@ -60,6 +62,8 @@ class StrictUsage
         $own = $this->record();
         $extra = $this->uid->__invoke($own); // expect: monolog-processor-array-call
         $extra = $web->__invoke($unknown);
+        $extra = $web($unknown->getRecord());
+        $extra = $web($this->logRecord());
         $extra = $unknown->__invoke($record);
     }
 
@@ -67,6 +71,11 @@ class StrictUsage
     {
         $record = $web->__invoke($record); // expect: monolog-processor-array-call
         $record = $web->__invoke($record);
+    }
+
+    private function logRecord()
+    {
+        return new \Monolog\LogRecord(new \DateTimeImmutable(), 'n5', \Monolog\Level::Info, '');
     }
 
     private function record()

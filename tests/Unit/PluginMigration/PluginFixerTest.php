@@ -124,7 +124,8 @@ class PluginFixerTest extends TestCase
         yield 'attribute type in update' => ['attribute-type', '$crud->update(\'s_articles_attributes\', \'n5\', \'int\', []);', '$crud->update(\'s_articles_attributes\', \'n5\', \'integer\', []);'];
         yield 'attribute type in list' => ['attribute-type', '$x = [[\'s_articles_attributes\', \'n5\', \'int\', []], [\'a\', \'b\', \'int\']];', '$x = [[\'s_articles_attributes\', \'n5\', \'integer\', []], [\'a\', \'b\', \'int\']];'];
         yield 'driver connection import' => ['driver-connection', "use Doctrine\\DBAL\\Driver\\Connection;\nfunction f(Connection \$c) {}", "use Doctrine\\DBAL\\Connection;\nfunction f(Connection \$c) {}"];
-        yield 'driver connection next to the connection' => ['driver-connection', "use Doctrine\\DBAL\\Connection;\nuse Doctrine\\DBAL\\{Driver\\Connection as Driver};", "use Doctrine\\DBAL\\Connection;\nuse Doctrine\\DBAL\\{Connection as Driver};"];
+        yield 'driver connection next to the connection' => ['driver-connection', "use Doctrine\\DBAL\\Connection;\nuse Doctrine\\DBAL\\{Driver\\Connection as Driver};", "use Doctrine\\DBAL\\Connection;\nuse Doctrine\\DBAL\\Connection as Driver;"];
+        yield 'driver connection in a group' => ['driver-connection', 'use Doctrine\DBAL\Driver\{Connection, Statement};', "use Doctrine\\DBAL\\Driver\\{Statement};\nuse Doctrine\\DBAL\\Connection;"];
         yield 'driver connection by full name' => ['driver-connection', 'function f(\\Doctrine\\DBAL\\Driver\\Connection $c) {}', 'function f(\\Doctrine\\DBAL\\Connection $c) {}'];
         yield 'driver connection implemented' => ['driver-connection', "use Doctrine\\DBAL\\Driver\\Connection;\nabstract class A implements Connection {}", "use Doctrine\\DBAL\\Driver\\Connection;\nabstract class A implements Connection {}"];
         yield 'result fetchAll without mode' => ['dbal-result-fetch', '$r->fetchAll();', '$r->fetchAllAssociative();'];

@@ -35,7 +35,10 @@ use PhpParser\Node\Stmt;
  */
 final class BranchCondition
 {
-    private const CORE_CLASS = '/^(Shopware\\\\|Shopware_|Enlight_)/i';
+    /**
+     * Without Shopware_Plugins_*: a plugin that is active in this shop may be missing in another one.
+     */
+    private const CORE_CLASS = '/^(Shopware\\\\|Shopware_(?!Plugins_)|Enlight_)/i';
 
     private const OPERATORS = ['<', 'lt', '<=', 'le', '>', 'gt', '>=', 'ge', '==', 'eq', '!=', '<>', 'ne'];
 

@@ -79,6 +79,39 @@ class Dbal4BridgeTest extends TestCase
         static::assertSame(4, (int) $this->connection->lastInsertId('ignored'));
     }
 
+    /**
+     * The rewrites of the plugin migration tool (dbal-result-fetch-removed) return the same rows as PDO did. DBAL 2 set
+     * FETCH_ASSOC as default mode of the statement.
+     */
+    public function testReplacementsOfRemovedFetchModesReturnTheSameRows(): void
+    {
+        $native = $this->connection->getNativeConnection();
+        static::assertInstanceOf(PDO::class, $native);
+        $rows = static function (string $sql, int $mode) use ($native): array {
+            $statement = $native->query($sql);
+            static::assertNotFalse($statement);
+            $statement->setFetchMode(PDO::FETCH_ASSOC);
+
+            return $statement->fetchAll($mode);
+        };
+
+        // The key repeats: the last row wins
+        foreach (['ORDER BY id', 'WHERE id > 99'] as $end) {
+            $sql = "SELECT IF(name = 'c', 'a', name) AS k, id, name FROM nuevo5_dbal_bridge " . $end;
+            foreach ([PDO::FETCH_UNIQUE, PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC, PDO::FETCH_GROUP | PDO::FETCH_UNIQUE, PDO::FETCH_GROUP | PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC] as $mode) {
+                static::assertSame($rows($sql, $mode), $this->connection->executeQuery($sql)->fetchAllAssociativeIndexed());
+            }
+            $groups = [];
+            foreach ($this->connection->executeQuery($sql)->fetchAllAssociative() as $row) {
+                $groups[array_shift($row)][] = $row;
+            }
+            static::assertSame($rows($sql, PDO::FETCH_GROUP), $groups);
+
+            $sql = 'SELECT name, id FROM nuevo5_dbal_bridge ' . $end;
+            static::assertSame($rows($sql, PDO::FETCH_KEY_PAIR), $this->connection->executeQuery($sql)->fetchAllKeyValue());
+        }
+    }
+
     public function testResultKeepsFetchAndFetchAll(): void
     {
         $result = $this->connection->executeQuery('SELECT id, name FROM nuevo5_dbal_bridge ORDER BY id');

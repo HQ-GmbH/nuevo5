@@ -32,7 +32,7 @@ Stand: 22.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 ## 2. Vorher: Freigabe des Herstellers
 
 - Steht das Plugin unter einer **Open-Source-Lizenz** (zum Beispiel MIT, Apache-2.0, GPL), brauchst Du keine Freigabe. Die Lizenz steht meist in `plugin.xml`, `composer.json` oder einer Datei `LICENSE`.
-- **Fehlt im Archiv eine Lizenzdatei**, weist das Werkzeug darauf hin. Manche Hersteller veröffentlichen sie nur in ihrem Repository (zum Beispiel auf GitHub). Gilt sie dort für genau Deine Version, lege die unveränderte Datei in den Plugin-Ordner und prüfe erneut.
+- **Fehlt im Plugin-Ordner eine Lizenzdatei**, weist das Werkzeug darauf hin. Manche Hersteller veröffentlichen sie nur in ihrem Repository (zum Beispiel auf GitHub). Gilt sie dort für genau Deine Version, lege die unveränderte Datei in den Plugin-Ordner und prüfe erneut.
 - Hat das Plugin **eine andere oder keine erkennbare Lizenz**, darfst Du es nur anpassen, wenn der Hersteller zugestimmt hat. Bitte den Hersteller **schriftlich** (zum Beispiel per E-Mail) um Zustimmung zu zwei Dingen:
   - zur Anpassung des Plugins an PHP 8.x und
   - zur Nutzung des angepassten Plugins unter nuevo5.

@@ -28,7 +28,7 @@ final class DeprecatedServiceFixer implements TextFixer
 {
     public function fixText(string $text, array $lines, FixContext $context): string
     {
-        return (string) preg_replace_callback(
+        return preg_replace_callback(
             '/<!--.*?-->(*SKIP)(*FAIL)|<deprecated\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*?)(\s*\/?>)([^<]*)/s',
             static function (array $match) use ($context): string {
                 [, $attributes, $end, $message] = $match;
@@ -43,7 +43,7 @@ final class DeprecatedServiceFixer implements TextFixer
                 return '<deprecated' . $attributes . $end . $message;
             },
             $text
-        );
+        ) ?? $text;
     }
 
     private static function escape(string $value): string

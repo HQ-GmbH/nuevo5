@@ -28,6 +28,7 @@ use PhpParser\Node\NullableType;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\UnionType;
+use PhpParser\NodeFinder;
 
 /**
  * Static, deliberately simple type inference for receivers of method calls: parameter and property types, @var
@@ -37,7 +38,7 @@ use PhpParser\Node\UnionType;
 final class TypeResolver
 {
     /**
-     * @var list<array{name: ?string, properties: array<string, string>, returns: array<string, string>}>
+     * @var list<array{name: ?string, properties: array<string, string>, returns: array<string, string>, arrays: array<string, true>}>
      */
     private array $classes = [];
 
@@ -61,6 +62,7 @@ final class TypeResolver
     {
         $properties = [];
         $returns = [];
+        $arrays = [];
         foreach ($class->stmts as $statement) {
             if ($statement instanceof Stmt\Property) {
                 $type = $this->typeName($statement->type) ?? $this->docType($statement->getDocComment(), 'var');
@@ -75,6 +77,9 @@ final class TypeResolver
                 if ($type !== null) {
                     $returns[$statement->name->toLowerString()] = $type;
                 }
+                if ($statement->isPrivate() && self::returnsArrayLiterals($statement)) {
+                    $arrays[$statement->name->toLowerString()] = true;
+                }
             }
             if ($statement instanceof Stmt\ClassMethod && $statement->name->toLowerString() === '__construct') {
                 foreach ($statement->params as $param) {
@@ -88,7 +93,7 @@ final class TypeResolver
             }
         }
         $name = $class->namespacedName instanceof Name ? $class->namespacedName->toString() : null;
-        $this->classes[] = ['name' => $name, 'properties' => $properties, 'returns' => $returns];
+        $this->classes[] = ['name' => $name, 'properties' => $properties, 'returns' => $returns, 'arrays' => $arrays];
     }
 
     public function leaveClass(): void
@@ -152,6 +157,16 @@ final class TypeResolver
         $last = array_key_last($this->classes);
 
         return $last === null ? null : $this->classes[$last]['name'];
+    }
+
+    /**
+     * True for a private method of the current class without return type that returns an array literal everywhere.
+     */
+    public function returnsArray(string $method): bool
+    {
+        $last = array_key_last($this->classes);
+
+        return $last !== null && isset($this->classes[$last]['arrays'][strtolower($method)]);
     }
 
     /**
@@ -288,6 +303,18 @@ final class TypeResolver
         }
 
         return null;
+    }
+
+    private static function returnsArrayLiterals(Stmt\ClassMethod $method): bool
+    {
+        $statements = $method->stmts ?? [];
+        $last = end($statements);
+        if (!$last instanceof Stmt\Return_) {
+            return false;
+        }
+
+        return (new NodeFinder())->findFirst($statements, static fn (Node $node): bool => $node instanceof Node\FunctionLike || $node instanceof Expr\Yield_ || $node instanceof Expr\YieldFrom
+            || ($node instanceof Stmt\Return_ && !$node->expr instanceof Expr\Array_)) === null;
     }
 
     private function serviceType(string $id): ?string

@@ -26,7 +26,8 @@ use PhpParser\NodeVisitor;
 
 /**
  * Passes the value of QueryBuilder::set() and setValue() as string, as DBAL 4 declares it. The SQL stays the same:
- * numbers become a string literal, true and false become '1' and '0', everything else gets a cast (strval() around operators).
+ * numbers and true become a string literal, everything else gets a cast (strval() around operators). Only false changes:
+ * DBAL 2 left the value empty, which is invalid SQL, now it is '0'.
  */
 final class QueryBuilderValueFixer implements Fixer
 {

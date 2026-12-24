@@ -57,21 +57,10 @@ final class DriverConnectionFixer implements Fixer
 
             public function enterNode(Node $node): null
             {
-                if ($this->implemented || !$this->onFindingLine($node)) {
-                    return null;
-                }
-                if ($node instanceof Stmt\Use_ && $node->type === Stmt\Use_::TYPE_NORMAL) {
+                if (!$this->implemented && $node instanceof Stmt\Use_ && $node->type === Stmt\Use_::TYPE_NORMAL) {
                     foreach ($node->uses as $use) {
-                        if (ltrim($use->name->toString(), '\\') === DriverConnectionFixer::OLD) {
+                        if ($this->onFindingLine($use) && ltrim($use->name->toString(), '\\') === DriverConnectionFixer::OLD) {
                             $use->name = new Name(DriverConnectionFixer::NEW);
-                            ++$this->changes;
-                        }
-                    }
-                }
-                if ($node instanceof Stmt\GroupUse && $node->prefix->toString() === 'Doctrine\DBAL') {
-                    foreach ($node->uses as $use) {
-                        if ($use->name->toString() === 'Driver\Connection') {
-                            $use->name = new Name('Connection');
                             ++$this->changes;
                         }
                     }
@@ -80,8 +69,14 @@ final class DriverConnectionFixer implements Fixer
                 return null;
             }
 
-            public function leaveNode(Node $node): ?Node
+            /**
+             * @return Node|list<Stmt>|null
+             */
+            public function leaveNode(Node $node): Node|array|null
             {
+                if ($node instanceof Stmt\GroupUse) {
+                    return $this->splitGroup($node);
+                }
                 // Short names keep working through the import
                 if (!$this->implemented && $node instanceof Name && $this->onFindingLine($node) && !$node->isUnqualified() && self::resolvedName($node) === DriverConnectionFixer::OLD) {
                     ++$this->changes;
@@ -90,6 +85,31 @@ final class DriverConnectionFixer implements Fixer
                 }
 
                 return null;
+            }
+
+            /**
+             * The new class lies outside of "use Doctrine\DBAL\Driver\{Connection, ...}", so it gets an import of its own.
+             *
+             * @return list<Stmt>|null
+             */
+            private function splitGroup(Stmt\GroupUse $group): ?array
+            {
+                $kept = [];
+                $moved = [];
+                foreach ($group->uses as $use) {
+                    if (!$this->implemented && $this->onFindingLine($use) && $group->prefix->toString() . '\\' . $use->name->toString() === DriverConnectionFixer::OLD) {
+                        $moved[] = new Stmt\Use_([new Node\UseItem(new Name(DriverConnectionFixer::NEW), $use->alias)]);
+                        ++$this->changes;
+                    } else {
+                        $kept[] = $use;
+                    }
+                }
+                if ($moved === []) {
+                    return null;
+                }
+                $group->uses = $kept;
+
+                return $kept === [] ? $moved : array_merge([$group], $moved);
             }
         };
     }

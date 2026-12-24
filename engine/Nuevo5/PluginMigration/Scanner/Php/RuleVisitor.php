@@ -812,7 +812,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             foreach ($node->uses as $use) {
                 $names[] = $use->name;
             }
-        } elseif ($node instanceof Stmt\GroupUse && $node->type === Stmt\Use_::TYPE_NORMAL) {
+        } elseif ($node instanceof Stmt\GroupUse && \in_array($node->type, [Stmt\Use_::TYPE_NORMAL, Stmt\Use_::TYPE_UNKNOWN], true)) {
             foreach ($node->uses as $use) {
                 if ($use->type === Stmt\Use_::TYPE_NORMAL || $use->type === Stmt\Use_::TYPE_UNKNOWN) {
                     $names[] = Name::concat($node->prefix, $use->name, $use->name->getAttributes());
@@ -927,7 +927,7 @@ final class RuleVisitor extends NodeVisitorAbstract
                 'unknown' => $value !== null && $this->values->mayBeString($value),
                 'literal_string' => $value instanceof String_,
                 'non_string_scalar' => $value !== null && $this->values->isNonStringScalar($value),
-                'array_value' => $value !== null && $this->values->isArrayOrOwnValue($value),
+                'array_value' => $value !== null && $this->values->isArray($value),
                 'array' => $value instanceof Expr\Array_,
                 'list' => $value instanceof Expr\Array_ && $value->items !== [] && array_filter($value->items, static fn ($item): bool => $item !== null && $item->key !== null) === [],
                 default => false,

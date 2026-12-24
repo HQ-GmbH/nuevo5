@@ -366,11 +366,11 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
-        'hint' => 'ORM 3 hat beide Methoden der Ereignis-Argumente (`LifecycleEventArgs`, `PrePersistEventArgs`, `OnFlushEventArgs` …) entfernt. Ersatz sind `getObject()` und `getObjectManager()`; beide gibt es auch in Shopware 5.7.',
+        'hint' => 'ORM 3 hat beide Methoden der Ereignis-Argumente (`LifecycleEventArgs`, `PrePersistEventArgs`, `OnFlushEventArgs` …) entfernt. Ersatz sind `getObject()` und `getObjectManager()`; beide gibt es auch in Shopware 5.7.20.',
         'fix' => ['fixer' => 'event-args-entity'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['getEntity', 'getEntityManager'], 'receiver' => $lifecycleEventArgs, 'receiverArgument' => true],
-            ['type' => 'method_call', 'methods' => ['getEntityManager'], 'receiver' => ['Doctrine\ORM\Event\PreFlushEventArgs', 'Doctrine\ORM\Event\OnFlushEventArgs', 'Doctrine\ORM\Event\PostFlushEventArgs'], 'receiverArgument' => true],
+            ['type' => 'method_call', 'methods' => ['getEntityManager'], 'receiver' => ['Doctrine\ORM\Event\PreFlushEventArgs', 'Doctrine\ORM\Event\OnFlushEventArgs', 'Doctrine\ORM\Event\PostFlushEventArgs', 'Doctrine\ORM\Event\OnClearEventArgs'], 'receiverArgument' => true],
         ],
         'details' => [
             'getEntity' => 'getObject()',
@@ -828,7 +828,7 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'smarty-4-aenderungen-fuer-themes-und-plugins',
-        'hint' => 'Der innere Block kommt weder in den Vorlagen des Shops noch in einer anderen Vorlage des Plugins vor und hat deshalb keinen Eltern-Block. Smarty 4 bricht die Seite ab („illegal {$smarty.block.parent}“), Shopware 5.7.20 setzte dort den Inhalt des äußeren, überschriebenen Blocks ein. Das Tool entfernt die Tags des inneren Blocks und behält seinen Inhalt; die Ausgabe bleibt gleich. Ein fremdes Theme oder Plugin kann den inneren Block danach nicht mehr überschreiben.',
+        'hint' => 'Der innere Block kommt weder in den Vorlagen des Shops noch in einer anderen Vorlage des Plugins vor und hat deshalb keinen Eltern-Block. Smarty 4 bricht die Seite ab („illegal {$smarty.block.parent}“), Shopware 5.7.20 setzte dort den Inhalt des äußeren, überschriebenen Blocks ein. Das Tool entfernt die Tags des inneren Blocks und behält seinen Inhalt; die Ausgabe bleibt gleich. Ein fremdes Theme oder Plugin kann den inneren Block danach nicht mehr überschreiben. Blöcke mit weiteren Angaben (`append`, `prepend`, `hide`, `nocache`) baut das Tool nicht um.',
         'fix' => ['fixer' => 'inner-block'],
         'match' => [
             ['type' => 'inner_block'],

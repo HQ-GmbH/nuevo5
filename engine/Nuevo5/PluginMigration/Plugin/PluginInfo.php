@@ -55,7 +55,7 @@ final class PluginInfo
     }
 
     /**
-     * Hint for archives without a licence text: many vendors keep it in their repository only.
+     * Hint for plugins without a licence text: many vendors keep it in their repository only.
      */
     public function licenseFileHint(): ?string
     {
@@ -63,7 +63,7 @@ final class PluginInfo
             return null;
         }
 
-        return 'Das Archiv enthält keine Lizenzdatei (LICENSE, COPYING). '
+        return 'Im Plugin-Ordner liegt keine Lizenzdatei (LICENSE, COPYING). '
             . ($this->openSource
                 ? 'Die Lizenz steht nur in den Metadaten; lege den Lizenztext des Herstellers bei, wenn du das Plugin weitergibst.'
                 : 'Veröffentlicht der Hersteller diese Version in seinem Repository unter einer Open-Source-Lizenz, lege die Lizenzdatei von dort unverändert in den Plugin-Ordner und prüfe erneut.');
