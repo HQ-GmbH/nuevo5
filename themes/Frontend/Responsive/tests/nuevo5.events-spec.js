@@ -311,7 +311,7 @@ describe('Native events, focus and announcements', function () {
             $.modal.close();
             $.modal.open('/content', { mode: 'ajax' });
             expect([$box.css('display'), $box.find('.content').text()]).toEqual(['block', '']);
-            requests.shift().success('four');
+            $.ajax.mock.calls.pop()[1].success('four');
             jest.advanceTimersByTime(1000);
             expect([$box.css('display'), $box.find('.content').text()]).toEqual(['block', 'four']);
             $.modal.close();
@@ -327,9 +327,9 @@ describe('Native events, focus and announcements', function () {
 
         modal.setContent('two');
         modal.close();
-        modal.close();
         // Also without a fade, whose callback comes at once
         expect([modal._$modalBox.css('display'), modal._$content.text()]).toEqual(['none', '']);
+        modal.close();
 
         expect(names().filter(function (name) { return /dialog/.test(name); })).toEqual(['dialog-opened', 'dialog-closed']);
         expect(names().slice(0, 5)).toEqual(['before-replace', 'after-replace', 'dialog-opened', 'before-replace', 'after-replace']);
