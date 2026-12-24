@@ -107,6 +107,24 @@ class XmlPluginReaderTest extends TestCase
         static::assertArrayNotHasKey('blacklist', $secondRequiredPlugin);
     }
 
+    /**
+     * Accepted by Shopware 5.7.20, too: the text counts, the markup is dropped.
+     */
+    public function testMarkupInDescriptionAndChangesBecomesText(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'nuevo5_plugin_xml_');
+        file_put_contents($file, '<plugin><version>1.0.0</version><description>One <b onclick="x()">bold</b> word.<br/> Next &lt;i&gt;.</description>'
+            . '<changelog version="1.0.0"><changes lang="de">Erstens<br/> zweitens</changes></changelog></plugin>');
+        try {
+            $result = $this->pluginReader->read($file);
+        } finally {
+            unlink($file);
+        }
+
+        static::assertSame(['en' => 'One bold word. Next <i>.'], $result['description']);
+        static::assertSame(['1.0.0' => ['de' => ['Erstens zweitens']]], $result['changelog']);
+    }
+
     public function testReadMinimalFile(): void
     {
         static::assertSame(

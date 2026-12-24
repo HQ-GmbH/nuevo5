@@ -31,6 +31,10 @@ use RuntimeException;
  * elements of <plugin> from a copy of the document before validating. The document passed in stays unchanged,
  * so the result is the same with every libxml2 version.
  *
+ * Markup in <description> and <changes>, e.g. <br/>, was accepted by Shopware 5.7 as well (its elements fell under the
+ * <xsd:any>). The copy contains only the text of these elements; the readers use the text, too, so no markup of the file
+ * reaches the output.
+ *
  * Usable as callable for Symfony\Component\Config\Util\XmlUtils::loadFile(); libxml errors are collected by
  * the caller (XmlUtils enables internal errors before calling).
  */
@@ -102,8 +106,38 @@ class PluginXmlSchemaValidator
         foreach ($unknown as $child) {
             $root->removeChild($child);
         }
+        self::markupToText($root);
 
         return $copy;
+    }
+
+    /**
+     * Replaces the content of the elements with free text by their text, if they contain elements. The attributes stay
+     * and are validated.
+     */
+    private static function markupToText(DOMElement $plugin): void
+    {
+        $texts = [];
+        foreach ($plugin->childNodes as $child) {
+            if (!$child instanceof DOMElement) {
+                continue;
+            }
+            if ($child->localName === 'description') {
+                $texts[] = $child;
+            }
+            if ($child->localName === 'changelog') {
+                foreach ($child->childNodes as $changes) {
+                    if ($changes instanceof DOMElement && $changes->namespaceURI === null && $changes->localName === 'changes') {
+                        $texts[] = $changes;
+                    }
+                }
+            }
+        }
+        foreach ($texts as $element) {
+            if ($element->getElementsByTagName('*')->length > 0) {
+                $element->textContent = $element->textContent;
+            }
+        }
     }
 
     private static function isKnownElement(DOMElement $element): bool

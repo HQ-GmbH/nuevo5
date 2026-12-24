@@ -151,6 +151,13 @@ class PluginXmlSchemaValidatorTest extends TestCase
         yield 'empty plugin' => ['', false];
         yield 'only unknown elements' => ['<foo/><bar/>', false];
         yield 'invalid lang after unknown element' => ['<version>1</version><foo/><label lang="!!">x</label>', false];
+        yield 'markup in description' => ['<version>1</version><description lang="de">a<br/>b <b>c <i>d</i></b></description>', true];
+        yield 'markup in changes' => ['<version>1</version><changelog version="1"><changes>a<br/>b</changes><changes lang="de">c</changes></changelog>', true];
+        yield 'markup in description with invalid lang' => ['<version>1</version><description lang="!!">a<br/>b</description>', false];
+        yield 'unknown attribute at description with markup' => ['<version>1</version><description foo="1">a<br/>b</description>', false];
+        yield 'markup in changelog' => ['<version>1</version><changelog version="1"><br/><changes>a</changes></changelog>', false];
+        yield 'markup in label' => ['<version>1</version><label>a<br/>b</label>', false];
+        yield 'markup in author' => ['<version>1</version><author><b>a</b></author>', false];
         yield 'element content in version' => ['<version><b/>1</version>', false];
         yield 'text content in plugin' => ['<version>1</version>text', false];
     }
