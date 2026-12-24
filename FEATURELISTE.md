@@ -142,7 +142,8 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Plugin-SDK: Spalten und Aktionen von Plugins in den Listen der Kunden, Bestellungen und Artikel, auch in Ansichten und Export | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Spalten und Aktionen in Listen](docs/handbuch/STICHPUNKTE.md#plugin-listen) |
 | Plugin-SDK: Erweiterungen, Rechte und Routen von Plugins einzeln eingegrenzt, Prüfbefehl für Hersteller | in Arbeit | Plugin-Anbieter | 2026-12-23 | [Plugin-SDK: Server](docs/handbuch/STICHPUNKTE.md#plugin-sdk-server) |
 | Plugin-SDK: Reiter, Karten und Aktionen von Plugins auf den Seiten von Kunden, Bestellungen, Artikeln und Kategorien | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Teile auf Detailseiten](docs/handbuch/STICHPUNKTE.md#plugin-detailseiten) |
-| Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, Nachrichten anderer Dienste für Plugins annehmen (Seite im Backend folgt) | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
+| Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, mit Seite im Backend; Nachrichten anderer Dienste für Plugins annehmen | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
+| Plugin-SDK: Anleitung mit kleinstem Plugin, Beispiel für jeden Erweiterungspunkt und Vorlagen ohne jQuery | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Eigene Plugins entwickeln](docs/handbuch/STICHPUNKTE.md#plugin-anleitung) |
 
 ## PDF und Belege
 

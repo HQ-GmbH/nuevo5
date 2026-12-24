@@ -1614,10 +1614,15 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="webhooks"></a>
 - Was: Der Shop meldet Änderungen an Bestellungen, Kunden, Artikeln, Herstellern und Einstellungen an ein anderes System, etwa eine Warenwirtschaft. Das holt sich die Einzelheiten mit einem Zugangsschlüssel.
-- Vorgabe: aus. Zum Einschalten und Anlegen ist das eigene Passwort nötig. Bis zur Seite im Backend geht das nur über die Admin-API (`docs/admin-api/webhooks.md`).
+- Wo: Einstellungen → Alle Einstellungen → Webhooks.
+- Einrichten: „Neuer Webhook“, Name und Adresse des Empfängers eintragen, Ereignisse wählen, anlegen, das Geheimnis beim Empfänger eintragen. Danach Webhooks für den ganzen Shop einschalten und eine Testnachricht senden.
+- Vorgabe: aus. Zum Einschalten, Anlegen und für eine neue Adresse ist das eigene Passwort nötig.
 - Datenschutz: Übertragen werden IDs, Feldnamen, Statusnummern und Zeit, keine Namen oder E-Mail-Adressen. IDs von Kunden und Bestellungen lassen sich trotzdem auf Personen beziehen; prüfe, ob du mit dem Empfänger eine Vereinbarung brauchst.
-- Geheimnis: erscheint nur einmal nach dem Anlegen. Verloren: ein neues erzeugen, das alte gilt noch 24 Stunden.
-- Achtung: Nimmt der Empfänger fünf Tage lang nichts an, schaltet der Shop den Webhook ab. Das steht auf der Startseite und in der Systemprüfung. Änderungen aus dieser Zeit meldet er nicht nachträglich.
+- Geheimnis: erscheint nur einmal nach dem Anlegen. Verloren: auf der Seite des Webhooks ein neues erzeugen, das alte gilt noch 24 Stunden.
+- Schreibt der Empfänger selbst in den Shop: beim Webhook seinen Zugangsschlüssel wählen, dann werden ihm seine eigenen Änderungen nicht gemeldet.
+- Protokoll: zeigt, was gesendet wurde und was der Empfänger geantwortet hat. Gescheiterte Nachrichten ankreuzen und erneut senden.
+- Achtung: Nimmt der Empfänger fünf Tage lang nichts an, schaltet der Shop den Webhook ab. Das steht auf der Startseite und in der Systemprüfung. Empfänger prüfen, testen, wieder einschalten. Änderungen aus dieser Zeit meldet der Shop nicht nachträglich.
+- Nachrichten anderer Dienste an den Shop nimmt ein Plugin an; Adresse und Geheimnis stehen auf der Seite des Plugins.
 - Voraussetzung: der Cronjob für Hintergrundläufe.
 
 ---
@@ -3379,3 +3384,10 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Testdateien ohne gelistete Tests (ausgenommene Gruppen, aber auch falscher Klassenname oder Klasse ohne Tests) lädt der letzte Teil mit, damit PHPUnit solche Fehler wie im Gesamtlauf meldet.
 - Tests dürfen sich nicht auf Reste anderer Testklassen verlassen. Geht es nicht anders, stehen die Dateien mit Grund unter `together` in `tests/phpunit-parallel.json` und laufen im selben Teil.
 - CI: PHPStan, PHP-CS-Fixer und Unit-Tests laufen neben den Funktionstests (`.github/scripts/background.sh`); jede Prüfung hat einen eigenen Schritt mit Protokoll und Ergebnis.
+
+### Eigene Plugins entwickeln
+
+<a id="plugin-anleitung"></a>
+- Was: Anleitung für Hersteller, vom kleinsten Plugin mit einer Seite im Backend bis zu jedem Erweiterungspunkt. Beispiele und Vorlagen darf jeder übernehmen (MIT-0).
+- Wo: [`docs/plugins/README.md`](../plugins/README.md), Dateien in `plugin-sdk/examples/` und `plugin-sdk/templates/`.
+- Neue Plugins nutzen im Shop kein jQuery mehr. Bestehende Plugins mit jQuery laufen weiter, ein Enddatum gibt es nicht.
