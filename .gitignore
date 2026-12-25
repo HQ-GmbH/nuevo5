@@ -128,6 +128,9 @@ Thumbs.db
 # nuevo5: check of a shop behind Varnish (build/varnish/README.md)
 !/build/varnish/
 !/build/varnish/**
+# nuevo5: counts queries, memory and sizes per page of a test shop (build/performance/README.md)
+!/build/performance/
+!/build/performance/**
 # nuevo5: tool that signs update packages, never keys (build/update/README.md)
 !/build/update/
 !/build/update/README.md

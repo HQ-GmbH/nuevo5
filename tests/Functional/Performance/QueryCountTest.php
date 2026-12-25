@@ -138,14 +138,14 @@ class QueryCountTest extends TestCase
         static::assertInstanceOf(RewriteMatcher::class, $matcher);
 
         $found = null;
-        $rows = $this->readRows(static function () use ($matcher, $context, &$found): void {
+        $rows = $this->rowsRead(static function () use ($matcher, $context, &$found): void {
             $found = $matcher->match('/performance-250', $context);
         });
         static::assertIsArray($found);
         static::assertSame('perf', $found['controller']);
         static::assertLessThan(50, $rows);
 
-        static::assertLessThan(50, $this->readRows(static fn () => $matcher->match('/account', $context)));
+        static::assertLessThan(50, $this->rowsRead(static fn () => $matcher->match('/account', $context)));
     }
 
     public function testNumberOfOrdersInTheAccountDoesNotChangeTheNumberOfQueries(): void
@@ -215,18 +215,18 @@ class QueryCountTest extends TestCase
      */
     private function queries(Closure $run): int
     {
-        $before = $this->status('Questions')['Questions'];
+        $before = $this->counters('Questions')['Questions'];
         $run();
 
         // The question for the number counts as well
-        return $this->status('Questions')['Questions'] - $before - 1;
+        return $this->counters('Questions')['Questions'] - $before - 1;
     }
 
-    private function readRows(Closure $run): int
+    private function rowsRead(Closure $run): int
     {
-        $before = array_sum($this->status('Handler_read%'));
+        $before = array_sum($this->counters('Handler_read%'));
         $run();
-        $after = array_sum($this->status('Handler_read%'));
+        $after = array_sum($this->counters('Handler_read%'));
 
         // The question itself reads its few rows
         return $after - $before;
@@ -235,7 +235,7 @@ class QueryCountTest extends TestCase
     /**
      * @return array<string, int>
      */
-    private function status(string $pattern): array
+    private function counters(string $pattern): array
     {
         return array_map('intval', $this->connection->fetchAllKeyValue('SHOW SESSION STATUS LIKE ' . $this->connection->quote($pattern)));
     }

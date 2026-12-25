@@ -1,0 +1,15 @@
+{
+  "name": "nuevo5",
+  "url": "http://127.0.0.1:8080",
+  "schema": "testshop",
+  "database": ["mariadb", "--defaults-extra-file=/path/to/client.cnf"],
+  "memory_log": "/path/to/measure.log",
+  "groups": ["storefront", "admin-api", "rest-api", "backend"],
+  "customer": "customer@example.com",
+  "backend_user": "testuser",
+  "basket": [["SW10009", 2], ["SW10010", 1]],
+  "values": {
+    "home_emotion": 1, "category": 5, "manufacturer": 2, "price": 100, "product": 3, "variant_product": 1, "search": "Tee",
+    "blog_category": 17, "blog_article": 3, "landing_page": 5, "order": 15, "customer_id": 1
+  }
+}
