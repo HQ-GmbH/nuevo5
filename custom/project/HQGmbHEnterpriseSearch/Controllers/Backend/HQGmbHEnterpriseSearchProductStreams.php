@@ -16,6 +16,8 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
+
 /**
  * @autor marcus
  */
@@ -42,5 +44,13 @@ class HQGmbHEnterpriseSearchProductStreams extends \Shopware_Controllers_Backend
 //    public function deleteAction()
 //    {
 //    }
-}
 
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+        // The streams belong to the shop, not to the search
+        $this->addAclPermissions('create', ['create'], 'productstream');
+        $this->addAclPermissions('update', ['update'], 'productstream');
+        $this->addAclPermissions('delete', ['delete'], 'productstream');
+    }
+}

@@ -22,11 +22,11 @@ use Doctrine\DBAL\Connection;
 use Shopware_Components_Acl;
 
 /**
- * ACL resource of the Admin API endpoints of the Enterprise Search (docs/admin-api/plugins.md, section 2).
+ * ACL resource of the Enterprise Search for the Admin API (docs/admin-api/plugins.md, section 2) and for the
+ * controllers of the classic module (setAclResourceName() in their initAcl()).
  *
- * The resource is separate from the Ext JS controllers of the plugin (their resource names are derived from the
- * controller names and have no ACL entry), so the classic module keeps working as before. Roles get the privileges
- * in the user manager of the backend; a resource that does not exist is never allowed in the Admin API.
+ * Roles get the privileges in the user manager of the backend. A resource that does not exist is never allowed in the
+ * Admin API.
  */
 final class AclResource
 {

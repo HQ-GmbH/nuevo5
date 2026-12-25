@@ -16,6 +16,8 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
+
 /**
  * @autor marcus
  */
@@ -42,5 +44,9 @@ class HQGmbHEnterpriseSearchEmotions extends \Shopware_Controllers_Backend_Appli
     public function deleteAction()
     {
     }
-}
 
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+    }
+}

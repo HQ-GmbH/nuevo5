@@ -16,6 +16,7 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use HQGmbHEnterpriseSearch\Models\Settings;
 /**
  * Description of HQGmbHEnterpriseSearchSettings
@@ -25,5 +26,10 @@ use HQGmbHEnterpriseSearch\Models\Settings;
 class HQGmbHEnterpriseSearchSettings extends \Shopware_Controllers_Backend_Application {
     
     protected $model = Settings::class;
-    
+
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+        $this->addAclPermissions(AclResource::UPDATE, ['create', 'update', 'delete']);
+    }
 }

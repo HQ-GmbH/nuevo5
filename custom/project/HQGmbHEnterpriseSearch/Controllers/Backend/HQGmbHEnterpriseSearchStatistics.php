@@ -16,6 +16,8 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
+
 /**
  * Description of HQGmbHEnterpriseSearchStatistics
  *
@@ -77,4 +79,10 @@ class HQGmbHEnterpriseSearchStatistics extends \Shopware_Controllers_Backend_Ext
         ]);
     }
 
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+        // The same rights as for the report in the new backend
+        $this->addAclPermissionAnyOf([['analytics', 'read'], [AclResource::NAME, AclResource::READ]], ['getStatistics']);
+    }
 }

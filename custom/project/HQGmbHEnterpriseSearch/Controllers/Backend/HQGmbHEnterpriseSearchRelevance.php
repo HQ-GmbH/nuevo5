@@ -16,6 +16,7 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use HQGmbHEnterpriseSearch\Models\Relevance;
 /**
  * Description of HQGmbHEnterpriseSearchRelevance
@@ -26,4 +27,12 @@ class HQGmbHEnterpriseSearchRelevance extends \Shopware_Controllers_Backend_Appl
     
     protected $model = Relevance::class;
     protected $alias = 'relevance';
+
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+        $this->addAclPermissions(AclResource::CREATE, ['create']);
+        $this->addAclPermissions(AclResource::UPDATE, ['update']);
+        $this->addAclPermissions(AclResource::DELETE, ['delete']);
+    }
 }

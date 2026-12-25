@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Klassisches Modul: Es gelten dieselben Rechte wie im neuen Backend (`hq_enterprise_search`). Rollen ohne vollen Zugriff brauchen `read` zum Öffnen und die Rechte zum Anlegen, Ändern und Löschen; die Statistik geht auch mit `analytics:read`, Product Streams ändern nur mit den Rechten für `productstream`. Rechte vergibst Du in der Benutzerverwaltung.
 
 ## [1.8.0] - 2026-12-22
 ### Changed

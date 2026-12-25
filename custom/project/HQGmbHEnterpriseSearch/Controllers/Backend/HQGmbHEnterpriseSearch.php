@@ -16,6 +16,8 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
+
 /**
  * Description of HQGmbHEnterpriseSearch
  *
@@ -52,5 +54,10 @@ class HQGmbHEnterpriseSearch extends \Shopware_Controllers_Backend_ExtJs {
             ['type'=>\HQGmbHEnterpriseSearch\Models\Relevance::QUERY_PREFIX, 'label'=>$snippet->get('relevanceDetail/queryType/prefix','prefix')],
             ['type'=>\HQGmbHEnterpriseSearch\Models\Relevance::QUERY_MATCH, 'label'=>$snippet->get('relevanceDetail/queryType/match','match')],
         ]]);
-    }    
+    }
+
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+    }
 }

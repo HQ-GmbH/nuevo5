@@ -16,6 +16,7 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use HQGmbHEnterpriseSearch\Models\SynonymGroups;
 
 /**
@@ -76,7 +77,11 @@ class HQGmbHEnterpriseSearchSynonyms extends \Shopware_Controllers_Backend_Appli
     public function updateAction()
     {
         $data = $this->Request()->getParams();
-        
+        // save() creates a group if the ID is missing or unknown
+        if ($this->getRepository()->find((int) ($data['id'] ?? 0)) === null) {
+            $this->denyUnlessActionAllowed('create');
+        }
+
         $validFrom = null;
         if (!empty($data['normalSearchValidFrom']) &&
             !empty($data['normalSearchValidFromTime'])) {
@@ -160,6 +165,13 @@ class HQGmbHEnterpriseSearchSynonyms extends \Shopware_Controllers_Backend_Appli
         }
 
         return $conditions;
-    } 
-}
+    }
 
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
+        $this->addAclPermissions(AclResource::CREATE, ['create', 'cloneSynonymGroup']);
+        $this->addAclPermissions(AclResource::UPDATE, ['update']);
+        $this->addAclPermissions(AclResource::DELETE, ['delete']);
+    }
+}

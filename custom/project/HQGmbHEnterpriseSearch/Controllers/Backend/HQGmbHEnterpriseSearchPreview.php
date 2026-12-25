@@ -16,6 +16,7 @@
 
 namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Condition\CustomerGroupCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -145,5 +146,10 @@ class HQGmbHEnterpriseSearchPreview  extends \Shopware_Controllers_Backend_ExtJs
         $this->get(\Shopware\Components\ShopRegistrationServiceInterface::class)->registerShop($shop);
 
         return $this->get('shopware_storefront.context_service')->getProductContext();
+    }
+
+    protected function initAcl(): void
+    {
+        $this->setAclResourceName(AclResource::NAME);
     }
 }
