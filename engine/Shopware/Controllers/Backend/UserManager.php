@@ -431,6 +431,11 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
 
         $privilege = $this->modelManager->find(Privilege::class, (int) $id);
         if ($privilege instanceof Privilege) {
+            // As for resources: without the right itself, the user cannot take it away from all roles
+            $resource = $this->modelManager->find(Resource::class, (int) $privilege->getResourceId());
+            if ($resource instanceof Resource) {
+                $this->denyUnlessAnyAllowed([[$resource->getName(), $privilege->getName()]]);
+            }
             (new AclRemover($this->modelManager))->removePrivileges([$privilege]);
         }
 

@@ -34,6 +34,7 @@ use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginInitializer;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\DependencyInjection\Container;
+use Shopware\Models\User\Rule;
 use Shopware\Tests\Functional\TestKernel;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
 use Zend_Db_Adapter_Abstract;
@@ -124,6 +125,7 @@ class PluginElementsTest extends TestCase
                 $component->createRadioField(['name' => 'kind', 'fieldLabel' => 'Kind', 'allowBlank' => true]);
                 $component->createRadioField(['name' => 'kind', 'fieldLabel' => 'Other kind', 'allowBlank' => true]);
                 $component->createTextField(['name' => 'text', 'fieldLabel' => 'Text', 'allowBlank' => true]);
+                $this->createWidget('n5-legacy');
 
                 return true;
             }
@@ -431,6 +433,29 @@ class PluginElementsTest extends TestCase
         $service->uninstallPlugin($plugin, true);
         static::assertSame([[], []], $this->rowsOf($id));
         static::assertNull($this->componentOf('n5-legacy'));
+    }
+
+    public function testRightForAWidgetGoesWithTheLegacyPlugin(): void
+    {
+        $service = $this->getContainer()->get(InstallerService::class);
+        $service->refreshPluginList();
+        $plugin = $service->getPluginByName('N5ElLegacy');
+        $service->installPlugin($plugin);
+        $right = $this->connection->fetchAssociative("SELECT id, resourceID FROM s_core_acl_privileges WHERE name = 'n5-legacy'");
+        static::assertIsArray($right);
+        $this->connection->insert('s_core_acl_roles', ['roleID' => 1, 'resourceID' => $right['resourceID'], 'privilegeID' => $right['id']]);
+        $assignments = 'SELECT COUNT(*) FROM s_core_acl_roles WHERE privilegeID = ' . (int) $right['id'];
+        static::assertSame(1, (int) $this->connection->fetchOne($assignments));
+        // As in every request of the backend: with all assignments in the entity manager
+        $this->getContainer()->get('models')->getRepository(Rule::class)->findAll();
+
+        $service->uninstallPlugin($plugin, false);
+
+        static::assertSame(0, (int) $this->connection->fetchOne($assignments));
+        static::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM s_core_acl_privileges WHERE name = 'n5-legacy'"));
+        static::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM s_core_widgets WHERE name = 'n5-legacy'"));
+        static::assertNull($plugin->getInstalled());
+        $this->getContainer()->get('models')->flush();
     }
 
     public function testChecksOfPluginsOnThePage(): void

@@ -364,7 +364,13 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         }
         static::assertSame([1, 1], $count());
 
-        $this->signInWithRole($this->createRole(['usermanager' => ['delete']]));
+        // Another right of the same module is not enough
+        $this->signInWithRole($this->createRole(['usermanager' => ['delete'], 'vote' => ['read']]));
+        $this->confirmPassword();
+        $this->assertDenied('backend/UserManager/deletePrivilege', ['id' => $id]);
+        static::assertSame([1, 1], $count());
+
+        $this->signInWithRole($this->createRole(['usermanager' => ['delete'], 'vote' => ['n5_test']]));
         $this->confirmPassword();
         $this->call('backend/UserManager/deletePrivilege', ['id' => $id]);
         static::assertTrue($this->View()->getAssign('success'));
