@@ -358,7 +358,7 @@ jobs:
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 env:
-                    # tests/Functional/Components/EInvoice: e-invoices of demo orders for the KoSIT validation below
+                    # tests/Functional/Components/EInvoice and Pdf: e-invoices and PDFs of demo orders for the validation below
                     NUEVO5_E_INVOICE_SAMPLES: ${{ runner.temp }}/e-invoices
                 run: php tests/phpunit-parallel.php --parts=3 -- --exclude-group=elasticSearch
 
@@ -389,7 +389,7 @@ jobs:
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/check-e-invoices.sh "${{ runner.temp }}/e-invoices"
 
-            -   name: ZUGFeRD PDFs of demo orders (veraPDF, PDF/A-3)
+            -   name: PDF documents of demo orders (veraPDF, PDF/UA-1, ZUGFeRD also PDF/A-3)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/check-pdfa.sh "${{ runner.temp }}/e-invoices"
 
