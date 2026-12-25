@@ -101,7 +101,7 @@
 
                     {block name='frontend_detail_comment_input_captcha_code'}
                         <div class="captcha--code">
-                            <input type="text" name="sCaptcha" class="review--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
+                            <input type="text" name="sCaptcha" aria-label="{s name="DetailCommentLabelCaptcha"}{/s}" class="review--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
                         </div>
                     {/block}
                 </div>

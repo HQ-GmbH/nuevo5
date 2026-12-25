@@ -12,7 +12,7 @@
                     {if $breadcrumb.name}
                         {block name="frontend_index_breadcrumb_entry_inner"}
                             {if $breadcrumb.link}
-                                <a class="breadcrumb--link" href="{$breadcrumb.link}" title="{$breadcrumb.name|escape}" itemprop="item">
+                                <a class="breadcrumb--link"{if $breadcrumb@last} aria-current="page"{/if} href="{$breadcrumb.link}" title="{$breadcrumb.name|escape}" itemprop="item">
                                     <link itemprop="url" href="{$breadcrumb.link}" />
                                     <span class="breadcrumb--title" itemprop="name">{$breadcrumb.name|escape:'html':'UTF-8':false}</span>
                                 </a>

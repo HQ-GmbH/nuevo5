@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_note_item"}
     <div class="note--item panel--tr">
 
@@ -19,14 +21,14 @@
                             {if $sBasketItem.image.description}
                                 {$desc = $sBasketItem.image.description|escape}
                             {/if}
-                            <a href="{$detailLink}" title="{$sBasketItem.articlename|escape}" class="note--image-link">
+                            <a href="{$detailLink}" title="{$sBasketItem.articlename|escape}" class="note--image-link" tabindex="-1" aria-hidden="true">
                                 <img srcset="{$sBasketItem.image.thumbnails[0].sourceSet}" alt="{$desc}" title="{$desc|truncate:160}" class="note--image" />
                             </a>
 
                             {* Zoom picture *}
                             {block name="frontend_note_item_image_zoom"}{/block}
                         {else}
-                            <a href="{$detailLink}" title="{$sBasketItem.articlename|escape}" class="note--image-link">
+                            <a href="{$detailLink}" title="{$sBasketItem.articlename|escape}" class="note--image-link" tabindex="-1" aria-hidden="true">
                                 <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$desc}" title="{$desc|truncate:160}" class="note--image" />
                             </a>
                         {/if}
@@ -124,7 +126,8 @@
                                 <button type="submit"
                                    data-product-compare-add="true"
                                    class="compare--link"
-                                   title="{$snippetListingBoxLinkCompare|escape}">
+                                   title="{$snippetListingBoxLinkCompare|escape}"
+                                   aria-label="{$snippetListingBoxLinkCompare|escape}: {$sBasketItem.articlename|escape}">
                                     <i class="icon--compare"></i> {s name='ListingBoxLinkCompare'}{/s}
                                 </button>
                             </form>
@@ -138,7 +141,7 @@
         {block name="frontend_note_item_delete"}
             <form action="{url controller='note' action='delete' sDelete=$sBasketItem.id}" method="post">
                 {s name="NoteLinkDelete" assign="snippetNoteLinkDelete"}{/s}
-                <button type="submit" title="{$snippetNoteLinkDelete|escape}" class="note--delete">
+                <button type="submit" title="{$snippetNoteLinkDelete|escape}" aria-label="{$snippetNoteLinkDelete|escape}: {$sBasketItem.articlename|escape}" class="note--delete">
                     <i class="icon--cross"></i>
                 </button>
             </form>

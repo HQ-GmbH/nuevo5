@@ -1,6 +1,6 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
-<nav class="shop--navigation block-group">
+<nav class="shop--navigation block-group" aria-label="{s name="A11yNavShop" namespace="frontend/index/accessibility"}{/s}">
     <ul class="navigation--list block-group">
 
         {* Menu (Off canvas left) trigger *}

@@ -58,9 +58,9 @@
                     <div class="forms--captcha">
                         {if {config name="captchaMethod"} === 'legacy'}
                             <div class="captcha--placeholder"{if $sSupport.sErrors.e.sCaptcha} data-hasError="true"{/if} data-src="{url module=widgets controller=Captcha action=refreshCaptcha}"></div>
-                            <strong class="captcha--notice">{s name='SupportLabelCaptcha'}{/s}</strong>
+                            <strong class="captcha--notice"><label for="support--sCaptcha">{s name='SupportLabelCaptcha'}{/s}</label></strong>
                             <div class="captcha--code">
-                                <input type="text" required="required" aria-required="true" name="sCaptcha"{if $sSupport.sErrors.e.sCaptcha} class="has--error"{/if} />
+                                <input id="support--sCaptcha" type="text" required="required" aria-required="true" name="sCaptcha"{if $sSupport.sErrors.e.sCaptcha} class="has--error"{/if} />
                             </div>
                         {else}
                             {$captchaName = {config name="captchaMethod"}}

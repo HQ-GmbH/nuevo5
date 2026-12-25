@@ -10,7 +10,7 @@
                     {* Hide this category from the off-canvas menu *}
                 {else}
                     <li class="navigation--entry{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} has--sub-children{/if}">
-                        <a class="navigation--link{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} link--go-forward{/if}"
+                        <a class="navigation--link{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} link--go-forward{/if}"{if $category.flag} aria-current="true"{/if}
                            href="{$category.link}"
                            data-categoryId="{$category.id}"
                            data-fetchUrl="{url module=widgets controller=listing action=getCategory categoryId={$category.id}}"

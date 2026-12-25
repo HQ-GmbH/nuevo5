@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="widget_emotion_component_blog"}
     <div class="emotion--blog">
         {if $Data}
@@ -68,12 +70,12 @@
                                             </style>
                                         {/strip}
 
-                                        <a class="blog--image"
+                                        <a class="blog--image" tabindex="-1" aria-hidden="true"
                                            id="teaser--{$Data.objectId}-{$entry@index}"
                                            href="{$link}"
                                            title="{$entry.title|escape}">&nbsp;</a>
                                     {else}
-                                        <a class="blog--image"
+                                        <a class="blog--image" tabindex="-1" aria-hidden="true"
                                            href="{$link}"
                                            title="{$entry.title|escape}">
                                             {s name="EmotionBlogPreviewNopic"}{/s}

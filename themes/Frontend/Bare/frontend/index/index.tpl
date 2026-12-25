@@ -78,7 +78,7 @@
 
                 {* Maincategories navigation top *}
                 {block name='frontend_index_navigation_categories_top'}
-                    <nav class="navigation-main">
+                    <nav class="navigation-main" aria-label="{s name="A11yNavMain" namespace="frontend/index/accessibility"}{/s}">
                         <div class="container" data-menu-scroller="true" data-listSelector=".navigation--list.container" data-viewPortSelector=".navigation--list-wrapper">
                             {block name="frontend_index_navigation_categories_top_include"}
                                 {include file='frontend/index/main-navigation.tpl'}
@@ -102,7 +102,7 @@
                     {* Breadcrumb *}
                     {block name='frontend_index_breadcrumb'}
                         {if $sBreadcrumb|count}
-                            <nav class="content--breadcrumb block">
+                            <nav class="content--breadcrumb block" aria-label="{s name="A11yNavBreadcrumb" namespace="frontend/index/accessibility"}{/s}">
                                 {block name='frontend_index_breadcrumb_inner'}
                                     {include file='frontend/index/breadcrumb.tpl'}
                                 {/block}
@@ -129,7 +129,7 @@
 
                         {* Main content *}
                         {block name='frontend_index_content_wrapper'}
-                            <div class="content--wrapper" id="content">
+                            <div class="content--wrapper" id="content" role="main">
                                 {block name='frontend_index_content'}{/block}
                             </div>
                         {/block}
@@ -142,7 +142,7 @@
                             {if $sLastArticlesShow && !$isEmotionLandingPage}
                                 {* Last seen products *}
                                 <div class="last-seen-products is--hidden" data-last-seen-products="true" data-productLimit="{config name='LastArticles::lastarticlestoshow'}">
-                                    <div class="last-seen-products--title">
+                                    <div class="last-seen-products--title" role="heading" aria-level="2">
                                         {s namespace="frontend/plugins/index/viewlast" name='WidgetsRecentlyViewedHeadline'}{/s}
                                     </div>
                                     <div class="last-seen-products--slider product-slider" data-product-slider="true">
@@ -266,7 +266,25 @@
                     "checkoutTotal": {s json="true" name='A11yCheckoutTotal' namespace='frontend/index/accessibility'}{/s},
                     "filterResults": {s json="true" name='A11yFilterResults' namespace='frontend/index/accessibility'}{/s},
                     "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s},
-                    "dialogClose": {s json="true" name='A11yDialogClose' namespace='frontend/index/accessibility'}{/s}
+                    "dialogClose": {s json="true" name='A11yDialogClose' namespace='frontend/index/accessibility'}{/s},
+                    "sliderPrevious": {s json="true" name='A11ySliderPrevious' namespace='frontend/index/accessibility'}{/s},
+                    "sliderNext": {s json="true" name='A11ySliderNext' namespace='frontend/index/accessibility'}{/s},
+                    "sliderPosition": {s json="true" name='A11ySliderPosition' namespace='frontend/index/accessibility'}{/s},
+                    "sliderGoTo": {s json="true" name='A11ySliderGoTo' namespace='frontend/index/accessibility'}{/s},
+                    "motionStop": {s json="true" name='A11yMotionStop' namespace='frontend/index/accessibility'}{/s},
+                    "motionStart": {s json="true" name='A11yMotionStart' namespace='frontend/index/accessibility'}{/s},
+                    "galleryOpen": {s json="true" name='A11yGalleryOpen' namespace='frontend/index/accessibility'}{/s},
+                    "galleryLabel": {s json="true" name='A11yGalleryLabel' namespace='frontend/index/accessibility'}{/s},
+                    "zoomIn": {s json="true" name='A11yZoomIn' namespace='frontend/index/accessibility'}{/s},
+                    "zoomOut": {s json="true" name='A11yZoomOut' namespace='frontend/index/accessibility'}{/s},
+                    "zoomReset": {s json="true" name='A11yZoomReset' namespace='frontend/index/accessibility'}{/s},
+                    "videoPlay": {s json="true" name='A11yVideoPlay' namespace='frontend/index/accessibility'}{/s},
+                    "videoPause": {s json="true" name='A11yVideoPause' namespace='frontend/index/accessibility'}{/s},
+                    "productsLoaded": {s json="true" name='A11yProductsLoaded' namespace='frontend/index/accessibility'}{/s},
+                    "compareAdded": {s json="true" name='A11yCompareAdded' namespace='frontend/index/accessibility'}{/s},
+                    "compareRemoved": {s json="true" name='A11yCompareRemoved' namespace='frontend/index/accessibility'}{/s},
+                    "compareEmpty": {s json="true" name='A11yCompareEmpty' namespace='frontend/index/accessibility'}{/s},
+                    "menuToggle": {s json="true" name='A11yMenuToggle' namespace='frontend/index/accessibility'}{/s}
                 };
                 var themeConfig = themeConfig || {$themeConfig|json_encode};
                 var lastSeenProductsConfig = lastSeenProductsConfig || {$lastSeenProductsConfig|json_encode};

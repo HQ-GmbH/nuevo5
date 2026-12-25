@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {* Slider panel *}
 {block name="widget_emotion_component_product_slider"}
     <div class="emotion--product-slider panel{if !$Data.no_border} has--border{/if}">
@@ -5,7 +7,7 @@
         {* Title *}
         {block name="widget_emotion_component_product_slider_title"}
             {if $Data.article_slider_title}
-                <div class="panel--title is--underline product-slider--title">
+                <div class="panel--title is--underline product-slider--title" role="heading" aria-level="2">
                     {$Data.article_slider_title}
                 </div>
             {/if}
