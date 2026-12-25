@@ -74,8 +74,9 @@ class BackendControllersTest extends TestCase
             [],
             ['AcmeOrders'],
         ];
-        yield 'rules without a resource' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { protected function initAcl() { $this->addAclPermission("list", "read"); $this->addAclPermissions("read", ["get"]); $this->_isAllowed("read"); } public function listAction() {} }');
+        yield 'rules without a resource' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { protected function initAcl() { $this->addAclPermission("list", "read"); $this->addAclPermissions("read", ["get"]); $this->_isAllowed("read"); } public function listAction() { $this->a(); } }');
         yield 'resource of another name' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '<acl><resource name="acme_orders"><privilege name="read"/></resource></acl>']);
+        yield 'shared resource that does not exist' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { protected function initAcl() { $this->setAclResourceName("acme"); } public function listAction() { $this->a(); } }');
         yield 'empty acl.xml' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '']);
         yield 'broken acl.xml' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '<acl>']);
         yield 'resource in capital letters is never found' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list . ' class A { function b($acl) { $acl->createResource("AcmeOrders"); } }');
@@ -97,7 +98,12 @@ class BackendControllersTest extends TestCase
         yield 'name known at runtime only' => $orders('', 'class A { function install($acl, $names) { foreach ($names as $name) { $acl->createResource($name); } } }');
         yield 'resource by SQL' => $orders('', 'class A { function install($db) { $db->query("INSERT INTO s_core_acl_resources (name) VALUES (?)", ["a"]); } }');
         yield 'resource by model' => $orders('', 'class A { function install() { return new \Shopware\Models\User\Resource(); } }');
-        yield 'shared resource' => $orders('protected function initAcl() { $this->setAclResourceName("acme"); }');
+        $shared = 'protected function initAcl() { $this->setAclResourceName("acme"); }';
+        yield 'shared resource in acl.xml' => $orders($shared, xml: ['Resources/acl.xml' => '<acl><resource name="acme"/></acl>']);
+        yield 'shared resource of the installation' => $orders($shared, 'class A { function install($acl) { $acl->createResource("acme"); } }');
+        yield 'resource of the shop' => $orders('protected function initAcl() { $this->setAclResourceName("order"); }');
+        yield 'shared resource known at runtime only' => $orders('protected function initAcl() { $this->setAclResourceName(\Other\Plugin::RESOURCE); }');
+        yield 'empty actions' => [['Controllers/Backend/AcmeOrders.php' => self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { public function saveAction() {} }'], [], []];
         yield 'checks itself' => $orders('public function preDispatch() { if (!$this->_isAllowed("read", "order")) { throw new Exception(); } }');
         yield 'checks the role' => $orders('public function preDispatch() { if (!$this->get("auth")->getIdentity()->role->getAdmin()) { throw new Exception(); } }');
         yield 'rights of other resources' => $orders('protected function initAcl() { $this->addAclPermissions("read", ["list"], "order"); }');
@@ -109,7 +115,7 @@ class BackendControllersTest extends TestCase
                 'Components/AcmeBase.php' => 'abstract class AcmeBase extends Shopware_Controllers_Backend_ExtJs { use AcmeRights; }',
                 'Components/AcmeRights.php' => 'trait AcmeRights { protected function initAcl() { $this->setAclResourceName("acme"); } }',
             ],
-            [],
+            ['Resources/acl.xml' => '<acl><resource name="acme"/></acl>'],
             [],
         ];
         yield 'scripts of a module only' => [['Controllers/Backend/AcmeOrders.php' => self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs {}'], [], []];

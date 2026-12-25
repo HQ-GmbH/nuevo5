@@ -46,17 +46,28 @@ use PhpParser\PhpVersion;
  *
  * @phpstan-type ControllerClass array{
  *     name: string, file: string, line: int, abstract: bool, parents: list<string>, actions: array<string, bool>,
- *     writes: bool, checks: bool
+ *     writes: bool, checks: bool, shared: list<Expr|null>
  * }
  */
 final class BackendControllers
 {
+    /**
+     * Resources of the shop, which a controller may name in setAclResourceName()
+     */
+    public const SHOP_RESOURCES = [
+        'analytics', 'article', 'articlelist', 'attributes', 'banner', 'benchmark', 'blog', 'canceledorder', 'category', 'config',
+        'contenttypemanager', 'customer', 'customerstream', 'datev', 'debug_test', 'emotion', 'form', 'log', 'mail', 'maillog',
+        'mediamanager', 'newslettermanager', 'notification', 'order', 'overview', 'partner', 'payment', 'performance',
+        'pluginmanager', 'premium', 'productfeed', 'productstream', 'property', 'riskmanagement', 'shipping', 'site', 'snippet',
+        'supplier', 'swagupdate', 'systeminfo', 'theme', 'usermanager', 'vote', 'voucher', 'webhooks', 'widgets',
+    ];
+
     private const PREFIX = 'Shopware_Controllers_Backend_';
 
     /**
      * Calls that decide about the access, no matter whether a resource with the name of the controller exists
      */
-    private const OWN_CHECKS = ['isallowed', 'denyunlessanyallowed', 'addaclpermissionanyof', 'allowforsignedinusers', 'setaclresourcename', 'setnoauth', 'setnoacl'];
+    private const OWN_CHECKS = ['isallowed', 'denyunlessanyallowed', 'addaclpermissionanyof', 'allowforsignedinusers', 'setnoauth', 'setnoacl'];
 
     /**
      * The same, but only with the name of a resource: position of the argument
@@ -152,11 +163,11 @@ final class BackendControllers
                 continue;
             }
             [$own, $core] = $this->ancestry($key);
-            if ($core === [] || array_filter($own, static fn (array $ancestor): bool => $ancestor['checks']) !== []) {
+            if ($core === [] || array_filter($own, fn (array $ancestor): bool => $ancestor['checks'] || $this->sharesResource($ancestor)) !== []) {
                 continue;
             }
             $writes = array_filter($own, static fn (array $ancestor): bool => $ancestor['writes']) !== [] || $this->inheritsWriting($own, $core);
-            $actions = array_merge(...array_map(static fn (array $ancestor): array => array_keys($ancestor['actions']), array_values($own)));
+            $actions = array_merge(...array_map(static fn (array $ancestor): array => array_keys(array_filter($ancestor['actions'])), array_values($own)));
             if (self::isExtJs($core)) {
                 $actions = array_diff($actions, self::SCRIPT_ACTIONS);
             }
@@ -168,6 +179,23 @@ final class BackendControllers
         usort($found, static fn (array $a, array $b): int => [$a['file'], $a['line']] <=> [$b['file'], $b['line']]);
 
         return $found;
+    }
+
+    /**
+     * A resource given to setAclResourceName() only helps if it exists. A name known at runtime only counts as existing.
+     *
+     * @param ControllerClass $class
+     */
+    private function sharesResource(array $class): bool
+    {
+        foreach ($class['shared'] as $value) {
+            $name = $this->text($value, $class['name']);
+            if ($name === null || isset($this->resources[$name]) || \in_array($name, self::SHOP_RESOURCES, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -290,14 +318,16 @@ final class BackendControllers
 
     private function readClass(string $file, string $name, Stmt\Class_|Stmt\Trait_ $class, NodeFinder $finder): void
     {
+        // An empty action only switches off the one of the parent class
         $actions = [];
         foreach ($class->getMethods() as $method) {
             if ($method->isPublic() && preg_match('/^(.+)Action$/i', $method->name->name, $match) === 1) {
-                $actions[strtolower($match[1])] = true;
+                $actions[strtolower($match[1])] = ($method->stmts ?? []) !== [];
             }
         }
-        $writes = preg_grep(self::WRITING_ACTIONS, array_keys(array_filter($actions, static fn (bool $_, string $action): bool => self::hasBody($class, $action), \ARRAY_FILTER_USE_BOTH))) !== [];
+        $writes = preg_grep(self::WRITING_ACTIONS, array_map(strval(...), array_keys(array_filter($actions)))) !== [];
         $checks = $class->getMethod('getAclResourceName') !== null;
+        $shared = [];
         $parents = $class instanceof Stmt\Class_ && $class->extends instanceof Name ? [$class->extends->toString()] : [];
         foreach ($class->getTraitUses() as $use) {
             foreach ($use->traits as $trait) {
@@ -317,9 +347,12 @@ final class BackendControllers
                 $method = $node->name instanceof Identifier ? $node->name->toLowerString() : '';
                 $checks = $checks || self::isCheck($method, $node->args);
                 $writes = $writes || \in_array($method, self::WRITING_CALLS, true);
+                $argument = $node->args[0] ?? null;
+                $value = $argument instanceof Arg ? $argument->value : null;
                 if ($method === 'createresource') {
-                    $argument = $node->args[0] ?? null;
-                    $this->created[] = ['class' => $name, 'value' => $argument instanceof Arg ? $argument->value : null];
+                    $this->created[] = ['class' => $name, 'value' => $value];
+                } elseif ($method === 'setaclresourcename') {
+                    $shared[] = $value;
                 }
             } elseif ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch) {
                 $checks = $checks || ($node->name instanceof Identifier && \in_array($node->name->toLowerString(), self::ROLE_FIELDS, true));
@@ -339,15 +372,8 @@ final class BackendControllers
             'actions' => $actions,
             'writes' => $writes,
             'checks' => $checks,
+            'shared' => $shared,
         ];
-    }
-
-    /**
-     * An empty action only switches off the one of the parent class.
-     */
-    private static function hasBody(Stmt\ClassLike $class, string $action): bool
-    {
-        return ($class->getMethod($action . 'Action')->stmts ?? []) !== [];
     }
 
     /**
@@ -372,17 +398,29 @@ final class BackendControllers
     private function nameResources(): void
     {
         foreach ($this->created as ['class' => $class, 'value' => $value]) {
-            $name = $value instanceof String_ ? $value->value : null;
-            if ($value instanceof Expr\ClassConstFetch && $value->class instanceof Name && $value->name instanceof Identifier) {
-                $owner = \in_array($value->class->toLowerString(), ['self', 'static'], true) ? $class : $value->class->toString();
-                $name = $this->constants[strtolower($owner . '::') . $value->name->name] ?? null;
-            }
+            $name = $this->text($value, $class);
             if ($name === null) {
                 $this->resourcesUnknown = true;
             } else {
                 $this->resources[$name] = true;
             }
         }
+    }
+
+    /**
+     * A name written in the code, directly or as a constant of the plugin.
+     */
+    private function text(?Expr $value, string $class): ?string
+    {
+        if ($value instanceof String_) {
+            return $value->value;
+        }
+        if (!$value instanceof Expr\ClassConstFetch || !$value->class instanceof Name || !$value->name instanceof Identifier) {
+            return null;
+        }
+        $owner = \in_array($value->class->toLowerString(), ['self', 'static'], true) ? $class : $value->class->toString();
+
+        return $this->constants[strtolower($owner . '::') . $value->name->name] ?? null;
     }
 
     private function readXml(string $file, string $content): void

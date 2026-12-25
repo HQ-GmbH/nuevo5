@@ -161,7 +161,7 @@ final class ExtensionCheck
         }
         foreach (BackendControllers::withoutRights($contents['php'], $contents['xml']) as ['file' => $file, 'line' => $line, 'name' => $name]) {
             $this->add('warning', \sprintf(
-                '%s:%d: every backend user may call the controller "%s". The shop checks rights only if there is a resource "%s". Name it with its privileges in %s and assign a privilege to each action in initAcl() with addAclPermission(). For a resource with another name, also one for several controllers, call setAclResourceName() there. getWhitelistedCSRFActions() does not replace a right.',
+                '%s:%d: every backend user may call the controller "%s". The shop checks rights only if there is a resource "%s". Name it with its privileges in %s and assign a privilege to each action in initAcl() with addAclPermission(). For a resource with another name, also one for several controllers, call setAclResourceName() there; it has to exist as well. getWhitelistedCSRFActions() does not replace a right.',
                 $file,
                 $line,
                 $name,

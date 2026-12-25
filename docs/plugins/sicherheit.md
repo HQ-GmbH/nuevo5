@@ -57,7 +57,7 @@ class Shopware_Controllers_Backend_AcmeOrders extends Shopware_Controllers_Backe
 }
 ```
 
-- **Mehrere Controller, eine Ressource:** in `initAcl()` zusätzlich `$this->setAclResourceName('acme_orders')`, nur in nuevo5.
+- **Mehrere Controller, eine Ressource:** in `initAcl()` zusätzlich `$this->setAclResourceName('acme_orders')`, nur in nuevo5. Lege auch diese Ressource an, sonst prüft der Shop nichts.
 - **`Shopware_Controllers_Backend_Application`** bringt `create`, `update` und `delete` mit. Gib allen drei eine Regel oder überschreibe die nicht gebrauchten mit einer leeren Methode.
 - **Absichtlich für alle Benutzer:** `$this->allowForSignedInUsers(['list'])`, nur in nuevo5.
 - **CSRF:** `getWhitelistedCSRFActions()` schaltet für die genannten Aktionen die Prüfung des Tokens ab. Das ersetzt kein Recht. Nenne dort nur Aktionen, die nichts ändern, zum Beispiel einen Download.
@@ -65,7 +65,7 @@ class Shopware_Controllers_Backend_AcmeOrders extends Shopware_Controllers_Backe
 
 `bin/console nuevo5:extension:check` und das [Migrationstool](../backend/plugin-migration.md) warnen vor Controllern ohne eigenes Recht (Regel `nuevo5-backend-controller-rights`). Die Warnung sperrt nichts. Sie lesen nur den Code und melden deshalb nicht:
 
-- Controller, die selbst prüfen, zum Beispiel mit `_isAllowed('read', 'order')`, `setAclResourceName()` oder über die Rolle des Benutzers,
+- Controller, die selbst prüfen, zum Beispiel mit `_isAllowed('read', 'order')`, mit `setAclResourceName()` und einer vorhandenen Ressource oder über die Rolle des Benutzers,
 - Plugins, die Ressourcen mit einem erst zur Laufzeit bekannten Namen, per SQL oder über das Doctrine-Modell anlegen,
 - Controller, die nur ihr Ext-JS-Modul ausliefern, und Widgets („Widget“ im Namen), die nur lesen.
 
