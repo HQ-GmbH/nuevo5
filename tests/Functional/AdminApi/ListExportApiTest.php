@@ -179,7 +179,7 @@ class ListExportApiTest extends TestCase
                 $ids = array_merge($ids, array_column($page['data'], 'id'));
                 $after = $page['meta']['next'];
             } while ($after !== null && \count($ids) <= \count($expected));
-            static::assertSame($expected, $ids, $sort);
+            static::assertSame($sort === 'price' ? $expected : array_reverse($expected), $ids, $sort);
         }
     }
 

@@ -13,7 +13,7 @@
   *Items and products of all orders on the page are read together; the number of queries no longer grows with the orders.*
 - **Adressen ohne SEO-Eintrag** (2026-12-25; `engine/Shopware/Components/Routing/Matchers/RewriteMatcher.php`): Konto, Kasse, Suche und andere Seiten ohne SEO-Adresse durchsuchen nicht mehr alle SEO-Adressen des Shops.
   *Pages without an SEO address (account, checkout, search) no longer scan all SEO addresses of the shop.*
-- **Listen der Admin-API** (2026-12-25; `engine/Nuevo5/AdminApi/Listing/ListDefinition.php`, `ListColumn.php`, `Controller/ArticleController.php`, `CustomerController.php`): Die Datenbank bestimmt zuerst die Zeilen der Seite und liest dann nur deren Daten. Zeilen mit gleichem Sortierwert folgen jetzt der Sortierrichtung, bisher immer der kleinsten ID.
+- **Listen der Admin-API** (2026-12-25; `engine/Nuevo5/AdminApi/Listing/ListDefinition.php`, `ListColumn.php`, `Controller/ArticleController.php`, `CustomerController.php`): Die Datenbank bestimmt zuerst die Zeilen der Seite und liest dann nur deren Daten. Zeilen mit gleichem Sortierwert folgen jetzt der Sortierrichtung, bisher immer der kleinsten ID, auch beim Listenexport.
   *Lists first find the rows of the page and then read only their data. Rows with the same sort value now follow the direction of the sort.*
 - **Plugin-SDK: eindeutige Spalten in Listen** (2026-12-25; `engine/Nuevo5/AdminApi/Listing/ListColumn.php`, `ListDefinition.php`, `plugin-sdk/api/php.json`): `ListColumn` hat den neuen Parameter `unique`, `ListDefinition::apply()` den neuen Parameter `$keysFirst`, beide mit Vorgabe am Ende. Bestehende Plugins müssen nichts tun.
   *New optional parameters `unique` and `$keysFirst`; existing plugins need no change.*

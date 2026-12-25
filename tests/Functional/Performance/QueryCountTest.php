@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\ReferenceRows;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\StoreFrontBundle\Gateway\CountryGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Components\Routing\Context;
@@ -74,10 +75,13 @@ class QueryCountTest extends TestCase
         $statement->executeStatement();
         static::assertSame('prepared', $name());
 
-        $prepared = Shopware()->Db()->prepare('UPDATE s_core_countries SET countryname = ? WHERE id = 2');
-        static::assertSame('prepared', $name());
+        // A prepared statement of this adapter tells nothing of its executions: its table is not remembered any more
+        $document = fn (): string => (string) ReferenceRows::fetch($this->connection, 'SELECT name FROM s_core_documents WHERE id = ?', [1])[0]['name'];
+        $document();
+        $prepared = Shopware()->Db()->prepare('UPDATE s_core_documents SET name = ? WHERE id = 1');
+        $document();
         $prepared->execute(['zend prepared']);
-        static::assertSame('zend prepared', $name());
+        static::assertSame('zend prepared', $document());
     }
 
     public function testRiskRulesOfAllPaymentMethodsNeedOneQuery(): void
@@ -117,6 +121,22 @@ class QueryCountTest extends TestCase
         $inheritance->getTemplateDirectories($template);
 
         static::assertSame(0, $this->queries(static fn () => $inheritance->getTemplateDirectories($template)));
+    }
+
+    public function testFallbackCountryIsTheFirstOneWithDeliveries(): void
+    {
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext();
+        $gateway = $this->getContainer()->get(CountryGatewayInterface::class);
+        $this->connection->executeStatement('UPDATE s_core_countries SET position = 10, active = 1, allow_shipping = 1');
+        $this->connection->update('s_core_countries', ['position' => 1, 'active' => 0], ['id' => 5]);
+        $this->connection->update('s_core_countries', ['position' => 2, 'allow_shipping' => 0], ['id' => 7]);
+        $this->connection->update('s_core_countries', ['position' => 3], ['id' => 23]);
+
+        static::assertSame(23, $gateway->getFallbackCountry($context)?->getId());
+        static::assertSame(0, $this->queries(static fn () => $gateway->getFallbackCountry($context)));
+
+        $this->connection->executeStatement('UPDATE s_core_countries SET active = 0');
+        static::assertNull($gateway->getFallbackCountry($context));
     }
 
     public function testNoQueriesForAnEmptyListOfProducts(): void

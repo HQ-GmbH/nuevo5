@@ -165,22 +165,24 @@ class CountryGateway implements CountryGatewayInterface
 
         $this->fieldHelper->addCountryTranslation($query, $context);
 
-        $data = ReferenceRows::fetchBuilder($this->connection, $query);
+        // Translations can change whether a country is active. Only the found row is remembered, all of them are large
+        $data = ReferenceRows::remember(
+            $this->connection,
+            __METHOD__ . serialize([$context->getShop()->getId(), $context->getShop()->getFallbackId(), $context->getShop()->isDefault()]),
+            ['s_core_countries', 's_core_countries_attributes', 's_core_translations'],
+            function () use ($query): ?array {
+                foreach ($query->executeQuery()->fetchAllAssociative() as $row) {
+                    $country = $this->countryHydrator->hydrateCountry($row);
+                    if ($country->isActive() && $country->allowShipping()) {
+                        return $row;
+                    }
+                }
 
-        foreach ($data as $row) {
-            $country = $this->countryHydrator->hydrateCountry($row);
-            if (!$country->isActive()) {
-                continue;
+                return null;
             }
+        );
 
-            if (!$country->allowShipping()) {
-                continue;
-            }
-
-            return $country;
-        }
-
-        return null;
+        return $data === null ? null : $this->countryHydrator->hydrateCountry($data);
     }
 
     /**
