@@ -31,9 +31,11 @@
   - `$.a11y.format(key, values, fallback)` setzt Werte in einen Text aus `window.a11ySnippets` ein.
 - Eigene Vorlagen: Der Inhaltsbereich `div#content` in `frontend/index/index.tpl` hat jetzt `role="main"`; ein eigenes `<main>` darin entfernen. Navigationen haben ein `aria-label`. Überschriften aus `<div>` tragen `role="heading" aria-level="2"`.
 - Vergleich in der Top-Bar: Text und Anzahl stehen in `button.entry--compare-toggle`. Eigene Styles für den Text darin prüfen.
+- Sitemap: Einträge sind `li.sitemap--navigation-entry` statt einzelner `ul` mit dieser Klasse; Unterebenen stehen wie bisher in `ul.sitemap--navigation-entry-inner`.
+- Trigger von `swCollapsePanel` mit einem Link `href="#"` darin: Der Link trägt `role="button"` und `aria-expanded`, sonst der Trigger selbst.
 - Blog-Kommentar: sichtbare Beschriftungen statt Platzhaltern, Fehlertexte am Feld. Das Auswahlfeld der Bewertung steht in einem eigenen `div.select-field` innerhalb von `.blog--comments-voting`.
 - `$.modal.open(…, { label: '…' })` gibt Fenstern ohne Titel einen Namen.
 
 ## HANDBUCH: Entwicklung und Betrieb
 ### Barrierefreiheitstest der Storefront
-- Seit 25.12.2026 zusätzlich: Blogartikel und geöffneter Vergleich mit axe-core; per Tastatur Hauptbereich und Navigationen, Anhalten der Slider, weniger Bewegung, Bildergalerie, Cookie-Einstellungen, Vergleich, aufklappbarer Fußbereich. Neue Variablen `A11Y_GALLERY_ID` und `A11Y_BLOG_ID` (beide freiwillig).
+- Seit 25.12.2026 zusätzlich mit axe-core: Blogartikel, Sitemap, Produktseite (mobil), geöffnete Bildergalerie, Cookie-Einstellungen und Vergleich; per Tastatur Hauptbereich und Navigationen, Anhalten der Slider, weniger Bewegung, Bildergalerie, Cookie-Einstellungen, Vergleich, aufklappbarer Fußbereich. Neue Variablen `A11Y_GALLERY_ID` und `A11Y_BLOG_ID` (beide freiwillig).

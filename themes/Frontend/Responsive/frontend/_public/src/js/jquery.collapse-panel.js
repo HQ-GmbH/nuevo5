@@ -102,10 +102,15 @@
 
             me.$targetEl.addClass(opts.collapseTargetCls);
 
-            me.handleHashParameter();
-
             // nuevo5 (R5, WCAG 2.1.1, 4.1.2): the trigger works with the keyboard and tells whether the panel is open.
-            $.a11y.button(me.$el);
+            // A link inside the trigger is the button itself, as buttons must not contain links.
+            me.$button = me.$el.find('a[href="#"]').first();
+            if (!me.$button.length) {
+                me.$button = me.$el;
+            }
+            $.a11y.button(me.$button);
+
+            me.handleHashParameter();
             me.updateExpanded(me.$targetEl.hasClass(opts.collapsedStateCls) || me.$targetEl.css('display') !== 'none');
 
             me.registerEvents();
@@ -117,7 +122,7 @@
          * @param {Boolean} expanded
          */
         updateExpanded: function (expanded) {
-            this.$el.attr('aria-expanded', expanded ? 'true' : 'false');
+            this.$button.attr('aria-expanded', expanded ? 'true' : 'false');
         },
 
         /**
@@ -191,7 +196,8 @@
             if (opts.closeSiblings) {
                 $siblings.finish().slideUp(opts.animationSpeed, function () {
                     $siblings.removeClass(opts.collapsedStateCls);
-                    $siblings.prev().removeClass(opts.activeTriggerCls).filter('[aria-expanded]').attr('aria-expanded', 'false');
+                    $siblings.prev().removeClass(opts.activeTriggerCls)
+                        .find('[aria-expanded]').addBack('[aria-expanded]').attr('aria-expanded', 'false');
                 });
             }
 
@@ -259,7 +265,7 @@
                 .removeClass(opts.collapseTargetCls)
                 .prop('style', '');
 
-            $.a11y.removeButton(me.$el).removeAttr('aria-expanded');
+            $.a11y.removeButton(me.$button).removeAttr('aria-expanded');
 
             me._destroy();
         }

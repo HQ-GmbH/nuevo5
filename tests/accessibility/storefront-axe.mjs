@@ -537,6 +537,11 @@ async function contentChecks(browser) {
         });
     }
 
+    await step(page, 'sitemap', 'Sitemap', async () => {
+        await page.goto(url('/sitemap'));
+        await scan(page, 'sitemap', 'Sitemap');
+    });
+
     await check(page, 'kb-landmarks', 'Hauptbereich, benannte Navigationen, Überschriften im Fußbereich', async () => {
         await page.goto(url('/'));
         await settle(page);
@@ -594,6 +599,7 @@ async function contentChecks(browser) {
         expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `focus not inside the dialog (focus on ${await focused(page)})`);
         const unnamed = await dialog.evaluate((el) => [...el.querySelectorAll('[role="button"], button, a[href]')].filter((item) => item.getClientRects().length && !(item.getAttribute('aria-label') || item.textContent).trim()).length);
         expect(unnamed === 0, `${unnamed} control(s) without name`);
+        await scan(page, 'gallery', 'Bildergalerie (geöffnet)');
         await page.keyboard.press('ArrowRight');
         await page.waitForTimeout(800);
         const message = await liveText();
@@ -618,6 +624,8 @@ async function contentChecks(browser) {
             await page.locator('#cookie-consent.is--open').waitFor({ state: 'visible', timeout: 5000 });
         };
         await openSettings();
+        await page.waitForTimeout(700);
+        await scan(page, 'cookie-settings', 'Cookie-Einstellungen (geöffnet)');
         await tabTo(page, () => !!document.activeElement?.matches('#cookie-consent input[type="checkbox"]'), 20);
         const state = () => page.evaluate(() => document.activeElement.checked);
         const before = await state();
@@ -683,6 +691,11 @@ async function contentChecks(browser) {
 
     const small = await browser.newContext({ locale: 'de-DE', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     const smallPage = await small.newPage();
+    smallPage.setDefaultTimeout(30000);
+    await step(smallPage, 'product-mobile', 'Produktseite (mobil)', async () => {
+        await smallPage.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await scan(smallPage, 'product-mobile', 'Produktseite (mobil)');
+    });
     await check(smallPage, 'kb-footer-panels', 'Aufklappbare Bereiche im Fußbereich (mobil, Tastatur)', async () => {
         await smallPage.goto(url('/'));
         await settle(smallPage);
