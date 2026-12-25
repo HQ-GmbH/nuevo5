@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function($, window) {
     'use strict';
 
@@ -228,6 +230,7 @@
          * @method registerEvents
          */
         registerEvents: function() {
+            $.a11y.button(this.$el.find('.btn'));
             this._on(this.$acceptButton, 'click', $.proxy(this.onAcceptButtonClick, this));
             this._on(this.$declineButton, 'click', $.proxy(this.onDeclineButtonClick, this));
         },
@@ -372,6 +375,9 @@
 
                 this.$acceptButton = $(this.opts.acceptButtonSelector);
                 this.$closeButton = $(this.opts.closeButtonSelector);
+
+                $.a11y.button(this.$acceptButton);
+                $.a11y.button(this.$closeButton);
                 this._on(this.$acceptButton, 'click', $.proxy(this.onAcceptButtonClick, this));
                 this._on(this.$closeButton, 'click', $.proxy(this.onCloseButtonClick, this));
             } else {

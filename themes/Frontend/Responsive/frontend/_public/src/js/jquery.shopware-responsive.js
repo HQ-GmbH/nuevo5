@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function($, window) {
     window.StateManager.init([
         {
@@ -156,6 +158,9 @@
                         .on('click', function () {
                             $(this).closest('.no--cookies').hide();
                         })
+                        .each(function () {
+                            $.a11y.button($(this), $.a11y.snippet('dialogClose', 'Close'));
+                        })
                 )
             ).appendTo('.page-wrap');
         }
@@ -169,7 +174,8 @@
             event.preventDefault();
 
             if (target.length) {
-                $.lightbox.open(target, isSvg);
+                // The large image has the same text as the small one (WCAG 1.1.1)
+                $.lightbox.open(target, isSvg, $el.find('img').first().attr('alt') || $el.attr('title'));
             }
         });
 

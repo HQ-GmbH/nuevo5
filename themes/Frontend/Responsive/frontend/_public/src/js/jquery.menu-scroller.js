@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     'use strict';
 
@@ -239,6 +241,9 @@
                 class: opts.rightArrowClass
             }).appendTo($el);
 
+            // nuevo5 (R5): only for the pointer; the entries themselves can be reached with Tab and scroll into view.
+            me.$leftArrow.add(me.$rightArrow).attr('aria-hidden', 'true');
+
             $.publish('plugin/swMenuScroller/onInitTemplate', [me]);
         },
 
@@ -283,8 +288,37 @@
             me._on(me.$rightArrow, 'click touchstart', $.proxy(me.onRightArrowClick, me));
 
             me._on(me.$list, 'scroll', $.proxy(me.updateButtons, me));
+            me._on(me.$list, 'focusin', $.proxy(me.onFocusItem, me));
 
             $.publish('plugin/swMenuScroller/onRegisterEvents', [me]);
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 2.4.7): browsers do not scroll to an entry that is partly visible or covered by an arrow.
+         * Not after a click, otherwise the entry would move away under the pointer.
+         *
+         * @public
+         * @method onFocusItem
+         * @param {jQuery.Event} event
+         */
+        onFocusItem: function (event) {
+            var me = this,
+                item,
+                list,
+                space = me.opts.arrowOffset;
+
+            if (!$.a11y.isKeyboardFocus(event.target)) {
+                return;
+            }
+
+            item = $(event.target).closest(me.$list.children())[0].getBoundingClientRect();
+            list = me.$el[0].getBoundingClientRect();
+
+            if (item.right > list.right - space) {
+                me.setOffset(me.$list.scrollLeft() + item.right - list.right + space, false);
+            } else if (item.left < list.left + space) {
+                me.setOffset(me.$list.scrollLeft() + item.left - list.left - space, false);
+            }
         },
 
         /**

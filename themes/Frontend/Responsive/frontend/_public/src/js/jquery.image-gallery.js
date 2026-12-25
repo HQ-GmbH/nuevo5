@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     'use strict';
 
@@ -80,6 +82,14 @@
              * @type {String}
              */
             disabledClass: 'is--disabled',
+
+            /**
+             * Class of the button that opens the gallery with the keyboard.
+             *
+             * @property openButtonClass
+             * @type {String}
+             */
+            openButtonClass: 'image-gallery--open btn is--small',
 
             /**
              * Base class that will be applied to every gallery button.
@@ -207,7 +217,32 @@
              */
             me.$template = null;
 
+            me.createOpenButton();
+
             me.registerEvents();
+        },
+
+        /**
+         * Button for keyboard and screen reader that opens the gallery like a click on the image (WCAG 2.1.1). It becomes
+         * visible as soon as it has the focus.
+         *
+         * @private
+         * @method createOpenButton
+         */
+        createOpenButton: function () {
+            var me = this;
+
+            if (!me._$imageContainer.find('[data-img-original]').length) {
+                return;
+            }
+
+            me.$openButton = $('<button>', {
+                type: 'button',
+                class: me.opts.openButtonClass,
+                text: $.a11y.snippet('galleryOpen', 'Enlarge image')
+            }).appendTo(me._$imageContainer);
+
+            me._on(me.$openButton, 'click', $.proxy(me.onClick, me));
         },
 
         /**
@@ -222,6 +257,8 @@
                 $zoomInButton = $('<div>', {
                     class: opts.btnClass + ' ' + opts.zoomInClass
                 });
+
+            $.a11y.button($zoomInButton, $.a11y.snippet('zoomIn', 'Zoom in'));
 
             $.publish('plugin/swImageGallery/onCreateZoomInButton', [me, $zoomInButton]);
 
@@ -241,6 +278,8 @@
                     class: opts.btnClass + ' ' + opts.zoomOutClass
                 });
 
+            $.a11y.button($zoomOutButton, $.a11y.snippet('zoomOut', 'Zoom out'));
+
             $.publish('plugin/swImageGallery/onCreateZoomOutButton', [me, $zoomOutButton]);
 
             return $zoomOutButton;
@@ -258,6 +297,8 @@
                 $zoomResetButton = $('<div>', {
                     class: opts.btnClass + ' ' + opts.zoomResetClass
                 });
+
+            $.a11y.button($zoomResetButton, $.a11y.snippet('zoomReset', 'Original size'));
 
             $.publish('plugin/swImageGallery/onCreateZoomResetButton', [me, $zoomResetButton]);
 
@@ -277,6 +318,8 @@
 
             $.subscribe(me.getEventName('plugin/swImageSlider/onSlide'), $.proxy(me.onImageUpdate, me));
             $.subscribe(me.getEventName('plugin/swImageSlider/onUpdateTransform'), $.proxy(me.onImageUpdate, me));
+            // The zoom range of the first image is known only after loading it
+            $.subscribe(me.getEventName('plugin/swImageSlider/onUpdateMaxZoomValue'), $.proxy(me.onImageUpdate, me));
 
             me._on(window, 'keydown', $.proxy(me.onKeyDown, me));
 
@@ -425,15 +468,40 @@
                 return;
             }
 
-            if (keyCode === opts.previousKeyCode) {
-                plugin.slidePrev();
-            }
-
-            if (keyCode === opts.nextKeyCode) {
-                plugin.slideNext();
+            // nuevo5 (R5, WCAG 2.1.1): the arrow keys move an enlarged image, otherwise they change the image.
+            if (plugin.getScale() > 1 && me.moveImage(plugin, event)) {
+                event.preventDefault();
+            } else if (keyCode === opts.previousKeyCode || keyCode === opts.nextKeyCode) {
+                plugin[keyCode === opts.previousKeyCode ? 'slidePrev' : 'slideNext']();
+                plugin.announceSlide();
             }
 
             $.publish('plugin/swImageGallery/onKeyDown', [me, event, keyCode]);
+        },
+
+        /**
+         * Moves the enlarged image by a quarter of the visible area.
+         *
+         * @private
+         * @method moveImage
+         * @param {$.PluginBase} plugin image slider of the gallery
+         * @param {jQuery.Event} event keydown event
+         * @returns {Boolean} true for an arrow key
+         */
+        moveImage: function (plugin, event) {
+            var direction = { 37: [1, 0], 38: [0, 1], 39: [-1, 0], 40: [0, -1] }[event.which],
+                scale = plugin.getScale();
+
+            if (!direction) {
+                return false;
+            }
+
+            plugin.translate(
+                direction[0] * this._$imageContainerClone.width() / 4 / scale,
+                direction[1] * this._$imageContainerClone.height() / 4 / scale
+            );
+
+            return true;
         },
 
         /**
@@ -497,8 +565,14 @@
                 height: '100%',
                 animationSpeed: 350,
                 additionalClass: 'image-gallery--modal no--border-radius',
+                label: $.a11y.snippet('galleryLabel', 'Images'),
                 onClose: me.onCloseModal.bind(me)
             });
+
+            // Closing the modal box emptied it and removed the listeners of its content
+            $.a11y.button(me.$zoomInBtn);
+            $.a11y.button(me.$zoomOutBtn);
+            $.a11y.button(me.$zoomResetBtn);
 
             me._on(me.$zoomInBtn, 'click touchstart', $.proxy(me.onZoomIn, me));
             me._on(me.$zoomOutBtn, 'click touchstart', $.proxy(me.onZoomOut, me));
@@ -554,6 +628,7 @@
             me.$zoomResetBtn.addClass(disabledClass);
             me.$zoomOutBtn.addClass(disabledClass);
             me.$zoomInBtn.addClass(disabledClass);
+            me.updateDisabledState();
 
             $.publish('plugin/swImageGallery/onDisableButtons', [me]);
         },
@@ -587,8 +662,21 @@
             me.$zoomResetBtn.toggleClass(disabledClass, scale === minScale);
             me.$zoomOutBtn.toggleClass(disabledClass, scale === minScale);
             me.$zoomInBtn.toggleClass(disabledClass, scale === maxScale);
+            me.updateDisabledState();
 
             $.publish('plugin/swImageGallery/onToggleButtons', [me]);
+        },
+
+        /**
+         * @private
+         * @method updateDisabledState
+         */
+        updateDisabledState: function () {
+            var me = this;
+
+            $.each([me.$zoomResetBtn, me.$zoomOutBtn, me.$zoomInBtn], function (i, $button) {
+                $button.attr('aria-disabled', $button.hasClass(me.opts.disabledClass) ? 'true' : 'false');
+            });
         },
 
         /**
@@ -608,9 +696,14 @@
 
             $.unsubscribe(me.getEventName('plugin/swImageSlider/onSlide'));
             $.unsubscribe(me.getEventName('plugin/swImageSlider/onUpdateTransform'));
+            $.unsubscribe(me.getEventName('plugin/swImageSlider/onUpdateMaxZoomValue'));
 
             me.$template.remove();
             me.$template = null;
+
+            if (me.$openButton) {
+                me.$openButton.remove();
+            }
 
             me.$zoomOutBtn.remove();
             me.$zoomResetBtn.remove();

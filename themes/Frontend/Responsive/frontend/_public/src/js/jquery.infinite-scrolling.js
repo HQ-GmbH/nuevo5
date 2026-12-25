@@ -368,6 +368,8 @@
                     html: snippet + ' <i class="icon--cw is--large"></i>'
                 });
 
+            $.a11y.button($button);
+
             $.publish('plugin/swInfiniteScrolling/onGenerateButton', [me, $button, buttonType]);
 
             return $button;
@@ -384,6 +386,7 @@
             var me = this;
 
             // Remove load more button
+            me.focusNewProducts = document.activeElement === event.currentTarget;
             $('.' + me.opts.loadMoreCls).remove();
 
             // Set finished to false to re-enable the fetch method
@@ -428,6 +431,7 @@
             var me = this, callback;
 
             // Remove load previous button
+            me.focusNewProducts = document.activeElement === event.currentTarget;
             $('.' + me.opts.loadPreviousCls).remove();
 
             // fetching new page
@@ -500,6 +504,8 @@
                 me.isFinished = true;
             }
 
+            me.announceNewProducts(template, false);
+
             $.publish('plugin/swInfiniteScrolling/onFetchNewPageFinished', [me, template]);
             window.nuevo5Events.dispatch('listing-changed', { element: me.$el[0], mode: 'append', totalCount: response.totalCount });
         },
@@ -523,8 +529,33 @@
             // enable loading for further pages
             me.isLoading = false;
 
+            me.announceNewProducts(response.listing.trim(), true);
+
             $.publish('plugin/swInfiniteScrolling/onLoadPreviousFinished', [me, response.listing]);
             window.nuevo5Events.dispatch('listing-changed', { element: me.$el[0], mode: 'prepend', totalCount: response.totalCount });
+        },
+
+        /**
+         * WCAG 4.1.3, 2.4.3: tells how many products were added; after pressing the button, which is gone now, the
+         * focus goes on with the first of them.
+         *
+         * @param {String} template
+         * @param {Boolean} prepended
+         */
+        announceNewProducts: function(template, prepended) {
+            var me = this,
+                selector = me.opts.productBoxSelector,
+                count = $('<div>').html(template).find(selector).length,
+                $boxes = me.$el.find(selector);
+
+            if (me.focusNewProducts && count) {
+                $.a11y.getFocusable($boxes.eq(prepended ? 0 : $boxes.length - count)).first().trigger('focus');
+            }
+            me.focusNewProducts = false;
+
+            if (count) {
+                $.a11y.announce($.a11y.format('productsLoaded', [count], ''));
+            }
         },
 
         /**

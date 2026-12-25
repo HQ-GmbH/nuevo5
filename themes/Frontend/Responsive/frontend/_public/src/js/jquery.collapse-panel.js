@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     'use strict';
 
@@ -102,7 +104,20 @@
 
             me.handleHashParameter();
 
+            // nuevo5 (R5, WCAG 2.1.1, 4.1.2): the trigger works with the keyboard and tells whether the panel is open.
+            $.a11y.button(me.$el);
+            me.updateExpanded(me.$targetEl.hasClass(opts.collapsedStateCls) || me.$targetEl.css('display') !== 'none');
+
             me.registerEvents();
+        },
+
+        /**
+         * @private
+         * @method updateExpanded
+         * @param {Boolean} expanded
+         */
+        updateExpanded: function (expanded) {
+            this.$el.attr('aria-expanded', expanded ? 'true' : 'false');
         },
 
         /**
@@ -163,6 +178,7 @@
                 tabId = $targetEl.parent().attr('data-tab-id');
 
             me.$el.addClass(opts.activeTriggerCls);
+            me.updateExpanded(true);
 
             if ($targetEl.hasClass(opts.collapsedStateCls)) {
                 return;
@@ -175,7 +191,7 @@
             if (opts.closeSiblings) {
                 $siblings.finish().slideUp(opts.animationSpeed, function () {
                     $siblings.removeClass(opts.collapsedStateCls);
-                    $siblings.prev().removeClass(opts.activeTriggerCls);
+                    $siblings.prev().removeClass(opts.activeTriggerCls).filter('[aria-expanded]').attr('aria-expanded', 'false');
                 });
             }
 
@@ -197,6 +213,7 @@
                 opts = me.opts;
 
             me.$el.removeClass(opts.activeTriggerCls);
+            me.updateExpanded(false);
 
             if (!me.$targetEl.hasClass(opts.collapsedStateCls)) {
                 return;
@@ -241,6 +258,8 @@
             me.$targetEl.removeClass(opts.collapsedStateCls)
                 .removeClass(opts.collapseTargetCls)
                 .prop('style', '');
+
+            $.a11y.removeButton(me.$el).removeAttr('aria-expanded');
 
             me._destroy();
         }

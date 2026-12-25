@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 /**
  * Product Slider
  *
@@ -426,6 +428,22 @@
             }
 
             if (me.opts.arrowControls && me.isActive()) me.createArrows();
+
+            // WCAG 2.2.2: the movement can be stopped, rests while the slider has the keyboard focus and does not
+            // start by itself when the visitor prefers reduced motion.
+            if ((me.opts.autoScroll || me.opts.autoSlide) && me.isActive() && !me.autoPause) {
+                me.autoPause = $.a11y.pauseControl(me.$el, {
+                    stop: function () {
+                        me.stopAutoScroll();
+                        me.stopAutoSlide();
+                    },
+                    start: function () {
+                        if (me.isActive() && me.opts.autoScroll) me.autoScroll();
+                        if (me.isActive() && me.opts.autoSlide) me.autoSlide();
+                    }
+                });
+            }
+
             if (me.opts.autoScroll && me.isActive()) me.autoScroll();
             if (me.opts.autoSlide && me.isActive()) me.autoSlide();
 
@@ -586,8 +604,10 @@
              * Five pixel tolerance for momentum scrolling.
              */
             var slideEnd = me.currentPosition + me.$container[(me.opts.orientation === 'vertical') ? 'outerHeight' : 'outerWidth']();
-            me.$arrowPrev[(me.currentPosition > 5) ? 'show' : 'hide']();
-            me.$arrowNext[(slideEnd >= parseInt(me.itemSize * me.itemsCount, 10) - 5) ? 'hide' : 'show']();
+            $.a11y.keepFocus([me.$arrowPrev, me.$arrowNext], function () {
+                me.$arrowPrev[(me.currentPosition > 5) ? 'show' : 'hide']();
+                me.$arrowNext[(slideEnd >= parseInt(me.itemSize * me.itemsCount, 10) - 5) ? 'hide' : 'show']();
+            });
 
             $.publish('plugin/swProductSlider/onTrackArrows', [me, me.$arrowPrev, me.$arrowNext]);
         },
@@ -726,6 +746,7 @@
                         me.opts.prevArrowCls + ' ' +
                         orientationCls
                 }).prependTo(me.$el);
+                $.a11y.button(me.$arrowPrev, $.a11y.snippet('sliderPrevious', 'Previous'));
 
                 me._on(me.$arrowPrev, 'click', $.proxy(me.onArrowClick, me, 'prev'));
             }
@@ -735,7 +756,8 @@
                     class: me.opts.arrowCls + ' ' +
                         me.opts.nextArrowCls + ' ' +
                         orientationCls
-                }).prependTo(me.$el);
+                }).insertAfter(me.$arrowPrev);
+                $.a11y.button(me.$arrowNext, $.a11y.snippet('sliderNext', 'Next'));
 
                 me._on(me.$arrowNext, 'click', $.proxy(me.onArrowClick, me, 'next'));
             }
@@ -876,7 +898,8 @@
             var me = this,
                 $copyItems = me.$items.slice(start, end);
 
-            me.$container.append($copyItems.clone());
+            // The copies are only for the endless picture: they are neither read out nor reached with Tab (WCAG 2.4.3).
+            me.$container.append($copyItems.clone().attr('aria-hidden', 'true').find('a, button, input, [tabindex]').attr('tabindex', '-1').end());
 
             $.publish('plugin/swProductSlider/onCloneItems', [me, start, end, $copyItems]);
         },
@@ -973,7 +996,7 @@
 
             animation[(me.opts.orientation === 'vertical') ? 'scrollTop' : 'scrollLeft'] = position;
 
-            me.$container.stop().animate(animation, me.opts.animationSpeed, 'easeOutExpo', function () {
+            me.$container.stop().animate(animation, $.a11y.prefersReducedMotion() ? 0 : me.opts.animationSpeed, 'easeOutExpo', function () {
                 me.currentPosition = me.getScrollPosition();
                 me.isAnimating = false;
 
@@ -997,6 +1020,11 @@
                 speed = slideSpeed || me.opts.autoSlideSpeed,
                 method = (direction === 'prev') ? me.slidePrev : me.slideNext;
 
+            if (me.autoPause && me.autoPause.isPaused()) {
+                return;
+            }
+
+            window.clearInterval(me.autoSlideAnimation);
             me.autoSlideAnimation = window.setInterval($.proxy(method, me), speed * 1000);
 
             $.publish('plugin/swProductSlider/onAutoSlide', [me, me.autoSlideAnimation, slideDirection, slideSpeed]);
@@ -1065,6 +1093,10 @@
                 speed = scrollSpeed || me.opts.autoScrollSpeed,
                 position = me.getScrollPosition();
 
+            if (me.autoPause && me.autoPause.isPaused()) {
+                return;
+            }
+
             me.autoScrollAnimation = StateManager.requestAnimationFrame($.proxy(me.autoScroll, me, direction, speed));
 
             me.setPosition((direction === 'prev') ? position - speed : position + speed);
@@ -1128,6 +1160,7 @@
 
             me.stopAutoSlide();
             me.stopAutoScroll();
+            if (me.autoPause) me.autoPause.destroy();
 
             me._destroy();
         }
