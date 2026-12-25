@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 """Storefront check of a nuevo5 test shop after an update (see build/testshop/README.md).
 
-Home page, search, product page, cart, registration of a test customer and a real order
-(prepayment). Only for test shops: it creates a customer and an order.
+Home page, search, product page, cart, registration of a test customer, a real order
+(prepayment) and the order in the account of the customer. Only for test shops: it creates a customer and an order.
 
 Usage: storefront.py <base-url> <product-number> [--shop-id N] [--payment-id N]
 The last line is "ERGEBNIS OK" or "ERGEBNIS FEHLER"; the order number is printed as "BESTELLNUMMER <n>".
@@ -133,5 +133,11 @@ check('Bestellung abgeschlossen', status == 200 and '/checkout/finish' in url an
       f'HTTP {status}, {short(url)} {page_errors(page)}')
 if number:
     print(f'BESTELLNUMMER {number.group(1)}')
+    status, url, page = request('/account')
+    check('Kundenkonto', status == 200 and url.rstrip('/').endswith('/account') and registration['register[personal][email]'] in html.unescape(page),
+          f'HTTP {status}, {short(url)}')
+    status, url, page = request('/account/orders')
+    check('Bestellung mit Artikel im Kundenkonto', status == 200 and number.group(1) in page and args.product_number in page,
+          f'HTTP {status}, {short(url)}')
 print('ERGEBNIS', 'OK' if all_ok else 'FEHLER')
 sys.exit(0 if all_ok else 1)

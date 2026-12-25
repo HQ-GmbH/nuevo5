@@ -29,7 +29,7 @@ build/testshop/check.sh https://testshop.example N5-1002 testuser < passwort-dat
 
 | Bereich | Schritte |
 |---|---|
-| Storefront | Startseite, Suche, Artikelseite mit Preis, Warenkorb, Registrierung eines Testkunden, Bestellung mit Vorkasse bis zur Abschlussseite |
+| Storefront | Startseite, Suche, Artikelseite mit Preis, Warenkorb, Registrierung eines Testkunden, Bestellung mit Vorkasse bis zur Abschlussseite, Bestellung im Kundenkonto |
 | Anmeldung | Admin-API, neues Backend `/admin/`, Ext-JS-Backend in derselben Sitzung |
 | Artikel | Anlegen, Bearbeiten und Löschen über die Aktionen des Ext-JS-Artikelmoduls |
 | Theme | Farbe `brand-primary` ändern und speichern, Cache leeren, Theme kompilieren, neuen Wert im CSS der Storefront prüfen, vorherigen Wert wiederherstellen |
