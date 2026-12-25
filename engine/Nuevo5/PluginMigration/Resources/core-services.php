@@ -682,6 +682,7 @@ return [
         'Nuevo5\Components\Update\UpdateSearchCronSubscriber',
         'Nuevo5\Components\Update\UpdateSettings',
         'Nuevo5\Components\Update\UpdateSource',
+        'Nuevo5\Components\Webserver\CompressionCheck',
         'Nuevo5\Components\Webserver\WebserverProtectionCheck',
         'Nuevo5\Components\Withdrawal\WithdrawalService',
         'Nuevo5\Controllers\Frontend\WithdrawalController',
