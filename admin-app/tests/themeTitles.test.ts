@@ -19,6 +19,7 @@ function load(name: string): Plugin {
   const jQuery = Object.assign((tag: string, options: unknown): Element => ({ tag, options }), {
     plugin: (_name: string, definition: Plugin) => { plugin = definition; },
     isFunction: (value: unknown) => typeof value === 'function',
+    publish: () => undefined,
     fn: {},
     modal: undefined as Plugin | undefined,
   });
@@ -36,7 +37,7 @@ function load(name: string): Plugin {
 describe.skipIf(Object.keys(sources).length === 0)('titles in the shop theme', () => {
   it('shows the title of the zoomed image as text', () => {
     const added: Element[] = [];
-    const $title = { empty: () => $title, append: (element: Element) => { added.push(element); return $title; }, stop: () => $title, fadeIn: () => $title, fadeOut: () => $title };
+    const $title = { length: 1, empty: () => $title, append: (element: Element) => { added.push(element); return $title; }, stop: () => $title, fadeIn: () => $title, fadeOut: () => $title };
     const plugin = load('jquery.image-zoom.js');
     plugin.setImageTitle?.call({ ...plugin, opts: { showTitle: true }, $title, imageTitle: 'A < B & C' });
     expect(added).toEqual([{ tag: '<span>', options: { text: 'A < B & C' } }]);
