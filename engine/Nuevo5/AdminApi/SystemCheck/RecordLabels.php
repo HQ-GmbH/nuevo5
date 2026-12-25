@@ -37,6 +37,7 @@ class RecordLabels
     public const SHOP = 'shop';
     public const CURRENCY = 'currency';
     public const CUSTOMER = 'customer';
+    public const ORDER = 'order';
     public const USER = 'user';
     public const TOKEN = 'integration_token';
     public const CRONJOB = 'cronjob';
@@ -56,6 +57,7 @@ class RecordLabels
         self::SHOP => ['s_core_shops', 'name', 'id'],
         self::CURRENCY => ['s_core_currencies', 'currency', 'id'],
         self::CUSTOMER => ['s_user', 'customernumber', 'id'],
+        self::ORDER => ['s_order', 'ordernumber', 'id'],
         self::USER => ['s_core_auth', 'username', 'id'],
         self::TOKEN => ['s_nuevo5_admin_api_token', 'name', 'id'],
         self::CRONJOB => ['s_crontab', 'name', 'id'],

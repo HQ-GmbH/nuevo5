@@ -250,6 +250,13 @@ class sOrder implements Enlight_Hook
     private ChangeCollector $changes;
 
     /**
+     * nuevo5: the order whose items, addresses and mail are being saved
+     *
+     * @var array{id: int, number: string}|null
+     */
+    private ?array $incompleteOrder = null;
+
+    /**
      * Injects all dependencies which are required for this class.
      *
      * @throws Exception
@@ -545,7 +552,14 @@ class sOrder implements Enlight_Hook
     public function sSaveOrder()
     {
         // nuevo5: order, positions and addresses are saved one after the other; plugins hear of the finished order once
-        return $this->changes->group($this->saveOrder(...));
+        $this->incompleteOrder = null;
+        try {
+            return $this->changes->group($this->saveOrder(...));
+        } catch (Throwable $exception) {
+            $this->logIncompleteOrder($exception);
+
+            throw $exception;
+        }
     }
 
     /**
@@ -1533,6 +1547,7 @@ EOT;
         if (!$affectedRows || !$orderID) {
             throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s : No rows affected or no order id created.', $_SERVER['HTTP_HOST']), 0);
         }
+        $this->incompleteOrder = ['id' => $orderID, 'number' => (string) $orderNumber];
         $this->changes->record(ChangedEntity::Order, ChangeType::Created, [$orderID]);
 
         try {
@@ -1755,6 +1770,8 @@ EOT;
             'orderId' => $orderID,
             'orderNumber' => $orderNumber,
         ]);
+
+        $this->incompleteOrder = null;
 
         return $orderNumber;
     }
@@ -2152,6 +2169,25 @@ EOT;
 
         $context = ['exception' => $e];
         Shopware()->Container()->get('corelogger')->error($message, $context);
+    }
+
+    /**
+     * An order was created, but not its items, addresses or mail. The payment may be made already: name the order, so
+     * that somebody can complete it.
+     */
+    private function logIncompleteOrder(Throwable $exception): void
+    {
+        if ($this->incompleteOrder === null) {
+            return;
+        }
+        Shopware()->Container()->get('corelogger')->error(
+            sprintf(
+                'Order %s was saved incompletely: saving stopped after the order itself was created. Transaction number: %s',
+                $this->incompleteOrder['number'],
+                $this->bookingId ?: '-'
+            ),
+            $this->incompleteOrder + ['transactionId' => (string) $this->bookingId, 'exception' => $exception]
+        );
     }
 
     /**

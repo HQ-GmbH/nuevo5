@@ -726,6 +726,15 @@ export default {
             no_address: 'Die Standardadresse fehlt. | Bei {count} Kunden fehlt die Standardadresse.',
           },
         },
+        'order-incomplete': {
+          title: 'Unvollständige Bestellungen',
+          meaning: 'Das Speichern der Bestellung wurde abgebrochen, zum Beispiel durch einen Fehler in einem Plugin. Bezahlt sein kann sie trotzdem. Geprüft werden die neuesten 20.000 Bestellungen ohne stornierte.',
+          advice: 'Vergleiche die Transaktionsnummer der Bestellung mit deinem Zahlungsanbieter und frage beim Kunden nach. Ergänze die Bestellung oder storniere sie. Die Ursache steht im Log des Shops.',
+          finding: {
+            no_items: 'Die Bestellung hat keine Positionen. | {count} Bestellungen haben keine Positionen.',
+            no_address: 'Die Rechnungsadresse fehlt. | Bei {count} Bestellungen fehlt die Rechnungsadresse.',
+          },
+        },
         cron: {
           title: 'Cronjobs',
           meaning: 'Cronjobs erledigen Aufgaben im Hintergrund, z. B. E-Mails, Bestände und den Suchindex. Stehen sie, bleibt das alles liegen.',
@@ -1468,6 +1477,15 @@ export default {
           finding: {
             no_group: 'The customer group no longer exists. | The customer group of {count} customers no longer exists.',
             no_address: 'The default address is missing. | The default address of {count} customers is missing.',
+          },
+        },
+        'order-incomplete': {
+          title: 'Incomplete orders',
+          meaning: 'Saving the order was aborted, for example by an error in a plugin. It may have been paid nevertheless. The newest 20,000 orders are checked, without cancelled ones.',
+          advice: 'Compare the transaction number of the order with your payment provider and ask the customer. Complete the order or cancel it. The log of the shop names the cause.',
+          finding: {
+            no_items: 'The order has no items. | {count} orders have no items.',
+            no_address: 'The billing address is missing. | The billing address of {count} orders is missing.',
           },
         },
         cron: {

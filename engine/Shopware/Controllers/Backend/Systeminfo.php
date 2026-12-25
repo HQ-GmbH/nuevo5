@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Order\IncompleteOrders;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use Shopware\Bundle\MediaBundle\OptimizerService;
 use Shopware\Components\CSRFWhitelistAware;
@@ -46,7 +47,7 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         $this->addAclPermission('getEnconder', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('getOptimizers', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('info', 'read', "You're not allowed to open the module.");
-        $this->addAclPermissions('read', ['getTimezone']);
+        $this->addAclPermissions('read', ['getTimezone', 'getIncompleteOrders']);
     }
 
     /**
@@ -227,6 +228,16 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         $this->View()->assign('success', true);
         $this->View()->assign('data', $optimizerResult);
         $this->View()->assign('total', \count($optimizerResult));
+    }
+
+    /**
+     * nuevo5: orders without items or without a billing address, for users who may see orders
+     */
+    public function getIncompleteOrdersAction(): void
+    {
+        $orders = $this->_isAllowed('read', 'order') ? $this->get(IncompleteOrders::class)->find(50) : [];
+
+        $this->View()->assign(['success' => true, 'data' => $orders, 'total' => \count($orders)]);
     }
 
     public function getWhitelistedCSRFActions()

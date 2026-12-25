@@ -35,11 +35,13 @@ use Enlight_Controller_Request_RequestHttp as ShopwareRequest;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
 use Monolog\Handler\TestHandler;
+use Nuevo5\Components\Order\IncompleteOrders;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use RuntimeException;
 use Shopware\Components\Logger;
 use Shopware\Models\Article\Detail as ProductVariant;
 use Shopware\Models\Customer\Customer;
@@ -612,6 +614,44 @@ class OrderTest extends TestCase
         static::assertInstanceOf(Order::class, $order);
         Shopware()->Models()->remove($order);
         Shopware()->Models()->flush();
+    }
+
+    public function testAnAbortAfterTheOrderWasCreatedIsLogged(): void
+    {
+        $requestStack = $this->prepareRequestStack();
+        $this->createOrder();
+        $this->module->bookingId = 'n5-booking';
+        $listener = new Enlight_Event_Handler_Default('Shopware_Modules_Order_SaveOrder_ProcessDetails', static function (): void {
+            throw new RuntimeException('n5 test');
+        });
+        Shopware()->Events()->registerListener($listener);
+        $logger = Shopware()->Container()->get('corelogger');
+        static::assertInstanceOf(Logger::class, $logger);
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        try {
+            $this->module->sSaveOrder();
+            static::fail('The error got lost');
+        } catch (RuntimeException $exception) {
+            static::assertSame('n5 test', $exception->getMessage());
+        } finally {
+            $logger->popHandler();
+            Shopware()->Events()->removeListener($listener);
+            $requestStack->pop();
+        }
+
+        $order = Shopware()->Db()->fetchRow("SELECT id, ordernumber FROM s_order WHERE transactionID = 'n5-booking'");
+        static::assertIsArray($order);
+        static::assertTrue($handler->hasErrorThatContains('Order ' . $order['ordernumber'] . ' '));
+        static::assertTrue($handler->hasErrorThatContains('n5-booking'));
+
+        $incomplete = array_column(Shopware()->Container()->get(IncompleteOrders::class)->find(1), 'reason', 'id');
+        static::assertSame([(int) $order['id'] => IncompleteOrders::NO_ADDRESS], $incomplete);
+        foreach (['s_order' => 'id', 's_order_details' => 'orderID', 's_order_attributes' => 'orderID'] as $table => $column) {
+            Shopware()->Db()->delete($table, [$column . ' = ?' => $order['id']]);
+        }
+        Shopware()->Models()->clear();
     }
 
     public function testSTellFriend(): void

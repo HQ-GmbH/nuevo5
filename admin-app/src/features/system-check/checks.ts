@@ -125,6 +125,7 @@ const RECORDS: Record<RecordType, [route: string, resource: string, privilege: s
   shop: ['shop', 'config', 'read'],
   currency: ['currency', 'config', 'read'],
   customer: ['customer', 'customer', 'read'],
+  order: ['order', 'order', 'read'],
   user: ['user', 'usermanager', 'read'],
   integration_token: ['integration-tokens', 'usermanager', 'read'],
   cronjob: ['cronjob', 'config', 'read'],

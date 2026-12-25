@@ -86,6 +86,7 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |
 | `mail-template-commands` | E-Mail-Vorlage, Übersetzung oder Text für Kopf und Fuß mit einem Befehl, der nicht erlaubt ist (Fehler: Der Shop verschickt die Mail nicht), siehe [`mail-templates.md`](./mail-templates.md#erlaubte-befehle) |
 | `customer-records` | Kundengruppe oder Standardadresse fehlt |
+| `order-incomplete` | Bestellung ohne Positionen oder ohne Rechnungsadresse: Das Speichern wurde abgebrochen. Geprüft werden die neuesten 20.000 ohne abgebrochene (`-1`) und stornierte (`4`). Dieselbe Abfrage zeigt die Systeminfo des klassischen Backends (`Nuevo5\Components\Order\IncompleteOrders`) |
 
 Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Preisen, 300.000 Kunden und 5.000 Kategorien:
 

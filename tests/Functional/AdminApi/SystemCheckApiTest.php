@@ -273,6 +273,14 @@ class SystemCheckApiTest extends TestCase
         }, static fn (self $test, int $id) => $test->connection->update('s_core_currencies', ['factor' => 1.2], ['id' => $id])];
         yield 'customer without address' => ['customer-records', 'no_address', 'no_address', static fn (self $test): int => $test->insert('s_user', ['email' => 'n5-test@example.org', 'customergroup' => 'EK', 'active' => 1, 'customernumber' => 'n5-1']), static fn (self $test, int $id) => $test->connection->update('s_user', ['active' => 0], ['id' => $id])];
         yield 'customer without group' => ['customer-records', 'no_group', 'no_group', static fn (self $test): int => $test->insert('s_user', ['email' => 'n5-test@example.org', 'customergroup' => 'N5X', 'active' => 1, 'customernumber' => 'n5-1']), static fn (self $test, int $id) => $test->connection->update('s_user', ['active' => 0], ['id' => $id])];
+        yield 'order without items' => ['order-incomplete', 'no_items', 'no_items', static fn (self $test): int => $test->order(), static fn (self $test, int $id) => $test->insert('s_order_details', ['orderID' => $id, 'ordernumber' => 'n5-1', 'articleordernumber' => 'n5', 'name' => 'n5 test'])];
+        yield 'order without address' => ['order-incomplete', 'no_address', 'no_address', static function (self $test): int {
+            $id = $test->order();
+            $test->connection->delete('s_order_billingaddress', ['orderID' => $id]);
+            $test->insert('s_order_details', ['orderID' => $id, 'ordernumber' => 'n5-1', 'articleordernumber' => 'n5', 'name' => 'n5 test']);
+
+            return $id;
+        }, static fn (self $test, int $id) => $test->connection->update('s_order', ['status' => 4], ['id' => $id])];
         yield 'user who never signed in' => ['user-accounts', 'never_used', 'never_used', static fn (self $test): int => $test->createBackendUser('n5_test_user', bin2hex(random_bytes(8)), 1), static fn (self $test, int $id) => $test->connection->update('s_core_auth', ['lastlogin' => date('Y-m-d H:i:s')], ['id' => $id])];
         yield 'user with an old hash' => ['user-accounts', 'weak_hash', 'weak_hash', static function (self $test): int {
             $id = $test->createBackendUser('n5_test_user', bin2hex(random_bytes(8)), 1);
@@ -455,6 +463,14 @@ class SystemCheckApiTest extends TestCase
     private function price(array $article, string $group, int $from, string $to, float $price): void
     {
         $this->connection->insert('s_articles_prices', ['pricegroup' => $group, '`from`' => $from, '`to`' => $to, 'articleID' => $article['id'], 'articledetailsID' => $article['variant'], 'price' => $price]);
+    }
+
+    private function order(): int
+    {
+        $id = $this->insert('s_order', ['ordernumber' => 'n5-' . bin2hex(random_bytes(6)), 'status' => 0]);
+        $this->insert('s_order_billingaddress', ['orderID' => $id]);
+
+        return $id;
     }
 
     private function shipping(bool $costs, bool $country): int

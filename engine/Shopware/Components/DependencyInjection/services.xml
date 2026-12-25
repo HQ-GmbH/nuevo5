@@ -253,6 +253,11 @@
             <argument>%shopware.httpcache.cache_dir%</argument>
         </service>
 
+        <!-- nuevo5: orders whose saving was aborted (system information, system check) -->
+        <service id="Nuevo5\Components\Order\IncompleteOrders" class="Nuevo5\Components\Order\IncompleteOrders" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
         <!-- nuevo5: self-test of the web server (module "System information", nuevo5:webserver:check) -->
         <service id="Nuevo5\Components\Webserver\WebserverProtectionCheck" class="Nuevo5\Components\Webserver\WebserverProtectionCheck" public="true">
             <argument type="service" id="Doctrine\DBAL\Connection"/>

@@ -79,6 +79,8 @@ Ext.define('Shopware.apps.Systeminfo.view.main.Window', {
                     items: [{
                         xtype: 'systeminfo-main-timezone'
                     }, {
+                        xtype: 'systeminfo-main-incomplete-orders'
+                    }, {
                         xtype: 'systeminfo-main-configlist'
                     }]
                 }, {

@@ -330,7 +330,7 @@ components:
         - type: object
           required: [type, id]
           properties:
-            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, user, integration_token, cronjob, mail_template]}
+            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, order, user, integration_token, cronjob, mail_template]}
             id: {type: integer, description: 'Id of the page, for a variant that of the article'}
     SystemCheckFinding:
       type: object

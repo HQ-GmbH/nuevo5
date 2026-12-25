@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -106,6 +109,14 @@ class SystemInfoTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('success', $jsonBody);
         static::assertArrayHasKey('name', $jsonBody['data'][0]);
         static::assertArrayHasKey('version', $jsonBody['data'][0]);
+    }
+
+    public function testGetIncompleteOrders(): void
+    {
+        $this->dispatch('backend/systeminfo/getIncompleteOrders');
+
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertIsArray($this->View()->getAssign('data'));
     }
 
     public function testGetTimezone(): void

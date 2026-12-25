@@ -29,9 +29,10 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SqlCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
+use Nuevo5\Components\Order\IncompleteOrders;
 
 /**
- * Categories, streams, shipping, payment, shops and customer accounts (docs/backend/system-check.md, "Regeln der
+ * Categories, streams, shipping, payment, shops, customer accounts and orders (docs/backend/system-check.md, "Regeln der
  * Datenprüfungen").
  */
 final class ShopDataChecks implements SystemCheckProvider
@@ -146,6 +147,10 @@ final class ShopDataChecks implements SystemCheckProvider
         yield $this->sql('customer-records', ['customer', 'read'], self::CUSTOMER_RECORDS, [
             'no_group' => [Severity::Error, RecordLabels::CUSTOMER],
             'no_address' => [Severity::Hint, RecordLabels::CUSTOMER],
+        ]);
+        yield $this->sql('order-incomplete', ['order', 'read'], IncompleteOrders::SQL, [
+            IncompleteOrders::NO_ITEMS => [Severity::Error, RecordLabels::ORDER],
+            IncompleteOrders::NO_ADDRESS => [Severity::Error, RecordLabels::ORDER],
         ]);
     }
 
