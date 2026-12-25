@@ -265,6 +265,11 @@
             <argument>%kernel.root_dir%</argument>
         </service>
 
+        <service id="Nuevo5\Components\Webserver\CompressionCheck" class="Nuevo5\Components\Webserver\CompressionCheck" public="true">
+            <argument type="service" id="Nuevo5\Components\Webserver\WebserverProtectionCheck"/>
+            <argument type="service" id="guzzle_http_client_factory"/>
+        </service>
+
         <service id="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" class="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" public="true">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
