@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{block name="backend/base/component/preloader"}
 Ext.define('Shopware.component.Preloader', {
@@ -68,12 +71,20 @@ Ext.define('Shopware.component.Preloader', {
         'Shopware.apps.Customer': false,
         /*{/if}*/
 
+        /*{if {acl_is_allowed resource=productstream privilege=read}}*/
         'Shopware.apps.ProductStream': false
+        /*{/if}*/
     }, {
+        /*{if {acl_is_allowed resource=emotion privilege=read}}*/
         'Shopware.apps.Emotion': false,
+        /*{/if}*/
+        /*{if {acl_is_allowed resource=mediamanager privilege=read}}*/
         'Shopware.apps.MediaManager': false
+        /*{/if}*/
     }, {
+        /*{if {acl_is_allowed resource=blog privilege=read}}*/
         'Shopware.apps.Blog': false
+        /*{/if}*/
     }],
 
     /**
@@ -167,7 +178,18 @@ Ext.define('Shopware.component.Preloader', {
      */
     triggerLoadPrio: function() {
         var me = this,
-            prioGroup = me.requiredComponents[me.activePrio];
+            prioGroup;
+
+        // nuevo5: a group without a module the user may open never reports back
+        while (me.requiredComponents[me.activePrio] && Ext.Object.getSize(me.requiredComponents[me.activePrio]) === 0) {
+            me.activePrio += 1;
+        }
+        prioGroup = me.requiredComponents[me.activePrio];
+        if (!prioGroup) {
+            me.finished = true;
+            me.eventProvider.removeListener('subAppLoaded', me.onSubAppLoaded, me);
+            return;
+        }
 
         Ext.iterate(prioGroup, function(name, item) {
             if (!Ext.ClassManager.isCreated(name)) {

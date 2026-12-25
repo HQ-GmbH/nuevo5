@@ -481,6 +481,11 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $resource = new Resource();
         $data = $this->Request()->getParams();
         $resource->fromArray($data);
+        if ($this->modelManager->getRepository(Resource::class)->findOneBy(['name' => $resource->getName()]) !== null) {
+            $this->refuse('resource/alreadyExistingMessage', 'A resource with this name is already existing');
+
+            return;
+        }
 
         $this->modelManager->persist($resource);
         $this->modelManager->flush();
@@ -502,6 +507,11 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $privilege = new Privilege();
         $data = $this->Request()->getParams();
         $privilege->fromArray($data);
+        if ($this->modelManager->getRepository(Privilege::class)->findOneBy(['resourceId' => $privilege->getResourceId(), 'name' => $privilege->getName()]) !== null) {
+            $this->refuse('privilege/alreadyExistingMessage', 'A privilege with this name already exists.');
+
+            return;
+        }
 
         $this->modelManager->persist($privilege);
         $this->modelManager->flush();
@@ -570,6 +580,15 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
     }
 
     /**
+     * Answers with a translated reason, which the user manager shows.
+     */
+    private function refuse(string $snippet, string $default, string ...$arguments): void
+    {
+        $text = (string) $this->snippetManager->getNamespace('backend/user_manager/view/main')->get($snippet, $default);
+        $this->View()->assign(['success' => false, 'message' => $arguments !== [] ? sprintf($text, ...$arguments) : $text]);
+    }
+
+    /**
      * @see deleteRoleAction()
      */
     private function deleteRole(): void
@@ -578,10 +597,15 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $roleId = $this->Request()->getParam('id');
 
         if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth WHERE roleID = :roleID', ['roleID' => $roleId])) {
-            throw new Exception('Role has assigned users');
+            $this->refuse('roles_list/hasUsers', 'Backend users still have this role. Give them another role first.');
+
+            return;
         }
-        if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth_roles WHERE parentID = :roleID', ['roleID' => $roleId])) {
-            throw new Exception('Role has inheriting roles');
+        $heirs = $this->get('dbal_connection')->fetchFirstColumn('SELECT name FROM s_core_auth_roles WHERE parentID = :roleID ORDER BY name', ['roleID' => $roleId]);
+        if ($heirs !== []) {
+            $this->refuse('roles_list/hasInheritingRoles', 'Other roles inherit rights from this role: %s. Give them another parent role first.', implode(', ', $heirs));
+
+            return;
         }
 
         $this->denyUnlessMayManageRole((int) $roleId);

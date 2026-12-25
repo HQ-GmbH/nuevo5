@@ -20,7 +20,6 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
-use Exception;
 use Nuevo5\Components\Acl\ActionRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -644,6 +643,41 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame($action === 'deleteResource' ? 0 : 1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_resources WHERE id = ?', [$resourceId]));
     }
 
+    public function testTheBackendPreloadsOnlyModulesTheRoleMayOpen(): void
+    {
+        $this->signInWithRole($this->createRole(['order' => ['read'], 'blog' => ['read']]));
+        $this->resetWithRights();
+        // As with every request of a browser; the tests keep the service
+        $this->getContainer()->get('plugins')->Backend()->Auth()->registerAclPlugin($this->getContainer()->get('auth'));
+        $this->dispatch('backend/base/index?file=bootstrap');
+
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertStringContainsString('requiredComponents: [', $body);
+        foreach (['Order' => true, 'Blog' => true, 'ProductStream' => false, 'Emotion' => false, 'MediaManager' => false] as $module => $expected) {
+            static::assertSame($expected, str_contains($body, "'Shopware.apps." . $module . "': false"), $module);
+        }
+    }
+
+    public function testNamesOfResourcesAndPrivilegesExistOnce(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $this->signInWithRole(1);
+        $vote = (int) $connection->fetchOne("SELECT id FROM s_core_acl_resources WHERE name = 'vote'");
+        foreach ([['saveResource', ['name' => 'Vote']], ['savePrivilege', ['name' => 'Read', 'resourceId' => $vote]]] as [$action, $data]) {
+            $this->confirmPassword();
+            $this->call('backend/UserManager/' . $action, $data);
+            static::assertFalse($this->View()->getAssign('success'), $action);
+            static::assertNotEmpty($this->View()->getAssign('message'), $action);
+        }
+        static::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_core_acl_resources WHERE name = 'vote'"));
+        static::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM s_core_acl_privileges WHERE name = 'read' AND resourceID = ?", [$vote]));
+
+        $this->confirmPassword();
+        $this->call('backend/UserManager/savePrivilege', ['name' => 'n5_only_here', 'resourceId' => $vote]);
+        static::assertTrue($this->View()->getAssign('success'));
+    }
+
     public function testARoleThatOthersInheritFromCannotBeDeleted(): void
     {
         $connection = $this->getContainer()->get(Connection::class);
@@ -654,12 +688,10 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->signInWithRole($this->createRole(['usermanager' => ['delete'], 'vote' => ['read']]));
 
         $this->confirmPassword();
-        try {
-            $this->call('backend/UserManager/deleteRole', ['id' => $parent]);
-            static::fail('The role was deleted');
-        } catch (Exception $exception) {
-            static::assertSame('Role has inheriting roles', $exception->getMessage());
-        }
+        $this->call('backend/UserManager/deleteRole', ['id' => $parent]);
+        static::assertFalse($this->View()->getAssign('success'));
+        $name = (string) $connection->fetchOne('SELECT name FROM s_core_auth_roles WHERE id = ?', [$child]);
+        static::assertStringContainsString($name, (string) $this->View()->getAssign('message'));
         static::assertSame(2, $count());
 
         foreach ([$child, $parent] as $id) {

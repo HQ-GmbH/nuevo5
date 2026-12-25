@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    UserManager
  * @subpackage Controller
@@ -87,8 +90,11 @@ Ext.define('Shopware.apps.UserManager.controller.Roles', {
                         roleStore.load();
                         Shopware.Notification.createGrowlMessage('{s name="user/Success"}Successful{/s}', '{s name="roles_list/deletedSuccesfully"}Role has been deleted{/s}', '{s name="user/userManager"}User Manager{/s}');
                     },
-                    failure: function () {
-                        Shopware.Notification.createGrowlMessage('{s name="user/Error"}Error{/s}', '{s name="roles_list/deletedError"}An error has occured while deleting role{/s}', '{s name="user/userManager"}User Manager{/s}');
+                    failure: function (role) {
+                        var rawData = role.getProxy().getReader().rawData,
+                            reason = rawData && rawData.message ? rawData.message : '{s name="roles_list/deletedError"}An error has occured while deleting role{/s}';
+
+                        Shopware.Notification.createGrowlMessage('{s name="user/Error"}Error{/s}', Ext.String.htmlEncode(reason), '{s name="user/userManager"}User Manager{/s}');
                     }
                 });
             });

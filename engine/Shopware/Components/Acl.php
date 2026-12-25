@@ -61,7 +61,10 @@ class Shopware_Components_Acl extends Zend_Acl
 
         /** @var UserResource $resource */
         foreach ($resources as $resource) {
-            $this->addResource($resource);
+            // nuevo5: the database allows several with the same name; their rights apply together
+            if (!$this->has($resource)) {
+                $this->addResource($resource);
+            }
         }
 
         return $this;

@@ -82,6 +82,17 @@ class AclRemovalTest extends TestCase
         $this->getContainer()->reset('acl');
     }
 
+    public function testResourcesWithTheSameNameDoNotStopTheBackend(): void
+    {
+        $this->connection->insert('s_core_acl_resources', ['name' => self::KEPT]);
+        $this->getContainer()->get('models')->clear();
+        $acl = new Shopware_Components_Acl($this->getContainer()->get('models'));
+
+        $role = $this->getContainer()->get('models')->find(Role::class, $this->roleId);
+        static::assertInstanceOf(Role::class, $role);
+        static::assertTrue($acl->isAllowed($role, self::KEPT, 'read'));
+    }
+
     /**
      * @param bool $loaded with roles, rules and requirements in the entity manager, as in every backend request
      */
