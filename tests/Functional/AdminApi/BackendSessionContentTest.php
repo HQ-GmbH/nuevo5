@@ -72,13 +72,14 @@ class BackendSessionContentTest extends TestCase
     {
         $user = $this->signIn();
         $identity = $this->auth()->getIdentity();
+        static::assertInstanceOf(BackendIdentity::class, $identity);
 
         static::assertTrue(isset($identity->password, $identity->apiKey));
         static::assertSame($user['password'], $identity->password);
         static::assertSame('bcrypt', $identity->encoder);
         static::assertSame(self::API_KEY, $identity->apiKey);
 
-        $this->connection->update('s_core_auth', ['apiKey' => null], ['id' => $user['id']]);
+        $this->connection->update('s_core_auth', ['apiKey' => null], ['id' => (int) $user['id']]);
         static::assertNull($identity->apiKey, 'always the current value');
         static::assertFalse(isset($identity->apiKey));
         static::assertFalse(isset($identity->unknown));
@@ -256,6 +257,7 @@ class BackendSessionContentTest extends TestCase
         $handler->open('', BackendSessionManager::SESSION_NAME);
         $raw = $handler->read(self::SESSION_ID);
         $handler->close();
+        static::assertIsString($raw);
 
         return $raw;
     }

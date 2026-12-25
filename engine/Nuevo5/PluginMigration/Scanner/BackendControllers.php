@@ -388,7 +388,7 @@ final class BackendControllers
     private function readXml(string $file, string $content): void
     {
         $isAcl = preg_match('#(^|/)Resources/acl\.xml$#', $file) === 1;
-        if ((!$isAcl && !str_contains($content, 'shopware.controller')) || preg_match('/<!DOCTYPE/i', $content) === 1) {
+        if ($content === '' || (!$isAcl && !str_contains($content, 'shopware.controller')) || preg_match('/<!DOCTYPE/i', $content) === 1) {
             return;
         }
         $previous = libxml_use_internal_errors(true);

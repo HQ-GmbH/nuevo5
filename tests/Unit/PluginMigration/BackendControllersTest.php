@@ -76,6 +76,8 @@ class BackendControllersTest extends TestCase
         ];
         yield 'rules without a resource' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { protected function initAcl() { $this->addAclPermission("list", "read"); $this->addAclPermissions("read", ["get"]); $this->_isAllowed("read"); } public function listAction() {} }');
         yield 'resource of another name' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '<acl><resource name="acme_orders"><privilege name="read"/></resource></acl>']);
+        yield 'empty acl.xml' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '']);
+        yield 'broken acl.xml' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list, ['Resources/acl.xml' => '<acl>']);
         yield 'resource in capital letters is never found' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list . ' class A { function b($acl) { $acl->createResource("AcmeOrders"); } }');
         yield 'resource of the constant has another name' => $orders(self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs ' . $list . ' class A { const NAME = "acme"; function b($acl) { $acl->createResource(self::NAME); } }');
         yield 'widget that saves' => [['Controllers/Backend/AcmeWidget.php' => 'class Shopware_Controllers_Backend_AcmeWidget extends Shopware_Controllers_Backend_ExtJs { public function noteAction() { file_put_contents("a", "b"); } }'], [], ['AcmeWidget']];

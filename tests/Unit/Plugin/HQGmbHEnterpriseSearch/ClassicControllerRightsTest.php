@@ -79,7 +79,9 @@ class ClassicControllerRightsTest extends TestCase
 
     private function controller(string $name): Shopware_Controllers_Backend_ExtJs
     {
-        $controller = (new ReflectionClass('HQGmbHEnterpriseSearch\Controllers\Backend\\' . $name))->newInstanceWithoutConstructor();
+        $class = 'HQGmbHEnterpriseSearch\Controllers\Backend\\' . $name;
+        static::assertTrue(class_exists($class), $class);
+        $controller = (new ReflectionClass($class))->newInstanceWithoutConstructor();
         static::assertInstanceOf(Shopware_Controllers_Backend_ExtJs::class, $controller);
         (new ReflectionMethod($controller, 'initAcl'))->invoke($controller);
 
