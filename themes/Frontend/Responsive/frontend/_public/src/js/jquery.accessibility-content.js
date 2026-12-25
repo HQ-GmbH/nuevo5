@@ -89,7 +89,11 @@
                     return;
                 }
 
-                $button.data({ 'a11y-button': true, 'a11y-role': $button.attr('role') || null }).attr('role', 'button');
+                $button.data({
+                    'a11y-button': true,
+                    'a11y-role': $button.attr('role') || null,
+                    'a11y-level': $button.attr('aria-level') || null
+                }).attr({ 'role': 'button', 'aria-level': null });
                 if (!$button.is('a[href]')) {
                     $button.attr('tabindex', '0');
                 }
@@ -117,8 +121,11 @@
 
                 if ($button.data('a11y-button')) {
                     // A heading becomes a heading again
-                    $button.off('keydown.a11yButton').removeAttr('tabindex').attr('role', $button.data('a11y-role') || null);
-                    $button.removeData('a11y-button a11y-role');
+                    $button.off('keydown.a11yButton').removeAttr('tabindex').attr({
+                        'role': $button.data('a11y-role') || null,
+                        'aria-level': $button.data('a11y-level') || null
+                    });
+                    $button.removeData('a11y-button a11y-role a11y-level');
                 }
             });
 
