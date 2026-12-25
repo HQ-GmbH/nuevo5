@@ -28,6 +28,7 @@
 namespace Shopware\Components\Theme;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 
 class DBALTimestampPersistor implements TimestampPersistor
 {
@@ -54,7 +55,7 @@ INNER JOIN s_core_config_elements
 WHERE s_core_config_values.shop_id = :shopId
 sql;
 
-        $timestamp = $this->connection->fetchOne($sql, ['shopId' => $shopId]);
+        $timestamp = ReferenceRows::fetch($this->connection, $sql, ['shopId' => $shopId])[0]['value'] ?? false;
 
         if ($timestamp !== false && ($timestamp = unserialize($timestamp, ['allowed_classes' => false])) !== false) {
             return $timestamp;

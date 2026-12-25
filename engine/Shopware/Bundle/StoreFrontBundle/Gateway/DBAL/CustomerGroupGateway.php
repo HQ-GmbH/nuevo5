@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CustomerGroupGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CustomerGroupHydrator;
 
@@ -84,7 +85,7 @@ class CustomerGroupGateway implements CustomerGroupGatewayInterface
             ->where('customerGroup.groupkey IN (:keys)')
             ->setParameter('keys', $keys, ArrayParameterType::STRING);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $customerGroups = [];
         foreach ($data as $group) {

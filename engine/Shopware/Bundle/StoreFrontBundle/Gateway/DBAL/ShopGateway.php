@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ShopHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ShopGatewayInterface;
 
@@ -122,7 +123,7 @@ class ShopGateway implements ShopGatewayInterface
             ->where('shop.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
         $result = [];
 
         foreach ($data as $row) {

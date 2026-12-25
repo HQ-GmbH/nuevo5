@@ -30,6 +30,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CountryGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CountryHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Country;
@@ -112,7 +113,7 @@ class CountryGateway implements CountryGatewayInterface
             ->where('countryArea.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $areas = [];
         foreach ($data as $row) {
@@ -142,7 +143,7 @@ class CountryGateway implements CountryGatewayInterface
 
         $this->fieldHelper->addCountryTranslation($query, $context);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $countries = [];
         foreach ($data as $row) {
@@ -164,7 +165,7 @@ class CountryGateway implements CountryGatewayInterface
 
         $this->fieldHelper->addCountryTranslation($query, $context);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         foreach ($data as $row) {
             $country = $this->countryHydrator->hydrateCountry($row);
@@ -196,7 +197,7 @@ class CountryGateway implements CountryGatewayInterface
         $query->where('countryState.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $states = [];
         foreach ($data as $row) {
@@ -221,7 +222,7 @@ class CountryGateway implements CountryGatewayInterface
         $query->where('countryState.countryID IN (:ids)')
             ->setParameter('ids', $countryIds, ArrayParameterType::INTEGER);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $states = [];
         foreach ($data as $row) {

@@ -26,8 +26,11 @@
  * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscriber;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -249,12 +252,8 @@ class sAdmin implements \Enlight_Hook
         $id = (int) $id;
         $resetPayment = false;
 
-        $data = $this->db->fetchRow(
-            'SELECT * FROM s_core_paymentmeans WHERE id = ?',
-            [$id]
-        ) ?: [];
+        $data = $this->referenceRow('SELECT * FROM s_core_paymentmeans WHERE id = ?', [$id]);
 
-        $sEsd = $this->moduleManager->Basket()->sCheckForESD();
         $isMobile = $this->front->Request()->getDeviceType() === 'mobile';
 
         if (!\is_array($user)) {
@@ -272,7 +271,7 @@ class sAdmin implements \Enlight_Hook
 
         // If esd - order, hide payment means which
         // are not available for esd
-        if (!$data['esdactive'] && $sEsd) {
+        if (!$data['esdactive'] && $this->moduleManager->Basket()->sCheckForESD()) {
             $resetPayment = $this->config->get('sPAYMENTDEFAULT');
         }
 
@@ -312,7 +311,7 @@ class sAdmin implements \Enlight_Hook
                 AND id = ?
             ';
 
-            $active = $this->db->fetchOne(
+            $active = $this->referenceRow(
                 $sql,
                 [
                     $this->contextService->getShopContext()->getShop()->getId(),
@@ -416,7 +415,8 @@ class sAdmin implements \Enlight_Hook
             ORDER BY position, name
         ';
 
-        $paymentMethods = $this->db->fetchAll(
+        $paymentMethods = ReferenceRows::fetch(
+            $this->connection,
             $sql,
             [
                 $subShopID,
@@ -918,11 +918,10 @@ class sAdmin implements \Enlight_Hook
         );
 
         if (!empty($getUser['id'])) {
-            $this->sSYSTEM->sUSERGROUPDATA = $this->db->fetchRow(
+            $this->sSYSTEM->sUSERGROUPDATA = $this->referenceRow(
                 'SELECT * FROM s_core_customergroups WHERE groupkey = ?',
                 [$getUser['customergroup']]
             );
-            $this->sSYSTEM->sUSERGROUPDATA = $this->sSYSTEM->sUSERGROUPDATA ?: [];
 
             $this->sSYSTEM->sUSERGROUP = $getUser['customergroup'];
 
@@ -966,8 +965,7 @@ class sAdmin implements \Enlight_Hook
         $languageId = $this->contextService->getShopContext()->getShop()->getId();
         $fallbackId = $this->contextService->getShopContext()->getShop()->getFallbackId();
 
-        $translationData = $this->translationComponent
-            ->readBatchWithFallback($languageId, $fallbackId, 'config_countries');
+        $translationData = $this->readReferenceTranslations($languageId, $fallbackId, 'config_countries');
 
         if (!$country) {
             return $translationData;
@@ -1007,8 +1005,7 @@ class sAdmin implements \Enlight_Hook
         $languageId = $this->contextService->getShopContext()->getShop()->getId();
         $fallbackId = $this->contextService->getShopContext()->getShop()->getFallbackId();
 
-        $translationData = $this->translationComponent
-            ->readBatchWithFallback($languageId, $fallbackId, 'config_dispatch');
+        $translationData = $this->readReferenceTranslations($languageId, $fallbackId, 'config_dispatch');
 
         if (!$dispatch) {
             return $translationData;
@@ -1080,8 +1077,7 @@ class sAdmin implements \Enlight_Hook
         $languageId = $this->contextService->getShopContext()->getShop()->getId();
         $fallbackId = $this->contextService->getShopContext()->getShop()->getFallbackId();
 
-        $translationData = $this->translationComponent
-            ->readBatchWithFallback($languageId, $fallbackId, 'config_country_states');
+        $translationData = $this->readReferenceTranslations($languageId, $fallbackId, 'config_country_states');
 
         if (empty($state)) {
             return $translationData;
@@ -1348,6 +1344,9 @@ class sAdmin implements \Enlight_Hook
         );
         $foundOrdersCount = (int) Shopware()->Db()->fetchOne('SELECT FOUND_ROWS()');
 
+        $details = $this->readDetailsOfOrders(array_column($orders, 'id'));
+        $listProducts = $this->readProductsOfOrders($details);
+
         foreach ($orders as $orderKey => $orderValue) {
             $orders[$orderKey]['invoice_amount'] = $this->moduleManager->Articles()
                 ->sFormatPrice($orderValue['invoice_amount']);
@@ -1356,7 +1355,7 @@ class sAdmin implements \Enlight_Hook
             $orders[$orderKey]['invoice_shipping'] = $this->moduleManager->Articles()
                 ->sFormatPrice($orderValue['invoice_shipping']);
 
-            $orders = $this->processOpenOrderDetails($orderValue, $orders, $orderKey);
+            $orders = $this->processOpenOrderDetails($orderValue, $orders, $orderKey, $details[(int) $orderValue['id']] ?? [], $listProducts);
             $orders[$orderKey]['dispatch'] = $this->sGetPremiumDispatch($orderValue['dispatchID']);
         }
 
@@ -1536,11 +1535,10 @@ class sAdmin implements \Enlight_Hook
                 $this->session->offsetSet('sRegister', $register);
             }
 
-            $userData['additional']['country'] = $this->db->fetchRow(
+            $userData['additional']['country'] = $this->referenceRow(
                 $countryQuery,
                 [(int) $register['billing']['country']]
             );
-            $userData['additional']['country'] = $userData['additional']['country'] ?: [];
             $userData['additional']['countryShipping'] = $userData['additional']['country'];
             $state = $this->session->offsetGet('sState');
             $userData['additional']['stateShipping']['id'] = !empty($state) ? $state : 0;
@@ -1565,12 +1563,17 @@ class sAdmin implements \Enlight_Hook
     public function sManageRisks($paymentID, $basket, $user)
     {
         // Get all assigned rules
-        $queryRules = $this->db->fetchAll('
-            SELECT rule1, value1, rule2, value2
-            FROM s_core_rulesets
-            WHERE paymentID = ?
-            ORDER BY id ASC
-        ', [$paymentID]);
+        // The checkout asks for all payment methods, several times
+        $queryRules = ReferenceRows::remember(
+            $this->connection,
+            __METHOD__,
+            ['s_core_rulesets'],
+            fn (): array => GroupedResult::fetchAllAssociativeGrouped($this->connection->executeQuery('
+                SELECT paymentID, rule1, value1, rule2, value2
+                FROM s_core_rulesets
+                ORDER BY id ASC
+            '))
+        )[(int) $paymentID] ?? [];
 
         if (empty($queryRules)) {
             return false;
@@ -2652,10 +2655,10 @@ class sAdmin implements \Enlight_Hook
         if (!empty($user['additional']['stateShipping']['id'])) {
             $stateId = $user['additional']['stateShipping']['id'];
         }
-        $mainId = $this->db->fetchOne(
+        $mainId = $this->referenceRow(
             'SELECT main_id FROM s_core_shops WHERE id = ?',
             [(int) $this->contextService->getShopContext()->getShop()->getId()]
-        );
+        )['main_id'] ?? null;
         // Main id is null, so we use the current shop id
         if ($mainId === null) {
             $mainId = (int) $this->contextService->getShopContext()->getShop()->getId();
@@ -2690,8 +2693,8 @@ class sAdmin implements \Enlight_Hook
             WHERE active = 1
             AND d.id = ?
         ';
-        $dispatch = $this->db->fetchRow($sql, [$dispatchID]);
-        if ($dispatch === false) {
+        $dispatch = $this->referenceRow($sql, [$dispatchID]);
+        if ($dispatch === []) {
             return false;
         }
 
@@ -3695,33 +3698,68 @@ SQL;
     }
 
     /**
-     * Helper method for sAdmin::sGetOpenOrderData()
+     * Positions of all orders of a page with one query
      *
-     * @return array<string, mixed>
+     * @param list<int|string> $orderIds
+     *
+     * @return array<int, list<array<string, mixed>>> by order
      */
-    private function processOpenOrderDetails(array $orderValue, array $orders, string $orderKey): array
+    private function readDetailsOfOrders(array $orderIds): array
     {
-        /** @var array $orderDetails */
-        $orderDetails = $this->db->fetchAll(
-            'SELECT * FROM s_order_details WHERE orderID = ? ORDER BY id ASC',
-            [$orderValue['id']]
-        );
-
-        if (!\count($orderDetails)) {
-            unset($orders[$orderKey]);
-
-            return $orders;
+        $details = [];
+        if ($orderIds !== []) {
+            $rows = $this->connection->fetchAllAssociative(
+                'SELECT * FROM s_order_details WHERE orderID IN (?) ORDER BY id ASC',
+                [$orderIds],
+                [ArrayParameterType::INTEGER]
+            );
+            foreach ($rows as $row) {
+                $details[(int) $row['orderID']][] = $row;
+            }
         }
 
-        $context = $this->contextService->getShopContext();
-        $orderProductOrderNumbers = array_column($orderDetails, 'articleordernumber');
+        return $details;
+    }
+
+    /**
+     * Products of all orders of a page, loaded once
+     *
+     * @param array<int, list<array<string, mixed>>> $details
+     *
+     * @return array<string, array<string, mixed>> by order number
+     */
+    private function readProductsOfOrders(array $details): array
+    {
+        if ($details === []) {
+            return [];
+        }
+
         $listProducts = Shopware()->Container()->get(ListProductServiceInterface::class)
-            ->getList($orderProductOrderNumbers, $context);
+            ->getList(array_column(array_merge(...$details), 'articleordernumber'), $this->contextService->getShopContext());
         $listProducts = Shopware()->Container()->get(LegacyStructConverter::class)
             ->convertListProductStructList($listProducts);
 
         foreach ($listProducts as &$listProduct) {
             $listProduct = array_merge($listProduct, $listProduct['prices'][0]);
+        }
+
+        return $listProducts;
+    }
+
+    /**
+     * Helper method for sAdmin::sGetOpenOrderData()
+     *
+     * @param list<array<string, mixed>>          $orderDetails
+     * @param array<string, array<string, mixed>> $listProducts
+     *
+     * @return array<string, mixed>
+     */
+    private function processOpenOrderDetails(array $orderValue, array $orders, string $orderKey, array $orderDetails, array $listProducts): array
+    {
+        if (!\count($orderDetails)) {
+            unset($orders[$orderKey]);
+
+            return $orders;
         }
 
         foreach ($orderDetails as $orderDetailsKey => $orderDetailsValue) {
@@ -3812,7 +3850,7 @@ SQL;
     private function getUserCountryData(array $userData, int $userId): array
     {
         // Query country information
-        $userData['additional']['country'] = $this->db->fetchRow(
+        $userData['additional']['country'] = $this->referenceRow(
             'SELECT c.*, a.name AS countryarea
           FROM s_core_countries c
           LEFT JOIN s_core_countries_areas a
@@ -3821,13 +3859,8 @@ SQL;
             [$userData['billingaddress']['countryID']]
         );
 
-        $userData['additional']['country'] = $userData['additional']['country'] ?: [];
         // State selection
-        $userData['additional']['state'] = $this->db->fetchRow(
-            'SELECT *, name AS statename FROM s_core_countries_states WHERE id = ?',
-            [$userData['billingaddress']['stateID']]
-        );
-        $userData['additional']['state'] = $userData['additional']['state'] ?: [];
+        $userData['additional']['state'] = $this->getStateRow($userData['billingaddress']['stateID']);
 
         $userData['additional']['country'] = $userData['additional']['country'] ? $this->sGetCountryTranslation($userData['additional']['country']) : [];
         $userData['additional']['state'] = $this->sGetCountryStateTranslation($userData['additional']['state']);
@@ -3876,21 +3909,16 @@ SQL;
             $targetCountryId = $userData['shippingaddress']['countryID'];
         }
 
-        $userData['additional']['countryShipping'] = $this->db->fetchRow(
+        $userData['additional']['countryShipping'] = $this->referenceRow(
             $countryQuery,
             [$targetCountryId]
         );
-        $userData['additional']['countryShipping'] = $userData['additional']['countryShipping'] ?: [];
         $userData['additional']['countryShipping'] = $userData['additional']['countryShipping']
             ? $this->sGetCountryTranslation($userData['additional']['countryShipping'])
             : [];
 
         // State selection
-        $userData['additional']['stateShipping'] = $this->db->fetchRow(
-            'SELECT *, name AS statename FROM s_core_countries_states WHERE id = ?',
-            [$userData['shippingaddress']['stateID']]
-        );
-        $userData['additional']['stateShipping'] = $userData['additional']['stateShipping'] ?: [];
+        $userData['additional']['stateShipping'] = $this->getStateRow($userData['shippingaddress']['stateID']);
         $userData['additional']['stateShipping'] = $this->sGetCountryStateTranslation($userData['additional']['stateShipping']);
 
         if (!empty($userData['additional']['stateShipping'])) {
@@ -4172,6 +4200,46 @@ SQL;
     private function getCurrentDateFormatted(string $format = 'Y-m-d H:i:s'): string
     {
         return (new DateTime())->format($format);
+    }
+
+    /**
+     * First row of a query for reference data, empty without a row
+     *
+     * @param list<mixed> $params
+     *
+     * @return array<string, mixed>
+     */
+    private function referenceRow(string $sql, array $params): array
+    {
+        return ReferenceRows::fetch($this->connection, $sql, $params)[0] ?? [];
+    }
+
+    /**
+     * @param int|string|null $stateId most countries have no states
+     *
+     * @return array<string, mixed>
+     */
+    private function getStateRow($stateId): array
+    {
+        return empty($stateId) ? [] : $this->referenceRow(
+            'SELECT *, name AS statename FROM s_core_countries_states WHERE id = ?',
+            [$stateId]
+        );
+    }
+
+    /**
+     * @param int|null $fallbackId
+     *
+     * @return array<array-key, mixed>
+     */
+    private function readReferenceTranslations(int $languageId, $fallbackId, string $type): array
+    {
+        return ReferenceRows::remember(
+            $this->connection,
+            implode('|', [__METHOD__, $languageId, $fallbackId, $type]),
+            ['s_core_translations'],
+            fn (): array => $this->translationComponent->readBatchWithFallback($languageId, $fallbackId, $type)
+        );
     }
 
     private function getBillingAddressId(): int

@@ -19,6 +19,7 @@ namespace Nuevo5\Doctrine\Dbal;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement as DbalStatement;
 use Doctrine\DBAL\Types\Type;
+use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\LegacyParameterTypes;
 
 use function is_int;
@@ -123,6 +124,7 @@ class Statement extends DbalStatement
     {
         $this->bindVariables();
         $this->bindLegacyParameters($params);
+        $this->reportExecution();
         $affectedRows = parent::executeStatement();
         $this->lastExecution = $affectedRows;
 
@@ -136,10 +138,18 @@ class Statement extends DbalStatement
     {
         $this->bindVariables();
         $this->bindLegacyParameters($params);
+        $this->reportExecution();
         $result = Result::fromResult(parent::executeQuery(), $this->conn);
         $this->lastExecution = $result;
 
         return $result;
+    }
+
+    private function reportExecution(): void
+    {
+        if ($this->conn instanceof NuevoConnection) {
+            $this->conn->referenceRows()->executing($this->sql);
+        }
     }
 
     private function bindVariables(): void

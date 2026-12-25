@@ -30,6 +30,7 @@ namespace Shopware\Components;
 use Doctrine\DBAL\Connection;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\Routing\RouterInterface;
 
 class SitePageMenu
@@ -188,6 +189,21 @@ class SitePageMenu
     }
 
     /**
+     * Only the shop of the context counts here: for the current shop its context is ready already.
+     */
+    private function getContext(int $shopId): ShopContextInterface
+    {
+        if (Shopware()->Container()->initialized('shop')) {
+            $context = $this->shopContextService->getShopContext();
+            if ($context->getShop()->getId() === $shopId) {
+                return $context;
+            }
+        }
+
+        return $this->shopContextService->createShopContext($shopId);
+    }
+
+    /**
      * @param int $shopId
      *
      * @return \Doctrine\DBAL\Query\QueryBuilder
@@ -195,7 +211,7 @@ class SitePageMenu
     private function getQuery($shopId)
     {
         $query = $this->connection->createQueryBuilder();
-        $context = $this->shopContextService->createShopContext($shopId);
+        $context = $this->getContext((int) $shopId);
 
         $query->select(
             'page.id',

@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\TaxHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\TaxGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Country;
@@ -74,8 +75,7 @@ class TaxGateway implements TaxGatewayInterface
         $query->select(...$this->fieldHelper->getTaxFields())
             ->from('s_core_tax', 'tax');
 
-        $statement = $query->executeQuery();
-        $data = $statement->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $rules = [];
 
@@ -89,9 +89,7 @@ class TaxGateway implements TaxGatewayInterface
         foreach ($data as $tax) {
             $query->setParameter('taxId', $tax['__tax_id']);
 
-            $statement = $query->executeQuery();
-
-            $area = $statement->fetchAssociative();
+            $area = ReferenceRows::fetchBuilder($this->connection, $query)[0] ?? false;
 
             if (!empty($area['__taxRule_tax'])) {
                 $area['__taxRule_name'] = $tax['__tax_description'];

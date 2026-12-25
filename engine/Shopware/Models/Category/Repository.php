@@ -30,6 +30,7 @@ namespace Shopware\Models\Category;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
@@ -687,7 +688,12 @@ class Repository extends ModelRepository
                 $fallbackId = Shopware()->Shop()->getFallback()->getId();
             }
 
-            $translations = $translationComponent->readWithFallback($shopId, $fallbackId, 'category', $id);
+            $translations = ReferenceRows::remember(
+                $this->getEntityManager()->getConnection(),
+                implode('|', [__METHOD__, $shopId, $fallbackId, $id]),
+                ['s_core_translations'],
+                static fn () => $translationComponent->readWithFallback($shopId, $fallbackId, 'category', $id)
+            );
             if (isset($translations['description']) && (isset($result['name']) || $fields === 'name')) {
                 $result['name'] = $translations['description'];
             }

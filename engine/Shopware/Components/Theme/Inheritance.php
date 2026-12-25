@@ -32,6 +32,7 @@ use Enlight_Event_EventManager;
 use Enlight_Event_Exception;
 use Exception;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Theme;
@@ -401,7 +402,12 @@ class Inheritance
         $query->leftJoin('template', 's_core_plugins', 'plugin', 'plugin.id = template.plugin_id');
         $query->from('s_core_templates', 'template');
 
-        return $query->executeQuery()->fetchAllAssociativeIndexed();
+        $templates = [];
+        foreach (ReferenceRows::fetchBuilder($this->entityManager->getConnection(), $query) as $row) {
+            $templates[array_shift($row)] = $row;
+        }
+
+        return $templates;
     }
 
     /**

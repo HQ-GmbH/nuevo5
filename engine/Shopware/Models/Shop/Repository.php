@@ -30,6 +30,7 @@ namespace Shopware\Models\Shop;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Enlight_Controller_Request_Request;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Model\ModelRepository;
@@ -560,7 +561,7 @@ class Repository extends ModelRepository
         $query->andWhere('shop.active = 1');
         $query->andWhere('(shop.host = :host OR (shop.host IS NULL AND main_shop.host = :host))');
         $query->setParameter('host', $host);
-        $shops = $query->executeQuery()->fetchAllAssociative();
+        $shops = ReferenceRows::fetchBuilder($this->getEntityManager()->getConnection(), $query);
 
         usort($shops, function (array $a, array $b): int {
             if ($a['is_main'] && !$b['is_main']) {

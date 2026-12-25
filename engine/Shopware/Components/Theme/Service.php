@@ -32,6 +32,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\AbstractQuery;
 use Enlight_Components_Snippet_Namespace;
 use Exception;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
@@ -100,7 +101,17 @@ class Service
             ->setFirstResult(0)
             ->setMaxResults(1);
 
-        return $builder->getQuery()->getOneOrNullResult($hydration);
+        if ($hydration !== AbstractQuery::HYDRATE_ARRAY) {
+            return $builder->getQuery()->getOneOrNullResult($hydration);
+        }
+
+        // Every template asks once for its styles and once for its scripts
+        return ReferenceRows::remember(
+            $this->entityManager->getConnection(),
+            __METHOD__,
+            ['s_core_theme_settings'],
+            static fn () => $builder->getQuery()->getOneOrNullResult($hydration)
+        );
     }
 
     /**

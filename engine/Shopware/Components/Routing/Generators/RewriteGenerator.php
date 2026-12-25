@@ -31,6 +31,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Components\QueryAliasMapper;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\GeneratorListInterface;
@@ -257,9 +258,10 @@ class RewriteGenerator implements GeneratorListInterface
      */
     private function rewriteList(array $list, Context $context)
     {
-        $query = $this->getAssembleQuery();
-        $statement = $this->connection->executeQuery(
-            $query,
+        $rows = [];
+        $found = ReferenceRows::fetch(
+            $this->connection,
+            $this->getAssembleQuery(),
             [
                 'shopId' => $context->getShopId(),
                 'orgPath' => $list,
@@ -269,8 +271,10 @@ class RewriteGenerator implements GeneratorListInterface
                 'orgPath' => ArrayParameterType::STRING,
             ]
         );
-
-        $rows = $statement->fetchAllKeyValue();
+        foreach ($found as $row) {
+            [$orgPath, $path] = array_values($row);
+            $rows[$orgPath] = $path;
+        }
 
         foreach ($list as $key => $orgPath) {
             if (isset($rows[$orgPath])) {

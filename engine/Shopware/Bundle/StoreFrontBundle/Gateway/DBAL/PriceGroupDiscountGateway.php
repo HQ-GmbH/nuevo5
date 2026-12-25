@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\PriceGroupDiscountGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Customer\Group;
@@ -79,7 +80,7 @@ class PriceGroupDiscountGateway implements PriceGroupDiscountGatewayInterface
             ->addOrderBy('priceGroupDiscount.discountstart')
             ->setParameter('customerGroup', $customerGroup->getId());
 
-        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
+        $data = GroupedResult::groupRows(ReferenceRows::fetchBuilder($this->connection, $query));
 
         $priceGroups = [];
 

@@ -29,6 +29,7 @@ namespace Shopware\Bundle\SearchBundleDBAL\SearchTerm;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\SearchBundleDBAL\KeywordFinderInterface;
 use Shopware\Bundle\SearchBundleDBAL\SearchTermQueryBuilderInterface;
 use Shopware_Components_Config;
@@ -200,7 +201,7 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
      */
     private function getSearchTables()
     {
-        return $this->connection->fetchAllAssociative("
+        return ReferenceRows::fetch($this->connection, "
             SELECT STRAIGHT_JOIN
                 st.id AS tableID,
                 st.table,

@@ -18,6 +18,8 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\Connection as NuevoConnection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 
 /**
  * Pdo adapter for Mysql.
@@ -36,6 +38,8 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
      * @var Connection
      */
     protected $dbalConnection;
+
+    private bool $querying = false;
 
     /**
      * @param array $config
@@ -79,7 +83,40 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
             }
         }
 
-        return parent::query($sql, $bind);
+        $this->referenceRows()?->executing((string) $sql);
+        // query() prepares the statement and runs it once
+        $this->querying = true;
+        try {
+            return parent::query($sql, $bind);
+        } finally {
+            $this->querying = false;
+        }
+    }
+
+    /**
+     * @param string|Zend_Db_Select $sql
+     *
+     * @return Zend_Db_Statement_Pdo
+     */
+    public function prepare($sql)
+    {
+        if (!$this->querying) {
+            $this->referenceRows()?->preparing((string) $sql);
+        }
+
+        return parent::prepare($sql);
+    }
+
+    /**
+     * @param string|Zend_Db_Select $sql
+     *
+     * @return int
+     */
+    public function exec($sql)
+    {
+        $this->referenceRows()?->executing((string) $sql);
+
+        return parent::exec($sql);
     }
 
     /**
@@ -121,6 +158,14 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
         $error = $this->getConnection()->errorInfo();
 
         return isset($error[2]) ? $error[2] : null;
+    }
+
+    /**
+     * This adapter writes past the DBAL connection, which remembers reference data.
+     */
+    private function referenceRows(): ?ReferenceRows
+    {
+        return $this->dbalConnection instanceof NuevoConnection ? $this->dbalConnection->referenceRows() : null;
     }
 
     /**

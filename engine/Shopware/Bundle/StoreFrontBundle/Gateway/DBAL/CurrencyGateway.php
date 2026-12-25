@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CurrencyGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CurrencyHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Currency;
@@ -81,6 +82,6 @@ class CurrencyGateway implements CurrencyGatewayInterface
             ->where('currency.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        return $query->executeQuery()->fetchAllAssociative();
+        return ReferenceRows::fetchBuilder($this->connection, $query);
     }
 }

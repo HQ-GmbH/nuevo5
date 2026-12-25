@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\ReferenceRows;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PaymentHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\PaymentGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -82,7 +83,7 @@ class PaymentGateway implements PaymentGatewayInterface
 
         $this->fieldHelper->addPaymentTranslation($query, $context);
 
-        $data = $query->executeQuery()->fetchAllAssociative();
+        $data = ReferenceRows::fetchBuilder($this->connection, $query);
 
         $payments = [];
         foreach ($data as $row) {

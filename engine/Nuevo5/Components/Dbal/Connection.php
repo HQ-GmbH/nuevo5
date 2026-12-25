@@ -65,6 +65,16 @@ class Connection extends DbalConnection
 
     private ?TransactionObserver $transactionObserver = null;
 
+    private ?ReferenceRows $referenceRows = null;
+
+    /**
+     * Reference data remembered within the request, see {@see ReferenceRows::fetch()}
+     */
+    public function referenceRows(): ReferenceRows
+    {
+        return $this->referenceRows ??= new ReferenceRows();
+    }
+
     /**
      * For the plugin SDK only; null: nobody
      */
@@ -102,6 +112,8 @@ class Connection extends DbalConnection
 
     public function beginTransaction(): void
     {
+        // Within a transaction, code may lock a record and read it again
+        $this->referenceRows?->clear();
         parent::beginTransaction();
         $this->transactionObserver?->transactionBegan($this->getTransactionNestingLevel());
     }
@@ -143,6 +155,7 @@ class Connection extends DbalConnection
         try {
             parent::rollBack();
         } finally {
+            $this->referenceRows?->clear();
             if ($level > 0) {
                 $this->transactionObserver?->transactionLost($level);
             }
@@ -155,6 +168,7 @@ class Connection extends DbalConnection
     public function close(): void
     {
         parent::close();
+        $this->referenceRows?->clear();
         $this->transactionObserver?->transactionLost(1);
         $this->dropCallbacksWithoutTransaction();
     }
@@ -165,6 +179,8 @@ class Connection extends DbalConnection
         array $types = [],
         ?QueryCacheProfile $qcp = null,
     ): Result {
+        $this->referenceRows?->executing($sql);
+
         return Result::fromResult(
             parent::executeQuery($sql, self::normalizeNames($params), self::normalizeTypes($types), $qcp),
             $this
@@ -181,6 +197,8 @@ class Connection extends DbalConnection
 
     public function executeStatement(string $sql, array $params = [], array $types = []): int|string
     {
+        $this->referenceRows?->executing($sql);
+
         return parent::executeStatement($sql, self::normalizeNames($params), self::normalizeTypes($types));
     }
 

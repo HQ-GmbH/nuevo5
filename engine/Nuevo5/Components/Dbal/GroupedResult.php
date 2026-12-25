@@ -37,8 +37,20 @@ final class GroupedResult
      */
     public static function fetchAllAssociativeGrouped(Result $result): array
     {
+        return self::groupRows($result->iterateAssociative());
+    }
+
+    /**
+     * Rows grouped by the value of their first column.
+     *
+     * @param iterable<array<string, mixed>> $rows
+     *
+     * @return array<array-key, list<array<string, mixed>>>
+     */
+    public static function groupRows(iterable $rows): array
+    {
         $data = [];
-        foreach ($result->iterateAssociative() as $row) {
+        foreach ($rows as $row) {
             $key = array_shift($row);
             $data[$key][] = $row;
         }

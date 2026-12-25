@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
@@ -101,7 +104,11 @@ class ListProductService implements ListProductServiceInterface
         // see http://stackoverflow.com/questions/8321620/array-unique-vs-array-flip
         $numbers = array_keys(array_flip($numbers));
 
-        $products = $this->productGateway->getList($numbers, $context);
+        $products = $numbers === [] ? [] : $this->productGateway->getList($numbers, $context);
+        // Nothing to add, for example for a product without related products
+        if ($products === []) {
+            return [];
+        }
 
         $covers = $this->mediaService->getCovers($products, $context);
 
