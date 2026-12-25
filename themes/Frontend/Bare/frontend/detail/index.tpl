@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Custom header *}
@@ -24,7 +26,7 @@
     {* Product navigation - Previous and next arrow button *}
     {block name="frontend_detail_index_navigation"}
         {if !{config name="disableArticleNavigation"}}
-            <nav class="product--navigation">
+            <nav class="product--navigation" aria-label="{s name="A11yNavProducts" namespace="frontend/index/accessibility"}{/s}">
                 {include file="frontend/detail/navigation.tpl"}
             </nav>
         {/if}

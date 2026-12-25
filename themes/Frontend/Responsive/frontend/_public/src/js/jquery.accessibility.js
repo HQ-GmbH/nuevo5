@@ -109,7 +109,7 @@
          * @returns {jQuery} visible, focusable elements in DOM order
          */
         getFocusable: function ($container) {
-            return $container.find(focusableSelector).filter(function () {
+            return $container.find(focusableSelector).not('[tabindex="-1"]').filter(function () {
                 return isVisible(this);
             });
         },
@@ -289,9 +289,10 @@
             }
 
             if (hasTitle) {
-                modal._$modalBox.attr('aria-labelledby', modalTitleId);
+                modal._$modalBox.attr('aria-labelledby', modalTitleId).removeAttr('aria-label');
             } else {
-                modal._$modalBox.removeAttr('aria-labelledby');
+                // Without title: name from the option "label" (image gallery, lightbox) or the first heading, see below
+                modal._$modalBox.attr('aria-label', modal.options.label || null);
             }
 
             modal._$modalBox.trigger('focus');
@@ -302,6 +303,10 @@
             var $heading;
 
             if (modal._$modalBox.attr('aria-labelledby')) {
+                return;
+            }
+
+            if (modal.options.label) {
                 return;
             }
 

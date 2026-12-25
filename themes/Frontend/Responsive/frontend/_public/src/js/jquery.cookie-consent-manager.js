@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, window, location, undefined) {
     'use strict';
 
@@ -197,8 +199,30 @@
         init: function () {
             this.applyDataAttributes();
 
+            this.initDialog();
             this.registerEvents();
             this.cookiePermissionPlugin = $('*[data-cookie-permission="true"]').data('plugin_swCookiePermission');
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 2.1.1, 2.4.3, 4.1.2): the panel is a dialog with a name, its headline closes it.
+         */
+        initDialog: function () {
+            var $close = this.$el.find(this.opts.closeModalSelector),
+                title = $.trim($close.first().text().replace(/\s+/g, ' '));
+
+            this.$el.attr({ 'role': 'dialog', 'aria-modal': 'true', 'aria-label': title, 'tabindex': '-1' });
+            $.a11y.button($close, title + ': ' + $.a11y.snippet('dialogClose', 'Close'));
+
+            this.$el.on('keydown', $.proxy(function (event) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    this.onCloseClicked();
+                    return;
+                }
+
+                $.a11y.trapFocus(this.$el, event);
+            }, this));
         },
 
         registerEvents: function () {
@@ -415,6 +439,8 @@
                 return;
             }
 
+            this.returnFocus = document.activeElement;
+
             this.closePreviousOffCanvasMenu();
 
             this.assignCookieData();
@@ -428,6 +454,8 @@
             $.overlay.open({
                 onClose: $.proxy(this.close, this)
             });
+
+            this.$el.trigger('focus');
         },
 
         close: function () {
@@ -437,6 +465,9 @@
 
             this.$el.removeClass(this.opts.openClass);
             this.isOpened = false;
+
+            // The note that opened the panel may be gone, then the keyboard starts again at the top of the page.
+            $.a11y.focusFirst([this.returnFocus, $.a11y.getFocusable($('body')).not(this.$el.find('*'))[0]].filter(Boolean));
         },
 
         removeDeclinedAndAcceptedCookie: function () {

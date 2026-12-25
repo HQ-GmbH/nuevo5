@@ -6,7 +6,7 @@
 {block name="frontend_index_footer_column_service_hotline"}
     <div class="footer--column column--hotline is--first block">
         {block name="frontend_index_footer_column_service_hotline_headline"}
-            <div class="column--headline">{s name="sFooterServiceHotlineHead"}{/s}</div>
+            <div class="column--headline" role="heading" aria-level="2">{s name="sFooterServiceHotlineHead"}{/s}</div>
         {/block}
 
         {block name="frontend_index_footer_column_service_hotline_content"}
@@ -20,11 +20,11 @@
 {block name="frontend_index_footer_column_service_menu"}
     <div class="footer--column column--menu block">
         {block name="frontend_index_footer_column_service_menu_headline"}
-            <div class="column--headline">{s name="sFooterShopNavi1"}{/s}</div>
+            <div class="column--headline" role="heading" aria-level="2">{s name="sFooterShopNavi1"}{/s}</div>
         {/block}
 
         {block name="frontend_index_footer_column_service_menu_content"}
-            <nav class="column--navigation column--content">
+            <nav class="column--navigation column--content" aria-label="{s name="sFooterShopNavi1"}{/s}">
                 <ul class="navigation--list">
                     {block name="frontend_index_footer_column_service_menu_before"}{/block}
                     {foreach $sMenu.bottom as $item}
@@ -61,11 +61,11 @@
 {block name="frontend_index_footer_column_information_menu"}
     <div class="footer--column column--menu block">
         {block name="frontend_index_footer_column_information_menu_headline"}
-            <div class="column--headline">{s name="sFooterShopNavi2"}{/s}</div>
+            <div class="column--headline" role="heading" aria-level="2">{s name="sFooterShopNavi2"}{/s}</div>
         {/block}
 
         {block name="frontend_index_footer_column_information_menu_content"}
-            <nav class="column--navigation column--content">
+            <nav class="column--navigation column--content" aria-label="{s name="sFooterShopNavi2"}{/s}">
                 <ul class="navigation--list">
                     {block name="frontend_index_footer_column_information_menu_before"}{/block}
                         {foreach $sMenu.bottom2 as $item}
@@ -101,7 +101,7 @@
 {block name="frontend_index_footer_column_newsletter"}
     <div class="footer--column column--newsletter is--last block">
         {block name="frontend_index_footer_column_newsletter_headline"}
-            <div class="column--headline">{s name="sFooterNewsletterHead"}{/s}</div>
+            <div class="column--headline" role="heading" aria-level="2">{s name="sFooterNewsletterHead"}{/s}</div>
         {/block}
 
         {block name="frontend_index_footer_column_newsletter_content"}

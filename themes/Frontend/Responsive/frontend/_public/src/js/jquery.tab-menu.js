@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     /**
      * Shopware Tab Menu Plugin
@@ -155,6 +157,8 @@
             me.registerEventListeners();
 
             me.changeTab(opts.startIndex);
+
+            $.a11y.tabs.setup(me);
         },
 
         /**
@@ -225,6 +229,10 @@
                 $.publish('onShowContent-' + tabId, [me, index]);
             }
 
+            if (me.a11yTabs) {
+                $.a11y.tabs.update(me);
+            }
+
             $.publish('plugin/swTabMenu/onChangeTab', [me, index]);
         },
 
@@ -242,6 +250,8 @@
             if (menuScroller !== undefined) {
                 menuScroller.destroy();
             }
+
+            $.a11y.tabs.remove(me);
 
             me.$el.removeClass(me.opts.pluginClass);
 

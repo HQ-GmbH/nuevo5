@@ -13,7 +13,7 @@
          data-imageSelector=".image-slider--item">
 
         {if $Data.banner_slider_title}
-            <div class="banner-slider--title">{$Data.banner_slider_title}</div>
+            <div class="banner-slider--title" role="heading" aria-level="2">{$Data.banner_slider_title}</div>
         {/if}
 
         {block name="frontend_widgets_banner_slider_container"}
@@ -73,7 +73,8 @@
                                                 {elseif $banner.title}
                                                     {$altText = $banner.title}
                                                 {else}
-                                                    {$altText = $banner.link}
+                                                    {* nuevo5 (R5, WCAG 1.1.1): no address of the link as text *}
+                                                    {$altText = ''}
                                                 {/if}
 
                                                 <img src="{$baseSource}"
@@ -86,7 +87,7 @@
 
                                     {if $banner.link}
                                         {block name="frontend_widgets_banner_slider_link"}
-                                            <a class="banner-slider--link" href="{$banner.link|escape:'html':null:false}" title="{$banner.title|escape}">
+                                            <a class="banner-slider--link" href="{$banner.link|escape:'html':null:false}"{if $banner.title} title="{$banner.title|escape}"{/if}{if !$banner.altText} aria-label="{if $banner.title}{$banner.title|escape}{else}{s name="BannerLinkName" namespace="widgets/emotion/components/component_banner"}{/s}{/if}"{/if}>
                                                 {$banner.altText}
                                             </a>
                                         {/block}

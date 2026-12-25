@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, window, Math) {
     'use strict';
 
@@ -31,13 +33,13 @@
          * @param { string } imageURL
          * @param { bool } imageURL
          */
-        open: function(imageURL, isSvg) {
+        open: function(imageURL, isSvg, alt) {
             var me = this, size;
 
             isSvg = isSvg || false;
 
             me.image = new Image();
-            me.content = me.createContent(imageURL);
+            me.content = me.createContent(imageURL, alt);
 
             me.image.onload = function() {
                 var width = me.image.width;
@@ -57,7 +59,8 @@
 
                 me.modal = $.modal.open(me.content, {
                     width: size.width,
-                    height: size.height
+                    height: size.height,
+                    label: alt || $.a11y.snippet('galleryLabel', 'Image')
                 });
 
                 $(window).on('resize.lightbox', function() {
@@ -88,12 +91,13 @@
          * @param imageURL
          * @returns {*|HTMLElement}
          */
-        createContent: function(imageURL) {
+        createContent: function(imageURL, alt) {
             var me = this,
                 content = $('<div>', {
                     class: 'lightbox--container',
                     html: $('<img>', {
                         src: imageURL,
+                        alt: alt || '',
                         class: 'lightbox--image'
                     })
                 });

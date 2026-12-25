@@ -85,7 +85,7 @@
 
                                     {block name='frontend_tellafriend_captcha_field_code'}
                                         <div class="captcha--code">
-                                            <input type="text" name="sCaptcha" required="required" aria-required="true" class="tellafriend--field is--required{if $sErrorFlag.sCaptcha} has--error{/if}"/>
+                                            <input type="text" name="sCaptcha" aria-label="{s name="TellAFriendLabelCaptchaInfo"}{/s}" required="required" aria-required="true" class="tellafriend--field is--required{if $sErrorFlag.sCaptcha} has--error{/if}"/>
                                         </div>
                                     {/block}
                                 {else}

@@ -53,6 +53,17 @@ describe('banner', () => {
     expect(await render(BannerForm, X, { ...values, bannerMapping: null })).not.toContain(texts.de.emotionBanner.areas.insteadOfLink);
   });
 
+  it('asks for a title, because it is the alternative text and the name of the link', async () => {
+    const { noText, noTextLink } = texts.de.emotionBanner;
+    const picture = { ...values, file: 'media/image/a.jpg', bannerMapping: null };
+    expect(await render(BannerForm, X, { ...picture, title: ' ', link: '' })).toContain(noText);
+    expect(await render(BannerForm, X, { ...picture, title: '', link: '/angebote' })).toContain(noTextLink);
+    const complete = await render(BannerForm, X, { ...picture, title: 'Sommerangebote', link: '/angebote' });
+    expect(complete).not.toContain(noText);
+    expect(complete).not.toContain(noTextLink);
+    expect(await render(BannerForm, X, { ...picture, file: null, title: '', link: '' })).not.toContain(noText);
+  });
+
   it('explains why there can be no areas', async () => {
     expect(await render(BannerForm, X, { ...values, file: null })).toContain(texts.de.emotionBanner.areas.needsPicture);
     const vector = await render(BannerForm, X, { ...values, file: 'media/vector/a.svg' });

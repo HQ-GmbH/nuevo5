@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 ;(function ($, window) {
     'use strict';
 
@@ -55,6 +57,13 @@
              * @type {String}
              */
             'menuActiveClass': 'menu--is-active',
+
+            /**
+             * Class of the buttons that open the menu of a category with the keyboard
+             *
+             * @type {String}
+             */
+            'toggleClass': 'advanced-menu--toggle',
 
             /**
              * Class that will be set for the current hovered nav item.
@@ -124,10 +133,145 @@
              */
             me._targetIndex = -1;
 
+            me.createToggles();
+
             // Register all needed events
             me.registerEvents();
 
             // Fixes initial hover delay
+            me.closeMenu();
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 2.1.1, 4.1.2): a button beside every category with a menu. It is visible while it has the focus
+         * and opens the menu with the keyboard.
+         *
+         * @public
+         * @method createToggles
+         */
+        createToggles: function () {
+            var me = this,
+                $menus = me.$el.find(me.opts.menuContainerSelector);
+
+            if (!$.a11y || !$.a11y.button) {
+                return;
+            }
+
+            $.a11y.button(me._$closeButton, $.a11y.snippet('dialogClose', 'Close'));
+
+            me._$listItems.each(function (index, el) {
+                var $link = $(el).find(me.opts.navigationLinkSelector).first();
+
+                if (!$menus.eq(index).children('.content--wrapper').length) {
+                    return;
+                }
+
+                $('<button>', {
+                    'type': 'button',
+                    'class': me.opts.toggleClass,
+                    'aria-expanded': 'false',
+                    'aria-label': $.a11y.format('menuToggle', [$.trim($link.text())], 'Menu'),
+                    'html': '<i class="icon--arrow-down" aria-hidden="true"></i>'
+                }).on('click', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    me.toggleByKeyboard(index);
+                }).appendTo(el);
+            });
+        },
+
+        /**
+         * Opens the menu of a category and moves the focus into it, or closes it.
+         *
+         * @public
+         * @method toggleByKeyboard
+         * @param {Number} index
+         */
+        toggleByKeyboard: function (index) {
+            var me = this,
+                $item = me._$listItems.eq(index),
+                $toggle = $item.find('.' + me.opts.toggleClass),
+                isOpen = $toggle.attr('aria-expanded') === 'true';
+
+            me.closeMenu();
+
+            if (isOpen) {
+                return;
+            }
+
+            me.setMenuIndex(index);
+            $item.addClass(me.opts.itemHoverClass);
+            $toggle.attr('aria-expanded', 'true');
+            me.openMenu();
+            $.a11y.getFocusable(me.getActiveMenu()).first().trigger('focus');
+        },
+
+        /**
+         * @public
+         * @method getActiveMenu
+         * @returns {jQuery}
+         */
+        getActiveMenu: function () {
+            return this.$el.find(this.opts.menuContainerSelector).filter('.' + this.opts.menuActiveClass);
+        },
+
+        /**
+         * The menu stands behind the whole navigation: Tab continues with the next category, Shift + Tab returns to the
+         * button of the category.
+         *
+         * @public
+         * @method onKeyDown
+         * @param {jQuery.Event} event
+         */
+        onKeyDown: function (event) {
+            var me = this,
+                $menu = me.getActiveMenu(),
+                index = me.$el.find(me.opts.menuContainerSelector).index($menu),
+                $focusable,
+                $target;
+
+            if (event.key !== 'Tab' || !$.a11y || !$menu.length) {
+                return;
+            }
+
+            $focusable = $.a11y.getFocusable($menu);
+
+            if (event.shiftKey && document.activeElement === $focusable.first()[0]) {
+                $target = me._$listItems.eq(index).find('.' + me.opts.toggleClass);
+            } else if (!event.shiftKey && document.activeElement === $focusable.last()[0]) {
+                $target = me._$listItems.eq(index + 1).find(me.opts.navigationLinkSelector).first();
+            } else {
+                return;
+            }
+
+            if ($target.length) {
+                event.preventDefault();
+                $target.trigger('focus');
+            }
+
+            window.setTimeout($.proxy(me.closeMenu, me), 0);
+        },
+
+        /**
+         * Escape closes the menu, also when the mouse opened it (WCAG 1.4.13).
+         *
+         * @public
+         * @method onDocumentKeyDown
+         * @param {jQuery.Event} event
+         */
+        onDocumentKeyDown: function (event) {
+            var me = this,
+                index;
+
+            if (event.key !== 'Escape' || !me.$el.is(':visible')) {
+                return;
+            }
+
+            if ($.contains(me.$el[0], document.activeElement)) {
+                index = me.$el.find(me.opts.menuContainerSelector).index(me.getActiveMenu());
+                me._$listItems.eq(index).find('.' + me.opts.toggleClass).trigger('focus');
+            }
+
             me.closeMenu();
         },
 
@@ -163,6 +307,8 @@
 
             me._on(pluginEl, 'mouseleave', $.proxy(me.onMouseLeave, me));
             me._on(me._$closeButton, 'click', $.proxy(me.onCloseButtonClick, me));
+            me._on(me.$el, 'keydown', $.proxy(me.onKeyDown, me));
+            me._on(document, 'keydown', $.proxy(me.onDocumentKeyDown, me));
         },
 
         /**
@@ -185,6 +331,11 @@
          */
         onClick: function (index, $el, event) {
             var me = this;
+
+            // nuevo5 (R5, WCAG 2.1.1): Enter follows the link; only pointers open the menu first.
+            if (event.originalEvent && event.originalEvent.detail === 0) {
+                return;
+            }
 
             if (me._shouldPrevent || !$el.hasClass(me.opts.itemHoverClass)) {
                 event.preventDefault();
@@ -291,6 +442,10 @@
                 delete me.hoverDelayTimeoutId;
             }
 
+            if ($.contains(me.$el[0], document.activeElement)) {
+                me._$listItems.filter('.' + me.opts.itemHoverClass).find('.' + me.opts.toggleClass).trigger('focus');
+            }
+
             me.closeMenu();
 
             $.publish('plugin/swAdvancedMenu/onCloseWithButton', [ me ]);
@@ -344,6 +499,7 @@
             me.$el.hide();
 
             me._targetIndex = -1;
+            me._$list.find('.' + opts.toggleClass).attr('aria-expanded', 'false');
 
             $.publish('plugin/swAdvancedMenu/onCloseMenu', [ me ]);
         }

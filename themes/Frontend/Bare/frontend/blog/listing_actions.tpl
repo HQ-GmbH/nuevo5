@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/listing_actions"}
 
 {block name='frontend_listing_actions_top'}
@@ -22,7 +24,7 @@
 
                 {* Pagination - current page *}
                 {block name='frontend_listing_actions_paging_numbers'}
-                    <a title="{$sCategoryContent.name|escape}" class="paging--link is--active">{$sPage}</a>
+                    <a title="{$sCategoryContent.name|escape}" class="paging--link is--active" aria-current="page">{$sPage}</a>
                 {/block}
 
                 {* Pagination - Next page *}

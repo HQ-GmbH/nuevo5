@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_index_sidebar"}
     <aside class="sidebar-main off-canvas">
         {block name="frontend_index_left_inner"}
@@ -39,6 +41,8 @@
 
             {block name='frontend_index_left_categories_wrapper'}
                 <div class="sidebar--categories-wrapper"
+                     role="navigation"
+                     aria-label="{s namespace='frontend/index/menu_left' name="IndexSidebarCategoryHeadline"}{/s}"
                      data-subcategory-nav="true"
                      data-mainCategoryId="{$sCategoryStart}"
                      data-categoryId="{$subCategoryId}"
@@ -49,7 +53,7 @@
 
                         {* Categories headline *}
                         {block name="frontend_index_left_categories_headline"}
-                            <div class="categories--headline navigation--headline">
+                            <div class="categories--headline navigation--headline" role="heading" aria-level="2">
                                 {s namespace='frontend/index/menu_left' name="IndexSidebarCategoryHeadline"}{/s}
                             </div>
                         {/block}
