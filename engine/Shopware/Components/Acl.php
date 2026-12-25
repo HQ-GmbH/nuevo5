@@ -77,19 +77,12 @@ class Shopware_Components_Acl extends Zend_Acl
         $repository = $this->em->getRepository(Role::class);
         $roles = $repository->findAll();
 
-        /** @var Role $role */
+        $rolesById = [];
         foreach ($roles as $role) {
-            /** @var Role|null $parent */
-            $parent = $role->getParent();
-
-            // Parent exist and not already added?
-            if ($parent && !$this->hasRole($parent)) {
-                // Register role and register role privileges
-                $this->addRole($parent);
-            }
-
-            // If parent exists, the pass the parent name to the addRole function
-            $this->addRole($role, $parent);
+            $rolesById[$role->getId()] = $role;
+        }
+        foreach ($roles as $role) {
+            $this->addRoleAfterParent($role, $rolesById);
         }
 
         return $this;
@@ -114,6 +107,11 @@ class Shopware_Components_Acl extends Zend_Acl
 
             $resource = $rule->getResource();
             $privilege = $rule->getPrivilege();
+
+            // nuevo5: skip assignments whose role or right no longer exists
+            if (!$role instanceof Role || ($resource === null && $rule->getResourceId() !== null) || ($privilege === null && $rule->getPrivilegeId() !== null)) {
+                continue;
+            }
 
             if ($resource === null && $privilege === null) {
                 $this->allow($role);
@@ -219,6 +217,28 @@ class Shopware_Components_Acl extends Zend_Acl
         (new AclRemover($this->em))->removeResource($resource);
 
         return true;
+    }
+
+    /**
+     * nuevo5: the parent can be newer than the role, or no longer exist
+     *
+     * @param array<int, Role> $rolesById
+     * @param array<int, true> $children  roles that wait for this one
+     */
+    private function addRoleAfterParent(Role $role, array $rolesById, array $children = []): void
+    {
+        if ($this->hasRole($role)) {
+            return;
+        }
+        $children[$role->getId()] = true;
+        $parent = $rolesById[(int) $role->getParentId()] ?? null;
+        if ($parent !== null && isset($children[$parent->getId()])) {
+            $parent = null;
+        }
+        if ($parent !== null) {
+            $this->addRoleAfterParent($parent, $rolesById, $children);
+        }
+        $this->addRole($role, $parent);
     }
 
     /**

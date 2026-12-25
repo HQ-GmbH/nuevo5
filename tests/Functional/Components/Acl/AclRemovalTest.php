@@ -161,6 +161,62 @@ class AclRemovalTest extends TestCase
         $this->assertEntityManagerWorks();
     }
 
+    public function testAssignmentWithoutItsRole(): void
+    {
+        $this->connection->insert('s_core_acl_roles', ['roleID' => 987654, 'resourceID' => null, 'privilegeID' => null]);
+        $acl = $this->loadAcl(true);
+
+        static::assertFalse($acl->isAllowed($this->roleName($this->roleId), 'config', 'delete'));
+    }
+
+    /**
+     * Assignments whose right no longer exists are skipped.
+     */
+    #[TestWith(['privilege'])]
+    #[TestWith(['resource'])]
+    #[TestWith(['both'])]
+    public function testAssignmentWithoutItsRight(string $missing): void
+    {
+        $this->connection->delete('s_core_acl_roles', ['roleID' => $this->roleId]);
+        $this->connection->insert('s_core_acl_roles', [
+            'roleID' => $this->roleId,
+            'resourceID' => $missing === 'privilege' ? $this->ids[self::KEPT] : 987654,
+            'privilegeID' => $missing === 'resource' ? $this->ids[self::KEPT . ':read'] : 987654,
+        ]);
+
+        $acl = $this->loadAcl(true);
+
+        $role = $this->roleName($this->roleId);
+        static::assertFalse($acl->isAllowed($role, self::KEPT, 'read'));
+        static::assertFalse($acl->isAllowed($role, self::KEPT, 'edit'));
+        static::assertFalse($acl->isAllowed($role, 'config', 'delete'));
+    }
+
+    public function testRoleWithAMissingParentKeepsItsOwnRights(): void
+    {
+        $this->connection->update('s_core_auth_roles', ['parentID' => 987654], ['id' => $this->roleId]);
+
+        $acl = $this->loadAcl(true);
+
+        static::assertTrue($acl->isAllowed($this->roleName($this->roleId), self::KEPT, 'read'));
+        static::assertFalse($acl->isAllowed($this->roleName($this->roleId), 'config', 'delete'));
+    }
+
+    public function testRoleInheritsFromNewerRoles(): void
+    {
+        $parent = $this->createRole();
+        $grandparent = $this->createRole();
+        $this->connection->insert('s_core_acl_roles', ['roleID' => $grandparent, 'resourceID' => $this->ids[self::KEPT], 'privilegeID' => null]);
+        $this->connection->delete('s_core_acl_roles', ['roleID' => $this->roleId]);
+        $this->connection->update('s_core_auth_roles', ['parentID' => $parent], ['id' => $this->roleId]);
+        $this->connection->update('s_core_auth_roles', ['parentID' => $grandparent], ['id' => $parent]);
+
+        $acl = $this->loadAcl(true);
+
+        static::assertTrue($acl->isAllowed($this->roleName($this->roleId), self::KEPT, 'edit'));
+        static::assertFalse($acl->isAllowed($this->roleName($this->roleId), self::REMOVED, 'edit'));
+    }
+
     private function loadAcl(bool $loaded): Shopware_Components_Acl
     {
         $models = $this->getContainer()->get('models');
@@ -223,6 +279,11 @@ class AclRemovalTest extends TestCase
         $this->connection->insert('s_core_auth_roles', ['name' => 'n5_' . bin2hex(random_bytes(6)), 'description' => 'test', 'source' => 'custom', 'enabled' => 1, 'admin' => 0]);
 
         return (int) $this->connection->lastInsertId();
+    }
+
+    private function roleName(int $id): string
+    {
+        return (string) $this->connection->fetchOne('SELECT name FROM s_core_auth_roles WHERE id = ?', [$id]);
     }
 
     private function createResource(string $name): void

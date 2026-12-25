@@ -575,6 +575,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth WHERE roleID = :roleID', ['roleID' => $roleId])) {
             throw new Exception('Role has assigned users');
         }
+        if ($this->get('dbal_connection')->fetchOne('SELECT COUNT(id) > 0 FROM s_core_auth_roles WHERE parentID = :roleID', ['roleID' => $roleId])) {
+            throw new Exception('Role has inheriting roles');
+        }
 
         $this->denyUnlessMayManageRole((int) $roleId);
         $entity = $rolesRepository->find($roleId);

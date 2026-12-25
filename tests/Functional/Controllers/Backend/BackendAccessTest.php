@@ -20,6 +20,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
+use Exception;
 use Nuevo5\Components\Acl\ActionRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -635,6 +636,33 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_privilege_requirements WHERE privilege_id = ? OR required_privilege_id = ?', [$id, $id]));
         static::assertSame([$voteRead], array_map(intval(...), $connection->fetchFirstColumn('SELECT privilegeID FROM s_core_acl_roles WHERE roleID = ?', [$role])));
         static::assertSame($action === 'deleteResource' ? 0 : 1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_resources WHERE id = ?', [$resourceId]));
+    }
+
+    public function testARoleThatOthersInheritFromCannotBeDeleted(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $parent = $this->createRole(['vote' => ['read']]);
+        $child = $this->createRole([]);
+        $connection->update('s_core_auth_roles', ['parentID' => $parent], ['id' => $child]);
+        $count = static fn (): int => (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_auth_roles WHERE id IN (?, ?)', [$parent, $child]);
+        $this->signInWithRole($this->createRole(['usermanager' => ['delete'], 'vote' => ['read']]));
+
+        $this->confirmPassword();
+        try {
+            $this->call('backend/UserManager/deleteRole', ['id' => $parent]);
+            static::fail('The role was deleted');
+        } catch (Exception $exception) {
+            static::assertSame('Role has inheriting roles', $exception->getMessage());
+        }
+        static::assertSame(2, $count());
+
+        foreach ([$child, $parent] as $id) {
+            $this->confirmPassword();
+            $this->call('backend/UserManager/deleteRole', ['id' => $id]);
+            static::assertTrue($this->View()->getAssign('success'));
+        }
+        static::assertSame(0, $count());
+        static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_roles WHERE roleID = ?', [$parent]));
     }
 
     public function testLogEntriesCarryTheSignedInUser(): void
