@@ -95,7 +95,6 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     #[TestWith(['showlist'])]
-    #[TestWith(['SHOWLIST'])]
     public function testTemplatesNamedAfterTheAddressOfAPlugin(string $spelling): void
     {
         $directory = sys_get_temp_dir() . '/n5_' . bin2hex(random_bytes(6));

@@ -29,6 +29,7 @@
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Dbal\ReferenceRows;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscriber;
@@ -3427,7 +3428,7 @@ class sAdmin implements \Enlight_Hook
         // Temporarily overwrite billing address
         if (
             !$this->session->offsetGet('checkoutBillingAddressId')
-            || \strtolower(Shopware()->Front()->Request()->getControllerName()) !== 'checkout'
+            || ActionRules::normalizeName(Shopware()->Front()->Request()->getControllerName()) !== 'checkout'
         ) {
             return $userData;
         }
@@ -3460,7 +3461,7 @@ class sAdmin implements \Enlight_Hook
         // Temporarily overwrite shipping address
         if (
             !$this->session->offsetGet('checkoutShippingAddressId')
-            || \strtolower(Shopware()->Front()->Request()->getControllerName()) !== 'checkout'
+            || ActionRules::normalizeName(Shopware()->Front()->Request()->getControllerName()) !== 'checkout'
         ) {
             return $userData;
         }
