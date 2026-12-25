@@ -489,6 +489,11 @@ class AppCache extends HttpCache
             return $response;
         }
 
+        // nuevo5: without cookies there is nothing to remove, the list of allowed ones is not needed
+        if ($request->cookies->count() === 0 && $response->headers->getCookies() === []) {
+            return $response;
+        }
+
         $responseHeaders = $response->headers;
         $cookieResponseHeader = $responseHeaders->get(CookieRemoveHandler::COOKIE_CONFIG_KEY);
         if (!\is_string($cookieResponseHeader)) {

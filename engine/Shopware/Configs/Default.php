@@ -34,7 +34,6 @@ use Shopware\Components\Api\Exception\OrmException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Api\Exception\ValidationException;
-use Shopware\Components\Logger;
 
 if (file_exists($this->DocPath() . 'config_' . $this->Environment() . '.php')) {
     $customConfig = $this->loadConfig($this->DocPath() . 'config_' . $this->Environment() . '.php');
@@ -43,6 +42,10 @@ if (file_exists($this->DocPath() . 'config_' . $this->Environment() . '.php')) {
 } else {
     $customConfig = [];
 }
+
+// nuevo5: Logger::ERROR and Logger::DEBUG as numbers, a page from the HTTP cache needs no logger
+$logLevel = $this->Environment() === 'production' ? 400 : 100;
+$smartyFunctions = include __DIR__ . '/smarty_functions.php';
 
 if (!\is_array($customConfig)) {
     throw new Enlight_Exception('The custom configuration file must return an array.');
@@ -208,7 +211,7 @@ return array_replace_recursive([
             ],
         ],
         'logger' => [
-            'level' => $this->Environment() !== 'production' ? Logger::DEBUG : Logger::ERROR,
+            'level' => $logLevel,
         ],
         'max_expansions' => [
             'name' => 2,
@@ -482,8 +485,8 @@ return array_replace_recursive([
         'locking' => false,
     ],
     'template_security' => [
-        'php_modifiers' => include __DIR__ . '/smarty_functions.php',
-        'php_functions' => include __DIR__ . '/smarty_functions.php',
+        'php_modifiers' => $smartyFunctions,
+        'php_functions' => $smartyFunctions,
         // nuevo5: exceptions for mail templates, documents, product exports, newsletters and SEO templates, where fewer
         // commands are allowed (docs/backend/mail-templates.md). Names of PHP functions, of classes whose static members
         // may be used, of PHP constants and of secret settings
@@ -566,7 +569,7 @@ return array_replace_recursive([
     ],
     'backward_compatibility' => [],
     'logger' => [
-        'level' => $this->Environment() !== 'production' ? Logger::DEBUG : Logger::ERROR,
+        'level' => $logLevel,
     ],
     'extjs' => [
         // nuevo5: kept for compatibility only; ext-all-dev.js is no longer shipped, the backend always loads ext-all.js

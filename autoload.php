@@ -26,11 +26,22 @@
  */
 
 use Composer\Autoload\ClassLoader;
+use Nuevo5\Components\Autoload\DeferredFiles;
+
+// nuevo5: shopware.php postpones files that a page from the HTTP cache does not need
+$deferFiles = class_exists(DeferredFiles::class, false);
+if ($deferFiles) {
+    DeferredFiles::prepare(__DIR__ . '/vendor');
+}
 
 /**
  * @var ClassLoader
  */
 $loader = require __DIR__ . '/vendor/autoload.php';
+
+if ($deferFiles) {
+    DeferredFiles::watch();
+}
 
 // nuevo5: doctrine/annotations 2 loads annotation classes via the autoloader, AnnotationRegistry::registerLoader() no longer exists
 

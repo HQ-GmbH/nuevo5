@@ -34,6 +34,7 @@ use LogicException;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Http\AdminPageHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\Components\Autoload\DeferredFiles;
 use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
@@ -165,6 +166,8 @@ class Kernel extends SymfonyKernel
      */
     private bool $withoutPlugins = false;
 
+    private bool $bundlesInitialized = false;
+
     /**
      * @param string $environment
      * @param bool   $debug
@@ -179,7 +182,7 @@ class Kernel extends SymfonyKernel
             $this->startTime = microtime(true);
         }
 
-        $this->initializeBundles();
+        // nuevo5: the bundles are created when they are needed (getBundles), a page from the HTTP cache needs none
         $this->initializeConfig();
 
         if (!empty($this->config['phpsettings'])) {
@@ -330,6 +333,9 @@ class Kernel extends SymfonyKernel
             return;
         }
 
+        DeferredFiles::load();
+        $this->initializeBundles();
+
         if (!$skipDatabase) {
             $dbConn = $this->config['db'];
             $this->connection = Components\DependencyInjection\Bridge\Db::createPDO($dbConn);
@@ -361,11 +367,31 @@ class Kernel extends SymfonyKernel
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function getBundles(): array
+    {
+        $this->initializeBundles();
+
+        return parent::getBundles();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getBundle(string $name): BundleInterface
+    {
+        $this->initializeBundles();
+
+        return parent::getBundle($name);
+    }
+
+    /**
      * @return Plugin[]
      */
     public function getPlugins()
     {
-        return array_filter($this->bundles, function (BundleInterface $bundle) {
+        return array_filter($this->getBundles(), function (BundleInterface $bundle) {
             return $bundle instanceof Plugin;
         });
     }
@@ -588,6 +614,18 @@ class Kernel extends SymfonyKernel
             new StoreFrontBundle(),
             new OrderBundle(),
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initializeBundles(): void
+    {
+        if ($this->bundlesInitialized) {
+            return;
+        }
+        $this->bundlesInitialized = true;
+        parent::initializeBundles();
     }
 
     protected function initializePlugins()
@@ -881,7 +919,7 @@ class Kernel extends SymfonyKernel
         $bundles = [];
         $bundlesMetadata = [];
 
-        foreach ($this->bundles as $name => $bundle) {
+        foreach ($this->getBundles() as $name => $bundle) {
             $bundles[$name] = \get_class($bundle);
             $bundlesMetadata[$name] = [
                 'path' => $bundle->getPath(),
@@ -957,7 +995,7 @@ class Kernel extends SymfonyKernel
 
     private function loadPlugins(ContainerBuilder $container): void
     {
-        if (\count($this->bundles) === 0) {
+        if (\count($this->getBundles()) === 0) {
             return;
         }
 

@@ -95,12 +95,16 @@ if (!file_exists('vendor/autoload.php')) {
     exit(1);
 }
 
-require __DIR__ . '/autoload.php';
-
+use Nuevo5\Components\Autoload\DeferredFiles;
 use Nuevo5\Components\Http\SingleValues;
 use Shopware\Components\HttpCache\AppCache;
 use Shopware\Kernel;
 use Symfony\Component\HttpFoundation\Request;
+
+// Files of packages that a page from the HTTP cache does not need are loaded when the shop starts
+require __DIR__ . '/engine/Nuevo5/Components/Autoload/DeferredFiles.php';
+DeferredFiles::allow();
+require __DIR__ . '/autoload.php';
 
 $environment = getenv('SHOPWARE_ENV') ?: getenv('REDIRECT_SHOPWARE_ENV') ?: 'production';
 
