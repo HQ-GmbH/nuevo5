@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Pdf;
 
+use Shopware\Components\Pdf\HtmlToPdfRenderer;
+
 /**
  * Language of a document as BCP 47 tag, e.g. "de-DE".
  */
@@ -37,7 +39,8 @@ final class DocumentLanguage
      */
     public static function of(string $html): ?string
     {
-        if (preg_match('/<html\b[^>]*?\s(?:xml:)?lang\s*=\s*["\']?([^"\'\s>]+)/i', $html, $match) !== 1) {
+        if (preg_match('/<html\b[^>]*?\s(?:xml:)?lang\s*=\s*["\']?([^"\'\s>]+)/i', $html, $match) !== 1
+            && preg_match('/<meta\s+http-equiv="content-language"\s+content="([^"]+)"/i', $html, $match) !== 1) {
             return null;
         }
 
@@ -58,7 +61,7 @@ final class DocumentLanguage
             return $declared;
         }
 
-        // Only a part of a document, e.g. the template of the SEPA mandate
-        return '<html lang="' . $language . '">' . $html;
+        // Only a part of a document, e.g. the template of the SEPA mandate. An <html> before it would lose its loose text.
+        return HtmlToPdfRenderer::prependStyles($html, '<meta http-equiv="content-language" content="' . $language . '">');
     }
 }

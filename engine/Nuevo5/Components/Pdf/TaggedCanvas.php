@@ -41,6 +41,11 @@ class TaggedCanvas extends CPDF
 
     private int $depth = 0;
 
+    /**
+     * @var array<string, bool> font => has a space; without one, e.g. in icon fonts, a box would be drawn
+     */
+    private array $spaces = [];
+
     public function __construct($paper = 'letter', string $orientation = 'portrait', ?Dompdf $dompdf = null)
     {
         parent::__construct($paper, $orientation, $dompdf);
@@ -115,7 +120,7 @@ class TaggedCanvas extends CPDF
     {
         $element = $this->currentElement();
         if ($element !== null) {
-            if ($element->role !== 'Figure' && $this->current !== null && $this->structure?->endsWord($this->current) && !str_ends_with($text, ' ')) {
+            if ($element->role !== 'Figure' && $this->current !== null && $this->structure?->endsWord($this->current) && !str_ends_with($text, ' ') && $this->hasSpace((string) $font)) {
                 $text .= ' ';
             }
             $element->addText($text);
@@ -224,6 +229,11 @@ class TaggedCanvas extends CPDF
             $element->addText($url);
         }
         $this->tree->addAnnotation($element, $page, $annotation);
+    }
+
+    private function hasSpace(string $font): bool
+    {
+        return $this->spaces[$font] ??= $this->font_supports_char($font, ' ');
     }
 
     private function currentElement(): ?StructureElement

@@ -134,7 +134,7 @@ class AccessiblePdfTest extends TestCase
     {
         $pdf = $this->render($this->page(
             '<h1>Links</h1><p>Zur <a href="https://example.org/?a=1&amp;b=2">Seite</a>.</p><p><a href="https://example.org/start"><img src="' . self::IMAGE . '" alt="Start"></a></p>'
-            . '<p><a href="#ziel">Sprung</a> <a href="#fehlt">Tot</a></p><p id="ziel">Ziel</p>'
+            . '<p><a href="#ziel">Sprung</a> <a href="#fehlt">Tot</a> <a href="#">Leer</a></p><p id="ziel">Ziel</p>'
         ));
 
         static::assertSame(
@@ -149,6 +149,7 @@ class AccessiblePdfTest extends TestCase
                   P
                     Link: <Sprung>Sprung
                     Span: Tot
+                    Span: Leer
                   P: Ziel
 
                 TXT,
@@ -279,9 +280,30 @@ class AccessiblePdfTest extends TestCase
         static::assertSame('<html lang="de-DE"><p>a</p>', DocumentLanguage::declare('<html><p>a</p>', 'de_DE'));
         static::assertSame('<html lang="en-GB" xmlns="x"><p>a</p>', DocumentLanguage::declare('<html xmlns="x"><p>a</p>', 'en_GB'));
         static::assertSame('<html lang="nl"><p>a</p>', DocumentLanguage::declare('<html lang="nl"><p>a</p>', 'de_DE'));
-        static::assertSame('<html lang="de-DE"><p>a</p>', DocumentLanguage::declare('<p>a</p>', 'de_DE'));
+        static::assertSame('de-DE', DocumentLanguage::of(DocumentLanguage::declare('<p>a</p>', 'de_DE')));
         static::assertSame('<p>a</p>', DocumentLanguage::declare('<p>a</p>', ''));
         static::assertNull(DocumentLanguage::of('<html lang="x)y">'));
+    }
+
+    /**
+     * Templates such as the one of the SEPA mandate are only a part of a document.
+     */
+    public function testLooseTextOfAPartOfADocumentStays(): void
+    {
+        $pdf = $this->render(DocumentLanguage::declare('Loser Text <b>fett</b><h1>Mandat</h1>', 'de_DE'));
+
+        static::assertSame("Document\n  P: Loser Text fett\n  H1: Mandat\n", $this->structure($pdf));
+        static::assertStringContainsString('/Lang (de-DE)', $pdf);
+        static::assertStringContainsString(self::CLAIM, $pdf);
+    }
+
+    public function testFooterIsReadAfterTheContentOfAllPages(): void
+    {
+        $structure = $this->structure($this->render($this->page(
+            '<h1>Beleg</h1><div style="position:fixed;bottom:0">Bank</div><div style="position:fixed;top:0">Kopf</div><p>Eins</p><pagebreak /><p>Zwei</p>'
+        )));
+
+        static::assertSame("Document\n  P: Kopf\n  H1: Beleg\n  P: Eins\n  P: Zwei\n  Div\n    P: Bank\n", $structure);
     }
 
     public function testOnlyOwnPdfsAreChanged(): void

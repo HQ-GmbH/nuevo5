@@ -10,7 +10,7 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### PDF-Belege für Screenreader
 
-- Was (seit 25.12.2026): Neue PDF des Shops enthalten eine Struktur, mit der Screenreader sie vorlesen können: Überschriften, Absätze, Tabellen mit Kopfzellen auch über mehrere Seiten, Listen, Links, Alternativtexte, Sprache und Titel. Kopf und Fuß, die sich auf jeder Seite wiederholen, werden einmal vorgelesen. Das ersetzt die Angaben „nicht getaggt“ und „Seiten werden mit FPDI übernommen“ in den Abschnitten zum Gewährleistungshinweis und zu ZUGFeRD.
+- Was (seit 25.12.2026): Neue PDF des Shops enthalten eine Struktur, mit der Screenreader sie vorlesen können: Überschriften, Absätze, Tabellen mit Kopfzellen auch über mehrere Seiten, Listen, Links, Alternativtexte, Sprache und Titel. Kopf und Fuß, die sich auf jeder Seite wiederholen, werden einmal vorgelesen, der Fuß am Ende des Belegs. Das ersetzt die Angaben „nicht getaggt“ und „Seiten werden mit FPDI übernommen“ in den Abschnitten zum Gewährleistungshinweis und zu ZUGFeRD.
 - Wofür: Rechnung, Lieferschein, Gutschrift, Stornorechnung, eigene Belegarten, SEPA-Mandat, Gewährleistungshinweis zur Bestellbestätigung und ZUGFeRD-PDFs.
 - Nichts zu tun: Die Funktion ist an. Aussehen, Nummern, Buchungen und die Regeln für Stornos bleiben gleich. Schon ausgestellte Belege sind Dateien und bleiben unverändert.
 - Eigene Texte und Vorlagen: Bilder brauchen einen Alternativtext, Tabellen Kopfzellen. Fehlt etwas, entsteht der Beleg trotzdem, trägt aber keine Kennzeichnung „PDF/UA-1“; den Grund nennt das Log (`corelogger`, Stufe `info`). Einzelheiten: [`docs/plugins/pdf-belege.md`](../plugins/pdf-belege.md).
@@ -35,4 +35,4 @@
 
 - `.github/scripts/check-pdfa.sh` prüft alle PDF aus den Funktionstests: jede auf PDF/UA-1, ZUGFeRD zusätzlich auf PDF/A-3b. Jeder Bericht zu jeder Datei zählt, und jeder angegebene Standard braucht einen.
 - Mit `VERAPDF=<Pfad>` nimmt das Skript ein vorhandenes veraPDF, statt es herunterzuladen.
-- Die Klassen in `engine/Nuevo5/Components/Pdf` erweitern geschützte Methoden von Dompdf 3.1. Nach einem Update von Dompdf zuerst `AccessiblePdfTest` ausführen. Passt etwas nicht mehr, entstehen Belege ohne Struktur und mit einer Warnung im Log.
+- Die Klassen in `engine/Nuevo5/Components/Pdf` erweitern geschützte Methoden von Dompdf 3.1. Deshalb nennt `composer.json` genau eine Version. Vor einem Update von Dompdf `AccessiblePdfTest` mit der neuen Version ausführen: Eine geänderte Signatur kann PHP nicht abfangen, dann entstünde kein Beleg.

@@ -145,7 +145,7 @@ final class PageStructure
             $paragraph = $this->open[$number ?? 0] ?? null;
             $this->open = $group === 1 ? array_diff_key($this->open, [$number ?? 0 => true]) : $this->open;
             foreach ($frames as $frame) {
-                $this->walk($frame, $document, $paragraph, $group !== 1);
+                $this->walk($frame, $group === 2 ? $this->tree->footer : $document, $paragraph, $group !== 1);
             }
             if ($number !== null) {
                 $this->open[$number] = $paragraph;

@@ -29,6 +29,11 @@ final class StructureTree
     public readonly StructureElement $document;
 
     /**
+     * Boxes at the bottom of the pages: read out after the content, which can go on over several pages
+     */
+    public readonly StructureElement $footer;
+
+    /**
      * Texts that were drawn without a place in the structure
      *
      * @var list<string>
@@ -48,6 +53,7 @@ final class StructureTree
     public function __construct()
     {
         $this->document = new StructureElement('Document');
+        $this->footer = new StructureElement('Div', $this->document);
     }
 
     /**
@@ -87,11 +93,18 @@ final class StructureTree
                 }
             }
             $link->children = $children;
-            if (!array_filter($link->children, static fn (mixed $child): bool => \is_array($child) && isset($child['annotation']))) {
-                $link->role = 'Span';
-            }
         }
         $this->removeEmpty($this->document);
+        foreach ($this->document->all() as $element) {
+            // Without a target, e.g. href="#"
+            if ($element->role === 'Link' && !\in_array($element, $this->annotations, true)) {
+                $element->role = 'Span';
+            }
+        }
+        $this->document->children = array_values(array_filter($this->document->children, fn (mixed $child): bool => $child !== $this->footer));
+        if ($this->footer->children !== []) {
+            $this->document->children[] = $this->footer;
+        }
 
         $levels = [];
         foreach ($this->document->all() as $element) {

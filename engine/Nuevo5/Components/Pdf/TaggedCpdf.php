@@ -22,8 +22,8 @@ use RuntimeException;
 
 /**
  * The PDF writer of Dompdf (3.1) with the parts it has no code for: marked content, structure elements, links that belong
- * to the structure, language, and Unicode maps that name every character. Relies on protected methods of Cpdf;
- * HtmlToPdfRenderer creates the document without tags if one of them changes.
+ * to the structure, language, and Unicode maps that name every character. Relies on protected methods of Cpdf, whose
+ * signatures have to match. composer.json therefore names one exact version of Dompdf; run AccessiblePdfTest before an update.
  *
  * Not an interface for plugins.
  */

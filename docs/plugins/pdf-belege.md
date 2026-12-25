@@ -17,7 +17,7 @@ Für Themes und Plugins, die Belege ändern oder selbst PDF erzeugen. nuevo5 gib
 | `lang` | Sprache des Belegs oder eines Abschnitts |
 | anderes, auch unbekannte Elemente | Der Inhalt gehört zum Element darum herum. |
 
-Gelesen wird in der Reihenfolge des HTML, nicht nach der Lage auf dem Papier.
+Gelesen wird in der Reihenfolge des HTML, nicht nach der Lage auf dem Papier. Ausnahme: Bereiche mit `position: fixed` direkt im `<body>`. Die in der oberen Hälfte der Seite kommen zuerst, die in der unteren am Ende des Belegs.
 
 ## Was deine Vorlage braucht
 
@@ -50,7 +50,7 @@ $html = DocumentLanguage::declare($html, $shop->getLocale()->getLocale());
 $pdf = $container->get('shopware.pdf.html_renderer')->render($html, ['format' => 'A4', 'margin_top' => 20]);
 ```
 
-`declare()` ergänzt `lang`, wenn das HTML keines hat. Die übrigen Klassen in `Nuevo5\Components\Pdf` sind intern und können sich ändern.
+`declare()` ergänzt `lang`, wenn das HTML keines hat. Fehlt das `<html>` ganz, trägt es die Sprache in einem `<meta>` ein. Die übrigen Klassen in `Nuevo5\Components\Pdf` sind intern und können sich ändern.
 
 ## Wenn etwas nicht geht
 
