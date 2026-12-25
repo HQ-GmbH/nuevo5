@@ -503,7 +503,7 @@ class Article extends Resource implements BatchInterface
             $article->setMainDetail($detail);
         }
 
-        if (!$data['mainDetail']) {
+        if (empty($data['mainDetail'])) {
             $data['mainDetail'] = [];
         }
 
@@ -845,7 +845,7 @@ class Article extends Resource implements BatchInterface
 
         $product = $this->getSingleResult($builder);
 
-        return $product['similar'];
+        return $product['similar'] ?? null;
     }
 
     /**
@@ -866,7 +866,7 @@ class Article extends Resource implements BatchInterface
 
         $product = $this->getSingleResult($builder);
 
-        return $product['related'];
+        return $product['related'] ?? null;
     }
 
     /**
@@ -1029,7 +1029,7 @@ class Article extends Resource implements BatchInterface
         }
 
         $variants = [];
-        if (isset($data['__options_variants']) && $data['__options_variants']['replace']) {
+        if (!empty($data['__options_variants']['replace'])) {
             $this->removeArticleDetails($article);
         }
 
@@ -1066,7 +1066,7 @@ class Article extends Resource implements BatchInterface
                 }
             }
 
-            if ($variantData['isMain'] || $variantData['standard']) {
+            if (!empty($variantData['isMain']) || !empty($variantData['standard'])) {
                 $newMain = $variant;
                 $newMain->setKind(1);
                 $oldMainId = $article->getMainDetail()->getId();
@@ -1167,7 +1167,7 @@ class Article extends Resource implements BatchInterface
 
         $groupPosition = 0;
 
-        foreach ($data['configuratorSet']['groups'] as $groupData) {
+        foreach ($data['configuratorSet']['groups'] ?? [] as $groupData) {
             $group = null;
             if (isset($groupData['id'])) {
                 $group = $this->getManager()->getRepository(ConfiguratorGroup::class)->find($groupData['id']);
@@ -1187,7 +1187,7 @@ class Article extends Resource implements BatchInterface
 
             $groupOptions = $group->getOptions();
             $optionPosition = 0;
-            foreach ($groupData['options'] as $optionData) {
+            foreach ($groupData['options'] ?? [] as $optionData) {
                 $option = null;
                 if ($group->getId() > 0) {
                     if (isset($optionData['id'])) {
@@ -1197,7 +1197,7 @@ class Article extends Resource implements BatchInterface
                         }
                     } else {
                         $option = $this->getManager()->getRepository(ConfiguratorOption::class)->findOneBy([
-                            'name' => $optionData['name'],
+                            'name' => $optionData['name'] ?? null,
                             'groupId' => $group->getId(),
                         ]);
                     }
@@ -1407,8 +1407,8 @@ class Article extends Resource implements BatchInterface
             'seoCategories',
             true
         );
-        /** @var ArrayCollection<array-key, Category> $categories */
-        $categories = $data['categories'];
+        /** @var ArrayCollection<array-key, Category>|array{} $categories */
+        $categories = $data['categories'] ?? [];
 
         foreach ($data['seoCategories'] as $categoryData) {
             $seoCategory = $this->getOneToManySubElement(
@@ -1520,7 +1520,7 @@ class Article extends Resource implements BatchInterface
             }
 
             $relatedProduct = null;
-            if ($relatedData['number']) {
+            if (!empty($relatedData['number'])) {
                 $productId = $this->getManager()->getConnection()->fetchOne(
                     'SELECT articleID FROM s_articles_details WHERE ordernumber = :number',
                     ['number' => $relatedData['number']]
@@ -1545,11 +1545,11 @@ class Article extends Resource implements BatchInterface
 
             // no valid entity found, throw exception!
             if ($relatedProduct === null) {
-                $property = $relatedData['number'] ?: $relatedData['id'];
+                $property = !empty($relatedData['number']) ? $relatedData['number'] : $relatedData['id'];
                 throw new CustomValidationException(sprintf('Related product by number/id "%s" not found', $property));
             }
 
-            if ($relatedData['cross']) {
+            if (!empty($relatedData['cross'])) {
                 $relatedProduct->getRelated()->add($article);
             }
         }
@@ -1580,7 +1580,7 @@ class Article extends Resource implements BatchInterface
             }
 
             $similarProduct = null;
-            if ($similarData['number']) {
+            if (!empty($similarData['number'])) {
                 $productId = $this->getManager()->getConnection()->fetchOne(
                     'SELECT articleID FROM s_articles_details WHERE ordernumber = :number',
                     ['number' => $similarData['number']]
@@ -1605,11 +1605,11 @@ class Article extends Resource implements BatchInterface
 
             // No valid entity found, throw exception!
             if ($similarProduct === null) {
-                $property = $similarData['number'] ?: $similarData['id'];
+                $property = !empty($similarData['number']) ? $similarData['number'] : $similarData['id'];
                 throw new CustomValidationException(sprintf('Similar product by number/id "%s" not found', $property));
             }
 
-            if ($similarData['cross']) {
+            if (!empty($similarData['cross'])) {
                 $similarProduct->getSimilar()->add($article);
             }
         }
@@ -1841,12 +1841,12 @@ class Article extends Resource implements BatchInterface
                     $conditions['id'] = $option['id'];
                 }
 
-                $conditions['name'] = $option['name'];
+                $conditions['name'] = $option['name'] ?? null;
 
                 $available = $this->getCollectionElementByProperties($configuratorOptions, $conditions);
 
                 if (!$available) {
-                    $property = $option['id'] ?: $option['name'];
+                    $property = $conditions['id'] ?? $conditions['name'];
                     throw new CustomValidationException(sprintf('Passed option "%s" does not exist in the configurator set of the product', $property));
                 }
 
@@ -1883,17 +1883,17 @@ class Article extends Resource implements BatchInterface
         if (!empty($translation)) {
             $data = $this->mergeTranslation($data, $translation['data']);
 
-            if ($data['mainDetail']) {
+            if (!empty($data['mainDetail'])) {
                 $data['mainDetail'] = $this->mergeTranslation($data['mainDetail'], $translation['data']);
 
-                if ($data['mainDetail']['attribute']) {
+                if (!empty($data['mainDetail']['attribute'])) {
                     $data['mainDetail']['attribute'] = $this->mergeTranslation(
                         $data['mainDetail']['attribute'],
                         $translation['data']
                     );
                 }
 
-                if ($data['mainDetail']['configuratorOptions']) {
+                if (!empty($data['mainDetail']['configuratorOptions'])) {
                     $data['mainDetail']['configuratorOptions'] = $this->translateAssociation(
                         $data['mainDetail']['configuratorOptions'],
                         $shop,
@@ -1904,7 +1904,7 @@ class Article extends Resource implements BatchInterface
         }
 
         $data['details'] = $this->translateVariants(
-            $data['details'],
+            $data['details'] ?? null,
             $shop
         );
 
@@ -1924,11 +1924,11 @@ class Article extends Resource implements BatchInterface
             );
         }
 
-        $data['supplier'] = $this->translateSupplier($data['supplier'], $shop);
+        $data['supplier'] = $this->translateSupplier($data['supplier'] ?? null, $shop);
 
-        $data['propertyValues'] = $this->translatePropertyValues($data['propertyValues'], $shop);
+        $data['propertyValues'] = $this->translatePropertyValues($data['propertyValues'] ?? null, $shop);
 
-        $data['propertyGroup'] = $this->translatePropertyGroup($data['propertyGroup'], $shop);
+        $data['propertyGroup'] = $this->translatePropertyGroup($data['propertyGroup'] ?? null, $shop);
 
         if (!empty($data['configuratorSet']) && !empty($data['configuratorSet']['groups'])) {
             $data['configuratorSet']['groups'] = $this->translateAssociation(
@@ -1968,7 +1968,7 @@ class Article extends Resource implements BatchInterface
     /**
      * Translates the passed values array with the passed shop entity.
      *
-     * @param array $values
+     * @param array|null $values
      */
     protected function translatePropertyValues($values, Shop $shop)
     {
@@ -1986,7 +1986,7 @@ class Article extends Resource implements BatchInterface
                 continue;
             }
 
-            $translation['data']['value'] = $translation['data']['optionValue'];
+            $translation['data']['value'] = $translation['data']['optionValue'] ?? null;
 
             $value = $this->mergeTranslation(
                 $value,
@@ -2000,9 +2000,9 @@ class Article extends Resource implements BatchInterface
     /**
      * Translates the passed supplier data.
      *
-     * @param array $supplier
+     * @param array|null $supplier
      *
-     * @return array
+     * @return array|null
      */
     protected function translateSupplier($supplier, Shop $shop)
     {
@@ -2028,9 +2028,9 @@ class Article extends Resource implements BatchInterface
     /**
      * Translates the passed property group data.
      *
-     * @param array $groupData
+     * @param array|null $groupData
      *
-     * @return array
+     * @return array|null
      */
     protected function translatePropertyGroup($groupData, Shop $shop)
     {
@@ -2048,7 +2048,7 @@ class Article extends Resource implements BatchInterface
             return $groupData;
         }
 
-        $translation['data']['name'] = $translation['data']['groupName'];
+        $translation['data']['name'] = $translation['data']['groupName'] ?? null;
 
         return $this->mergeTranslation(
             $groupData,
@@ -2059,7 +2059,7 @@ class Article extends Resource implements BatchInterface
     /**
      * Translates the passed variants array and all associated data.
      *
-     * @param array $details
+     * @param array|null $details
      */
     protected function translateVariants($details, Shop $shop)
     {
@@ -2085,7 +2085,7 @@ class Article extends Resource implements BatchInterface
                 $translation['data']
             );
 
-            if ($variant['configuratorOptions']) {
+            if (!empty($variant['configuratorOptions'])) {
                 $variant['configuratorOptions'] = $this->translateAssociation(
                     $variant['configuratorOptions'],
                     $shop,
@@ -2093,7 +2093,7 @@ class Article extends Resource implements BatchInterface
                 );
             }
 
-            if ($variant['images']) {
+            if (!empty($variant['images'])) {
                 foreach ($variant['images'] as &$image) {
                     $translation = $this->getSingleTranslation(
                         'articleimage',
@@ -2160,7 +2160,7 @@ class Article extends Resource implements BatchInterface
      * @param int    $shopId
      * @param string $key
      *
-     * @return array
+     * @return array|null
      */
     protected function getSingleTranslation($type, $shopId, $key)
     {
@@ -2170,7 +2170,7 @@ class Article extends Resource implements BatchInterface
             ['property' => 'translation.shopId', 'value' => $shopId],
         ]);
 
-        return $translation['data'][0];
+        return $translation['data'][0] ?? null;
     }
 
     /**
@@ -2221,7 +2221,7 @@ class Article extends Resource implements BatchInterface
         $key = '__options_categories';
 
         // Replacement deactivated?
-        if (isset($data[$key]) && (bool) $data[$key]['replace'] === false) {
+        if (isset($data[$key]) && empty($data[$key]['replace'])) {
             return;
         }
 
