@@ -1639,6 +1639,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 *English: the storefront's descriptions, structured data, social network data and sitemap were checked and corrected; addresses, canonical links, hreflang and robots stay as in Shopware 5.7.20. Create the sitemap again after the update. Themes that replace the templates completely keep their own version. This is no promise about rankings.*
 
+### Unvollständige Bestellungen
+
+- Was: Bestellungen, deren Speichern abgebrochen wurde, zum Beispiel durch einen Fehler in einem Plugin. Bezahlt sein können sie trotzdem.
+- Wo: neues Backend unter Systemprüfung, klassisches Backend unter Einstellungen > Systeminfo, beides mit dem Recht für Bestellungen.
+- Tun: Transaktionsnummer beim Zahlungsanbieter vergleichen, beim Kunden nachfragen, Bestellung ergänzen oder stornieren. Die Ursache steht im Log des Shops mit Bestellnummer.
+- Grenze: Geprüft werden die neuesten 20.000 Bestellungen.
+
 ---
 
 ## 2. Plugin-Anbieter

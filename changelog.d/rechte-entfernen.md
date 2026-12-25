@@ -1,9 +1,0 @@
-# Rechte entfernen
-
-## CHANGELOG: Behoben
-- **Rechte vollständig entfernen** (2026-12-25; neu `engine/Nuevo5/Components/Acl/AclRemover.php`; geändert `engine/Shopware/Components/Acl.php`, `engine/Shopware/Components/Plugin/Namespace.php`, `engine/Shopware/Bundle/ContentTypeBundle/Services/AclSynchronizer.php`, `engine/Shopware/Controllers/Backend/UserManager.php`): Entfernst du ein Plugin, einen Inhaltstyp oder ein einzelnes Recht, das Rollen verwenden, verschwinden auch die Zuordnungen und Abhängigkeiten. Speichern in derselben Anfrage bricht danach nicht mehr ab, Rechte anderer Bereiche bleiben unverändert. Zuordnungen ohne vorhandene Rolle oder vorhandenes Recht werden übergangen.
-  *Removing a plugin, a content type or a single right that roles use now also removes its assignments and requirements. Saving in the same request no longer fails afterwards, and rights of other areas stay unchanged. Assignments without an existing role or right are skipped.*
-- **Einzelnes Recht löschen** (2026-12-25; geändert `engine/Shopware/Controllers/Backend/UserManager.php`): In der klassischen Benutzerverwaltung löschst du ein Recht nur, wenn du es selbst hast, wie schon bei ganzen Bereichen.
-  *In the classic user manager you can only delete a right that you have yourself, as is already the case for whole areas.*
-- **Rollen mit übergeordneter Rolle** (2026-12-25; geändert `engine/Shopware/Components/Acl.php`, `engine/Shopware/Controllers/Backend/UserManager.php`): Eine Rolle, von der andere erben, lässt sich auch in der klassischen Benutzerverwaltung nicht mehr löschen. Das Backend startet auch, wenn die übergeordnete Rolle neuer ist als die erbende oder fehlt.
-  *A role that others inherit from can no longer be deleted in the classic user manager either. The backend also starts if the parent role is newer than the inheriting one or is missing.*
