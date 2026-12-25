@@ -240,7 +240,8 @@
             config.onMonthChange = [].concat(config.onMonthChange || [], $.proxy(me.onMonthChange, me));
             config.onYearChange = [].concat(config.onYearChange || [], $.proxy(me.onMonthChange, me));
 
-            me.flatpickr = me.$el.flatpickr(config);
+            // Without the library (loading failed) the field stays a text field and the other plugins still start.
+            me.flatpickr = $.fn.flatpickr ? me.$el.flatpickr(config) : me.createEmptyPicker();
             me.initAccessibility();
 
             /**
@@ -260,6 +261,20 @@
             }
 
             $.publish('plugin/swDatePicker/onInitFlatpickr', [me, me.flatpickr, config]);
+        },
+
+        createEmptyPicker: function () {
+            var me = this,
+                picker = { selectedDates: [], config: {}, isMobile: true, mobileInput: me.$el[0] };
+
+            picker.formatDate = function (date) {
+                return date;
+            };
+            $.each(['open', 'close', 'clear', 'set', 'setDate', 'redraw', 'destroy'], function (i, method) {
+                picker[method] = $.noop;
+            });
+
+            return picker;
         },
 
         registerEvents: function () {

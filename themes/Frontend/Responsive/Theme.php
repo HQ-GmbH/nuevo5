@@ -85,13 +85,12 @@ class Theme extends BaseTheme
         // Third party plugins / libraries
         'vendors/js/modernizr/modernizr-custom.js',
         'vendors/js/jquery/jquery.min.js',
-        'src/js/jquery.symbol-polyfill.js',
-        'vendors/js/picturefill/picturefill.min.js',
-        'vendors/js/customEventPolyfill/customeventpolyfill.min.js',
+        'src/js/nuevo5.compatibility.js',
         'vendors/js/jquery.transit/jquery.transit.js',
         'vendors/js/jquery.event.move/jquery.event.move.js',
         'vendors/js/jquery.event.swipe/jquery.event.swipe.js',
-        'vendors/js/flatpickr/flatpickr.min.js',
+        // flatpickr is loaded when a page needs it
+        'src/js/nuevo5.flatpickr.js',
 
         // Shopware specific plugins
         'src/js/nuevo5.events.js',

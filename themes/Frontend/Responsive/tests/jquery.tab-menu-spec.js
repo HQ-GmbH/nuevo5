@@ -1,3 +1,6 @@
+require('../frontend/_public/src/js/jquery.accessibility.js');
+require('../frontend/_public/src/js/jquery.accessibility-content.js');
+
 describe('Tab menu plugin tests', function() {
     it('should add is--active class to tab navigation', function() {
         var $testElement, data, html;
