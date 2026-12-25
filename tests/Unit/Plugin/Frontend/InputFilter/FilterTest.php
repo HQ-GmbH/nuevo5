@@ -30,6 +30,7 @@ namespace Shopware\Tests\Unit\Plugin\Frontend\InputFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware_Plugins_Frontend_InputFilter_Bootstrap;
+use voku\helper\AntiXSS;
 
 class FilterTest extends TestCase
 {
@@ -158,6 +159,30 @@ class FilterTest extends TestCase
             $expected,
             $result
         );
+    }
+
+    /**
+     * One filter cleans all values of a request: neither an attack nor other allowed tags before may change a result.
+     */
+    public function testResultDoesNotDependOnEarlierValues(): void
+    {
+        $values = array_column(self::stripAntiXssDataProvider(), 'input');
+        array_push($values, ...array_column(self::striptagsDataProvider(), 0));
+
+        $cases = [];
+        foreach ($values as $value) {
+            foreach ([[[], []], [['iframe', 'form'], ['style']], [[], ['onclick']]] as [$tags, $attributes]) {
+                $fresh = new AntiXSS();
+                $fresh->removeEvilAttributes($attributes);
+                $fresh->removeEvilHtmlTags($tags);
+                $cases[] = [$value, $tags, $attributes, str_replace(['&lt;', '&gt;'], ['<', '>'], $fresh->xss_clean($value))];
+            }
+        }
+
+        foreach ([...$cases, ...array_reverse($cases)] as [$value, $tags, $attributes, $expected]) {
+            $result = Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($value, '/(?!x)x/', false, $tags, $attributes);
+            static::assertSame($expected, $result, $value);
+        }
     }
 
     /**

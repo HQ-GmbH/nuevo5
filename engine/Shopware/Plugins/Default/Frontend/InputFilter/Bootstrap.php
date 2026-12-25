@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use voku\helper\AntiXSS;
@@ -90,6 +93,13 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
      * @var string
      */
     public $rfiRegex = '\.\./|\\0';
+
+    /**
+     * Filters by the allowed tags and attributes
+     *
+     * @var array<string, AntiXSS>
+     */
+    private static array $antiXss = [];
 
     public function install()
     {
@@ -231,10 +241,7 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
             return null;
         }
 
-        $antiXss = new AntiXSS();
-        $antiXss->removeEvilAttributes($allowedAttributes);
-        $antiXss->removeEvilHtmlTags($allowedHtmlTags);
-        $value = $antiXss->xss_clean($value);
+        $value = self::getAntiXss($allowedHtmlTags, $allowedAttributes)->xss_clean($value);
 
         return \str_replace(['&lt;', '&gt;'], ['<', '>'], $value);
     }
@@ -283,5 +290,25 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
             'enable' => true,
             'update' => true,
         ];
+    }
+
+    /**
+     * Building the filter costs more than its use, and every key and value of a request needs it. One filter can
+     * clean any number of values: only its settings and the patterns made from them stay between two calls.
+     *
+     * @param array<string> $allowedHtmlTags
+     * @param array<string> $allowedAttributes
+     */
+    private static function getAntiXss(array $allowedHtmlTags, array $allowedAttributes): AntiXSS
+    {
+        $key = serialize([$allowedHtmlTags, $allowedAttributes]);
+        if (!isset(self::$antiXss[$key])) {
+            $antiXss = new AntiXSS();
+            $antiXss->removeEvilAttributes($allowedAttributes);
+            $antiXss->removeEvilHtmlTags($allowedHtmlTags);
+            self::$antiXss[$key] = $antiXss;
+        }
+
+        return self::$antiXss[$key];
     }
 }
