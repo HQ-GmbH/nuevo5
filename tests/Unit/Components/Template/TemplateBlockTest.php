@@ -173,7 +173,7 @@ class TemplateBlockTest extends TestCase
             'frontend_index_header_meta_keywords' => 9,
             'frontend_index_header_meta_robots' => 7,
             'frontend_index_header_meta_tags_opengraph' => 8,
-            'frontend_index_header_title' => 14,
+            'frontend_index_header_title' => 19,
             'frontend_index_left_categories' => 3,
             'frontend_index_left_last_articles' => 3,
             'frontend_index_logo_container' => 2,
