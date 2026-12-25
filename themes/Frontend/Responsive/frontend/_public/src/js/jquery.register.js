@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     'use strict';
 
@@ -534,8 +536,10 @@
 
             if (!$el.val() && $el.attr('required')) {
                 me.setFieldAsError($el);
+                me.announceFieldError($el);
             } else if ($el.attr('type') === 'checkbox' && !$el.is(':checked')) {
                 me.setFieldAsError($el);
+                me.announceFieldError($el);
             } else if (action) {
                 me.validateUsingAjax($el, action);
             } else {
@@ -572,7 +576,7 @@
         removeHtmlRequired: function ($inputs) {
             $inputs
                 .prop('required', false)
-                .prop('aria-required', false);
+                .removeAttr('aria-required');
 
             $.publish('plugin/swRegister/onRemoveHtmlRequired', [this, $inputs]);
         },
@@ -588,6 +592,7 @@
             var me = this;
 
             $el.addClass(me.opts.errorClass);
+            me.setErrorText($el);
 
             $.publish('plugin/swRegister/onSetFieldAsError', [me, $el]);
         },
@@ -603,8 +608,49 @@
             var me = this;
 
             $el.removeClass(me.opts.errorClass);
+            $.a11y.clearFieldError($el);
 
             $.publish('plugin/swRegister/onSetFieldAsSuccess', [me, $el]);
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 1.4.1, 3.3.1): says at the field what is wrong, not only with the red colour. Fields of
+         * closed areas get no text, otherwise it would already be there when the area is opened.
+         *
+         * @private
+         * @method setErrorText
+         * @param {jQuery} $el
+         */
+        setErrorText: function ($el) {
+            $el.filter(':visible').each(function () {
+                var $field = $(this),
+                    isCheckbox = $field.attr('type') === 'checkbox',
+                    isRequired = $field.is('[required], .is--required'),
+                    isMissing = isCheckbox ? !this.checked : !$field.val();
+
+                if (isCheckbox && !isRequired) {
+                    return;
+                }
+
+                $.a11y.setFieldError($field, isRequired && isMissing
+                    ? $.a11y.snippet(isCheckbox ? 'checkboxRequired' : 'fieldRequired', 'Please fill in this field.')
+                    : '');
+            });
+        },
+
+        /**
+         * The focus is already on the next field, so the message is announced (WCAG 4.1.3).
+         *
+         * @private
+         * @method announceFieldError
+         * @param {jQuery} $el
+         */
+        announceFieldError: function ($el) {
+            var $error = $($el.attr('id') ? document.getElementById($el.attr('id') + '--error') : null);
+
+            if ($error.length) {
+                $.a11y.announce($.a11y.getFieldLabel($el) + ': ' + $error.text());
+            }
         },
 
         /**
@@ -654,6 +700,7 @@
                 skipPasswordConfirmationError = me.$targetElement.attr('name') == me.$personalPasswordConfirmation.attr('name') && typeof me.$personalPasswordConfirmation.val() === 'undefined';
 
             $('#' + action + '--message').remove();
+            $.a11y.removeDescription(me.$personalPassword, action + '--message');
 
             if (!result) {
                 return;
@@ -696,12 +743,14 @@
 
             if (errorMessages && errorMessages.length) {
                 $('<div>', {
-                    html: '<p>' + errorMessages.join('<br/>') + '</p>',
+                    html: '<p>' + errorMessages.join('<br/> ') + '</p>',
                     id: action + '--message',
                     class: me.opts.errorMessageClass
                 }).insertAfter($input);
 
                 me.setFieldAsError($input);
+                $.a11y.addDescription($input, action + '--message');
+                $.a11y.announce($.a11y.getFieldLabel($input) + ': ' + $('#' + action + '--message').text());
             }
 
             $.publish('plugin/swRegister/onValidateSuccess', [me, $input]);

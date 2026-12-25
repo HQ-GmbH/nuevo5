@@ -100,6 +100,7 @@ class Theme extends BaseTheme
         'src/js/jquery.storage-manager.js',
         'src/js/jquery.accessibility.js',
         'src/js/jquery.off-canvas-menu.js',
+        'src/js/jquery.accessibility-forms.js',
         'src/js/jquery.search.js',
         'src/js/jquery.tab-menu.js',
         'src/js/jquery.image-slider.js',

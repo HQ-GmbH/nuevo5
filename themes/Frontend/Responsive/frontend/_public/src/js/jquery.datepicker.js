@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     /**
      * Global date picker component.
@@ -110,6 +112,11 @@
             altTimeFormat: ' - H:i',
 
             /**
+             * Format of the names of the days for screen readers. By default the weekday and altFormat.
+             */
+            ariaDateFormat: null,
+
+            /**
              * Define the symbol which is used to separate multiple dates.
              * Only necessary for mode "multiple".
              * The default separator of the flatpickr is ";".
@@ -165,6 +172,8 @@
              * Holds the suspend events status.
              */
             me.suspended = false;
+
+            me.opts.ariaDateFormat = me.opts.ariaDateFormat || 'l, ' + me.opts.altFormat;
 
             /**
              * Fix for the flatpickr plugin to handle datetime formatting correctly.
@@ -227,8 +236,12 @@
             config.onChange = $.proxy(me.onPickerChange, me);
             config.onOpen = $.proxy(me.onPickerOpen, me);
             config.onClose = $.proxy(me.onPickerClose, me);
+            config.onDayCreate = [].concat(config.onDayCreate || [], $.proxy(me.onDayCreate, me));
+            config.onMonthChange = [].concat(config.onMonthChange || [], $.proxy(me.onMonthChange, me));
+            config.onYearChange = [].concat(config.onYearChange || [], $.proxy(me.onMonthChange, me));
 
             me.flatpickr = me.$el.flatpickr(config);
+            me.initAccessibility();
 
             /**
              * Convert value to custom separator after flatpickr was integrated.
@@ -349,6 +362,7 @@
             var me = this;
 
             me.currentValue = me.$el.val();
+            me.updateExpanded(true);
 
             $.publish('plugin/swDatePicker/onPickerOpen', [me]);
         },
@@ -363,9 +377,460 @@
                 me.$el.parents('form').submit();
             }
 
-            me.$el.parent().find('input.flatpickr-input').blur();
+            me.updateExpanded(false);
+
+            // nuevo5 (R5, WCAG 2.4.3): with the keyboard the focus returns to the field instead of getting lost.
+            if (!me.usesKeyboard) {
+                me.$el.parent().find('input.flatpickr-input').blur();
+            } else if (me.isInCalendar(document.activeElement)) {
+                me.focusInput();
+            }
 
             $.publish('plugin/swDatePicker/onPickerClose', [me]);
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 2.1.1, 2.4.3, 4.1.2): the calendar as a dialog that is used with the keyboard. The field
+         * opens it with arrow down, Enter or Space; inside, the arrow keys move by day and week, Home and End within
+         * the week, Page up and Page down by month (with Shift by year), Enter or Space selects, Escape closes.
+         */
+        initAccessibility: function () {
+            var me = this,
+                fp = me.flatpickr,
+                id = 'datepicker--' + me.getEventName('calendar').replace(/[^A-Za-z0-9_-]/g, '-'),
+                input;
+
+            if (!fp || !$.a11y) {
+                return;
+            }
+
+            if (fp.isMobile) {
+                // Native date field of the device; flatpickr gives it a positive tabindex and no name.
+                fp.mobileInput.removeAttribute('tabindex');
+                me.copyName(fp.mobileInput);
+                return;
+            }
+
+            input = fp._input;
+            me.copyName(input);
+
+            fp.calendarContainer.id = id;
+            $(fp.calendarContainer).attr({
+                'role': 'dialog',
+                'aria-label': $.a11y.snippet('dateCalendar', 'Calendar')
+            });
+            $(input).attr({
+                'role': 'combobox',
+                'aria-haspopup': 'dialog',
+                'aria-expanded': 'false',
+                'aria-controls': id
+            });
+
+            if (fp.monthNav) {
+                me.initMonthNavButton(fp.prevMonthNav, 'datePreviousMonth', 'Previous month');
+                me.initMonthNavButton(fp.nextMonthNav, 'dateNextMonth', 'Next month');
+                $(fp.currentYearElement).attr('aria-label', $.a11y.snippet('dateYear', 'Year'));
+                $(fp.weekdayContainer).attr('aria-hidden', 'true');
+            }
+
+            $.each({ hourElement: 'dateHour', minuteElement: 'dateMinute', secondElement: 'dateSecond' }, function (el, key) {
+                $(fp[el] || []).attr({ 'tabindex': '0', 'aria-label': $.a11y.snippet(key, key.substr(4)) });
+            });
+            $(fp.amPM || []).attr({ 'tabindex': '0', 'role': 'button' });
+
+            // Capture phase: before the key handler of flatpickr and before the panel around the field.
+            input.addEventListener('keydown', $.proxy(me.onInputKeyDown, me), true);
+            input.addEventListener('focus', function (event) {
+                if (me.returnsFocus) {
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+            fp.calendarContainer.addEventListener('keydown', $.proxy(me.onCalendarKeyDown, me), true);
+            fp.calendarContainer.addEventListener('keyup', $.proxy(me.onCalendarKeyUp, me), true);
+            $([input, fp.calendarContainer]).on('mousedown', function (event) {
+                // A selection with the keyboard is passed on to flatpickr as a mouse event, see selectDay()
+                if (event.originalEvent && event.originalEvent.isTrusted) {
+                    me.usesKeyboard = false;
+                }
+            });
+        },
+
+        /**
+         * The visible field has no label of its own, it takes over name and state of the original field.
+         */
+        copyName: function (input) {
+            var me = this,
+                id = me.$el.attr('id'),
+                labelIds = id ? $('label').filter(function () {
+                    return this.htmlFor === id;
+                }).map(function (i, label) {
+                    label.id = label.id || id + '--label' + (i || '');
+                    $(label).off('click.a11yDate').on('click.a11yDate', function () {
+                        input.focus();
+                    });
+
+                    return label.id;
+                }).get().join(' ') : '';
+
+            $.each({
+                'aria-labelledby': me.$el.attr('aria-labelledby') || labelIds,
+                'aria-label': me.$el.attr('aria-label'),
+                'aria-describedby': me.$el.attr('aria-describedby'),
+                'aria-invalid': me.$el.attr('aria-invalid'),
+                'aria-required': me.$el.attr('aria-required') || (me.$el.prop('required') ? 'true' : '')
+            }, function (name, value) {
+                if (value) {
+                    input.setAttribute(name, value);
+                }
+            });
+        },
+
+        initMonthNavButton: function (el, key, fallback) {
+            $(el).attr({ 'role': 'button', 'tabindex': '0', 'aria-label': $.a11y.snippet(key, fallback) });
+            $(el).find('svg').attr('aria-hidden', 'true');
+        },
+
+        updateExpanded: function (expanded) {
+            var fp = this.flatpickr;
+
+            if (fp && fp._input && fp.calendarContainer) {
+                fp._input.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            }
+        },
+
+        isInCalendar: function (el) {
+            var fp = this.flatpickr;
+
+            return !!(fp && fp.calendarContainer && el && fp.calendarContainer.contains(el));
+        },
+
+        /**
+         * Focus on the field without opening the calendar again.
+         */
+        focusInput: function () {
+            var me = this;
+
+            me.returnsFocus = true;
+            me.flatpickr._input.focus();
+            me.returnsFocus = false;
+        },
+
+        /**
+         * Called by flatpickr for every day, also while it is being created.
+         */
+        onDayCreate: function (selectedDates, value, fp, day) {
+            var isDisabled = day.classList.contains('disabled') || day.classList.contains('notAllowed');
+
+            day.setAttribute('role', 'button');
+            day.setAttribute('aria-pressed', day.classList.contains('selected') ? 'true' : 'false');
+
+            if (isDisabled) {
+                day.setAttribute('aria-disabled', 'true');
+            }
+            if (day.classList.contains('today')) {
+                day.setAttribute('aria-current', 'date');
+            }
+        },
+
+        onMonthChange: function () {
+            var me = this,
+                fp = me.flatpickr;
+
+            if (fp && fp.isOpen && me.usesKeyboard) {
+                $.a11y.announce(me.getMonthName());
+            }
+        },
+
+        getMonthName: function () {
+            var fp = this.flatpickr;
+
+            return fp.l10n.months.longhand[fp.currentMonth] + ' ' + fp.currentYear;
+        },
+
+        onInputKeyDown: function (event) {
+            var me = this,
+                fp = me.flatpickr,
+                isOpenKey = event.key === 'ArrowDown' || event.key === 'ArrowUp' ||
+                    (!fp.config.allowInput && (event.key === 'Enter' || event.key === ' '));
+
+            me.usesKeyboard = true;
+
+            if (event.key === 'Tab') {
+                // The next field follows, not the calendar.
+                if (fp.isOpen) {
+                    fp.close();
+                }
+                return;
+            }
+
+            if (event.key === 'Escape' && fp.isOpen) {
+                event.preventDefault();
+                event.stopPropagation();
+                fp.close();
+                return;
+            }
+
+            if (isOpenKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                fp.open();
+                me.focusCalendar();
+            }
+        },
+
+        onCalendarKeyDown: function (event) {
+            var me = this,
+                fp = me.flatpickr,
+                target = event.target,
+                key = event.key,
+                isActivation = $.a11y.isActivationKey(event);
+
+            me.usesKeyboard = true;
+
+            if (key === 'Tab') {
+                event.stopPropagation();
+                me.updateTabStop();
+                $.a11y.trapFocus($(fp.calendarContainer), event);
+                return;
+            }
+
+            if (key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                fp.close();
+                return;
+            }
+
+            if (target.dateObj) {
+                if (isActivation) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    me.selectDay(target);
+                } else if (me.moveByKey(target.dateObj, event)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                return;
+            }
+
+            if (isActivation && (fp.prevMonthNav === target || fp.nextMonthNav === target)) {
+                event.preventDefault();
+                event.stopPropagation();
+                fp.changeMonth(fp.prevMonthNav === target ? -1 : 1, true, false);
+
+                // The arrow disappears at the first and the last possible month.
+                if (!$(target).is(':visible')) {
+                    me.focusCalendar();
+                }
+                return;
+            }
+
+            if (target === fp.currentYearElement && (key === 'ArrowUp' || key === 'ArrowDown')) {
+                event.preventDefault();
+                event.stopPropagation();
+                fp.changeYear(fp.currentYear + (key === 'ArrowUp' ? 1 : -1));
+                return;
+            }
+
+            if (target === fp.amPM && isActivation) {
+                event.preventDefault();
+                target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                return;
+            }
+
+            // Arrow keys in the other fields of the calendar must not move the days.
+            if (key.indexOf('Arrow') === 0) {
+                event.stopPropagation();
+            }
+        },
+
+        /**
+         * flatpickr removes the focus from the field for the year as soon as it has four digits.
+         */
+        onCalendarKeyUp: function (event) {
+            var fp = this.flatpickr,
+                year = fp.currentYearElement;
+
+            if (event.target !== year) {
+                return;
+            }
+
+            if (!/^\d$/.test(event.key) && event.key !== 'Enter') {
+                event.stopPropagation();
+                return;
+            }
+
+            window.setTimeout(function () {
+                if (fp.isOpen && document.activeElement === document.body) {
+                    year.focus();
+                }
+            }, 0);
+        },
+
+        moveByKey: function (date, event) {
+            var me = this,
+                firstDay = me.flatpickr.l10n.firstDayOfWeek,
+                weekday = (date.getDay() - firstDay + 7) % 7,
+                months = event.shiftKey ? 12 : 1,
+                target = new Date(date.getTime());
+
+            switch (event.key) {
+                case 'ArrowLeft':
+                    return me.focusDate(target.fp_incr(-1), -1);
+                case 'ArrowRight':
+                    return me.focusDate(target.fp_incr(1), 1);
+                case 'ArrowUp':
+                    return me.focusDate(target.fp_incr(-7), -1);
+                case 'ArrowDown':
+                    return me.focusDate(target.fp_incr(7), 1);
+                case 'Home':
+                    return me.focusDate(target.fp_incr(-weekday), 1);
+                case 'End':
+                    return me.focusDate(target.fp_incr(6 - weekday), -1);
+                case 'PageUp':
+                    return me.focusDate(me.addMonths(target, -months), -1);
+                case 'PageDown':
+                    return me.focusDate(me.addMonths(target, months), 1);
+            }
+
+            return false;
+        },
+
+        addMonths: function (date, months) {
+            var target = new Date(date.getFullYear(), date.getMonth() + months, 1),
+                lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+
+            target.setDate(Math.min(date.getDate(), lastDay));
+
+            return target;
+        },
+
+        /**
+         * Next day that can be selected, searched in the given direction and then in the other one.
+         */
+        findEnabledDate: function (date, direction) {
+            var fp = this.flatpickr,
+                min = fp.config.minDate,
+                max = fp.config.maxDate,
+                start = date,
+                found = null;
+
+            if (min && start < min) {
+                start = min;
+            }
+            if (max && start > max) {
+                start = max;
+            }
+
+            [direction, -direction].some(function (step) {
+                var current = new Date(start.getFullYear(), start.getMonth(), start.getDate()),
+                    i = 0;
+
+                // Ten years are enough for a filter with a few single days.
+                for (; i < 3660; i++) {
+                    if (fp.isEnabled(current)) {
+                        found = current;
+                        return true;
+                    }
+                    current = current.fp_incr(step);
+                }
+                return false;
+            });
+
+            return found;
+        },
+
+        /**
+         * Focus on the given day, or on the next one that can be selected. Shows its month before.
+         */
+        focusDate: function (date, direction) {
+            var me = this,
+                fp = me.flatpickr,
+                target = me.findEnabledDate(date, direction),
+                hasNewMonth,
+                day;
+
+            if (!target) {
+                return true;
+            }
+
+            hasNewMonth = target.getMonth() !== fp.currentMonth || target.getFullYear() !== fp.currentYear;
+            if (hasNewMonth) {
+                fp.currentYear = target.getFullYear();
+                fp.currentMonth = target.getMonth();
+                fp.redraw();
+            }
+
+            day = me.findDay(target);
+            if (day) {
+                me.updateTabStop(day);
+                day.focus();
+
+                if (fp.config.mode === 'range' && fp.selectedDates.length === 1) {
+                    // Shows the range up to this day, as with the mouse.
+                    day.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+                }
+            }
+
+            return true;
+        },
+
+        findDay: function (date) {
+            var time = new Date(date.getTime()).setHours(0, 0, 0, 0);
+
+            return Array.prototype.filter.call(this.flatpickr.days.childNodes, function (day) {
+                return new Date(day.dateObj.getTime()).setHours(0, 0, 0, 0) === time;
+            })[0];
+        },
+
+        /**
+         * Focus on the selected day, today or the first day that can be selected in the month shown.
+         */
+        focusCalendar: function () {
+            var me = this,
+                fp = me.flatpickr,
+                first;
+
+            if (!fp.days) {
+                $.a11y.getFocusable($(fp.calendarContainer)).first().trigger('focus');
+                return;
+            }
+
+            first = fp.selectedDateElem || fp.todayDateElem;
+            if (first && !document.contains(first)) {
+                first = null;
+            }
+
+            me.focusDate(first ? first.dateObj : new Date(fp.currentYear, fp.currentMonth, 1), 1);
+        },
+
+        /**
+         * One day is reached with the Tab key, the others with the arrow keys.
+         */
+        updateTabStop: function (day) {
+            var fp = this.flatpickr,
+                $days = $(fp.days ? fp.days.childNodes : []),
+                $enabled = $days.not('.disabled, .notAllowed'),
+                $day = $(day || $days.filter(document.activeElement)[0] || $days.filter('.selected')[0] ||
+                    $enabled.not('.prevMonthDay')[0] || $enabled[0]);
+
+            $days.filter('[tabindex="0"]').not($day).attr('tabindex', '-1');
+            $day.attr('tabindex', '0');
+        },
+
+        selectDay: function (day) {
+            var me = this,
+                fp = me.flatpickr,
+                date = new Date(day.dateObj.getTime());
+
+            day.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+            // flatpickr draws the days again and may lose the focus: it stays on the day, or returns to the field.
+            if (fp.isOpen && !me.isInCalendar(document.activeElement)) {
+                me.focusDate(date, 1);
+            } else if (!fp.isOpen && document.activeElement === document.body) {
+                me.focusInput();
+            }
         },
 
         setStartInputVal: function (value) {
