@@ -4,6 +4,8 @@
   "schema": "testshop",
   "database": ["mariadb", "--defaults-extra-file=/path/to/client.cnf"],
   "memory_log": "/path/to/measure.log",
+  "php_pid": "/path/to/php-fpm.pid",
+  "database_pid": "/path/to/mariadb.pid",
   "groups": ["storefront", "admin-api", "rest-api", "backend"],
   "customer": "customer@example.com",
   "backend_user": "testuser",
