@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 /*
 Account
 ================================================
@@ -639,8 +641,8 @@ It allows the user to directly see and change the important information of their
             float: left;
         }
 
-        .column--label {
-            display: none;
+        .panel--td .column--label {
+            .is--visually-hidden;
         }
 
         .column--value {
@@ -751,6 +753,13 @@ It allows the user to directly see and change the important information of their
 
     .column--label {
         display: none;
+    }
+
+    // nuevo5 (R5, WCAG 1.3.1): names the value of a column for screen readers, the header row does not
+    .order--item .column--label,
+    .order--details .column--label {
+        display: block;
+        .is--visually-hidden;
     }
 
     .column--date,

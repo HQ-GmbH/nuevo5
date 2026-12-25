@@ -6,7 +6,7 @@
         {* Manufacturer title *}
         {block name="frontend_widgets_manufacturer_slider_title"}
             {if $Data.manufacturer_slider_title}
-                <div class="panel--title is--underline manufacturer--title">
+                <div class="panel--title is--underline manufacturer--title" role="heading" aria-level="2">
                     {$Data.manufacturer_slider_title}
                 </div>
             {/if}

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {* Per page filter which will be included in the "listing/listing_actions.tpl" *}
 {namespace name="frontend/listing/listing_actions"}
 
@@ -24,6 +26,7 @@
                 <select id="{$shortParameters.sPerPage}"
                         name="{$shortParameters.sPerPage}"
                         class="per-page--field action--field"
+                        aria-label="{s name='ListingLabelItemsPerPage'}{/s}"
                         data-auto-submit="true"
                         {if $listingMode != 'full_page_reload'}data-loadingindicator="false"{/if}>
 

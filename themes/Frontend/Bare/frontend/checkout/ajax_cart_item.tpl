@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/checkout/ajax_cart"}
 
 {* Constants for the different basket item types *}
@@ -91,8 +93,10 @@
 
             {if $basketItem.modus != 4 && $basketItem.modus != 3}
                 <form action="{$deleteUrl}" method="post">
-                    <button type="submit" class="btn is--small action--remove" title="{s name="AjaxCartRemoveArticle"}{/s}">
-                        <i class="icon--cross"></i>
+                    {s name="AjaxCartRemoveArticle" assign="snippetAjaxCartRemoveArticle"}{/s}
+                    <button type="submit" class="btn is--small action--remove" title="{$snippetAjaxCartRemoveArticle|escape}"
+                            aria-label="{$snippetAjaxCartRemoveArticle|escape}: {$basketItem.articlename|escapeHtml}">
+                        <i class="icon--cross" aria-hidden="true"></i>
                     </button>
                 </form>
             {/if}

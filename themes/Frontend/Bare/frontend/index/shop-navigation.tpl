@@ -1,6 +1,6 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
-<nav class="shop--navigation block-group">
+<nav class="shop--navigation block-group" aria-label="{s name="A11yNavShop" namespace="frontend/index/accessibility"}{/s}">
     <ul class="navigation--list block-group">
 
         {* Menu (Off canvas left) trigger *}
@@ -16,8 +16,8 @@
         {block name='frontend_index_search'}
             <li class="navigation--entry entry--search" data-search="true"{if $theme.focusSearch && {controllerName|lower} == 'index'} data-activeOnStart="true"{/if} data-minLength="{config name="MinSearchLenght"}">
                 {s namespace="frontend/index/search" name="IndexTitleSearchToggle" assign="snippetIndexTitleSearchToggle"}{/s}
-                <a class="btn entry--link entry--trigger" href="#show-hide--search" title="{$snippetIndexTitleSearchToggle|escape}">
-                    <i class="icon--search"></i>
+                <a class="btn entry--link entry--trigger" href="#show-hide--search" title="{$snippetIndexTitleSearchToggle|escape}" aria-label="{$snippetIndexTitleSearchToggle|escape}">
+                    <i class="icon--search" aria-hidden="true"></i>
 
                     {block name='frontend_index_search_display'}
                         <span class="search--display">{s namespace='frontend/index/search' name="IndexSearchFieldSubmit"}{/s}</span>

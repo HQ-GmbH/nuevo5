@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/checkout/cart_item"}
 
 <div class="table--tr block-group row--premium-product{if $isLast} is--last-row{/if}">
@@ -99,8 +101,9 @@
                   method="post">
                 {s name="CartItemLinkDelete" assign="snippetCartItemLinkDelete"}{/s}
                 <button type="submit" class="btn is--small column--actions-link"
-                        title="{$snippetCartItemLinkDelete|escape}">
-                    <i class="icon--cross"></i>
+                        title="{$snippetCartItemLinkDelete|escape}"
+                            aria-label="{$snippetCartItemLinkDelete|escape}: {$sBasketItem.articlename|strip_tags|escape}">
+                    <i class="icon--cross" aria-hidden="true"></i>
                 </button>
             </form>
         </div>

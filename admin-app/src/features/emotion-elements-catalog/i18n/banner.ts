@@ -6,6 +6,8 @@ export default {
   de: {
     emotionBanner: {
       noPicture: 'Der Shop kann hier nur Bilder zeigen. Wähle ein Bild oder eine Vektorgrafik (SVG).',
+      noText: 'Ohne Titel überspringen Screenreader das Bild. Trage hier ein, was das Bild sagt, vor allem Text im Bild. Nur bei reinen Schmuckbildern darf der Titel leer bleiben.',
+      noTextLink: 'Ohne Titel hat der Link für Screenreader nur einen allgemeinen Namen. Trage hier ein, was das Bild sagt oder wohin der Link führt.',
       link: {
         label: 'Link führt zu',
         address: 'Adresse',
@@ -125,6 +127,8 @@ export default {
   en: {
     emotionBanner: {
       noPicture: 'The shop can only show pictures here. Choose a picture or a vector graphic (SVG).',
+      noText: 'Without a title, screen readers skip the picture. Enter what the picture says, above all text inside it. Only purely decorative pictures may stay without a title.',
+      noTextLink: 'Without a title, the link only has a general name for screen readers. Enter what the picture says or where the link leads.',
       link: {
         label: 'Link leads to',
         address: 'Address',

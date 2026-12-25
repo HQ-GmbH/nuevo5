@@ -1,8 +1,12 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/cookiepermission/index"}
 <div class="page-wrap--cookie-permission is--hidden"
      data-cookie-permission="true"
      data-urlPrefix="{url controller=index action=index}"
      data-title="{s name="cookiePermission/title"}{/s}"
+     role="region"
+     aria-label="{s name="cookiePermission/title"}{/s}"
      data-cookieTimeout="{config name="cookieTimeout"}"
      {if $Shop}data-shopId="{$Shop->getId()}"{/if}>
 

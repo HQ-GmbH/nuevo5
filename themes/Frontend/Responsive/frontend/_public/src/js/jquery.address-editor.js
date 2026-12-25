@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function($, window) {
     'use strict';
 
@@ -291,16 +293,30 @@
          * @private
          */
         _highlightErrors: function($modal, errors) {
-            var fieldPrefix = $modal._$content.find('.address-form--panel').attr('data-prefix') || 'address';
+            var fieldPrefix = $modal._$content.find('.address-form--panel').attr('data-prefix') || 'address',
+                $firstField;
 
             $modal._$content.find('.address-editor--errors').removeClass('is--hidden');
 
             $.each(errors, function(field, feedback) {
-                $modal._$content.find('[name="' + fieldPrefix + '[' + field + ']"]').addClass('has--error');
+                var $field = $modal._$content.find('[name="' + fieldPrefix + '[' + field + ']"]').addClass('has--error');
+
+                // nuevo5 (R5, WCAG 3.3.1): error text at the field
+                if ($field.length) {
+                    $.a11y.setFieldError($field.first(), feedback || $.a11y.snippet('fieldRequired', 'Please fill in this field.'));
+                }
                 if (feedback) {
                     $modal._$content.find('.address-editor--errors .alert--content').append('<p>' + feedback + '</p>');
                 }
             });
+
+            // WCAG 2.4.3: the pressed button was disabled in the meantime and has lost the focus.
+            $firstField = $modal._$content.find('[aria-invalid="true"]:visible').first();
+            if ($firstField.length) {
+                $firstField.trigger('focus');
+            } else {
+                $modal._$modalBox.trigger('focus');
+            }
         },
 
         /**
@@ -310,7 +326,7 @@
          * @private
          */
         _resetErrorMessage: function($modal) {
-            $modal._$content.find('.address-editor--errors').addClass('is--hidden');
+            $modal._$content.find('.address-editor--errors').addClass('is--hidden').find('.alert--content p').remove();
         },
 
         /**

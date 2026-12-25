@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Breadcrumb *}
@@ -65,7 +67,7 @@
         {block name='frontend_forms_index_content'}
             {if $sSupport.sElements}
                 <div class="forms--container panel has--border is--rounded">
-                    <div class="panel--title is--underline">{$sSupport.name}</div>
+                    <div class="panel--title is--underline" role="heading" aria-level="2">{$sSupport.name}</div>
                     <div class="panel--body">
                         {block name='frontend_forms_index_form_elements'}
                             {include file="frontend/forms/form-elements.tpl"}

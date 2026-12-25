@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {* Blog listing sidebar right *}
 {block name='frontend_index_content_right'}
     <div class="blog--filter-options off-canvas">
@@ -14,7 +16,7 @@
 
                 {* Filter headline *}
                 {block name="frontend_listing_actions_filter_container_inner"}
-                    <div class="filter--headline">{s name='FilterHeadline'}{/s}</div>
+                    <div class="filter--headline" role="heading" aria-level="2">{s name='FilterHeadline'}{/s}</div>
                 {/block}
 
                 <div class="blog--sidebar">
@@ -29,7 +31,7 @@
 
                                     {* Subscribe headline *}
                                     {block name="frontend_blog_index_subscribe_headline"}
-                                        <div class="blog--subscribe-headline blog--sidebar-title collapse--header blog-filter--trigger">
+                                        <div class="blog--subscribe-headline blog--sidebar-title collapse--header blog-filter--trigger" role="heading" aria-level="2">
                                             {s name="BlogSubscribe"}{/s}<span class="filter--expand-collapse collapse--toggler"></span>
                                         </div>
                                     {/block}

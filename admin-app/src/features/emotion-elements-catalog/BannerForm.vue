@@ -33,6 +33,8 @@ function change(changes: Record<string, ElementValue>): void {
 const fieldOf = (name: string) => props.fields.find((field) => field.name === name && name in props.modelValue);
 const texts = computed(() => configFields(props.fields, ['title'], props.modelValue));
 const others = computed(() => configFields(props.fields, ['banner_link_target', 'bannerPosition'], props.modelValue));
+/** The title is the alternative text of the picture and the name of its link (WCAG 1.1.1, 2.4.4) */
+const withoutText = computed(() => path.value !== '' && fieldOf('title') !== undefined && String(props.modelValue.title ?? '').trim() === '');
 const further = computed(() => furtherFields(props.fields, ['file', 'title', 'link', 'banner_link_target', 'bannerPosition', 'bannerMapping'], props.modelValue));
 const errorText = (name: string): string[] => {
   const code = props.errors[name];
@@ -160,6 +162,7 @@ const areasHint = computed(() => (path.value === '' ? t('emotionBanner.areas.nee
       />
     </div>
     <ConfigForm :model-value="(modelValue as Record<string, FieldValue>)" :fields="texts" :errors="errors" :reset="new Set()" :resettable="false" hide-inherited @update:model-value="change" />
+    <v-alert v-if="withoutText" type="warning" variant="tonal" density="compact" class="mb-4" data-test="banner-without-text">{{ t(link === '' ? 'emotionBanner.noText' : 'emotionBanner.noTextLink') }}</v-alert>
     <div v-if="fieldOf('link')" class="mb-4" data-field="link">
       <LinkField :model-value="link" use="banner" :invalid="errors.link !== undefined" :disabled="fieldOf('link')?.readOnly" @update:model-value="(value: string) => change({ link: value })" />
       <v-alert v-if="link !== '' && areas !== null && areas.length > 0" type="info" variant="tonal" density="compact" class="mt-2">{{ t('emotionBanner.areas.insteadOfLink') }}</v-alert>

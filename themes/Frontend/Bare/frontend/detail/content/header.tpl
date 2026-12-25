@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_detail_index_header'}
     <header class="product--header">
         {block name='frontend_detail_index_header_inner'}
@@ -67,7 +69,8 @@
                         {if !{config name="VoteDisable"}}
                             <div class="product--rating-container">
                                 {s namespace="frontend/detail/actions" name="DetailLinkReview" assign="snippetDetailLinkReview"}{/s}
-                                <a href="#product--publish-comment" class="product--rating-link" rel="nofollow" title="{$snippetDetailLinkReview|escape}">
+                                {* Without ratings the link is empty; the link "comment" in the actions remains *}
+                                <a href="#product--publish-comment" class="product--rating-link" rel="nofollow"{if !$sArticle.sVoteAverage.count} tabindex="-1" aria-hidden="true"{/if} title="{$snippetDetailLinkReview|escape}">
                                     {include file='frontend/_includes/rating.tpl' points=$sArticle.sVoteAverage.average type="aggregated" count=$sArticle.sVoteAverage.count}
                                 </a>
                             </div>

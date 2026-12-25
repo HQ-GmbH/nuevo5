@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_checkout_premium_body'}
 
     {if $sPremiums|@count}
@@ -5,7 +7,7 @@
 
             {* Headline *}
             {block name='frontend_checkout_cart_premium_headline'}
-                <div class="premium-product--title panel--title is--underline">
+                <div class="premium-product--title panel--title is--underline" role="heading" aria-level="2">
                     {s name="CartPremiumsHeadline" namespace="frontend/checkout/cart"}{/s}
                 </div>
             {/block}

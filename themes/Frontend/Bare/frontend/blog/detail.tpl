@@ -142,7 +142,7 @@
 
                     {* Headline *}
                     {block name='frontend_blog_detail_crossselling_headline'}
-                        <div class="blog--crossselling-headline panel--title is--underline">{s name="BlogHeaderCrossSelling"}{/s}</div>
+                        <div class="blog--crossselling-headline panel--title is--underline" role="heading" aria-level="2">{s name="BlogHeaderCrossSelling"}{/s}</div>
                     {/block}
 
                     {* Listing *}

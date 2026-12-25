@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/account/index.tpl"}
 
 {* Breadcrumb *}
@@ -100,7 +102,7 @@
                                             <div class="download--actions panel--td column--actions">
                                                 {if $article.esdarticle && $offerPosition.cleared|in_array:$sDownloadAvailablePaymentStatus}
                                                     {s name="DownloadsLink" assign="snippetDownloadsLink"}{/s}
-                                                    <a href="{$article.esdLink}" title="{$snippetDownloadsLink|escape} {$article.name|escape}" class="btn is--primary is--small">
+                                                    <a href="{$article.esdLink}" title="{$snippetDownloadsLink|escape} {$article.name|escape}" aria-label="{$snippetDownloadsLink|escape}: {$article.name|escape}" class="btn is--primary is--small">
                                                         {s name="DownloadsLink"}{/s}
                                                     </a>
                                                 {/if}
@@ -116,14 +118,14 @@
                     {block name="frontend_account_downloads_actions_paging"}
                         <div class="account--paging panel--paging">
                             {if $sPages.previous}
-                                <a href="{$sPages.previous}" class="paging--link paging--prev">
+                                <a href="{$sPages.previous}" class="paging--link paging--prev" aria-label="{s name="ListingLinkPrevious" namespace="frontend/listing/listing_actions"}{/s}">
                                     <i class="icon--arrow-left"></i>
                                 </a>
                             {/if}
 
                             {foreach $sPages.numbers as $page}
                                 {if $page.markup}
-                                    <a class="paging--link is--active">{$page.value}</a>
+                                    <a class="paging--link is--active" aria-current="page">{$page.value}</a>
                                     {$sPage=$page.value}
                                 {else}
                                     <a href="{$page.link}" class="paging--link">{$page.value}</a>
@@ -131,7 +133,7 @@
                             {/foreach}
 
                             {if $sPages.next}
-                                <a href="{$sPages.next}" class="paging--link paging--next">
+                                <a href="{$sPages.next}" class="paging--link paging--next" aria-label="{s name="ListingLinkNext" namespace="frontend/listing/listing_actions"}{/s}">
                                     <i class="icon--arrow-right"></i>
                                 </a>
                             {/if}

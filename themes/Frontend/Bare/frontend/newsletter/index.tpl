@@ -223,7 +223,7 @@
 
                                                 {block name='frontend_newsletter_form_captcha_code'}
                                                     <div class="captcha--code">
-                                                        <input type="text" name="sCaptcha" class="newsletter--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
+                                                        <input type="text" name="sCaptcha" aria-label="{s name="SupportLabelCaptcha" namespace="frontend/forms/elements"}{/s}" class="newsletter--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
                                                     </div>
                                                 {/block}
                                             </div>

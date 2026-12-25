@@ -1,0 +1,181 @@
+/*
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+/*
+Accessibility of listing, checkout and account
+==========================================
+Roadmap R5 (WCAG 2.1 AA): calendar, rating filter, checkout steps, reflow, reduced motion, forced colours.
+Imported after the general rules in accessibility.less.
+*/
+
+/*
+Calendar (WCAG 1.4.3, 2.4.7)
+------------------------------------------
+*/
+.flatpickr-day:focus-visible,
+.flatpickr-prev-month:focus-visible,
+.flatpickr-next-month:focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+.flatpickr-prev-month:focus-visible,
+.flatpickr-next-month:focus-visible {
+    position: absolute;
+}
+
+.flatpickr-day[tabindex="-1"]:focus,
+.flatpickr-day[tabindex="-1"]:focus-visible {
+    outline: @a11y-focus-width solid @a11y-focus-color !important;
+}
+
+// The calendar clips its content, so the outline lies inside.
+.flatpickr-day:focus-visible {
+    outline-offset: -3px !important;
+}
+
+// Days of the neighbouring months can be selected as well, so they are not disabled text.
+.flatpickr-day.prevMonthDay:not(.disabled):not(.notAllowed):not(.selected):not(.startRange):not(.endRange),
+.flatpickr-day.nextMonthDay:not(.disabled):not(.notAllowed):not(.selected):not(.startRange):not(.endRange) {
+    color: @text-color;
+    font-style: italic;
+}
+
+/*
+Rating filter (WCAG 2.4.7)
+------------------------------------------
+*/
+.rating-star--outer-container {
+    position: relative;
+
+    &:focus-within {
+        outline: @a11y-focus-width solid @a11y-focus-color;
+        outline-offset: 2px;
+    }
+}
+
+/*
+Checkout steps (WCAG 1.3.1)
+------------------------------------------
+Small screens only show the name of the current step, the others are still read out.
+*/
+@media screen and (max-width: (@tabletViewportWidth - 0.0625em)) {
+    .steps--entry:not(.is--active):not(.steps--spacer) .text {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+/*
+Reflow and text spacing (WCAG 1.4.10, 1.4.12)
+------------------------------------------
+Text wraps instead of being cut off.
+*/
+@media screen and (max-width: (@tabletViewportWidth - 0.0625em)) {
+    .is--minimal-header .header-main .btn.btn--back-top-shop {
+        height: auto;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        .unitize(line-height, 20);
+        .unitize-padding(6, 10, 6, 32);
+    }
+}
+
+// "Zahlungspflichtig bestellen" may need two lines.
+@media screen and (max-width: 29.9375em) {
+    .btn.is--large {
+        height: auto;
+        .unitize(min-height, 42);
+    }
+}
+
+@media screen and (max-width: 22.5em) {
+    .product--details .buybox--button {
+        height: auto;
+        white-space: normal;
+        .unitize(line-height, 20);
+        .unitize-padding(11, 24, 11, 8);
+    }
+}
+
+// Two lines of the name stay visible with a larger line height as well.
+.product--box .product--title {
+    height: auto;
+    .unitize(min-height, 40);
+    max-height: ~"max(2.5rem, 2lh)";
+}
+
+.order--actions .btn.withdrawal--order-button {
+    height: auto;
+    white-space: normal;
+}
+
+/*
+Focus in the cart (WCAG 2.4.7)
+------------------------------------------
+The link around the product picture has no size of its own, because the picture is positioned absolutely.
+*/
+.table--media-link:focus-visible img {
+    outline: @a11y-focus-width solid @a11y-focus-color;
+    outline-offset: 1px;
+}
+
+/*
+Forced colours
+------------------------------------------
+Backgrounds and shadows are replaced there, so state and edges need borders or system colours.
+*/
+@media (forced-colors: active) {
+    .flatpickr-calendar {
+        border: 1px solid;
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange,
+    .flatpickr-day.inRange {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    .steps--entry.is--active .icon,
+    .paging--link.is--active,
+    .configurator--variant .variant--option input:checked + label {
+        outline: 2px solid Highlight;
+    }
+}
+
+/*
+Reduced motion
+------------------------------------------
+*/
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -178,6 +178,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Einkaufswelten füllen freie Flächen selbst mit Artikeln aus Product Streams oder Kategorien, auch mit Schaltfläche „Weitere Artikel laden“ | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-23 | [Freie Flächen füllen](docs/handbuch/STICHPUNKTE.md#einkaufswelten-freie-flaechen) |
 | Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
 | Bilder: Hauptbild zuerst, Bilder unterhalb des sichtbaren Bereichs beim Scrollen, Platz im Blog freigehalten | umgesetzt | Betreiber, Theme-Anbieter | 2026-12-25 | [Bilder in Themes](docs/handbuch/STICHPUNKTE.md#bilder-in-themes) |
+| Barrierefreiheit der Storefront, dritter Teil (R5): Bildergalerie, Slider mit Anhalten, Einkaufswelten, erweitertes Menü, Vergleich, Cookie-Einstellungen und Blog per Tastatur und mit Namen für Screenreader; nicht abschaltbar | in Arbeit | Betreiber, Theme- und Plugin-Anbieter | 2026-12-25 | [Barrierefreiheit der Storefront](docs/handbuch/STICHPUNKTE.md#barrierefreiheit-der-storefront) |
 
 ## Demodaten
 

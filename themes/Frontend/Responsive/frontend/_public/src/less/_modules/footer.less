@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 /*
 Footer
 ==========================================
@@ -69,6 +71,11 @@ The footer element sizes are defined with the unitize mixin.
 
     .footer--copyright {
         .unitize(font-size, 13);
+
+        a {
+            color: inherit;
+            text-decoration: underline;
+        }
     }
 
     .footer--logo {
@@ -194,6 +201,12 @@ The footer element sizes are defined with the unitize mixin.
                 display: none;
             }
         }
+    }
+
+    // Also the footer of the checkout, which is not part of .footer-main (WCAG 1.4.1)
+    .footer--copyright a {
+        color: inherit;
+        text-decoration: underline;
     }
 
     .footer--vat-info {

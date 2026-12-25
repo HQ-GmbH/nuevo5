@@ -109,7 +109,7 @@
                         {* Read more button *}
                         {block name='frontend_blog_col_read_more'}
                             <div class="blog--box-readmore">
-                                <a href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}" class="btn is--primary is--small">{s name="BlogLinkMore"}{/s}</a>
+                                <a href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}" aria-label="{s name="BlogLinkMore"}{/s}: {$sArticle.title|escape}" class="btn is--primary is--small">{s name="BlogLinkMore"}{/s}</a>
                             </div>
                         {/block}
 

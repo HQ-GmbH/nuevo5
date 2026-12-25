@@ -62,6 +62,13 @@ A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE o
 A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"
 # Shop page "Erklärung zur Barrierefreiheit" (_sql/migrations/3091-accessibility-statement-page.php).
 A11Y_STATEMENT_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_static WHERE description = 'Erklärung zur Barrierefreiheit' ORDER BY id LIMIT 1")"
+# Active article with several images (image gallery) and a blog article; both optional.
+A11Y_GALLERY_ID="$("${sql[@]}" -e "
+    SELECT a.id FROM s_articles a JOIN s_articles_img i ON i.articleID = a.id AND i.parent_id IS NULL AND i.article_detail_id IS NULL
+    WHERE a.active = 1 AND a.configurator_set_id IS NULL
+    GROUP BY a.id HAVING COUNT(*) > 2 ORDER BY a.id LIMIT 1" || true)"
+A11Y_BLOG_ID="$("${sql[@]}" -e "SELECT id FROM s_blog WHERE active = 1 ORDER BY id LIMIT 1" || true)"
+export A11Y_GALLERY_ID A11Y_BLOG_ID
 export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT_ID
 export A11Y_SEARCH="${A11Y_SEARCH:-Sommer}"
 # Demo customer of the demo data (test values, as in reference-smoke.sh).

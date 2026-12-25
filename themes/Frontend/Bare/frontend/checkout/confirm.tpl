@@ -1,8 +1,12 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
-{* Modified by the nuevo5 project (HQ GmbH and contributors)
-   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
+
+{* Title *}
+{block name='frontend_index_header_title'}
+    {s name="CheckoutStepConfirmText" namespace="frontend/register/steps" assign="snippetPageTitle"}{/s}
+    {$snippetPageTitle|escape} | {$smarty.block.parent}
+{/block}
 
 {* Back to the shop button *}
 {block name='frontend_index_logo_trusted_shops'}
@@ -79,7 +83,7 @@
                 <div class="tos--panel panel has--border">
 
                     {block name='frontend_checkout_confirm_tos_panel_headline'}
-                        <div class="panel--title primary is--underline">
+                        <div class="panel--title primary is--underline" role="heading" aria-level="2">
                             {s name="ConfirmHeadlineAGBandRevocation"}{/s}
                         </div>
                     {/block}
@@ -107,7 +111,7 @@
                                     {block name='frontend_checkout_confirm_agb_checkbox'}
                                         <span class="block column--checkbox">
                                             {if !{config name='IgnoreAGB'}}
-                                                <input type="checkbox" required="required" aria-required="true" id="sAGB" name="sAGB"{if $sAGBChecked} checked="checked"{/if} data-invalid-tos-jump="true" />
+                                                <input type="checkbox" required="required" aria-required="true" id="sAGB" name="sAGB"{if $sAGBChecked} checked="checked"{/if}{if $sAGBError} aria-invalid="true" aria-describedby="sAGB--error"{/if} data-invalid-tos-jump="true" />
                                             {/if}
                                         </span>
                                     {/block}
@@ -116,6 +120,10 @@
                                     {block name='frontend_checkout_confirm_agb_label'}
                                         <span class="block column--label">
                                             <label for="sAGB"{if $sAGBError} class="has--error"{/if} data-modalbox="true" data-targetSelector="a" data-mode="ajax" data-height="500" data-width="750">{s name="ConfirmTerms"}{/s}</label>
+                                            {if $sAGBError}
+                                                {s name="A11yCheckboxRequired" namespace="frontend/index/accessibility" assign="snippetCheckboxRequired"}{/s}
+                                                {include file="frontend/_includes/form_field_error.tpl" fieldId="sAGB" message=$snippetCheckboxRequired}
+                                            {/if}
                                         </span>
                                     {/block}
                                 </li>
@@ -139,7 +147,7 @@
                                             {* Service articles label *}
                                             {block name='frontend_checkout_confirm_service_label'}
                                                 <span class="block column--label">
-                                                    <label for="swagCRDServiceBox"{if $agreementErrors && $agreementErrors.serviceError} class="has--error"{/if}>
+                                                    <label for="serviceAgreementChecked"{if $agreementErrors && $agreementErrors.serviceError} class="has--error"{/if}>
                                                         {s name="AcceptServiceMessage"}{/s}
                                                     </label>
                                                 </span>
@@ -239,7 +247,7 @@
                                         <div class="panel has--border is--rounded block information--panel">
 
                                             {block name='frontend_checkout_confirm_information_addresses_equal_panel_title'}
-                                                <div class="panel--title is--underline">
+                                                <div class="panel--title is--underline" role="heading" aria-level="2">
                                                     {s name='ConfirmAddressEqualTitle'}{/s}
                                                 </div>
                                             {/block}
@@ -367,7 +375,7 @@
 
                                             {* Headline *}
                                             {block name='frontend_checkout_confirm_information_addresses_billing_panel_title'}
-                                                <div class="panel--title is--underline">
+                                                <div class="panel--title is--underline" role="heading" aria-level="2">
                                                     {s name="ConfirmHeaderBilling" namespace="frontend/checkout/confirm"}{/s}
                                                 </div>
                                             {/block}
@@ -456,7 +464,7 @@
 
                                             {* Headline *}
                                             {block name='frontend_checkout_confirm_information_addresses_shipping_panel_title'}
-                                                <div class="panel--title is--underline">
+                                                <div class="panel--title is--underline" role="heading" aria-level="2">
                                                     {s name="ConfirmHeaderShipping" namespace="frontend/checkout/confirm"}{/s}
                                                 </div>
                                             {/block}
@@ -552,7 +560,7 @@
                                 <div class="panel has--border block information--panel payment--panel">
 
                                     {block name='frontend_checkout_confirm_left_payment_method_headline'}
-                                        <div class="panel--title is--underline payment--title">
+                                        <div class="panel--title is--underline payment--title" role="heading" aria-level="2">
                                             {s name="ConfirmHeaderPaymentShipping" namespace="frontend/checkout/confirm"}{/s}
                                         </div>
                                     {/block}
@@ -601,7 +609,7 @@
         {block name="frontend_checkout_confirm_additional_features"}
             <div class="panel has--border additional--features">
                 {block name="frontend_checkout_confirm_additional_features_headline"}
-                    <div class="panel--title is--underline">
+                    <div class="panel--title is--underline" role="heading" aria-level="2">
                         {s name="ConfirmHeadlineAdditionalOptions"}{/s}
                     </div>
                 {/block}

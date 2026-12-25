@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name='frontend/cookie_consent/main'}
 
 <div id='cookie-consent' class='off-canvas is--left block-transition' data-cookie-consent-manager='true' data-cookieTimeout='{config name="cookieTimeout"}'>
@@ -21,7 +23,7 @@
                     <div class='cookie-consent--configuration'>
                         {block name="frontend_index_cookie_consent_manager_configuration_header"}
                             <div class='cookie-consent--configuration-header'>
-                                <div class='cookie-consent--configuration-header-text'>{s name="manager/configuration/title"}{/s}</div>
+                                <div class='cookie-consent--configuration-header-text' role="heading" aria-level="2">{s name="manager/configuration/title"}{/s}</div>
                             </div>
                         {/block}
 

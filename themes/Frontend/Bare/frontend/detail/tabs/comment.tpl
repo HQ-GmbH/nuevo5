@@ -59,7 +59,7 @@
 
     {* Review title *}
     {block name="frontend_detail_tabs_rating_title"}
-        <div class="content--title">
+        <div class="content--title" role="heading" aria-level="2">
             {s name="DetailCommentHeader"}{/s} "{$sArticle.articleName|escape}"
         </div>
     {/block}

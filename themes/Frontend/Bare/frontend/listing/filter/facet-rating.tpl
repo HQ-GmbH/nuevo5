@@ -30,14 +30,16 @@
                                 {foreach $facet->getValues() as $value}
                                     {block name="frontend_listing_filter_facet_rating_container"}
                                         <label for="rating_{$value->getId()}" class="rating-star--outer-container{if $value->isActive()} is--active{/if}">
-                                            <input class="is--hidden" type="checkbox" name="rating" id="rating_{$value->getId()}" value="{$value->getId()}" {if $value->isActive()}checked="checked" {/if}/>
+                                            {* nuevo5 (R5, WCAG 1.1.1, 2.1.1): reachable with the keyboard, with the stars as text *}
+                                            {s name="A11yRatingAtLeast" namespace="frontend/index/accessibility" assign="snippetRatingAtLeast"}{/s}
+                                            <input class="is--visually-hidden" aria-label="{$snippetRatingAtLeast|replace:'%s':$value->getId()|escape}" type="checkbox" name="rating" id="rating_{$value->getId()}" value="{$value->getId()}" {if $value->isActive()}checked="checked" {/if}/>
 
                                             {for $i = 1 to $value->getId()}
-                                                <i class="icon--star"></i>
+                                                <i class="icon--star" aria-hidden="true"></i>
                                             {/for}
 
                                             {for $i = $value->getId() + 1 to 5}
-                                                <i class="icon--star-empty"></i>
+                                                <i class="icon--star-empty" aria-hidden="true"></i>
                                             {/for}
                                             <span class="rating-star--suffix">{s name="RatingStarSuffix"}& more{/s}</span>
                                         </label>

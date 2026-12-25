@@ -735,10 +735,9 @@ body.emotion--preview {
         bottom: 0; left: 0;
         color: #fff;
         font-weight: @font-bold-weight;
-        background: rgba(0, 0, 0, 0.5);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        // nuevo5 (R5): readable on every image (WCAG 1.4.3) and never cut off (WCAG 1.4.4, 1.4.10, 1.4.12)
+        background: rgba(0, 0, 0, 0.6);
+        overflow-wrap: break-word;
     }
 }
 

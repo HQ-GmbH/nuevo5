@@ -1,6 +1,8 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 <div class="modal--checkout-add-article">
     {block name='checkout_ajax_add_title'}
-        <div class="modal--title">
+        <div class="modal--title" role="heading" aria-level="2">
             {if !$sBasketInfo}{s name="AjaxAddHeader"}{/s}{else}{s name='AjaxAddHeaderError'}{/s}{/if}
         </div>
     {/block}
@@ -114,7 +116,7 @@
 
                     {* Cross sellung title *}
                     {block name='checkout_ajax_add_cross_selling_title'}
-                        <div class="panel--title is--underline">
+                        <div class="panel--title is--underline" role="heading" aria-level="2">
                             {s name="AjaxAddHeaderCrossSelling"}{/s}
                         </div>
                     {/block}
