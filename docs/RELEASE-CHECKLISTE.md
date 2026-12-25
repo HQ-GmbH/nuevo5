@@ -29,9 +29,10 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 
 ## 2. Release-Archiv bauen
 
-- [ ] Ab dem ersten Release mit Vue-Komponenten: Frontend-Dateien mit der festgelegten Node-LTS-Version bauen (`npm ci`, dann Build). Die gebauten Dateien kommen ins Archiv; Quellen und Build-Skripte liegen im Repository, damit jede und jeder sie nachbauen kann (AGPLv3).
+- [ ] Ab dem ersten Release mit Vue-Komponenten: Frontend-Dateien mit der festgelegten Node-LTS-Version bauen (`npm ci`, dann `npm run build` in `admin-app/`). Die gebauten Dateien kommen ins Archiv: `web/admin/` und `themes/Frontend/Responsive/javascript.min.json` (minimierte Kopien der Theme-Skripte); Quellen und Build-Skripte liegen im Repository, damit jede und jeder sie nachbauen kann (AGPLv3).
 - [ ] `composer install --no-dev` ausführen. `bin/composer-post-install.sh` entfernt nur Test- und Doku-Ordner von Google-Paketen; Lizenzdateien in `vendor/` dürfen nicht gelöscht werden.
 - [ ] `php .github/scripts/sbom.php notices THIRD-PARTY-LICENSES.txt` erzeugen. Das Skript bricht ab, wenn einem Paket in `vendor/` die Lizenzdatei fehlt, außer bei den in `packagesWithoutLicenseFile` dokumentierten Paketen.
+- [ ] `php .github/scripts/check-theme-javascript.php <entpacktes Archiv>` ist grün: Zu jedem Skript des Themes liegt eine minimierte Kopie bei, die zur Quelle im Archiv passt. `build/update/update.php sign` prüft dasselbe und unterschreibt sonst nicht.
 - [ ] Das Archiv enthält `license.txt`, die Lizenzdateien unter `LICENSES/` (u. a. die nuevo5-Plugin-Erlaubnis), `README.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` (siehe `.gitattributes`), `THIRD-PARTY-LICENSES.txt`, die Lizenzdateien unter `engine/Library/*/` und `vendor/*/*/`.
 
 ## 2a. Update-Paket: gelöschte Dateien entfernen

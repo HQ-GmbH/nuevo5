@@ -42,6 +42,10 @@ Nach einem Abbruch des Updaters bleibt der Shop im Wartungsmodus. Aktualisiere d
 
 Doctrine DBAL 4.6 kennzeichnet MySQL vor 8.4 und MariaDB vor 10.11 als veraltet; mit DBAL 5 entfällt ihre Unterstützung. Auch deshalb gilt für neue Installationen die Empfehlung oben. Details für Plugin-Hersteller: [`docs/handbuch/STICHPUNKTE.md`](./handbuch/STICHPUNKTE.md), Abschnitt DBAL 4.
 
+## Browser
+
+Die Storefront braucht einen Browser mit ES2015, `<picture>` und `srcset`: Chrome, Edge, Firefox und Safari in jeder Fassung, die der Hersteller noch mit Sicherheitsupdates versorgt. Internet Explorer wird nicht unterstützt. Die Hilfsskripte für ältere Browser (picturefill, `CustomEvent`, `Symbol`) lädt der Shop seit dem 25.12.2026 nicht mehr.
+
 ## Webserver
 
 Apache 2.4 mit `mod_rewrite`, `mod_alias` und `AllowOverride All` (Regeln in den mitgelieferten `.htaccess`-Dateien) oder nginx mit der Vorlage `nginx.conf.dist`. Andere Webserver sind möglich, wenn sie die Umschreibregeln und Sperren abbilden; nuevo5 prüft sie nicht.

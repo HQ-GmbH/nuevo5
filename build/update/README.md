@@ -40,6 +40,8 @@ php build/update/update.php sign nuevo5-1.0.1.zip nuevo5-1.0.1.json /Volumes/SCH
 php build/update/update.php verify update.json nuevo5-1.0.1.zip <öffentlicher Schlüssel>
 ```
 
+`sign` bricht ab, wenn im Paket die minimierten Kopien der Theme-Skripte (`themes/Frontend/Responsive/javascript.min.json`) fehlen oder nicht zu den Quellen passen. Dann `npm run build` in `admin-app/` ausführen und das Paket neu packen.
+
 Größe, Prüfsumme, Zahl der Dateien und Daten ergänzt das Werkzeug. Es bricht ab, wenn das Paket unsichere Pfade, Daten von Betreibern oder eine andere Version enthält. `update.json` und das Paket kommen in dasselbe Verzeichnis; der Name des Pakets darf sich danach nicht mehr ändern.
 
 ## Beschreibung erneuern
