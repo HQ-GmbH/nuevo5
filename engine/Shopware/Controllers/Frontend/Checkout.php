@@ -293,6 +293,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $sOrderVariables = $this->View()->getAssign();
         $sOrderVariables['sBasketView'] = $sOrderVariables['sBasket'];
         $sOrderVariables['sBasket'] = $normalizer->normalize($sOrderVariables['sBasketView']);
+        // Neither the session nor the baskets that payment plugins persist need the login data of the customer
+        unset($sOrderVariables['sUserData']['additional']['user']['password'], $sOrderVariables['sUserData']['additional']['user']['encoder']);
 
         $this->session['sOrderVariables'] = new ArrayObject($sOrderVariables, ArrayObject::ARRAY_AS_PROPS);
 

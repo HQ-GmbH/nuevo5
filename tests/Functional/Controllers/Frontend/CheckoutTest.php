@@ -232,6 +232,27 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
         $this->getContainer()->get('modules')->Admin()->logout();
     }
 
+    public function testStoredOrderContainsNoLoginDataOfTheCustomer(): void
+    {
+        $this->loginCustomer();
+        $this->addBasketProduct(self::USER_AGENT);
+        $this->reset();
+        $this->Request()->setHeader('User-Agent', self::USER_AGENT);
+        $this->dispatch('/checkout/confirm');
+
+        $stored = $this->getContainer()->get('session')->get('sOrderVariables');
+        static::assertNotNull($stored);
+        $customer = $stored['sUserData']['additional']['user'];
+        static::assertArrayHasKey('email', $customer);
+        static::assertArrayHasKey('customergroup', $customer);
+        static::assertArrayNotHasKey('password', $customer);
+        static::assertArrayNotHasKey('encoder', $customer);
+
+        $hash = $this->connection->fetchOne('SELECT password FROM s_user WHERE id = ?', [$customer['id']]);
+        static::assertNotEmpty($hash);
+        static::assertStringNotContainsString((string) $hash, serialize($stored->getArrayCopy()));
+    }
+
     public function testRequestPaymentWithoutServiceAgreement(): void
     {
         // Login

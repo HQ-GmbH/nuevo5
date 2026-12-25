@@ -685,9 +685,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
      *    [int]      id
      *    [int]      roleId
      *    [string]   username
-     *    [string]   password
      *    [int]      localeId
-     *    [string]   sessionId
      *    [date]     lastLogin
      *    [string]   name
      *    [string]   email
