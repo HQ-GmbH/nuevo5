@@ -18,11 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Model;
 
+use ReflectionClass;
 use ReflectionMethod;
 use Shopware\Components\Model\ModelEntity;
 
 /**
- * Names of the fields of a model as its setters spell them.
+ * Names of the fields of a model as its properties and setters spell them.
  *
  * ModelEntity::fromArray() finds the setter of a field in any spelling, because method names in PHP are not case
  * sensitive: "OwnFilter" and "ownfilter" call setOwnFilter() like "ownFilter". Whoever checks, replaces or removes a
@@ -58,9 +59,15 @@ final class FieldNames
      */
     private static function name(ModelEntity|string $model, string $key): string
     {
-        // Some setters differ from their property: setTpl1Variable() for "tpl1variable"
         if ($key === '' || property_exists($model, $key) || !method_exists($model, 'set' . $key)) {
             return $key;
+        }
+
+        // Some setters differ from their property: setTpl1Variable() for "tpl1variable"
+        foreach ((new ReflectionClass($model))->getProperties() as $property) {
+            if (strcasecmp($property->getName(), $key) === 0) {
+                return $property->getName();
+            }
         }
 
         return lcfirst(substr((new ReflectionMethod($model, 'set' . $key))->getName(), 3));

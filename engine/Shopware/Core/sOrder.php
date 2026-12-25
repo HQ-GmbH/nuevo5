@@ -2182,7 +2182,7 @@ EOT;
         }
         Shopware()->Container()->get('corelogger')->error(
             sprintf(
-                'Order %s was saved incompletely: saving stopped after the order itself was created. Transaction number: %s',
+                'Order %s may be incomplete: saving stopped after the order itself was created. Transaction number: %s',
                 $this->incompleteOrder['number'],
                 $this->bookingId ?: '-'
             ),

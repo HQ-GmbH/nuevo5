@@ -43,5 +43,6 @@ class FieldNamesTest extends TestCase
     public function testNamesOfPropertiesStay(): void
     {
         static::assertSame(['tpl1variable' => 'a'], FieldNames::canonical(Site::class, ['tpl1variable' => 'a']));
+        static::assertSame(['tpl1variable' => 'a'], FieldNames::canonical(Site::class, ['TPL1Variable' => 'a']));
     }
 }

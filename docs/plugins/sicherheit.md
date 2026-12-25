@@ -83,7 +83,7 @@ unset($data['approved']);
 $model->fromArray($data);
 ```
 
-Controller auf Basis von `Shopware_Controllers_Backend_Application` und die Ressourcen der REST-API machen das selbst.
+Controller auf Basis von `Shopware_Controllers_Backend_Application` und die Ressourcen der REST-API machen das selbst. In `save($data)` heißen die Felder deshalb wie die Eigenschaften des Models, auch wenn die Anfrage sie anders schreibt (`articleID` wird zu `articleId`).
 
 ## Geheime und versteckte Einstellungen
 

@@ -493,6 +493,7 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
      */
     private function useDeclaredActionName(Enlight_Controller_Action $controller, Enlight_Controller_Request_Request $request): void
     {
+        $request->unsetAttribute('requestedActionName');
         $method = $this->getActionMethod($request);
         if (!method_exists($controller, $method)) {
             return;
@@ -504,6 +505,8 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
         ) {
             return;
         }
+        // The view renderer finds templates of plugins that are named after the spelling of the address
+        $request->setAttribute('requestedActionName', $request->getActionName());
         $request->setActionName(substr($declared, 0, -\strlen('Action')));
     }
 

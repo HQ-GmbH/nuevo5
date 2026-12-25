@@ -20,11 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\User;
 use Shopware\Components\Random;
+use Shopware\Models\User\User as UserModel;
 
 class Shopware_Controllers_Api_Users extends Shopware_Controllers_Api_Rest
 {
@@ -84,9 +89,7 @@ class Shopware_Controllers_Api_Users extends Shopware_Controllers_Api_Rest
             $this->Request()->setPost('password', $passwordPlain);
         }
 
-        if ($this->Request()->getParam('apiKey') && \strlen($this->Request()->getParam('apiKey')) < 40) {
-            throw new CustomValidationException('apiKey is too short. The minimal length is 40.');
-        }
+        $this->checkApiKey();
 
         $user = $this->resource->create($this->Request()->getPost());
 
@@ -112,9 +115,7 @@ class Shopware_Controllers_Api_Users extends Shopware_Controllers_Api_Rest
     {
         $id = (int) $this->Request()->getParam('id');
 
-        if ($this->Request()->getParam('apiKey') && \strlen($this->Request()->getParam('apiKey')) < 40) {
-            throw new CustomValidationException('apiKey is too short. The minimal length is 40.');
-        }
+        $this->checkApiKey();
 
         $params = $this->Request()->getPost();
 
@@ -160,5 +161,18 @@ class Shopware_Controllers_Api_Users extends Shopware_Controllers_Api_Rest
         $this->resource->delete($id);
 
         $this->View()->assign(['success' => true]);
+    }
+
+    /**
+     * nuevo5: the resource accepts the field in any spelling
+     *
+     * @throws CustomValidationException
+     */
+    private function checkApiKey(): void
+    {
+        $apiKey = FieldNames::canonical(UserModel::class, $this->Request()->getPost())['apiKey'] ?? null;
+        if ($apiKey && \strlen((string) $apiKey) < 40) {
+            throw new CustomValidationException('apiKey is too short. The minimal length is 40.');
+        }
     }
 }

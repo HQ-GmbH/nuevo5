@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-25; see CHANGELOG.md and the Git history for details.
+
 /**
  * Controller of the enlight view renderer plugin
  *
@@ -134,7 +137,7 @@ class Enlight_Controller_Plugins_ViewRenderer_Bootstrap extends Enlight_Plugin_B
     public function onPreDispatch(Enlight_Event_EventArgs $args)
     {
         if ($this->shouldRender() && !$this->Action()->View()->hasTemplate()) {
-            $this->Action()->View()->loadTemplate($this->getTemplateName());
+            $this->Action()->View()->loadTemplate($this->getExistingTemplateName());
         }
     }
 
@@ -296,6 +299,27 @@ class Enlight_Controller_Plugins_ViewRenderer_Bootstrap extends Enlight_Plugin_B
         $templateName = implode(DIRECTORY_SEPARATOR, $parts) . '.tpl';
 
         return $templateName;
+    }
+
+    /**
+     * nuevo5: the request has the spelling of the method. If there is no template for it, a template for the spelling
+     * of the address applies ("showlist.tpl" instead of "show_list.tpl").
+     */
+    private function getExistingTemplateName(): string
+    {
+        $name = $this->getTemplateName();
+        $request = $this->Action()->Request();
+        $requested = $request->getAttribute('requestedActionName');
+        if ($requested === null || $requested === $request->getActionName() || $this->engine->templateExists($name)) {
+            return $name;
+        }
+
+        $declared = $request->getActionName();
+        $request->setActionName($requested);
+        $other = $this->getTemplateName();
+        $request->setActionName($declared);
+
+        return $this->engine->templateExists($other) ? $other : $name;
     }
 
     /**

@@ -215,15 +215,15 @@ class PropertyGroup extends Resource
                 $params['comparable'] = 0;
             }
 
-            if (!isset($params['sortmode']) || empty($params['sortmode'])) {
-                // Set sortmode
-                $params['sortmode'] = 0;
+            if (!isset($params['sortMode']) || empty($params['sortMode'])) {
+                // Set sortMode
+                $params['sortMode'] = 0;
             }
 
             // Sortmode equals the old article_count sorting?
-            if ($params['sortmode'] == 2) {
+            if ($params['sortMode'] == 2) {
                 // Fallback to the default sorting
-                $params['sortmode'] = 0;
+                $params['sortMode'] = 0;
             }
         } else {
             if (isset($params['name']) && empty($params['name'])) {

@@ -82,6 +82,15 @@ class PropertyGroupTest extends TestCase
         return $group->getId();
     }
 
+    public function testCreateKeepsTheSortingInAnySpelling(): void
+    {
+        foreach (['sortmode', 'sortMode', 'SortMode'] as $field) {
+            $group = $this->resource->create(['name' => 'n5 ' . $field, $field => 1]);
+            static::assertSame(1, (int) $group->getSortMode(), $field);
+            $this->resource->delete($group->getId());
+        }
+    }
+
     #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful($id)
     {

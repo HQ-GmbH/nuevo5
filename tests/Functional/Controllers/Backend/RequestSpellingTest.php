@@ -20,14 +20,18 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_Controller_Action;
 use Enlight_Controller_Exception;
+use Enlight_Controller_Request_RequestTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\User as UserResource;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Acl;
+use Shopware_Controllers_Api_Users;
 
 /**
  * Names of actions and fields work in several spellings; checks have to hold for all of them.
@@ -88,6 +92,36 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('widgets/listing/' . $spelling . '?sCategory=5');
 
         static::assertSame([$expected], $seen);
+    }
+
+    #[TestWith(['showlist'])]
+    #[TestWith(['SHOWLIST'])]
+    public function testTemplatesNamedAfterTheAddressOfAPlugin(string $spelling): void
+    {
+        $directory = sys_get_temp_dir() . '/n5_' . bin2hex(random_bytes(6));
+        $file = $directory . '/frontend/n5_spelling/showlist.tpl';
+        mkdir(\dirname($file), 0700, true);
+        file_put_contents($file, 'n5 template');
+        $this->getContainer()->get('events')->addListener('Enlight_Controller_Dispatcher_ControllerPath_Frontend_N5Spelling', static fn (): Enlight_Controller_Action => new class() extends Enlight_Controller_Action {
+            public function showListAction(): void
+            {
+            }
+        });
+        $template = $this->getContainer()->get('template');
+        $directories = $template->getTemplateDir();
+        $template->addTemplateDir($directory);
+
+        try {
+            $this->dispatch('/n5Spelling/' . $spelling);
+            static::assertSame('n5 template', $this->Response()->getBody());
+            static::assertSame('showList', $this->Request()->getActionName());
+        } finally {
+            $template->setTemplateDir($directories);
+            unlink($file);
+            rmdir(\dirname($file));
+            rmdir(\dirname($file, 2));
+            rmdir($directory);
+        }
     }
 
     public function testProductExport(): void
@@ -189,6 +223,20 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
 
         $resource->update($id, ['Password' => 'n5-new-secret']);
         static::assertNotSame('n5-new-secret', $connection->fetchOne('SELECT password FROM s_core_auth WHERE id = ?', [$id]));
+
+        $controller = new Shopware_Controllers_Api_Users($resource);
+        foreach (['apiKey', 'ApiKey'] as $field) {
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            $request->setPost([$field => 'short']);
+            $request->setParam('id', $id);
+            $controller->setRequest($request);
+            try {
+                $controller->putAction();
+                static::fail($field . ' was not refused');
+            } catch (CustomValidationException $exception) {
+                static::assertStringContainsString('apiKey', $exception->getMessage());
+            }
+        }
     }
 
     #[TestWith(['/note'])]

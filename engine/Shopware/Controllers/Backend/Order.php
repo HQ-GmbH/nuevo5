@@ -2091,9 +2091,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 $unit = $mainVariant->getUnit();
             }
             $data['unit'] = $unit instanceof Unit ? $unit->getName() : null;
-            $data['packunit'] = $variant->getPackUnit();
-            if (!\is_string($data['packunit']) && $mainVariant instanceof ProductVariant) {
-                $data['packunit'] = $mainVariant->getPackUnit();
+            $data['packUnit'] = $variant->getPackUnit();
+            if (!\is_string($data['packUnit']) && $mainVariant instanceof ProductVariant) {
+                $data['packUnit'] = $mainVariant->getPackUnit();
             }
 
             $languageData = Shopware()->Db()->fetchRow(
