@@ -422,7 +422,7 @@ class AppCache extends HttpCache
 
         if ($response->getEtag() === null) {
             // Weak: the web server may compress the page. The tag only tells versions of a page apart, a cryptographic hash
-            // took a third of the time of a page from the cache.
+            // took up to 30 % of the time of a page from the cache.
             $response->setEtag(hash('xxh128', $content), true);
         }
 
