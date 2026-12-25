@@ -302,6 +302,25 @@ class Enlight_Controller_Plugins_ViewRenderer_Bootstrap extends Enlight_Plugin_B
     }
 
     /**
+     * Initials the Enlight_Template_Manager.
+     */
+    protected function initEngine()
+    {
+        if ($this->engine === null) {
+            $this->engine = Shopware()->Container()->get(\Enlight_Template_Manager::class);
+        }
+    }
+
+    /**
+     * Initials the Enlight_View_Default
+     */
+    protected function initView()
+    {
+        $view = new Enlight_View_Default($this->engine);
+        $this->Action()->setView($view);
+    }
+
+    /**
      * nuevo5: the request has the spelling of the method. If there is no template for it, a template for the spelling
      * of the address applies ("showlist.tpl" instead of "show_list.tpl").
      */
@@ -320,24 +339,5 @@ class Enlight_Controller_Plugins_ViewRenderer_Bootstrap extends Enlight_Plugin_B
         $request->setActionName($declared);
 
         return $this->engine->templateExists($other) ? $other : $name;
-    }
-
-    /**
-     * Initials the Enlight_Template_Manager.
-     */
-    protected function initEngine()
-    {
-        if ($this->engine === null) {
-            $this->engine = Shopware()->Container()->get(\Enlight_Template_Manager::class);
-        }
-    }
-
-    /**
-     * Initials the Enlight_View_Default
-     */
-    protected function initView()
-    {
-        $view = new Enlight_View_Default($this->engine);
-        $this->Action()->setView($view);
     }
 }
