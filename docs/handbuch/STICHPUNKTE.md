@@ -3437,3 +3437,21 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Was: Anleitung für Hersteller, vom kleinsten Plugin mit einer Seite im Backend bis zu jedem Erweiterungspunkt. Beispiele und Vorlagen darf jeder übernehmen (MIT-0).
 - Wo: [`docs/plugins/README.md`](../plugins/README.md), Dateien in `plugin-sdk/examples/` und `plugin-sdk/templates/`.
 - Neue Plugins nutzen im Shop kein jQuery mehr. Bestehende Plugins mit jQuery laufen weiter, ein Enddatum gibt es nicht.
+
+### Bilder in Themes
+
+<a id="bilder-in-themes"></a>
+- Artikelboxen (`listing/product-box/*.tpl`) und `blog/box.tpl` nehmen die Variable `imageLoading` an: `{include file="frontend/listing/box_article.tpl" imageLoading="lazy"}`. Ohne die Variable lädt das Bild sofort wie bisher.
+- `{imageSize image=$sArticle.media thumbnail=0}` schreibt `width` und `height` des Vorschaubilds. Fehlt die Größe in der Medienverwaltung oder ist es ein SVG, kommt nichts heraus.
+- Nur dort verwenden, wo das CSS dem Bild keine Höhe vorgibt. Artikelboxen, Bildergalerie, Slider und Einkaufswelten halten den Platz schon frei; Attribute würden Bilder dort verzerren.
+- Eigene Templates, die diese Dateien überschreiben, laufen unverändert weiter und laden ihre Bilder wie bisher.
+- Slider: Der Artikel-Slider lädt seine Bilder, sobald der Mauszeiger darauf steht oder er sich bewegt; die Bildergalerie lädt immer das vorige und nächste Bild mit.
+
+### Datenbankabfragen und Messung
+
+<a id="datenbankabfragen-und-messung"></a>
+- Stammdaten, die eine Seite mehrfach braucht, mit `Nuevo5\Components\Dbal\ReferenceRows::fetch()` lesen. Das Ergebnis gilt höchstens 5 Sekunden und nur im selben Aufruf. Schreiben über DBAL, Doctrine ORM oder `Shopware()->Db()`, Transaktionen und Sperren beenden es.
+- Ergebnisse mit mehr als 1.000 Zeilen werden nicht gemerkt.
+- Nicht für Warenkorb, Bestellungen, Kunden, Bestand und Preise verwenden. Änderungen, die ein anderer Aufruf oder eine zweite eigene Datenbankverbindung schreibt, sieht der laufende Aufruf erst nach den 5 Sekunden.
+- Eigene Listen der Admin-API: Spalten mit eindeutigem Index bekommen `unique: true`. Bei Listen mit vielen Verknüpfungen `apply($builder, $query, true)` aufrufen, wenn die ID der Haupttabelle der Schlüssel ist.
+- Messen: `build/performance/README.md`. Grenzen für die Zahl der Abfragen: `tests/Functional/Performance/QueryCountTest.php`.

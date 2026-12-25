@@ -177,6 +177,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Blogartikel auf der Artikelseite: zugeordnete Beiträge mit Bild, Datum und Kurztext, Anzahl und Reihenfolge je Shop, standardmäßig aus | in Arbeit | Kunden, Betreiber | 2026-12-22 | [Blogartikel auf der Artikelseite](docs/handbuch/STICHPUNKTE.md#blog-am-artikel) |
 | Einkaufswelten füllen freie Flächen selbst mit Artikeln aus Product Streams oder Kategorien, auch mit Schaltfläche „Weitere Artikel laden“ | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-23 | [Freie Flächen füllen](docs/handbuch/STICHPUNKTE.md#einkaufswelten-freie-flaechen) |
 | Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
+| Bilder: Hauptbild zuerst, Bilder unterhalb des sichtbaren Bereichs beim Scrollen, Platz im Blog freigehalten | umgesetzt | Betreiber, Theme-Anbieter | 2026-12-25 | [Bilder in Themes](docs/handbuch/STICHPUNKTE.md#bilder-in-themes) |
 
 ## Demodaten
 
@@ -254,6 +255,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | Testgrundlage für Module des neuen Backends: Funktionstests mit einzelnen Rechten, Prüfung der Antworten gegen OpenAPI, Browsertest aller Modulseiten mit axe-core | umgesetzt | Entwicklung | 2026-12-22 | [Tests für Module des neuen Backends](docs/handbuch/STICHPUNKTE.md#tests-für-module-des-neuen-backends) |
 | Plugin-Migrationstool: Regeln und Umbauten nach einem Praxistest mit neun quelloffenen Plugins (Rückgabetypen, Konsolenbefehle, private Dienste, fehlende Klassen, weniger Fehlalarme) | in Arbeit | Plugin-Anbieter, Betreiber | 2026-12-22 | [Plugin-Migrationstool](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool) |
 | Wöchentlicher Test gegen MariaDB 10.6, Apache-Regeln und nginx-Vorlage in der CI geprüft, Browsertest von Storefront und neuem Backend als Pflicht (auch „serious“) | umgesetzt | Entwicklung | 2026-12-23 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
+| Messung von Seiten eines Testshops: Abfragen, gelesene Zeilen, Speicher und Größen zweier Stände vergleichen | umgesetzt | Entwicklung | 2026-12-25 | [Datenbankabfragen und Messung](docs/handbuch/STICHPUNKTE.md#datenbankabfragen-und-messung) |
 
 ## Composer und SBOM
 
