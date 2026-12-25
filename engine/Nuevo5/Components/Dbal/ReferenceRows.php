@@ -36,7 +36,17 @@ final class ReferenceRows
 
     private const MAX_ENTRIES = 500;
 
-    private const READING = '/^[\s(]*(?:select|show|set|with|explain|describe|start|begin|commit|savepoint|release)\b/i';
+    /**
+     * Larger results, for example the addresses of a sitemap, are read once and would only fill the memory.
+     */
+    private const MAX_ROWS = 1000;
+
+    private const MAX_KEY_LENGTH = 65536;
+
+    /**
+     * Not with a second statement behind it; a common table expression (WITH) can also write.
+     */
+    private const READING = '/^[\s(]*(?:select|show|set|explain|describe|start|begin|commit|savepoint|release)\b(?!.*;\s*\w)/is';
 
     /**
      * Whoever locks reads the current state afterwards.
@@ -172,10 +182,13 @@ final class ReferenceRows
         }
         $value = $load();
         $tables = array_map('strtolower', $tables);
-        if ($tables === [] || array_intersect_key(array_fill_keys($tables, true), $this->prepared) !== []) {
+        if ($tables === [] || \strlen($key) > self::MAX_KEY_LENGTH || (\is_array($value) && \count($value) > self::MAX_ROWS)
+            || array_intersect_key(array_fill_keys($tables, true), $this->prepared) !== []) {
             return $value;
         }
-        if (\count($this->entries) >= self::MAX_ENTRIES) {
+        // The first entry is the oldest one: a long command does not keep what no longer counts
+        $oldest = reset($this->entries);
+        if (\count($this->entries) >= self::MAX_ENTRIES || ($oldest !== false && abs($now - $oldest[0]) >= self::MAX_SECONDS)) {
             $this->clear();
         }
         $this->entries[$key] = [$now, $value];
