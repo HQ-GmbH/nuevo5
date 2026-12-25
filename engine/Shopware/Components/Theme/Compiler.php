@@ -296,6 +296,48 @@ class Compiler
     }
 
     /**
+     * Helper function which reads and creates the theme timestamp for the css and js files.
+     *
+     * @return string
+     */
+    public function getThemeTimestamp(Shop $shop)
+    {
+        return $this->timestampPersistor->getCurrentTimestamp($shop->getId());
+    }
+
+    /**
+     * @param int $timestamp
+     *
+     * @return void
+     */
+    public function createThemeTimestamp(Shop $shop, $timestamp)
+    {
+        $this->timestampPersistor->updateTimestamp($shop->getId(), $timestamp);
+    }
+
+    /**
+     * Clear existing theme cache
+     * Removes all assets and timestamp files
+     *
+     * @param int $timestamp
+     *
+     * @return void
+     */
+    public function clearThemeCache(Shop $shop, $timestamp)
+    {
+        if ($shop->getMain()) {
+            $shop = $shop->getMain();
+        }
+
+        $files = [
+            $this->pathResolver->buildTimestampName($timestamp, $shop, 'css'),
+            $this->pathResolver->buildTimestampName($timestamp, $shop, 'js'),
+        ];
+
+        $this->clearDirectory($files);
+    }
+
+    /**
      * @param array<string> $files
      */
     private function joinJavascript(array $files): string
@@ -340,48 +382,6 @@ class Compiler
     private function compressSources(string $sources): string
     {
         return $sources === '' ? '' : $this->jsCompressor->compress($sources) . ";\n";
-    }
-
-    /**
-     * Helper function which reads and creates the theme timestamp for the css and js files.
-     *
-     * @return string
-     */
-    public function getThemeTimestamp(Shop $shop)
-    {
-        return $this->timestampPersistor->getCurrentTimestamp($shop->getId());
-    }
-
-    /**
-     * @param int $timestamp
-     *
-     * @return void
-     */
-    public function createThemeTimestamp(Shop $shop, $timestamp)
-    {
-        $this->timestampPersistor->updateTimestamp($shop->getId(), $timestamp);
-    }
-
-    /**
-     * Clear existing theme cache
-     * Removes all assets and timestamp files
-     *
-     * @param int $timestamp
-     *
-     * @return void
-     */
-    public function clearThemeCache(Shop $shop, $timestamp)
-    {
-        if ($shop->getMain()) {
-            $shop = $shop->getMain();
-        }
-
-        $files = [
-            $this->pathResolver->buildTimestampName($timestamp, $shop, 'css'),
-            $this->pathResolver->buildTimestampName($timestamp, $shop, 'js'),
-        ];
-
-        $this->clearDirectory($files);
     }
 
     /**

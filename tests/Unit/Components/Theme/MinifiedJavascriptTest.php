@@ -138,7 +138,7 @@ class MinifiedJavascriptTest extends TestCase
      */
     public function testNamesOfTheScriptsAreReadFromTheThemeClass(): void
     {
-        $theme = \dirname(__DIR__, 4) . '/themes/Frontend/Responsive/';
+        $theme = __DIR__ . '/../../../../themes/Frontend/Responsive/';
         $names = MinifiedJavascript::scriptsOfTheme((string) file_get_contents($theme . 'Theme.php'));
 
         static::assertContains('src/js/jquery.plugin-base.js', $names);
