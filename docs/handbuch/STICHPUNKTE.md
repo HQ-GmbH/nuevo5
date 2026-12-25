@@ -1662,6 +1662,20 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Tun: Transaktionsnummer beim Zahlungsanbieter vergleichen, beim Kunden nachfragen, Bestellung ergänzen oder stornieren. Die Ursache steht im Log des Shops mit Bestellnummer.
 - Grenze: Geprüft werden die neuesten 20.000 Bestellungen.
 
+### PDF-Belege für Screenreader
+
+- Was (seit 25.12.2026): Neue PDF des Shops enthalten eine Struktur, mit der Screenreader sie vorlesen können: Überschriften, Absätze, Tabellen mit Kopfzellen auch über mehrere Seiten, Listen, Links, Alternativtexte, Sprache und Titel. Kopf und Fuß, die sich auf jeder Seite wiederholen, werden einmal vorgelesen, der Fuß am Ende des Belegs. Das ersetzt die Angabe „Seiten werden mit FPDI übernommen“ im Abschnitt zu ZUGFeRD.
+- Wofür: Rechnung, Lieferschein, Gutschrift, Stornorechnung, eigene Belegarten, SEPA-Mandat, Gewährleistungshinweis zur Bestellbestätigung und ZUGFeRD-PDFs.
+- Nichts zu tun: Die Funktion ist an. Aussehen, Nummern, Buchungen und die Regeln für Stornos bleiben gleich. Schon ausgestellte Belege sind Dateien und bleiben unverändert.
+- Eigene Texte und Vorlagen: Bilder brauchen einen Alternativtext, Tabellen Kopfzellen. Fehlt etwas, entsteht der Beleg trotzdem, trägt aber keine Kennzeichnung „PDF/UA-1“; den Grund nennt das Log (`corelogger`, Stufe `info`). Einzelheiten: [`docs/plugins/pdf-belege.md`](../plugins/pdf-belege.md).
+- Gewährleistungshinweis: Die Mitteilung der EU ist ein Bild. Vorgelesen wird der Text aus der Einstellung `nuevo5GuaranteeNoticeAlt`, sonst nur der Titel. Trage dort den vollständigen Text der Mitteilung ein.
+- Grenzen: Die automatische Prüfung erkennt nur technische Mängel. Ob Reihenfolge und Alternativtexte verständlich sind, zeigt nur ein Test mit einem Screenreader. Die Kennzeichnung sagt nicht aus, dass ein Beleg alle gesetzlichen Anforderungen erfüllt. Keine Rechtsberatung.
+- Kontrast der mitgelieferten Vorlagen: Text auf Weiß mit mindestens 4,7:1 (WCAG AA verlangt 4,5:1). Die Fußzeile ist mit etwa 5,8 Punkt klein; WCAG schreibt keine Mindestgröße vor. Größer geht es unter „PDF-Belege“ im Bereich „Fußzeile“.
+- Dateigröße: eine Seite wächst um etwa 10 KB, eine Rechnung mit 400 Positionen von 113 auf 478 KB.
+- Abschalten: `'pdf' => ['accessible' => false]` in der `config.php`.
+- Wenn etwas schiefgeht: Lässt sich ein Beleg nicht mit Struktur erzeugen, entsteht er wie früher ohne, mit einer Warnung im Log. ZUGFeRD fällt ebenso auf den bisherigen Weg mit FPDI zurück.
+- Fundstellen: `engine/Nuevo5/Components/Pdf` (`TaggedCanvas`, `TaggedCpdf`, `PageStructure`, `StructureTree`, `StructureCheck`), `HtmlToPdfRenderer::renderTagged()`, `ZugferdPdfWriter`, `.github/scripts/check-pdfa.sh`.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -3158,6 +3172,13 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Achtung: Jede Buchung zählt, auch eine wiederholte. Wer Nachrichten mehrfach bekommt, merkt sich ihre Kennung in einer eigenen Tabelle.
 - Anleitung: `docs/plugins/bestellung-bestand.md`.
 
+### Belegvorlagen und PDF für Screenreader
+
+- Vorhandene Vorlagen, Smarty-Blöcke und Ereignisse funktionieren weiter; `HtmlToPdfRenderer::render()` hat dieselbe Signatur.
+- Überschreibst du Kopfzellen in `documents/index.tpl`, übernimm `role="columnheader"`, in der Summentabelle `role="rowheader"`. Sonst fehlt dem Beleg nur die Kennzeichnung PDF/UA-1.
+- Eigene PDF: `Nuevo5\Components\Pdf\DocumentLanguage::declare($html, 'de_DE')` ergänzt die Sprache.
+- Anleitung: [`docs/plugins/pdf-belege.md`](../plugins/pdf-belege.md).
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3505,3 +3526,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Nicht für Warenkorb, Bestellungen, Kunden, Bestand und Preise verwenden. Änderungen, die ein anderer Aufruf oder eine zweite eigene Datenbankverbindung schreibt, sieht der laufende Aufruf erst nach den 5 Sekunden.
 - Eigene Listen der Admin-API: Spalten mit eindeutigem Index bekommen `unique: true`. Bei Listen mit vielen Verknüpfungen `apply($builder, $query, true)` aufrufen, wenn die ID der Haupttabelle der Schlüssel ist.
 - Messen: `build/performance/README.md`. Grenzen für die Zahl der Abfragen: `tests/Functional/Performance/QueryCountTest.php`.
+
+### Prüfung der PDF-Belege mit veraPDF
+
+- `.github/scripts/check-pdfa.sh` prüft alle PDF aus den Funktionstests: jede auf PDF/UA-1, ZUGFeRD zusätzlich auf PDF/A-3b. Jeder Bericht zu jeder Datei zählt, und jeder angegebene Standard braucht einen.
+- Mit `VERAPDF=<Pfad>` nimmt das Skript ein vorhandenes veraPDF, statt es herunterzuladen.
+- Die Klassen in `engine/Nuevo5/Components/Pdf` erweitern geschützte Methoden von Dompdf 3.1. Deshalb nennt `composer.json` genau eine Version. Vor einem Update von Dompdf `AccessiblePdfTest` mit der neuen Version ausführen: Eine geänderte Signatur kann PHP nicht abfangen, dann entstünde kein Beleg.
