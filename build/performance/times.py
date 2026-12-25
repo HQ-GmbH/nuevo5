@@ -218,7 +218,7 @@ def evaluate(blocks, first, second, metric, limit):
     for page, rounds in pages.items():
         medians = [found for found in (copies(rounds, first), copies(rounds, second)) if len(found) > 1]
         if medians:
-            noise[page] = max((max(found) - min(found)) / statistics.mean(found) for found in medians)
+            noise[page] = max((max(found) - min(found)) / (statistics.mean(found) or 1) for found in medians)
     # One control per page is a single draw: no page counts as quieter than most pages are.
     general = percentile(noise.values(), 0.9) if noise else None
     rows = {}
@@ -226,7 +226,7 @@ def evaluate(blocks, first, second, metric, limit):
         one, two = [values(block, first) for block in rounds], [values(block, second) for block in rounds]
         flat = [[value for entry in side for value in entry] for side in (one, two)]
         medians = [statistics.median(side) for side in flat]
-        change = (medians[1] - medians[0]) / medians[0] if medians[0] else 0
+        change = (medians[1] - medians[0]) / (medians[0] or medians[1] or 1)
         low, high = interval(one, two)
         threshold = max(noise.get(page, 0), general or 0)
         verdict = 'unbekannt' if general is None else 'gleich' if abs(change) <= threshold or low <= 0 <= high \
