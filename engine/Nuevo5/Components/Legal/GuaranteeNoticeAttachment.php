@@ -140,9 +140,7 @@ class GuaranteeNoticeAttachment
                 trim((string) $this->config->get('nuevo5GuaranteeNoticeAlt'))
             );
             $html = (string) $this->events->filter(self::EVENT_FILTER_HTML, $html, $arguments);
-            // Language for screen readers
-            $locale = $this->contextService?->getShopContext()->getShop()->getLocale();
-            $html = DocumentLanguage::declare($html, $locale === null ? '' : (string) $locale->getLocale());
+            $html = DocumentLanguage::declare($html, $this->locale());
 
             $attachment = [
                 'filename' => GuaranteeNoticeDocument::filename($this->snippet('GuaranteeDocumentFilename'), $orderNumber),
@@ -271,6 +269,18 @@ class GuaranteeNoticeAttachment
             'articleNumber' => $this->snippet('GuaranteeDocumentArticleNumber'),
             'years' => $this->snippet('GuaranteeDocumentYears'),
         ];
+    }
+
+    /**
+     * Language for screen readers; "" if the mail is sent without a shop, e.g. on the command line
+     */
+    private function locale(): string
+    {
+        try {
+            return (string) $this->contextService?->getShopContext()->getShop()->getLocale()?->getLocale();
+        } catch (Throwable) {
+            return '';
+        }
     }
 
     private function snippet(string $name): string
