@@ -188,7 +188,7 @@ curl -s -o /dev/null -D - -H 'Host: shop.example' -H 'X-Forwarded-Proto: https' 
 - **`304` bei Wiederbesuch** gibt es für Besucher, die auf der Seite nichts Eigenes haben. Angemeldete Kunden und Besucher mit Warenkorb, Merkzettel oder Vergleich bekommen immer die ganze Seite, weil der Shop ihre Blöcke bei jedem Aufruf neu erzeugt und Varnish den fertigen Inhalt vor dem Senden nicht kennt. Der eingebaute Cache kann `304` auch ihnen schicken. Nach jedem Leeren, auch eines einzelnen Artikels, und spätestens nach 5 Minuten überträgt Varnish jede Seite einmal neu. Ein Block eines Plugins, der auch ohne solche Merkmale bei jedem Aufruf anders ist, kann für wiederkehrende Besucher deshalb bis zu 5 Minuten alt sein. Hilfe: den Block per JavaScript nachladen oder die Zeit in `shop_new_revision` verkürzen.
 - `GET` mit einem Inhalt (Body) lehnt Varnish für Seiten des Shops mit 400 ab. Browser senden so etwas nicht; Schnittstellen und Backends sind nicht betroffen.
 - Dateien (Bilder, CSS, JavaScript) reicht Varnish nur durch. Der HTTPS-Server kann sie direkt ausliefern.
-- Seiten komprimiert Varnish mit gzip. Brotli gibt es höchstens im HTTPS-Server davor.
+- Seiten komprimiert Varnish mit gzip. Dateien reicht es durch; sie kommen mit Brotli an, wenn der Webserver dahinter es kann ([`komprimierung.md`](./komprimierung.md)).
 - HTTP/2 zum Besucher übernimmt der HTTPS-Server.
 
 ## 9. Regeln im Einzelnen

@@ -30,10 +30,24 @@ server {
     # Erst einschalten, wenn der Shop dauerhaft nur über HTTPS läuft:
     # add_header Strict-Transport-Security "max-age=31536000" always;
 
+    # Textdateien komprimiert ausliefern. Bilder, Videos, Archive, PDF und WOFF-Schriften sind es schon. HTML steht nicht
+    # in der Liste, weil nginx es immer komprimiert.
     gzip on;
+    gzip_vary on;       # Vary: Accept-Encoding, damit Caches davor die Fassungen auseinanderhalten
+    gzip_proxied any;   # auch für Anfragen, die über einen Proxy oder ein CDN kommen
     gzip_comp_level 5;
-    gzip_types text/plain text/css text/xml application/xml application/javascript application/json
-        image/svg+xml font/woff font/woff2;
+    gzip_types text/plain text/css text/javascript text/xml application/javascript application/json
+        application/manifest+json application/xml application/xhtml+xml application/rss+xml application/atom+xml
+        application/wasm image/svg+xml;
+
+    # Brotli kommt aus dem Zusatzmodul ngx_brotli, das nicht zu nginx gehört. Ist es auf dem Server geladen, die
+    # folgenden Zeilen einkommentieren; gzip bleibt für alle anderen Browser an. Ohne das Modul startet nginx damit nicht.
+    # Nicht getestet (docs/handbuch/komprimierung.md).
+    # brotli on;
+    # brotli_comp_level 5;
+    # brotli_types text/plain text/css text/javascript text/xml application/javascript application/json
+    #     application/manifest+json application/xml application/xhtml+xml application/rss+xml application/atom+xml
+    #     application/wasm image/svg+xml;
 
     ## Gesperrte Verzeichnisse (Antwort 404). Präfix mit ^~: keine weitere Regel greift.
 
