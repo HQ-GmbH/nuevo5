@@ -10,7 +10,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && npm run theme-javascript",
+    "theme-javascript": "node build/theme-javascript.ts",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "sdk-shims": "node build/sdk-shims.ts",
