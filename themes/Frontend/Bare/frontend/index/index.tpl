@@ -258,6 +258,17 @@
                 var snippets = snippets || { "noCookiesNotice": {s json="true" name='IndexNoCookiesNotice'}{/s} };
                 {* nuevo5 (R5): texts for screen readers, used by jquery.accessibility.js *}
                 var a11ySnippets = a11ySnippets || {
+                    "fieldRequired": {s json="true" name='A11yFieldRequired' namespace='frontend/index/accessibility'}{/s},
+                    "checkboxRequired": {s json="true" name='A11yCheckboxRequired' namespace='frontend/index/accessibility'}{/s},
+                    "selectConfirm": {s json="true" name='A11ySelectConfirm' namespace='frontend/index/accessibility'}{/s},
+                    "dateCalendar": {s json="true" name='A11yDateCalendar' namespace='frontend/index/accessibility'}{/s},
+                    "datePreviousMonth": {s json="true" name='A11yDatePreviousMonth' namespace='frontend/index/accessibility'}{/s},
+                    "dateNextMonth": {s json="true" name='A11yDateNextMonth' namespace='frontend/index/accessibility'}{/s},
+                    "dateYear": {s json="true" name='A11yDateYear' namespace='frontend/index/accessibility'}{/s},
+                    "dateHour": {s json="true" name='A11yDateHour' namespace='frontend/index/accessibility'}{/s},
+                    "dateMinute": {s json="true" name='A11yDateMinute' namespace='frontend/index/accessibility'}{/s},
+                    "dateSecond": {s json="true" name='A11yDateSecond' namespace='frontend/index/accessibility'}{/s},
+                    "fieldErrorPrefix": {s json="true" name='FormFieldErrorPrefix' namespace='frontend/_includes/form_field_error'}{/s},
                     "cartAdded": {s json="true" name='A11yCartAdded' namespace='frontend/index/accessibility'}{/s},
                     "cartRemoved": {s json="true" name='A11yCartRemoved' namespace='frontend/index/accessibility'}{/s},
                     "cartEmpty": {s json="true" name='A11yCartEmpty' namespace='frontend/index/accessibility'}{/s},
