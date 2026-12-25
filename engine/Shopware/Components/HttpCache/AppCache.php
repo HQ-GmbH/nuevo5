@@ -156,11 +156,16 @@ class AppCache extends HttpCache
             $response->headers->addCacheControlDirective('no-store');
         }
 
+        if (!$isPage) {
+            // nuevo5: only the content of a block gets into the page, its headers and cookies are dropped
+            return $response;
+        }
+
         $response = $this->handleCookies($request, $response);
 
         $this->filterHttp2ServerPushHeader($request, $response);
 
-        if ($isPage && !$response->headers->hasCacheControlDirective('no-store')) {
+        if (!$response->headers->hasCacheControlDirective('no-store')) {
             $this->answerRepeatedVisit($request, $response);
         }
 

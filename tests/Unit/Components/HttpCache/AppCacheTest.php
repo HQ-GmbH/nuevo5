@@ -34,10 +34,16 @@ use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\CookieBundle\CookieGroupCollection;
+use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
+use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
+use Shopware\Bundle\CookieBundle\Structs\CookieStruct;
 use Shopware\Components\HttpCache\AppCache;
 use Shopware\Components\HttpCache\Store;
+use Shopware\Components\Privacy\CookieRemoveSubscriber;
 use Shopware\Kernel;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -179,6 +185,37 @@ class AppCacheTest extends TestCase
         $changed = $cache->handle($this->createPageRequest([], $tag));
         static::assertSame(200, $changed->getStatusCode());
         static::assertSame('basket 2', $changed->getContent());
+    }
+
+    /**
+     * Cookies the visitor has not allowed are removed with the page, also if it contains blocks (ESI).
+     */
+    public function testCookiesOfAPageWithBlocks(): void
+    {
+        $technical = new CookieGroupStruct(CookieGroupStruct::TECHNICAL, 'technical', '', true);
+        $technical->addCookie(new CookieStruct('session', '/^session$/', 'session', CookieGroupStruct::TECHNICAL));
+        $headers = [
+            'Cache-Control' => 'public, s-maxage=100',
+            CookieRemoveHandler::COOKIE_CONFIG_KEY => json_encode(['cookieNoteMode' => CookieRemoveSubscriber::COOKIE_MODE_NOTICE], JSON_THROW_ON_ERROR),
+            CookieRemoveHandler::COOKIE_GROUP_COLLECTION_KEY => base64_encode(serialize(new CookieGroupCollection([$technical]))),
+        ];
+        $cache = $this->createCache(static function (Request $request) use ($headers): Response {
+            if (str_contains($request->getRequestUri(), 'block')) {
+                return new Response('block', 200, $headers);
+            }
+
+            return new Response('<esi:include src="/block" />', 200, $headers + ['Surrogate-Control' => 'content="ESI/1.0"']);
+        });
+
+        foreach (['miss', 'hit'] as $state) {
+            $page = $cache->handle($this->createPageRequest(['session' => '1', 'tracking' => '1']));
+            static::assertSame('block', $page->getContent());
+            static::assertSame($state, $page->headers->get(AppCache::STATE_HEADER));
+            static::assertFalse($page->headers->has(CookieRemoveHandler::COOKIE_CONFIG_KEY));
+            static::assertFalse($page->headers->has(CookieRemoveHandler::COOKIE_GROUP_COLLECTION_KEY));
+            $removed = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $page->headers->getCookies());
+            static::assertSame(['tracking'], array_values(array_unique($removed)));
+        }
     }
 
     /**
