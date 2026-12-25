@@ -145,6 +145,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, mit Seite im Backend; Nachrichten anderer Dienste für Plugins annehmen | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
 | Plugin-SDK: Anleitung mit kleinstem Plugin, Beispiel für jeden Erweiterungspunkt und Vorlagen ohne jQuery | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Eigene Plugins entwickeln](docs/handbuch/STICHPUNKTE.md#plugin-anleitung) |
 | Plugin-SDK: Bestellstatus ändern und Bestand um eine Menge buchen, auch über die Admin-API für angebundene Systeme | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Status und Bestand ändern](docs/handbuch/STICHPUNKTE.md#plugin-status-bestand) |
+| Textdateien mit Brotli, sonst gzip (Apache; nginx-Vorlage mit gzip), Prüfung im neuen Backend | umgesetzt | Betreiber, Hoster | 2026-12-25 | [Komprimierung](docs/handbuch/komprimierung.md) |
 
 ## PDF und Belege
 
@@ -161,7 +162,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
-| JavaScript-Komprimierung der Themes mit `matthiasmullie/minify` statt JSMin | umgesetzt | Betreiber | 2026-12-11 | [JavaScript-Komprimierung der Themes](docs/handbuch/STICHPUNKTE.md#javascript-komprimierung-der-themes) |
+| Kleineres JavaScript in der Storefront: minimierte Kopien im Release-Paket, sonst `matthiasmullie/minify`; flatpickr nur bei Bedarf | umgesetzt | Betreiber | 2026-12-25 | [JavaScript-Komprimierung der Themes](docs/handbuch/STICHPUNKTE.md#javascript-komprimierung-der-themes) |
 | JSMin-Kompatibilitätsklasse (`JSMin::minify()` bleibt nutzbar, veraltet) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
 | Theme-Compiler löscht bei frischer Installation die gerade erzeugten Dateien nicht mehr (Prüfung per CI und Entwicklungsserver ausstehend) | umgesetzt | Betreiber, Entwicklung | PR #3 | [Theme-Compiler frische Installation](docs/handbuch/STICHPUNKTE.md#theme-compiler-frische-installation) |
 | Filter- und Sortiernamen im Sprachshop: ausgelieferte Standardnamen erscheinen in der Sprache des Shops (Deutsch, Englisch), geänderte oder übersetzte bleiben | umgesetzt | Betreiber | 2026-12-12 | [Filter- und Sortiernamen im Sprachshop](docs/handbuch/STICHPUNKTE.md#filter--und-sortiernamen-im-sprachshop) |

@@ -194,10 +194,13 @@
 
 ### JavaScript-Komprimierung der Themes
 
-- Was: Die Komprimierung des Theme-JavaScripts nutzt `matthiasmullie/minify` (1.3, MIT) statt JSMin. Die Ausgabe ist anders formatiert, bleibt gültiges JavaScript; Kommentare mit `/*!` bleiben erhalten.
-- Wo: Klasse `Shopware\Components\Theme\Compressor\Js`; ausgelöst beim Kompilieren, Konsolenbefehl `bin/console sw:theme:cache:generate`.
-- Hinweise: Nach dem Update Theme-Cache neu erzeugen (zu verifizieren, ob automatisch). Eigene oder Plugin-JavaScript-Dateien vor dem Einsatz in der Storefront prüfen.
-- Fundstellen: `engine/Shopware/Components/Theme/Compressor/Js.php`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php`, `composer.json` (`matthiasmullie/minify`), `tests/Unit/Components/Theme/Compressor/JsTest.php`.
+- Was: Ist die Komprimierung in den Theme-Einstellungen an, fasst der Theme-Compiler alle Skripte zusammen. Für die Skripte des Themes „Responsive“ nimmt er minimierte Kopien aus dem Release-Paket, alles andere (eigene Themes, Plugins, geänderte Dateien) komprimiert `matthiasmullie/minify` (1.3, MIT). Kommentare mit `/*!` bleiben erhalten.
+- Kopien: `themes/Frontend/Responsive/javascript.min.json`, geschrieben von `npm run build` (oder `npm run theme-javascript`) in `admin-app/`, nicht eingecheckt. Zu jeder Datei steht die SHA-256-Prüfsumme der Quelle; passt sie nicht, gilt die Quelle. Ohne die Datei (Installation aus dem Repository) ist die Ausgabe wie vorher.
+- Umbenannt sind nur lokale Variablen. Namen von Funktionen, Plugins, Optionen, Methoden und Ereignissen sowie die Reihenfolge der Dateien bleiben.
+- Prüfung: `php .github/scripts/check-theme-javascript.php [<Verzeichnis>]` in der CI und vor dem Packen; `build/update/update.php sign` lehnt ein Paket ohne passende Kopien ab.
+- flatpickr: `nuevo5.flatpickr.js` lädt die Bibliothek beim ersten Datumsfeld oder beim ersten Zugriff eines Skripts. Hinweise für Plugins: [`plugin-anpassen.md`](./plugin-anpassen.md), Abschnitt 6.
+- Wo: Klassen `Shopware\Components\Theme\Compiler`, `Nuevo5\Components\Theme\MinifiedJavascript`, `Shopware\Components\Theme\Compressor\Js`; Konsolenbefehl `bin/console sw:theme:cache:generate`.
+- Tests: `tests/Unit/Components/Theme/MinifiedJavascriptTest.php`, `admin-app/tests/theme-javascript.test.ts`, `themes/Frontend/Responsive/tests/nuevo5.flatpickr-spec.js`.
 
 <a id="neutrale-storefront-und-mailtexte"></a>
 
@@ -1675,6 +1678,14 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Abschalten: `'pdf' => ['accessible' => false]` in der `config.php`.
 - Wenn etwas schiefgeht: Lässt sich ein Beleg nicht mit Struktur erzeugen, entsteht er wie früher ohne, mit einer Warnung im Log. ZUGFeRD fällt ebenso auf den bisherigen Weg mit FPDI zurück.
 - Fundstellen: `engine/Nuevo5/Components/Pdf` (`TaggedCanvas`, `TaggedCpdf`, `PageStructure`, `StructureTree`, `StructureCheck`), `HtmlToPdfRenderer::renderTagged()`, `ZugferdPdfWriter`, `.github/scripts/check-pdfa.sh`.
+
+### Komprimierte Übertragung
+
+- Was: Der Webserver schickt HTML, CSS und JavaScript komprimiert. Mit Brotli sind sie etwas kleiner als mit gzip.
+- Wo prüfen: „Einstellungen“ > „Systemprüfung“ > „Komprimierte Übertragung“.
+- Warnung „unkomprimiert“: an den Hoster geben. Hinweis „ohne Brotli“: freiwillig.
+- „Konnte nicht geprüft werden“: Der Server erreicht seine eigene Adresse nicht, oder ein Passwortschutz liegt davor. Besucher sind nicht betroffen.
+- Einrichten bei Apache, nginx und Varnish, Messwerte, Prüfung mit curl: [`komprimierung.md`](./komprimierung.md).
 
 ---
 
