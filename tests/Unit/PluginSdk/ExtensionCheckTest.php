@@ -64,6 +64,7 @@ class ExtensionCheckTest extends TestCase
         static::assertSame([], $this->check([]), 'plugin that does not use the SDK');
         static::assertSame([], $this->check([
             'Controllers/Backend/AcmeX.php' => '<?php class Shopware_Controllers_Backend_AcmeX extends Shopware_Controllers_Backend_Application { protected function initAcl() { $this->setAclResourceName("acme_x"); } }',
+            'Resources/acl.xml' => '<acl><resource name="acme_x"><privilege name="read"/></resource></acl>',
             'vendor/acme/lib/Controllers/Backend/Lib.php' => '<?php class Shopware_Controllers_Backend_Lib extends Shopware_Controllers_Backend_Application {}',
         ]), 'classic controller with a right');
     }
@@ -108,6 +109,7 @@ class ExtensionCheckTest extends TestCase
         yield 'ready event' => [$script('$(document).ready(start);'), 'warning', 'uses jQuery ($(document))'];
         yield 'state manager' => [$script("StateManager.addPlugin('.a', 'acmeX');"), 'warning', 'uses jQuery (StateManager.addPlugin)'];
         yield 'classic controller without a right' => [['Controllers/Backend/AcmeX.php' => "<?php\nclass Shopware_Controllers_Backend_AcmeX extends Shopware_Controllers_Backend_Application {}"], 'warning', 'Controllers/Backend/AcmeX.php:2: every backend user may call the controller "AcmeX". The shop checks rights only if there is a resource "acmex"'];
+        yield 'classic controller with a resource that does not exist' => [['Controllers/Backend/AcmeX.php' => '<?php class Shopware_Controllers_Backend_AcmeX extends Shopware_Controllers_Backend_Application { protected function initAcl() { $this->setAclResourceName("acme_x"); } }'], 'warning', 'it has to exist as well'];
         $template = ['Resources/views/frontend/index/index.tpl' => ''];
         yield 'templates the shop does not know' => [$template, 'warning', '$autoloadViews = true'];
         yield 'templates with the switch off' => [$template + ['AcmeX.php' => "<?php class AcmeX extends Plugin {\n    // protected \$autoloadViews = true;\n    protected \$autoloadViews = false;\n}"], 'warning', '$autoloadViews = true'];
