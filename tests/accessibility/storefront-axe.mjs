@@ -1037,6 +1037,11 @@ async function guestFlow(browser) {
 async function fillGuestRegistration(page) {
     const form = page.locator('#register--form');
     await form.waitFor({ state: 'visible' });
+    // Only shown if the shop also serves business customers.
+    const customerType = form.locator('select[name="register[personal][customer_type]"]');
+    if (await customerType.count()) {
+        await customerType.selectOption('private');
+    }
     const salutation = form.locator('select[name="register[personal][salutation]"]');
     if (await salutation.count()) {
         const value = await salutation.locator('option:not([disabled])').first().getAttribute('value');
