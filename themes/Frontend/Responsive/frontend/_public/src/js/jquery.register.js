@@ -592,7 +592,7 @@
             var me = this;
 
             $el.addClass(me.opts.errorClass);
-            me.setErrorText($el);
+            $.a11y.afterClick($.proxy(me.setErrorText, me, $el));
 
             $.publish('plugin/swRegister/onSetFieldAsError', [me, $el]);
         },
@@ -608,7 +608,7 @@
             var me = this;
 
             $el.removeClass(me.opts.errorClass);
-            $.a11y.clearFieldError($el);
+            $.a11y.afterClick($.proxy($.a11y.clearFieldError, $.a11y, $el));
 
             $.publish('plugin/swRegister/onSetFieldAsSuccess', [me, $el]);
         },
@@ -646,11 +646,13 @@
          * @param {jQuery} $el
          */
         announceFieldError: function ($el) {
-            var $error = $($el.attr('id') ? document.getElementById($el.attr('id') + '--error') : null);
+            $.a11y.afterClick(function () {
+                var $error = $($el.attr('id') ? document.getElementById($el.attr('id') + '--error') : null);
 
-            if ($error.length) {
-                $.a11y.announce($.a11y.getFieldLabel($el) + ': ' + $error.text());
-            }
+                if ($error.length) {
+                    $.a11y.announce($.a11y.getFieldLabel($el) + ': ' + $error.text());
+                }
+            });
         },
 
         /**

@@ -274,13 +274,35 @@
             });
         }
 
+        // Name of the dialog: title, option "label" (image gallery, lightbox) or first heading of the content.
+        function nameModal(modal) {
+            var $box = modal._$modalBox,
+                label = modal.options.label || null,
+                $heading = modal._$title;
+
+            if (!hasText($heading)) {
+                $heading = label ? $() : modal._$content.find('h1, h2, h3, [role="heading"], .panel--title').filter(function () {
+                    return hasText($(this));
+                }).first();
+            }
+
+            if ($heading.length) {
+                $heading.attr('id', $heading.attr('id') || 'modal--heading');
+            }
+
+            $box.attr({ 'aria-labelledby': $heading.attr('id') || null, 'aria-label': $heading.length ? null : label });
+        }
+
+        function hasText($el) {
+            return $.trim($el.text()).length > 0;
+        }
+
         $.subscribe('plugin/swModal/onInit', function (event, modal) {
             setupModal(modal);
         });
 
         $.subscribe('plugin/swModal/onOpen', function (event, modal) {
-            var active = document.activeElement,
-                hasTitle = $.trim(modal._$title.text()).length > 0;
+            var active = document.activeElement;
 
             setupModal(modal);
 
@@ -288,36 +310,14 @@
                 modalTrigger = active;
             }
 
-            if (hasTitle) {
-                modal._$modalBox.attr('aria-labelledby', modalTitleId).removeAttr('aria-label');
-            } else {
-                // Without title: name from the option "label" (image gallery, lightbox) or the first heading, see below
-                modal._$modalBox.attr('aria-label', modal.options.label || null);
-            }
-
+            nameModal(modal);
             modal._$modalBox.trigger('focus');
         });
 
-        // Content arrives later in the AJAX and iframe modes: then the first heading names the dialog.
-        $.subscribe('plugin/swModal/onSetContent', function (event, modal) {
-            var $heading;
-
-            if (modal._$modalBox.attr('aria-labelledby')) {
-                return;
-            }
-
-            if (modal.options.label) {
-                return;
-            }
-
-            $heading = modal._$content.find('h1, h2, h3, .panel--title').filter(function () {
-                return $.trim($(this).text()).length > 0;
-            }).first();
-
-            if ($heading.length) {
-                $heading.attr('id', $heading.attr('id') || 'modal--heading');
-                modal._$modalBox.attr('aria-labelledby', $heading.attr('id'));
-            }
+        // The box is used again and again, so every new title or content names it anew. In the AJAX and iframe modes the
+        // content arrives later.
+        $.subscribe('plugin/swModal/onSetTitle plugin/swModal/onSetContent', function (event, modal) {
+            nameModal(modal);
         });
 
         $.subscribe('plugin/swModal/onClose', function () {

@@ -20,12 +20,31 @@
  *    frontend/_includes/form_field_error.tpl (WCAG 3.3.1).
  *  - $.a11y.getFieldLabel($field): name of the field for a message.
  *  - $.a11y.clearFieldError($field): removes the text and the state again.
+ *  - $.a11y.afterClick(callback): changes the height of a form only after the click that took the focus away.
  *  - $.a11y.addDescription($field, id), $.a11y.removeDescription($field, id): parts of aria-describedby.
  */
 ;(function ($) {
     'use strict';
 
-    var fieldCounter = 0;
+    var fieldCounter = 0,
+        isMouseDown = false,
+        waiting = [];
+
+    // Capture phase: before the field loses the focus and even if a plugin stops the event.
+    document.addEventListener('mousedown', function () {
+        isMouseDown = true;
+    }, true);
+    ['mouseup', 'dragend', 'keydown'].forEach(function (name) {
+        document.addEventListener(name, function () {
+            isMouseDown = false;
+            // After the click that belongs to this mouse button
+            window.setTimeout(function () {
+                waiting.splice(0).forEach(function (callback) {
+                    callback();
+                });
+            }, 0);
+        }, true);
+    });
 
     function getDescriptions($field) {
         return ($field.attr('aria-describedby') || '').split(/\s+/).filter(Boolean);
@@ -77,6 +96,20 @@
     }
 
     $.extend($.a11y, {
+
+        /**
+         * A field loses the focus while the mouse button goes down. If a text appears or disappears at this moment, the
+         * button under the pointer moves away and the click is lost, so the change waits until the click is done.
+         *
+         * @param {Function} callback
+         */
+        afterClick: function (callback) {
+            if (isMouseDown || waiting.length) {
+                waiting.push(callback);
+            } else {
+                callback();
+            }
+        },
 
         /**
          * Name of a form field for a message.
@@ -163,25 +196,6 @@
     });
 
     $(function () {
-        // WCAG 4.1.2: the address windows have no title, so their first heading names the dialog.
-        $.subscribe('plugin/swModal/onOpen', function (event, modal) {
-            var $box = modal._$modalBox,
-                $heading;
-
-            if ($box.attr('aria-labelledby') || $box.attr('aria-label')) {
-                return;
-            }
-
-            $heading = modal._$content.find('h1, h2, h3, [role="heading"], .panel--title').filter(function () {
-                return $.trim($(this).text()).length > 0;
-            }).first();
-
-            if ($heading.length) {
-                $heading.attr('id', $heading.attr('id') || 'modal--heading');
-                $box.attr('aria-labelledby', $heading.attr('id'));
-            }
-        });
-
         // WCAG 4.1.2: state of the button that shows the search on small screens.
         function updateSearchToggle(event, plugin) {
             plugin.$toggleSearchBtn.attr('aria-expanded', plugin.$el.hasClass(plugin.opts.activeCls) ? 'true' : 'false');

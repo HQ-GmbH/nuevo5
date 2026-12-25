@@ -37,8 +37,8 @@ class Migrations_Migration3239 extends AbstractMigration
             'en_GB' => 'Please tick this box to continue.',
         ],
         'A11ySelectConfirm' => [
-            'de_DE' => 'Mit der Eingabetaste übernehmen Sie die Auswahl.',
-            'en_GB' => 'Press Enter to apply the selection.',
+            'de_DE' => 'Die Auswahl gilt, sobald Sie die Eingabetaste drücken oder das Feld verlassen.',
+            'en_GB' => 'The selection is applied with Enter or when you leave the field.',
         ],
         'A11yDateCalendar' => [
             'de_DE' => 'Kalender',

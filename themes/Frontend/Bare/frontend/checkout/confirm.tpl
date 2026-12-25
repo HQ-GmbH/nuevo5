@@ -7,8 +7,6 @@
     {s name="CheckoutStepConfirmText" namespace="frontend/register/steps" assign="snippetPageTitle"}{/s}
     {$snippetPageTitle|escape} | {$smarty.block.parent}
 {/block}
-{* Modified by the nuevo5 project (HQ GmbH and contributors)
-   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 
 {* Back to the shop button *}
 {block name='frontend_index_logo_trusted_shops'}

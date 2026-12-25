@@ -459,6 +459,9 @@
         },
 
         close: function () {
+            var active = document.activeElement,
+                isKeyboard;
+
             if (!this.isOpened) {
                 return;
             }
@@ -466,8 +469,12 @@
             this.$el.removeClass(this.opts.openClass);
             this.isOpened = false;
 
-            // The note that opened the panel may be gone, then the keyboard starts again at the top of the page.
-            $.a11y.focusFirst([this.returnFocus, $.a11y.getFocusable($('body')).not(this.$el.find('*'))[0]].filter(Boolean));
+            // The note that opened the panel may be gone, then the keyboard starts again at the top of the page. With mouse
+            // or touch the page must not jump there.
+            isKeyboard = $.a11y.isKeyboardFocus(active);
+            if (!$.a11y.focusFirst([this.returnFocus, isKeyboard && $.a11y.getFocusable($('body')).not(this.$el.find('*'))[0]].filter(Boolean))) {
+                active.blur();
+            }
         },
 
         removeDeclinedAndAcceptedCookie: function () {
