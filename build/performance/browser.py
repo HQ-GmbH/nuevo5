@@ -269,7 +269,7 @@ def report(args):
                 middle = [statistics.median(value for run in side for value in run) for side in (one, two)]
                 noise = max(distance[page], least) if page in distance else None
                 change, (low, high) = middle[1] - middle[0], times.interval(one, two)
-                verdict = 'unbekannt' if noise is None else 'gleich' if abs(change) <= noise or low <= 0 <= high else 'besser' if change < 0 else 'schlechter'
+                verdict = 'unbekannt' if noise is None else 'gleich' if abs(change) <= noise or low <= 0 <= high or show(middle[0]) == show(middle[1]) else 'besser' if change < 0 else 'schlechter'
                 print(f"| {label} | {device} | {show(middle[0])} | {show(middle[1])} | {'–' if noise is None else '± ' + show(noise)} | {verdict} | {len(runs)} |")
 
 
