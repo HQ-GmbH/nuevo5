@@ -34,6 +34,7 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Controller_Request_Request;
 use Enlight_Exception;
 use Exception;
+use Nuevo5\Components\Pdf\DocumentLanguage;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
@@ -297,6 +298,8 @@ class SepaPaymentMethod extends GenericPaymentMethod
 
         /** @var array<string, mixed> $mpdfConfig */
         $mpdfConfig = Shopware()->Container()->getParameter('shopware.mpdf.defaultConfig');
+        // nuevo5: language for screen readers
+        $data = DocumentLanguage::declare($data, (string) Shopware()->Shop()->getLocale()->getLocale());
         // nuevo5: Dompdf instead of mPDF (licence)
         $pdfFileContent = Shopware()->Container()->get('shopware.pdf.html_renderer')->render($data, $mpdfConfig);
 

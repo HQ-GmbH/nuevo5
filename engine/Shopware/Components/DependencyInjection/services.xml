@@ -346,6 +346,7 @@
             <argument type="service" id="events"/>
             <argument type="service" id="snippets"/>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface"/>
         </service>
         <service id="Nuevo5\Components\Legal\GuaranteeNoticeMailSubscriber" class="Nuevo5\Components\Legal\GuaranteeNoticeMailSubscriber">
             <argument type="service" id="Nuevo5\Components\Legal\GuaranteeNoticeAttachment"/>
@@ -1278,7 +1279,9 @@
         <service id="Nuevo5\Components\EInvoice\OrderInvoiceMapper" class="Nuevo5\Components\EInvoice\OrderInvoiceMapper"/>
         <service id="Nuevo5\Components\EInvoice\InvoiceChecker" class="Nuevo5\Components\EInvoice\InvoiceChecker"/>
         <service id="Nuevo5\Components\EInvoice\CiiWriter" class="Nuevo5\Components\EInvoice\CiiWriter" shared="false"/>
-        <service id="Nuevo5\Components\EInvoice\ZugferdPdfWriter" class="Nuevo5\Components\EInvoice\ZugferdPdfWriter"/>
+        <service id="Nuevo5\Components\EInvoice\ZugferdPdfWriter" class="Nuevo5\Components\EInvoice\ZugferdPdfWriter">
+            <argument type="service" id="corelogger"/>
+        </service>
         <service id="Nuevo5\Components\EInvoice\PaymentMeansResolver" class="Nuevo5\Components\EInvoice\PaymentMeansResolver">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="events"/>

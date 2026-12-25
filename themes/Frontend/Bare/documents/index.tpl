@@ -101,8 +101,12 @@ td.head  {
     {* @Deprecated: Wrong variable will be removed in next major release *}
     {$postions = $positions}
 
+    {* nuevo5: what the first page already says is not read out again on the following pages *}
+    {$nuevo5Repeated = ''}
+    {if !$smarty.foreach.pagingLoop.first}{$nuevo5Repeated = ' aria-hidden="true"'}{/if}
+
     {block name="document_index_head_logo"}
-        <div id="head_logo">
+        <div id="head_logo"{$nuevo5Repeated}>
             {$Containers.Logo.value}
         </div>
     {/block}
@@ -153,7 +157,7 @@ td.head  {
                 </div>
             {/block}
             {block name="document_index_head_right_wrapper"}
-                <div id="head_right">
+                <div id="head_right"{$nuevo5Repeated}>
                         <strong>
                         {block name="document_index_head_right"}
                             {$Containers.Header_Box_Right.value}
@@ -172,7 +176,7 @@ td.head  {
     {/block}
 
     {block name="document_index_head_bottom_wrapper"}
-        <div id="head_bottom" style="clear:both">
+        <div id="head_bottom" style="clear:both"{$nuevo5Repeated}>
             {block name="document_index_head_bottom"}
                 <h1>{s name="DocumentIndexInvoiceNumber"}Rechnung Nr. {$Document.id}{/s}</h1>
                 {s name="DocumentIndexPageCounter"}Seite {$page+1} von {$Pages|@count}{/s}
@@ -186,45 +190,45 @@ td.head  {
             <tbody valign="top">
             <tr>
                 {block name="document_index_table_head_pos"}
-                    <td align="left" width="5%" class="head position">
+                    <td align="left" width="5%" role="columnheader" class="head position">
                         <strong>{s name="DocumentIndexHeadPosition"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_nr"}
-                    <td align="left" width="10%" class="head articleid">
+                    <td align="left" width="10%" role="columnheader" class="head articleid">
                         <strong>{s name="DocumentIndexHeadArticleID"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_name"}
-                    <td align="left" width="48%" class="head description">
+                    <td align="left" width="48%" role="columnheader" class="head description">
                         <strong>{s name="DocumentIndexHeadName"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_quantity"}
-                    <td align="right" width="5%" class="head number">
+                    <td align="right" width="5%" role="columnheader" class="head number">
                         <strong>{s name="DocumentIndexHeadQuantity"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_tax"}
                     {if $Document.netto != true}
-                        <td align="right" width="6%" class="head number">
+                        <td align="right" width="6%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadTax"}{/s}</strong>
                         </td>
                     {/if}
                 {/block}
                 {block name="document_index_table_head_price"}
                     {if $Document.netto != true && $Document.nettoPositions != true}
-                        <td align="right" width="10%" class="head number">
+                        <td align="right" width="10%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadPrice"}{/s}</strong>
                         </td>
-                        <td align="right" width="12%" class="head number">
+                        <td align="right" width="12%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadAmount"}{/s}</strong>
                         </td>
                     {else}
-                         <td align="right" width="10%" class="head number">
+                         <td align="right" width="10%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadNet"}{/s}</strong>
                          </td>
-                         <td align="right" width="12%" class="head number">
+                         <td align="right" width="12%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadNetAmount"}{/s}</strong>
                          </td>
                     {/if}
@@ -295,25 +299,25 @@ td.head  {
               <table width="300px" cellpadding="0" cellspacing="0">
               <tbody>
               <tr>
-                <td align="right" width="100px" class="head">{s name="DocumentIndexTotalNet"}{/s}</td>
+                <td role="rowheader" align="right" width="100px" class="head">{s name="DocumentIndexTotalNet"}{/s}</td>
                 <td align="right" width="200px" class="head">{$Order._amountNetto|currency}</td>
               </tr>
               {if $Document.netto == false}
                   {foreach from=$Order._tax key=key item=tax}
                   <tr>
-                    <td align="right">{s name="DocumentIndexTax"}zzgl. {$key|tax}{/s}</td>
+                    <td role="rowheader" align="right">{s name="DocumentIndexTax"}zzgl. {$key|tax}{/s}</td>
                     <td align="right">{$tax|currency}</td>
                   </tr>
                   {/foreach}
               {/if}
               {if $Document.netto == false}
                   <tr>
-                    <td align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
+                    <td role="rowheader" align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
                     <td align="right"><b>{$Order._amount|currency}</b></td>
                   </tr>
               {else}
                   <tr>
-                    <td align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
+                    <td role="rowheader" align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
                     <td align="right"><b>{$Order._amountNetto|currency}</b></td>
                   </tr>
               {/if}
@@ -381,7 +385,7 @@ td.head  {
     {/if}
 
     {block name="document_index_footer"}
-        <div id="footer">
+        <div id="footer"{$nuevo5Repeated}>
         {$Containers.Footer.value}
         </div>
         {if !$smarty.foreach.pagingLoop.last}

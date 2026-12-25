@@ -29,6 +29,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\Pdf\DocumentLanguage;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -394,6 +395,10 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 'margin_bottom' => $this->_document['bottom'],
             ]
         );
+
+        // nuevo5: language for screen readers; a template with its own lang attribute keeps it
+        $locale = Shopware()->Container()->get(Connection::class)->fetchOne('SELECT locale FROM s_core_locales WHERE id = ?', [(int) ($this->_subshop['locale'] ?? 0)]);
+        $html = DocumentLanguage::declare($html, (string) $locale);
 
         // nuevo5: Dompdf instead of mPDF (licence); the mPDF configuration format is kept.
         return Shopware()->Container()->get('shopware.pdf.html_renderer')->render($html, $mpdfConfig);
