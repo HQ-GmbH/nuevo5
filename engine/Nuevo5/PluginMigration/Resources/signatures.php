@@ -2434,7 +2434,7 @@ return [
         'Shopware\Components\Model\QueryBuilder' => ['addTieBreaker' => '1 static', 'getEntityManager' => '0 Shopware\Components\Model\ModelManager'],
         'Shopware\Components\Model\ZendDbInitializer' => ['init' => '0 void'],
         'Shopware\Components\OrderNumberValidator\OrderNumberValidatorInterface' => ['validate' => '1 bool'],
-        'Shopware\Components\Pdf\HtmlToPdfRenderer' => ['assetDirectories' => '0 array', 'localizeShopUrls' => '1 string', 'remoteHosts' => '0 array', 'render' => '2 string'],
+        'Shopware\Components\Pdf\HtmlToPdfRenderer' => ['assetDirectories' => '0 array', 'localizeShopUrls' => '1 string', 'remoteHosts' => '0 array', 'render' => '2 string', 'renderTagged' => '3 string'],
         'Shopware\Components\Plugin' => ['hasAutoloadViews' => '0 bool'],
         'Shopware\Components\Plugin\Configuration\CachedReader' => ['buildCacheKey' => '2 string'],
         'Shopware\Components\Plugin\Configuration\Layers\AbstractShopConfigurationLayer' => ['configureQuery' => '3 Doctrine\DBAL\Query\QueryBuilder', 'getParent' => '0 Shopware\Components\Plugin\Configuration\Layers\ConfigurationLayerInterface', 'isLayerResponsible' => '1 bool', 'mergeValues' => '2 array'],
