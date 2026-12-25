@@ -765,6 +765,17 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
   - Neue Installationen: Seite aktiv. Bestehende Shops nach dem Update: Seite angelegt, aber inaktiv; nach dem Bearbeiten unter Inhalte > Shopseiten „Aktiv“ setzen. Die Seite wird nur einmal angelegt (erkannt am Titel); umbenannte oder gelöschte Seiten werden nicht neu angelegt.
 - Grenzen (Stand 25.12.2026): Listing, Produktseite, Kasse, Kundenkonto, Bildergalerie, Slider, Einkaufswelten, erweitertes Menü, Vergleich und Cookie-Einstellungen sind in Chrome per Tastatur, über den Zugänglichkeitsbaum des Browsers und bei 200 % und 400 % Zoom in den Themes „nuevo5“ und „Responsive“ geprüft und korrigiert, aber noch nicht mit einem echten Screenreader. Das voreingestellte Bild-Captcha (Kontaktformular, Bewertungen, Blog-Kommentare) hat keine Alternative für Menschen, die es nicht sehen: in den Grundeinstellungen unter „Captcha“ die Methode „Honeypot“ wählen, sie braucht keine Eingabe. PDF-Belege sind nicht barrierefrei (PDF/UA). Inhalte der Betreiber (Bilder ohne Alternativtext, Banner ohne Titel, Videos ohne Untertitel, eingebettete Seiten, eigene Farben, eigene Themes und Plugin-Vorlagen) verantworten diese selbst. Kontraste sind für die Standardfarben von „Responsive“ und das Theme „nuevo5“ berechnet. Ergebnis des automatischen Tests: CI-Job „Barrierefreiheit Storefront und Backend (axe-core)“ (siehe Entwicklung und Betrieb). Der automatische Test ersetzt keine manuelle Prüfung mit Tastatur, Screenreader und 200 % Zoom.
 - Fundstellen: `themes/Frontend/Bare/frontend/index/index.tpl`, `themes/Frontend/Bare/frontend/index/topbar-navigation.tpl`, `themes/Frontend/Bare/frontend/_includes/form_field_error.tpl`, `themes/Frontend/Responsive/frontend/_public/src/js/jquery.drop-down-menu.js`, `jquery.accessibility.js`, `jquery.off-canvas-menu.js`, `jquery.filter-component.js`, `jquery.listing-actions.js`, `jquery.range-slider.js`, `themes/Frontend/Responsive/frontend/_public/src/less/_modules/global.less`, `_modules/accessibility.less`, `themes/Frontend/Responsive/Theme.php`, `_sql/migrations/3091-accessibility-statement-page.php`, `_sql/migrations/3092-accessibility-snippets.php`, `3093-accessible-theme-colors.php`, `3094-accessible-form-snippets.php`, `docs/ROADMAP.md` (R5).
+- Seit 25.12.2026 für Inhalte und Navigation:
+  - Slider, die sich von selbst bewegen, haben oben rechts eine Schaltfläche zum Anhalten. Wer im Betriebssystem weniger Bewegung eingestellt hat, sieht sie stehend; auch Videos starten dann nicht von selbst.
+  - Bildergalerie: Auf der Produktseite erscheint beim Tabben „Bild vergrößern“. In der Galerie wechseln die Pfeiltasten das Bild, in einem vergrößerten Bild verschieben sie den Ausschnitt; Escape schließt.
+  - Erweitertes Menü: Die Eingabetaste öffnet die Kategorie. Beim Tabben erscheint neben jeder Kategorie mit Untermenü eine Schaltfläche, die es öffnet.
+  - Vergleich, Cookie-Einstellungen, Reiter und aufklappbare Bereiche im Fußbereich sind mit der Tastatur bedienbar.
+- Was du selbst eintragen musst:
+  - Banner: Der Titel ist der Alternativtext und der Name des Links. Fehlt er, zeigt das Formular in den Einkaufswelten einen Hinweis. Nur reine Schmuckbilder ohne Link dürfen ohne Titel bleiben.
+  - Banner-Slider: Alternativtext je Bild; die Liste zeigt „ohne Alternativtext“. Produktbilder: Beschreibung im Artikel, auch dort steht ein Hinweis.
+  - Videos: Das Video-Element kann keine Untertitel einbinden. Biete gesprochene Inhalte zusätzlich als Text an.
+  - iFrame: Der Shop nennt den Inhalt nur „Eingebetteter Inhalt“, ein eigener Name ist nicht möglich. Die eingebettete Seite muss selbst bedienbar sein.
+- Texte anpassen: Textbausteine im Namespace `frontend/index/accessibility`.
 
 ### Konfigurator-Sets gelöschter Artikel
 
@@ -3007,6 +3018,16 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `swDatePicker`: Das sichtbare Feld ist eine `combobox` mit Dialog; neue Option `ariaDateFormat` für den vorgelesenen Tag. Namen, Optionen und Ereignisse des Plugins sind unverändert.
 - `swAutoSubmit`: Ändern Pfeiltasten ein geschlossenes Auswahlfeld, folgt das Absenden erst mit Enter oder beim Verlassen. Das Ereignis `change` kommt wie bisher.
 - `.column--label` in Warenkorb und Bestellungen ist ab Tablet-Breite nicht mehr `display: none`, sondern nur optisch verborgen. Eigene Themes, die das Element einblenden, überschreiben auch `position`, `clip`, Breite und Höhe.
+- Seit 25.12.2026 (R5, Inhalte): Blöcke, Klassen, Namen und Optionen der jQuery-Plugins und ihre Ereignisse sind unverändert. Neu sind Attribute und Hilfsfunktionen in `jquery.accessibility-content.js`:
+  - `$.a11y.button($el, name)` macht ein Element zur Schaltfläche (Rolle, Tabulator, Eingabetaste, Leertaste), `$.a11y.removeButton($el)` nimmt es zurück.
+  - `$.a11y.pauseControl($el, { start, stop })` ergänzt die Schaltfläche zum Anhalten, `$.a11y.prefersReducedMotion()` fragt die Einstellung ab.
+  - `$.a11y.format(key, values, fallback)` setzt Werte in einen Text aus `window.a11ySnippets` ein.
+- Eigene Vorlagen: Der Inhaltsbereich `div#content` in `frontend/index/index.tpl` hat jetzt `role="main"`; ein eigenes `<main>` darin entfernen. Navigationen haben ein `aria-label`. Überschriften aus `<div>` tragen `role="heading" aria-level="2"`.
+- Vergleich in der Top-Bar: Text und Anzahl stehen in `button.entry--compare-toggle`. Eigene Styles für den Text darin prüfen.
+- Sitemap: Einträge sind `li.sitemap--navigation-entry` statt einzelner `ul` mit dieser Klasse; Unterebenen stehen wie bisher in `ul.sitemap--navigation-entry-inner`.
+- Trigger von `swCollapsePanel` mit einem Link `href="#"` darin: Der Link trägt `role="button"` und `aria-expanded`, sonst der Trigger selbst.
+- Blog-Kommentar: sichtbare Beschriftungen statt Platzhaltern, Fehlertexte am Feld. Das Auswahlfeld der Bewertung steht in einem eigenen `div.select-field` innerhalb von `.blog--comments-voting`.
+- `$.modal.open(…, { label: '…' })` gibt Fenstern ohne Titel einen Namen.
 
 ### Risikoregeln für das neue Backend
 
@@ -3225,6 +3246,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Grenzen: axe-core findet nur einen Teil der Barrieren; die Tastaturprüfungen decken nur die genannten Abläufe ab (keine vollständige Fokusreihenfolge, keine verständlichen Texte, kein Screenreader). Manuelle Prüfung vor jedem Release bleibt Pflicht (Roadmap R5). Testdaten: nur Demodaten und der Demo-Kunde; die Gastbestellung legt einen Gastkunden mit `example.org`-Adresse an, eine Bestellung wird nicht abgeschickt.
 - Fundstellen: `.github/workflows/ci.yml` (Job `accessibility`), `.github/scripts/accessibility-storefront.sh`, `tests/accessibility/storefront-axe.mjs`, `tests/accessibility/router.php`, `tests/accessibility/check-licenses.mjs`, `tests/accessibility/package.json`, `docs/REFERENZ-TESTSET.md`.
 - Seit 23.12.2026 Stufe 2: Teil von „CI-Ergebnis“, Schwelle „critical“ und „serious“ (Standard von `A11Y_FAIL_ON`). Die Angaben zur Schwelle oben sind damit überholt.
+- Seit 25.12.2026 zusätzlich mit axe-core: Blogartikel, Sitemap, Produktseite (mobil), geöffnete Bildergalerie, Cookie-Einstellungen und Vergleich; per Tastatur Hauptbereich und Navigationen, Anhalten der Slider, weniger Bewegung, Bildergalerie, Cookie-Einstellungen, Vergleich, aufklappbarer Fußbereich. Neue Variablen `A11Y_GALLERY_ID` und `A11Y_BLOG_ID` (beide freiwillig).
 
 <a id="lizenz-dateikoepfe-pruefen"></a>
 
