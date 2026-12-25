@@ -34,6 +34,7 @@ use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\Config\SecretSetting;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
@@ -119,6 +120,37 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'column' => 'widgetView.column',
             'position' => 'widgetView.position',
         ],
+    ];
+
+    /**
+     * Fields to filter and sort the form with its elements. Stored values are not among them: a condition on a value
+     * would tell the content of a secret bit by bit.
+     */
+    private const FORM_FIELDS = [
+        'id' => 'form.id',
+        'name' => 'form.name',
+        'label' => 'form.label',
+        'description' => 'form.description',
+        'parentId' => 'form.parentId',
+        'pluginId' => 'form.pluginId',
+        'position' => 'form.position',
+        'form.id' => 'form.id',
+        'form.name' => 'form.name',
+        'form.label' => 'form.label',
+        'form.description' => 'form.description',
+        'form.parentId' => 'form.parentId',
+        'form.pluginId' => 'form.pluginId',
+        'form.position' => 'form.position',
+        'element.id' => 'element.id',
+        'element.name' => 'element.name',
+        'element.label' => 'element.label',
+        'element.description' => 'element.description',
+        'element.type' => 'element.type',
+        'element.position' => 'element.position',
+        'element.scope' => 'element.scope',
+        'element.required' => 'element.required',
+        'plugin.id' => 'plugin.id',
+        'plugin.name' => 'plugin.name',
     ];
 
     /**
@@ -261,10 +293,18 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             ->setParameter('fallbackId', $fallback)
             ->setParameter('localeId', $locale->getId());
 
-        $builder->addOrderBy((array) $this->Request()->getParam('sort', []))
-            ->addFilter((array) $this->Request()->getParam('filter', []));
+        $filter = $this->getConditionsOn(self::FORM_FIELDS, 'filter');
+        $builder->addFilter($filter);
+        foreach ($this->getConditionsOn(self::FORM_FIELDS, 'sort') as $sort) {
+            $builder->addOrderBy($sort['property'], strcasecmp($sort['direction'] ?? '', 'DESC') === 0 ? 'DESC' : 'ASC');
+        }
 
-        $data = $builder->getQuery()->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
+        $data = $filter !== [] ? $builder->getQuery()->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY) : null;
+        if (!\is_array($data)) {
+            $this->View()->assign(['success' => false, 'data' => [], 'total' => 0]);
+
+            return;
+        }
 
         if (isset($data['plugin']['translations'])) {
             $shortLanguage = substr($language, 0, 2);
@@ -294,6 +334,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         foreach ($data['elements'] as &$values) {
             $values = $this->translateValues($fallback, $values);
             $values = $this->translateValues($locale->getId(), $values);
+            $values = $this->withoutSecrets($values);
 
             if (!\in_array($values['type'], ['select', 'combo'])) {
                 continue;
@@ -1286,24 +1327,68 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
      */
     private function getRequestedConditions(string $parameter, string $repositoryName): array
     {
-        $conditions = (array) $this->Request()->getParam($parameter, []);
         $fields = self::WIDGET_FIELDS[$repositoryName] ?? null;
-        if ($fields === null) {
-            return $conditions;
-        }
 
+        return $fields === null ? (array) $this->Request()->getParam($parameter, []) : $this->getConditionsOn($fields, $parameter);
+    }
+
+    /**
+     * Conditions of the parameter "filter" or "sort" on the given fields only, always combined with "and".
+     *
+     * @param array<string, string> $fields name in the request => field of the query
+     *
+     * @return list<array{property: string, value?: mixed, direction?: string, expression?: string}>
+     */
+    private function getConditionsOn(array $fields, string $parameter): array
+    {
         $result = [];
-        foreach ($conditions as $condition) {
-            $property = \is_array($condition) ? ($condition['property'] ?? null) : null;
+        foreach ((array) $this->Request()->getParam($parameter, []) as $key => $condition) {
+            // Filters may also be sent as name => value
+            if (!\is_array($condition) || !isset($condition['property'])) {
+                $condition = ['property' => $key, 'value' => $condition];
+            }
+            $property = $condition['property'];
             if (!\is_string($property) || !isset($fields[$property])) {
                 continue;
             }
-            unset($condition['operator']);
-            $condition['property'] = $fields[$property];
-            $result[] = $condition;
+            $result[] = ['property' => $fields[$property]] + array_intersect_key($condition, ['value' => true, 'direction' => true, 'expression' => true]);
         }
 
         return $result;
+    }
+
+    /**
+     * Stored secrets and the values of hidden settings do not leave the server. An empty value is visible as such.
+     *
+     * @param array<string, mixed> $element
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutSecrets(array $element): array
+    {
+        $options = \is_array($element['options'] ?? null) ? $element['options'] : [];
+        if (SecretSetting::isHidden($options)) {
+            // The field exists in the form, but is never filled in: it must not keep the user from saving
+            $element['value'] = null;
+            $element['values'] = [];
+            $element['required'] = false;
+            $element['options'] = ['allowBlank' => true] + $options;
+
+            return $element;
+        }
+        if (!SecretSetting::isSecret((string) ($element['type'] ?? ''), $options)) {
+            return $element;
+        }
+        $element['value'] = SecretSetting::mask($element['value'] ?? null);
+        foreach ($element['values'] ?? [] as $key => $value) {
+            $element['values'][$key]['value'] = SecretSetting::mask($value['value'] ?? null);
+        }
+        if (\in_array(strtolower((string) $element['type']), ['text', 'textfield'], true)) {
+            $options['inputType'] = 'password';
+            $element['options'] = $options;
+        }
+
+        return $element;
     }
 
     /**
@@ -1648,6 +1733,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $isHidden = SecretSetting::isHidden($elementData['options']);
+        $isSecret = SecretSetting::isSecret($element->getType(), $elementData['options']);
+        if ($isSecret) {
+            $elementData['value'] = $element->getValue();
+        }
+
         $values = [];
         foreach ((array) ($elementData['values'] ?? []) as $valueData) {
             $shop = $shopRepository->find((int) ($valueData['shopId'] ?? 0));
@@ -1658,6 +1749,17 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             //  Scope not match
             if (empty($elementData['scope']) && $shop->getId() != $defaultShop->getId()) {
+                continue;
+            }
+
+            // nuevo5: the form does not know these values. The mask and an empty hidden field change nothing; a value the
+            // shop only inherits is not copied to it.
+            $isUnchanged = ($isSecret && $valueData['value'] === SecretSetting::MASK)
+                || ($isHidden && \in_array($valueData['value'], [null, '', false], true));
+            if ($isUnchanged) {
+                if (\array_key_exists($shop->getId(), $currentValues)) {
+                    $values[$shop->getId()] = $this->createValue($element, $shop, $currentValues[$shop->getId()]);
+                }
                 continue;
             }
 
@@ -1687,11 +1789,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             $valueData['value'] = $this->prepareValue($elementData, $valueData['value']);
 
-            $value = new Value();
-            $value->setElement($element);
-            $value->setShop($shop);
-            $value->setValue($valueData['value']);
-            $values[$shop->getId()] = $value;
+            $values[$shop->getId()] = $this->createValue($element, $shop, $valueData['value']);
+        }
+        if ($isHidden) {
+            // The form cannot tell that a shop has a value
+            foreach ($element->getValues() as $currentValue) {
+                $shop = $currentValue->getShop();
+                if ($shop !== null && !isset($values[$shop->getId()])) {
+                    $values[$shop->getId()] = $this->createValue($element, $shop, $currentValue->getValue());
+                }
+            }
         }
 
         $this->beforeSaveElement($elementData);
@@ -1719,6 +1826,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'subject' => $this,
             'element' => $element,
         ]);
+    }
+
+    private function createValue(ConfigElement $element, Shop $shop, mixed $value): Value
+    {
+        $model = new Value();
+        $model->setElement($element);
+        $model->setShop($shop);
+        $model->setValue($value);
+
+        return $model;
     }
 
     private function getFallbackLocaleId(int $currentLocaleId): int

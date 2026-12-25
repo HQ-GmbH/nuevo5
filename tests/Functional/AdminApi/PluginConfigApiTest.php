@@ -19,8 +19,11 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
+use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -85,7 +88,7 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(1, $data['shopId']);
 
         $fields = array_column($data['fields'], null, 'name');
-        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode', 'startDate', 'sendAt', 'every', 'banner'], array_keys($fields));
+        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode', 'startDate', 'sendAt', 'every', 'banner', 'privateKey'], array_keys($fields));
         static::assertSame('API-Adresse', $fields['apiUrl']['label']);
         static::assertSame('https://default.example', $fields['apiUrl']['value']);
         static::assertTrue($fields['apiUrl']['inherited']);
@@ -187,7 +190,7 @@ class PluginConfigApiTest extends TestCase
         static::assertSame('https://erp.example', $fields['apiUrl']['value']);
         static::assertFalse($fields['apiUrl']['inherited']);
         static::assertTrue($fields['secret']['isSet']);
-        static::assertNull($fields['secret']['value']);
+        static::assertSame(SecretSetting::MASK, $fields['secret']['value']);
         static::assertSame(30, $fields['timeout']['value']);
 
         $config = $this->getContainer()->get(ReaderInterface::class)->getByPluginName(self::PLUGIN, 1);
@@ -218,6 +221,64 @@ class PluginConfigApiTest extends TestCase
         static::assertFalse($shopFields['timeout']['inherited']);
         $mainFields = array_column($this->decode($this->request('GET', $path, $cookies))['fields'], null, 'name');
         static::assertSame(30, $mainFields['timeout']['value'], 'the main shop keeps its value');
+    }
+
+    public function testSavingTheMaskChangesNothing(): void
+    {
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+        $this->request('PUT', $path, $cookies, $writing, ['values' => ['secret' => 's3cr3t', 'privateKey' => "line 1\nline 2"]]);
+
+        $fields = array_column($this->decode($this->request('GET', $path, $cookies))['fields'], null, 'name');
+        static::assertSame(['password', true, SecretSetting::MASK], [$fields['privateKey']['type'], $fields['privateKey']['multiline'], $fields['privateKey']['value']]);
+
+        foreach (['', '?shopId=' . $this->createLanguageShop()] as $shop) {
+            $response = $this->request('PUT', $path . $shop, $cookies, $writing, ['values' => ['secret' => SecretSetting::MASK, 'privateKey' => SecretSetting::MASK, 'timeout' => 30]]);
+            static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        }
+        static::assertSame(['secret' => 's3cr3t', 'privateKey' => "line 1\nline 2", 'timeout' => 30], $this->stored());
+    }
+
+    public function testHiddenSettingsAreNotShown(): void
+    {
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+
+        $response = $this->request('GET', $path, $cookies);
+        static::assertStringNotContainsString('internalKey', (string) $response->getContent());
+        static::assertStringNotContainsString('n5-hidden', (string) $response->getContent());
+
+        $refused = $this->request('PUT', $path, $cookies, $writing, ['values' => ['internalKey' => 'x']]);
+        static::assertSame(422, $refused->getStatusCode());
+        static::assertSame([['field' => 'internalKey', 'code' => 'unsupported']], $this->decode($refused)['errors']);
+        static::assertStringNotContainsString('n5-hidden', (string) $refused->getContent());
+    }
+
+    public function testPluginsHearOfChangesAsInTheClassicBackend(): void
+    {
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $events = $this->getContainer()->get('events');
+        $heard = [];
+        $before = new Enlight_Event_Handler_Default('Shopware_Controllers_Backend_Config_Before_Save_Config_Element', static function (Enlight_Event_EventArgs $args) use (&$heard): void {
+            $heard[] = 'before ' . $args->get('element')->getName();
+        });
+        $after = new Enlight_Event_Handler_Default('Shopware_Controllers_Backend_Config_After_Save_Config_Element', static function (Enlight_Event_EventArgs $args) use (&$heard): void {
+            $heard[] = 'after ' . $args->get('element')->getName();
+        });
+        $events->registerListener($before);
+        $events->registerListener($after);
+        try {
+            $response = $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, $writing, ['values' => ['timeout' => 30, 'secret' => SecretSetting::MASK]]);
+        } finally {
+            $events->removeListener($before);
+            $events->removeListener($after);
+        }
+
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame(['before timeout', 'after timeout'], $heard);
     }
 
     public function testDateTimeAndIntervalAreStoredAsInExtJs(): void
@@ -285,9 +346,27 @@ class PluginConfigApiTest extends TestCase
         $this->insertElement($formId, 'sendAt', 'time', 'Send at', 's:19:"2008-01-01T07:30:00";', false, 1, []);
         $this->insertElement($formId, 'every', 'interval', 'Every', 'i:3600;', false, 1, []);
         $this->insertElement($formId, 'banner', 'mediaselection', 'Banner', null, false, 1, []);
+        $this->insertElement($formId, 'privateKey', 'textarea', 'Key', null, false, 1, ['secret' => 'true']);
+        $this->insertElement($formId, 'internalKey', 'text', 'Internal', serialize('n5-hidden'), false, 1, ['hidden' => true]);
 
         $localeId = (int) $this->connection->fetchOne("SELECT localeID FROM s_core_auth WHERE username = 'demo'");
         $this->connection->insert('s_core_config_element_translations', ['element_id' => $apiUrl, 'locale_id' => $localeId, 'label' => 'API-Adresse', 'description' => null]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stored(): array
+    {
+        $values = $this->connection->fetchAllKeyValue(
+            'SELECT e.name, v.value FROM s_core_config_values v
+             INNER JOIN s_core_config_elements e ON e.id = v.element_id
+             INNER JOIN s_core_config_forms f ON f.id = e.form_id
+             WHERE f.name = :form ORDER BY FIELD(e.name, "timeout"), e.id',
+            ['form' => self::PLUGIN]
+        );
+
+        return array_map(static fn (string $value): mixed => unserialize($value, ['allowed_classes' => false]), $values);
     }
 
     /**

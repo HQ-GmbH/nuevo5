@@ -2,7 +2,7 @@
 
 Ein Plugin kann erfahren, welche Bestellungen, Kunden, Artikel und Einstellungen sich geändert haben, gleich ob im Shop, im klassischen oder neuen Backend, über eine API, beim Import oder auf der Konsole. Gemeldet wird erst, was endgültig in der Datenbank steht. Zuhörer laufen nach dem Senden der Antwort: Sie können das Speichern weder verhindern noch aufhalten.
 
-Stand: 23.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Event`.
+Stand: 25.12.2026, SDK-Version 1.0. Klassen in `Nuevo5\PluginSdk\Event`.
 
 ## 1. Zuhörer
 
@@ -122,3 +122,14 @@ Innerhalb einer Transaktion zählt die Meldung mit deren Abschluss und entfällt
 ## 6. Aufwand für den Shop
 
 Ohne Zuhörer sammelt der Shop nichts und führt keine zusätzliche Abfrage aus. Mit Zuhörern merkt er sich IDs und Feldnamen; wo der Kern mit SQL ändert, liest er vorher die betroffenen IDs.
+
+## 7. Einstellungen
+
+Speichert jemand Einstellungen, auch die Deines Plugins, laufen je geändertem Element zwei Ereignisse, im klassischen und im neuen Backend und über die Admin-API (`PUT /v1/plugins/{name}/config`, `PUT /v1/settings/forms/{name}`):
+
+| Ereignis | Art | Inhalt |
+|---|---|---|
+| `Shopware_Controllers_Backend_Config_Before_Save_Config_Element` | `filter` | Rückgabe: die Werte aller Shops (`Shopware\Models\Config\Value`); `element` |
+| `Shopware_Controllers_Backend_Config_After_Save_Config_Element` | `notify` | `element` mit den gespeicherten Werten |
+
+`subject` ist der Controller des klassischen Backends oder der Dienst, der speichert. Nutze ihn nicht. Das klassische Backend meldet jedes Element des Formulars, die Admin-API nur die gesendeten.

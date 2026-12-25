@@ -169,16 +169,19 @@ function update(name: string, value: FieldValue): void {
               @update:model-value="update(field.name, $event)"
             />
             <v-textarea
-              v-else-if="field.type === 'textarea'"
+              v-else-if="field.type === 'textarea' || (field.type === 'password' && field.multiline)"
               :model-value="values[field.name] ?? ''"
               :label="label(field)"
               :maxlength="field.maxLength"
               :disabled="field.readOnly || reset.has(field.name)"
               :hint="hint(field)"
               :error-messages="errorText(field)"
+              :placeholder="field.type === 'password' && field.isSet ? t('form.passwordSet') : undefined"
+              :autocomplete="field.type === 'password' ? 'off' : undefined"
               auto-grow
               rows="3"
               persistent-hint
+              persistent-placeholder
               @update:model-value="update(field.name, $event)"
             />
             <v-text-field

@@ -110,7 +110,8 @@ paths:
       summary: Configuration form of a plugin with the values in effect for one shop
       description: >-
         Needs the privilege config/read. Elements that only the Ext JS backend can show are listed under
-        "unsupported" without values. Stored passwords are never returned.
+        "unsupported" without values. Stored passwords are never returned,
+        only a mask. Hidden settings are missing.
       parameters:
         - {$ref: '#/components/parameters/PluginName'}
         - {$ref: '#/components/parameters/ShopId'}
@@ -222,10 +223,11 @@ components:
         required: {type: boolean, description: 'checked for shop 1 only'}
         scope: {type: string, enum: [shop, global]}
         default: {description: 'default of the element; null for passwords'}
-        value: {description: 'value in effect for the shop; always null for passwords'}
+        value: {description: 'value in effect for the shop; for a stored password always "********", which changes nothing if it is saved'}
         inherited: {type: boolean, description: 'the shop has no value of its own'}
         readOnly: {type: boolean, description: 'global field shown for another shop than 1'}
         isSet: {type: boolean, description: 'only for passwords: a value is stored'}
+        multiline: {type: boolean, description: 'only for passwords: the value may have several lines'}
         maxLength: {type: integer}
         min: {type: number}
         max: {type: number}

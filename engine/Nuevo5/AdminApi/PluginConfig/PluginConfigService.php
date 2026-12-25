@@ -19,27 +19,20 @@ namespace Nuevo5\AdminApi\PluginConfig;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Nuevo5\AdminApi\Cache\TaggedCache;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
-use Shopware\Components\CacheManager;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
-use Shopware\Components\Plugin\Configuration\WriterInterface;
-use Zend_Cache_Core;
 
 /**
  * Configuration of installed plugins (config.xml) for the Admin API (C2a).
  *
- * Reads the form like the Ext JS backend (Shopware_Controllers_Backend_Config::getFormAction) and writes through
- * the configuration writer of Shopware, which keeps the inheritance between shops: a value equal to the inherited
- * one, or null, removes the value of the shop.
+ * Reads the form like the Ext JS backend (Shopware_Controllers_Backend_Config::getFormAction). Values are saved with
+ * SettingsStore, which fires the events of the Ext JS backend.
  */
 class PluginConfigService
 {
     public function __construct(
         private readonly Connection $connection,
         private readonly ReaderInterface $reader,
-        private readonly WriterInterface $writer,
-        private readonly Zend_Cache_Core $cache,
     ) {
     }
 
@@ -71,12 +64,12 @@ class PluginConfigService
     }
 
     /**
-     * @return array{id: int, name: string, label: string, formId: int, description: string|null}|null
+     * @return array{id: int, name: string, label: string, formId: int, formName: string, description: string|null}|null
      */
     public function findPlugin(string $name, string $language): ?array
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT p.id, p.name, p.label, p.translations, f.id AS form_id, f.description
+            'SELECT p.id, p.name, p.label, p.translations, f.id AS form_id, f.name AS form_name, f.description
                FROM s_core_plugins p
                JOIN s_core_config_forms f ON f.plugin_id = p.id
               WHERE p.name = ? AND p.installation_date IS NOT NULL',
@@ -92,6 +85,7 @@ class PluginConfigService
             'name' => (string) $row['name'],
             'label' => self::pluginLabel((string) $row['label'], $row['translations'], $language),
             'formId' => (int) $row['form_id'],
+            'formName' => (string) $row['form_name'],
             'description' => ConfigFieldMapper::plainText($description),
         ];
     }
@@ -194,20 +188,6 @@ class PluginConfigService
             'SELECT e.name FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.form_id = ? AND v.shop_id = ?',
             [$formId, $shopId]
         ));
-    }
-
-    /**
-     * Writes the values for one shop; null removes the shop's own value. Clears the cached configuration of the
-     * plugin, like the Ext JS backend does when a value changes (Shopware\Components\CacheSubscriber).
-     *
-     * @param array<string, mixed> $values
-     */
-    public function write(string $pluginName, int $shopId, array $values): void
-    {
-        $this->connection->transactional(function () use ($pluginName, $shopId, $values): void {
-            $this->writer->setByPluginName($pluginName, $values, $shopId);
-        });
-        TaggedCache::clean($this->cache, [CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)]);
     }
 
     /**

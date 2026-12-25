@@ -28,9 +28,9 @@ use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsForms;
 use Nuevo5\AdminApi\Settings\SettingsPage;
 use Nuevo5\AdminApi\Settings\SettingsPageProvider;
+use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
-use Shopware\Components\Plugin\Configuration\WriterInterface;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
 use Shopware\Models\User\Role;
@@ -206,13 +206,13 @@ class SettingsApiTest extends TestCase
         $this->save('Mail', 1, ['mailer_password' => 'n5-test-secret']);
 
         $field = $this->field('Mail', 'mailer_password', 1);
-        static::assertNull($field['value']);
+        static::assertSame(SecretSetting::MASK, $field['value']);
         static::assertNull($field['default']);
         static::assertTrue($field['isSet']);
+        $this->save('Mail', 1, ['mailer_password' => SecretSetting::MASK]);
         static::assertStringNotContainsString('n5-test-secret', (string) $this->request('GET', self::FORMS . '/Mail')->getContent());
         static::assertSame('n5-test-secret', $this->stored('mailer_password', 1));
         static::assertNull($this->field('Mail', 'mailer_password', $this->languageShop())['fallback']);
-        static::assertNull($this->field('Esd', 'esdKey', 1)['value']);
         $this->connection()->executeStatement("DELETE v FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = 'esdKey'");
         static::assertTrue($this->field('Esd', 'esdKey', 1)['isSet'], 'the default is in use');
     }
@@ -248,7 +248,7 @@ class SettingsApiTest extends TestCase
         $connection = $this->connection();
         $forms = new SettingsForms(
             $connection,
-            new PluginConfigService($connection, static::createStub(ReaderInterface::class), static::createStub(WriterInterface::class), $container->get('cache')),
+            new PluginConfigService($connection, static::createStub(ReaderInterface::class)),
             new SettingsFieldFactory([], $container->get('snippets')),
             [$provider],
             []

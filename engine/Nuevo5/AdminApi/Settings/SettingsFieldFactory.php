@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Settings;
 
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Form\ConfigValueFormat;
+use Nuevo5\Components\Config\SecretSetting;
 use Shopware_Components_Snippet_Manager;
 
 /**
@@ -120,7 +121,7 @@ final class SettingsFieldFactory
      */
     public static function isHidden(array $options): bool
     {
-        return !empty($options['hidden']) || (\is_array($options['attributes'] ?? null) && !empty($options['attributes']['hidden']));
+        return SecretSetting::isHidden($options);
     }
 
     /**

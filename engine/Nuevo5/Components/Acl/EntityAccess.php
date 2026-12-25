@@ -227,7 +227,11 @@ class EntityAccess
     {
         $field = strtolower(str_replace('_', '', substr((string) strrchr('.' . $property, '.'), 1)));
 
-        return self::coreEntityName($entity) !== null && \in_array($field, self::PROTECTED_FIELDS, true);
+        $name = self::coreEntityName($entity);
+
+        return $name !== null && (\in_array($field, self::PROTECTED_FIELDS, true)
+            // Values of the settings: they contain passwords, and hidden settings
+            || ($field === 'value' && str_starts_with($name, 'config\\')));
     }
 
     /**

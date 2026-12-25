@@ -31,6 +31,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsForms;
 use Nuevo5\AdminApi\Settings\SettingsStore;
+use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
@@ -140,6 +141,10 @@ final class SettingsController
                 $errors[] = ['field' => $name, 'code' => 'scope'];
                 continue;
             }
+            if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD && $value === SecretSetting::MASK) {
+                // The answer of GET sent back: the secret stays as it is
+                continue;
+            }
             // Another shop without an entry in a required field keeps the inherited value, as in the classic backend
             if ($value === null || ($value === '' && !$isDefaultShop && $field['required'] === true)) {
                 if ($isDefaultShop && $field['required'] === true && \in_array($field['default'], [null, '', []], true) && $field['type'] !== ConfigFieldMapper::TYPE_PASSWORD) {
@@ -215,7 +220,7 @@ final class SettingsController
                 if (\array_key_exists($name, $stored)) {
                     $field['isSet'] = \is_scalar($value) && (string) $value !== '';
                 }
-                $field['value'] = null;
+                $field['value'] = ($field['isSet'] ?? false) === true ? SecretSetting::MASK : null;
                 $field['fallback'] = null;
             } else {
                 $field['value'] = \array_key_exists($name, $stored) ? SettingsFieldFactory::toApi($field, $value) : $field['default'];

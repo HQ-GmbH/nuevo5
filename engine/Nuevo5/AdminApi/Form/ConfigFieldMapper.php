@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
+use Nuevo5\Components\Config\SecretSetting;
+
 /**
  * Turns an element of a configuration form (s_core_config_elements, e.g. from a plugin's config.xml) into a
  * field description of the new backend (docs/BACKEND-ARCHITEKTUR.md, "Generische Bausteine (C2)").
@@ -143,7 +145,11 @@ final class ConfigFieldMapper
                 return $unsupported('extjs');
             }
         }
-        if ($type === self::TYPE_TEXT && ($options['inputType'] ?? null) === 'password') {
+        $isMultiline = $type === self::TYPE_TEXTAREA;
+        if (SecretSetting::isSecret($element['type'], $options)) {
+            if (!\in_array($type, [self::TYPE_TEXT, self::TYPE_TEXTAREA, self::TYPE_PASSWORD], true)) {
+                return $unsupported('type');
+            }
             $type = self::TYPE_PASSWORD;
         }
 
@@ -157,6 +163,10 @@ final class ConfigFieldMapper
             'default' => null,
         ];
 
+        if ($type === self::TYPE_PASSWORD && $isMultiline) {
+            // e.g. a private key: a field with one line would lose the line breaks
+            $field['multiline'] = true;
+        }
         if ($type === self::TYPE_FLOAT && ($options['allowDecimals'] ?? true) === false) {
             $field['type'] = self::TYPE_INTEGER;
         }

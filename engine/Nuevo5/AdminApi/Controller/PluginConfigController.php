@@ -26,7 +26,8 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Shopware\Components\Plugin\Configuration\WriterException;
+use Nuevo5\AdminApi\Settings\SettingsStore;
+use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -46,7 +47,7 @@ final class PluginConfigController
      */
     private const GLOBAL_SHOP_ID = 1;
 
-    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker)
+    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store)
     {
     }
 
@@ -87,9 +88,11 @@ final class PluginConfigController
         }
 
         $fields = [];
+        $defaults = [];
         foreach ($this->service->elements($plugin['formId'], $language) as $element) {
-            $mapped = ConfigFieldMapper::map($element, $language);
+            $mapped = SecretSetting::isHidden($element['options']) ? [] : ConfigFieldMapper::map($element, $language);
             $fields[$element['name']] = $mapped['field'] ?? null;
+            $defaults[$element['name']] = $element['value'];
         }
 
         $effective = $this->service->effectiveValues($plugin['name'], $shopId);
@@ -108,6 +111,10 @@ final class PluginConfigController
             }
             if ($field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID) {
                 $errors[] = ['field' => $name, 'code' => 'scope'];
+                continue;
+            }
+            if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD && $value === SecretSetting::MASK) {
+                // The answer of GET sent back: the secret stays as it is
                 continue;
             }
             $requiredApplies = $shopId === self::GLOBAL_SHOP_ID;
@@ -138,18 +145,20 @@ final class PluginConfigController
         }
 
         if ($write !== []) {
-            try {
-                $this->service->write($plugin['name'], $shopId, $write);
-            } catch (WriterException) {
-                throw ProblemException::badRequest('The values could not be saved for this shop.');
+            // A value equal to the one the shop would inherit is not stored, so that it follows later changes of that
+            $stored = $this->store->values($plugin['formId'], $shopId, $this->mainShopId($shopId));
+            foreach ($write as $name => $value) {
+                $inherited = \array_key_exists('fallback', $stored[$name] ?? []) ? $stored[$name]['fallback'] : $defaults[$name] ?? null;
+                $write[$name] = $value === $inherited ? null : $value;
             }
+            $this->store->save($plugin['formId'], $plugin['formName'], $shopId, $write, $plugin['name'], false);
         }
 
         return $this->present($plugin, $shopId, $language);
     }
 
     /**
-     * @param array{id: int, name: string, label: string, formId: int, description: string|null} $plugin
+     * @param array{id: int, name: string, label: string, formId: int, formName: string, description: string|null} $plugin
      *
      * @return array<string, mixed>
      */
@@ -161,6 +170,9 @@ final class PluginConfigController
         $fields = [];
         $unsupported = [];
         foreach ($this->service->elements($plugin['formId'], $language) as $element) {
+            if (SecretSetting::isHidden($element['options'])) {
+                continue;
+            }
             $mapped = ConfigFieldMapper::map($element, $language);
             if (!isset($mapped['field'])) {
                 $unsupported[] = $mapped['unsupported'];
@@ -170,8 +182,9 @@ final class PluginConfigController
             $value = $values[$element['name']] ?? null;
             if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD) {
                 // Stored passwords never leave the server
-                $field['isSet'] = \is_string($value) && $value !== '';
-                $value = null;
+                $value = SecretSetting::mask($value);
+                $field['isSet'] = $value === SecretSetting::MASK;
+                $value = $field['isSet'] ? $value : null;
             }
             $field['value'] = ConfigValueFormat::toApi($field['type'], $value, $field);
             $field['inherited'] = !isset($own[$element['name']]);
@@ -188,8 +201,19 @@ final class PluginConfigController
         ];
     }
 
+    private function mainShopId(int $shopId): ?int
+    {
+        foreach ($this->service->shops() as $shop) {
+            if ($shop['id'] === $shopId) {
+                return $shop['mainId'];
+            }
+        }
+
+        return null;
+    }
+
     /**
-     * @return array{id: int, name: string, label: string, formId: int, description: string|null}
+     * @return array{id: int, name: string, label: string, formId: int, formName: string, description: string|null}
      */
     private function plugin(Request $request, string $language): array
     {

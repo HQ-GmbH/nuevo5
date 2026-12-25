@@ -69,6 +69,45 @@ class Shopware_Controllers_Backend_AcmeOrders extends Shopware_Controllers_Backe
 - Plugins, die Ressourcen mit einem erst zur Laufzeit bekannten Namen, per SQL oder über das Doctrine-Modell anlegen,
 - Controller, die nur ihr Ext-JS-Modul ausliefern, und Widgets („Widget“ im Namen), die nur lesen.
 
+## Schreibweisen von Aktionen und Feldern
+
+Adressen gibt es in mehreren Schreibweisen: `getForm`, `getform`, `get-form` und `get_form` rufen dieselbe Methode auf. Seit 25.12.2026 trägt die Anfrage danach immer den Namen der Methode (`getForm`); darauf können sich Subscriber verlassen, die `getActionName()` vergleichen. Ausnahme: Im Shop bleibt eine Schreibweise mit Unterstrich wie `top_seller` erhalten, weil Vorlagen und Cache-Regeln sie verwenden. Die Namen der Ereignisse sind unverändert.
+
+`ModelEntity::fromArray()` ruft Setter ohne Rücksicht auf Groß- und Kleinschreibung auf. Ein `unset($data['ownFilter'])` davor übersieht deshalb `OwnFilter`. Vereinheitliche die Feldnamen zuerst:
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```php
+$data = \Nuevo5\Components\Model\FieldNames::canonical($model, $data);
+unset($data['approved']);
+$model->fromArray($data);
+```
+
+Controller auf Basis von `Shopware_Controllers_Backend_Application` und die Ressourcen der REST-API machen das selbst.
+
+## Geheime und versteckte Einstellungen
+
+Kennzeichne Zugangsdaten in der `config.xml`, mit dem Typ `password` oder der Option `secret` (für `text` und `textarea`):
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```xml
+<element type="password">
+    <name>apiKey</name>
+    <label lang="de">API-Schlüssel</label>
+</element>
+<element type="textarea">
+    <name>privateKey</name>
+    <label lang="de">Privater Schlüssel</label>
+    <options><secret>true</secret></options>
+</element>
+```
+
+- Beide Backends und die Admin-API zeigen dann nur `********`. Wird das zurückgeschickt, bleibt der gespeicherte Wert.
+- `<hidden>true</hidden>` blendet eine Einstellung aus. Ihr Wert steht in keinem Backend und keiner Antwort; das Formular ändert ihn nicht.
+- Dein Code liest beides wie bisher. In der Datenbank stehen die Werte im Klartext.
+- Änderungen meldet der Shop in beiden Backends und der Admin-API mit [denselben Ereignissen](ereignisse.md#7-einstellungen).
+
 ## Angemeldeter Benutzer
 
 `Shopware()->Container()->get('auth')->getIdentity()` liefert wie bisher die Felder aus `s_core_auth`, dazu `role` und `locale`. Nicht mehr in der Sitzung stehen `password`, `encoder`, `apiKey` und Spalten von Plugins, deren Name auf Anmeldedaten hinweist (zum Beispiel `totp_secret`). Der Zugriff darauf geht weiter und liest den aktuellen Wert aus der Datenbank. `get_object_vars()` und `json_encode()` enthalten sie nicht. Schreibt Dein Plugin ein eigenes Objekt in die Anmeldung (Single Sign-on), fehlen darin ab dann dieselben Spalten; eigene zusätzliche Felder bleiben.

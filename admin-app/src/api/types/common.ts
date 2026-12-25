@@ -113,6 +113,8 @@ export interface ConfigField {
   inherited: boolean;
   readOnly: boolean;
   isSet?: boolean;
+  /** Only for "password": the value may have several lines, e.g. a private key */
+  multiline?: boolean;
   translatable?: boolean;
   maxLength?: number;
   /** Only for "textarea": source code, with line numbers */
