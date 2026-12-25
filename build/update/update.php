@@ -20,6 +20,7 @@ declare(strict_types=1);
  * repository and PHP with "sodium" and "zip". The secret key never belongs into the repository or onto a web server.
  */
 
+use Nuevo5\Components\Theme\MinifiedJavascript;
 use Nuevo5\Components\Update\Nuevo5Version;
 use Nuevo5\Components\Update\PackageContents;
 use Nuevo5\Components\Update\SignedManifest;
@@ -35,7 +36,7 @@ if (PHP_SAPI !== 'cli') {
 
 $repository = \dirname(__DIR__, 2);
 spl_autoload_register(static function (string $class) use ($repository): void {
-    foreach ([UpdateManifest::class, SafeZipExtractor::class] as $known) {
+    foreach ([UpdateManifest::class, SafeZipExtractor::class, MinifiedJavascript::class] as $known) {
         $namespace = substr($known, 0, (int) strrpos($known, '\\') + 1);
         if (str_starts_with($class, $namespace)) {
             require $repository . '/engine/' . str_replace('\\', '/', $class) . '.php';
@@ -198,6 +199,7 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
         fail('The description needs a valid "version".');
     }
     [$files, $unpacked] = measure($package);
+    checkThemeJavascript($package);
     [$created, $expires] = validity($input['validDays'] ?? null);
     $manifest = json_encode([
         'format' => UpdateManifest::FORMAT,
@@ -223,6 +225,29 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
     PackageContents::check($package, $checked->version, $checked->files, $checked->unpackedSize);
     printf("Version %s, %d files, %.1f MB, valid until %s\n", $checked->version, $files, $checked->size / 1048576, $expires);
     writeOutput($output, SignedManifest::create($manifest, openKey($keyFile)));
+}
+
+/**
+ * The scripts of the theme have minified copies that belong to them ("npm run build" in admin-app/). Without them a shop
+ * works, but its visitors load more.
+ */
+function checkThemeJavascript(string $package): void
+{
+    $theme = 'themes/Frontend/Responsive/';
+    $zip = new ZipArchive();
+    if ($zip->open($package, ZipArchive::RDONLY) !== true) {
+        fail('The package cannot be read.');
+    }
+    $names = MinifiedJavascript::scriptsOfTheme((string) $zip->getFromName($theme . 'Theme.php'));
+    $sources = [];
+    foreach ($names as $name) {
+        $sources[$name] = (string) $zip->getFromName($theme . 'frontend/_public/' . $name);
+    }
+    $outdated = MinifiedJavascript::outdated((string) $zip->getFromName($theme . MinifiedJavascript::FILE), $sources);
+    $zip->close();
+    if ($outdated !== []) {
+        fail(sprintf("%s%s has no copy for these scripts, or an old one. Run \"npm run build\" in admin-app/ and pack again:\n%s", $theme, MinifiedJavascript::FILE, implode("\n", $outdated)));
+    }
 }
 
 /**

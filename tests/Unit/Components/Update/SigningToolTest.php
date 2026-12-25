@@ -101,6 +101,27 @@ class SigningToolTest extends TestCase
         static::assertFileDoesNotExist($directory . '/update.json');
     }
 
+    public function testRefusesAPackageWithoutFreshCopiesOfTheThemeScripts(): void
+    {
+        $directory = $this->world->root;
+        $this->createKey('key.json');
+        file_put_contents($directory . '/description.json', json_encode([
+            'version' => '1.2.0', 'minimumVersion' => '1.0.0', 'minimumPhp' => '8.3.0', 'minimumMysql' => '8.0', 'minimumMariadb' => '10.6',
+            'security' => false, 'validDays' => 90, 'notes' => ['de' => '', 'en' => ''],
+        ]));
+        $theme = 'themes/Frontend/Responsive/';
+        $files = UpdateWorld::files() + [
+            $theme . 'Theme.php' => "<?php ['src/js/a.js', 'vendors/js/b.min.js'];",
+            $theme . 'frontend/_public/src/js/a.js' => 'a();',
+        ];
+        $copy = json_encode(['format' => 1, 'files' => ['src/js/a.js' => ['source' => hash('sha256', 'a();'), 'minified' => hash('sha256', 'a()'), 'code' => 'a()']]]);
+        foreach ([[[], 1], [[$theme . 'javascript.min.json' => $copy, $theme . 'frontend/_public/src/js/a.js' => 'b();'], 1], [[$theme . 'javascript.min.json' => $copy], 0]] as [$change, $exitCode]) {
+            file_put_contents($directory . '/package.zip', $this->world->zip(array_merge($files, $change)));
+            $this->runTool(['sign', $directory . '/package.zip', $directory . '/description.json', $directory . '/key.json'], self::PASSPHRASE, $exitCode);
+        }
+        static::assertFileExists($directory . '/update.json');
+    }
+
     /**
      * Released some time ago and never renewed, by a tool that did not write "released" yet.
      */
