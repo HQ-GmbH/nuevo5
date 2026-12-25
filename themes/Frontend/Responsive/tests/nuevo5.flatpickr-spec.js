@@ -98,6 +98,55 @@ describe('flatpickr on demand', function () {
         expect($.fn.flatpickr).toBe(own);
     });
 
+    it('replaces a flatpickr from before the theme script, as the theme did when it contained the library', function () {
+        var earlier = function () {};
+
+        window.flatpickr = earlier;
+        start();
+        $('body').html('<input id="date" value="2026-12-24">');
+
+        expect($('#date').flatpickr({}).selectedDates.length).toBe(1);
+        expect(window.flatpickr).not.toBe(earlier);
+    });
+
+    it('starts beside global functions of an earlier script tag', function () {
+        var date = Object.getOwnPropertyDescriptor(window.Date.prototype, 'fp_toUTC'),
+            define = jest.spyOn(Object, 'getOwnPropertyDescriptor').mockImplementation(function (object, name) {
+                return object === window && name === 'Flatpickr' ?
+                    { value: 1, configurable: false } : Reflect.getOwnPropertyDescriptor(object, name);
+            });
+
+        expect(date).toBeUndefined();
+        expect(start).not.toThrow();
+        define.mockRestore();
+        expect(typeof $.fn.flatpickr).toBe('function');
+    });
+
+    it('serves the jQuery of the theme when a plugin has replaced the global one', function () {
+        var other = function () {};
+
+        other.fn = {};
+        start();
+        window.jQuery = other;
+        try {
+            expect(typeof $.fn.flatpickr).toBe('function');
+            expect(window.jQuery).toBe(other);
+            expect(other.fn.flatpickr).toBeUndefined();
+        } finally {
+            window.jQuery = $;
+        }
+    });
+
+    it('asks for the file only once when it cannot be loaded', function () {
+        jest.spyOn(console, 'error').mockImplementation(function () {});
+        status = 404;
+        start();
+
+        expect($.fn.flatpickr).toBeUndefined();
+        expect(window.flatpickr).toBeUndefined();
+        expect(requests.length).toBe(1);
+    });
+
     it('lets jQuery wait when the page has a date field', function () {
         var hold = jest.spyOn($, 'holdReady').mockImplementation(function () {});
 

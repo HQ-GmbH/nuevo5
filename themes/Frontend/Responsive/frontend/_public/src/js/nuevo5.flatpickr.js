@@ -20,7 +20,9 @@
  *   functions, so all plugins start in the usual order.
  * - Something else uses flatpickr (a date field that comes later, a plugin): the first access to one of its names loads
  *   the file synchronously. So "flatpickr(…)", "$(…).flatpickr(…)" and "new Flatpickr(…)" work as if it was always there.
- * - A plugin brings its own flatpickr: its functions stay.
+ * - A script after this one sets its own flatpickr: its functions stay. A flatpickr from before gives way, as it did when
+ *   the theme contained the library.
+ * - If the file cannot be loaded, the names are undefined and nothing asks for it again on this page.
  */
 (function (window, document, $) {
     'use strict';
@@ -35,11 +37,9 @@
             [window.NodeList.prototype, ['flatpickr']],
             [window.Date.prototype, ['fp_incr', 'fp_isUTC', 'fp_toUTC']]
         ],
+        earlier = [],
+        hasFailed = false,
         isLoaded = false;
-
-    if (window.flatpickr) {
-        return;
-    }
 
     function eachName(callback) {
         names.forEach(function (entry) {
@@ -65,8 +65,15 @@
         return match ? match[1] + libraryPath + '?' + match[2] : '/' + libraryPath;
     }
 
+    function isEarlier(object, name, value) {
+        return earlier.some(function (entry) {
+            return entry[0] === object && entry[1] === name && entry[2] === value;
+        });
+    }
+
     function run(code) {
-        var own = [];
+        var own = [],
+            currentJQuery = window.jQuery;
 
         if (isLoaded) {
             return;
@@ -79,12 +86,15 @@
 
             if (property && property.get) {
                 delete object[name];
-            } else if (property) {
+            } else if (property && !isEarlier(object, name, property.value)) {
                 own.push([object, name, property.value]);
             }
         });
 
+        // The library adds itself to the global jQuery. That has to be the one of the theme, even if a plugin has replaced it.
+        window.jQuery = $;
         $.globalEval(code + '\n//# sourceURL=flatpickr.min.js', { nonce: (mainScript && mainScript.nonce) || undefined });
+        window.jQuery = currentJQuery;
 
         own.forEach(function (entry) {
             entry[0][entry[1]] = entry[2];
@@ -97,7 +107,8 @@
         function onEnd() {
             if (request.status === 200) {
                 run(request.responseText);
-            } else if (window.console) {
+            } else {
+                hasFailed = true;
                 window.console.error('flatpickr could not be loaded: ' + getUrl());
             }
             if (callback) {
@@ -110,6 +121,10 @@
         }
         try {
             request.open('GET', getUrl(), async);
+            if (async) {
+                // The other plugins of the page wait for the answer
+                request.timeout = 10000;
+            }
             request.send();
         } catch (error) {
             // A failed synchronous request throws, status is 0 then.
@@ -120,11 +135,19 @@
     }
 
     eachName(function (object, name) {
+        var property = Object.getOwnPropertyDescriptor(object, name);
+
+        // Global functions of a script tag before this one: they cannot become a getter, the library overwrites them.
+        if (property && !property.configurable) {
+            earlier.push([object, name, property.value]);
+            return;
+        }
+
         Object.defineProperty(object, name, {
             configurable: true,
             enumerable: false,
             get: function () {
-                if (!isLoaded) {
+                if (!isLoaded && !hasFailed) {
                     load(false);
                 }
 
