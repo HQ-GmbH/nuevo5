@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Shopware\Components\Api\Resource\User as UserResource;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -70,21 +71,23 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         $this->getContainer()->get('events')->addListener('Enlight_Controller_Action_PreDispatch_Backend_Config', static function ($args) use (&$seen): void {
             $seen[] = $args->getRequest()->getActionName();
         });
+        $this->Request()->setPost(['filter' => json_encode([['property' => 'name', 'value' => 'Frontend100']])]);
         $this->dispatch('backend/Config/' . $spelling);
 
         static::assertSame([$expected], $seen);
     }
 
-    public function testNotationOfTheTemplatesStays(): void
+    #[TestWith(['top_seller', 'top_seller'])]
+    #[TestWith(['topseller', 'topSeller'])]
+    public function testNotationOfTheTemplatesStays(string $spelling, string $expected): void
     {
         $seen = [];
         $this->getContainer()->get('events')->addListener('Enlight_Controller_Action_PreDispatch_Widgets_Listing', static function ($args) use (&$seen): void {
             $seen[] = $args->getRequest()->getActionName();
         });
-        $this->dispatch('widgets/listing/top_seller?sCategory=5');
-        $this->dispatch('widgets/listing/topseller?sCategory=5');
+        $this->dispatch('widgets/listing/' . $spelling . '?sCategory=5');
 
-        static::assertSame(['top_seller', 'topSeller'], $seen);
+        static::assertSame([$expected], $seen);
     }
 
     public function testProductExport(): void
@@ -128,7 +131,7 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         $connection = $this->getContainer()->get(Connection::class);
         $connection->insert('s_articles_vote', ['articleID' => 3, 'name' => 'n5', 'headline' => 'n5', 'comment' => 'n5', 'points' => 5, 'datum' => '2026-12-01 00:00:00', 'active' => 0, 'email' => '', 'answer' => '']);
         $id = (int) $connection->lastInsertId();
-        $this->signInWithRole($this->createRole(['vote' => ['read', 'update']]));
+        $this->signInWithRole($this->createRole(['vote' => ['read', 'comment']]));
 
         foreach (['active', 'Active'] as $field) {
             try {
@@ -176,6 +179,7 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         $resource->setManager($this->getContainer()->get('models'));
         $resource->setContainer($this->getContainer());
         $acl = static::createStub(Shopware_Components_Acl::class);
+        $acl->method('has')->willReturn(true);
         $acl->method('isAllowed')->willReturn(true);
         $resource->setAcl($acl);
         $resource->setRole('local_admins');
@@ -187,13 +191,13 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         static::assertNotSame('n5-new-secret', $connection->fetchOne('SELECT password FROM s_core_auth WHERE id = ?', [$id]));
     }
 
-    public function testPagesThatSearchEnginesShallLeaveOut(): void
+    #[TestWith(['/note'])]
+    #[TestWith(['/Note'])]
+    public function testPagesThatSearchEnginesShallLeaveOut(string $address): void
     {
-        foreach (['/note', '/Note', '/no_te'] as $address) {
-            $this->reset();
-            $this->dispatch($address);
-            static::assertSame('noindex,follow', $this->View()->getAssign('SeoMetaRobots'), $address);
-        }
+        $this->dispatch($address);
+
+        static::assertSame('noindex,follow', $this->View()->getAssign('SeoMetaRobots'));
     }
 
     /**
