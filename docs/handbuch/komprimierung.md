@@ -41,7 +41,7 @@ a2enmod filter deflate setenvif brotli
 systemctl restart apache2
 ```
 
-Mehr ist nicht zu tun: Die Regeln stehen in der mitgelieferten `.htaccess` zwischen `# BEGIN Shopware` und `# END Shopware` und kommen mit dem Updater auch in bestehende Shops.
+Mehr ist nicht zu tun: Die Regeln stehen in der mitgelieferten `.htaccess` zwischen `# BEGIN Shopware` und `# END Shopware` und kommen mit dem Updater auch in bestehende Shops. Hast du diese beiden Zeilen entfernt oder installierst du über git, übernimm den Block selbst aus `.htaccess.dist`.
 
 | Module auf dem Server | Ergebnis |
 |---|---|

@@ -105,6 +105,7 @@ class CompressionCheckTest extends TestCase
         yield 'Brotli for one type only' => [[['no_brotli', Severity::Hint, []]], [self::file('css', 'br'), self::file('javascript', 'gzip')]];
         yield 'nothing' => [[['uncompressed', Severity::Warning, []]], [self::file('css'), self::file('javascript', 'identity')]];
         yield 'one type is missing' => [[['partly', Severity::Warning, ['type' => 'JavaScript']]], [self::file('css', 'br'), self::file('javascript')]];
+        yield 'one type uncompressed, the other not there' => [[['uncompressed', Severity::Warning, []]], [self::file('css'), new Response(404)]];
         yield 'password' => [[['password', Severity::Unknown, []]], [new Response(401), new Response(401)]];
         yield 'redirect' => [$unknown, [new Response(301, ['Location' => 'https://other.example/']), new Response(301, ['Location' => 'https://other.example/'])]];
         yield 'login page' => [$unknown, [self::file('html', 'gzip'), self::file('html', 'gzip')]];

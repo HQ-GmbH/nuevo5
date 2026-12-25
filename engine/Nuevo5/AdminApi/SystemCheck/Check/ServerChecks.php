@@ -272,7 +272,8 @@ final class ServerChecks implements SystemCheckProvider
     {
         $uncompressed = array_keys($encodings, CompressionCheck::NONE, true);
         if ($uncompressed !== []) {
-            yield \count($uncompressed) === \count($encodings)
+            // A file that did not arrive is not a compressed one
+            yield array_filter($encodings, static fn (?string $encoding): bool => !\in_array($encoding, [null, CompressionCheck::PASSWORD, CompressionCheck::NONE], true)) === []
                 ? CheckFinding::of('uncompressed', Severity::Warning)
                 : new CheckFinding('partly ' . $uncompressed[0], Severity::Warning, 'partly', params: ['type' => $uncompressed[0]]);
         } elseif (\in_array(CompressionCheck::PASSWORD, $encodings, true)) {
