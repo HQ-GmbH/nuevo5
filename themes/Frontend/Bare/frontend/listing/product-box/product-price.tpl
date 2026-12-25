@@ -23,6 +23,7 @@
                 {/block}
 
                 <span class="price--discount is--nowrap">
+                            <span class="is--visually-hidden">{s name="A11yOldPrice" namespace="frontend/index/accessibility"}{/s}</span>
                     {$sArticle.pseudoprice|currency}
                     {s name="Star"}{/s}
                 </span>

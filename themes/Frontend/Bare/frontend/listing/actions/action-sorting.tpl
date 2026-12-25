@@ -24,6 +24,7 @@
                 <select id="{$shortParameters.sSort}"
                         name="{$shortParameters.sSort}"
                         class="sort--field action--field"
+                        aria-label="{s name='ListingLabelSort'}{/s}"
                         data-auto-submit="true"
                         {if $listingMode != 'full_page_reload'}data-loadingindicator="false"{/if}>
 
