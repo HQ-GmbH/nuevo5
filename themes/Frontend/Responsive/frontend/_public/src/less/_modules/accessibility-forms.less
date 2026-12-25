@@ -113,6 +113,16 @@ Text wraps instead of being cut off.
 }
 
 /*
+Focus in the cart (WCAG 2.4.7)
+------------------------------------------
+The link around the product picture has no size of its own, because the picture is positioned absolutely.
+*/
+.table--media-link:focus-visible img {
+    outline: @a11y-focus-width solid @a11y-focus-color;
+    outline-offset: 1px;
+}
+
+/*
 Forced colours
 ------------------------------------------
 Backgrounds and shadows are replaced there, so state and edges need borders or system colours.
