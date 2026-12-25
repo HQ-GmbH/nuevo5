@@ -4,7 +4,7 @@
 
 {* Review title *}
 {block name='frontend_detail_comment_post_title'}
-    <div id="product--publish-comment" class="content--title">
+    <div id="product--publish-comment" class="content--title" role="heading" aria-level="2">
         {s name="DetailCommentHeaderWriteReview"}{/s}
     </div>
 {/block}
@@ -62,8 +62,9 @@
 
         {* Review Rating *}
         {block name='frontend_detail_comment_input_rating'}
+            <label for="comment_sVoteStars" class="field--label">{s name="A11yRatingLabel" namespace="frontend/index/accessibility"}{/s}</label>
             <div class="field--select review--field select-field">
-                <select name="sVoteStars" aria-label="{s name="DetailLinkReview" namespace="frontend/detail/index"}{/s}">
+                <select id="comment_sVoteStars" name="sVoteStars">
                     <option value="10">{s name="Rate10"}{/s}</option>
                     <option value="9">{s name="Rate9"}{/s}</option>
                     <option value="8">{s name="Rate8"}{/s}</option>

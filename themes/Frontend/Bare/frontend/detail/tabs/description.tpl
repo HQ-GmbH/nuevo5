@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/detail/description"}
 
 {* Offcanvas buttons *}
@@ -18,7 +20,7 @@
 
     {* Headline *}
     {block name='frontend_detail_description_title'}
-        <div class="content--title">
+        <div class="content--title" role="heading" aria-level="2">
             {s name="DetailDescriptionHeader"}{/s} "{$sArticle.articleName|escape}"
         </div>
     {/block}
@@ -58,7 +60,7 @@
 
         {* Further links title *}
         {block name='frontend_detail_description_links_title'}
-            <div class="content--title">
+            <div class="content--title" role="heading" aria-level="2">
                 {s name="ArticleTipMoreInformation"}{/s} "{$sArticle.articleName|escape}"
             </div>
         {/block}
@@ -118,7 +120,7 @@
 
             {* Downloads title *}
             {block name='frontend_detail_description_downloads_title'}
-                <div class="content--title">
+                <div class="content--title" role="heading" aria-level="2">
                     {s name="DetailDescriptionHeaderDownloads"}{/s}
                 </div>
             {/block}
@@ -147,7 +149,7 @@
 
             {* Comment title  *}
             {block name='frontend_detail_description_our_comment_title'}
-                <div class="content--title">
+                <div class="content--title" role="heading" aria-level="2">
                     {s name='DetailDescriptionComment'}{/s} "{$sArticle.articleName|escape}"
                 </div>
             {/block}

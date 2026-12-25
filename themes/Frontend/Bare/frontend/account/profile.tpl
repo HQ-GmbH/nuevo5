@@ -20,7 +20,7 @@
                     <div class="panel has--border is--rounded">
 
                         {block name="frontend_account_profile_profile_title"}
-                            <div class="panel--title is--underline">{s name="ProfileHeadline"}{/s}</div>
+                            <div class="panel--title is--underline" role="heading" aria-level="2">{s name="ProfileHeadline"}{/s}</div>
                         {/block}
 
                         {block name="frontend_account_profile_profile_body"}
@@ -113,7 +113,7 @@
                                 {* Birthday *}
                                 {block name="frontend_account_profile_profile_input_birthday"}
                                     {if {config name="showBirthdayField"}}
-                                        <div class="profile--birthdate">
+                                        <div class="profile--birthdate" role="group" aria-labelledby="profile_birthdate_label">
                                             {block name="frontend_account_profile_profile_input_birthday_label"}
                                                 <strong class="birthday--label" id="profile_birthdate_label">{s name='RegisterPlaceholderBirthday' namespace="frontend/register/personal_fieldset"}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</strong>
                                             {/block}
@@ -213,7 +213,7 @@
                             <div class="panel has--border is--rounded">
 
                                 {block name="frontend_account_profile_email_title"}
-                                    <div class="panel--title is--underline">{s name="EmailHeadline"}{/s}</div>
+                                    <div class="panel--title is--underline" role="heading" aria-level="2">{s name="EmailHeadline"}{/s}</div>
                                 {/block}
 
                                 {block name="frontend_account_profile_email_body"}
@@ -321,7 +321,7 @@
                             <div class="panel has--border is--rounded">
 
                                 {block name="frontend_account_profile_password_title"}
-                                    <div class="panel--title is--underline">{s name="PasswordHeadline"}{/s}</div>
+                                    <div class="panel--title is--underline" role="heading" aria-level="2">{s name="PasswordHeadline"}{/s}</div>
                                 {/block}
 
                                 {block name="frontend_account_profile_password_body"}

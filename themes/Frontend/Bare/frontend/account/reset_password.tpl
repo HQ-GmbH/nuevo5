@@ -2,6 +2,12 @@
    since 2026-12-19; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
+{* Title *}
+{block name='frontend_index_header_title'}
+    {s name="PasswordResetNewHeadline" namespace="frontend/account/reset_password" assign="snippetPageTitle"}{/s}
+    {$snippetPageTitle|escape} | {$smarty.block.parent}
+{/block}
+
 {* Main content *}
 {block name='frontend_index_content'}
     <div class="content account--password-new">

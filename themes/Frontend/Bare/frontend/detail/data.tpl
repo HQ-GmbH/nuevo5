@@ -57,7 +57,7 @@
                             {block name='frontend_detail_data_pseudo_price_discount_before'}
                                 {s name="priceDiscountLabel"}{/s}
                             {/block}
-                            <span class="price--line-through">{$sArticle.pseudoprice|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
+                            <span class="price--line-through"><span class="is--visually-hidden">{s name="A11yOldPrice" namespace="frontend/index/accessibility"}{/s}</span> {$sArticle.pseudoprice|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
 
                             {block name='frontend_detail_data_pseudo_price_discount_after'}
                                 {s name="priceDiscountInfo"}{/s}
