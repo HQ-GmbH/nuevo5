@@ -25,7 +25,10 @@
 // (focus inside, focus trap, Escape closes, focus returns to the trigger), visible labels of the form fields,
 // error texts at the fields after an empty submit (aria-invalid, aria-describedby, error summary with focus), the
 // status message "in den Warenkorb gelegt", a visible focus indicator and reflow at 320 px width (no horizontal
-// scrolling). A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
+// scrolling). Forms, checkout and account (formChecks): error text when a field is left, calendar with the keyboard
+// (keys, names, Escape, focus back), selects that only submit with Enter, titles and headings of the checkout pages,
+// current step, named groups and delete buttons, column names of the cart, address window, rating filter.
+// A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
 // reported as skipped.
 //
 // Environment (set by .github/scripts/accessibility-storefront.sh):
@@ -213,7 +216,9 @@ async function checkLabels(page, formSelector) {
                 if (el.closest('[aria-hidden="true"], .is--hidden') || el.name === 'sCaptcha' && !el.labels?.length) {
                     continue;
                 }
-                const visibleLabel = [...(el.labels || [])].some((l) => l.getClientRects().length && window.getComputedStyle(l).visibility !== 'hidden' && l.textContent.trim() !== '');
+                // The visible field of a calendar takes the label of the original field (aria-labelledby).
+                const referenced = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
+                const visibleLabel = [...(el.labels || []), ...referenced].some((l) => l.getClientRects().length && window.getComputedStyle(l).visibility !== 'hidden' && l.textContent.trim() !== '');
                 // Accepted without own visible label: parts of a group with a visible label that carry an
                 // aria-label (birthday month/year, second part of street/number) and custom checkboxes with a
                 // linked label. Not accepted: a placeholder as the only label.
@@ -512,6 +517,212 @@ async function keyboardChecks(browser) {
     await context.close();
 }
 
+// Text of the elements referenced by an id list attribute (aria-labelledby, aria-describedby).
+async function referencedText(locator, attribute) {
+    return locator.evaluate((el, name) => (el.getAttribute(name) || '').split(/\s+/).filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent.trim() ?? '').join(' ').trim(), attribute);
+}
+
+// Behaviour of forms, checkout and account that axe-core cannot see (R5).
+async function formChecks(browser) {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+
+    await check(page, 'form-error-on-leave', 'Fehlertext beim Verlassen eines Feldes (Registrierung)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        const field = page.locator('#register--form input[name="register[personal][lastname]"]');
+        await field.focus();
+        await page.keyboard.type('x');
+        await page.keyboard.press('Backspace');
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(() => document.querySelector('[name="register[personal][lastname]"]')?.getAttribute('aria-invalid') === 'true', null, { timeout: 5000 })
+            .catch(() => {
+                throw new Error('empty required field without aria-invalid="true" after leaving it');
+            });
+        const text = await referencedText(field, 'aria-describedby');
+        expect(text !== '', 'aria-describedby does not point to an error text');
+        await page.waitForFunction(() => [...document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')].some((el) => el.textContent.trim() !== ''), null, { timeout: 5000 })
+            .catch(() => {
+                throw new Error('error is not announced');
+            });
+        await field.focus();
+        await page.keyboard.type('Musterfrau');
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(500);
+        expect(await field.getAttribute('aria-invalid') !== 'true', 'aria-invalid stays after the correction');
+        return `"${text.replace(/\s+/g, ' ').slice(0, 60)}"`;
+    });
+
+    await check(page, 'form-calendar', 'Kalender per Tastatur (Pfeiltasten, Monat, Escape, Fokus zurück)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        // The demo data show no calendar, so the plugin gets a field of its own on the page.
+        await page.evaluate(() => {
+            window.jQuery('<label for="a11y-date">Datum</label><input type="text" id="a11y-date" value="2026-03-15">').prependTo('.content-main--inner');
+            window.jQuery('#a11y-date').swDatePicker();
+        });
+        const field = page.locator('[role="combobox"][aria-haspopup="dialog"]').first();
+        await field.waitFor({ state: 'visible', timeout: 5000 });
+        await field.focus();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(400);
+        const day = () => page.evaluate(() => (document.activeElement?.matches('.flatpickr-day') ? document.activeElement.getAttribute('aria-label') : null));
+        expect(await field.getAttribute('aria-expanded') === 'true', 'aria-expanded not "true" with the open calendar');
+        const first = await day();
+        expect(!!first, `ArrowDown does not move the focus into the calendar (focus on ${await focused(page)})`);
+        const dialog = page.locator('.flatpickr-calendar.open').first();
+        expect(await dialog.getAttribute('role') === 'dialog', 'calendar without role "dialog"');
+        expect(((await dialog.getAttribute('aria-label')) ?? '').trim() !== '', 'calendar without name');
+        await page.keyboard.press('ArrowRight');
+        const next = await day();
+        expect(!!next && next !== first, 'ArrowRight does not move to the next day');
+        await page.keyboard.press('PageDown');
+        await page.waitForTimeout(200);
+        const month = await day();
+        expect(!!month && month !== next, 'PageDown does not move to the next month');
+        for (let i = 0; i < 8; i++) {
+            await page.keyboard.press('Tab');
+            expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab left the calendar (focus on ${await focused(page)})`);
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        expect(await field.getAttribute('aria-expanded') === 'false', 'Escape does not close the calendar');
+        expect(await field.evaluate((el) => el === document.activeElement), `focus not back on the field (focus on ${await focused(page)})`);
+        const before = await field.inputValue();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(300);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(300);
+        expect(await field.inputValue() !== before, 'Enter does not select the day');
+        return `${first} -> ${next} -> ${month}`;
+    });
+
+    await check(page, 'form-select', 'Sortierung: Pfeiltaste lädt die Seite nicht neu (WCAG 3.2.2)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=cat&sCategory=${env('A11Y_CATEGORY_ID')}`));
+        await settle(page);
+        const select = page.locator('.action--sort select').first();
+        if (!(await select.count()) || await select.locator('option').count() < 2) {
+            throw new Skip('no sorting with two options in this category');
+        }
+        expect(((await select.getAttribute('aria-label')) ?? '').trim() !== '', 'sorting without name');
+        await page.evaluate(() => {
+            window.a11yStay = true;
+        });
+        // Same events on every platform: some systems open the list with the arrow key instead of changing the value.
+        await select.evaluate((el) => {
+            el.focus();
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40, which: 40, bubbles: true }));
+            el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await page.waitForTimeout(1500);
+        expect(await page.evaluate(() => window.a11yStay === true).catch(() => false), 'the page is reloaded by an arrow key');
+        await Promise.all([
+            page.waitForNavigation({ timeout: 30000 }),
+            page.keyboard.press('Enter'),
+        ]);
+        return 'submitted with Enter';
+    });
+
+    await check(page, 'form-rating-filter', 'Bewertungsfilter per Tastatur, Sterne als Text', async () => {
+        const ratings = page.locator('.filter-panel input[name="rating"]');
+        await settle(page);
+        if (!(await ratings.count())) {
+            throw new Skip('no rating filter in this category');
+        }
+        const broken = await ratings.evaluateAll((list) => list.filter((el) => window.getComputedStyle(el).display === 'none' || !(el.getAttribute('aria-label') || '').trim()).length);
+        expect(broken === 0, `${broken} rating(s) without name or not reachable with the keyboard`);
+        return `${await ratings.count()} options`;
+    });
+
+    await check(page, 'form-cart', 'Warenkorb: Spalten, Menge und Löschen sind benannt', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        await page.locator('.buybox--button').first().click();
+        await page.locator('.ajax--cart >> visible=true').first().waitFor({ state: 'visible', timeout: 20000 });
+        await page.goto(url('/checkout/cart'));
+        await settle(page);
+        const row = page.locator('.row--product').first();
+        const name = ((await row.locator('.content--title').first().textContent()) ?? '').trim();
+        const remove = (await row.locator('.column--actions-link').first().getAttribute('aria-label')) ?? '';
+        expect(name !== '' && remove.includes(name), `delete button without the product name ("${remove}")`);
+        const quantity = row.locator('select[name="sQuantity"]');
+        if (await quantity.count()) {
+            expect(((await quantity.getAttribute('aria-label')) ?? '').includes(name), 'quantity without the product name');
+        }
+        const hidden = await row.locator('.column--label').evaluateAll((list) => list.filter((el) => window.getComputedStyle(el).display === 'none').length);
+        expect(hidden === 0, `${hidden} column name(s) not exposed`);
+        return `"${remove.slice(0, 60)}"`;
+    });
+
+    await check(page, 'form-checkout', 'Kasse: Seitentitel, aktueller Schritt, benannte Gruppen', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        const login = page.locator('form[name="sLogin"]').first();
+        await login.locator('input[name="email"]').fill(env('A11Y_CUSTOMER_EMAIL'));
+        await login.locator('input[name="password"]').fill(env('A11Y_CUSTOMER_PASSWORD'));
+        await Promise.all([
+            page.waitForNavigation({ timeout: 30000 }),
+            login.locator('button[type="submit"]').click(),
+        ]);
+        const titles = [];
+        for (const path of ['/checkout/shippingPayment', '/checkout/confirm']) {
+            await page.goto(url(path));
+            await settle(page);
+            titles.push(await page.title());
+            expect(await page.locator('.steps--entry[aria-current="step"]').count() === 1, `${path}: current step without aria-current`);
+            expect(await page.locator('h1, h2, h3, [role="heading"]').count() > 0, `${path}: no headings`);
+            if (path.endsWith('shippingPayment')) {
+                for (const name of ['payment', 'sDispatch']) {
+                    const group = page.locator('[role="radiogroup"]', { has: page.locator(`input[name="${name}"]`) }).first();
+                    expect(await group.count() === 1 && (await referencedText(group, 'aria-labelledby')) !== '', `${name}: radio buttons without a named group`);
+                }
+            }
+        }
+        expect(titles[0] !== titles[1], `the checkout pages share the title "${titles[0]}"`);
+        return titles.join(' / ').slice(0, 120);
+    });
+
+    await check(page, 'form-address', 'Adressfenster: Name, Fokus auf dem ersten Fehler, Escape', async () => {
+        await page.goto(url('/checkout/confirm'));
+        await settle(page);
+        const trigger = page.locator('[data-address-editor="true"]').first();
+        if (!(await trigger.count())) {
+            throw new Skip('no address editor on the confirm page');
+        }
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        const field = dialog.locator('input[name="address[firstname]"]');
+        await field.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(600);
+        const name = (await referencedText(dialog, 'aria-labelledby')) || ((await dialog.getAttribute('aria-label')) ?? '').trim();
+        expect(name !== '', 'address window without name');
+        await field.fill('');
+        await dialog.locator('form').first().evaluate((el) => {
+            el.noValidate = true;
+        });
+        // With the keyboard: the cookie notice can cover the button.
+        await dialog.locator('.address--form-submit').first().focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true', null, { timeout: 20000 })
+            .catch(async () => {
+                throw new Error(`focus not on the first invalid field (focus on ${await focused(page)})`);
+            });
+        expect((await referencedText(field, 'aria-describedby')) !== '', 'invalid field without error text');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        expect(await trigger.evaluate((el) => el === document.activeElement), `focus not back on the button (focus on ${await focused(page)})`);
+        return `name "${name.slice(0, 40)}"`;
+    });
+
+    await context.close();
+}
+
 async function reflowChecks(browser) {
     // WCAG 1.4.10: 320 CSS px width (400 % zoom of 1280 px) without horizontal scrolling.
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
@@ -610,7 +821,9 @@ async function guestFlow(browser) {
     });
     await step(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)', async () => {
         await fillGuestRegistration(page);
-        await page.waitForURL(/checkout\/confirm/, { timeout: 30000 });
+        // The registration leads to payment and shipping first.
+        await page.goto(url('/checkout/confirm'));
+        await page.locator('#confirm--form').waitFor({ state: 'attached' });
         await scan(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)');
     });
     await step(page, 'checkout-shipping-payment', 'Checkout: Zahlung und Versand (Gast)', async () => {
@@ -652,7 +865,10 @@ async function fillGuestRegistration(page) {
     if (await privacy.count()) {
         await privacy.check();
     }
-    await form.locator('.register--submit').click();
+    await Promise.all([
+        page.waitForNavigation({ timeout: 30000 }),
+        form.locator('.register--submit').click(),
+    ]);
 }
 
 async function customerFlow(browser) {
@@ -765,6 +981,7 @@ try {
     await customerFlow(browser);
     await mobileFlow(browser);
     await keyboardChecks(browser);
+    await formChecks(browser);
     await reflowChecks(browser);
 } finally {
     await browser.close();
