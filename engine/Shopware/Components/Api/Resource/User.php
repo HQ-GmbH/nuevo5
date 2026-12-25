@@ -411,6 +411,14 @@ class User extends Resource
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function withoutSecretFields(array $data): array
+    {
+        return self::withoutSecrets($data);
+    }
+
+    /**
      * @param array<string, mixed> $user
      *
      * @return array<string, mixed>

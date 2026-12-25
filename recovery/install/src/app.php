@@ -38,6 +38,7 @@ use Shopware\Recovery\Install\Service\AdminService;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseService;
+use Shopware\Recovery\Install\Service\ExistingShop;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
 use Shopware\Recovery\Install\Service\ShopService;
 use Shopware\Recovery\Install\Service\ThemeService;
@@ -61,6 +62,13 @@ if (!isset($_SESSION)) {
     session_cache_limiter(false);
     session_set_cookie_params(600, $sessionPath);
     session_start();
+}
+
+// The installation that is running has written config.php itself and goes on
+if (!isset($_SESSION['databaseConnectionInfo']) && (new ExistingShop(SW_PATH))->exists()) {
+    header('Content-type: text/html; charset=utf-8', true, 503);
+    require __DIR__ . '/../templates/installed.php';
+    exit;
 }
 
 if (!isset($_SESSION['parameters'])) {

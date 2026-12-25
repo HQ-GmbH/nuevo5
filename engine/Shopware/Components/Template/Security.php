@@ -60,6 +60,18 @@ class Security extends Smarty_Security
      */
     public array $mail_constants = [];
 
+    /**
+     * Exceptions for mail templates: names of secret settings that {config} and $sConfig may return
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $mail_settings = [];
+
+    /**
+     * Whether the engine has the rules for mail templates, set by \Nuevo5\Components\Mail\MailTemplateEngine
+     */
+    public bool $restricted = false;
+
     public function __construct(Smarty $smarty, $config = [])
     {
         if (\is_array($config)) {
@@ -69,6 +81,8 @@ class Security extends Smarty_Security
                 }
             }
         }
+
+        $this->restricted = false;
 
         parent::__construct($smarty);
     }

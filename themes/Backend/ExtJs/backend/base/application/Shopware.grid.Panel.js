@@ -1,4 +1,8 @@
 /**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ */
+/**
  * The Shopware.grid.Panel components contains the Shopware boiler plate
  * code for a full featured backend listing.
  *
@@ -1829,29 +1833,29 @@ Ext.define('Shopware.grid.Panel', {
 
         // check if the association was assigned to the grid column
         if (!column.association) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
         // if the association assigned, we can get the association store of the record
         var associationStore = record[column.association.storeName];
 
         // check if the association was loaded through the listing query
         if (!(associationStore instanceof Ext.data.Store) || associationStore.getCount() <= 0) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
 
         // get the first record of the store to display the human readable data
         var associationRecord = associationStore.first();
         if (!(associationRecord instanceof Ext.data.Model)) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
 
         result = associationRecord.get('name');
-        if (result) return result;
+        if (result) return Ext.String.htmlEncode(result);
 
         result = associationRecord.get('description');
-        if (result) return result;
+        if (result) return Ext.String.htmlEncode(result);
 
-        return value;
+        return Ext.String.htmlEncode(value);
     },
 
     onAddItem: function() {

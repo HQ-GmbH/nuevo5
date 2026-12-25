@@ -59,9 +59,9 @@
                             {if !$author.removeProperty}
                                 {if $smarty.get.sFilterAuthor==$author.name|urlencode}
                                     {$filterAuthorActive=true}
-                                    <li class="is--active"><a href="{$author.link}" title="{$author.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$author.name} ({$author.authorCount})</a></li>
+                                    <li class="is--active"><a href="{$author.link}" title="{$author.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$author.name|escape:'html':'UTF-8':false} ({$author.authorCount})</a></li>
                                 {else}
-                                    <li class="filter--entry{if $author@last} is--last{/if}"><a href="{$author.link}" class="filter--entry-link" title="{$author.name|escape}">{$author.name} ({$author.authorCount})</a></li>
+                                    <li class="filter--entry{if $author@last} is--last{/if}"><a href="{$author.link}" class="filter--entry-link" title="{$author.name|escape}">{$author.name|escape:'html':'UTF-8':false} ({$author.authorCount})</a></li>
                                 {/if}
                             {elseif $filterAuthorActive}
                                 {s name="FilterLinkDefault" namespace="frontend/listing/filter_properties" assign="snippetFilterLinkDefault"}{/s}
@@ -96,9 +96,9 @@
                             {if !$tag.removeProperty}
                                 {if $smarty.get.sFilterTags==$tag.name|urlencode}
                                     {$filterTagsActive=true}
-                                    <li class="filter--entry is--active"><a href="{$tag.link}" title="{$tag.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$tag.name} ({$tag.tagsCount})</a></li>
+                                    <li class="filter--entry is--active"><a href="{$tag.link}" title="{$tag.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$tag.name|escape:'html':'UTF-8':false} ({$tag.tagsCount})</a></li>
                                 {else}
-                                    <li class="filter--entry{if $tag@last} is--last{/if}"><a href="{$tag.link}" class="filter--entry-link" title="{$tag.name|escape}">{$tag.name} ({$tag.tagsCount})</a></li>
+                                    <li class="filter--entry{if $tag@last} is--last{/if}"><a href="{$tag.link}" class="filter--entry-link" title="{$tag.name|escape}">{$tag.name|escape:'html':'UTF-8':false} ({$tag.tagsCount})</a></li>
                                 {/if}
                             {elseif $filterTagsActive}
                                 {s name="FilterLinkDefault" namespace="frontend/listing/filter_properties" assign="snippetFilterLinkDefault"}{/s}

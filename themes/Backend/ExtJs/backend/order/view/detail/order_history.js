@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Order
  * @subpackage View
@@ -160,7 +163,7 @@ Ext.define('Shopware.apps.Order.view.detail.OrderHistory', {
      * @param record
      */
     userColumn: function(value, metaData, record) {
-        return record.get('userName');
+        return Ext.String.htmlEncode(record.get('userName'));
     },
 
     /**

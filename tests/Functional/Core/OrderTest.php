@@ -263,19 +263,19 @@ class OrderTest extends TestCase
         static::assertArrayHasKey('additional', $processedUserData);
         static::assertArrayHasKey('country', $processedUserData);
 
-        static::assertSame("I'll \"walk\" the <b>dog</b> now", $processedUserData['billingaddress'][1]);
-        static::assertSame("I'll \"walk\" the <b>dog</b> later", $processedUserData['billingaddress'][2]);
+        static::assertSame("I'll \"walk\" the dog now", $processedUserData['billingaddress'][1]);
+        static::assertSame("I'll \"walk\" the dog later", $processedUserData['billingaddress'][2]);
 
-        static::assertSame("I'll \"walk\" the <b>dog</b> now", $processedUserData['billingaddress']['attributes']['foo']);
-        static::assertSame("I'll \"walk\" the <b>dog</b> later", $processedUserData['billingaddress']['attributes']['bar']);
+        static::assertSame("I'll \"walk\" the dog now", $processedUserData['billingaddress']['attributes']['foo']);
+        static::assertSame("I'll \"walk\" the dog later", $processedUserData['billingaddress']['attributes']['bar']);
 
-        static::assertSame("I won't \"walk\" the <b>dog</b> now", $processedUserData['shippingaddress'][1]);
-        static::assertSame("I won't \"walk\" the <b>dog</b> later", $processedUserData['shippingaddress'][2]);
+        static::assertSame("I won't \"walk\" the dog now", $processedUserData['shippingaddress'][1]);
+        static::assertSame("I won't \"walk\" the dog later", $processedUserData['shippingaddress'][2]);
 
-        static::assertSame("I'll \"walk\" the <b>dog</b> now", $processedUserData['shippingaddress']['attributes']['foo']);
-        static::assertSame("I'll \"walk\" the <b>dog</b> later", $processedUserData['shippingaddress']['attributes']['bar']);
+        static::assertSame("I'll \"walk\" the dog now", $processedUserData['shippingaddress']['attributes']['foo']);
+        static::assertSame("I'll \"walk\" the dog later", $processedUserData['shippingaddress']['attributes']['bar']);
 
-        static::assertSame('<span>dog</span>', $processedUserData['country'][1]);
+        static::assertSame('dog', $processedUserData['country'][1]);
         static::assertSame('<span>dog</span>', $processedUserData['additional']['payment']['description']);
     }
 

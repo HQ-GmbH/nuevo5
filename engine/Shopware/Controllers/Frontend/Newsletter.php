@@ -269,8 +269,8 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         }
 
         $getVote = Shopware()->Db()->fetchRow(
-            'SELECT * FROM s_core_optin WHERE hash = ?',
-            [$this->Request()->get('sConfirmation')]
+            'SELECT * FROM s_core_optin WHERE hash = ? AND type = ?',
+            [$this->Request()->get('sConfirmation'), 'swNewsletter']
         );
 
         if (empty($getVote['data'])) {
@@ -283,8 +283,8 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         Shopware()->System()->_POST = unserialize($getVote['data'], ['allowed_classes' => false]);
 
         Shopware()->Db()->query(
-            'DELETE FROM s_core_optin WHERE hash = ?',
-            [$this->Request()->get('sConfirmation')]
+            'DELETE FROM s_core_optin WHERE hash = ? AND type = ?',
+            [$this->Request()->get('sConfirmation'), 'swNewsletter']
         );
 
         return true;

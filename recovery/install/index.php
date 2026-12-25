@@ -27,9 +27,13 @@
 
 $lockFile = __DIR__ . '/data/install.lock';
 if (is_file($lockFile)) {
+    if (PHP_SAPI === 'cli') {
+        echo 'The shop is already installed. If you want to install it again, delete the files recovery/install/data/install.lock and config.php.' . PHP_EOL;
+        exit;
+    }
+
     header('Content-type: text/html; charset=utf-8', true, 503);
-    echo '<br /><h4>Der Installer wurde bereits ausgeführt.</h4>Wenn Sie den Installationsvorgang erneut ausführen möchten, löschen Sie die Datei recovery/install/data/install.lock!<br /><br /><br />';
-    echo '<h4>The installation process has already been finished.</h4>If you want to run the installation process again, delete the file recovery/install/data/install.lock!';
+    require __DIR__ . '/templates/installed.php';
     exit;
 }
 

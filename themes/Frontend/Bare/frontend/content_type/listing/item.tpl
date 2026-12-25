@@ -10,7 +10,7 @@
                 {* Article name *}
                 {block name='frontend_content_type_col_article_name'}
                     <h2 class="blog--box-headline panel--title">
-                        <a class="blog--box-link" href="{url action=detail id=$sItem.id}" title="{$sItem[$sTitleKey]|escape}">{$sItem[$sTitleKey]}</a>
+                        <a class="blog--box-link" href="{url action=detail id=$sItem.id}" title="{$sItem[$sTitleKey]|escape}">{$sItem[$sTitleKey]|escape:'html':'UTF-8':false}</a>
                     </h2>
                 {/block}
 

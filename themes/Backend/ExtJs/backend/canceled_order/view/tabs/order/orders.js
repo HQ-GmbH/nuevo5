@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    CanceledOrder
  * @subpackage View
@@ -165,7 +168,7 @@ Ext.define('Shopware.apps.CanceledOrder.view.tabs.order.Orders', {
         if (!record) {
             return '-';
         }
-        return record.get('comment');
+        return Ext.String.htmlEncode(record.get('comment'));
     },
 
     /**
@@ -180,7 +183,7 @@ Ext.define('Shopware.apps.CanceledOrder.view.tabs.order.Orders', {
         if (!record) {
             return '';
         }
-        return record.get('transactionId');
+        return Ext.String.htmlEncode(record.get('transactionId'));
     },
 
     /**
@@ -214,7 +217,7 @@ Ext.define('Shopware.apps.CanceledOrder.view.tabs.order.Orders', {
 
         var customer = record.getCustomer().first();
 
-        return customer.get('lastname') + ", " + customer.get('firstname');
+        return Ext.String.htmlEncode(customer.get('lastname') + ", " + customer.get('firstname'));
     },
 
     /**

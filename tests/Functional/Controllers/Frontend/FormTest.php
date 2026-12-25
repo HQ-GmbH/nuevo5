@@ -217,4 +217,25 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
             $this->getContainer()->get(ModelManager::class)->clear();
         }
     }
+
+    public function testFieldsKeepTheirTexts(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $connection->beginTransaction();
+        try {
+            $connection->executeStatement(
+                'UPDATE s_cms_support_fields SET value = ?, class = ? WHERE supportID = ? AND typ = "text" ORDER BY id LIMIT 1',
+                ['Müller & <Söhne> &amp; Co', 'a>b', self::PARTNER_FORM_ID]
+            );
+            $this->dispatch('/partnerformular');
+            $body = $this->Response()->getBody();
+        } finally {
+            $connection->rollBack();
+            $this->getContainer()->get(ModelManager::class)->clear();
+        }
+
+        static::assertIsString($body);
+        static::assertStringContainsString('value="Müller &amp; &lt;Söhne&gt; &amp; Co"', $body);
+        static::assertStringContainsString('class="a&gt;b ', $body);
+    }
 }

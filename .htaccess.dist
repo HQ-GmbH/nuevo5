@@ -62,6 +62,8 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
     RedirectMatch 404 /themes/(.*)(.(lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|node_modules\/.*)$
     # nuevo5: sources of the new backend; the built files are below web/admin/
     RedirectMatch 404 ^(.*)/admin-app(/|$)
+    # nuevo5: files of updates and backups
+    RedirectMatch 404 ^(.*)/files/(update|backup)(/|$)
     # nuevo5: no source maps (production builds have none; also covers the optional map of the theme compiler)
     RedirectMatch 404 \.map$
 </IfModule>

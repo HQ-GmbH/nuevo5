@@ -32,6 +32,7 @@ use Nuevo5\AdminApi\Maintenance\MaintenanceShops;
 use Nuevo5\AdminApi\Shipping\SqlGuard;
 use Nuevo5\AdminApi\Sql\SqlTrial;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Template\StoredTemplates;
 use PDO;
 use RuntimeException;
 use sExport;
@@ -253,6 +254,7 @@ class ExportEngine
         return $this->isolated($row, function (sExport $export) use ($templates): array {
             $engine = clone $this->container->get('template');
             $this->prepare($export, $engine);
+            $engine = StoredTemplates::engine($engine);
             $errors = [];
             foreach ($templates as $field => $text) {
                 if ($text === '') {
@@ -474,7 +476,7 @@ class ExportEngine
     private function fails(Enlight_Template_Manager $engine, string $template): bool
     {
         try {
-            $engine->fetch('string:' . $template);
+            StoredTemplates::fetch($engine, $template);
 
             return false;
         } catch (Throwable) {

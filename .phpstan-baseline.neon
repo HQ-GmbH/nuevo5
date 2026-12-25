@@ -30199,18 +30199,6 @@ parameters:
 			path: engine/Shopware/Controllers/Frontend/Forms.php
 
 		-
-			rawMessage: 'Parameter #6 ...$values of function sprintf expects bool|float|int|string|null, array<(array<string>|string)>|string|null given.'
-			identifier: argument.type
-			count: 2
-			path: engine/Shopware/Controllers/Frontend/Forms.php
-
-		-
-			rawMessage: 'Parameter #8 ...$values of function sprintf expects bool|float|int|string|null, array<(array<string>|string)>|string|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Forms.php
-
-		-
 			rawMessage: Property Shopware_Controllers_Frontend_Forms::$_elements type has no value type specified in iterable type array.
 			identifier: missingType.iterableValue
 			count: 1

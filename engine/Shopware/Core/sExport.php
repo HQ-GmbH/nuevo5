@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Template\StoredTemplates;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AttributeBundle\Service\CrudService;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -1139,7 +1140,7 @@ class sExport implements Enlight_Hook
     public function executeExport($handleResource)
     {
         $this->queryError = null;
-        fwrite($handleResource, $this->sSmarty->fetch('string:' . $this->sSettings['header'], $this->sFeedID));
+        fwrite($handleResource, StoredTemplates::fetch($this->sSmarty, (string) $this->sSettings['header']));
 
         $context = $this->contextService->getShopContext();
 
@@ -1303,12 +1304,12 @@ class sExport implements Enlight_Hook
                 $this->sSmarty->assign('sArticles', $rows);
                 $rows = [];
 
-                $template = 'string:{foreach $sArticles as $sArticle}' . $this->sSettings['body'] . '{/foreach}';
+                $template = '{foreach $sArticles as $sArticle}' . $this->sSettings['body'] . '{/foreach}';
 
-                fwrite($handleResource, $this->sSmarty->fetch($template, $this->sFeedID));
+                fwrite($handleResource, StoredTemplates::fetch($this->sSmarty, $template));
             }
         }
-        fwrite($handleResource, $this->sSmarty->fetch('string:' . $this->sSettings['footer'], $this->sFeedID));
+        fwrite($handleResource, StoredTemplates::fetch($this->sSmarty, (string) $this->sSettings['footer']));
         fclose($handleResource);
     }
 

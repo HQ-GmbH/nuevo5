@@ -42,7 +42,7 @@
                         {* Article name *}
                         {block name="frontend_note_item_details_name"}
                             <a class="note--title" href="{$detailLink}" title="{$sBasketItem.articlename|escape}">
-                                {$sBasketItem.articlename|truncate:40}
+                                {$sBasketItem.articlename|truncate:40|escape:'html':'UTF-8':false}
                             </a>
                         {/block}
 

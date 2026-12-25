@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage List
@@ -199,7 +202,7 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
             sortingClass: 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\NumberSorting',
             flex: 2,
             renderer: function (value, meta, record) {
-                return '<b>' + record.get('customernumber') + '</b> - ' + record.get('customer_group_name') +
+                return '<b>' + Ext.String.htmlEncode(record.get('customernumber')) + '</b> - ' + Ext.String.htmlEncode(record.get('customer_group_name')) +
                     '<br><i>{s name="first_login"}{/s}: ' + Ext.util.Format.date(record.get('firstlogin')) + '</i></span>';
             }
         }, {
@@ -215,17 +218,18 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
                     record.get('lastname')
                 ];
 
-                var name = '<b>' + names.join(' ') + '</b>';
+                var name = '<b>' + Ext.String.htmlEncode(names.join(' ')) + '</b>';
                 var age = '';
                 if (record.get('age')) {
                     age = ' (' + record.get('age') + ')';
                 }
                 var company = '';
                 if (record.get('company')) {
-                    company = '<br>' + record.get('company') + '';
+                    company = '<br>' + Ext.String.htmlEncode(record.get('company'));
                 }
 
-                var mail = Ext.String.format('<a href="mailto:[0]" data-qtip="[0]">[0]</a>', Ext.util.Format.htmlEncode(record.get('email')));
+                var address = Ext.String.htmlEncode(record.get('email'));
+                var mail = Ext.String.format('<a href="mailto:[0]" data-qtip="[1]">[0]</a>', address, Ext.String.htmlEncode(address));
 
                 return name + age + company + '<br>' + mail;
             }
@@ -242,7 +246,7 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
                     record.get('additional_address_line1'),
                     record.get('additional_address_line2')
                 ];
-                return lines.join('<br>');
+                return Ext.Array.map(lines, function(line) { return Ext.String.htmlEncode(line); }).join('<br>');
             }
         }, {
             header: '{s name="amount_header"}{/s}',
@@ -278,7 +282,7 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
 
                 var names = [];
                 Ext.each(streams, function(item) {
-                    names.push('<a href="#" class="stream-inline" data-id="' + item.id + '">' + item.name + '</a>');
+                    names.push('<a href="#" class="stream-inline" data-id="' + item.id + '">' + Ext.String.htmlEncode(item.name) + '</a>');
                 });
 
                 return names.join('<br>');

@@ -466,11 +466,13 @@ return array_replace_recursive([
     'template_security' => [
         'php_modifiers' => include __DIR__ . '/smarty_functions.php',
         'php_functions' => include __DIR__ . '/smarty_functions.php',
-        // nuevo5: exceptions for mail templates only, where fewer commands are allowed (docs/backend/mail-templates.md).
-        // Names of PHP functions, of classes whose static members may be used, and of PHP constants
+        // nuevo5: exceptions for mail templates, documents, product exports, newsletters and SEO templates, where fewer
+        // commands are allowed (docs/backend/mail-templates.md). Names of PHP functions, of classes whose static members
+        // may be used, of PHP constants and of secret settings
         'mail_functions' => [],
         'mail_static_classes' => [],
         'mail_constants' => [],
+        'mail_settings' => [],
     ],
     'search' => [
         'indexer' => [

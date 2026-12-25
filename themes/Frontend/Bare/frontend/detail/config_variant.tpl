@@ -29,7 +29,7 @@
                                                        id="group[{$option.groupID}][{$option.optionID}]"
                                                        name="group[{$option.groupID}]"
                                                        value="{$option.optionID}"
-                                                       title="{$option.optionname}"
+                                                       title="{$option.optionname|escape:'html':'UTF-8':false}"
                                                        {if $theme.ajaxVariantSwitch}data-ajax-select-variants="true"{else}data-auto-submit="true"{/if}
                                                        {if !$sArticle.notification && !$option.selectable}disabled="disabled"{/if}
                                                        {if $option.selected && ($sArticle.notification || $option.selectable)}checked="checked"{/if} />

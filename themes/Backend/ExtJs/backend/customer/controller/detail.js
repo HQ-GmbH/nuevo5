@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage Controller
@@ -272,7 +275,21 @@ Ext.define('Shopware.apps.Customer.controller.Detail', {
      * @return void
      */
     onPerformOrder: function (record) {
-        window.open('{url action="performOrder"}?id=' + record.get('id') + '&__csrf_token=' + Ext.CSRFService.getToken());
+        var form = document.createElement('form');
+
+        form.method = 'post';
+        form.target = '_blank';
+        form.action = '{url action="performOrder"}';
+        Ext.Object.each({ id: record.get('id'), __csrf_token: Ext.CSRFService.getToken() }, function (name, value) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
     },
 
     /**
@@ -287,9 +304,9 @@ Ext.define('Shopware.apps.Customer.controller.Detail', {
     onGeneratePassword: function (passwordField, confirmField) {
         var me = this,
             pool = '01234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
-            password = '', i = 8, length = pool.length;
+            password = '', i = 12, length = pool.length;
 
-        while (i--) password += pool[Math.floor(length * Math.random())];
+        while (i--) password += pool[window.crypto.getRandomValues(new Uint32Array(1))[0] % length];
 
         Ext.suspendLayouts();
         passwordField.setValue(password);

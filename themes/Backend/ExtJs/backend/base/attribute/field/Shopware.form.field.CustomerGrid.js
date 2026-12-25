@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Base
  * @subpackage  Attribute
@@ -53,7 +56,7 @@ Ext.define('Shopware.form.field.CustomerGrid', {
     },
 
     mailRenderer: function(value) {
-        return Ext.String.format('<a href="mailto:[0]" data-qtip="[0]">[0]</a>', value)
+        return Ext.String.format('<a href="mailto:[0]" data-qtip="[1]">[0]</a>', Ext.String.htmlEncode(value), Ext.String.htmlEncode(Ext.String.htmlEncode(value)));
     },
 
     createSearchField: function() {

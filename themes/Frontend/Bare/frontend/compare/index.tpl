@@ -15,7 +15,7 @@
                 {block name='frontend_compare_product_dropdown_entry'}
                     <li class="compare--entry">
                         {block name='frontend_compare_product_dropdown_article_name'}
-                            <a href="{url controller=detail sArticle=$compare.articleId}" title="{$compare.articlename|escape}" class="compare--link">{$compare.articlename}</a>
+                            <a href="{url controller=detail sArticle=$compare.articleId}" title="{$compare.articlename|escape}" class="compare--link">{$compare.articlename|escape:'html':'UTF-8':false}</a>
                         {/block}
 
                         {block name='frontend_compare_product_dropdown_article_link'}

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Breadcrumb *}
@@ -54,7 +56,7 @@
                 {block name="frontend_account_index_welcome_headline"}
                     <h1 class="panel--title">{s name='AccountHeaderWelcome'}{/s},
                         {if {config name="displayprofiletitle"}}
-                            {$sUserData.additional.user.title}
+                            {$sUserData.additional.user.title|escape:'html':'UTF-8':false}
                         {/if}
                         {$sUserData.additional.user.firstname|escapeHtml}
                         {$sUserData.additional.user.lastname|escapeHtml}

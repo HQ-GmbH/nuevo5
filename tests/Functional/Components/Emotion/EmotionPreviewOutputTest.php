@@ -101,6 +101,21 @@ class EmotionPreviewOutputTest extends Enlight_Components_Test_Controller_TestCa
         static::assertStringNotContainsString('product--box', $this->html('/widgets/emotion/index/emotionId/' . $id));
     }
 
+    public function testOnlyActiveShoppingWorldsAreShown(): void
+    {
+        $id = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_emotion WHERE preview_id IS NULL AND active = 1');
+        $url = '/widgets/emotion/index/emotionId/' . $id;
+        static::assertStringContainsString('emotion--container', $this->html($url));
+        $states = [['active' => 0], ['valid_from' => date('Y-m-d H:i:s', time() + 86400)], ['valid_to' => date('Y-m-d H:i:s', time() - 86400)]];
+        foreach ($states as $state) {
+            $this->connection->update('s_emotion', ['active' => 1, 'valid_from' => null, 'valid_to' => null, ...$state], ['id' => $id]);
+            static::assertStringNotContainsString('emotion--container', $this->html($url));
+            $this->assertNotStored();
+        }
+        $this->connection->update('s_emotion', ['active' => 1, 'valid_from' => date('Y-m-d H:i:s', time() - 86400), 'valid_to' => date('Y-m-d H:i:s', time() + 86400)], ['id' => $id]);
+        static::assertStringContainsString('emotion--container', $this->html($url));
+    }
+
     public function testListsOfTheClassicBackendOmitTheCopy(): void
     {
         $auth = Shopware()->Plugins()->Backend()->Auth();

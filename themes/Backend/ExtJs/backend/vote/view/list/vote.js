@@ -192,7 +192,7 @@ Ext.define('Shopware.apps.Vote.view.list.Vote', {
         if (!value) {
             return '{s name="DetailCommentAnonymousName" namespace="frontend/detail/comment"}{/s}';
         }
-        return value;
+        return Ext.String.htmlEncode(value);
     }
 });
 //{/block}

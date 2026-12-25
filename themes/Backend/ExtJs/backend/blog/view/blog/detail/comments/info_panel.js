@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Blog
  * @subpackage View
@@ -83,15 +86,15 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.comments.InfoPanel', {
             '<div class="base-info">',
             '<p style="margin-top: 10px;">',
             '<b>{s name="blog/detail/comments/info_panel/headline"}Headline: {/s}</b>',
-            '<span>{literal}{headline}{/literal}</span>',
+            '<span>{literal}{headline:htmlEncode}{/literal}</span>',
             '</p>',
             '<p style="margin-top: 10px;">',
             '<b>{s name="blog/detail/comments/info_panel/author"}Author: {/s}</b>',
-            '<span>{literal}{name}{/literal}</span>',
+            '<span>{literal}{name:htmlEncode}{/literal}</span>',
             '</p>',
             '<p style="margin-top: 10px;">',
             '<b>{s name="blog/detail/comments/info_panel/email"}Email: {/s}</b>',
-            '<span>{literal}{eMail}{/literal}</span>',
+            '<span>{literal}{eMail:htmlEncode}{/literal}</span>',
             '</p>',
             '<p style="margin-top: 10px;">',
             '<b>{s name="blog/detail/comments/info_panel/creation_date"}Creation Date: {/s}</b>',
@@ -110,7 +113,7 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.comments.InfoPanel', {
             '<p style="margin-top: 10px;">',
             '<b>{s name="blog/detail/comments/info_panel/comment"}Comment: {/s}</b>',
             '<br />',
-            '<span>{literal}{content}{/literal}</span>',
+            '<span>{literal}{content:htmlEncode}{/literal}</span>',
             '</p>',
             '</div>',
             '</div>',

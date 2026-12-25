@@ -280,7 +280,7 @@ if args.language_path:
 print('Unzulässige Anfragen')
 bad = Visitor().get(with_query(product, 'n5h=' + stamp), {'X-Forwarded-Host': 'n5fwd.example', 'Forwarded': 'host=n5fwd.example',
                                                       'X-Forwarded-Prefix': '/n5fwd', 'X-Forwarded-Port': '666'})
-listing = re.findall(r'class="breadcrumb--link" href="([^"]+)"', hit.text)[-1]
+listing = re.findall(r'class="breadcrumb--link"[^>]* href="([^"]+)"', hit.text)[-1]
 check('Weiterleitungs-Header von außen ohne Wirkung', 'n5fwd' not in bad.text and ':666' not in bad.text and bad.status == 200)
 Visitor().get(fresh)
 statuses = [Visitor().send('BAN', '/', None, headers).status for headers in ({'X-Forwarded-For': '203.0.113.9'}, {'X-Forwarded-Proto': 'https'},

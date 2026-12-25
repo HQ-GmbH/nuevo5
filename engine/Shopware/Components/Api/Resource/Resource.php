@@ -32,6 +32,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Exception;
+use Nuevo5\Components\Acl\ApiRights;
 use RuntimeException;
 use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\BatchInterfaceNotImplementedException;
@@ -139,13 +140,14 @@ abstract class Resource implements ContainerAwareInterface
         $calledClass = explode('\\', $calledClass);
         $resource = strtolower(end($calledClass));
 
-        if ($this->getAcl()->has($resource) === false) {
-            return;
+        $role = $this->getRole();
+        $rights = ApiRights::of($this, (string) $privilege);
+        if ($rights === null || ($this->getAcl()->has($resource) && !\in_array($resource, array_column($rights, 0), true))) {
+            // Resources of plugins, and core resources for which a plugin has added its own ACL resource
+            $rights = $this->getAcl()->has($resource) === false ? [] : [[$resource, $privilege]];
         }
 
-        $role = $this->getRole();
-
-        if ($this->getAcl()->isAllowed($role, $resource, $privilege) === false) {
+        if (!$this->hasAnyRight($rights)) {
             $message = sprintf(
                 'Role "%s" is not allowed to "%s" on resource "%s"',
                 \is_string($role) ? $role : $role->getRoleId(),
@@ -292,9 +294,9 @@ abstract class Resource implements ContainerAwareInterface
                     'data' => $this->delete($id),
                 ];
                 if ($this->getResultMode() === self::HYDRATE_ARRAY) {
-                    $results[$key]['data'] = Shopware()->Models()->toArray(
+                    $results[$key]['data'] = $this->withoutSecretFields(Shopware()->Models()->toArray(
                         $results[$key]['data']
-                    );
+                    ));
                 }
             } catch (Exception $e) {
                 if (!$this->getManager()->isOpen()) {
@@ -352,9 +354,9 @@ abstract class Resource implements ContainerAwareInterface
                 }
 
                 if ($this->getResultMode() === self::HYDRATE_ARRAY) {
-                    $results[$key]['data'] = Shopware()->Models()->toArray(
+                    $results[$key]['data'] = $this->withoutSecretFields(Shopware()->Models()->toArray(
                         $results[$key]['data']
-                    );
+                    ));
                 }
             } catch (Exception $e) {
                 if (!$this->getManager()->isOpen()) {
@@ -374,6 +376,56 @@ abstract class Resource implements ContainerAwareInterface
         }
 
         return $results;
+    }
+
+    /**
+     * Array of a record as the REST API may return it.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<array-key, mixed>
+     */
+    protected function withoutSecretFields(array $data): array
+    {
+        return $data;
+    }
+
+    /**
+     * @param array<array-key, mixed> $conditions filters or sortings
+     * @param list<string>            $fields
+     *
+     * @throws CustomValidationException if the list is to be filtered or sorted by one of the fields
+     */
+    protected static function denyFields(array $conditions, array $fields): void
+    {
+        $fields = array_map(strtolower(...), $fields);
+        foreach ($conditions as $key => $condition) {
+            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
+            $path = explode('.', \is_scalar($property) ? (string) $property : '');
+            if (\in_array(strtolower(trim(end($path))), $fields, true)) {
+                throw new CustomValidationException(sprintf('The list cannot be filtered or sorted by "%s".', end($path)));
+            }
+        }
+    }
+
+    /**
+     * Whether the role may do at least one of the given things; always for calls without a role and for an empty list.
+     *
+     * @param list<array{0: string, 1: string}> $rights resource and privilege
+     */
+    protected function hasAnyRight(array $rights): bool
+    {
+        $acl = $this->getAcl();
+        if ($rights === [] || $acl === null || $this->getRole() === null) {
+            return true;
+        }
+        foreach ($rights as [$resource, $privilege]) {
+            if ($acl->has($resource) !== false && $acl->isAllowed($this->getRole(), $resource, $privilege)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    ProductFeed
  * @subpackage Controller
@@ -420,7 +423,7 @@ Ext.define('Shopware.apps.ProductFeed.controller.Feed', {
         var chars = "abcdef1234567890",
             pass = "";
         for (var x = 0; x < 32; x++) {
-            pass += chars.charAt(Math.floor((Math.random() * chars.length)));
+            pass += chars.charAt(window.crypto.getRandomValues(new Uint32Array(1))[0] % chars.length);
         }
         return pass;
     }

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Vote
  * @subpackage App
@@ -60,7 +63,8 @@ Ext.define('Shopware.apps.Vote.view.detail.Vote', {
                     },
                     articleName: {
                         xtype: 'displayfield',
-                        fieldLabel: '{s name="article"}{/s}'
+                        fieldLabel: '{s name="article"}{/s}',
+                        htmlEncode: true
                     }
                 }
             }, {
@@ -69,6 +73,7 @@ Ext.define('Shopware.apps.Vote.view.detail.Vote', {
                     points: {
                         xtype: 'displayfield',
                         fieldLabel: '{s name="points"}{/s}',
+                        allowHtml: true,
                         renderer: this.pointRenderer,
                         scope: me
                     },
@@ -79,7 +84,8 @@ Ext.define('Shopware.apps.Vote.view.detail.Vote', {
                     },
                     email: {
                         xtype: 'displayfield',
-                        fieldLabel: '{s name="email"}{/s}'
+                        fieldLabel: '{s name="email"}{/s}',
+                        htmlEncode: true
                     },
                     name: {
                         xtype: 'displayfield',
@@ -88,11 +94,13 @@ Ext.define('Shopware.apps.Vote.view.detail.Vote', {
                     },
                     headline: {
                         xtype: 'displayfield',
-                        fieldLabel: '{s name="headline"}{/s}'
+                        fieldLabel: '{s name="headline"}{/s}',
+                        htmlEncode: true
                     },
                     comment: {
                         xtype: 'displayfield',
-                        fieldLabel: '{s name="comment"}{/s}'
+                        fieldLabel: '{s name="comment"}{/s}',
+                        htmlEncode: true
                     }
                 }
             }, {
@@ -121,7 +129,7 @@ Ext.define('Shopware.apps.Vote.view.detail.Vote', {
         if (!value) {
             return '{s name="DetailCommentAnonymousName" namespace="frontend/detail/comment"}{/s}';
         }
-        return value;
+        return Ext.String.htmlEncode(value);
     },
 
     dateRenderer: function(value) {

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Supplier
  * @subpackage View
@@ -78,19 +81,28 @@ Ext.define('Shopware.apps.Supplier.view.main.Detail', {
             // Check if we're having a logo
             '<tpl if="image">',
             '<div class="supplier-logo">',
-            '<img src="{literal}{image}{/literal}" alt="{name}" style="max-height: 200px; max-width: 150px" />',
+            '<img src="{image:htmlEncode}" alt="{name:htmlEncode}" style="max-height: 200px; max-width: 150px" />',
             '</div>',
             '</tpl>',
             '<div class="supplier-info">',
-            '<div class="supplier-desc">{description}</div>',
+            '<div class="supplier-desc">{[this.plainText(values.description)]}</div>',
             // Check if we're having a link here
-            '<tpl if="link">',
+            '<tpl if="this.isWebsite(link)">',
             '<p class="action">',
-            '{/literal}{s name="moreinfo"}More information at{/s}{literal} <a href="{link}" title="{name}">{link}</a>',
+            '{/literal}{s name="moreinfo"}More information at{/s}{literal} <a href="{link:htmlEncode}" title="{name:htmlEncode}">{link:htmlEncode}</a>',
             '</p>',
             '</tpl>',
             '</div>',
-            '{/literal}'
+            '{/literal}',
+            {
+                plainText: function (value) {
+                    return Ext.String.htmlEncode(new DOMParser().parseFromString(value || '', 'text/html').documentElement.textContent);
+                },
+
+                isWebsite: function (value) {
+                    return /^\s*(https?:\/\/|\/|www\.)/i.test(value || '');
+                }
+            }
         ];
     }
 });

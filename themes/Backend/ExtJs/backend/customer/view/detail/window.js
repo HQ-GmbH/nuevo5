@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage Detail
@@ -196,9 +199,9 @@ Ext.define('Shopware.apps.Customer.view.detail.Window', {
         if (me.record.get('id')) {
             me.setTitle(Ext.String.format('[0] [1] [2] ([3])',
                 me.snippets.titleEdit,
-                me.record.get('firstname') || '',
-                me.record.get('lastname') || '',
-                me.record.get('number') || ' - '
+                Ext.String.htmlEncode(me.record.get('firstname') || ''),
+                Ext.String.htmlEncode(me.record.get('lastname') || ''),
+                Ext.String.htmlEncode(me.record.get('number') || ' - ')
             ));
         } else {
             me.setTitle(me.snippets.titleCreate);
@@ -569,36 +572,36 @@ Ext.define('Shopware.apps.Customer.view.detail.Window', {
             '<div class="base-info">',
             '<tpl if="company">',
             '<p>',
-            '<span>{company}</span>',
+            '<span>{company:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<tpl if="department">',
             '<p>',
-            '<span>{department}</span>',
+            '<span>{department:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<p>',
-            '<span>{salutationSnippet}</span>&nbsp;',
-            '<tpl if="title"><span>{title}</span><br /></tpl>',
-            '<span>{firstname}</span>&nbsp;',
-            '<span>{lastname}</span>',
+            '<span>{salutationSnippet:htmlEncode}</span>&nbsp;',
+            '<tpl if="title"><span>{title:htmlEncode}</span><br /></tpl>',
+            '<span>{firstname:htmlEncode}</span>&nbsp;',
+            '<span>{lastname:htmlEncode}</span>',
             '</p>',
             '<p>',
-            '<span>{street}</span>',
+            '<span>{street:htmlEncode}</span>',
             '</p>',
             '<tpl if="additionalAddressLine1">',
             '<p>',
-            '<span>{additionalAddressLine1}</span>',
+            '<span>{additionalAddressLine1:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<tpl if="additionalAddressLine2">',
             '<p>',
-            '<span>{additionalAddressLine2}</span>',
+            '<span>{additionalAddressLine2:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<p>',
-            '<span>{zipcode}</span>&nbsp;',
-            '<span>{city}</span>',
+            '<span>{zipcode:htmlEncode}</span>&nbsp;',
+            '<span>{city:htmlEncode}</span>',
             '</p>',
             '<p><span>{[this.getCountry(values.countryId)]}</span></p>',
             '<p><span>{[this.getCountryState(values.stateId)]}</span></p>',

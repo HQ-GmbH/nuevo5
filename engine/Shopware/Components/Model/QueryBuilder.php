@@ -230,7 +230,7 @@ class QueryBuilder extends BaseQueryBuilder
                     $operator = $where['operator'];
                 }
 
-                $where = $where['value'];
+                $where = $where['value'] ?? null;
             }
 
             if (!preg_match('#^[a-z][a-z0-9_.]+$#i', $exprKey)) {

@@ -80,6 +80,10 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
         }
     }
 
+    if (Utils::needsInstallerLock(SW_PATH, UPDATE_FILES_PATH)) {
+        $container->get('system.locker')->ensure();
+    }
+
     session_set_cookie_params(7200, $baseUrl);
 
     // Silence errors during session start, Work around session_start(): ps_files_cleanup_dir: opendir(/var/lib/php5) failed: Permission denied (13)

@@ -500,9 +500,101 @@
         setTitle: function (title) {
             var me = this;
 
-            me._$title.html(title);
+            me._$title.empty().append(me.prepareTitle(title));
 
             $.publish('plugin/swModal/onSetTitle', [me, title]);
+        },
+
+        /**
+         * A title may be a text with simple markup, an element or a jQuery object. Of a text, only elements and
+         * attributes for the display remain; elements and jQuery objects are used as they are.
+         *
+         * @public
+         * @method prepareTitle
+         * @param {String|jQuery|HTMLElement} title
+         * @returns {jQuery|HTMLElement|Array|DocumentFragment}
+         */
+        prepareTitle: function (title) {
+            var me = this,
+                fragment = document.createDocumentFragment();
+
+            if (title === undefined || title === null || title === false) {
+                return fragment;
+            }
+
+            if ($.isFunction(title)) {
+                title = title.call(me._$title[0], 0, '');
+            }
+
+            if (typeof title === 'object') {
+                return title;
+            }
+
+            title = String(title);
+            if (!/[&<]/.test(title)) {
+                fragment.appendChild(document.createTextNode(title));
+
+                return fragment;
+            }
+
+            me.copyTitleNodes(new window.DOMParser().parseFromString('<body>' + title, 'text/html').body, fragment);
+
+            return fragment;
+        },
+
+        /**
+         * Copies texts and the elements and attributes that a title may contain.
+         *
+         * @private
+         * @method copyTitleNodes
+         * @param {Node} source
+         * @param {Node} target
+         */
+        copyTitleNodes: function (source, target) {
+            var me = this,
+                dropped = /^(script|style|template|iframe|frame|frameset|object|embed|applet|noscript|noembed|noframes|svg|math|form|textarea|select|button|input|link|meta|base|title|xmp|plaintext|audio|video)$/,
+                elements = /^(a|abbr|b|bdi|bdo|big|br|cite|code|del|div|em|figcaption|figure|font|h[1-6]|i|img|ins|kbd|li|mark|ol|p|q|s|small|span|strong|sub|sup|time|u|ul|wbr)$/,
+                attributes = /^(alt|class|color|dir|height|hidden|href|id|lang|rel|role|sizes|src|srcset|style|target|title|width|aria-[a-z-]+|data-[a-z0-9-]+)$/;
+
+            $.each($.makeArray(source.childNodes), function (_, node) {
+                var name, copy;
+
+                if (node.nodeType === 3) {
+                    target.appendChild(document.createTextNode(node.nodeValue));
+                    return;
+                }
+
+                name = node.nodeType === 1 ? node.nodeName.toLowerCase() : '';
+                if (!name || dropped.test(name)) {
+                    return;
+                }
+
+                if (!elements.test(name)) {
+                    me.copyTitleNodes(node, target);
+                    return;
+                }
+
+                copy = document.createElement(name);
+                $.each($.makeArray(node.attributes), function (_, attribute) {
+                    var attributeName = attribute.name.toLowerCase(),
+                        // Address without white space
+                        value = attribute.value.replace(/[\u0000-\u0020]+/g, '');
+
+                    if (!attributes.test(attributeName)) {
+                        return;
+                    }
+
+                    if ((attributeName === 'href' || attributeName === 'src') &&
+                        /^[^/?#]*:/.test(value) &&
+                        !/^(https?:|mailto:|tel:|data:image\/(png|gif|jpe?g|webp|avif);)/i.test(value)) {
+                        return;
+                    }
+
+                    copy.setAttribute(attributeName, attribute.value);
+                });
+                me.copyTitleNodes(node, copy);
+                target.appendChild(copy);
+            });
         },
 
         /**

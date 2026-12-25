@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Controllers\Widgets;
@@ -33,8 +36,31 @@ class Blog extends Enlight_Controller_Action
     public function formAction(): void
     {
         $this->Response()->headers->set('cache-control', 'private');
-        $this->View()->assign('sFormData', $this->Request()->getParam('formData'));
+        $formData = $this->Request()->getParam('formData');
+        if ($formData === null && $this->Request()->getParam('customerData')) {
+            $formData = $this->getCustomerData();
+        }
+        $this->View()->assign('sFormData', $formData);
         $this->View()->assign('sErrorFlag', $this->Request()->getParam('errorFlags'));
         $this->View()->assign('sArticleId', $this->Request()->getParam('sArticleId'));
+    }
+
+    /**
+     * @return array{eMail: string, name: string}|null
+     */
+    private function getCustomerData(): ?array
+    {
+        if (empty($this->container->get('session')->get('sUserId'))) {
+            return null;
+        }
+        $customer = $this->container->get('modules')->Admin()->sGetUserData();
+        if (!\is_array($customer)) {
+            return null;
+        }
+
+        return [
+            'eMail' => (string) ($customer['additional']['user']['email'] ?? ''),
+            'name' => trim(($customer['billingaddress']['firstname'] ?? '') . ' ' . ($customer['billingaddress']['lastname'] ?? '')),
+        ];
     }
 }

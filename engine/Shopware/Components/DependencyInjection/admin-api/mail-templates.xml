@@ -11,6 +11,10 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
+        <service id="Nuevo5\Components\Config\SecretSettingNames" class="Nuevo5\Components\Config\SecretSettingNames" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\MailTemplate\MailTemplateRenderer" class="Nuevo5\AdminApi\MailTemplate\MailTemplateRenderer">
             <argument type="service" id="service_container"/>
             <argument type="service" id="dbal_connection"/>

@@ -261,7 +261,7 @@
                                     {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
                                        data-datepicker="true"
                                        class="datepicker text profile--field {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
-                                       data-defaultDate="{$form_data.birthday}"
+                                       data-defaultDate="{if !is_array($form_data.birthday)}{$form_data.birthday|escape}{/if}"
                                        data-minDate="{($smarty.now|date_format:'Y')-120}-1-1"
                                        data-maxDate="today"
                                        placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">

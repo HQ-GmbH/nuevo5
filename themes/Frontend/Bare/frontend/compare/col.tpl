@@ -40,7 +40,7 @@
                 {block name='frontend_compare_article_name'}
                     <li class="list--entry entry--name">
                         <a class="link--name" href="{$sArticle.linkDetails}"
-                           title="{$sArticle.articleName|escape}">{$sArticle.articleName|truncate:47}</a>
+                           title="{$sArticle.articleName|escape}">{$sArticle.articleName|truncate:47|escape:'html':'UTF-8':false}</a>
 
                         {block name='frontend_compare_article_name_button'}
                             <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}"

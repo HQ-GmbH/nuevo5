@@ -32,6 +32,7 @@ use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_Response as Response;
 use Enlight_Event_EventManager;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
+use Nuevo5\Components\Security\InstallationSecret;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Components\HttpCache\CacheRouteGenerationService;
@@ -100,7 +101,8 @@ class CacheControl
         DefaultRouteService $defaultRouteService,
         CacheTimeServiceInterface $cacheTimeService,
         CacheRouteGenerationService $cacheRouteGeneration,
-        private readonly ?ContextServiceInterface $contextService = null
+        private readonly ?ContextServiceInterface $contextService = null,
+        private readonly ?InstallationSecret $secret = null
     ) {
         $this->session = $session;
         $this->config = $config;
@@ -454,6 +456,6 @@ class CacheControl
             'response' => $response,
         ]);
 
-        $response->setCookie(self::CONTEXT_COOKIE, sha1($hash), 0, $request->getBasePath() . '/', null, $request->isSecure());
+        $response->setCookie(self::CONTEXT_COOKIE, $this->secret === null ? sha1($hash) : hash_hmac('sha1', $hash, $this->secret->get('http_cache_context')), 0, $request->getBasePath() . '/', null, $request->isSecure());
     }
 }

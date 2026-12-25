@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use PHPUnit\Framework\Attributes\Ticket;
+use ReflectionMethod;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
@@ -76,5 +77,23 @@ class NewsletterTest extends Enlight_Components_Test_Plugin_TestCase
         $emails = $newsletterController->getMailingEmails(2);
 
         static::assertSame([], $emails);
+    }
+
+    public function testViewInTheBrowserNeedsTheAddressOfTheMail(): void
+    {
+        $this->Front()->setParam('noViewRenderer', false);
+        $controller = $this->getContainer()->get('shopware_controllers_backend_newsletter');
+        $controller->setContainer($this->getContainer());
+        $hash = (new ReflectionMethod($controller, 'createHash'))->invoke($controller, 35, 1);
+        static::assertMatchesRegularExpression('#^[0-9a-f]{64}$#', $hash);
+        static::assertSame($hash, (new ReflectionMethod($controller, 'createHash'))->invoke($controller, 35, 1));
+
+        foreach ([$hash => true, strrev($hash) => false, substr($hash, 0, 32) => false] as $value => $isShown) {
+            $this->reset();
+            $this->dispatch('/backend/newsletter/view?campaign=1&mailaddress=35&hash=' . $value);
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+            static::assertSame($isShown, trim($body) !== '');
+        }
     }
 }

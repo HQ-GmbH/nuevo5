@@ -40,7 +40,7 @@
             {* Related product streams *}
             {block name="frontend_detail_index_tabs_entry_related_product_streams"}
                 {foreach $sArticle.relatedProductStreams as $key => $relatedProductStream}
-                    <a href="#content--related-product-streams-{$key}" title="{$relatedProductStream.name}" class="tab--link">{$relatedProductStream.name}</a>
+                    <a href="#content--related-product-streams-{$key}" title="{$relatedProductStream.name|escape:'html':'UTF-8':false}" class="tab--link">{$relatedProductStream.name}</a>
                 {/foreach}
             {/block}
         {/block}

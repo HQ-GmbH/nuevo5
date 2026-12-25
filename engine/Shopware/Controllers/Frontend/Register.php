@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Form\FormErrorText;
 use Shopware\Bundle\AccountBundle\Form\Account\AddressFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PersonalFormType;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
@@ -426,7 +427,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
         ];
 
         foreach ($form->getErrors(true) as $error) {
-            $errors[$error->getOrigin()->getName()] = $this->View()->fetch('string:' . $error->getMessage());
+            $errors[$error->getOrigin()->getName()] = FormErrorText::render($error, $this->View()->Engine());
         }
 
         return $errors;

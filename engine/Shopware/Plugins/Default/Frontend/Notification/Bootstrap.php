@@ -298,7 +298,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
             if (!empty($getConfirmation['hash'])) {
                 $notificationConfirmed = true;
                 $json_data = unserialize($getConfirmation['data'], ['allowed_classes' => false]);
-                $db->executeQuery('DELETE FROM s_core_optin WHERE hash=?', [$sNotificationConfirmation]);
+                $db->executeQuery('DELETE FROM s_core_optin WHERE hash = ? AND type = ?', [$sNotificationConfirmation, 'swNotification']);
             }
             if ($notificationConfirmed) {
                 $sql = '

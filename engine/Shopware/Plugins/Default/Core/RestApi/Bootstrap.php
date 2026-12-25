@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\Model\ModelManager;
@@ -121,7 +124,7 @@ class Shopware_Plugins_Core_RestApi_Bootstrap extends Shopware_Components_Plugin
         $db = $this->get('db');
         $select = $db->select()
                      ->from('s_core_auth')
-                     ->where('username LIKE ?', $identity['username']);
+                     ->where('username = ?', $identity['username']);
 
         $user = $db->query($select)->fetchObject();
         if (!empty($user->roleID)) {
@@ -136,6 +139,9 @@ class Shopware_Plugins_Core_RestApi_Bootstrap extends Shopware_Components_Plugin
                 $input = Zend_Json::decode($rawBody);
             } else {
                 $input = null;
+            }
+            if ($input !== null && !\is_array($input)) {
+                throw new Zend_Json_Exception('The body must be an object or a list.');
             }
         } catch (Zend_Json_Exception $e) {
             $response->setStatusCode(Response::HTTP_BAD_REQUEST);

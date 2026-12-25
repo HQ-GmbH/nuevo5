@@ -19,7 +19,7 @@
 
                         {block name="frontend_address_editor_modal_extra_data"}
                             {foreach $extraData as $key => $val}
-                                <input type="hidden" name="extraData[{$key}]" value="{$val}" />
+                                <input type="hidden" name="extraData[{$key|escape}]" value="{$val|escape}" />
                             {/foreach}
                         {/block}
                     </form>

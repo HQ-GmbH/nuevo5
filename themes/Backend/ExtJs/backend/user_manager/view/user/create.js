@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    UserManager
  * @subpackage View
@@ -279,7 +282,7 @@ Ext.define('Shopware.apps.UserManager.view.user.Create', {
         var stringlength = 40;
         var randomstring = '';
         for (var i = 0; i < stringlength; i++) {
-            var rnum = Math.floor(Math.random() * chars.length);
+            var rnum = window.crypto.getRandomValues(new Uint32Array(1))[0] % chars.length;
             randomstring += chars.substring(rnum, rnum + 1);
         }
 

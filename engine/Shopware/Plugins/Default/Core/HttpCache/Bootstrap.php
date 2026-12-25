@@ -34,6 +34,7 @@ use Nuevo5\Components\HttpCache\CacheServers;
 use Nuevo5\Components\HttpCache\PurgeTimes;
 use Nuevo5\Components\HttpCache\StockSubscriber;
 use Nuevo5\Components\Model\ClassUtils;
+use Nuevo5\Components\Security\InstallationSecret;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\ContainerAwareEventManager;
 use Shopware\Components\HttpCache\CacheRouteGenerationService;
@@ -193,7 +194,8 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
             $this->get(DefaultRouteService::class),
             $this->get(CacheTimeServiceInterface::class),
             $this->get(CacheRouteGenerationService::class),
-            $this->get(ContextServiceInterface::class)
+            $this->get(ContextServiceInterface::class),
+            new InstallationSecret($this->get('dbal_connection'))
         );
     }
 

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Emotion
  * @subpackage  View
@@ -45,7 +48,10 @@ Ext.define('Shopware.apps.Emotion.view.detail.elements.Html', {
             text = me.getConfigValue('text');
 
         if (Ext.isDefined(text)) {
-            preview = '<div class="x-emotion-html-element-preview">' + text + '</div>';
+            // Shown in a frame of its own, without scripts of the text
+            preview = '<div class="x-emotion-html-element-preview" style="height: 100%">' +
+                '<iframe sandbox="" tabindex="-1" style="width: 100%; height: 100%; border: 0; pointer-events: none" srcdoc="' + Ext.String.htmlEncode(text) + '"></iframe>' +
+                '</div>';
         }
 
         return preview;

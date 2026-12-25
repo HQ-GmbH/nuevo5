@@ -43,7 +43,7 @@
                             {* Name *}
                             {block name="frontend_account_order_item_name"}
                                 <p class="order--name is--strong">
-                                    {$article.name}
+                                    {$article.name|escape:'html':'UTF-8':false}
                                 </p>
                             {/block}
 
@@ -256,7 +256,7 @@
                                     <span class="is--visually-hidden">{s name="OrderItemColumnTracking"}{/s}</span>
                                     {if $offerPosition.dispatch.status_link}
                                         <a href="{$offerPosition.dispatch.status_link}"
-                                           title="{$offerPosition.dispatch.name}"
+                                           title="{$offerPosition.dispatch.name|escape:'html':'UTF-8':false}"
                                            onclick="return !window.open(this.href, 'popup', 'width=500,height=600,left=20,top=20');"
                                            target="_blank">{$offerPosition.trackingcode}</a>
                                     {else}
@@ -338,7 +338,7 @@
 
                 {block name="frontend_account_order_item_user_comment_content"}
                     <div class="panel--body is--wide">
-                        <blockquote>{$offerPosition.customercomment}</blockquote>
+                        <blockquote>{$offerPosition.customercomment|escape:'html':'UTF-8':false}</blockquote>
                     </div>
                 {/block}
             </div>

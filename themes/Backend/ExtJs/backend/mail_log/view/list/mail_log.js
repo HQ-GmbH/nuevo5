@@ -1,3 +1,7 @@
+/**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ */
 // {namespace name="backend/mail_log/view/list"}
 // {block name="backend/mail_log/view/list/mail_log"}
 Ext.define('Shopware.apps.MailLog.view.list.MailLog', {
@@ -106,11 +110,14 @@ Ext.define('Shopware.apps.MailLog.view.list.MailLog', {
      */
     contactColumnRenderer: function(contacts) {
         if (typeof contacts === 'string') {
+            contacts = Ext.String.htmlEncode(contacts);
             return '<a href="mailto:' + contacts + '">' + contacts + '</a>';
         }
 
         return contacts.map(function (contact) {
-            return '<a href="mailto:' + contact.mailAddress + '">' + contact.mailAddress + '</a>';
+            var address = Ext.String.htmlEncode(contact.mailAddress);
+
+            return '<a href="mailto:' + address + '">' + address + '</a>';
         }).join('&nbsp;');
     }
 

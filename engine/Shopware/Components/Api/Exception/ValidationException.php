@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Components\Api\Exception;
 
 use Enlight_Exception;
+use Nuevo5\Components\Form\FormErrorText;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\HttpFoundation\Response;
@@ -106,7 +107,7 @@ class ValidationException extends Enlight_Exception implements ApiException
             if (!$error instanceof FormError) {
                 continue;
             }
-            $message = Shopware()->Template()->fetch('string:' . $error->getMessage());
+            $message = FormErrorText::render($error, Shopware()->Template(), false);
 
             $origin = $error->getOrigin();
             $violations[] = new ConstraintViolation(

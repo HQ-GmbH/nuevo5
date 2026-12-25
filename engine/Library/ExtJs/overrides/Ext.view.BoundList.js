@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -33,6 +36,13 @@
  * the action
  */
 //{block name="extjs/overrides/boundList"}
+/**
+ * Template format: markup and entities of the value are turned into plain text, encoded for the output
+ */
+Ext.util.Format.plainText = function(value) {
+    return typeof value === 'string' ? Ext.String.htmlEncode(Ext.String.getText(value)) : value;
+};
+
 Ext.override(Ext.view.BoundList,
 /** @lends Ext.view.BoundList# */
 {
@@ -41,6 +51,16 @@ Ext.override(Ext.view.BoundList,
      * @string
      */
     dataSuffix: 'action',
+
+    /**
+     * Entries without an own template are plain text, as in grid columns.
+     *
+     * @param { String } displayField
+     * @returns { String }
+     */
+    getInnerTpl: function(displayField) {
+        return '{literal}{{/literal}' + displayField + ':plainText{literal}}{/literal}';
+    },
 
     /**
      * Adds an additional HTML5 "data"-attribute

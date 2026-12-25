@@ -30,7 +30,7 @@
                     <span class="account--display navigation--personalized">
                         <span class="account--display-greeting">
                             {s name="AccountGreetingBefore" namespace="frontend/account/sidebar"}{/s}
-                            {$userInfo['firstname']}
+                            {$userInfo['firstname']|escape:'html':'UTF-8':false}
                             {s name="AccountGreetingAfter" namespace="frontend/account/sidebar"}{/s}
                         </span>
                         {s namespace='frontend/index/checkout_actions' name='IndexLinkAccount'}{/s}

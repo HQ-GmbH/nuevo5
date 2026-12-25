@@ -87,7 +87,7 @@
                                         {block name="frontend_account_downloads_info"}
                                             <div class="download--name panel--td column--info">
                                                 {block name="frontend_account_downloads_name"}
-                                                    <p class="is--bold">{$article.name}</p>
+                                                    <p class="is--bold">{$article.name|escape:'html':'UTF-8':false}</p>
                                                 {/block}
 
                                                 {block name="frontend_account_downloads_serial"}

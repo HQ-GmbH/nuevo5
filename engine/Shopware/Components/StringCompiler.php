@@ -174,7 +174,9 @@ class Shopware_Components_StringCompiler
 
         try {
             $template = $templateEngine->createTemplate('string:' . $value);
-            $template->assign($context);
+            foreach ((array) $context as $name => $variable) {
+                $template->assign($name, $variable instanceof Shopware_Components_Config ? MailTemplateEngine::settings($variable, $templateEngine) : $variable);
+            }
 
             return $template->fetch();
         } catch (SmartyCompilerException $e) {

@@ -126,7 +126,7 @@
                                                         class="datepicker text {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
                                                         data-minDate="{($smarty.now|date_format:'Y')-120}-1-1"
                                                         data-maxDate="today"
-                                                        data-defaultDate="{$form_data.profile.birthday.year}-{$form_data.profile.birthday.month}-{$form_data.profile.birthday.day}"
+                                                        data-defaultDate="{$form_data.profile.birthday.year|escape}-{$form_data.profile.birthday.month|escape}-{$form_data.profile.birthday.day|escape}"
                                                         placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">
                                                 {/block}
                                             {else}
@@ -237,7 +237,7 @@
                                             <div>
                                                 <strong>{s name="EmailCurrentEmailLabel"}{/s}</strong>
                                                 <div class="profile--field">
-                                                    {$sUserData.additional.user.email}
+                                                    {$sUserData.additional.user.email|escape:'html':'UTF-8':false}
                                                 </div>
                                             </div>
                                         {/block}
@@ -251,7 +251,7 @@
                                                        aria-required="true"
                                                        name="email[email]"
                                                        type="email"
-                                                       value="{$form_data.email.email}"
+                                                       value="{$form_data.email.email|escape:'html':'UTF-8':false}"
                                                        class="profile--field is--required {if $errorFlags.email}has--error{/if}" />
                                                 {if $errorFlags.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_email" message=$errorFieldMessages.email}{/if}
                                             </div>
@@ -265,7 +265,7 @@
                                                        type="email"
                                                        required="required"
                                                        aria-required="true"
-                                                       value="{$form_data.email.emailConfirmation}"
+                                                       value="{$form_data.email.emailConfirmation|escape:'html':'UTF-8':false}"
                                                        class="profile--field is--required {if $errorFlags.emailConfirmation}has--error{/if}"
                                                 />
                                                 {if $errorFlags.emailConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_emailConfirmation" message=$errorFieldMessages.emailConfirmation}{/if}

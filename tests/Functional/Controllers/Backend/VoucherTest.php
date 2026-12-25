@@ -295,6 +295,15 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
         return $id;
     }
 
+    public function testExportVoucherWithoutCodes(): void
+    {
+        $this->Request()->setParams(['voucherId' => 0]);
+        $this->dispatch('backend/voucher/exportVoucherCode');
+
+        static::assertSame(200, $this->Response()->getHttpResponseCode());
+        static::assertSame("\xEF\xBB\xBF", $this->Response()->getBody());
+    }
+
     /**
      * Test the delete the voucher method
      *

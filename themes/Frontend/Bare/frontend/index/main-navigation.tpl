@@ -22,7 +22,7 @@
                             {if !$sCategory.hideTop}
                                 <li class="navigation--entry{if $sCategory.flag} is--active{/if}">
                                     {block name='frontend_index_navigation_categories_top_link'}
-                                        <a class="navigation--link{if $sCategory.flag} is--active{/if}"{if $sCategory.flag} aria-current="true"{/if} href="{$sCategory.link}" title="{$sCategory.description}" aria-label="{$sCategory.description}" itemprop="url"{if $sCategory.external && $sCategory.externalTarget} target="{$sCategory.externalTarget}"{/if}>
+                                        <a class="navigation--link{if $sCategory.flag} is--active{/if}"{if $sCategory.flag} aria-current="true"{/if} href="{$sCategory.link}" title="{$sCategory.description|escape:'html':'UTF-8':false}" aria-label="{$sCategory.description|escape:'html':'UTF-8':false}" itemprop="url"{if $sCategory.external && $sCategory.externalTarget} target="{$sCategory.externalTarget}"{/if}>
                                             <span itemprop="name">{$sCategory.description}</span>
                                         </a>
                                     {/block}

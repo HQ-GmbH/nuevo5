@@ -65,6 +65,21 @@ use Shopware\Models\Shop\Shop as ShopModel;
 class Customer extends Resource
 {
     /**
+     * Not part of an answer, whatever rights the caller has
+     */
+    public const SECRET_FIELDS = ['hashPassword', 'encoderName', 'sessionId', 'confirmationKey'];
+
+    /**
+     * @param array<string, mixed> $customer
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutSecrets(array $customer): array
+    {
+        return array_diff_key($customer, array_flip(self::SECRET_FIELDS));
+    }
+
+    /**
      * @return CustomerRepository
      */
     public function getRepository()
@@ -174,7 +189,7 @@ class Customer extends Resource
             throw new NotFoundException(sprintf('Customer by id %d not found', $id));
         }
 
-        return $customer;
+        return \is_array($customer) ? self::withoutSecrets($customer) : $customer;
     }
 
     /**
@@ -188,6 +203,8 @@ class Customer extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
+        self::denyFields($criteria, self::SECRET_FIELDS);
+        self::denyFields($orderBy, self::SECRET_FIELDS);
 
         $builder = $this->getListQuery();
 
@@ -208,7 +225,10 @@ class Customer extends Resource
         $totalResult = $paginator->count();
 
         // Returns the customer data
-        $customers = iterator_to_array($paginator);
+        $customers = array_map(
+            static fn ($customer) => \is_array($customer) ? self::withoutSecrets($customer) : $customer,
+            iterator_to_array($paginator)
+        );
 
         return ['data' => $customers, 'total' => $totalResult];
     }
@@ -376,6 +396,14 @@ class Customer extends Resource
         $this->flush();
 
         return $customer;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function withoutSecretFields(array $data): array
+    {
+        return self::withoutSecrets($data);
     }
 
     /**

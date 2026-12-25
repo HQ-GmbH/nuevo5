@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Order
  * @subpackage View
@@ -644,7 +647,17 @@ Ext.define('Shopware.apps.Order.view.list.List', {
      * @return string
      */
     customerEmailColumn: function (value) {
-        return (Ext.isDefined(value)) ? Ext.String.format('<a href="mailto:[0]" data-qtip="[0]">[0]</a>', value) : value;
+        return (Ext.isDefined(value)) ? Ext.String.format('<a href="mailto:[0]" data-qtip="[1]">[0]</a>', Ext.String.htmlEncode(value), this.encodeTip(value)) : value;
+    },
+
+    /**
+     * Text in the attribute of a tooltip, which shows its content as HTML
+     *
+     * @param value
+     * @return string
+     */
+    encodeTip: function (value) {
+        return Ext.String.htmlEncode(Ext.String.htmlEncode(value));
     },
 
     /**
@@ -674,6 +687,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
             if (billing.get('company').length > 0) {
                 name += ' (' + billing.get('company') + ')';
             }
+            name = Ext.String.htmlEncode(name);
         }
 
         var tpl = new Ext.XTemplate(
@@ -683,13 +697,13 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         );
 
         if (record.get('customerComment').length > 0) {
-            comments.push("<b>" + me.snippets.customerComment + "</b><br/>" + Ext.String.htmlEncode(record.get('customerComment')));
+            comments.push("<b>" + me.snippets.customerComment + "</b><br/>" + me.encodeTip(record.get('customerComment')));
         }
         if (record.get('internalComment').length > 0) {
-            comments.push("<b>" + me.snippets.internalComment + "</b><br/>" + Ext.String.htmlEncode(record.get('internalComment')));
+            comments.push("<b>" + me.snippets.internalComment + "</b><br/>" + me.encodeTip(record.get('internalComment')));
         }
         if (record.get('comment').length > 0) {
-            comments.push("<b>" + me.snippets.externalComment + "</b><br/>" + Ext.String.htmlEncode(record.get('comment')));
+            comments.push("<b>" + me.snippets.externalComment + "</b><br/>" + me.encodeTip(record.get('comment')));
         }
 
         if (comments.length > 0) {

@@ -124,32 +124,32 @@ td.head  {
                                 <p class="sender">{$Containers.Header_Sender.value}</p>
                             {/block}
                             {block name="document_index_address_base"}
-                                {if $User.$address.company}{$User.$address.company}<br />{/if}
-                                {if $User.$address.department}{$User.$address.department}<br />{/if}
+                                {if $User.$address.company}{$User.$address.company|escape:'html':'UTF-8':false}<br />{/if}
+                                {if $User.$address.department}{$User.$address.department|escape:'html':'UTF-8':false}<br />{/if}
                                 {if {config name="shopSalutationRequired"} && $User.$address.salutation !== 'not_defined'}{$User.$address.salutation|salutation}{/if}
                                 {if {config name="displayprofiletitle"}}
-                                    {$User.$address.title}<br/>
+                                    {$User.$address.title|escape:'html':'UTF-8':false}<br/>
                                 {/if}
-                                {$User.$address.firstname} {$User.$address.lastname}<br />
-                                {$User.$address.street}<br />
+                                {$User.$address.firstname|escape:'html':'UTF-8':false} {$User.$address.lastname|escape:'html':'UTF-8':false}<br />
+                                {$User.$address.street|escape:'html':'UTF-8':false}<br />
                             {/block}
                             {block name="document_index_address_additionalAddressLines"}
                                 {if {config name="showAdditionAddressLine1"}}
-                                    {$User.$address.additional_address_line1}<br />
+                                    {$User.$address.additional_address_line1|escape:'html':'UTF-8':false}<br />
                                 {/if}
                                 {if {config name="showAdditionAddressLine2"}}
-                                    {$User.$address.additional_address_line2}<br />
+                                    {$User.$address.additional_address_line2|escape:'html':'UTF-8':false}<br />
                                 {/if}
                             {/block}
                             {block name="document_index_address_cityZip"}
                                 {if {config name="showZipBeforeCity"}}
-                                    {$User.$address.zipcode} {$User.$address.city}<br />
+                                    {$User.$address.zipcode|escape:'html':'UTF-8':false} {$User.$address.city|escape:'html':'UTF-8':false}<br />
                                 {else}
-                                    {$User.$address.city} {$User.$address.zipcode}<br />
+                                    {$User.$address.city|escape:'html':'UTF-8':false} {$User.$address.zipcode|escape:'html':'UTF-8':false}<br />
                                 {/if}
                             {/block}
                             {block name="document_index_address_countryData"}
-                                {if $User.$address.state.shortcode}{$User.$address.state.shortcode} - {/if}{$User.$address.country.countryen}<br />
+                                {if $User.$address.state.shortcode}{$User.$address.state.shortcode|escape:'html':'UTF-8':false} - {/if}{$User.$address.country.countryen|escape:'html':'UTF-8':false}<br />
                             {/block}
                         {/block}
                     </div>
@@ -163,7 +163,7 @@ td.head  {
                             {$Containers.Header_Box_Right.value}
                             {s name="DocumentIndexCustomerID"}{/s} {$User.billing.customernumber|string_format:"%06d"}<br />
                             {if $User.billing.ustid}
-                            {s name="DocumentIndexUstID"}{/s} {$User.billing.ustid|replace:" ":""|replace:"-":""}<br />
+                            {s name="DocumentIndexUstID"}{/s} {$User.billing.ustid|replace:" ":""|replace:"-":""|escape:'html':'UTF-8':false}<br />
                             {/if}
                             {s name="DocumentIndexOrderID"}{/s} {$Order._order.ordernumber}<br />
                             {s name="DocumentIndexDate"}{/s} {$Document.date}<br />
@@ -245,7 +245,7 @@ td.head  {
         {/block}
         {block name="document_index_table_nr"}
             <td align="left" width="10%" valign="top" class="articleid">
-                {$position.articleordernumber|truncate:14:""}
+                {$position.articleordernumber|truncate:14:""|escape:'html':'UTF-8':false}
             </td>
         {/block}
         {block name="document_index_table_name"}
@@ -253,7 +253,7 @@ td.head  {
             {if $position.name == 'Versandkosten'}
                 {s name="DocumentIndexPositionNameShippingCosts"}{$position.name}{/s}
             {else}
-                {s name="DocumentIndexPositionNameDefault"}{$position.name|nl2br|wordwrap:65:"<br />\n"}{/s}
+                {s name="DocumentIndexPositionNameDefault"}{$position.name|escape:'html':'UTF-8':false|replace:'&lt;br&gt;':'<br>'|replace:'&lt;br /&gt;':'<br />'|replace:'&lt;br/&gt;':'<br/>'|nl2br|wordwrap:65:"<br />\n"}{/s}
             {/if}
             </td>
         {/block}
@@ -360,7 +360,7 @@ td.head  {
                 {if $Order._order.customercomment}
                     <div style="font-size:11px;color:#333;">
                         {s name="DocumentIndexComment"}{/s}
-                        {$Order._order.customercomment|replace:"€":"&euro;"}
+                        {$Order._order.customercomment|escape:'html':'UTF-8':false|replace:"€":"&euro;"}
                     </div>
                 {/if}
             {/block}

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Order
  * @subpackage View
@@ -424,42 +427,42 @@ Ext.define('Shopware.apps.Order.view.detail.Overview', {
             '<div class="customer-info-pnl">',
             '<div class="base-info">',
             '<p>',
-            '<span>{company}</span>',
+            '<span>{company:htmlEncode}</span>',
             '</p>',
             '<p>',
-            '<span>{department}</span>',
+            '<span>{department:htmlEncode}</span>',
             '</p>',
             '<p>',
-            '<tpl if="salutationSnippet"><span>{salutationSnippet}</span>&nbsp;</tpl>',
-            '<tpl if="title"><span>{title}</span><br /></tpl>',
-            '<span>{firstName}</span>&nbsp;',
-            '<span>{lastName}</span>',
+            '<tpl if="salutationSnippet"><span>{salutationSnippet:htmlEncode}</span>&nbsp;</tpl>',
+            '<tpl if="title"><span>{title:htmlEncode}</span><br /></tpl>',
+            '<span>{firstName:htmlEncode}</span>&nbsp;',
+            '<span>{lastName:htmlEncode}</span>',
             '</p>',
             '<p>',
-            '<span>{street}</span>&nbsp;',
+            '<span>{street:htmlEncode}</span>&nbsp;',
             '</p>',
             '<tpl if="additionalAddressLine1">',
             '<p>',
-            '<span>{additionalAddressLine1}</span>',
+            '<span>{additionalAddressLine1:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<tpl if="additionalAddressLine2">',
             '<p>',
-            '<span>{additionalAddressLine2}</span>',
+            '<span>{additionalAddressLine2:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<p>',
-            '<span>{zipCode}</span>&nbsp;',
-            '<span>{city}</span>',
+            '<span>{zipCode:htmlEncode}</span>&nbsp;',
+            '<span>{city:htmlEncode}</span>',
             '</p>',
             '<tpl for="state">',
             '<p>',
-            '<span>{name}</span>',
+            '<span>{name:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '<tpl for="country">',
             '<p>',
-            '<span>{name}</span>',
+            '<span>{name:htmlEncode}</span>',
             '</p>',
             '</tpl>',
             '</div>',
@@ -608,7 +611,7 @@ Ext.define('Shopware.apps.Order.view.detail.Overview', {
      * @return string
      */
     renderCustomerEmail: function (value) {
-        return (Ext.isDefined(value)) ? Ext.String.format('<a href="mailto:[0]">[0]</a>', value) : value;
+        return (Ext.isDefined(value)) ? Ext.String.format('<a href="mailto:[0]">[0]</a>', Ext.String.htmlEncode(value)) : value;
     },
 
     /**

@@ -399,7 +399,10 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
 
             if ($hash = $this->Request()->sConfirmation) {
                 // Customer confirmed the link in the mail
-                $commentConfirmQuery = $this->getCommentConfirmRepository()->getConfirmationByHashQuery($hash);
+                $commentConfirmQuery = $this->getCommentConfirmRepository()->getConfirmationByHashBuilder($hash)
+                    ->andWhere('commentConfirmation.type = :type')
+                    ->setParameter('type', 'swComment')
+                    ->getQuery();
                 $getComment = $commentConfirmQuery->getOneOrNullResult();
 
                 if ($getComment) {

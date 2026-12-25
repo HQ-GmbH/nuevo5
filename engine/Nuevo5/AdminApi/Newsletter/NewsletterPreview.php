@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\MailTemplate\MailSampleData;
 use Nuevo5\AdminApi\MailTemplate\MailStringCompiler;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
 use Nuevo5\AdminApi\MailTemplate\RenderedMail;
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Shopware\Components\DependencyInjection\Container as ShopContainer;
 use Shopware\Models\Newsletter\Container;
@@ -100,7 +101,7 @@ class NewsletterPreview
      */
     public function check(array $texts): array
     {
-        return (new MailStringCompiler(clone $this->engine(), []))->check(array_filter($texts, static fn (string $text): bool => $text !== ''));
+        return (new MailStringCompiler(MailTemplateEngine::create($this->engine()), []))->check(array_filter($texts, static fn (string $text): bool => $text !== ''));
     }
 
     /**

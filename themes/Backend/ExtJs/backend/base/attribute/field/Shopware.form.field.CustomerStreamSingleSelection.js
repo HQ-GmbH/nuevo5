@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Base
  * @subpackage  Attribute
@@ -42,7 +45,7 @@ Ext.define('Shopware.form.field.CustomerStreamSingleSelection', {
 
         config.tpl = Ext.create('Ext.XTemplate',
             '<tpl for=".">',
-            '<div class="x-boundlist-item">{literal}{name} - {customer_count}{/literal} {s name="customer_count_suffix"}{/s}</div>',
+            '<div class="x-boundlist-item">{literal}{name:htmlEncode} - {customer_count}{/literal} {s name="customer_count_suffix"}{/s}</div>',
             '</tpl>'
         );
         config.displayTpl = Ext.create('Ext.XTemplate',
@@ -54,7 +57,7 @@ Ext.define('Shopware.form.field.CustomerStreamSingleSelection', {
         if (me.displayNewsletterCount) {
             config.tpl = Ext.create('Ext.XTemplate',
                 '<tpl for=".">',
-                '<div class="x-boundlist-item">{literal}{name} - {newsletter_count}{/literal} {s name="newsletter_count_suffix"}{/s}</div>',
+                '<div class="x-boundlist-item">{literal}{name:htmlEncode} - {newsletter_count}{/literal} {s name="newsletter_count_suffix"}{/s}</div>',
                 '</tpl>'
             );
             config.displayTpl = Ext.create('Ext.XTemplate',

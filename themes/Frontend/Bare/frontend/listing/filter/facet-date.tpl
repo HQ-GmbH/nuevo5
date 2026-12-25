@@ -48,7 +48,7 @@
                                    data-enabledDates="{$enabledDates}"
                                    data-static="true"
                                    readonly="readonly"
-                                   value="{$value}" />
+                                   value="{$value|escape}" />
                         {/block}
                     </div>
                 {/block}

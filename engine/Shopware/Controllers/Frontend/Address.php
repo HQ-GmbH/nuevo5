@@ -443,7 +443,7 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         $viewData['formData'] = $formData;
         $viewData['sTarget'] = $this->Request()->getParam('sTarget');
         $viewData['sTargetAction'] = $this->Request()->getParam('sTargetAction');
-        $viewData['extraData'] = $this->Request()->getParam('extraData', []);
+        $viewData['extraData'] = array_filter((array) $this->Request()->getParam('extraData', []), 'is_scalar');
 
         return $viewData;
     }

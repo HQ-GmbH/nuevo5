@@ -617,6 +617,7 @@ return [
         'Nuevo5\Components\ArticlePreview\ArticlePreviewService',
         'Nuevo5\Components\Blog\ProductBlogArticles',
         'Nuevo5\Components\Blog\ProductBlogDate',
+        'Nuevo5\Components\Config\SecretSettingNames',
         'Nuevo5\Components\Configurator\ConfiguratorSetCleanup',
         'Nuevo5\Components\Configurator\ConfiguratorSetSubscriber',
         'Nuevo5\Components\CustomerLogin\LoginAsCustomerService',

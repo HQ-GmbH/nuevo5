@@ -100,6 +100,10 @@ class UpdateCommand extends Command
             return 1;
         }
 
+        if (Utils::needsInstallerLock(SW_PATH, UPDATE_FILES_PATH)) {
+            $this->container->get('system.locker')->ensure();
+        }
+
         $version = $this->container->get('shopware.version');
 
         if ($ioService->isInteractive()) {

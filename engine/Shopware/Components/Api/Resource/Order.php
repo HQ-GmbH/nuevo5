@@ -144,6 +144,7 @@ class Order extends Resource
             $order['paymentStatusId'] = $order['cleared'];
             $order['orderStatusId'] = $order['status'];
             unset($order['cleared'], $order['status']);
+            $order = $this->withoutSecretFields($order);
         }
 
         return $order;
@@ -162,6 +163,8 @@ class Order extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
+        self::denyFields($criteria, Customer::SECRET_FIELDS);
+        self::denyFields($orderBy, Customer::SECRET_FIELDS);
 
         $builder = $this->getRepository()->createQueryBuilder('orders')
             ->addSelect(['attribute'])
@@ -685,6 +688,18 @@ class Order extends Resource
         $params['details'] = $detailModels->toArray();
 
         return $params;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function withoutSecretFields(array $data): array
+    {
+        if (\is_array($data['customer'] ?? null)) {
+            $data['customer'] = Customer::withoutSecrets($data['customer']);
+        }
+
+        return $data;
     }
 
     /**

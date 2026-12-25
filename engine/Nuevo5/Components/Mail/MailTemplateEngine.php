@@ -18,21 +18,27 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Mail;
 
+use Closure;
 use Enlight_Template_Manager;
+use Nuevo5\Components\Config\SecretSettingNames;
+use Nuevo5\Components\Template\TemplateSettings;
 use ReflectionFunction;
 use ReflectionNamedType;
 use ReflectionUnionType;
 use Shopware\Components\Template\Security;
+use Shopware_Components_Config;
 use Smarty;
+use Smarty_Internal_TemplateCompilerBase;
 
 /**
  * Smarty of the shop with the rules for mail templates, which are edited in the backend: the security policy of the
  * core without PHP functions that call other functions, without static classes nobody registered for templates, without
- * constants of the shop and without tags that run controllers or read files and addresses
- * (docs/backend/mail-templates.md, "Erlaubte Befehle").
+ * constants of the shop and without tags that run controllers or read files and addresses. Secret settings are empty
+ * (docs/backend/mail-templates.md, "Erlaubte Befehle"). Other stored templates have the same rules, see
+ * \Nuevo5\Components\Template\StoredTemplates.
  *
- * Exceptions of a shop: "template_security" in config.php, keys "mail_functions", "mail_static_classes" and
- * "mail_constants". Plugins register what their templates need (registerPlugin(), registerClass()).
+ * Exceptions of a shop: "template_security" in config.php, keys "mail_functions", "mail_static_classes",
+ * "mail_constants" and "mail_settings". Plugins register what their templates need (registerPlugin(), registerClass()).
  */
 final class MailTemplateEngine
 {
@@ -71,6 +77,7 @@ final class MailTemplateEngine
 
     public static function create(Enlight_Template_Manager $shopEngine): Enlight_Template_Manager
     {
+        self::forgetTags();
         // The clone has its own policy, plugins and compile id; the engine of the shop stays as it is
         $engine = clone $shopEngine;
         $policy = $engine->security_policy;
@@ -106,11 +113,46 @@ final class MailTemplateEngine
             }
         }
 
+        $policy->restricted = true;
+        // An engine with these rules may have its own settings, as the preview of mails
+        if (!self::isRestricted($shopEngine)) {
+            $settings = new TemplateSettings(static fn (): Shopware_Components_Config => Shopware()->Config(), self::secrets($policy));
+            $engine->unregisterPlugin(Smarty::PLUGIN_COMPILER, 'config');
+            $engine->unregisterPlugin(Smarty::PLUGIN_FUNCTION, 'config');
+            $engine->registerPlugin(Smarty::PLUGIN_COMPILER, 'config', [$settings, 'compile']);
+        }
+
         // Files compiled with other rules must not be used, neither those of the shop nor those of other exceptions
-        $rules = [$policy->php_functions, $policy->php_modifiers, $policy->static_classes, $policy->trusted_constants, $policy->disabled_tags];
+        $rules = [$policy->php_functions, $policy->php_modifiers, $policy->static_classes, $policy->trusted_constants, $policy->disabled_tags, 'settings'];
         $engine->setCompileId('nuevo5_mail_' . substr(sha1((string) json_encode($rules)), 0, 12) . '_' . $shopEngine->compile_id);
 
         return $engine;
+    }
+
+    /**
+     * Whether the engine has the rules for mail templates.
+     */
+    public static function isRestricted(Smarty $engine): bool
+    {
+        return $engine->security_policy instanceof Security && $engine->security_policy->restricted;
+    }
+
+    /**
+     * The settings of the shop for the variables of a template.
+     */
+    public static function settings(Shopware_Components_Config $config, ?Smarty $engine = null): TemplateSettings
+    {
+        return new TemplateSettings(static fn (): Shopware_Components_Config => $config, self::secrets($engine?->security_policy));
+    }
+
+    /**
+     * Smarty asks the policy only when it needs the class of a tag for the first time in a process.
+     */
+    public static function forgetTags(): void
+    {
+        foreach (self::FORBIDDEN_TAGS as $tag) {
+            unset(Smarty_Internal_TemplateCompilerBase::$_tag_objects[$tag]);
+        }
     }
 
     /**
@@ -123,6 +165,17 @@ final class MailTemplateEngine
         if ($engine->security_policy instanceof Security) {
             $engine->security_policy->smarty = null;
         }
+    }
+
+    /**
+     * @return Closure(string): bool whether the setting is secret; "form::name" for a setting of a form
+     */
+    private static function secrets(mixed $policy): Closure
+    {
+        $allowed = $policy instanceof Security ? array_map(SecretSettingNames::normalize(...), array_filter($policy->mail_settings, \is_string(...))) : [];
+
+        return static fn (string $name): bool => !\in_array(SecretSettingNames::normalize($name), $allowed, true)
+            && Shopware()->Container()->get(SecretSettingNames::class)->contains($name);
     }
 
     /**

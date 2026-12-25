@@ -31,6 +31,7 @@ declare(strict_types=1);
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use League\Flysystem\FilesystemException;
+use Nuevo5\Components\Form\FormErrorText;
 use Shopware\Bundle\AccountBundle\Form\Account\EmailUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PasswordUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\ProfileUpdateFormType;
@@ -608,7 +609,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
                 if ($error->getOrigin() instanceof FormInterface) {
                     $errors['sErrorFlag'][$error->getOrigin()->getName()] = true;
                 }
-                $errors['sErrorMessages'][] = $this->View()->fetch('string:' . $error->getMessage());
+                $errors['sErrorMessages'][] = FormErrorText::render($error, $this->View()->Engine());
             }
 
             $this->View()->assign($errors);
@@ -673,9 +674,13 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
 
         $formData = array_merge($defaultData, $postData);
 
-        if ($this->Request()->getParam('errors')) {
+        if (\is_iterable($this->Request()->getParam('errors'))) {
             foreach ($this->Request()->getParam('errors') as $error) {
-                $message = $this->View()->fetch('string:' . $error->getMessage());
+                // Set by the save action before it forwards the request
+                if (!$error instanceof FormError || $error->getOrigin() === null) {
+                    continue;
+                }
+                $message = FormErrorText::render($error, $this->View()->Engine());
                 $fieldName = $error->getOrigin()->getName();
                 $errorFlags[$fieldName] = true;
                 // nuevo5 (R5, WCAG 3.3.1): message per field, shown at the field (frontend/account/profile.tpl)

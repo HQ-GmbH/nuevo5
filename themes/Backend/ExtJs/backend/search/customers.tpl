@@ -16,14 +16,14 @@
                 {foreach $searchResult.customers as $item}
                     <a onclick="openSearchResult('customers', {$item.id});return false;" href="#"{if $item@iteration is odd by 2} class="odd"{/if}>
                         <span class="name">
-                            {if $item.company}{$item.company} {/if}{$item.firstname} {$item.lastname}
+                            {if $item.company}{$item.company|escape:'html':'UTF-8':false} {/if}{$item.firstname|escape:'html':'UTF-8':false} {$item.lastname|escape:'html':'UTF-8':false}
                         </span>
 
                         <span class="desc">
-                            {$item.street} {$item.zipcode} {$item.city}
+                            {$item.street|escape:'html':'UTF-8':false} {$item.zipcode|escape:'html':'UTF-8':false} {$item.city|escape:'html':'UTF-8':false}
                         </span>
 
-                        <span class="right">{$item.number}</span>
+                        <span class="right">{$item.number|escape:'html':'UTF-8':false}</span>
                     </a>
                 {/foreach}
             </div>

@@ -16,7 +16,7 @@
                             {block name="frontend_checkout_cart_item_image_container"}
                                 <div class="table--media-outer">
                                     <div class="table--media-inner">
-                                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags}" class="table--media-link"
+                                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags|escape}" class="table--media-link"
                                             {if {config name="detailmodal"} && {controllerAction|lower} === 'confirm'}
                                                 data-modalbox="true"
                                                 data-content="{url controller="detail" action="productQuickView" ordernumber="{$sBasketItem.ordernumber}" fullPath}"
@@ -55,7 +55,7 @@
 
                     {* Product name *}
                     {block name='frontend_checkout_cart_item_premium_premium_details_title'}
-                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags}" class="content--title"
+                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags|escape}" class="content--title"
                             {if {config name="detailmodal"} && {controllerAction|lower} === 'confirm'}
                                 data-modalbox="true"
                                 data-content="{url controller="detail" action="productQuickView" ordernumber="{$sBasketItem.ordernumber}" fullPath}"

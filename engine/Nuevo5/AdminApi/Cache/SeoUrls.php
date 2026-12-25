@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Cache;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\Entity\ContentTypes;
+use Nuevo5\Components\Template\StoredTemplates;
 use Shopware\Bundle\ContentTypeBundle\Field\ResolveableFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\FrontendTypeTranslatorInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
@@ -400,7 +401,7 @@ final class SeoUrls
         $variables->assign('sCategoryStart', $this->container->get('shop')->getCategory()?->getId());
         $variables->assign($data);
 
-        return (string) $template->fetch('string:' . $source, $variables);
+        return StoredTemplates::fetch($template, $source, $variables);
     }
 
     private function rewriteTable(): sRewriteTable

@@ -23,7 +23,7 @@
            name="{$facet->getMinFieldName()|escape:'htmlall'}"
            data-range-input="min"
            data-range-step="{$facet->getStep()}"
-           value="{$startMin}" {if !$facet->isActive() || $startMin <= $rangeMin}disabled="disabled" {/if}/>
+           value="{$startMin|escape}" {if !$facet->isActive() || $startMin <= $rangeMin}disabled="disabled" {/if}/>
 {/block}
 
 {block name="frontend_listing_filter_facet_range_input_max"}
@@ -31,5 +31,5 @@
            id="{$facet->getMaxFieldName()|escape:'htmlall'}"
            name="{$facet->getMaxFieldName()|escape:'htmlall'}"
            data-range-input="max"
-           value="{$startMax}" {if !$facet->isActive() || $startMax >= $rangeMax}disabled="disabled" {/if}/>
+           value="{$startMax|escape}" {if !$facet->isActive() || $startMax >= $rangeMax}disabled="disabled" {/if}/>
 {/block}

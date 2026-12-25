@@ -90,7 +90,7 @@ class Address extends Resource
             throw new NotFoundException(sprintf('Address by id %d not found', $id));
         }
 
-        return $address;
+        return \is_array($address) ? $this->withoutSecretFields($address) : $address;
     }
 
     /**
@@ -102,6 +102,8 @@ class Address extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
+        self::denyFields($criteria, Customer::SECRET_FIELDS);
+        self::denyFields($orderBy, Customer::SECRET_FIELDS);
 
         $query = $this->getRepository()->getListQuery($criteria, $orderBy, $limit, $offset);
         $query->setHydrationMode(self::HYDRATE_ARRAY);
@@ -112,7 +114,7 @@ class Address extends Resource
         $totalResult = $paginator->count();
 
         // Returns the address data
-        $addresses = iterator_to_array($paginator);
+        $addresses = array_map(fn ($address) => \is_array($address) ? $this->withoutSecretFields($address) : $address, iterator_to_array($paginator));
 
         return ['data' => $addresses, 'total' => $totalResult];
     }
@@ -227,6 +229,18 @@ class Address extends Resource
         $this->addressService->delete($address);
 
         return $address;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function withoutSecretFields(array $data): array
+    {
+        if (\is_array($data['customer'] ?? null)) {
+            $data['customer'] = Customer::withoutSecrets($data['customer']);
+        }
+
+        return $data;
     }
 
     /**
