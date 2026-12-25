@@ -41,6 +41,34 @@ final class BackendIdentity extends stdClass
     private const LOGIN_FIELD_NAMES = '/passw|secret|api_?key|private_?key|token|otp|2fa|mfa|two_?factor|recovery|salt|hash/i';
 
     /**
+     * Only called for fields the object does not have.
+     */
+    public function __get(string $name): mixed
+    {
+        if (self::isLoginField($name)) {
+            $row = self::load($this->id ?? null);
+            if (\array_key_exists($name, $row)) {
+                return $row[$name];
+            }
+        }
+
+        // The usual warning of PHP for an undefined property
+        return $this->{$name};
+    }
+
+    public function __isset(string $name): bool
+    {
+        return self::isLoginField($name) && isset(self::load($this->id ?? null)[$name]);
+    }
+
+    public function __set(string $name, mixed $value): void
+    {
+        if (!\in_array($name, self::LOGIN_FIELDS, true)) {
+            $this->{$name} = $value;
+        }
+    }
+
+    /**
      * @param array<array-key, mixed> $row a row of s_core_auth
      */
     public static function fromRow(array $row): self
@@ -83,34 +111,6 @@ final class BackendIdentity extends stdClass
         }
         foreach ($remove as $name) {
             unset($identity->{$name});
-        }
-    }
-
-    /**
-     * Only called for fields the object does not have.
-     */
-    public function __get(string $name): mixed
-    {
-        if (self::isLoginField($name)) {
-            $row = self::load($this->id ?? null);
-            if (\array_key_exists($name, $row)) {
-                return $row[$name];
-            }
-        }
-
-        // The usual warning of PHP for an undefined property
-        return $this->{$name};
-    }
-
-    public function __isset(string $name): bool
-    {
-        return self::isLoginField($name) && isset(self::load($this->id ?? null)[$name]);
-    }
-
-    public function __set(string $name, mixed $value): void
-    {
-        if (!\in_array($name, self::LOGIN_FIELDS, true)) {
-            $this->{$name} = $value;
         }
     }
 

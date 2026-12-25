@@ -41,8 +41,6 @@ final class BackendIdentityStorage extends Zend_Auth_Storage_Session
     /**
      * An object of a plugin stays the same one: the plugin may add role and language after writing it.
      *
-     * @param mixed $contents
-     *
      * @return void
      */
     public function write($contents)
