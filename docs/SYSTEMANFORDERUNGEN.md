@@ -44,7 +44,7 @@ Doctrine DBAL 4.6 kennzeichnet MySQL vor 8.4 und MariaDB vor 10.11 als veraltet;
 
 ## Browser
 
-Die Storefront braucht einen Browser mit ES2015, `<picture>` und `srcset`: Chrome, Edge, Firefox und Safari in jeder Fassung, die der Hersteller noch mit Sicherheitsupdates versorgt. Internet Explorer wird nicht unterstützt. Die Hilfsskripte für ältere Browser (picturefill, `CustomEvent`, `Symbol`) lädt der Shop seit dem 25.12.2026 nicht mehr.
+Die Skripte der Storefront brauchen einen Browser mit ES2015, `<picture>` und `srcset`. Das können die aktuellen Fassungen von Chrome, Edge, Firefox und Safari; die automatischen Prüfungen laufen nur in Chrome. Internet Explorer wird nicht unterstützt. Die Hilfsskripte für ältere Browser (picturefill, `CustomEvent`, `Symbol`) lädt der Shop seit dem 25.12.2026 nicht mehr.
 
 ## Webserver
 
