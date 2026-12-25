@@ -36,12 +36,12 @@
     {block name='frontend_detail_description_properties'}
         {if $sArticle.sProperties}
             <div class="product--properties panel has--border">
-                <table class="product--properties-table">
+                <table role="table" class="product--properties-table">
                     {foreach $sArticle.sProperties as $sProperty}
                         <tr class="product--properties-row">
                             {* Property label *}
                             {block name='frontend_detail_description_properties_label'}
-                                <td class="product--properties-label is--bold">{$sProperty.name|escape}:</td>
+                                <td role="rowheader" class="product--properties-label is--bold">{$sProperty.name|escape}:</td>
                             {/block}
 
                             {* Property content *}

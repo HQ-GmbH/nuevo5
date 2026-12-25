@@ -100,6 +100,15 @@ Text wraps instead of being cut off.
     }
 }
 
+@media screen and (max-width: 22.5em) {
+    .product--details .buybox--button {
+        height: auto;
+        white-space: normal;
+        .unitize(line-height, 20);
+        .unitize-padding(11, 24, 11, 8);
+    }
+}
+
 // Two lines of the name stay visible with a larger line height as well.
 .product--box .product--title {
     height: auto;

@@ -201,6 +201,12 @@ The footer element sizes are defined with the unitize mixin.
         }
     }
 
+    // Also the footer of the checkout, which is not part of .footer-main (WCAG 1.4.1)
+    .footer--copyright a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
     .footer--vat-info {
         .unitize-margin(15, 0, 10, 0);
 
