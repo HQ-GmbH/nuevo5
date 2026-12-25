@@ -223,6 +223,14 @@ def run(args, passwords):
                     random.shuffle(order)
                     for name in order:
                         found = chrome.load(*shops[name].visit(kind, path), device)
+                        for _ in range(3):
+                            if found['fcp']:
+                                break
+                            # Chrome stops painting for good when the screen of the machine is switched on or off
+                            chrome.close()
+                            chrome = Chrome(args.chrome)
+                            chrome.load(*shops[name].visit(kind, path), device)
+                            found = chrome.load(*shops[name].visit(kind, path), device)
                         if args.screenshots and number == first:
                             pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
                             chrome.screenshot(f'{args.screenshots}/{page}-{device}-{name}.jpg')
@@ -235,7 +243,7 @@ def run(args, passwords):
 
 def report(args):
     loads = [json.loads(line) for path in args.results for line in pathlib.Path(path).read_text().splitlines()]
-    loads = [load for load in loads if load['status'] == 200 and load['complete']]
+    loads = [load for load in loads if load['status'] == 200 and load['complete'] and load['fcp']]
     values = {}
     for load in loads:
         for metric, _, _ in METRICS:

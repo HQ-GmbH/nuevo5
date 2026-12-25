@@ -74,7 +74,8 @@ build/performance/browser.py report browser.jsonl "Shopware 5.7.20" "nuevo5"
 ```
 
 - Startet ein eigenes Chrome ohne Fenster mit leerem Profil (`--chrome` für den Pfad). Der Shop kann über einen SSH-Tunnel erreicht werden; der Port muss auf beiden Seiten gleich sein.
-- **Drosselung** für alle Shops gleich: mobil 1,5 MBit/s, 562 ms je Anfrage, CPU 4-fach langsamer; Desktop 10 MBit/s, 40 ms. Jeder Aufruf mit leerem Browser-Cache.
+- **Drosselung** für alle Shops gleich: mobil 1,5 MBit/s, 562 ms je Anfrage, CPU 4-fach langsamer; Desktop 10 MBit/s, 40 ms. Jeder Aufruf mit leerem Browser-Cache. Hört Chrome auf zu zeichnen, weil der Bildschirm des Rechners an- oder ausgeht, startet das Werkzeug Chrome neu und wiederholt den Aufruf.
+- **HTTP/2** und HTTP/1.1 getrennt messen: Über HTTP/1.1 warten Anfragen auf eine der sechs Verbindungen, dadurch kann dieselbe Seite einen anderen LCP haben.
 - `--cookie cookieDeclined=1` blendet die Cookie-Leiste aus. Ohne diese Angabe ist auf vielen Seiten die Leiste selbst das größte Element (LCP).
 - **TBT** ist die Summe der Zeit über 50 ms aller langen Aufgaben nach dem ersten Inhalt. INP lässt sich so nicht messen, es braucht echte Eingaben.
 - Es sind Laborwerte eines Rechners, keine Werte echter Besucher. Vergleichbar sind nur Läufe derselben Messung.
