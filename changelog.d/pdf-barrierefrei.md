@@ -10,7 +10,7 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### PDF-Belege für Screenreader
 
-- Was (seit 25.12.2026): Neue PDF des Shops enthalten eine Struktur, mit der Screenreader sie vorlesen können: Überschriften, Absätze, Tabellen mit Kopfzellen auch über mehrere Seiten, Listen, Links, Alternativtexte, Sprache und Titel. Kopf und Fuß, die sich auf jeder Seite wiederholen, werden einmal vorgelesen, der Fuß am Ende des Belegs. Das ersetzt die Angaben „nicht getaggt“ und „Seiten werden mit FPDI übernommen“ in den Abschnitten zum Gewährleistungshinweis und zu ZUGFeRD.
+- Was (seit 25.12.2026): Neue PDF des Shops enthalten eine Struktur, mit der Screenreader sie vorlesen können: Überschriften, Absätze, Tabellen mit Kopfzellen auch über mehrere Seiten, Listen, Links, Alternativtexte, Sprache und Titel. Kopf und Fuß, die sich auf jeder Seite wiederholen, werden einmal vorgelesen, der Fuß am Ende des Belegs. Das ersetzt die Angabe „Seiten werden mit FPDI übernommen“ im Abschnitt zu ZUGFeRD.
 - Wofür: Rechnung, Lieferschein, Gutschrift, Stornorechnung, eigene Belegarten, SEPA-Mandat, Gewährleistungshinweis zur Bestellbestätigung und ZUGFeRD-PDFs.
 - Nichts zu tun: Die Funktion ist an. Aussehen, Nummern, Buchungen und die Regeln für Stornos bleiben gleich. Schon ausgestellte Belege sind Dateien und bleiben unverändert.
 - Eigene Texte und Vorlagen: Bilder brauchen einen Alternativtext, Tabellen Kopfzellen. Fehlt etwas, entsteht der Beleg trotzdem, trägt aber keine Kennzeichnung „PDF/UA-1“; den Grund nennt das Log (`corelogger`, Stufe `info`). Einzelheiten: [`docs/plugins/pdf-belege.md`](../plugins/pdf-belege.md).
