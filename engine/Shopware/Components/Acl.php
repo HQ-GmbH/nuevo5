@@ -26,6 +26,7 @@
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Nuevo5\Components\Acl\AclRemover;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\User\Privilege;
 use Shopware\Models\User\Resource as UserResource;
@@ -199,7 +200,7 @@ class Shopware_Components_Acl extends Zend_Acl
     }
 
     /**
-     * Delete resource and its privileges from database
+     * Delete resource and its privileges from database, with their assignments to roles and their requirements
      *
      * @param string $resourceName
      *
@@ -215,18 +216,7 @@ class Shopware_Components_Acl extends Zend_Acl
             return false;
         }
 
-        // The mapping table s_core_acl_roles must be cleared manually.
-        $this->em->getConnection()->executeStatement(
-            'DELETE FROM s_core_acl_roles WHERE resourceID = ?',
-            [$resource->getId()]
-        );
-
-        foreach ($resource->getPrivileges() as $privilege) {
-            $this->em->remove($privilege);
-        }
-        // The privileges will be removed automatically
-        $this->em->remove($resource);
-        $this->em->flush();
+        (new AclRemover($this->em))->removeResource($resource);
 
         return true;
     }

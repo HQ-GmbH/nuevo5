@@ -27,12 +27,14 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Acl\AclRemover;
 use Nuevo5\Components\Plugin\EmotionComponents;
 use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Components\Snippet\DatabaseHandler;
 use Shopware\Kernel;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Models\Shop\Shop;
+use Shopware\Models\User\Privilege;
 
 /**
  * Shopware Plugin Namespace
@@ -710,18 +712,25 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
     {
         $connection = $this->Application()->Container()->get(Connection::class);
 
-        $sql = "
-            DELETE widgets, views, priv
+        // nuevo5: only rights for widgets, a right of another module can have the name of the widget
+        $privilegeIds = $connection->fetchFirstColumn(
+            "SELECT priv.id
+             FROM s_core_widgets widgets
+             INNER JOIN s_core_acl_resources resource ON resource.name = 'widgets'
+             INNER JOIN s_core_acl_privileges priv ON priv.resourceID = resource.id AND priv.name = widgets.name
+             WHERE widgets.plugin_id = :pluginId",
+            ['pluginId' => $pluginId]
+        );
+        $em = $this->Application()->Models();
+        (new AclRemover($em))->removePrivileges($em->getRepository(Privilege::class)->findBy(['id' => $privilegeIds]));
+
+        $sql = '
+            DELETE widgets, views
             FROM s_core_widgets widgets
                 LEFT JOIN s_core_widget_views views
                     ON views.widget_id = widgets.id
-                LEFT JOIN s_core_acl_privileges priv
-                    ON priv.name = widgets.name
-                LEFT JOIN s_core_acl_resources resource
-                    ON resource.name = 'widgets'
-                    AND resource.id = priv.resourceID
             WHERE widgets.plugin_id = :pluginId
-        ";
+        ';
 
         $connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }

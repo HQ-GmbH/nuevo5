@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
 use Doctrine\ORM\EntityRepository;
+use Nuevo5\Components\Acl\AclRemover;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\User\Privilege;
 use Shopware\Models\User\Resource as AclResource;
@@ -77,14 +78,14 @@ class AclSynchronizer implements AclSynchronizerInterface
 
     public function remove(string $name): void
     {
+        /** @var AclResource|null $item */
         $item = $this->repository->findOneBy(['name' => $name]);
 
         if (!$item) {
             return;
         }
 
-        $this->manager->remove($item);
-        $this->manager->flush();
+        (new AclRemover($this->manager))->removeResource($item);
     }
 
     private function addPrivilegeIfMissing(AclResource $resource, string $name): void

@@ -610,6 +610,33 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->assertDenied('backend/UserManager/deleteResource', ['id' => $configId]);
     }
 
+    #[TestWith(['deletePrivilege'])]
+    #[TestWith(['deleteResource'])]
+    public function testDeletingRightsRemovesTheirRequirements(string $action): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_core_acl_resources', ['name' => 'n5_test']);
+        $resourceId = (int) $connection->lastInsertId();
+        $connection->insert('s_core_acl_privileges', ['resourceID' => $resourceId, 'name' => 'read']);
+        $id = (int) $connection->lastInsertId();
+        [, $voteRead] = $this->privilegeIds('vote', 'read');
+        foreach ([[$id, $voteRead], [$voteRead, $id]] as [$privilege, $required]) {
+            $connection->insert('s_core_acl_privilege_requirements', ['privilege_id' => $privilege, 'required_privilege_id' => $required]);
+        }
+        $role = $this->createRole(['n5_test' => ['read'], 'vote' => ['read']]);
+
+        $manager = $this->createRole(['usermanager' => ['delete']]);
+        $connection->insert('s_core_acl_roles', ['roleID' => $manager, 'resourceID' => $resourceId, 'privilegeID' => null]);
+        $this->signInWithRole($manager);
+        $this->confirmPassword();
+        $this->call('backend/UserManager/' . $action, ['id' => $action === 'deleteResource' ? $resourceId : $id]);
+
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_privilege_requirements WHERE privilege_id = ? OR required_privilege_id = ?', [$id, $id]));
+        static::assertSame([$voteRead], array_map(intval(...), $connection->fetchFirstColumn('SELECT privilegeID FROM s_core_acl_roles WHERE roleID = ?', [$role])));
+        static::assertSame($action === 'deleteResource' ? 0 : 1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_core_acl_resources WHERE id = ?', [$resourceId]));
+    }
+
     public function testLogEntriesCarryTheSignedInUser(): void
     {
         $userId = $this->signInWithRole($this->createRole(['overview' => ['read']]));

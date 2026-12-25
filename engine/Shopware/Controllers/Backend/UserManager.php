@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Acl\AclRemover;
 use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\Acl\BackendAccess;
 use Nuevo5\Components\Acl\LastAdministratorException;
@@ -399,21 +400,8 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         if ($resource instanceof Resource) {
             // Deleting a resource changes the access of all roles to its module.
             $this->denyUnlessAnyAllowed([[$resource->getName(), null]]);
+            (new AclRemover($this->modelManager))->removeResource($resource);
         }
-
-        // Remove the privilege
-        $query = $this->getUserRepository()->getPrivilegeDeleteByResourceIdQuery($id);
-        $query->execute();
-
-        // Clear mapping table s_core_acl_roles
-        $query = $this->getUserRepository()->getRuleDeleteByResourceIdQuery($id);
-        $query->setParameter(1, $id);
-        $query->execute();
-
-        // Clear mapping table s_core_acl_roles
-        $query = $this->getUserRepository()->getResourceDeleteQuery($id);
-        $query->setParameter(1, $id);
-        $query->execute();
 
         $this->View()->assign([
             'success' => true,
@@ -441,14 +429,10 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             return;
         }
 
-        // Clear mapping table s_core_acl_roles
-        $query = $this->getUserRepository()->getRuleDeleteByPrivilegeIdQuery($id);
-        $query->execute();
-
-        // Remove the privilege
-        $query = $this->getUserRepository()->getPrivilegeDeleteQuery($id);
-        $query->setParameter(1, $id);
-        $query->execute();
+        $privilege = $this->modelManager->find(Privilege::class, (int) $id);
+        if ($privilege instanceof Privilege) {
+            (new AclRemover($this->modelManager))->removePrivileges([$privilege]);
+        }
 
         $this->View()->assign([
             'success' => true,
