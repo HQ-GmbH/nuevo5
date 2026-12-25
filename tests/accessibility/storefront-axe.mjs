@@ -25,7 +25,8 @@
 // (focus inside, focus trap, Escape closes, focus returns to the trigger), visible labels of the form fields,
 // error texts at the fields after an empty submit (aria-invalid, aria-describedby, error summary with focus), the
 // status message "in den Warenkorb gelegt", a visible focus indicator and reflow at 320 px width (no horizontal
-// scrolling). A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
+// scrolling). Content elements (R5, part 3): landmarks, stopping automatic movement, reduced motion, image gallery,
+// cookie settings and product comparison with the keyboard, footer panels on small screens. A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
 // reported as skipped.
 //
 // Environment (set by .github/scripts/accessibility-storefront.sh):
@@ -34,6 +35,8 @@
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
 //   A11Y_VARIANT_RADIO_ID  article with the configurator type "image" (radio buttons), optional
 //   A11Y_VARIANT_RADIO_PATH  its SEO URL without leading slash, optional
+//   A11Y_GALLERY_ID        article with several images, optional
+//   A11Y_BLOG_ID           blog article (s_blog.id), optional
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
 //   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
@@ -512,6 +515,189 @@ async function keyboardChecks(browser) {
     await context.close();
 }
 
+// Content elements: sliders, image gallery, cookie settings, comparison, footer (WCAG 2.1.1, 2.2.2, 2.4.3, 4.1.2, 4.1.3).
+async function contentChecks(browser) {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const nameOf = (locator) => locator.evaluate((el) => (el.getAttribute('aria-label') || el.textContent || '').trim());
+    const liveText = () => page.evaluate(() => [...document.querySelectorAll('[aria-live="polite"]')].map((el) => el.textContent.trim()).join(' ').trim());
+    // Positions of all sliders that move on their own.
+    const positions = () => page.evaluate(() => [...document.querySelectorAll('.has--pause')].map((el) => {
+        const slide = el.querySelector('.image-slider--slide');
+        const container = el.matches('.product-slider--container') ? el : el.querySelector('.product-slider--container');
+        return `${slide ? slide.style.transform + slide.style.left : ''}/${container ? container.scrollLeft : ''}`;
+    }).join(' '));
+
+    if (env('A11Y_BLOG_ID')) {
+        await step(page, 'blog-detail', 'Blogartikel', async () => {
+            await page.goto(url(`/shopware.php?sViewport=blog&sAction=detail&blogArticle=${env('A11Y_BLOG_ID')}`));
+            await settle(page);
+            await scan(page, 'blog-detail', 'Blogartikel');
+        });
+    }
+
+    await check(page, 'kb-landmarks', 'Hauptbereich, benannte Navigationen, Überschriften im Fußbereich', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const result = await page.evaluate(() => ({
+            main: document.querySelectorAll('main, [role="main"]').length,
+            navs: [...document.querySelectorAll('nav, [role="navigation"]')].map((el) => (el.getAttribute('aria-label') || '').trim()),
+            headlines: document.querySelectorAll('.footer--column .column--headline').length,
+            headings: document.querySelectorAll('.footer--column .column--headline[role="heading"]').length,
+        }));
+        expect(result.main === 1, `${result.main} main landmarks`);
+        expect(result.navs.length > 1 && result.navs.every((name) => name !== ''), `navigation without name: ${JSON.stringify(result.navs)}`);
+        expect(result.headlines > 0 && result.headlines === result.headings, `${result.headings} of ${result.headlines} footer headlines are headings`);
+        return result.navs.join(', ');
+    });
+
+    await check(page, 'kb-motion-stop', 'Automatische Bewegung anhalten (Tastatur)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const buttons = page.locator('.a11y--pause');
+        const count = await buttons.count();
+        if (!count) {
+            throw new Skip('no moving slider on the home page');
+        }
+        for (let i = 0; i < count; i++) {
+            const button = buttons.nth(i);
+            const before = await nameOf(button);
+            expect(before !== '', 'button without name');
+            await button.focus();
+            await page.keyboard.press('Enter');
+            expect(await nameOf(button) !== before, 'name of the button does not change');
+        }
+        // Without focus on a slider, which would stop it as well
+        await page.evaluate(() => document.activeElement.blur());
+        await page.waitForTimeout(1000);
+        const before = await positions();
+        await page.waitForTimeout(7000);
+        expect(await positions() === before, 'the slider still moves');
+        const reachable = await page.evaluate(() => [...document.querySelectorAll('.image-slider--slide')].every((el) => [...el.children].filter((item) => !item.hasAttribute('inert')).length === 1));
+        expect(reachable, 'hidden slides can be reached with Tab');
+        return `${count} button(s)`;
+    });
+
+    await check(page, 'kb-gallery', 'Bildergalerie per Tastatur (öffnen, blättern, Ansage, Escape)', async () => {
+        if (!env('A11Y_GALLERY_ID')) {
+            throw new Skip('no article with several images');
+        }
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_GALLERY_ID')}`));
+        await settle(page);
+        await tabTo(page, () => !!document.activeElement?.matches('.image-gallery--open'), 60);
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(700);
+        expect(((await dialog.getAttribute('aria-label')) ?? '').trim() !== '', 'dialog without name');
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `focus not inside the dialog (focus on ${await focused(page)})`);
+        const unnamed = await dialog.evaluate((el) => [...el.querySelectorAll('[role="button"], button, a[href]')].filter((item) => item.getClientRects().length && !(item.getAttribute('aria-label') || item.textContent).trim()).length);
+        expect(unnamed === 0, `${unnamed} control(s) without name`);
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(800);
+        const message = await liveText();
+        expect(/2/.test(message), `next image not announced ("${message}")`);
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => !!document.activeElement?.matches('.image-gallery--open')), `focus not back on the button (focus on ${await focused(page)})`);
+        return message;
+    });
+
+    await check(page, 'kb-cookie-settings', 'Cookie-Einstellungen per Tastatur (Dialog, Auswahl)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        if (!(await page.locator('#cookie-consent').count())) {
+            throw new Skip('no cookie settings');
+        }
+        const service = page.locator('.entry--service-toggle').first();
+        const openSettings = async () => {
+            await service.focus();
+            await page.evaluate(() => window.openCookieConsentManager());
+            await page.locator('#cookie-consent.is--open').waitFor({ state: 'visible', timeout: 5000 });
+        };
+        await openSettings();
+        await tabTo(page, () => !!document.activeElement?.matches('#cookie-consent input[type="checkbox"]'), 20);
+        const state = () => page.evaluate(() => document.activeElement.checked);
+        const before = await state();
+        await page.keyboard.press('Space');
+        expect(await state() !== before, 'Space does not change the choice');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        await openSettings();
+        return checkDialog(page, '#cookie-consent.is--open', '.entry--service');
+    });
+
+    await check(page, 'kb-compare', 'Artikelvergleich per Tastatur (Ansage, Menü, Dialog, Entfernen)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        const add = page.locator('.action--compare').first();
+        if (!(await add.count())) {
+            throw new Skip('comparison switched off');
+        }
+        await add.focus();
+        await page.keyboard.press('Enter');
+        const toggle = page.locator('.entry--compare-toggle');
+        await toggle.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(1200);
+        expect(await liveText() !== '', 'adding is not announced');
+        await toggle.focus();
+        await page.keyboard.press('Enter');
+        expect(await toggle.getAttribute('aria-expanded') === 'true', 'aria-expanded not "true"');
+        await tabTo(page, () => !!document.activeElement?.matches('.btn--compare-start'), 10);
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(700);
+        await scan(page, 'compare', 'Artikelvergleich');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.waitForTimeout(300);
+        expect(await toggle.evaluate((el) => el === document.activeElement), `focus not back on the menu (focus on ${await focused(page)})`);
+        await page.keyboard.press('Enter');
+        await tabTo(page, () => !!document.activeElement?.matches('.btn--item-delete'), 10);
+        expect(await nameOf(page.locator('.btn--item-delete').first()) !== '', 'delete button without name');
+        await page.keyboard.press('Enter');
+        await toggle.waitFor({ state: 'detached', timeout: 20000 });
+        await page.waitForTimeout(300);
+        expect(await focused(page) !== 'body', 'focus lost after deleting');
+        return await liveText();
+    });
+    await context.close();
+
+    const reduced = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    const reducedPage = await reduced.newPage();
+    await check(reducedPage, 'kb-reduced-motion', 'Weniger Bewegung: Slider laufen nicht von selbst', async () => {
+        await reducedPage.goto(url('/'));
+        await settle(reducedPage);
+        const buttons = reducedPage.locator('.a11y--pause');
+        if (!(await buttons.count())) {
+            throw new Skip('no moving slider on the home page');
+        }
+        expect(await reducedPage.evaluate(() => [...document.querySelectorAll('.a11y--pause')].every((el) => el.classList.contains('is--stopped'))), 'a slider moves on its own');
+        return '';
+    });
+    await reduced.close();
+
+    const small = await browser.newContext({ locale: 'de-DE', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const smallPage = await small.newPage();
+    await check(smallPage, 'kb-footer-panels', 'Aufklappbare Bereiche im Fußbereich (mobil, Tastatur)', async () => {
+        await smallPage.goto(url('/'));
+        await settle(smallPage);
+        const headline = smallPage.locator('.footer--column .column--headline').first();
+        await headline.focus();
+        const before = await headline.getAttribute('aria-expanded');
+        expect(await headline.getAttribute('role') === 'button' && before !== null, 'headline is no button with aria-expanded');
+        await smallPage.keyboard.press('Enter');
+        await smallPage.waitForTimeout(600);
+        expect(await headline.getAttribute('aria-expanded') !== before, 'Enter does not open the panel');
+        return '';
+    });
+    await small.close();
+}
+
 async function reflowChecks(browser) {
     // WCAG 1.4.10: 320 CSS px width (400 % zoom of 1280 px) without horizontal scrolling.
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
@@ -765,6 +951,7 @@ try {
     await customerFlow(browser);
     await mobileFlow(browser);
     await keyboardChecks(browser);
+    await contentChecks(browser);
     await reflowChecks(browser);
 } finally {
     await browser.close();
