@@ -661,6 +661,7 @@ return [
         'Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks',
         'Nuevo5\Components\Newsletter\NewsletterUnsubscriber',
         'Nuevo5\Components\Newsletter\OneClickUnsubscribe',
+        'Nuevo5\Components\Order\IncompleteOrders',
         'Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck',
         'Nuevo5\Components\PriceHistory\LowestPriceProvider',
         'Nuevo5\Components\PriceHistory\LowestPriceSubscriber',

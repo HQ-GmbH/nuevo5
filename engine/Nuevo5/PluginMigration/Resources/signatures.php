@@ -2485,6 +2485,7 @@ return [
         'Shopware_Controllers_Backend_FirstRunWizardPluginManager' => ['saveConfigurationAction' => '0 void'],
         'Shopware_Controllers_Backend_Newsletter' => ['fillMail' => '5 void'],
         'Shopware_Controllers_Backend_Seo' => ['seoContentTypeAction' => '0 void'],
+        'Shopware_Controllers_Backend_Systeminfo' => ['getIncompleteOrdersAction' => '0 void'],
         'Shopware_Controllers_Backend_Widgets' => ['getUnverifiedRatingsAction' => '0 void'],
         'Shopware_Controllers_Frontend_Checkout' => ['isTaxFreeDelivery' => '1 bool'],
         'Shopware_Controllers_Frontend_Forms' => ['getErrorAria' => '1 string', 'getFieldErrors' => '0 array'],
