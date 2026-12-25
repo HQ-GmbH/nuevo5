@@ -12,7 +12,7 @@
                         <picture>
                             <source srcset="{$sBanner.media.thumbnails[1].sourceSet}" media="(min-width: 48em)">
 
-                            <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" />
+                            <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" fetchpriority="high" />
                         </picture>
                     {/block}
                 {else}
@@ -23,7 +23,7 @@
                             <picture>
                                 <source srcset="{$sBanner.media.thumbnails[1].sourceSet}" media="(min-width: 48em)">
 
-                                <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" />
+                                <img srcset="{$sBanner.media.thumbnails[0].sourceSet}" src="{$sBanner.media.thumbnails[0].source}" alt="{$sBanner.description|escape}" class="banner--img" fetchpriority="high" />
                             </picture>
                         </a>
                     {/block}

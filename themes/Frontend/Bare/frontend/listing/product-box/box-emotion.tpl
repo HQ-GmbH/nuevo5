@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/box_article"}
 
 {block name="frontend_listing_box_article"}
@@ -82,13 +84,13 @@
                                                             <source sizes="{$itemSize}" srcset="{$srcSetRetina}" media="(min-resolution: 192dpi)" />
                                                             <source sizes="{$itemSize}" srcset="{$srcSet}" />
 
-                                                            <img src="{$sArticle.image.thumbnails[0].source}" alt="{$desc|strip_tags|truncate:160}" />
+                                                            <img src="{$sArticle.image.thumbnails[0].source}" alt="{$desc|strip_tags|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                                                         </picture>
 
                                                     {elseif $sArticle.image.source}
-                                                        <img src="{$sArticle.image.source}" alt="{$desc|strip_tags|truncate:160}" />
+                                                        <img src="{$sArticle.image.source}" alt="{$desc|strip_tags|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                                                     {else}
-                                                        <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$desc|strip_tags|truncate:160}" />
+                                                        <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$desc|strip_tags|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                                                     {/if}
                                                 {/block}
                                             </span>

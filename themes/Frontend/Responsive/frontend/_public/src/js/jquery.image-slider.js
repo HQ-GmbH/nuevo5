@@ -634,6 +634,15 @@
                 }
             }
 
+            // The other images load late: fetch the neighbours as soon as the page is complete
+            if (document.readyState === 'complete') {
+                me.loadNeighbours(me._slideIndex);
+            } else {
+                me._on(window, 'load', function () {
+                    me.loadNeighbours(me._slideIndex);
+                });
+            }
+
             if (opts.arrowControls) {
                 me._on(me._$arrowLeft, 'click touchstart', $.proxy(me.onLeftArrowClick, me));
                 me._on(me._$arrowRight, 'click touchstart', $.proxy(me.onRightArrowClick, me));
@@ -1504,6 +1513,36 @@
         },
 
         /**
+         * Loads the image with the given index and the ones beside it, which may be marked with loading="lazy".
+         *
+         * @public
+         * @method loadNeighbours
+         * @param {Number} index
+         */
+        loadNeighbours: function (index) {
+            var me = this,
+                count = me._$images.length,
+                image = me._$images[index];
+
+            if (!count) {
+                return;
+            }
+
+            $.each([index, index + 1, index - 1], function (i, position) {
+                $(me._$images[(position + count) % count]).filter('[loading="lazy"]').attr('loading', 'eager');
+            });
+
+            // The zoom factor needs the size of the image
+            if (image && !image.complete) {
+                $(image).one('load', function () {
+                    if (me._$currentImage && me._$currentImage[0] === image) {
+                        me.updateMaxZoomValue();
+                    }
+                });
+            }
+        },
+
+        /**
          * Returns the current slide index.
          *
          * @public
@@ -1774,6 +1813,7 @@
 
             me._$currentImage = $(me._$images[index]);
 
+            me.loadNeighbours(index);
             me.updateMaxZoomValue();
 
             if (opts.arrowControls) {

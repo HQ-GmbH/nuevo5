@@ -82,14 +82,14 @@
                                class="blog--picture-main"
                                title="{$sArticle.title|escape}">
                                 {if isset($sArticle.media.thumbnails)}
-                                    <img srcset="{$sArticle.media.thumbnails[0].sourceSet}"
+                                    <img srcset="{$sArticle.media.thumbnails[0].sourceSet}" {imageSize image=$sArticle.media thumbnail=0}
                                          src="{$sArticle.media.thumbnails[0].source}"
                                          alt="{$sArticle.title|escape}"
-                                         title="{$sArticle.title|escape|truncate:160}" />
+                                         title="{$sArticle.title|escape|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                                 {else}
                                     <img src="{media path=$sArticle.media[0].media.path}"
                                          alt="{$sArticle.title|escape}"
-                                         title="{$sArticle.title|escape|truncate:160}" />
+                                         title="{$sArticle.title|escape|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                                 {/if}
                             </a>
                         </div>

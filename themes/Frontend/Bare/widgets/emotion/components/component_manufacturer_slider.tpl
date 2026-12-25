@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_widgets_manufacturer_slider"}
     <div class="emotion--manufacturer panel{if !$Data.no_border} has--border{/if}">
 
@@ -46,7 +48,7 @@
                                                                 {$imgSrcSet = "$imgSrc, $retinaSource 2x"}
                                                             {/if}
                                                         {/if}
-                                                        <img class="manufacturer--image" src="{$imgSrc}" {if !empty($imgSrcSet)}srcset="{$imgSrcSet}" {/if}alt="{$supplier.name|escape}" />
+                                                        <img class="manufacturer--image" src="{$imgSrc}" {if !empty($imgSrcSet)}srcset="{$imgSrcSet}" {/if}alt="{$supplier.name|escape}" loading="lazy" />
                                                     {/block}
                                                 {else}
                                                     {block name="frontend_widgets_manufacturer_slider_item_text"}

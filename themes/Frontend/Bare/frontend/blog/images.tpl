@@ -22,7 +22,7 @@
                    class="link--blog-image">
 
                     {if $sArticle.preview.thumbnails[1].sourceSet}
-                        <img srcset="{$sArticle.preview.thumbnails[1].sourceSet}"
+                        <img srcset="{$sArticle.preview.thumbnails[1].sourceSet}" {imageSize image=$sArticle.preview thumbnail=1} fetchpriority="high"
                               src="{$sArticle.preview.thumbnails[1].source}"
                               class="blog--image panel has--border is--rounded"
                               alt="{$alt}"

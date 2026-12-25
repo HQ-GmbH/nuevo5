@@ -47,7 +47,7 @@
                                class="blog--picture-main"
                                title="{$sItem[$sTitleKey]|escape}">
                                 {if !empty($image.thumbnails)}
-                                    <img srcset="{$image.thumbnails[0].sourceSet}"
+                                    <img srcset="{$image.thumbnails[0].sourceSet}" {imageSize image=$image thumbnail=0}
                                          src="{$image.thumbnails[0].source}"
                                          alt="{$sItem[$sTitleKey]|escape}"
                                          title="{$sItem[$sTitleKey]|escape|truncate:160}" />

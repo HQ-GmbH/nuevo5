@@ -24,12 +24,12 @@
                                  src="{$sArticle.image.thumbnails[0].source}"
                                  alt="{$desc}"
                                  data-extension="{$sArticle.image.extension}"
-                                 title="{$desc|truncate:160}" />
+                                 title="{$desc|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                         {/block}
                     {else}
                         <img src="{link file='frontend/_public/src/img/no-picture.jpg'}"
                              alt="{$desc}"
-                             title="{$desc|truncate:160}" />
+                             title="{$desc|truncate:160}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if} />
                     {/if}
                 </span>
             {/block}

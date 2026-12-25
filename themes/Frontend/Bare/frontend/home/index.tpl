@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {block name="frontend_index_content_top"}{/block}
@@ -53,7 +55,7 @@
                 <div class="listing_box">
                     <h2 class="headingbox_nobg largesize">{s name='WidgetsBlogHeadline'}{/s}:</h2>
                     {foreach from=$sBlog.sArticles item=article key=key name="counter"}
-                        {include file="frontend/blog/box.tpl" sArticle=$article key=$key homepage=true}
+                        {include file="frontend/blog/box.tpl" sArticle=$article key=$key homepage=true imageLoading="lazy"}
                     {/foreach}
                 </div>
             {/if}

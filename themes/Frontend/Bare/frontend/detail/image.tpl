@@ -44,7 +44,7 @@
                                                 <img srcset="{$sArticle.image.thumbnails[1].sourceSet}"
                                                       src="{$sArticle.image.thumbnails[1].source}"
                                                       alt="{$alt}"
-                                                      itemprop="image" />
+                                                      itemprop="image" fetchpriority="high" />
                                             {/block}
                                         {else}
                                             {block name='frontend_detail_image_fallback'}
@@ -86,7 +86,7 @@
                                         <span class="{$imageMediaClasses}">
                                             {if isset($image.thumbnails)}
                                                 {block name='frontend_detail_images_picture_element'}
-                                                    <img srcset="{$image.thumbnails[1].sourceSet}" src="{$image.thumbnails[1].source}" alt="{$alt}" itemprop="image" />
+                                                    <img srcset="{$image.thumbnails[1].sourceSet}" src="{$image.thumbnails[1].source}" alt="{$alt}" itemprop="image" loading="lazy" />
                                                 {/block}
                                             {else}
                                                 {block name='frontend_detail_images_fallback'}

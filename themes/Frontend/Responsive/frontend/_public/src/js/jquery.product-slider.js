@@ -776,8 +776,19 @@
 
             me.stopAutoScroll();
             me.stopAutoSlide();
+            me.loadImages();
 
             $.publish('plugin/swProductSlider/onMouseEnter', [me, event]);
+        },
+
+        /**
+         * Loads all images of the slider, which may be marked with loading="lazy", before it moves.
+         *
+         * @public
+         * @method loadImages
+         */
+        loadImages: function () {
+            this.$el.find('img[loading="lazy"]').attr('loading', 'eager');
         },
 
         /**
@@ -958,6 +969,7 @@
                 animation = {};
 
             me.isAnimating = true;
+            me.loadImages();
 
             animation[(me.opts.orientation === 'vertical') ? 'scrollTop' : 'scrollLeft'] = position;
 

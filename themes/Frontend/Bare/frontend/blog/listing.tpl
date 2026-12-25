@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 <div class="blog--listing block">
     {if $sCategoryContent.cmsheadline || $sCategoryContent.cmstext}
         {include file="frontend/listing/text.tpl"}
@@ -23,7 +25,7 @@
 
     {if $sBlogArticles}
         {foreach from=$sBlogArticles item=sArticle key=key name="counter"}
-            {include file="frontend/blog/box.tpl" sArticle=$sArticle key=$key}
+            {include file="frontend/blog/box.tpl" sArticle=$sArticle key=$key imageLoading="{if $sArticle@index > 1}lazy{/if}"}
         {/foreach}
 
         {* Paging *}
