@@ -443,7 +443,7 @@ class PluginElementsTest extends TestCase
         $service->installPlugin($plugin);
         $right = $this->connection->fetchAssociative("SELECT id, resourceID FROM s_core_acl_privileges WHERE name = 'n5-legacy'");
         static::assertIsArray($right);
-        $this->connection->insert('s_core_acl_roles', ['roleID' => 1, 'resourceID' => $right['resourceID'], 'privilegeID' => $right['id']]);
+        $this->connection->insert('s_core_acl_roles', ['roleID' => 1, 'resourceID' => (int) $right['resourceID'], 'privilegeID' => (int) $right['id']]);
         $assignments = 'SELECT COUNT(*) FROM s_core_acl_roles WHERE privilegeID = ' . (int) $right['id'];
         static::assertSame(1, (int) $this->connection->fetchOne($assignments));
         // As in every request of the backend: with all assignments in the entity manager
