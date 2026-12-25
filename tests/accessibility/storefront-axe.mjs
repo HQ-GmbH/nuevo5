@@ -25,7 +25,12 @@
 // (focus inside, focus trap, Escape closes, focus returns to the trigger), visible labels of the form fields,
 // error texts at the fields after an empty submit (aria-invalid, aria-describedby, error summary with focus), the
 // status message "in den Warenkorb gelegt", a visible focus indicator and reflow at 320 px width (no horizontal
-// scrolling). A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
+// scrolling). Forms, checkout and account (formChecks): error text when a field is left, calendar with the keyboard
+// (keys, names, Escape, focus back), selects that only submit with Enter, titles and headings of the checkout pages,
+// current step, named groups and delete buttons, column names of the cart, address window, rating filter.
+// Content elements (contentChecks): landmarks, stopping automatic movement, reduced motion, image gallery, cookie
+// settings and product comparison with the keyboard, footer panels on small screens.
+// A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
 // reported as skipped.
 //
 // Environment (set by .github/scripts/accessibility-storefront.sh):
@@ -34,6 +39,8 @@
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
 //   A11Y_VARIANT_RADIO_ID  article with the configurator type "image" (radio buttons), optional
 //   A11Y_VARIANT_RADIO_PATH  its SEO URL without leading slash, optional
+//   A11Y_GALLERY_ID        article with several images, optional
+//   A11Y_BLOG_ID           blog article (s_blog.id), optional
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
 //   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
@@ -213,7 +220,9 @@ async function checkLabels(page, formSelector) {
                 if (el.closest('[aria-hidden="true"], .is--hidden') || el.name === 'sCaptcha' && !el.labels?.length) {
                     continue;
                 }
-                const visibleLabel = [...(el.labels || [])].some((l) => l.getClientRects().length && window.getComputedStyle(l).visibility !== 'hidden' && l.textContent.trim() !== '');
+                // The visible field of a calendar takes the label of the original field (aria-labelledby).
+                const referenced = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
+                const visibleLabel = [...(el.labels || []), ...referenced].some((l) => l.getClientRects().length && window.getComputedStyle(l).visibility !== 'hidden' && l.textContent.trim() !== '');
                 // Accepted without own visible label: parts of a group with a visible label that carry an
                 // aria-label (birthday month/year, second part of street/number) and custom checkboxes with a
                 // linked label. Not accepted: a placeholder as the only label.
@@ -512,6 +521,408 @@ async function keyboardChecks(browser) {
     await context.close();
 }
 
+// Text of the elements referenced by an id list attribute (aria-labelledby, aria-describedby).
+async function referencedText(locator, attribute) {
+    return locator.evaluate((el, name) => (el.getAttribute(name) || '').split(/\s+/).filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent.trim() ?? '').join(' ').trim(), attribute);
+}
+
+// Behaviour of forms, checkout and account that axe-core cannot see (R5).
+async function formChecks(browser) {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+
+    await check(page, 'form-error-on-leave', 'Fehlertext beim Verlassen eines Feldes (Registrierung)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        const field = page.locator('#register--form input[name="register[personal][lastname]"]');
+        await field.focus();
+        await page.keyboard.type('x');
+        await page.keyboard.press('Backspace');
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(() => document.querySelector('[name="register[personal][lastname]"]')?.getAttribute('aria-invalid') === 'true', null, { timeout: 5000 })
+            .catch(() => {
+                throw new Error('empty required field without aria-invalid="true" after leaving it');
+            });
+        const text = await referencedText(field, 'aria-describedby');
+        expect(text !== '', 'aria-describedby does not point to an error text');
+        await page.waitForFunction(() => [...document.querySelectorAll('[aria-live], [role="status"], [role="alert"]')].some((el) => el.textContent.trim() !== ''), null, { timeout: 5000 })
+            .catch(() => {
+                throw new Error('error is not announced');
+            });
+        await field.focus();
+        await page.keyboard.type('Musterfrau');
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(500);
+        expect(await field.getAttribute('aria-invalid') !== 'true', 'aria-invalid stays after the correction');
+        return `"${text.replace(/\s+/g, ' ').slice(0, 60)}"`;
+    });
+
+    await check(page, 'form-calendar', 'Kalender per Tastatur (Pfeiltasten, Monat, Escape, Fokus zurück)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        // The demo data show no calendar, so the plugin gets a field of its own on the page.
+        await page.evaluate(() => {
+            window.jQuery('<label for="a11y-date">Datum</label><input type="text" id="a11y-date" value="2026-03-15">').prependTo('.content-main--inner');
+            window.jQuery('#a11y-date').swDatePicker();
+        });
+        const field = page.locator('[role="combobox"][aria-haspopup="dialog"]').first();
+        await field.waitFor({ state: 'visible', timeout: 5000 });
+        await field.focus();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(400);
+        const day = () => page.evaluate(() => (document.activeElement?.matches('.flatpickr-day') ? document.activeElement.getAttribute('aria-label') : null));
+        expect(await field.getAttribute('aria-expanded') === 'true', 'aria-expanded not "true" with the open calendar');
+        const first = await day();
+        expect(!!first, `ArrowDown does not move the focus into the calendar (focus on ${await focused(page)})`);
+        const dialog = page.locator('.flatpickr-calendar.open').first();
+        expect(await dialog.getAttribute('role') === 'dialog', 'calendar without role "dialog"');
+        expect(((await dialog.getAttribute('aria-label')) ?? '').trim() !== '', 'calendar without name');
+        await page.keyboard.press('ArrowRight');
+        const next = await day();
+        expect(!!next && next !== first, 'ArrowRight does not move to the next day');
+        await page.keyboard.press('PageDown');
+        await page.waitForTimeout(200);
+        const month = await day();
+        expect(!!month && month !== next, 'PageDown does not move to the next month');
+        for (let i = 0; i < 8; i++) {
+            await page.keyboard.press('Tab');
+            expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab left the calendar (focus on ${await focused(page)})`);
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        expect(await field.getAttribute('aria-expanded') === 'false', 'Escape does not close the calendar');
+        expect(await field.evaluate((el) => el === document.activeElement), `focus not back on the field (focus on ${await focused(page)})`);
+        const before = await field.inputValue();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(300);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(300);
+        expect(await field.inputValue() !== before, 'Enter does not select the day');
+        return `${first} -> ${next} -> ${month}`;
+    });
+
+    await check(page, 'form-select', 'Sortierung: Pfeiltaste lädt die Seite nicht neu (WCAG 3.2.2)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=cat&sCategory=${env('A11Y_CATEGORY_ID')}`));
+        await settle(page);
+        const select = page.locator('.action--sort select').first();
+        if (!(await select.count()) || await select.locator('option').count() < 2) {
+            throw new Skip('no sorting with two options in this category');
+        }
+        expect(((await select.getAttribute('aria-label')) ?? '').trim() !== '', 'sorting without name');
+        await page.evaluate(() => {
+            window.a11yStay = true;
+        });
+        // Same events on every platform: some systems open the list with the arrow key instead of changing the value.
+        await select.evaluate((el) => {
+            el.focus();
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40, which: 40, bubbles: true }));
+            el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await page.waitForTimeout(1500);
+        expect(await page.evaluate(() => window.a11yStay === true).catch(() => false), 'the page is reloaded by an arrow key');
+        await Promise.all([
+            page.waitForNavigation({ timeout: 30000 }),
+            page.keyboard.press('Enter'),
+        ]);
+        return 'submitted with Enter';
+    });
+
+    await check(page, 'form-rating-filter', 'Bewertungsfilter per Tastatur, Sterne als Text', async () => {
+        const ratings = page.locator('.filter-panel input[name="rating"]');
+        await settle(page);
+        if (!(await ratings.count())) {
+            throw new Skip('no rating filter in this category');
+        }
+        const broken = await ratings.evaluateAll((list) => list.filter((el) => window.getComputedStyle(el).display === 'none' || !(el.getAttribute('aria-label') || '').trim()).length);
+        expect(broken === 0, `${broken} rating(s) without name or not reachable with the keyboard`);
+        return `${await ratings.count()} options`;
+    });
+
+    await check(page, 'form-cart', 'Warenkorb: Spalten, Menge und Löschen sind benannt', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        await page.locator('.buybox--button').first().click();
+        await page.locator('.ajax--cart >> visible=true').first().waitFor({ state: 'visible', timeout: 20000 });
+        await page.goto(url('/checkout/cart'));
+        await settle(page);
+        const row = page.locator('.row--product').first();
+        const name = ((await row.locator('.content--title').first().textContent()) ?? '').trim();
+        const remove = (await row.locator('.column--actions-link').first().getAttribute('aria-label')) ?? '';
+        expect(name !== '' && remove.includes(name), `delete button without the product name ("${remove}")`);
+        const quantity = row.locator('select[name="sQuantity"]');
+        if (await quantity.count()) {
+            expect(((await quantity.getAttribute('aria-label')) ?? '').includes(name), 'quantity without the product name');
+        }
+        const hidden = await row.locator('.column--label').evaluateAll((list) => list.filter((el) => window.getComputedStyle(el).display === 'none').length);
+        expect(hidden === 0, `${hidden} column name(s) not exposed`);
+        return `"${remove.slice(0, 60)}"`;
+    });
+
+    await check(page, 'form-checkout', 'Kasse: Seitentitel, aktueller Schritt, benannte Gruppen', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        const login = page.locator('form[name="sLogin"]').first();
+        await login.locator('input[name="email"]').fill(env('A11Y_CUSTOMER_EMAIL'));
+        await login.locator('input[name="password"]').fill(env('A11Y_CUSTOMER_PASSWORD'));
+        await Promise.all([
+            page.waitForNavigation({ timeout: 30000 }),
+            login.locator('button[type="submit"]').click(),
+        ]);
+        const titles = [];
+        for (const path of ['/checkout/shippingPayment', '/checkout/confirm']) {
+            await page.goto(url(path));
+            await settle(page);
+            titles.push(await page.title());
+            expect(await page.locator('.steps--entry[aria-current="step"]').count() === 1, `${path}: current step without aria-current`);
+            expect(await page.locator('h1, h2, h3, [role="heading"]').count() > 0, `${path}: no headings`);
+            if (path.endsWith('shippingPayment')) {
+                for (const name of ['payment', 'sDispatch']) {
+                    const group = page.locator('[role="radiogroup"]', { has: page.locator(`input[name="${name}"]`) }).first();
+                    expect(await group.count() === 1 && (await referencedText(group, 'aria-labelledby')) !== '', `${name}: radio buttons without a named group`);
+                }
+            }
+        }
+        expect(titles[0] !== titles[1], `the checkout pages share the title "${titles[0]}"`);
+        return titles.join(' / ').slice(0, 120);
+    });
+
+    await check(page, 'form-address', 'Adressfenster: Name, Fokus auf dem ersten Fehler, Escape', async () => {
+        await page.goto(url('/checkout/confirm'));
+        await settle(page);
+        const trigger = page.locator('[data-address-editor="true"]').first();
+        if (!(await trigger.count())) {
+            throw new Skip('no address editor on the confirm page');
+        }
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        const field = dialog.locator('input[name="address[firstname]"]');
+        await field.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(600);
+        const name = (await referencedText(dialog, 'aria-labelledby')) || ((await dialog.getAttribute('aria-label')) ?? '').trim();
+        expect(name !== '', 'address window without name');
+        await field.fill('');
+        await dialog.locator('form').first().evaluate((el) => {
+            el.noValidate = true;
+        });
+        // With the keyboard: the cookie notice can cover the button.
+        await dialog.locator('.address--form-submit').first().focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true', null, { timeout: 20000 })
+            .catch(async () => {
+                throw new Error(`focus not on the first invalid field (focus on ${await focused(page)})`);
+            });
+        expect((await referencedText(field, 'aria-describedby')) !== '', 'invalid field without error text');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        expect(await trigger.evaluate((el) => el === document.activeElement), `focus not back on the button (focus on ${await focused(page)})`);
+        return `name "${name.slice(0, 40)}"`;
+    });
+
+    await context.close();
+}
+
+// Content elements: sliders, image gallery, cookie settings, comparison, footer (WCAG 2.1.1, 2.2.2, 2.4.3, 4.1.2, 4.1.3).
+async function contentChecks(browser) {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const nameOf = (locator) => locator.evaluate((el) => (el.getAttribute('aria-label') || el.textContent || '').trim());
+    const liveText = () => page.evaluate(() => [...document.querySelectorAll('[aria-live="polite"]')].map((el) => el.textContent.trim()).join(' ').trim());
+    // Positions of all sliders that move on their own.
+    const positions = () => page.evaluate(() => [...document.querySelectorAll('.has--pause')].map((el) => {
+        const slide = el.querySelector('.image-slider--slide');
+        const container = el.matches('.product-slider--container') ? el : el.querySelector('.product-slider--container');
+        return `${slide ? slide.style.transform + slide.style.left : ''}/${container ? container.scrollLeft : ''}`;
+    }).join(' '));
+
+    if (env('A11Y_BLOG_ID')) {
+        await step(page, 'blog-detail', 'Blogartikel', async () => {
+            await page.goto(url(`/shopware.php?sViewport=blog&sAction=detail&blogArticle=${env('A11Y_BLOG_ID')}`));
+            await settle(page);
+            await scan(page, 'blog-detail', 'Blogartikel');
+        });
+    }
+
+    await step(page, 'sitemap', 'Sitemap', async () => {
+        await page.goto(url('/sitemap'));
+        await scan(page, 'sitemap', 'Sitemap');
+    });
+
+    await check(page, 'kb-landmarks', 'Hauptbereich, benannte Navigationen, Überschriften im Fußbereich', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const result = await page.evaluate(() => ({
+            main: document.querySelectorAll('main, [role="main"]').length,
+            navs: [...document.querySelectorAll('nav, [role="navigation"]')].map((el) => (el.getAttribute('aria-label') || '').trim()),
+            headlines: document.querySelectorAll('.footer--column .column--headline').length,
+            headings: document.querySelectorAll('.footer--column .column--headline[role="heading"]').length,
+        }));
+        expect(result.main === 1, `${result.main} main landmarks`);
+        expect(result.navs.length > 1 && result.navs.every((name) => name !== ''), `navigation without name: ${JSON.stringify(result.navs)}`);
+        expect(result.headlines > 0 && result.headlines === result.headings, `${result.headings} of ${result.headlines} footer headlines are headings`);
+        return result.navs.join(', ');
+    });
+
+    await check(page, 'kb-motion-stop', 'Automatische Bewegung anhalten (Tastatur)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const buttons = page.locator('.a11y--pause');
+        const count = await buttons.count();
+        if (!count) {
+            throw new Skip('no moving slider on the home page');
+        }
+        for (let i = 0; i < count; i++) {
+            const button = buttons.nth(i);
+            const before = await nameOf(button);
+            expect(before !== '', 'button without name');
+            await button.focus();
+            await page.keyboard.press('Enter');
+            expect(await nameOf(button) !== before, 'name of the button does not change');
+        }
+        // Without focus on a slider, which would stop it as well
+        await page.evaluate(() => document.activeElement.blur());
+        await page.waitForTimeout(1000);
+        const before = await positions();
+        await page.waitForTimeout(7000);
+        expect(await positions() === before, 'the slider still moves');
+        const reachable = await page.evaluate(() => [...document.querySelectorAll('.image-slider--slide')].every((el) => [...el.children].filter((item) => !item.hasAttribute('inert')).length === 1));
+        expect(reachable, 'hidden slides can be reached with Tab');
+        return `${count} button(s)`;
+    });
+
+    await check(page, 'kb-gallery', 'Bildergalerie per Tastatur (öffnen, blättern, Ansage, Escape)', async () => {
+        if (!env('A11Y_GALLERY_ID')) {
+            throw new Skip('no article with several images');
+        }
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_GALLERY_ID')}`));
+        await settle(page);
+        await tabTo(page, () => !!document.activeElement?.matches('.image-gallery--open'), 60);
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(700);
+        expect(((await dialog.getAttribute('aria-label')) ?? '').trim() !== '', 'dialog without name');
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `focus not inside the dialog (focus on ${await focused(page)})`);
+        const unnamed = await dialog.evaluate((el) => [...el.querySelectorAll('[role="button"], button, a[href]')].filter((item) => item.getClientRects().length && !(item.getAttribute('aria-label') || item.textContent).trim()).length);
+        expect(unnamed === 0, `${unnamed} control(s) without name`);
+        await scan(page, 'gallery', 'Bildergalerie (geöffnet)');
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(800);
+        const message = await liveText();
+        expect(/2/.test(message), `next image not announced ("${message}")`);
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => !!document.activeElement?.matches('.image-gallery--open')), `focus not back on the button (focus on ${await focused(page)})`);
+        return message;
+    });
+
+    await check(page, 'kb-cookie-settings', 'Cookie-Einstellungen per Tastatur (Dialog, Auswahl)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        if (!(await page.locator('#cookie-consent').count())) {
+            throw new Skip('no cookie settings');
+        }
+        const service = page.locator('.entry--service-toggle').first();
+        const openSettings = async () => {
+            await service.focus();
+            await page.evaluate(() => window.openCookieConsentManager());
+            await page.locator('#cookie-consent.is--open').waitFor({ state: 'visible', timeout: 5000 });
+        };
+        await openSettings();
+        await page.waitForTimeout(700);
+        await scan(page, 'cookie-settings', 'Cookie-Einstellungen (geöffnet)');
+        await tabTo(page, () => !!document.activeElement?.matches('#cookie-consent input[type="checkbox"]'), 20);
+        const state = () => page.evaluate(() => document.activeElement.checked);
+        const before = await state();
+        await page.keyboard.press('Space');
+        expect(await state() !== before, 'Space does not change the choice');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        await openSettings();
+        return checkDialog(page, '#cookie-consent.is--open', '.entry--service');
+    });
+
+    await check(page, 'kb-compare', 'Artikelvergleich per Tastatur (Ansage, Menü, Dialog, Entfernen)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        const add = page.locator('.action--compare').first();
+        if (!(await add.count())) {
+            throw new Skip('comparison switched off');
+        }
+        await add.focus();
+        await page.keyboard.press('Enter');
+        const toggle = page.locator('.entry--compare-toggle');
+        await toggle.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(1200);
+        expect(await liveText() !== '', 'adding is not announced');
+        await toggle.focus();
+        await page.keyboard.press('Enter');
+        expect(await toggle.getAttribute('aria-expanded') === 'true', 'aria-expanded not "true"');
+        await tabTo(page, () => !!document.activeElement?.matches('.btn--compare-start'), 10);
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(700);
+        await scan(page, 'compare', 'Artikelvergleich');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.waitForTimeout(300);
+        expect(await toggle.evaluate((el) => el === document.activeElement), `focus not back on the menu (focus on ${await focused(page)})`);
+        await page.keyboard.press('Enter');
+        await tabTo(page, () => !!document.activeElement?.matches('.btn--item-delete'), 10);
+        expect(await nameOf(page.locator('.btn--item-delete').first()) !== '', 'delete button without name');
+        await page.keyboard.press('Enter');
+        await toggle.waitFor({ state: 'detached', timeout: 20000 });
+        await page.waitForTimeout(300);
+        expect(await focused(page) !== 'body', 'focus lost after deleting');
+        return await liveText();
+    });
+    await context.close();
+
+    const reduced = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    const reducedPage = await reduced.newPage();
+    await check(reducedPage, 'kb-reduced-motion', 'Weniger Bewegung: Slider laufen nicht von selbst', async () => {
+        await reducedPage.goto(url('/'));
+        await settle(reducedPage);
+        const buttons = reducedPage.locator('.a11y--pause');
+        if (!(await buttons.count())) {
+            throw new Skip('no moving slider on the home page');
+        }
+        expect(await reducedPage.evaluate(() => [...document.querySelectorAll('.a11y--pause')].every((el) => el.classList.contains('is--stopped'))), 'a slider moves on its own');
+        return '';
+    });
+    await reduced.close();
+
+    const small = await browser.newContext({ locale: 'de-DE', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const smallPage = await small.newPage();
+    smallPage.setDefaultTimeout(30000);
+    await step(smallPage, 'product-mobile', 'Produktseite (mobil)', async () => {
+        await smallPage.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await scan(smallPage, 'product-mobile', 'Produktseite (mobil)');
+    });
+    await check(smallPage, 'kb-footer-panels', 'Aufklappbare Bereiche im Fußbereich (mobil, Tastatur)', async () => {
+        await smallPage.goto(url('/'));
+        await settle(smallPage);
+        const headline = smallPage.locator('.footer--column .column--headline').first();
+        await headline.focus();
+        const before = await headline.getAttribute('aria-expanded');
+        expect(await headline.getAttribute('role') === 'button' && before !== null, 'headline is no button with aria-expanded');
+        await smallPage.keyboard.press('Enter');
+        await smallPage.waitForTimeout(600);
+        expect(await headline.getAttribute('aria-expanded') !== before, 'Enter does not open the panel');
+        return '';
+    });
+    await small.close();
+}
+
 async function reflowChecks(browser) {
     // WCAG 1.4.10: 320 CSS px width (400 % zoom of 1280 px) without horizontal scrolling.
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
@@ -610,7 +1021,9 @@ async function guestFlow(browser) {
     });
     await step(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)', async () => {
         await fillGuestRegistration(page);
-        await page.waitForURL(/checkout\/confirm/, { timeout: 30000 });
+        // The registration leads to payment and shipping first.
+        await page.goto(url('/checkout/confirm'));
+        await page.locator('#confirm--form').waitFor({ state: 'attached' });
         await scan(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)');
     });
     await step(page, 'checkout-shipping-payment', 'Checkout: Zahlung und Versand (Gast)', async () => {
@@ -624,6 +1037,11 @@ async function guestFlow(browser) {
 async function fillGuestRegistration(page) {
     const form = page.locator('#register--form');
     await form.waitFor({ state: 'visible' });
+    // Only shown if the shop also serves business customers.
+    const customerType = form.locator('select[name="register[personal][customer_type]"]');
+    if (await customerType.count()) {
+        await customerType.selectOption('private');
+    }
     const salutation = form.locator('select[name="register[personal][salutation]"]');
     if (await salutation.count()) {
         const value = await salutation.locator('option:not([disabled])').first().getAttribute('value');
@@ -652,7 +1070,10 @@ async function fillGuestRegistration(page) {
     if (await privacy.count()) {
         await privacy.check();
     }
-    await form.locator('.register--submit').click();
+    await Promise.all([
+        page.waitForNavigation({ timeout: 30000 }),
+        form.locator('.register--submit').click(),
+    ]);
 }
 
 async function customerFlow(browser) {
@@ -765,6 +1186,8 @@ try {
     await customerFlow(browser);
     await mobileFlow(browser);
     await keyboardChecks(browser);
+    await formChecks(browser);
+    await contentChecks(browser);
     await reflowChecks(browser);
 } finally {
     await browser.close();

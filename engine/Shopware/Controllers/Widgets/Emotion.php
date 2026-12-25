@@ -66,11 +66,12 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
         /** @var Emotion $emotion */
         $emotion = reset($emotions);
 
-        if ($emotion->isPreview()) {
+        $isVisible = $this->container->get(EmotionAutofill::class)->isVisible($emotion, $this->Request()->getParam('secret'));
+        if ($emotion->isPreview() || !$isVisible) {
             $this->forbidStorage();
-            if (!$this->container->get(EmotionAutofill::class)->isPreviewSecret($emotion, $this->Request()->getParam('secret'))) {
-                return;
-            }
+        }
+        if (!$isVisible) {
+            return;
         }
 
         $emotions = array_map([$this, 'getLegacyEmotion'], $emotions);

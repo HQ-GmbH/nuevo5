@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="widget_emotion_component_youtube"}
     <div class="emotion--youtube">
         {if $Data && $Data.video_id}
@@ -22,6 +24,7 @@
             {if $Data.load_video_on_confirmation}
                 <div
                     class="emotion--youtube--gdpr"
+                    data-videoTitle="{s name="A11yYoutubeTitle" namespace="frontend/index/accessibility"}{/s}"
                     data-videoUrl="https://www.youtube-nocookie.com/embed/{$Data.video_id|escape}{if $params}{$params}{/if}" style="background-image: url({$Data.preview_image});">
                     <div class="emotion--youtube--gdpr--inner center">
                         <p>{s name="PrivacyNotice" namespace="widgets/emotion/components/component_youtube"}By viewing the video you agree that your data will be transferred to YouTube and that you have read the Privacy policy.{/s}</p>
@@ -33,6 +36,7 @@
                         width="100%"
                         height="100%"
                         src="https://www.youtube-nocookie.com/embed/{$Data.video_id|escape}{if $params}{$params}{/if}"
+                        title="{s name="A11yYoutubeTitle" namespace="frontend/index/accessibility"}{/s}"
                         frameborder="0"
                         allowfullscreen>
                 </iframe>

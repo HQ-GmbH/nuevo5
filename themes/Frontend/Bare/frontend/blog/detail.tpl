@@ -47,7 +47,7 @@
                                 {* Author *}
                                 {block name='frontend_blog_detail_author'}
                                     {if $sArticle.author.name}
-                                        <span class="blog--metadata-author blog--metadata is--first" itemprop="author" itemscope itemtype="https://schema.org/Person">{s name="BlogInfoFrom"}{/s}: <span itemprop="name">{$sArticle.author.name}</span></span>
+                                        <span class="blog--metadata-author blog--metadata is--first" itemprop="author" itemscope itemtype="https://schema.org/Person">{s name="BlogInfoFrom"}{/s}: <span itemprop="name">{$sArticle.author.name|escape:'html':'UTF-8':false}</span></span>
                                     {/if}
                                 {/block}
 
@@ -142,7 +142,7 @@
 
                     {* Headline *}
                     {block name='frontend_blog_detail_crossselling_headline'}
-                        <div class="blog--crossselling-headline panel--title is--underline">{s name="BlogHeaderCrossSelling"}{/s}</div>
+                        <div class="blog--crossselling-headline panel--title is--underline" role="heading" aria-level="2">{s name="BlogHeaderCrossSelling"}{/s}</div>
                     {/block}
 
                     {* Listing *}

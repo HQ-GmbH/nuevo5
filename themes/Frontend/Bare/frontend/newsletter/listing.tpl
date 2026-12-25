@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Main content *}
@@ -55,7 +57,7 @@
                                             {* Newsletter entry button *}
                                             {block name="frontend_newsletter_listing_entry_button"}
                                                 <div class="newsletter-listing--entry-button block">
-                                                    <a href="{$sContentItem.link}" class="btn is--secondary is--small right">{s name='NewsletterListingLinkDetails'}{/s}</a>
+                                                    <a href="{$sContentItem.link}" class="btn is--secondary is--small right" aria-label="{s name='NewsletterListingLinkDetails'}{/s}: {$sContentItem.description|escape}">{s name='NewsletterListingLinkDetails'}{/s}</a>
                                                 </div>
                                             {/block}
                                         </div>

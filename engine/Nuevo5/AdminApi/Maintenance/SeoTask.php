@@ -21,6 +21,7 @@ use DateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Template\StoredTemplates;
 use RuntimeException;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Models\Shop\Shop;
@@ -198,7 +199,7 @@ class SeoTask implements MaintenanceTask
         $data->assign('sCategoryStart', $categoryId);
         foreach (\is_array($articles) ? $articles : [] as $article) {
             $data->assign('sArticle', $article);
-            $table->sInsertUrl('sViewport=detail&sArticle=' . $article['id'], $table->sCleanupPath((string) $engine->fetch('string:' . $template, $data)));
+            $table->sInsertUrl('sViewport=detail&sArticle=' . $article['id'], $table->sCleanupPath(StoredTemplates::fetch($engine, $template, $data)));
         }
 
         return new MaintenanceStep(max($ids), \count($ids), \count($ids) < $limit);

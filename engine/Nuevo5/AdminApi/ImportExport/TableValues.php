@@ -195,6 +195,14 @@ final class TableValues
     }
 
     /**
+     * Value for a list of the shop: text is protected, numbers stay as they are.
+     */
+    public static function protectCell(mixed $value): mixed
+    {
+        return \is_string($value) && preg_match('/^[+-]?[\d.,]+$/', $value) !== 1 ? self::protect($value) : $value;
+    }
+
+    /**
      * Removes the apostrophe of {@see self::protect()}.
      */
     public static function unprotect(string $value): string

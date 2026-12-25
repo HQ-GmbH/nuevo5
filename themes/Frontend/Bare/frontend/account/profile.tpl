@@ -20,7 +20,7 @@
                     <div class="panel has--border is--rounded">
 
                         {block name="frontend_account_profile_profile_title"}
-                            <div class="panel--title is--underline">{s name="ProfileHeadline"}{/s}</div>
+                            <div class="panel--title is--underline" role="heading" aria-level="2">{s name="ProfileHeadline"}{/s}</div>
                         {/block}
 
                         {block name="frontend_account_profile_profile_body"}
@@ -113,7 +113,7 @@
                                 {* Birthday *}
                                 {block name="frontend_account_profile_profile_input_birthday"}
                                     {if {config name="showBirthdayField"}}
-                                        <div class="profile--birthdate">
+                                        <div class="profile--birthdate" role="group" aria-labelledby="profile_birthdate_label">
                                             {block name="frontend_account_profile_profile_input_birthday_label"}
                                                 <strong class="birthday--label" id="profile_birthdate_label">{s name='RegisterPlaceholderBirthday' namespace="frontend/register/personal_fieldset"}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</strong>
                                             {/block}
@@ -126,7 +126,7 @@
                                                         class="datepicker text {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
                                                         data-minDate="{($smarty.now|date_format:'Y')-120}-1-1"
                                                         data-maxDate="today"
-                                                        data-defaultDate="{$form_data.profile.birthday.year}-{$form_data.profile.birthday.month}-{$form_data.profile.birthday.day}"
+                                                        data-defaultDate="{$form_data.profile.birthday.year|escape}-{$form_data.profile.birthday.month|escape}-{$form_data.profile.birthday.day|escape}"
                                                         placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">
                                                 {/block}
                                             {else}
@@ -213,7 +213,7 @@
                             <div class="panel has--border is--rounded">
 
                                 {block name="frontend_account_profile_email_title"}
-                                    <div class="panel--title is--underline">{s name="EmailHeadline"}{/s}</div>
+                                    <div class="panel--title is--underline" role="heading" aria-level="2">{s name="EmailHeadline"}{/s}</div>
                                 {/block}
 
                                 {block name="frontend_account_profile_email_body"}
@@ -237,7 +237,7 @@
                                             <div>
                                                 <strong>{s name="EmailCurrentEmailLabel"}{/s}</strong>
                                                 <div class="profile--field">
-                                                    {$sUserData.additional.user.email}
+                                                    {$sUserData.additional.user.email|escape:'html':'UTF-8':false}
                                                 </div>
                                             </div>
                                         {/block}
@@ -251,7 +251,7 @@
                                                        aria-required="true"
                                                        name="email[email]"
                                                        type="email"
-                                                       value="{$form_data.email.email}"
+                                                       value="{$form_data.email.email|escape:'html':'UTF-8':false}"
                                                        class="profile--field is--required {if $errorFlags.email}has--error{/if}" />
                                                 {if $errorFlags.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_email" message=$errorFieldMessages.email}{/if}
                                             </div>
@@ -265,7 +265,7 @@
                                                        type="email"
                                                        required="required"
                                                        aria-required="true"
-                                                       value="{$form_data.email.emailConfirmation}"
+                                                       value="{$form_data.email.emailConfirmation|escape:'html':'UTF-8':false}"
                                                        class="profile--field is--required {if $errorFlags.emailConfirmation}has--error{/if}"
                                                 />
                                                 {if $errorFlags.emailConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_emailConfirmation" message=$errorFieldMessages.emailConfirmation}{/if}
@@ -321,7 +321,7 @@
                             <div class="panel has--border is--rounded">
 
                                 {block name="frontend_account_profile_password_title"}
-                                    <div class="panel--title is--underline">{s name="PasswordHeadline"}{/s}</div>
+                                    <div class="panel--title is--underline" role="heading" aria-level="2">{s name="PasswordHeadline"}{/s}</div>
                                 {/block}
 
                                 {block name="frontend_account_profile_password_body"}

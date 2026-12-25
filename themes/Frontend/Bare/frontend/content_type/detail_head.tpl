@@ -1,7 +1,7 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-24; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_content_type_detail_head'}
-    {$imageDescription = $image.description|escape|truncate:160}
+    {$imageDescription = $image.description|truncate:160|escape}
     {$largeThumbnail = null}
 
     {if $image.thumbnails|count > 0}
@@ -12,7 +12,7 @@
 
         <div class="content-type--head panel">
             {block name='frontend_content_type_detail_head_headline'}
-                <h1 class="panel--title is--underline">{$title}</h1>
+                <h1 class="panel--title is--underline">{$title|escape:'html':'UTF-8':false}</h1>
             {/block}
 
             {block name='frontend_content_type_detail_head_body'}

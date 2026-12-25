@@ -738,7 +738,7 @@ Ext.define('Ext.ux.form.field.BoxSelect', {
         if (!me.multiSelectItemTpl) {
             if (!me.labelTpl) {
                 me.labelTpl = Ext.create('Ext.XTemplate',
-                    '{[values.' + me.displayField + ']}'
+                    '{[Ext.String.htmlEncode(values.' + me.displayField + ')]}'
                 );
             } else if (Ext.isString(me.labelTpl)) {
                 me.labelTpl = Ext.create('Ext.XTemplate', me.labelTpl);
@@ -750,8 +750,8 @@ Ext.define('Ext.ux.form.field.BoxSelect', {
             '<tpl if="this.isSelected(values.'+ me.valueField + ')">',
             ' selected',
             '</tpl>',
-            '" qtip="{[typeof values === "string" ? values : values.' + me.displayField + ']}">' ,
-            '<div class="x-boxselect-item-text">{[typeof values === "string" ? values : this.getItemLabel(values)]}</div>',
+            '" qtip="{[Ext.String.htmlEncode(typeof values === "string" ? values : values.' + me.displayField + ')]}">' ,
+            '<div class="x-boxselect-item-text">{[typeof values === "string" ? Ext.String.htmlEncode(values) : this.getItemLabel(values)]}</div>',
             '<div class="x-tab-close-btn x-boxselect-item-close"></div>' ,
             '</li>' ,
             '</tpl>',

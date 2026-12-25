@@ -2064,7 +2064,7 @@ EOT;
     }
 
     /**
-     * Helper function to recursively apply html_entity_decode() to the given data.
+     * Helper function to recursively apply html_entity_decode() to the given data. Plain text, as in the input fields.
      */
     private function htmlEntityDecodeRecursive(?array $data): ?array
     {
@@ -2073,7 +2073,7 @@ EOT;
         }
 
         $func = static function ($item) use (&$func) {
-            return \is_array($item) ? array_map($func, $item) : html_entity_decode($item);
+            return \is_array($item) ? array_map($func, $item) : strip_tags(html_entity_decode((string) $item));
         };
 
         return array_map($func, $data);

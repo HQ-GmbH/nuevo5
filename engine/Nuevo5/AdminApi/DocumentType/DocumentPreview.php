@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\MailTemplate\MailPreviewEngine;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
 use Nuevo5\AdminApi\MailTemplate\MailStringCompiler;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Pdf\HtmlToPdfRenderer;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -162,7 +163,7 @@ class DocumentPreview
             }
         }
 
-        return (new MailStringCompiler(clone $this->engine(), []))->check($texts);
+        return (new MailStringCompiler(MailTemplateEngine::create($this->engine()), []))->check($texts);
     }
 
     /**

@@ -191,7 +191,7 @@ class RegisterService implements RegisterServiceInterface
 
         // Account mode validation
         if ($customer->getAccountMode() == Customer::ACCOUNT_MODE_FAST_LOGIN) {
-            $customer->setPassword(md5(uniqid((string) rand())));
+            $customer->setPassword(bin2hex(random_bytes(16)));
             $customer->setEncoderName('md5');
         }
 

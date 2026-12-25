@@ -27,11 +27,13 @@
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
+use Nuevo5\Components\Security\InstallationSecret;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -46,6 +48,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action implements CSRFWhitelistAware
 {
+    /**
+     * Name of the secret for the links to the newsletter in the browser
+     */
+    private const VIEW_SECRET = 'newsletter_view';
+
     /**
      * Init controller method
      *
@@ -101,9 +108,9 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
 
         if ($this->Request()->getParam('id')) {
             $mailingID = (int) $this->Request()->getParam('id');
-            if (!Shopware()->Container()->get('auth')->hasIdentity()) {
+            if (!$this->mayNewsletters('read')) {
                 $hash = $this->createHash($mailingID);
-                if ($hash !== $this->Request()->getParam('hash')) {
+                if (!$this->isHash($hash)) {
                     return;
                 }
             }
@@ -111,7 +118,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             $mailingID = (int) $this->Request()->getParam('campaign');
             $mailaddressID = (int) $this->Request()->getParam('mailaddress');
             $hash = $this->createHash($mailaddressID, $mailingID);
-            if ($hash !== $this->Request()->getParam('hash')) {
+            if (!$this->isHash($hash)) {
                 return;
             }
         }
@@ -182,7 +189,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             return;
         }
 
-        if (!$this->mayWriteNewsletters()) {
+        if (!$this->mayNewsletters('write')) {
             return;
         }
 
@@ -376,7 +383,8 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
      */
     public function initTemplate($mailing)
     {
-        $template = clone Shopware()->Template();
+        // Texts and theme files of the newsletter run with the rules for mails, as in the preview
+        $template = MailTemplateEngine::create(Shopware()->Template());
         $shop = Shopware()->Shop();
         $inheritance = Shopware()->Container()->get('theme_inheritance');
 
@@ -393,7 +401,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['id']), true);
         $template->assign('sVoucher', $this->getMailingVoucher($mailing['id']), true);
         $template->assign('sCampaign', $this->getMailingDetails($mailing['id']), true);
-        $template->assign('sConfig', Shopware()->Config());
+        $template->assign('sConfig', MailTemplateEngine::settings(Shopware()->Config(), $template));
         $template->assign('sBasefile', Shopware()->Config()->get('BaseFile'));
         $template->assign('theme', $config);
 
@@ -726,7 +734,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     /**
      * @deprecated in 5.6, will be private in 5.8
      *
-     * Creates a hash based on the passed data.
+     * Creates a hash based on the passed data, signed with a secret of the installation.
      *
      * @return string
      */
@@ -734,12 +742,14 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        // todo@all Create new method to get same secret hashes for values
-        $license = '';
-        $parts = \func_get_args();
-        $parts[] = $license;
+        return hash_hmac('sha256', implode('|', \func_get_args()), (new InstallationSecret($this->get('dbal_connection')))->get(self::VIEW_SECRET));
+    }
 
-        return md5(implode('|', $parts));
+    private function isHash(string $expected): bool
+    {
+        $hash = $this->Request()->getParam('hash');
+
+        return \is_string($hash) && hash_equals($expected, $hash);
     }
 
     /**
@@ -804,7 +814,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         }
     }
 
-    private function mayWriteNewsletters(): bool
+    private function mayNewsletters(string $privilege): bool
     {
         $auth = Shopware()->Container()->get('auth');
         if (!$auth->hasIdentity()) {
@@ -812,7 +822,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         }
         $identity = $auth->getIdentity();
 
-        return Shopware()->Container()->get('acl')->isAllowed($identity->role ?? null, 'newslettermanager', 'write');
+        return Shopware()->Container()->get('acl')->isAllowed($identity->role ?? null, 'newslettermanager', $privilege);
     }
 
     /**

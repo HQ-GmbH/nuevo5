@@ -126,9 +126,9 @@ Die Dateien werden mit `grunt` aus den in `themes/Frontend/Responsive/package.js
 | `js/jquery` | jQuery 3.6.0 | MIT | Dateien im Verzeichnis |
 | `js/flatpickr` | flatpickr 2.6.3 | MIT | Dateien im Verzeichnis |
 | `js/jquery.transit` | jquery.transit 0.9.12 | MIT | Dateien im Verzeichnis |
-| `js/picturefill` | picturefill 3.0.3 | MIT | Dateien im Verzeichnis |
+| `js/picturefill` | picturefill 3.0.3 | MIT | Dateien im Verzeichnis; seit 2026-12-25 nicht mehr im JavaScript des Themes |
 | `js/modernizr` | Modernizr (Custom Build 3.12.0) | MIT | Kopfzeile von `modernizr-custom.js` |
-| `js/customEventPolyfill` | CustomEvent-Polyfill von MDN | CC0-1.0 (bzw. MIT für Beispiele vor dem 20.08.2010) | Herkunfts-URL im Dateikopf; Lizenzregel für Codebeispiele in `mdn/content`, Datei `LICENSE.md` |
+| `js/customEventPolyfill` | CustomEvent-Polyfill von MDN | CC0-1.0 (bzw. MIT für Beispiele vor dem 20.08.2010) | Herkunfts-URL im Dateikopf; Lizenzregel für Codebeispiele in `mdn/content`, Datei `LICENSE.md`; seit 2026-12-25 nicht mehr im JavaScript des Themes |
 | `js/jquery.event.move` | jquery.event.move 2.0.0 (Stephen Band) | WTFPL | Feld `licenses` in `package.json` von `stephband/jquery.event.move` |
 | `js/jquery.event.swipe` | jquery.event.swipe 0.5.4 (Stephen Band) | WTFPL | Feld `licenses` in `package.json` von `stephband/jquery.event.swipe` |
 | `less/normalize-less` | normalize.css.less 3.0.3 | MIT | Dateien im Verzeichnis |

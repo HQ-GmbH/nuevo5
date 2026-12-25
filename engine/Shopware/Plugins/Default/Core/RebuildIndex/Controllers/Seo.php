@@ -25,6 +25,8 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Template\StoredTemplates;
+
 class Shopware_Controllers_Backend_Seo extends Shopware_Controllers_Backend_ExtJs
 {
     /**
@@ -342,10 +344,7 @@ class Shopware_Controllers_Backend_Seo extends Shopware_Controllers_Backend_ExtJ
 
         foreach ($articles as $article) {
             $data->assign('sArticle', $article);
-            $path = $template->fetch(
-                'string:' . Shopware()->Config()->get('sRouterArticleTemplate'),
-                $data
-            );
+            $path = StoredTemplates::fetch($template, (string) Shopware()->Config()->get('sRouterArticleTemplate'), $data);
             $path = $this->RewriteTable()->sCleanupPath($path);
 
             $org_path = 'sViewport=detail&sArticle=' . $article['id'];

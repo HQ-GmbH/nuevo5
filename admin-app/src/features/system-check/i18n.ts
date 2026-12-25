@@ -308,6 +308,18 @@ export default {
             two_caches: 'Der Cache-Server und der eingebaute Seiten-Cache sind beide eingeschaltet. Der Cache-Server speichert dann nichts. Setze in der Datei „config.php“ im Bereich „httpcache“ den Wert „enabled“ auf „false“.',
           },
         },
+        'text-compression': {
+          title: 'Komprimierte Übertragung',
+          meaning: 'Der Shop ruft zwei seiner eigenen Dateien so ab wie ein Browser. Kommen Texte, Gestaltung und Programme komprimiert an, sind die Seiten schneller da und verbrauchen weniger Datenvolumen. Brotli packt solche Dateien meist kleiner als das ältere gzip.',
+          advice: 'Gib deinem Hoster diesen Hinweis. Bei Apache genügt es, die Module „brotli“, „deflate“, „filter“ und „setenvif“ einzuschalten; die Regeln bringt der Shop mit. Für nginx stehen sie in der Datei „nginx.conf.dist“.',
+          finding: {
+            uncompressed: 'Dateien kommen unkomprimiert an. Besucher laden mehr als nötig.',
+            partly: 'Dateien vom Typ {type} kommen unkomprimiert an, andere komprimiert.',
+            no_brotli: 'Dateien kommen komprimiert an, aber ohne Brotli. Das funktioniert, mit Brotli wären sie meist noch etwas kleiner.',
+            password: 'Konnte nicht geprüft werden, weil der Shop hinter einem Passwortschutz liegt.',
+            not_checked: 'Konnte nicht geprüft werden, weil der Shop seine eigenen Dateien vom Server aus nicht abrufen kann. Besucher sind davon nicht betroffen.',
+          },
+        },
         'http-cache-debug': {
           title: 'Seiten-Cache ohne Fehlersuche',
           meaning: 'Im Fehlersuche-Modus schreibt der Seiten-Cache zusätzliche technische Angaben in jede Antwort.',
@@ -1059,6 +1071,18 @@ export default {
             refused: '{server} refuses to clear pages (answer {status}).',
             unexpected: '{server} gives an unexpected answer ({status}). It may not be a cache server.',
             two_caches: 'The cache server and the built-in page cache are both switched on. The cache server then stores nothing. Set "enabled" to "false" in the section "httpcache" of the file "config.php".',
+          },
+        },
+        'text-compression': {
+          title: 'Compressed transfer',
+          meaning: 'The shop requests two of its own files as a browser does. If texts, styles and scripts arrive compressed, pages load faster and need less data. Brotli usually makes such files smaller than the older gzip.',
+          advice: 'Pass this on to your hosting provider. With Apache it is enough to enable the modules "brotli", "deflate", "filter" and "setenvif"; the shop brings the rules. For nginx they are in the file "nginx.conf.dist".',
+          finding: {
+            uncompressed: 'Files arrive uncompressed. Visitors load more than necessary.',
+            partly: 'Files of the type {type} arrive uncompressed, others compressed.',
+            no_brotli: 'Files arrive compressed, but without Brotli. That works; with Brotli they would usually be a little smaller.',
+            password: 'Could not be checked, because the shop is behind a password protection.',
+            not_checked: 'Could not be checked, because the shop cannot request its own files from the server. Visitors are not affected by this.',
           },
         },
         'http-cache-debug': {

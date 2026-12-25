@@ -468,11 +468,11 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         /** @var array $result */
         $result = $this->get('db')->fetchAll($sql);
         foreach ($result as &$order) {
-            $order['customer'] = htmlentities(
-                $order['company'] ? $order['company'] : $order['firstname'] . ' ' . $order['lastname'],
-                ENT_QUOTES,
-                'UTF-8'
-            );
+            $customer = $order['company'] ?: $order['firstname'] . ' ' . $order['lastname'];
+            if (mb_strlen($customer) > 25) {
+                $customer = mb_substr($customer, 0, 25) . '..';
+            }
+            $order['customer'] = htmlentities($customer, ENT_QUOTES, 'UTF-8');
 
             if ($order['currencyFactor'] != 0) {
                 $amount = Rounding::round($order['invoice_amount'] / $order['currencyFactor'], 2);
@@ -481,9 +481,6 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
             }
 
             $order['amount'] = $amount;
-            if (mb_strlen($order['customer']) > 25) {
-                $order['customer'] = mb_substr($order['customer'], 0, 25) . '..';
-            }
             unset($order['firstname'], $order['lastname']);
         }
 

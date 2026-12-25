@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Base
  * @subpackage Component
@@ -523,8 +526,8 @@ Ext.define('Shopware.form.field.ArticleSearch', {
             '<div class="content">',
             '{literal}<tpl for=".">',
             '<div class="item">',
-            '<strong class="name">{name}</strong>',
-            '<span class="ordernumber">{number}</span>',
+            '<strong class="name">{name:htmlEncode}</strong>',
+            '<span class="ordernumber">{number:htmlEncode}</span>',
             '</div>',
             '</tpl>{/literal}',
             '</div>'

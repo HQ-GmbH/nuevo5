@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Base
  * @subpackage  Attribute
@@ -40,9 +43,9 @@ Ext.define('Shopware.form.field.VoucherSingleSelection', {
         config.tpl = Ext.create('Ext.XTemplate',
             '<tpl for=".">',
             '<tpl if="voucherCode">',
-            '<div class="x-boundlist-item">{literal}{description} <i>({voucherCode})</i>{/literal}</div>',
+            '<div class="x-boundlist-item">{literal}{description:htmlEncode} <i>({voucherCode:htmlEncode})</i>{/literal}</div>',
             '<tpl else>',
-            '<div class="x-boundlist-item">{literal}{description}{/literal}</div>',
+            '<div class="x-boundlist-item">{literal}{description:htmlEncode}{/literal}</div>',
             '</tpl>',
             '</tpl>'
         );

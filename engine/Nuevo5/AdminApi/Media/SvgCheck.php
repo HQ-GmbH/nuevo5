@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Media;
 
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use XMLReader;
 
 /**
@@ -74,6 +75,16 @@ final class SvgCheck
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
+    }
+
+    /**
+     * False for an SVG file that is not safe; other files are not checked here.
+     */
+    public static function accepts(UploadedFile $file): bool
+    {
+        $extension = strtolower($file->getClientOriginalExtension() ?: (string) $file->guessExtension());
+
+        return $extension !== 'svg' || self::isSafe((string) @file_get_contents($file->getPathname()));
     }
 
     private static function hasSafeAttributes(XMLReader $reader): bool

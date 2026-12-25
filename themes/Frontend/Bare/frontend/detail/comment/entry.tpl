@@ -25,7 +25,7 @@
                     {* Author content *}
                     {block name='frontend_detail_comment_author_content'}
                         <span class="content--field" itemprop="author" itemscope itemtype="https://schema.org/Person">
-                            <span itemprop="name">{if $vote.name}{$vote.name}{else}{s name="DetailCommentAnonymousName"}{/s}{/if}</span>
+                            <span itemprop="name">{if $vote.name}{$vote.name|escape:'html':'UTF-8':false}{else}{s name="DetailCommentAnonymousName"}{/s}{/if}</span>
                         </span>
                     {/block}
                 {/block}
@@ -65,14 +65,14 @@
             {* Headline *}
             {block name='frontend_detail_comment_headline'}
                 <h4 class="content--title" itemprop="name">
-                    {$vote.headline}
+                    {$vote.headline|escape:'html':'UTF-8':false}
                 </h4>
             {/block}
 
             {* Review text *}
             {block name='frontend_detail_comment_content'}
                 <p class="content--box review--content" itemprop="reviewBody">
-                    {$vote.comment|nl2br}
+                    {$vote.comment|escape:'html':'UTF-8':false|nl2br}
                 </p>
             {/block}
         </div>

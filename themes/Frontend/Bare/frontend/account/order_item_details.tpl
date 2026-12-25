@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/account/order_item"}
 
 <div id="order{$offerPosition.ordernumber}" class="order--details panel--table">
@@ -41,7 +43,7 @@
                             {* Name *}
                             {block name="frontend_account_order_item_name"}
                                 <p class="order--name is--strong">
-                                    {$article.name}
+                                    {$article.name|escape:'html':'UTF-8':false}
                                 </p>
                             {/block}
 
@@ -92,6 +94,7 @@
                                                     {block name="frontend_account_order_item_pseudo_price_inner"}
                                                     <span class="order--pseudo-price is--italic is--soft is--line-through">
                                                         {block name="frontend_account_order_item_pseudo_price_inner_value"}
+                                                            <span class="is--visually-hidden">{s name="A11yOldPrice" namespace="frontend/index/accessibility"}{/s}</span>
                                                             {$article.currentPseudoprice|currency}
                                                         {/block}
                                                         {s name="Star" namespace="frontend/listing/box_article"}{/s}
@@ -121,7 +124,7 @@
                             {block name='frontend_account_order_item_downloadlink'}
                                 {if $article.esdarticle && $offerPosition.cleared|in_array:$sDownloadAvailablePaymentStatus}
                                     <div class="order--download is--strong">
-                                        <a href="{$article.esdLink}" class="btn is--small">
+                                        <a href="{$article.esdLink}" aria-label="{s name="OrderItemInfoInstantDownload"}{/s}: {$article.name|escape}" class="btn is--small">
                                             {s name="OrderItemInfoInstantDownload"}{/s}
                                         </a>
                                     </div>
@@ -200,7 +203,7 @@
         {block name="frontend_account_order_item_detail_info_wrapper"}
             <div class="column--info-wrapper">
                 {block name="frontend_account_order_item_detail_info_labels"}
-                    <div class="panel--td column--info-labels">
+                    <div class="panel--td column--info-labels" aria-hidden="true">
                         {* Order date label *}
                         {block name="frontend_account_order_item_label_date"}
                             <p class="is--strong">{s name="OrderItemColumnDate"}{/s}</p>
@@ -231,18 +234,18 @@
                     <div class="panel--td column--info-data">
                         {* Order date *}
                         {block name='frontend_account_order_item_date'}
-                            <p>{$offerPosition.datum|date}</p>
+                            <p><span class="is--visually-hidden">{s name="OrderItemColumnDate"}{/s}</span> {$offerPosition.datum|date}</p>
                         {/block}
 
                         {* Order number *}
                         {block name='frontend_account_order_item_ordernumber'}
-                            <p>{$offerPosition.ordernumber}</p>
+                            <p><span class="is--visually-hidden">{s name="OrderItemColumnId"}{/s}</span> {$offerPosition.ordernumber}</p>
                         {/block}
 
                         {* Shipping method *}
                         {block name='frontend_account_order_item_dispatch'}
                             {if $offerPosition.dispatch}
-                                <p>{$offerPosition.dispatch.name}</p>
+                                <p><span class="is--visually-hidden">{s name="OrderItemColumnDispatch"}{/s}</span> {$offerPosition.dispatch.name}</p>
                             {/if}
                         {/block}
 
@@ -250,9 +253,10 @@
                         {block name='frontend_account_order_item_trackingcode'}
                             {if $offerPosition.trackingcode}
                                 <p>
+                                    <span class="is--visually-hidden">{s name="OrderItemColumnTracking"}{/s}</span>
                                     {if $offerPosition.dispatch.status_link}
                                         <a href="{$offerPosition.dispatch.status_link}"
-                                           title="{$offerPosition.dispatch.name}"
+                                           title="{$offerPosition.dispatch.name|escape:'html':'UTF-8':false}"
                                            onclick="return !window.open(this.href, 'popup', 'width=500,height=600,left=20,top=20');"
                                            target="_blank">{$offerPosition.trackingcode}</a>
                                     {else}
@@ -267,7 +271,7 @@
         {/block}
 
         {block name="frontend_account_order_item_detail_summary_labels"}
-            <div class="panel--td column--summary-labels">
+            <div class="panel--td column--summary-labels" aria-hidden="true">
 
                 {* Shipping costs label *}
                 {block name="frontend_account_order_item_detail_shipping_costs_label"}
@@ -290,6 +294,7 @@
                 {* Shopping costs *}
                 {block name="frontend_account_order_item_shippingamount"}
                     <p class="is--strong">
+                        <span class="is--visually-hidden">{s name="OrderItemShippingcosts"}{/s}</span>
                         {if $offerPosition.currency_position == "32"}
                             {$offerPosition.currency_html} {$offerPosition.invoice_shipping}
                         {else}
@@ -301,6 +306,7 @@
                 {block name="frontend_acccount_order_item_amount"}
                     {if $offerPosition.taxfree}
                         <p class="is--bold">
+                            <span class="is--visually-hidden">{s name="OrderItemNetTotal"}{/s}</span>
                             {if $offerPosition.currency_position == "32"}
                                 {$offerPosition.currency_html} {$offerPosition.invoice_amount_net}
                             {else}
@@ -309,6 +315,7 @@
                         </p>
                     {else}
                         <p class="is--bold">
+                            <span class="is--visually-hidden">{s name="OrderItemTotal"}{/s}</span>
                             {if $offerPosition.currency_position == "32"}
                                 {$offerPosition.currency_html} {$offerPosition.invoice_amount}
                             {else}
@@ -326,12 +333,12 @@
         {if $offerPosition.customercomment}
             <div class="order--user-comments panel">
                 {block name="frontend_account_order_item_user_comment_title"}
-                    <div class="panel--title">{s name="OrderItemCustomerComment"}{/s}</div>
+                    <div class="panel--title" role="heading" aria-level="2">{s name="OrderItemCustomerComment"}{/s}</div>
                 {/block}
 
                 {block name="frontend_account_order_item_user_comment_content"}
                     <div class="panel--body is--wide">
-                        <blockquote>{$offerPosition.customercomment}</blockquote>
+                        <blockquote>{$offerPosition.customercomment|escape:'html':'UTF-8':false}</blockquote>
                     </div>
                 {/block}
             </div>
@@ -343,7 +350,7 @@
         {if $offerPosition.comment}
             <div class="order--shop-comments panel">
                 {block name="frontend_account_order_item_shop_comment_title"}
-                    <div class="panel--title">{s name="OrderItemComment"}{/s}</div>
+                    <div class="panel--title" role="heading" aria-level="2">{s name="OrderItemComment"}{/s}</div>
                 {/block}
 
                 {block name="frontend_account_order_item_shop_comment_content"}

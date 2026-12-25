@@ -29,6 +29,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\Pdf\DocumentLanguage;
+use Nuevo5\Components\Template\StoredTemplates;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -395,6 +397,10 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             ]
         );
 
+        // nuevo5: language for screen readers; a template with its own lang attribute keeps it
+        $locale = Shopware()->Container()->get(Connection::class)->fetchOne('SELECT locale FROM s_core_locales WHERE id = ?', [(int) ($this->_subshop['locale'] ?? 0)]);
+        $html = DocumentLanguage::declare($html, (string) $locale);
+
         // nuevo5: Dompdf instead of mPDF (licence); the mPDF configuration format is kept.
         return Shopware()->Container()->get('shopware.pdf.html_renderer')->render($html, $mpdfConfig);
     }
@@ -697,7 +703,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             // Parse smarty tags
             $containers[$key]['value'] = $this->_preview && $this->_previewElementRenderer !== null
                 ? ($this->_previewElementRenderer)((string) $container['name'], (string) $containers[$key]['value'])
-                : $this->_template->fetch('string:' . $containers[$key]['value']);
+                : StoredTemplates::fetch($this->_template, (string) $containers[$key]['value']);
 
             $this->_document->offsetGet('containers')->offsetSet($container['name'], $containers[$key]);
         }
@@ -853,7 +859,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         } else {
             // Create new document
 
-            $hash = md5(uniqid((string) rand()));
+            $hash = bin2hex(random_bytes(16));
 
             $amount = ($this->_order->order->taxfree ? true : $this->_config['netto']) ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
             if ($typID == 4) {

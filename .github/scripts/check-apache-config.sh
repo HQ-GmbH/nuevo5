@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 #
 # Tests .htaccess.dist and the .htaccess files of the directories: starts Apache with them on a small test tree
-# (webserver-testtree.sh) and checks the answer for each path, in the root of a domain and in a subdirectory.
+# (webserver-testtree.sh) and checks the answer for each path, in the root of a domain and in a subdirectory. Then the
+# compression with the modules a server can have: Brotli and gzip, gzip only, none.
 # The same for nginx: check-nginx-config.sh.
 # Needs Apache 2.4 and php-cgi (Ubuntu: apt-get install apache2 php-cgi). Runs without root privileges.
 set -euo pipefail
@@ -42,10 +43,24 @@ mv "$work/sub" "$docroot/sub"
 
 {
     # libapache2-mod-php and other handlers of the machine are not used
-    for module in mpm_event authz_core authz_host mime dir alias rewrite headers expires deflate filter autoindex negotiation setenvif env proxy proxy_fcgi; do
+    for module in mpm_event authz_core authz_host mime dir alias rewrite headers expires autoindex negotiation setenvif env proxy proxy_fcgi; do
         # Some modules are part of the binary
         [ ! -f "$modules/mod_$module.so" ] || echo "LoadModule ${module}_module $modules/mod_$module.so"
     done
+    # Switched on by the start of Apache: -D gzip, -D brotli, -D server
+    cat <<EOF1
+<IfDefine gzip>
+    LoadModule filter_module $modules/mod_filter.so
+    LoadModule deflate_module $modules/mod_deflate.so
+</IfDefine>
+<IfDefine brotli>
+    LoadModule brotli_module $modules/mod_brotli.so
+</IfDefine>
+# As the packages of Debian and Ubuntu switch gzip on for all sites
+<IfDefine server>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript
+</IfDefine>
+EOF1
     cat <<EOF2
 ServerRoot $work
 PidFile $work/apache.pid
@@ -77,8 +92,18 @@ EOF2
 } > "$work/apache.conf"
 chmod -R a+rX "$work"
 
-"$APACHE" -f "$work/apache.conf" -t 2>&1 | grep -v '^Syntax OK$' || true
-"$APACHE" -f "$work/apache.conf" -k start
+# start_apache <name> …: with these parts of the configuration
+start_apache() {
+    local name defines=()
+    for name in "$@"; do defines+=(-D "$name"); done
+    if [ -f "$work/apache.pid" ]; then
+        kill "$(cat "$work/apache.pid")"
+        for _ in $(seq 100); do [ -f "$work/apache.pid" ] || break; sleep 0.1; done
+    fi
+    "$APACHE" -f "$work/apache.conf" "${defines[@]}" -k start
+}
+"$APACHE" -f "$work/apache.conf" -D gzip -t 2>&1 | grep -v '^Syntax OK$' || true
+start_apache gzip
 start_php
 wait_for "php:$fcgi" "apache:$port"
 
@@ -149,6 +174,36 @@ for base in '' /sub; do
         expect "$base$path" '200|403|404'
     done
     expect $base/autodiscover/autodiscover.xml 403
+done
+
+# Compression
+css=/web/cache/1429684458_t22_text.css
+texts=("$css" /web/cache/1429684458_t22_text.js /themes/Frontend/Foo/frontend/_public/src/img/text.svg /custom/plugins/Foo/Resources/admin/text.json /kategorie)
+[ -f "$modules/mod_brotli.so" ] || { echo "mod_brotli is missing" >&2; exit 1; }
+for start in 'gzip brotli' 'gzip brotli server'; do
+    echo "-- $start"
+    # shellcheck disable=SC2086
+    start_apache $start
+    wait_for "apache:$port"
+    for path in "${texts[@]}" "/sub$css"; do
+        expect_encoding "$path" 'gzip, deflate, br, zstd' br
+        expect_encoding "$path" 'gzip, br;q=0' gzip
+        expect_encoding "$path" gzip gzip
+        expect_encoding "$path" identity -
+    done
+    expect_encoding /files/downloads/text.woff2 'gzip, deflate, br' -
+done
+echo '-- gzip'
+start_apache gzip
+wait_for "apache:$port"
+for path in "${texts[@]}"; do
+    expect_encoding "$path" 'gzip, deflate, br' gzip
+done
+echo '-- no module'
+start_apache
+wait_for "apache:$port"
+for path in "${texts[@]}"; do
+    expect_encoding "$path" 'gzip, deflate, br' -
 done
 
 if [ "$failed" -ne 0 ]; then

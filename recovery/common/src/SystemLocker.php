@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-23; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Common;
@@ -42,5 +45,19 @@ class SystemLocker
     public function __invoke()
     {
         file_put_contents($this->lockfile, date('YmdHi', time()));
+    }
+
+    /**
+     * Keeps an existing lock file and creates a missing one.
+     */
+    public function ensure(): void
+    {
+        if (is_file($this->lockfile)) {
+            return;
+        }
+        if (!is_dir(\dirname($this->lockfile))) {
+            @mkdir(\dirname($this->lockfile), 0777, true);
+        }
+        @file_put_contents($this->lockfile, date('YmdHi'));
     }
 }

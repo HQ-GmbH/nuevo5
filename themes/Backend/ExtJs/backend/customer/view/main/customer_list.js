@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage Controller
@@ -63,15 +66,15 @@ Ext.define('Shopware.apps.Customer.view.main.CustomerList', {
                 id: { header: '{s name="id"}{/s}' },
                 customerGroup: { header: '{s name="column/customer_group"}{/s}' },
                 shop: { header: '{s name="shop"}{/s}' },
-                number: { header: '{s name="column/number"}{/s}' },
+                number: { header: '{s name="column/number"}{/s}', renderer: 'htmlEncode' },
                 email: { header: '{s name="email"}{/s}', renderer: this.mailRenderer, flex: 2 },
                 salutation: { header: '{s name="salutation"}{/s}', renderer: this.salutationRenderer },
-                title: { header: '{s name="title"}{/s}', width: 70 },
-                company: { header: '{s name="company"}{/s}' },
-                firstname: { header: '{s name="column/first_name"}{/s}' },
-                lastname: { header: '{s name="column/last_name"}{/s}' },
-                zipcode: { header: '{s name="zip_code"}{/s}' },
-                city: { header: '{s name="city"}{/s}' },
+                title: { header: '{s name="title"}{/s}', renderer: 'htmlEncode', width: 70 },
+                company: { header: '{s name="company"}{/s}', renderer: 'htmlEncode' },
+                firstname: { header: '{s name="column/first_name"}{/s}', renderer: 'htmlEncode' },
+                lastname: { header: '{s name="column/last_name"}{/s}', renderer: 'htmlEncode' },
+                zipcode: { header: '{s name="zip_code"}{/s}', renderer: 'htmlEncode' },
+                city: { header: '{s name="city"}{/s}', renderer: 'htmlEncode' },
                 countryName: { header: '{s name="column/country"}{/s}' },
                 firstLogin: { header: '{s name="first_login"}{/s}', renderer: this.dateRenderer },
                 lastLogin: { header: '{s name="lastLogin"}{/s}', renderer: this.dateRenderer },
@@ -114,7 +117,7 @@ Ext.define('Shopware.apps.Customer.view.main.CustomerList', {
 
     mailRenderer: function(value) {
         value = Ext.util.Format.htmlEncode(value);
-        return Ext.String.format('<a href="mailto:[0]" data-qtip="[0]">[0]</a>', value);
+        return Ext.String.format('<a href="mailto:[0]" data-qtip="[1]">[0]</a>', value, Ext.String.htmlEncode(value));
     },
 
     _onEdit: function(view, rowIndex, colIndex, item, opts, record) {

@@ -29,12 +29,14 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\AbstractQuery;
 use Exception;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
+use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
@@ -184,6 +186,7 @@ class Translation extends Resource implements BatchInterface
         }
 
         $this->checkRequirements($data);
+        $this->checkType($data['type']);
 
         return $this->saveTranslation($data);
     }
@@ -213,6 +216,7 @@ class Translation extends Resource implements BatchInterface
         }
 
         $this->checkRequirements($data);
+        $this->checkType($data['type']);
 
         $data['key'] = $this->getIdByNumber(
             $data['key'],
@@ -249,6 +253,7 @@ class Translation extends Resource implements BatchInterface
         }
 
         $this->checkRequirements($data);
+        $this->checkType($data['type']);
 
         $data['key'] = $id;
 
@@ -283,6 +288,7 @@ class Translation extends Resource implements BatchInterface
             throw new ParameterMissingException('Create by number expects a passed entity number');
         }
         $this->checkRequirements($data);
+        $this->checkType($data['type']);
 
         $data['key'] = $this->getIdByNumber(
             $number,
@@ -319,6 +325,7 @@ class Translation extends Resource implements BatchInterface
         }
 
         $this->checkRequirements($data, false);
+        $this->checkType($data['type']);
 
         $translation = $this->getObjectTranslation(
             $data['type'],
@@ -364,6 +371,7 @@ class Translation extends Resource implements BatchInterface
         }
 
         $this->checkRequirements($data, false);
+        $this->checkType($data['type']);
 
         $id = $this->getIdByNumber($number, $data['type']);
 
@@ -408,6 +416,14 @@ class Translation extends Resource implements BatchInterface
         }
         if (!empty($orderBy)) {
             $builder->addOrderBy($orderBy);
+        }
+
+        $hidden = array_values(array_filter(
+            EntityAccess::translationTypes(),
+            fn (string $type): bool => !$this->hasAnyRight(EntityAccess::translationRights($type, false) ?? [])
+        ));
+        if ($hidden !== []) {
+            $builder->andWhere('translation.type NOT IN (:hiddenTypes)')->setParameter('hiddenTypes', $hidden);
         }
         $builder->addTieBreaker('translation.id');
 
@@ -958,6 +974,16 @@ class Translation extends Resource implements BatchInterface
             if (!\is_array($data['data'])) {
                 throw new CustomValidationException('The parameter data has to be an array.');
             }
+        }
+    }
+
+    /**
+     * @throws PrivilegeException if the user must not edit the records the translations belong to
+     */
+    private function checkType(mixed $type): void
+    {
+        if (!\is_string($type) || !$this->hasAnyRight(EntityAccess::translationRights($type, true) ?? [])) {
+            throw new PrivilegeException(sprintf('This role is not allowed to change translations of the type "%s"', \is_string($type) ? $type : ''));
         }
     }
 }

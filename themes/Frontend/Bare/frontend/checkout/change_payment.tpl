@@ -1,18 +1,20 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 <div class="payment--method-list panel has--border is--rounded block">
 
     {block name='frontend_checkout_payment_headline'}
-        <h3 class="payment--method-headline panel--title is--underline">{s namespace='frontend/checkout/shipping_payment' name='ChangePaymentTitle'}{/s}</h3>
+        <h3 id="payment--method-headline" class="payment--method-headline panel--title is--underline">{s namespace='frontend/checkout/shipping_payment' name='ChangePaymentTitle'}{/s}</h3>
     {/block}
 
     {block name='frontend_checkout_payment_content'}
-        <div class="panel--body is--wide block-group">
+        <div class="panel--body is--wide block-group" role="radiogroup" aria-labelledby="payment--method-headline">
             {foreach $sPayments as $payment_mean}
                 <div class="payment--method block{if $payment_mean@last} method_last{else} method{/if}">
 
                     {* Radio Button *}
                     {block name='frontend_checkout_payment_fieldset_input_radio'}
                         <div class="method--input">
-                            <input type="radio" name="payment" class="radio auto_submit" value="{$payment_mean.id}" id="payment_mean{$payment_mean.id}"{if $payment_mean.id eq $sFormData.payment or (!$sFormData && !$smarty.foreach.register_payment_mean.index)} checked="checked"{/if} />
+                            <input type="radio" name="payment" class="radio auto_submit" value="{$payment_mean.id}" id="payment_mean{$payment_mean.id}" aria-describedby="payment_mean{$payment_mean.id}--description"{if $payment_mean.id eq $sFormData.payment or (!$sFormData && !$smarty.foreach.register_payment_mean.index)} checked="checked"{/if} />
                         </div>
                     {/block}
 
@@ -25,7 +27,7 @@
 
                     {* Method Description *}
                     {block name='frontend_checkout_payment_fieldset_description'}
-                        <div class="method--description is--last">
+                        <div id="payment_mean{$payment_mean.id}--description" class="method--description is--last">
                             {include file="string:{$payment_mean.additionaldescription}"}
                         </div>
                     {/block}

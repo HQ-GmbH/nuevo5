@@ -35,11 +35,12 @@ use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Nuevo5\Components\SearchServer\SearchServer;
 use Nuevo5\Components\SearchServer\SearchServerVersion;
+use Nuevo5\Components\Webserver\CompressionCheck;
 use Shopware_Components_Check_Path;
 use Throwable;
 
 /**
- * PHP, database, plugins, caches, write permissions, disk space and search server.
+ * PHP, database, plugins, caches, compression, write permissions, disk space and search server.
  *
  * @phpstan-import-type Check from ServerRequirements
  */
@@ -86,6 +87,7 @@ final class ServerChecks implements SystemCheckProvider
         private readonly string $rootDir,
         private readonly PluginLoadCheck $pluginLoadCheck,
         private readonly CacheServers $cacheServers,
+        private readonly CompressionCheck $compressionCheck,
     ) {
     }
 
@@ -130,6 +132,7 @@ final class ServerChecks implements SystemCheckProvider
             }
         });
         yield new ListCheck('cache-server', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, fn (): iterable => self::cacheServers($this->cacheServers, !empty($this->httpCache['enabled'])));
+        yield new ListCheck('text-compression', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, fn (): iterable => self::compression($this->compressionCheck->run()));
         yield $this->web('http-cache-debug', fn (): iterable => self::flag(!empty($this->httpCache['debug']), 'debug_on'));
         yield $this->web('template-compile', fn (): iterable => self::flag(!empty($this->template['forceCompile']), 'always_compiled'));
         yield $this->web('paths-writable', $this->paths(...), listed: true);
@@ -257,6 +260,28 @@ final class ServerChecks implements SystemCheckProvider
         }
         if ($varnish && $builtInCache) {
             yield CheckFinding::of('two_caches', Severity::Warning);
+        }
+    }
+
+    /**
+     * @param array<string, string|null> $encodings CompressionCheck::run()
+     *
+     * @return iterable<CheckFinding>
+     */
+    public static function compression(array $encodings): iterable
+    {
+        $uncompressed = array_keys($encodings, CompressionCheck::NONE, true);
+        if ($uncompressed !== []) {
+            // A file that did not arrive is not a compressed one
+            yield array_filter($encodings, static fn (?string $encoding): bool => !\in_array($encoding, [null, CompressionCheck::PASSWORD, CompressionCheck::NONE], true)) === []
+                ? CheckFinding::of('uncompressed', Severity::Warning)
+                : new CheckFinding('partly ' . $uncompressed[0], Severity::Warning, 'partly', params: ['type' => $uncompressed[0]]);
+        } elseif (\in_array(CompressionCheck::PASSWORD, $encodings, true)) {
+            yield CheckFinding::of('password', Severity::Unknown);
+        } elseif (\in_array(null, $encodings, true)) {
+            yield CheckFinding::of('not_checked', Severity::Unknown);
+        } elseif (array_diff($encodings, [CompressionCheck::BROTLI]) !== []) {
+            yield CheckFinding::of('no_brotli', Severity::Hint);
         }
     }
 

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Article
  * @subpackage Esd
@@ -319,9 +322,9 @@ Ext.define('Shopware.apps.Article.view.esd.Serials', {
         }
 
         if (record.get('accountMode') === 0) {
-            return record.get('customerEmail');
+            return Ext.String.htmlEncode(record.get('customerEmail'));
         } else {
-            return Ext.String.format('{literal}{0} ({1})</b>{/literal}', record.get('customerEmail'), me.snippets.guest);
+            return Ext.String.format('{literal}{0} ({1})</b>{/literal}', Ext.String.htmlEncode(record.get('customerEmail')), me.snippets.guest);
         }
     }
 });

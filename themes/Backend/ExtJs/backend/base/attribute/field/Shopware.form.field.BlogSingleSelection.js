@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Base
  * @subpackage  Attribute
@@ -40,9 +43,9 @@ Ext.define('Shopware.form.field.BlogSingleSelection', {
         config.tpl = Ext.create('Ext.XTemplate',
             '<tpl for=".">',
             '<tpl if="authorName">',
-            '<div class="x-boundlist-item">{literal}<i>{authorName}</i> - {title}{/literal}</div>',
+            '<div class="x-boundlist-item">{literal}<i>{authorName:htmlEncode}</i> - {title:htmlEncode}{/literal}</div>',
             '<tpl else>',
-            '<div class="x-boundlist-item">{literal}{title}{/literal}</div>',
+            '<div class="x-boundlist-item">{literal}{title:htmlEncode}{/literal}</div>',
             '</tpl>',
             '</tpl>'
         );

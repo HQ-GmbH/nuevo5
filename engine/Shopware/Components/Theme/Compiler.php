@@ -32,12 +32,14 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Event_EventManager;
 use Enlight_Event_Exception;
 use Exception;
+use Nuevo5\Components\Theme\MinifiedJavascript;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Service\UniqueIdGeneratorInterface;
 use Shopware\Components\ShopwareReleaseStruct;
 use Shopware\Components\Theme\Compressor\CompressorInterface;
+use Shopware\Components\Theme\Compressor\Js;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 use SplFileInfo;
@@ -283,14 +285,7 @@ class Compiler
         );
 
         $javascriptFiles = $this->javascriptCollector->collectJavascriptFiles($template, $shop);
-        $content = '';
-        foreach ($javascriptFiles as $jsFile) {
-            $content .= file_get_contents($jsFile) . ";\n";
-        }
-
-        if ($settings->getCompressJs()) {
-            $content = $this->jsCompressor->compress($content);
-        }
+        $content = $settings->getCompressJs() ? $this->compressJavascript($javascriptFiles) : $this->joinJavascript($javascriptFiles);
 
         $file->fwrite($content);
         $file->flock(LOCK_UN);   // release the lock
@@ -340,6 +335,53 @@ class Compiler
         ];
 
         $this->clearDirectory($files);
+    }
+
+    /**
+     * @param array<string> $files
+     */
+    private function joinJavascript(array $files): string
+    {
+        $content = '';
+        foreach ($files as $file) {
+            $content .= file_get_contents($file) . ";\n";
+        }
+
+        return $content;
+    }
+
+    /**
+     * nuevo5: uses the minified copies of the release package where they belong to the present file, in the same order.
+     * They skip the compressor. If a plugin replaces the compressor, it gets all sources, as before.
+     *
+     * @param array<string> $files
+     */
+    private function compressJavascript(array $files): string
+    {
+        if (\get_class($this->jsCompressor) !== Js::class) {
+            return $this->jsCompressor->compress($this->joinJavascript($files));
+        }
+
+        $minified = new MinifiedJavascript();
+        $content = '';
+        $sources = '';
+        foreach ($files as $file) {
+            $source = (string) file_get_contents($file);
+            $copy = $minified->find((string) $file, $source);
+            if ($copy === null) {
+                $sources .= $source . ";\n";
+                continue;
+            }
+            $content .= $this->compressSources($sources) . $copy . ";\n";
+            $sources = '';
+        }
+
+        return $content === '' ? $this->jsCompressor->compress($sources) : $content . $this->compressSources($sources);
+    }
+
+    private function compressSources(string $sources): string
+    {
+        return $sources === '' ? '' : $this->jsCompressor->compress($sources) . ";\n";
     }
 
     /**

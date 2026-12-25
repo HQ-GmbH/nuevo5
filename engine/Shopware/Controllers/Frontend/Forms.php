@@ -301,7 +301,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
     {
         // nuevo5 (R5): the label of a field with two inputs (text2) belongs to the first input
         $for = $element['typ'] === 'text2' ? explode(';', (string) $element['name'])[0] : $element['name'];
-        $output = "<label for=\"{$for}\">";
+        $output = sprintf('<label for="%s">', htmlspecialchars((string) $for, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false));
         if ($element['typ'] === 'text2') {
             $output .= str_replace(';', '/', (string) $element['label']);
         } else {
@@ -385,6 +385,8 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 break;
         }
 
+        $escape = static fn ($value): string => htmlspecialchars(\is_scalar($value) ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+
         $output = '';
         switch ($element['typ']) {
             case 'password':
@@ -395,13 +397,13 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 $output .= sprintf(
                     "<input type=\"%s\" class=\"%s %s\" %s value=\"%s\" id=\"%s\" %s name=\"%s\"/>\r\n",
                     $element['typ'],
-                    $element['class'],
+                    $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
-                    $post,
-                    $element['name'],
+                    $escape($post),
+                    $escape($element['name']),
                     $errorAria,
-                    $element['name']
+                    $escape($element['name'])
                 );
                 break;
 
@@ -409,13 +411,13 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 $output .= sprintf(
                     "<input type=\"%s\" class=\"%s %s\" %s value=\"%s\" id=\"%s\" %s name=\"%s\"/>\r\n",
                     'text',
-                    $element['class'],
+                    $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
-                    $post,
-                    $element['name'],
+                    $escape($post),
+                    $escape($element['name']),
                     $errorAria,
-                    $element['name']
+                    $escape($element['name'])
                 );
                 break;
 
@@ -428,14 +430,14 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 $output .= sprintf(
                     "<input type=\"%s\" class=\"%s %s\" %s %s %s value=\"%s\" id=\"%s\" name=\"%s\"%s/>\r\n",
                     $element['typ'],
-                    $element['class'],
+                    $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
                     $ariaLabel,
                     $errorAria,
-                    $element['value'],
-                    $element['name'],
-                    $element['name'],
+                    $escape($element['value']),
+                    $escape($element['name']),
+                    $escape($element['name']),
                     $checked
                 );
                 break;
@@ -444,13 +446,13 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 $output .= sprintf(
                     "<input type=\"%s\" class=\"%s %s file\" %s id=\"%s\" %s name=\"%s\" maxlength=\"100000\" accept=\"%s\"/>\r\n",
                     $element['typ'],
-                    $element['class'],
+                    $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
-                    $element['name'],
+                    $escape($element['name']),
                     $errorAria,
-                    $element['name'],
-                    $element['value']
+                    $escape($element['name']),
+                    $escape($element['value'])
                 );
                 break;
 
@@ -475,23 +477,23 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
 
                 $output .= sprintf(
                     "<input type=\"text\" class=\"%s %s\" %s value=\"%s\" %s id=\"%s\" name=\"%s\"/>\r\n",
-                    $element['class'][0],
+                    $escape($element['class'][0]),
                     $requiredField,
                     $requiredFieldAria,
-                    $post[0],
+                    $escape($post[0]),
                     $placeholder0,
-                    $element['name'][0],
-                    $element['name'][0]
+                    $escape($element['name'][0]),
+                    $escape($element['name'][0])
                 );
                 $output .= sprintf(
                     "<input type=\"text\" class=\"%s %s\" %s value=\"%s\" %s id=\"%s\" name=\"%s\"/>\r\n",
-                    $element['class'][1],
+                    $escape($element['class'][1]),
                     $requiredField,
                     $requiredFieldAria,
-                    $post[1],
+                    $escape($post[1]),
                     $placeholder1,
-                    $element['name'][1],
-                    $element['name'][1]
+                    $escape($element['name'][1]),
+                    $escape($element['name'][1])
                 );
                 break;
 
@@ -501,26 +503,26 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 }
                 $output .= sprintf(
                     "<textarea class=\"%s %s\" %s id=\"%s\" %s name=\"%s\">%s</textarea>\r\n",
-                    $element['class'],
+                    $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
-                    $element['name'],
+                    $escape($element['name']),
                     $errorAria,
-                    $element['name'],
-                    $post
+                    $escape($element['name']),
+                    $escape($post)
                 );
                 break;
 
             case 'select':
                 $values = explode(';', $element['value']);
                 $output .= sprintf(
-                    "<select class=\"%s %s\" %s %s %s id=\"%s\" name=\"%s\">\r\n\t", $element['class'],
+                    "<select class=\"%s %s\" %s %s %s id=\"%s\" name=\"%s\">\r\n\t", $escape($element['class']),
                     $requiredField,
                     $requiredFieldAria,
                     $ariaLabel,
                     $errorAria,
-                    $element['name'],
-                    $element['name']
+                    $escape($element['name']),
+                    $escape($element['name'])
                 );
 
                 if (!empty($requiredField)) {
@@ -536,9 +538,9 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 }
                 foreach ($values as $value) {
                     if ($value == $post) {
-                        $output .= sprintf('<option selected>%s</option>', $value);
+                        $output .= sprintf('<option selected>%s</option>', $escape($value));
                     } else {
-                        $output .= sprintf('<option>%s</option>', $value);
+                        $output .= sprintf('<option>%s</option>', $escape($value));
                     }
                 }
                 $output .= "</select>\r\n";
@@ -556,13 +558,13 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     // nuevo5 (R5): each option inside its <label>, so that it has an accessible name
                     $output .= sprintf(
                         '<label><input type="radio" class="%s %s" value="%s" id="%s" name="%s"%s> %s</label> ',
-                        $element['class'],
+                        $escape($element['class']),
                         $requiredField,
-                        $value,
-                        $element['name'],
-                        $element['name'],
+                        $escape($value),
+                        $escape($element['name']),
+                        $escape($element['name']),
                         $checked,
-                        $value
+                        $escape($value)
                     );
                 }
                 $output .= "\r\n";

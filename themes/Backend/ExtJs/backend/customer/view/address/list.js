@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage Address
@@ -118,6 +121,7 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
             },
             vatId: {
                 header: me.snippets.header.vatId,
+                renderer: 'htmlEncode',
                 flex: 1
             },
             firstname: {
@@ -132,10 +136,12 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
             },
             zipcode: {
                 header: me.snippets.header.zipcode,
+                renderer: 'htmlEncode',
                 flex: 1
             },
             city: {
                 header: me.snippets.header.city,
+                renderer: 'htmlEncode',
                 flex: 1
             },
             stateId: {
@@ -153,6 +159,7 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
         /* {if {config name="showphonenumberfield"}} */
         columns['phone'] = {
             header: me.snippets.header.phone,
+            renderer: 'htmlEncode',
             flex: 1
         };
         /* {/if} */
@@ -173,7 +180,7 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
      * @returns { String }
      */
     nameRenderer: function (value, col, record) {
-        return record.get('firstname') + ' ' + record.get('lastname');
+        return Ext.String.htmlEncode(record.get('firstname') + ' ' + record.get('lastname'));
     },
 
     /**
@@ -189,10 +196,10 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
             return null;
         }
 
-        var companyName = '<b>' + record.get('company') + '</b>';
+        var companyName = '<b>' + Ext.String.htmlEncode(record.get('company')) + '</b>';
 
         if (record.get('department')) {
-            companyName += '<br/>' + record.get('department');
+            companyName += '<br/>' + Ext.String.htmlEncode(record.get('department'));
         }
 
         return companyName;
@@ -207,14 +214,14 @@ Ext.define('Shopware.apps.Customer.view.address.List', {
      * @returns { String }
      */
     addressRenderer: function (value, col, record) {
-        var addressLine = record.get('street');
+        var addressLine = Ext.String.htmlEncode(record.get('street'));
 
         if (record.get('additionalAddressLine1')) {
-            addressLine += '<br/>' + record.get('additionalAddressLine1');
+            addressLine += '<br/>' + Ext.String.htmlEncode(record.get('additionalAddressLine1'));
         }
 
         if (record.get('additionalAddressLine2')) {
-            addressLine += '<br/>' + record.get('additionalAddressLine2');
+            addressLine += '<br/>' + Ext.String.htmlEncode(record.get('additionalAddressLine2'));
         }
 
         return addressLine;

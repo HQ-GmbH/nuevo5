@@ -54,6 +54,15 @@ class Enlight_Template_Manager extends Smarty
     public $template_class = 'Enlight_Template_Default';
 
     /**
+     * Engine with the rules for templates that are edited in the backend, and the state of this engine it was made from.
+     *
+     * Only for \Nuevo5\Components\Template\StoredTemplates.
+     *
+     * @var array{engine: Enlight_Template_Manager, state: array<int, mixed>}|null
+     */
+    public ?array $storedTemplates = null;
+
+    /**
      * @var Enlight_Event_EventManager
      */
     protected $eventManager;
@@ -139,6 +148,7 @@ class Enlight_Template_Manager extends Smarty
      */
     public function __clone()
     {
+        $this->storedTemplates = null;
         if ($this->security_policy !== null) {
             $this->security_policy = clone $this->security_policy;
             if ($this->security_policy instanceof \Shopware\Components\Template\Security) {

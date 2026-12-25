@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {* Paging which will be included in the "listing/listing_actions.tpl" *}
 {namespace name="frontend/listing/listing_actions"}
 
@@ -31,7 +33,7 @@
         {* Pagination - current page *}
         {block name='frontend_listing_actions_paging_numbers'}
             {if $pages > 1}
-                <a title="{$sCategoryContent.name|escape}" aria-label="{$sCategoryContent.name|escape}" class="paging--link is--active">{$sPage}</a>
+                <a title="{$sCategoryContent.name|escape}" aria-current="page" class="paging--link is--active">{s name="ListingTextSite" assign="snippetListingTextSite"}{/s}<span class="is--visually-hidden">{$snippetListingTextSite} </span>{$sPage}</a>
             {/if}
         {/block}
 

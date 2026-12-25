@@ -62,6 +62,8 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
     RedirectMatch 404 /themes/(.*)(.(lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|node_modules\/.*)$
     # nuevo5: sources of the new backend; the built files are below web/admin/
     RedirectMatch 404 ^(.*)/admin-app(/|$)
+    # nuevo5: files of updates and backups
+    RedirectMatch 404 ^(.*)/files/(update|backup)(/|$)
     # nuevo5: no source maps (production builds have none; also covers the optional map of the theme compiler)
     RedirectMatch 404 \.map$
 </IfModule>
@@ -90,9 +92,22 @@ DirectoryIndex shopware.php
     </IfModule>
 </Files>
 
-# Enable gzip compression
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/xml text/plain text/css text/javascript application/javascript application/json application/font-woff application/font-woff2 image/svg+xml
+# nuevo5: text files are sent compressed, with Brotli if the server has mod_brotli and the browser accepts it, otherwise
+# with gzip. Images, videos, archives, PDF and WOFF fonts are compressed already and stay out.
+<IfModule mod_filter.c>
+    <IfModule mod_brotli.c>
+        AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/javascript text/xml application/javascript application/x-javascript application/ecmascript application/json application/manifest+json application/xml application/xhtml+xml application/rss+xml application/atom+xml application/wasm image/svg+xml
+    </IfModule>
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript text/xml application/javascript application/x-javascript application/ecmascript application/json application/manifest+json application/xml application/xhtml+xml application/rss+xml application/atom+xml application/wasm image/svg+xml
+    </IfModule>
+    # Many servers switch gzip on for all sites (Debian, Ubuntu). It would run first and leave nothing for Brotli.
+    # Own types below "# END Shopware" therefore need both, BROTLI_COMPRESS and DEFLATE.
+    <IfModule mod_brotli.c>
+        <IfModule mod_setenvif.c>
+            SetEnvIfNoCase Accept-Encoding "(^|,)\s*br\s*(,|$|;\s*q=(1|0?\.\d*[1-9]))" no-gzip
+        </IfModule>
+    </IfModule>
 </IfModule>
 
 <Files ~ "\.(jpe?g|png|gif|css|js|woff|woff2|ttf|svg|webp|eot|ico)$">

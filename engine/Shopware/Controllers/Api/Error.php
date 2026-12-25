@@ -23,8 +23,13 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\ORM\Exception\ORMException;
 use Shopware\Components\Api\Exception\ApiException;
 use Shopware\Components\Api\Exception\NonUniqueIdentifierUsedException;
 use Shopware\Components\Api\Exception\ValidationException;
@@ -79,7 +84,14 @@ class Shopware_Controllers_Api_Error extends Shopware_Controllers_Api_Rest
         }
 
         $this->Response()->setStatusCode(Response::HTTP_INTERNAL_SERVER_ERROR);
-        $this->View()->assign(['success' => false, 'message' => 'Error message: ' . $exception->getMessage()]);
+        $message = $exception->getMessage();
+        if (!$this->Front()->getParam('showException') && ($exception instanceof Error || $exception instanceof PDOException
+            || $exception instanceof DBALException || $exception instanceof ORMException || $exception instanceof Zend_Db_Exception)) {
+            // Details are in the log
+            $this->container->get('corelogger')->error($message, ['exception' => $exception]);
+            $message = 'The request could not be processed. Details are in the log of the shop.';
+        }
+        $this->View()->assign(['success' => false, 'message' => 'Error message: ' . $message]);
     }
 
     private function handleApiExceptions(Enlight_Exception $exception): void

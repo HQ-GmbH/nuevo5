@@ -1,24 +1,27 @@
 {* Modified by the nuevo5 project (HQ GmbH and contributors)
    since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {if $sComparisons}
-    {block name='frontend_top_navigation_menu_entry'}
-        <i class="icon--compare"></i>
-        {s name="CompareInfoCount"}{/s}
-        <span class="compare--quantity">({$sComparisons|count})</span>
-    {/block}
+    {* nuevo5 (R5): button as trigger, reachable and operable with the keyboard (WCAG 2.1.1, 4.1.2) *}
+    <button type="button" class="entry--compare-toggle" aria-expanded="false">
+        {block name='frontend_top_navigation_menu_entry'}
+            <i class="icon--compare" aria-hidden="true"></i>
+            {s name="CompareInfoCount"}{/s}
+            <span class="compare--quantity">({$sComparisons|count})</span>
+        {/block}
+    </button>
     {block name='frontend_compare_product_list_dropdown'}
         <ul class="compare--list is--rounded" data-product-compare-menu="true">
             {foreach $sComparisons as $compare}
                 {block name='frontend_compare_product_dropdown_entry'}
                     <li class="compare--entry">
                         {block name='frontend_compare_product_dropdown_article_name'}
-                            <a href="{url controller=detail sArticle=$compare.articleId}" title="{$compare.articlename|escape}" class="compare--link">{$compare.articlename}</a>
+                            <a href="{url controller=detail sArticle=$compare.articleId}" title="{$compare.articlename|escape}" class="compare--link">{$compare.articlename|escape:'html':'UTF-8':false}</a>
                         {/block}
 
                         {block name='frontend_compare_product_dropdown_article_link'}
                             <form action="{url controller='compare' action='delete_article' articleID=$compare.articleID}" method="post">
-                                <button type="submit" class="btn btn--item-delete">
-                                    <i class="icon--cross compare--icon-remove"></i>
+                                <button type="submit" class="btn btn--item-delete" aria-label="{s name="A11yCompareRemoveItem" namespace="frontend/index/accessibility"}{/s} {$compare.articlename|strip_tags|escape}">
+                                    <i class="icon--cross compare--icon-remove" aria-hidden="true"></i>
                                 </button>
                             </form>
                         {/block}

@@ -10,7 +10,7 @@
                 {* Article name *}
                 {block name='frontend_blog_col_article_name'}
                     <h2 class="blog--box-headline panel--title">
-                        <a class="blog--box-link" href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}">{$sArticle.title}</a>
+                        <a class="blog--box-link" href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}">{$sArticle.title|escape:'html':'UTF-8':false}</a>
                     </h2>
                 {/block}
 
@@ -21,7 +21,7 @@
                         {* Author *}
                         {block name='frontend_blog_col_meta_data_name'}
                             {if $sArticle.author.name}
-                                <span class="blog--metadata-author blog--metadata is--nowrap is--first">{s name="BlogInfoFrom"}{/s} {$sArticle.author.name}</span>
+                                <span class="blog--metadata-author blog--metadata is--nowrap is--first">{s name="BlogInfoFrom"}{/s} {$sArticle.author.name|escape:'html':'UTF-8':false}</span>
                             {/if}
                         {/block}
 
@@ -37,9 +37,9 @@
                             {if $sArticle.categoryInfo.description}
                                 <span class="blog--metadata-description is--nowrap">
                                     {if $sArticle.categoryInfo.linkCategory}
-                                        <a href="{$sArticle.categoryInfo.linkCategory}" title="{$sArticle.categoryInfo.description|escape}">{$sArticle.categoryInfo.description}</a>
+                                        <a href="{$sArticle.categoryInfo.linkCategory}" title="{$sArticle.categoryInfo.description|escape}">{$sArticle.categoryInfo.description|escape:'html':'UTF-8':false}</a>
                                     {else}
-                                        {$sArticle.categoryInfo.description}
+                                        {$sArticle.categoryInfo.description|escape:'html':'UTF-8':false}
                                     {/if}
                                 </span>
                             {/if}
@@ -109,7 +109,7 @@
                         {* Read more button *}
                         {block name='frontend_blog_col_read_more'}
                             <div class="blog--box-readmore">
-                                <a href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}" class="btn is--primary is--small">{s name="BlogLinkMore"}{/s}</a>
+                                <a href="{url controller=blog action=detail sCategory=$sArticle.categoryId blogArticle=$sArticle.id}" title="{$sArticle.title|escape}" aria-label="{s name="BlogLinkMore"}{/s}: {$sArticle.title|escape}" class="btn is--primary is--small">{s name="BlogLinkMore"}{/s}</a>
                             </div>
                         {/block}
 
@@ -119,7 +119,7 @@
                                 {if $sArticle.tags|@count > 1}
                                     <strong>{s name="BlogInfoTags"}{/s}</strong>
                                     {foreach $sArticle.tags as $tag}
-                                        <a href="{$tag.link}" title="{$tag.name|escape}">{$tag.name}</a>{if !$tag@last}, {/if}
+                                        <a href="{$tag.link}" title="{$tag.name|escape}">{$tag.name|escape:'html':'UTF-8':false}</a>{if !$tag@last}, {/if}
                                     {/foreach}
                                 {/if}
                             </div>

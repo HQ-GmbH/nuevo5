@@ -87,6 +87,20 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 **JavaScript in der Storefront:** Bitte nutze in neuen Plugins kein jQuery mehr, sondern reines JavaScript oder Vue. nuevo5 stellt den Shop nach Version 1.0 schrittweise auf Vue um. Bestehende Plugins mit jQuery laufen weiter. Welche Ereignisse der Shop dafür meldet, steht mit Beispielen in [`storefront-ereignisse.md`](storefront-ereignisse.md).
 
+**Skripte des Themes, auf die Plugins zugreifen:**
+
+| Skript | Stand |
+|---|---|
+| jQuery, `$.fn.transition`, `$.support.transition` (jquery.transit), Ereignisse `movestart`, `move`, `moveend`, `swipe…` (jquery.event.move, jquery.event.swipe), `Modernizr` | unverändert vorhanden |
+| `picturefill()` | bleibt als leere Funktion, damit Aufrufe nicht scheitern. Der Browser wertet `<picture>` und `srcset` selbst aus, auch in nachgeladenem Inhalt. |
+| Polyfills für `CustomEvent` und `Symbol` | entfernt; jeder unterstützte Browser hat beides selbst |
+| flatpickr | wird erst geladen, wenn die Seite ein Feld mit `data-datepicker="true"` hat oder ein Skript darauf zugreift |
+
+- **flatpickr** nutzt Du wie bisher: `data-datepicker="true"`, `swDatePicker`, `window.flatpickr`, `$.fn.flatpickr`, `element.flatpickr()`. Der erste Zugriff lädt die Datei, ohne dass Du etwas ändern musst. Hat die Seite beim Start noch kein Datumsfeld, geschieht das mit einer synchronen Anfrage. Schneller ist es, das Feld schon im Template auszugeben. Setzt Dein Plugin eine eigene Fassung als `window.flatpickr`, nachdem das Skript des Themes gelaufen ist (`document.asyncReady`), gilt diese. Eine Fassung von vorher ersetzt der Shop wie bisher durch seine eigene.
+- Liegt das Theme auf einer anderen Domain (CDN), muss sie die Datei mit `Access-Control-Allow-Origin` ausliefern. Sonst bleibt das Datumsfeld ein einfaches Textfeld.
+- Sucht Dein Plugin in der Liste der Skripte (Ereignis `Theme_Compiler_Collect_Javascript_Files_FilterResult`) nach dem Pfad von flatpickr, picturefill oder den Polyfills, findet es ihn nicht mehr. Die Dateien selbst liegen weiter unter `vendors/js/`; ein Theme kann sie in `$javascript` eintragen.
+- **Minimierte Kopien:** Im Release-Paket verwendet der Theme-Compiler für die Skripte des Themes „Responsive“ vorbereitete, minimierte Kopien. Umbenannt sind nur lokale Variablen, nie Namen von Funktionen, Plugins, Optionen, Methoden oder Ereignissen. Eine geänderte Datei, Dateien eigener Themes und das JavaScript der Plugins komprimiert der Shop wie bisher. Wer einen eigenen Dienst `js_compressor` einsetzt, bekommt weiterhin alle Quellen.
+
 ## 7. Grenzen
 
 - **Verschlüsselte Plugins** (zum Beispiel mit ionCube) ändert das Tool nicht. Hier hilft nur eine neue Fassung vom Hersteller.
@@ -107,6 +121,6 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 **Development status (17 Dec 2026):** the plugin migration tool is part of nuevo5 (a pre-release, not for production use), switched off by default, and available in the new backend ("Plugin anpassen") and as console commands; checking large plugins in the background is not implemented yet. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and offers a request template to copy, it sends nothing; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and switch the tool on in `config.php` with `'plugin_migration' => ['enabled' => true]` (administrators only); with nginx, block `var/` in the server configuration (example in `docs/SYSTEMANFORDERUNGEN.md`); (3) upload the plugin ZIP in the new backend – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and the changes as a diff, then create the adapted copy; (5) install and activate the adapted copy in the test shop with "Im Testshop installieren" (this runs the plugin's code; an existing plugin of the same name is never overwritten), test it and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
 
-Please do not use jQuery in new plugins any more, but plain JavaScript or Vue; existing jQuery plugins keep working. The events of the storefront are described in [`storefront-ereignisse.md`](storefront-ereignisse.md).
+Please do not use jQuery in new plugins any more, but plain JavaScript or Vue; existing jQuery plugins keep working. The events of the storefront are described in [`storefront-ereignisse.md`](storefront-ereignisse.md). The theme loads flatpickr on demand; all its known names keep working. `picturefill()` is an empty function now, the polyfills for `CustomEvent` and `Symbol` are gone, jquery.transit, jquery.event.move, jquery.event.swipe and Modernizr stay.
 
 For developers: `bin/console nuevo5:plugin:migrate:check <plugin directory or ZIP>` reports the findings, `bin/console nuevo5:plugin:migrate:apply <plugin directory or ZIP>` shows the automatic changes as a diff and writes an adapted copy only with `--output=<new directory>`; plugins without a recognised open-source licence need `--vendor-consent` after the vendor has agreed in writing.

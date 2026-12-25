@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {**
  *  Global star rating template
  *
@@ -141,6 +143,8 @@
         {* Stars *}
         {block name='frontend_rating_content_stars'}
             {if $points != 0 && $hasSymbols}
+                {* nuevo5 (R5, WCAG 1.1.1): the stars as text for screen readers *}
+                <span class="is--visually-hidden">{s name="A11yRatingStars" namespace="frontend/index/accessibility" assign="snippetRatingStars"}{/s}{$snippetRatingStars|replace:'%s':($average|round:1|number)}</span>
                 {for $value=1 to 5}
                     {$cls = 'icon--star'}
 
@@ -154,7 +158,7 @@
                         {/if}
                     {/if}
 
-                    <i class="{$cls}"></i>
+                    <i class="{$cls}" aria-hidden="true"></i>
                 {/for}
             {/if}
         {/block}

@@ -58,7 +58,8 @@
                     {if $Data.title}
                         {$altText = $Data.title}
                     {else}
-                        {$altText = $Data.file}
+                        {* nuevo5 (R5, WCAG 1.1.1): no path of the file as text; the backend asks for a title *}
+                        {$altText = ''}
                     {/if}
 
                     <picture class="banner--image">

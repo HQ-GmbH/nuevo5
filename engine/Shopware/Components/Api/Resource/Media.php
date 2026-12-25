@@ -32,6 +32,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\AdminApi\Media\SvgCheck;
 use Nuevo5\Components\Model\FieldNames;
 use RuntimeException;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
@@ -274,6 +275,10 @@ class Media extends Resource
         $path = $this->load($link, $name);
         $name = pathinfo($path, PATHINFO_FILENAME);
         $file = new UploadedFile($path, $link);
+        if (!SvgCheck::accepts($file)) {
+            $this->deleteTmpFile($file);
+            throw new CustomValidationException('The SVG file is invalid or contains more than a drawing.');
+        }
 
         $media = new MediaModel();
 
@@ -520,6 +525,9 @@ class Media extends Resource
                 $path = str_replace('file://', '', $params['file']);
             }
             $params['file'] = new UploadedFile($path, $originalName);
+            if (!SvgCheck::accepts($params['file'])) {
+                throw new CustomValidationException('The SVG file is invalid or contains more than a drawing.');
+            }
         }
 
         return $params;

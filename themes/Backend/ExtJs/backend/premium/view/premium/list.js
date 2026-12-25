@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Premium
  * @subpackage View
@@ -188,7 +191,8 @@ Ext.define('Shopware.apps.Premium.view.premium.List', {
             }, {
                 header: '{s name="column/export_ordernumber"}Export order number{/s}',
                 dataIndex: 'orderNumberExport',
-                flex: 1
+                flex: 1,
+                renderer: 'htmlEncode'
             }, {
                 header: '{s name="column/subshop"}Subshop{/s}',
                 dataIndex: 'subShopName',
@@ -210,7 +214,7 @@ Ext.define('Shopware.apps.Premium.view.premium.List', {
 
     renderSubShop: function(value, a, record){
         if (value){
-            return value;
+            return Ext.String.htmlEncode(value);
         } else if (record.data.shopId == 0){
             return '{s name="premium/subShop/comboBox_general"}Universally valid{/s}';
         }
@@ -280,7 +284,7 @@ Ext.define('Shopware.apps.Premium.view.premium.List', {
     * @return [string]
     */
     nameColumn: function(value, metaData, record) {
-        return Ext.String.format('<b>{literal}{0}</b> <span>({1}){/literal}</span>', value, record.data.orderNumber);
+        return Ext.String.format('<b>{literal}{0}</b> <span>({1}){/literal}</span>', Ext.String.htmlEncode(value), Ext.String.htmlEncode(record.data.orderNumber));
     }
 
 });

@@ -49,18 +49,18 @@
                                  data-suffix="{$suffix}"
                                  data-stepCount="{$stepCount}"
                                  data-stepCurve="{$stepCurve}"
-                                 data-startMin="{$startMin}"
+                                 data-startMin="{$startMin|escape}"
                                  data-digits="{$digits}"
-                                 data-startMax="{$startMax}"
-                                 data-rangeMin="{$rangeMin}"
-                                 data-rangeMax="{$rangeMax}">
+                                 data-startMax="{$startMax|escape}"
+                                 data-rangeMin="{$rangeMin|escape}"
+                                 data-rangeMax="{$rangeMax|escape}">
 
                                 {block name="frontend_listing_filter_facet_range_input_min"}
                                     <input type="hidden"
                                            id="{$facet->getMinFieldName()|escape:'htmlall'}"
                                            name="{$facet->getMinFieldName()|escape:'htmlall'}"
                                            data-range-input="min"
-                                           value="{$startMin}" {if !$facet->isActive() || $startMin == 0}disabled="disabled" {/if}/>
+                                           value="{$startMin|escape}" {if !$facet->isActive() || $startMin == 0}disabled="disabled" {/if}/>
                                 {/block}
 
                                 {block name="frontend_listing_filter_facet_range_input_max"}
@@ -68,7 +68,7 @@
                                            id="{$facet->getMaxFieldName()|escape:'htmlall'}"
                                            name="{$facet->getMaxFieldName()|escape:'htmlall'}"
                                            data-range-input="max"
-                                           value="{$startMax}" {if !$facet->isActive() || $startMax == 0}disabled="disabled" {/if}/>
+                                           value="{$startMax|escape}" {if !$facet->isActive() || $startMax == 0}disabled="disabled" {/if}/>
                                 {/block}
 
                                 {block name="frontend_listing_filter_facet_range_info"}
@@ -84,7 +84,7 @@
                                             <label class="range-info--label"
                                                    for="{$facet->getMinFieldName()|escape:'htmlall'}"
                                                    data-range-label="min">
-                                                {$startMin}
+                                                {$startMin|escape}
                                             </label>
                                         {/block}
 
@@ -98,7 +98,7 @@
                                             <label class="range-info--label"
                                                    for="{$facet->getMaxFieldName()|escape:'htmlall'}"
                                                    data-range-label="max">
-                                                {$startMax}
+                                                {$startMax|escape}
                                             </label>
                                         {/block}
                                     </div>

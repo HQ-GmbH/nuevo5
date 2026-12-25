@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($) {
     var emptyObj = {};
 
@@ -227,12 +229,30 @@
                     class: me.opts.titleCls,
                     title: data.articleName,
                     href: data.linkDetailsRewritten,
-                    html: data.articleName
+                    text: me.getPlainText(data.articleName)
                 });
 
             $.publish('plugin/swLastSeenProducts/onCreateProductTitle', [me, $title, data]);
 
             return $title;
+        },
+
+        /**
+         * Text of a name that may contain entities or markup
+         *
+         * @public
+         * @method getPlainText
+         * @param {String} value
+         * @returns {String}
+         */
+        getPlainText: function (value) {
+            var text = String(value === undefined || value === null ? '' : value);
+
+            if (!/[&<]/.test(text)) {
+                return text;
+            }
+
+            return new window.DOMParser().parseFromString(text, 'text/html').documentElement.textContent;
         },
 
         /**

@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 // Advanced menu container that contains every category listing
 
 @adv-menu-header-bg: @text-color-dark;
@@ -111,6 +113,13 @@
             }
         }
 
+        // The outline in the brand colour is hard to see on the dark bar (WCAG 1.4.11)
+        .button--category:focus,
+        .button--close:focus {
+            .unitize(outline-offset, -4);
+            outline-color: @adv-menu-header-text-color;
+        }
+
         .icon--arrow-right {
             .unitize(font-size, 12);
             .unitize(-6, 16, margin-top);
@@ -198,6 +207,33 @@
 
     .item--level-3 .menu--list-item-link {
         .unitize(font-size, 12);
+    }
+}
+
+// Button that opens the menu with the keyboard; only visible while it has the focus
+.navigation-main .navigation--list .navigation--entry {
+    position: relative;
+}
+
+.advanced-menu--toggle {
+    .unitize-width(30);
+    .unitize(font-size, 10);
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border: 1px solid @text-color-dark;
+    background: @adv-menu-bg;
+    color: @adv-menu-text-color;
+    opacity: 0;
+    pointer-events: none;
+
+    &:focus {
+        .unitize(outline-offset, -4);
+        opacity: 1;
+        pointer-events: auto;
     }
 }
 

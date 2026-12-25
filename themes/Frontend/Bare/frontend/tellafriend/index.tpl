@@ -36,7 +36,7 @@
 
                     {block name='frontend_tellafriend_headline'}
                         <h2 class="panel--title is--underline">
-                            <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}">{$sArticle.articleName}</a> {s name='TellAFriendHeadline'}{/s}
+                            <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}">{$sArticle.articleName|escape:'html':'UTF-8':false}</a> {s name='TellAFriendHeadline'}{/s}
                         </h2>
                     {/block}
 
@@ -85,7 +85,7 @@
 
                                     {block name='frontend_tellafriend_captcha_field_code'}
                                         <div class="captcha--code">
-                                            <input type="text" name="sCaptcha" required="required" aria-required="true" class="tellafriend--field is--required{if $sErrorFlag.sCaptcha} has--error{/if}"/>
+                                            <input type="text" name="sCaptcha" aria-label="{s name="TellAFriendLabelCaptchaInfo"}{/s}" required="required" aria-required="true" class="tellafriend--field is--required{if $sErrorFlag.sCaptcha} has--error{/if}"/>
                                         </div>
                                     {/block}
                                 {else}

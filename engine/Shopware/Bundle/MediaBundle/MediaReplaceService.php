@@ -30,6 +30,7 @@ namespace Shopware\Bundle\MediaBundle;
 use DateTime;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\AdminApi\Media\SvgCheck;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
 use Shopware\Bundle\MediaBundle\Exception\WrongMediaTypeForReplaceException;
@@ -101,6 +102,10 @@ class MediaReplaceService implements MediaReplaceServiceInterface
 
         if ($this->mappingService->isAllowed($uploadedFileExtension) === false) {
             throw new MediaFileExtensionNotAllowedException($uploadedFileExtension);
+        }
+
+        if (!SvgCheck::accepts($file)) {
+            throw new InvalidArgumentException('The SVG file is invalid or contains more than a drawing.');
         }
 
         $fileContent = file_get_contents($filePath);

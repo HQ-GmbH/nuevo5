@@ -106,6 +106,20 @@ Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Prei
 - `support-php`, `support-database`: Ende der Sicherheitsupdates laut mitgelieferten Angaben mit Stand, siehe [`system-info.md`](./system-info.md#bibliotheken-und-supportende). Beendet ist eine Warnung, kein Fehler: Hoster und Linux-Systeme liefern oft länger. Ab 180 Tagen vorher ein Hinweis.
 - `plugins`: Dateien fehlen, benötigte Plugins fehlen, sind aus oder haben eine unpassende Version, Update nicht ausgeführt, abgesicherter Modus. Gelesen werden Datenbank und `plugin.xml`, kein Code des Plugins läuft. Als benötigtes Plugin zählt auch eines, das zum Shop selbst gehört. Braucht zusätzlich `pluginmanager` / `read`.
 
+## Server: Komprimierung
+
+`text-compression` ruft eine CSS- und eine JavaScript-Datei des Shops ab (`Nuevo5\Components\Webserver\CompressionCheck`) und liest `Content-Encoding`. Beide liefert der Webserver ohne PHP aus.
+
+| Fund | Schwere |
+|---|---|
+| `uncompressed`, `partly` (`type`: `CSS` oder `JavaScript`) | Warnung |
+| `no_brotli` | Hinweis |
+| `password`, `not_checked` | nicht prüfbar |
+
+- Nur die Adresse des Hauptshops; Weiterleitungen folgt die Prüfung nicht. So fragt sie nie einen fremden Server.
+- Höchstens 2 Sekunden je Datei. Kommt keine Verbindung zustande, entfällt die zweite.
+- Eine Antwort mit einem anderen `Content-Type` (Anmeldeseite, Wartungsseite) zählt als nicht prüfbar.
+
 ## E-Mail-Warnung
 
 Ab Werk aus. Ein Lauf vergleicht die Cronjobs mit den gemerkten Problemen (`s_nuevo5_cron_alert_problems`).

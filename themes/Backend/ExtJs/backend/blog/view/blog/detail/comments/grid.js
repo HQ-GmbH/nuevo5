@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Blog
  * @subpackage View
@@ -135,11 +138,13 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.comments.Grid', {
             {
                 header: '{s name="detail/main/comments/column/author"}Author{/s}',
                 dataIndex: 'name',
+                renderer: 'htmlEncode',
                 flex: 3
             },
             {
                 header: '{s name="detail/main/comments/column/headline"}Headline{/s}',
                 dataIndex: 'headline',
+                renderer: 'htmlEncode',
                 flex: 3
             },
             {

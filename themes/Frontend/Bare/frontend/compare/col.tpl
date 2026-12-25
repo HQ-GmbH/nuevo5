@@ -10,7 +10,7 @@
                 {block name="frontend_compare_article_picture"}
                     <li class="list--entry entry--picture">
                         {* Product image - uses the picturefill polyfill for the HTML5 "picture" element *}
-                        <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}" class="box--image">
+                        <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}" class="box--image" tabindex="-1" aria-hidden="true">
                             <span class="image--element">
                                 <span class="image--media">
 
@@ -40,10 +40,11 @@
                 {block name='frontend_compare_article_name'}
                     <li class="list--entry entry--name">
                         <a class="link--name" href="{$sArticle.linkDetails}"
-                           title="{$sArticle.articleName|escape}">{$sArticle.articleName|truncate:47}</a>
+                           title="{$sArticle.articleName|escape}">{$sArticle.articleName|truncate:47|escape:'html':'UTF-8':false}</a>
 
                         {block name='frontend_compare_article_name_button'}
                             <a href="{$sArticle.linkDetails}" title="{$sArticle.articleName|escape}"
+                               aria-label="{s name='ListingBoxLinkDetails' namespace="frontend/listing/box_article"}{/s}: {$sArticle.articleName|escape}"
                                class="btn is--primary is--center is--full is--icon-right btn--product">
                                 {s name='ListingBoxLinkDetails' namespace="frontend/listing/box_article"}{/s}
                                 <i class="icon--arrow-right"></i>
@@ -55,6 +56,7 @@
                 {block name='frontend_compare_votings'}
                     {if !{config name="VoteDisable"}}
                         <li class="list--entry entry--voting">
+                            {if $sArticle.sVoteAverage.average}<span class="is--visually-hidden">{s name="CompareColumnRating" namespace="frontend/compare/col_description"}{/s}:</span>{/if}
                             {include file="frontend/_includes/rating.tpl" points=$sArticle.sVoteAverage.average label=false}
                         </li>
                     {/if}
@@ -159,6 +161,8 @@
                         {foreach $sArticle.sProperties as $property}
                             {block name='frontend_compare_properties'}
                                 <li class="list--entry entry--property" data-property-row="{$property@iteration}">
+                                    {* The names stand in the first column only *}
+                                    <span class="is--visually-hidden">{$sComparisonsList.properties[$property@key]|default:$property.name}:</span>
                                     {if $property.value}{$property.value}{else}-{/if}
                                 </li>
                             {/block}

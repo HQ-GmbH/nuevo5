@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Base
  * @subpackage  Attribute
@@ -48,9 +51,9 @@ Ext.define('Shopware.form.field.ProductFeedSingleSelection', {
             '</tpl>',
 
             '<tpl if="fileName">',
-            ' {literal}{name} <i>({fileName})</i>{/literal}',
+            ' {literal}{name:htmlEncode} <i>({fileName:htmlEncode})</i>{/literal}',
             '<tpl else>',
-            ' {literal}{name}{/literal}',
+            ' {literal}{name:htmlEncode}{/literal}',
             '</tpl>',
             '</div>',
             '</tpl>'

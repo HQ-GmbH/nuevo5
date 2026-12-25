@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Article
  * @subpackage Esd
@@ -301,9 +304,9 @@ Ext.define('Shopware.apps.Article.view.esd.List', {
             tpl: Ext.create('Ext.XTemplate',
                 '<tpl for=".">',
                 '{literal}' +
-                        '<div class="x-boundlist-item">{name}' +
+                        '<div class="x-boundlist-item">{name:htmlEncode}' +
                         '<tpl if="additionalText">' +
-                            '<span style="font-size:10px; font-weight: 800;"> - {additionalText}</span>' +
+                            '<span style="font-size:10px; font-weight: 800;"> - {additionalText:htmlEncode}</span>' +
                         '</tpl>' +
                         '</div>' +
                     '{/literal}',

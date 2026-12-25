@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Customer
  * @subpackage CustomerStream
@@ -188,22 +191,26 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Listing', {
     },
 
     nameRenderer: function (value, meta, record) {
-        var qtip = '<b>' + record.get('name') + '</b>';
+        // The tooltip is markup inside an attribute, hence encoded twice
+        var encodeTip = function (text) {
+            return Ext.String.htmlEncode(Ext.String.htmlEncode(text || ''));
+        };
+        var qtip = '<b>' + encodeTip(record.get('name')) + '</b>';
         qtip += ' - ' + record.get('customer_count') + ' {s name="customer_count_suffix"}{/s}';
 
         if (record.get('freezeUp')) {
             qtip += '<p>{s name="freeze_up_label"}{/s}: ' + Ext.util.Format.date(record.get('freezeUp')) + '</p>';
         }
 
-        qtip += '<br><p>' + record.get('description') + '</p>';
+        qtip += '<br><p>' + encodeTip(record.get('description')) + '</p>';
 
         meta.tdAttr = 'data-qtip="' + qtip + '"';
 
         if (record.get('id') === null) {
-            return record.get('name') + ' <span class="stream-name-column"><i style="color: #999;">({s name="stream/not_saved"}{/s})</i></span>';
+            return Ext.String.htmlEncode(record.get('name')) + ' <span class="stream-name-column"><i style="color: #999;">({s name="stream/not_saved"}{/s})</i></span>';
         }
 
-        return '<span class="stream-name-column"><b>' + value + '</b> - ' + record.get('customer_count') + ' {s name="customer_count_suffix"}{/s}</span>';
+        return '<span class="stream-name-column"><b>' + Ext.String.htmlEncode(value) + '</b> - ' + record.get('customer_count') + ' {s name="customer_count_suffix"}{/s}</span>';
     }
 });
 // {/block}

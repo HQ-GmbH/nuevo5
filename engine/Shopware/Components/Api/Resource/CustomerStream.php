@@ -329,6 +329,8 @@ class CustomerStream extends Resource
      */
     public function cleanupIndexSearchIndex()
     {
+        $this->checkPrivilege('search_index');
+
         $this->searchIndexer->cleanupIndex();
     }
 

@@ -101,8 +101,12 @@ td.head  {
     {* @Deprecated: Wrong variable will be removed in next major release *}
     {$postions = $positions}
 
+    {* nuevo5: what the first page already says is not read out again on the following pages *}
+    {$nuevo5Repeated = ''}
+    {if !$smarty.foreach.pagingLoop.first}{$nuevo5Repeated = ' aria-hidden="true"'}{/if}
+
     {block name="document_index_head_logo"}
-        <div id="head_logo">
+        <div id="head_logo"{$nuevo5Repeated}>
             {$Containers.Logo.value}
         </div>
     {/block}
@@ -120,32 +124,32 @@ td.head  {
                                 <p class="sender">{$Containers.Header_Sender.value}</p>
                             {/block}
                             {block name="document_index_address_base"}
-                                {if $User.$address.company}{$User.$address.company}<br />{/if}
-                                {if $User.$address.department}{$User.$address.department}<br />{/if}
+                                {if $User.$address.company}{$User.$address.company|escape:'html':'UTF-8':false}<br />{/if}
+                                {if $User.$address.department}{$User.$address.department|escape:'html':'UTF-8':false}<br />{/if}
                                 {if {config name="shopSalutationRequired"} && $User.$address.salutation !== 'not_defined'}{$User.$address.salutation|salutation}{/if}
                                 {if {config name="displayprofiletitle"}}
-                                    {$User.$address.title}<br/>
+                                    {$User.$address.title|escape:'html':'UTF-8':false}<br/>
                                 {/if}
-                                {$User.$address.firstname} {$User.$address.lastname}<br />
-                                {$User.$address.street}<br />
+                                {$User.$address.firstname|escape:'html':'UTF-8':false} {$User.$address.lastname|escape:'html':'UTF-8':false}<br />
+                                {$User.$address.street|escape:'html':'UTF-8':false}<br />
                             {/block}
                             {block name="document_index_address_additionalAddressLines"}
                                 {if {config name="showAdditionAddressLine1"}}
-                                    {$User.$address.additional_address_line1}<br />
+                                    {$User.$address.additional_address_line1|escape:'html':'UTF-8':false}<br />
                                 {/if}
                                 {if {config name="showAdditionAddressLine2"}}
-                                    {$User.$address.additional_address_line2}<br />
+                                    {$User.$address.additional_address_line2|escape:'html':'UTF-8':false}<br />
                                 {/if}
                             {/block}
                             {block name="document_index_address_cityZip"}
                                 {if {config name="showZipBeforeCity"}}
-                                    {$User.$address.zipcode} {$User.$address.city}<br />
+                                    {$User.$address.zipcode|escape:'html':'UTF-8':false} {$User.$address.city|escape:'html':'UTF-8':false}<br />
                                 {else}
-                                    {$User.$address.city} {$User.$address.zipcode}<br />
+                                    {$User.$address.city|escape:'html':'UTF-8':false} {$User.$address.zipcode|escape:'html':'UTF-8':false}<br />
                                 {/if}
                             {/block}
                             {block name="document_index_address_countryData"}
-                                {if $User.$address.state.shortcode}{$User.$address.state.shortcode} - {/if}{$User.$address.country.countryen}<br />
+                                {if $User.$address.state.shortcode}{$User.$address.state.shortcode|escape:'html':'UTF-8':false} - {/if}{$User.$address.country.countryen|escape:'html':'UTF-8':false}<br />
                             {/block}
                         {/block}
                     </div>
@@ -153,13 +157,13 @@ td.head  {
                 </div>
             {/block}
             {block name="document_index_head_right_wrapper"}
-                <div id="head_right">
+                <div id="head_right"{$nuevo5Repeated}>
                         <strong>
                         {block name="document_index_head_right"}
                             {$Containers.Header_Box_Right.value}
                             {s name="DocumentIndexCustomerID"}{/s} {$User.billing.customernumber|string_format:"%06d"}<br />
                             {if $User.billing.ustid}
-                            {s name="DocumentIndexUstID"}{/s} {$User.billing.ustid|replace:" ":""|replace:"-":""}<br />
+                            {s name="DocumentIndexUstID"}{/s} {$User.billing.ustid|replace:" ":""|replace:"-":""|escape:'html':'UTF-8':false}<br />
                             {/if}
                             {s name="DocumentIndexOrderID"}{/s} {$Order._order.ordernumber}<br />
                             {s name="DocumentIndexDate"}{/s} {$Document.date}<br />
@@ -172,7 +176,7 @@ td.head  {
     {/block}
 
     {block name="document_index_head_bottom_wrapper"}
-        <div id="head_bottom" style="clear:both">
+        <div id="head_bottom" style="clear:both"{$nuevo5Repeated}>
             {block name="document_index_head_bottom"}
                 <h1>{s name="DocumentIndexInvoiceNumber"}Rechnung Nr. {$Document.id}{/s}</h1>
                 {s name="DocumentIndexPageCounter"}Seite {$page+1} von {$Pages|@count}{/s}
@@ -186,45 +190,45 @@ td.head  {
             <tbody valign="top">
             <tr>
                 {block name="document_index_table_head_pos"}
-                    <td align="left" width="5%" class="head position">
+                    <td align="left" width="5%" role="columnheader" class="head position">
                         <strong>{s name="DocumentIndexHeadPosition"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_nr"}
-                    <td align="left" width="10%" class="head articleid">
+                    <td align="left" width="10%" role="columnheader" class="head articleid">
                         <strong>{s name="DocumentIndexHeadArticleID"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_name"}
-                    <td align="left" width="48%" class="head description">
+                    <td align="left" width="48%" role="columnheader" class="head description">
                         <strong>{s name="DocumentIndexHeadName"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_quantity"}
-                    <td align="right" width="5%" class="head number">
+                    <td align="right" width="5%" role="columnheader" class="head number">
                         <strong>{s name="DocumentIndexHeadQuantity"}{/s}</strong>
                     </td>
                 {/block}
                 {block name="document_index_table_head_tax"}
                     {if $Document.netto != true}
-                        <td align="right" width="6%" class="head number">
+                        <td align="right" width="6%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadTax"}{/s}</strong>
                         </td>
                     {/if}
                 {/block}
                 {block name="document_index_table_head_price"}
                     {if $Document.netto != true && $Document.nettoPositions != true}
-                        <td align="right" width="10%" class="head number">
+                        <td align="right" width="10%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadPrice"}{/s}</strong>
                         </td>
-                        <td align="right" width="12%" class="head number">
+                        <td align="right" width="12%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadAmount"}{/s}</strong>
                         </td>
                     {else}
-                         <td align="right" width="10%" class="head number">
+                         <td align="right" width="10%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadNet"}{/s}</strong>
                          </td>
-                         <td align="right" width="12%" class="head number">
+                         <td align="right" width="12%" role="columnheader" class="head number">
                             <strong>{s name="DocumentIndexHeadNetAmount"}{/s}</strong>
                          </td>
                     {/if}
@@ -241,7 +245,7 @@ td.head  {
         {/block}
         {block name="document_index_table_nr"}
             <td align="left" width="10%" valign="top" class="articleid">
-                {$position.articleordernumber|truncate:14:""}
+                {$position.articleordernumber|truncate:14:""|escape:'html':'UTF-8':false}
             </td>
         {/block}
         {block name="document_index_table_name"}
@@ -249,7 +253,7 @@ td.head  {
             {if $position.name == 'Versandkosten'}
                 {s name="DocumentIndexPositionNameShippingCosts"}{$position.name}{/s}
             {else}
-                {s name="DocumentIndexPositionNameDefault"}{$position.name|nl2br|wordwrap:65:"<br />\n"}{/s}
+                {s name="DocumentIndexPositionNameDefault"}{$position.name|escape:'html':'UTF-8':false|replace:'&lt;br&gt;':'<br>'|replace:'&lt;br /&gt;':'<br />'|replace:'&lt;br/&gt;':'<br/>'|nl2br|wordwrap:65:"<br />\n"}{/s}
             {/if}
             </td>
         {/block}
@@ -295,25 +299,25 @@ td.head  {
               <table width="300px" cellpadding="0" cellspacing="0">
               <tbody>
               <tr>
-                <td align="right" width="100px" class="head">{s name="DocumentIndexTotalNet"}{/s}</td>
+                <td role="rowheader" align="right" width="100px" class="head">{s name="DocumentIndexTotalNet"}{/s}</td>
                 <td align="right" width="200px" class="head">{$Order._amountNetto|currency}</td>
               </tr>
               {if $Document.netto == false}
                   {foreach from=$Order._tax key=key item=tax}
                   <tr>
-                    <td align="right">{s name="DocumentIndexTax"}zzgl. {$key|tax}{/s}</td>
+                    <td role="rowheader" align="right">{s name="DocumentIndexTax"}zzgl. {$key|tax}{/s}</td>
                     <td align="right">{$tax|currency}</td>
                   </tr>
                   {/foreach}
               {/if}
               {if $Document.netto == false}
                   <tr>
-                    <td align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
+                    <td role="rowheader" align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
                     <td align="right"><b>{$Order._amount|currency}</b></td>
                   </tr>
               {else}
                   <tr>
-                    <td align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
+                    <td role="rowheader" align="right"><b>{s name="DocumentIndexTotal"}{/s}</b></td>
                     <td align="right"><b>{$Order._amountNetto|currency}</b></td>
                   </tr>
               {/if}
@@ -356,7 +360,7 @@ td.head  {
                 {if $Order._order.customercomment}
                     <div style="font-size:11px;color:#333;">
                         {s name="DocumentIndexComment"}{/s}
-                        {$Order._order.customercomment|replace:"€":"&euro;"}
+                        {$Order._order.customercomment|escape:'html':'UTF-8':false|replace:"€":"&euro;"}
                     </div>
                 {/if}
             {/block}
@@ -381,7 +385,7 @@ td.head  {
     {/if}
 
     {block name="document_index_footer"}
-        <div id="footer">
+        <div id="footer"{$nuevo5Repeated}>
         {$Containers.Footer.value}
         </div>
         {if !$smarty.foreach.pagingLoop.last}

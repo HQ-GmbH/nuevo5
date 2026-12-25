@@ -46,7 +46,7 @@
                     {$alt = $sArticle.title|escape}
 
                     {if $sArticleMedia.description}
-                        {$alt = $sArticleMedia.description}
+                        {$alt = $sArticleMedia.description|escape}
                     {/if}
 
                     {if !$sArticleMedia.preview}

@@ -1,4 +1,5 @@
-<style type="text/css">
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}<style type="text/css">
     div, strong, p, b, i, em { margin: 0; padding: 0 }
     p, .topbar {
         margin: 0 0 20px;
@@ -25,7 +26,7 @@
     .label {
         width: 400px;
         margin: 0 0 0 25px;
-        color: #999;
+        color: #737373;
     }
     .space {
         height: 35px;

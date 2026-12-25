@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category    Shopware
  * @package     Emotion
  * @subpackage  View
@@ -213,7 +216,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
             failure: function(form, action) {
                 var msg =  '{s name="emotion/emotion_import_failure_message"}{/s}';
                 if (action.result.message) {
-                    msg = action.result.message;
+                    msg = Ext.String.htmlEncode(action.result.message);
                 }
 
                 return Shopware.Notification.createGrowlMessage(
@@ -243,7 +246,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
 
                     Shopware.Notification.createGrowlMessage(
                         '{s name="emotion/emotion_import_failure"}{/s}',
-                        result.message
+                        Ext.String.htmlEncode(result.message)
                     );
 
                     me.cleanupImport(null, path);

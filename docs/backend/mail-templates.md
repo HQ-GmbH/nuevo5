@@ -56,6 +56,10 @@ E-Mail-Vorlagen laufen mit der Sicherheitsrichtlinie des Shops (`template_securi
 ],
 ```
 
+**Einstellungen des Shops:** `{config name=…}` und `$sConfig` geben Einstellungen aus, die im Backend als Passwort oder Schlüssel geführt werden, leer aus. Braucht eine Vorlage eine davon, steht ihr Name in `config.php`: `'template_security' => ['mail_settings' => ['meineEinstellung']]`.
+
+**Weitere Texte mit denselben Regeln:** Newsletter samt ihren Vorlagen, Textbausteine und Stile der Belege, Kopf, Inhalt und Fuß der Produktexporte sowie die Vorlagen für SEO-Adressen (`Nuevo5\Components\Template\StoredTemplates`). Die Ausnahmen in `config.php` gelten auch dort. Ein gesperrter Befehl beendet den Vorgang mit einer Meldung, die ihn nennt. Die Vorlagendateien des Themes, auch die der Belege, sind nicht betroffen. Plugins, die solche Texte selbst ausführen, können `StoredTemplates::fetch($template, $text, $daten)` verwenden.
+
 Plugins brauchen keine Ausnahme: Sie melden an, was ihre Vorlagen brauchen, z. B. im Ereignis `TemplateMail_CreateMail_MailContext`.
 
 ```php

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Supplier
  * @subpackage View
@@ -206,7 +209,14 @@ Ext.define('Shopware.apps.Supplier.view.main.List', {
      * @return String
      */
     urlColumn: function (value) {
-        return Ext.String.format('{literal}<a h' + 'ref="{0}" target="_blank">{1}</a>{/literal}', value, value);
+        var link = Ext.String.htmlEncode(value || '');
+
+        // Other addresses than those of a website are only shown
+        if (!/^\s*(https?:\/\/|\/|www\.)/i.test(value || '')) {
+            return link;
+        }
+
+        return Ext.String.format('{literal}<a h' + 'ref="{0}" target="_blank" rel="noopener">{1}</a>{/literal}', link, link);
     },
 
     /**
@@ -216,7 +226,7 @@ Ext.define('Shopware.apps.Supplier.view.main.List', {
      * @return String
      */
     nameColumn: function (value) {
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
 
     /**

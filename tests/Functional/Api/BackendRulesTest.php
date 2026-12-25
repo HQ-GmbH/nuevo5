@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Api;
 
+use Shopware\Components\Api\Resource\Customer;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 /**
@@ -49,6 +50,33 @@ class BackendRulesTest extends AbstractApiTestCase
         }
 
         static::assertSame(400, $this->request('GET', '/api/users?filter[apiKey]=demo')[0]);
+    }
+
+    public function testCustomersAreAnsweredWithoutSecrets(): void
+    {
+        [$status, $list] = $this->request('GET', '/api/customers?limit=2');
+        static::assertSame(200, $status);
+        [$status, $one] = $this->request('GET', '/api/customers/1');
+        static::assertSame(200, $status);
+        foreach ([...$list['data'], $one['data']] as $customer) {
+            static::assertIsArray($customer);
+            static::assertSame([], array_intersect(Customer::SECRET_FIELDS, array_keys($customer)));
+        }
+    }
+
+    public function testListsNeedValidFiltersAndSortings(): void
+    {
+        foreach (['filter=%7B', 'sort=text', 'filter=5', 'sort[0][property][]=name', 'sort=%5B%7B%22property%22%3A%22name%22%2C%22direction%22%3A%5B%5D%7D%5D'] as $query) {
+            [$status, $answer] = $this->request('GET', '/api/articles?limit=1&' . $query);
+            static::assertSame([400, false], [$status, $answer['success']], $query);
+        }
+        foreach (['', 'filter=', 'filter[active]=1', 'filter[0][property]=active&filter[0][value]=1', 'sort=' . rawurlencode('[{"property":"name","direction":"ASC"}]'), 'sort[0][property]=name'] as $query) {
+            [$status, $answer] = $this->request('GET', '/api/articles?limit=1&' . $query);
+            static::assertSame([200, true, 1], [$status, $answer['success'], \count($answer['data'])], $query);
+        }
+        // Without a value: records in which the field is empty
+        [$status, $answer] = $this->request('GET', '/api/articles?limit=1&filter[0][property]=name');
+        static::assertSame([200, true, []], [$status, $answer['success'], $answer['data']]);
     }
 
     /**

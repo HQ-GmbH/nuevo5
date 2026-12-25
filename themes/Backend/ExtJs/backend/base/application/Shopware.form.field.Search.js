@@ -1,3 +1,7 @@
+/**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ */
 
 //{namespace name="backend/application/main"}
 
@@ -200,9 +204,9 @@ Ext.define('Shopware.form.field.Search', {
             getInnerTpl: [
                 '{literal}' +
                     '<a class="search-item">' +
-                        '<h4>{name}</h4>' +
+                        '<h4>{name:htmlEncode}</h4>' +
                         '<tpl if="values.description">' +
-                            '<br /><span>{[Ext.util.Format.ellipsis(values.description, 150)]}</span>' +
+                            '<br /><span>{[Ext.String.htmlEncode(Ext.util.Format.ellipsis(Ext.String.getText(values.description), 150))]}</span>' +
                         '</tpl>' +
                     '</a>' +
                 '{/literal}'

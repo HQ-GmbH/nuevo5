@@ -287,6 +287,14 @@ class EntityAccess
     }
 
     /**
+     * @return list<string> types of translations that need a right
+     */
+    public static function translationTypes(): array
+    {
+        return [...array_keys(self::TRANSLATIONS), ...array_keys(self::ATTRIBUTE_TABLES)];
+    }
+
+    /**
      * Rights to read or save translations of a type.
      *
      * @return Rights|null

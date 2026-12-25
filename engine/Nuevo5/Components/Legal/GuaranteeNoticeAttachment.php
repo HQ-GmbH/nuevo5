@@ -20,8 +20,10 @@ namespace Nuevo5\Components\Legal;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Pdf\DocumentLanguage;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Pdf\HtmlToPdfRenderer;
 use Shopware_Components_Config;
 use Shopware_Components_Snippet_Manager;
@@ -71,7 +73,8 @@ class GuaranteeNoticeAttachment
         private readonly HtmlToPdfRenderer $renderer,
         private readonly Enlight_Event_EventManager $events,
         private readonly Shopware_Components_Snippet_Manager $snippets,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ?ContextServiceInterface $contextService = null
     ) {
     }
 
@@ -133,9 +136,11 @@ class GuaranteeNoticeAttachment
             $html = GuaranteeNoticeDocument::html(
                 $this->texts($orderNumber, (string) ($variables['sOrderDay'] ?? '')),
                 $notice,
-                $labels
+                $labels,
+                trim((string) $this->config->get('nuevo5GuaranteeNoticeAlt'))
             );
             $html = (string) $this->events->filter(self::EVENT_FILTER_HTML, $html, $arguments);
+            $html = DocumentLanguage::declare($html, $this->locale());
 
             $attachment = [
                 'filename' => GuaranteeNoticeDocument::filename($this->snippet('GuaranteeDocumentFilename'), $orderNumber),
@@ -264,6 +269,18 @@ class GuaranteeNoticeAttachment
             'articleNumber' => $this->snippet('GuaranteeDocumentArticleNumber'),
             'years' => $this->snippet('GuaranteeDocumentYears'),
         ];
+    }
+
+    /**
+     * Language for screen readers; "" if the mail is sent without a shop, e.g. on the command line
+     */
+    private function locale(): string
+    {
+        try {
+            return (string) $this->contextService?->getShopContext()->getShop()->getLocale()?->getLocale();
+        } catch (Throwable) {
+            return '';
+        }
     }
 
     private function snippet(string $name): string

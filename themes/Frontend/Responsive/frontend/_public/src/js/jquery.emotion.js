@@ -891,13 +891,16 @@
         defaults: {
             loadYoutubeVideoCls: '.gdpr--view--button',
 
-            videoUrl: null
+            videoUrl: null,
+
+            videoTitle: 'YouTube'
         },
 
         init: function () {
             var me = this;
             me.applyDataAttributes();
             me.loadYoutubeVideoButton = me.$el.find(me.opts.loadYoutubeVideoCls);
+            $.a11y.button(me.loadYoutubeVideoButton);
 
             me._on(me.loadYoutubeVideoButton, 'click', $.proxy(me.onLoadYoutubeButton, me));
         },
@@ -912,8 +915,11 @@
             videoElement.setAttribute('height', '100%');
             videoElement.setAttribute('frameborder', '0%');
             videoElement.setAttribute('allowfullscreen', '');
+            // nuevo5 (R5, WCAG 2.4.1, 2.4.3, 4.1.2): the video has a name and gets the focus of the removed button.
+            videoElement.setAttribute('title', me.opts.videoTitle);
 
             me.$el.replaceWith(videoElement);
+            videoElement.focus();
         }
     });
 
@@ -1031,6 +1037,24 @@
 
             me.setScaleOrigin(me.opts.scaleOriginX, me.opts.scaleOriginY);
 
+            // nuevo5 (R5, WCAG 2.1.1, 2.4.3): cover and button do the same, one of them is enough for the keyboard.
+            $.a11y.button(me.$videoCover);
+            $.a11y.button(me.$playBtn);
+            if (me.$playBtn.length) {
+                me.$videoCover.attr({ 'tabindex': '-1', 'aria-hidden': 'true' });
+            }
+            if (me.$videoCover.length) {
+                // Its controls are covered until it plays
+                me.$video.attr('tabindex', '-1');
+            }
+
+            // WCAG 2.2.2: nothing moves on its own when the visitor prefers reduced motion.
+            if (me.player.autoplay && $.a11y.prefersReducedMotion()) {
+                me.player.autoplay = false;
+                me.player.pause();
+            }
+            me.updateButtonName();
+
             me.registerEvents();
         },
 
@@ -1044,6 +1068,7 @@
             me._on(me.$video, 'canplay', $.proxy(me.onCanPlay, me));
             me._on(me.$video, 'play', $.proxy(me.onVideoPlay, me));
             me._on(me.$video, 'ended', $.proxy(me.onVideoEnded, me));
+            me._on(me.$video, 'play pause ended', $.proxy(me.updateButtonName, me));
 
             me._on(me.$el, 'emotionResize', $.proxy(me.resizeVideo, me));
 
@@ -1051,6 +1076,17 @@
             me._on(me.$playBtn, 'click', $.proxy(me.onPlayClick, me));
 
             $.publish('plugin/swEmotionVideo/onRegisterEvents', [me]);
+        },
+
+        /**
+         * The name of the buttons tells whether they start or stop the video (WCAG 4.1.2).
+         */
+        updateButtonName: function() {
+            var me = this,
+                name = me.player.paused ? $.a11y.snippet('videoPlay', 'Play video') : $.a11y.snippet('videoPause', 'Stop video');
+
+            me.$playBtn.attr('aria-label', name);
+            me.$videoCover.attr('aria-label', name);
         },
 
         /**
@@ -1089,6 +1125,12 @@
         onVideoPlay: function(event) {
             var me = this;
 
+            me.$video.removeAttr('tabindex');
+
+            // The focus must not get lost with the cover: it goes on to the controls of the video.
+            if (document.activeElement === me.$videoCover[0]) {
+                me.player.focus();
+            }
             me.$videoCover.hide();
 
             $.publish('plugin/swEmotionVideo/onVideoPlay', [me, event]);

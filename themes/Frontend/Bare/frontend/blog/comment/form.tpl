@@ -52,11 +52,12 @@
                     <div class="blog--comments-name">
                         {s name="BlogLabelName" assign="snippetBlogLabelName"}{/s}
                         {s name="RequiredField" namespace="frontend/register/index" assign="snippetRequiredField"}{/s}
-                        <input name="name" type="text" aria-label="{$snippetBlogLabelName|escape}"
-                               placeholder="{$snippetBlogLabelName|escape}{$snippetRequiredField|escape}"
+                        <label for="blog-comment--name" class="field--label">{$snippetBlogLabelName}{$snippetRequiredField}</label>
+                        <input id="blog-comment--name"{if $sErrorFlag.name} aria-invalid="true" aria-describedby="blog-comment--name--error"{/if} name="name" type="text" autocomplete="name"
                                required="required" aria-required="true"
                                value="{$sFormData.name|escape}"
                                class="input--field{if $sErrorFlag.name} has--error{/if}" />
+                        {if $sErrorFlag.name}{include file="frontend/_includes/form_field_error.tpl" fieldId="blog-comment--name" message=$sErrorFlag.name}{/if}
                     </div>
                 {/block}
 
@@ -65,11 +66,12 @@
                     <div class="blog--comments-email">
                         {s name="BlogLabelMail" assign="snippetBlogLabelMail"}{/s}
                         {s name="RequiredField" namespace="frontend/register/index" assign="snippetRequiredField"}{/s}
-                        <input name="eMail" type="email" aria-label="{$snippetBlogLabelMail|escape}"
-                            placeholder="{$snippetBlogLabelMail}{if {config name="OptInVote"}}{$snippetRequiredField}{/if}"
+                        <label for="blog-comment--eMail" class="field--label">{$snippetBlogLabelMail}{if {config name="OptInVote"}}{$snippetRequiredField}{/if}</label>
+                        <input id="blog-comment--eMail"{if $sErrorFlag.eMail} aria-invalid="true" aria-describedby="blog-comment--eMail--error"{/if} name="eMail" type="email" autocomplete="email"
                             {if {config name="OptInVote"}}required="required" aria-required="true"{/if}
                             value="{$sFormData.eMail|escape}"
                             class="input--field{if $sErrorFlag.eMail} has--error{/if}" />
+                        {if $sErrorFlag.eMail}{include file="frontend/_includes/form_field_error.tpl" fieldId="blog-comment--eMail" message=$sErrorFlag.eMail}{/if}
                     </div>
                 {/block}
 
@@ -77,31 +79,36 @@
                 {block name='frontend_blog_comments_input_summary'}
                     <div class="blog--comments-summary">
                         {s name="BlogLabelSummary" assign="snippetBlogLabelSummary"}{/s}
-                        <input name="headline" aria-label="{$snippetBlogLabelSummary|escape}"
+                        <label for="blog-comment--headline" class="field--label">{$snippetBlogLabelSummary}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <input id="blog-comment--headline"{if $sErrorFlag.headline} aria-invalid="true" aria-describedby="blog-comment--headline--error"{/if} name="headline"
                                type="text"
-                               placeholder="{$snippetBlogLabelSummary|escape}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                required="required" aria-required="true"
                                value="{$sFormData.headline|escape}"
                                class="input--field{if $sErrorFlag.headline} has--error{/if}" />
+                        {if $sErrorFlag.headline}{include file="frontend/_includes/form_field_error.tpl" fieldId="blog-comment--headline" message=$sErrorFlag.headline}{/if}
                     </div>
                 {/block}
 
                 {* Voting *}
                 {block name='frontend_blog_comments_input_voting'}
-                    <div class="blog--comments-voting select-field">
-                        <select aria-label="{s name="BlogLabelRating"}{/s}" required="required" aria-required="true" name="points" class="text{if $sErrorFlag.points} has--error{/if}">
-                            <option value="">{s name="BlogLabelRating"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</option>
-                            <option value="10"{if $sFormData.points == 10} selected="selected"{/if}>{s name="rate10"}{/s}</option>
-                            <option value="9"{if $sFormData.points == 9} selected="selected"{/if}>{s name="rate9"}{/s}</option>
-                            <option value="8"{if $sFormData.points == 8} selected="selected"{/if}>{s name="rate8"}{/s}</option>
-                            <option value="7"{if $sFormData.points == 7} selected="selected"{/if}>{s name="rate7"}{/s}</option>
-                            <option value="6"{if $sFormData.points == 6} selected="selected"{/if}>{s name="rate6"}{/s}</option>
-                            <option value="5"{if $sFormData.points == 5} selected="selected"{/if}>{s name="rate5"}{/s}</option>
-                            <option value="4"{if $sFormData.points == 4} selected="selected"{/if}>{s name="rate4"}{/s}</option>
-                            <option value="3"{if $sFormData.points == 3} selected="selected"{/if}>{s name="rate3"}{/s}</option>
-                            <option value="2"{if $sFormData.points == 2} selected="selected"{/if}>{s name="rate2"}{/s}</option>
-                            <option value="1"{if $sFormData.points == 1} selected="selected"{/if}>{s name="rate1"}{/s}</option>
-                        </select>
+                    <div class="blog--comments-voting">
+                        <label for="blog-comment--points" class="field--label">{s name="BlogLabelRating"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <div class="select-field">
+                            <select id="blog-comment--points"{if $sErrorFlag.points} aria-invalid="true" aria-describedby="blog-comment--points--error"{/if} required="required" aria-required="true" name="points" class="text{if $sErrorFlag.points} has--error{/if}">
+                                <option value="">{s name="BlogLabelRating"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</option>
+                                <option value="10"{if $sFormData.points == 10} selected="selected"{/if}>{s name="rate10"}{/s}</option>
+                                <option value="9"{if $sFormData.points == 9} selected="selected"{/if}>{s name="rate9"}{/s}</option>
+                                <option value="8"{if $sFormData.points == 8} selected="selected"{/if}>{s name="rate8"}{/s}</option>
+                                <option value="7"{if $sFormData.points == 7} selected="selected"{/if}>{s name="rate7"}{/s}</option>
+                                <option value="6"{if $sFormData.points == 6} selected="selected"{/if}>{s name="rate6"}{/s}</option>
+                                <option value="5"{if $sFormData.points == 5} selected="selected"{/if}>{s name="rate5"}{/s}</option>
+                                <option value="4"{if $sFormData.points == 4} selected="selected"{/if}>{s name="rate4"}{/s}</option>
+                                <option value="3"{if $sFormData.points == 3} selected="selected"{/if}>{s name="rate3"}{/s}</option>
+                                <option value="2"{if $sFormData.points == 2} selected="selected"{/if}>{s name="rate2"}{/s}</option>
+                                <option value="1"{if $sFormData.points == 1} selected="selected"{/if}>{s name="rate1"}{/s}</option>
+                            </select>
+                        </div>
+                        {if $sErrorFlag.points}{include file="frontend/_includes/form_field_error.tpl" fieldId="blog-comment--points" message=$sErrorFlag.points}{/if}
                     </div>
                 {/block}
 
@@ -109,9 +116,9 @@
                 {block name='frontend_blog_comments_input_comment'}
                     <div class="blog--comments-opinion">
                         {s name="BlogLabelComment" assign="snippetBlogLabelComment"}{/s}
-                        <textarea name="comment" type="text" aria-label="{$snippetBlogLabelComment|escape}" placeholder="{$snippetBlogLabelComment|escape}" class="input--field{if $sErrorFlag.comment} has--error{/if}" rows="5" cols="5">
-                            {$sFormData.comment|escape}
-                        </textarea>
+                        <label for="blog-comment--comment" class="field--label">{$snippetBlogLabelComment|replace:':':''}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <textarea id="blog-comment--comment"{if $sErrorFlag.comment} aria-invalid="true" aria-describedby="blog-comment--comment--error"{/if} name="comment" required="required" aria-required="true" class="input--field{if $sErrorFlag.comment} has--error{/if}" rows="5" cols="5">{$sFormData.comment|escape}</textarea>
+                        {if $sErrorFlag.comment}{include file="frontend/_includes/form_field_error.tpl" fieldId="blog-comment--comment" message=$sErrorFlag.comment}{/if}
                     </div>
                 {/block}
 
@@ -125,12 +132,12 @@
                             {/block}
 
                             {block name='frontend_blog_comments_input_captcha_notice'}
-                                <strong class="captcha--notice">{s name="BlogLabelCaptcha"}{/s}</strong>
+                                <strong class="captcha--notice"><label for="blog-comment--sCaptcha">{s name="BlogLabelCaptcha"}{/s}</label></strong>
                             {/block}
 
                             {block name='frontend_blog_comments_input'}
                                 <div class="captcha--code">
-                                    <input type="text" name="sCaptcha" class="input--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
+                                    <input id="blog-comment--sCaptcha" type="text" name="sCaptcha" class="input--field{if $sErrorFlag.sCaptcha} has--error{/if}" required="required" aria-required="true" />
                                 </div>
                             {/block}
                         </div>

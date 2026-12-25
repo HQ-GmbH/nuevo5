@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -149,7 +152,7 @@ Ext.define('Enlight.app.WindowManagement', {
         btn = Ext.create('Ext.button.Button', {
             cls: me.defaultCls,
             iconCls: me.defaultIconCls,
-            text: Ext.util.Format.htmlEncode(text || 'Window'),
+            text: Ext.String.htmlEncode(Ext.String.getText(text || 'Window')),
             responsibleView: view,
             handler: me.onButtonClick
         });

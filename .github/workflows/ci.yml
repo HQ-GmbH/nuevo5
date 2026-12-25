@@ -147,6 +147,12 @@ jobs:
             -   name: Type check and build
                 run: npm run build --prefix ./admin-app
 
+            # The build above writes them; a second run must give the same, and the check of a package must accept them
+            -   name: Minified copies of the theme scripts
+                run: |
+                    npm run theme-javascript --prefix ./admin-app -- --check
+                    php .github/scripts/check-theme-javascript.php
+
             -   name: Size of the initial bundle (budget)
                 run: bash .github/scripts/check-admin-bundle.sh
 
@@ -358,7 +364,7 @@ jobs:
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 env:
-                    # tests/Functional/Components/EInvoice: e-invoices of demo orders for the KoSIT validation below
+                    # tests/Functional/Components/EInvoice and Pdf: e-invoices and PDFs of demo orders for the validation below
                     NUEVO5_E_INVOICE_SAMPLES: ${{ runner.temp }}/e-invoices
                 run: php tests/phpunit-parallel.php --parts=3 -- --exclude-group=elasticSearch
 
@@ -389,7 +395,7 @@ jobs:
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/check-e-invoices.sh "${{ runner.temp }}/e-invoices"
 
-            -   name: ZUGFeRD PDFs of demo orders (veraPDF, PDF/A-3)
+            -   name: PDF documents of demo orders (veraPDF, PDF/UA-1, ZUGFeRD also PDF/A-3)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/check-pdfa.sh "${{ runner.temp }}/e-invoices"
 
@@ -557,6 +563,12 @@ jobs:
                 id: init
                 run: make init
 
+            # The browser gets the same scripts as from a release package
+            -   name: Minified copies of the theme scripts
+                run: |
+                    npm ci --prefix ./admin-app
+                    npm run theme-javascript --prefix ./admin-app
+
             -   name: axe-core (WCAG 2.1 A/AA)
                 env:
                     A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report
@@ -568,9 +580,7 @@ jobs:
                 id: admin-build
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 working-directory: admin-app
-                run: |
-                    npm ci
-                    npx --no-install vite build
+                run: npx --no-install vite build
 
             -   name: New backend, all module pages (browser, axe-core)
                 if: ${{ !cancelled() && steps.admin-build.outcome == 'success' }}

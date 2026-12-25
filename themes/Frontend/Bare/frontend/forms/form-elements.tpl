@@ -3,7 +3,7 @@
 {namespace name="frontend/forms/elements"}
 
 {block name='frontend_forms_form_elements'}
-    <form id="support" name="support" class="{$sSupport.class}" method="post" action="{url action='index' id=$id}" enctype="multipart/form-data">
+    <form id="support" name="support" class="{$sSupport.class|escape:'html':'UTF-8':false}" method="post" action="{url action='index' id=$id}" enctype="multipart/form-data">
         <input type="hidden" name="forceMail" value="{$forceMail|escape}">
 
         {* Form Content *}
@@ -58,9 +58,9 @@
                     <div class="forms--captcha">
                         {if {config name="captchaMethod"} === 'legacy'}
                             <div class="captcha--placeholder"{if $sSupport.sErrors.e.sCaptcha} data-hasError="true"{/if} data-src="{url module=widgets controller=Captcha action=refreshCaptcha}"></div>
-                            <strong class="captcha--notice">{s name='SupportLabelCaptcha'}{/s}</strong>
+                            <strong class="captcha--notice"><label for="support--sCaptcha">{s name='SupportLabelCaptcha'}{/s}</label></strong>
                             <div class="captcha--code">
-                                <input type="text" required="required" aria-required="true" name="sCaptcha"{if $sSupport.sErrors.e.sCaptcha} class="has--error"{/if} />
+                                <input id="support--sCaptcha" type="text" required="required" aria-required="true" name="sCaptcha"{if $sSupport.sErrors.e.sCaptcha} class="has--error"{/if} />
                             </div>
                         {else}
                             {$captchaName = {config name="captchaMethod"}}

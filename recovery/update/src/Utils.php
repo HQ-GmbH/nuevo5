@@ -193,6 +193,12 @@ class Utils
         return $selectedLanguage;
     }
 
+    public static function needsInstallerLock(string $shopPath, string $updateFilesPath): bool
+    {
+        return is_file($shopPath . '/config.php')
+            && (is_dir($shopPath . '/recovery/install') || ($updateFilesPath !== '' && is_dir($updateFilesPath . '/recovery/install')));
+    }
+
     /**
      * @param string $shopPath
      *

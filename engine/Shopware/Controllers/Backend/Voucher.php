@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\AdminApi\ImportExport\TableValues;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -264,10 +265,12 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
         if (!\is_resource($fp)) {
             throw new RuntimeException('Could not open temporary stream');
         }
-        fputcsv($fp, array_keys($resultArray[0]), ';', '"', '\\');
+        if ($resultArray !== []) {
+            fputcsv($fp, array_keys($resultArray[0]), ';', '"', '\\');
+        }
 
         foreach ($resultArray as $value) {
-            fputcsv($fp, $value, ';', '"', '\\');
+            fputcsv($fp, array_map(TableValues::protectCell(...), $value), ';', '"', '\\');
         }
         fclose($fp);
     }
@@ -512,7 +515,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
     private function generateCode($codePattern)
     {
         if (empty($codePattern)) {
-            return strtoupper(substr(uniqid('', true), 6, 8));
+            return Random::getString(8, '23456789ABCDEFGHJKLMNPQRSTUVWXYZ');
         }
         $codePattern = $this->replaceAllMatchingPatterns($codePattern, range('A', 'Z'), '%s');
         $codePattern = $this->replaceAllMatchingPatterns($codePattern, range('0', '9'), '%d');
@@ -552,7 +555,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
     {
         $allPatternsReplaced = false;
         while (!$allPatternsReplaced) {
-            $generatedCode = (string) preg_replace('/\\' . $pattern . '/', (string) $range[Random::getInteger(1, \count($range) - 1)], $generatedCode, 1);
+            $generatedCode = (string) preg_replace('/\\' . $pattern . '/', (string) $range[Random::getInteger(0, \count($range) - 1)], $generatedCode, 1);
             $allPatternsReplaced = substr_count($generatedCode, $pattern) == 0;
         }
 

@@ -70,7 +70,7 @@
                     <div class="tab--container" data-tab-id="productStreamSliderId-{$relatedProductStream.id}">
                         {block name="frontend_detail_index_tabs_related_product_streams_inner"}
                             <div class="tab--header">
-                                <a href="#" class="tab--title" title="{$relatedProductStream.name}">{$relatedProductStream.name}</a>
+                                <a href="#" class="tab--title" title="{$relatedProductStream.name|escape:'html':'UTF-8':false}">{$relatedProductStream.name}</a>
                             </div>
                             <div class="tab--content content--related-product-streams-{$key}">
                                 {include file='frontend/detail/tabs/product_streams.tpl'}

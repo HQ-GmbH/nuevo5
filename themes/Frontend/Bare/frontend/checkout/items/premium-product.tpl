@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/checkout/cart_item"}
 
 <div class="table--tr block-group row--premium-product{if $isLast} is--last-row{/if}">
@@ -14,7 +16,7 @@
                             {block name="frontend_checkout_cart_item_image_container"}
                                 <div class="table--media-outer">
                                     <div class="table--media-inner">
-                                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags}" class="table--media-link"
+                                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags|escape}" class="table--media-link"
                                             {if {config name="detailmodal"} && {controllerAction|lower} === 'confirm'}
                                                 data-modalbox="true"
                                                 data-content="{url controller="detail" action="productQuickView" ordernumber="{$sBasketItem.ordernumber}" fullPath}"
@@ -53,7 +55,7 @@
 
                     {* Product name *}
                     {block name='frontend_checkout_cart_item_premium_premium_details_title'}
-                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags}" class="content--title"
+                        <a href="{$sBasketItem.linkDetails}" title="{$sBasketItem.articlename|strip_tags|escape}" class="content--title"
                             {if {config name="detailmodal"} && {controllerAction|lower} === 'confirm'}
                                 data-modalbox="true"
                                 data-content="{url controller="detail" action="productQuickView" ordernumber="{$sBasketItem.ordernumber}" fullPath}"
@@ -99,8 +101,9 @@
                   method="post">
                 {s name="CartItemLinkDelete" assign="snippetCartItemLinkDelete"}{/s}
                 <button type="submit" class="btn is--small column--actions-link"
-                        title="{$snippetCartItemLinkDelete|escape}">
-                    <i class="icon--cross"></i>
+                        title="{$snippetCartItemLinkDelete|escape}"
+                            aria-label="{$snippetCartItemLinkDelete|escape}: {$sBasketItem.articlename|strip_tags|escape}">
+                    <i class="icon--cross" aria-hidden="true"></i>
                 </button>
             </form>
         </div>

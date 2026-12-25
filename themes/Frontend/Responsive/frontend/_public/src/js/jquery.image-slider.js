@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, Modernizr, window, Math) {
     'use strict';
 
@@ -499,6 +501,7 @@
             if (opts.dotNavigation) {
                 me._$dotNav = me.$el.find(opts.dotNavSelector);
                 me._$dots = me._$dotNav.find(opts.dotLinkSelector);
+                me.nameControls(me._$dots);
                 me.setActiveDot(me._slideIndex);
             }
 
@@ -510,6 +513,7 @@
 
             if (opts.thumbnails) {
                 me.trackThumbnailControls();
+                me.nameControls(me._$thumbnails);
                 me.setActiveThumbnail(me._slideIndex);
             }
 
@@ -650,6 +654,7 @@
 
             if (opts.thumbnails) {
                 me._$thumbnails.each($.proxy(me.applyClickEventHandler, me));
+                me._on(me._$thumbnails, 'focus', $.proxy(me.onThumbnailFocus, me));
 
                 me._on(me._$thumbnailArrowPrev, 'click touchstart', $.proxy(me.onThumbnailPrevArrowClick, me));
                 me._on(me._$thumbnailArrowNext, 'click touchstart', $.proxy(me.onThumbnailNextArrowClick, me));
@@ -665,6 +670,15 @@
             }
 
             if (opts.autoSlide) {
+                // WCAG 2.2.2: the movement can be stopped, rests while the slider has the keyboard focus and does not
+                // start by itself when the visitor prefers reduced motion.
+                if (me._itemCount > 1) {
+                    me._autoSlidePause = $.a11y.pauseControl(me.$el, {
+                        stop: $.proxy(me.stopAutoSlide, me),
+                        start: $.proxy(me.startAutoSlide, me)
+                    });
+                }
+
                 me.startAutoSlide();
 
                 me._on(me.$el, 'mouseenter', $.proxy(me.stopAutoSlide, me));
@@ -984,6 +998,7 @@
             event.preventDefault();
 
             me.slidePrev();
+            me.announceSlide();
 
             $.publish('plugin/swImageSlider/onLeftArrowClick', [me, event]);
         },
@@ -1001,6 +1016,7 @@
             event.preventDefault();
 
             me.slideNext();
+            me.announceSlide();
 
             $.publish('plugin/swImageSlider/onRightArrowClick', [me, event]);
         },
@@ -1123,6 +1139,39 @@
             me.trackThumbnailControls();
 
             $.publish('plugin/swImageSlider/onThumbnailSlideMove', [me, event, pointerA.clientX, pointerA.clientY]);
+        },
+
+        /**
+         * Moves a thumbnail focused with the keyboard into the visible part (WCAG 2.4.7).
+         *
+         * @event onThumbnailFocus
+         * @param {jQuery.Event} event
+         */
+        onThumbnailFocus: function (event) {
+            var me = this,
+                $thumbnail = $(event.currentTarget),
+                isHorizontal = me._thumbnailOrientation === 'horizontal',
+                orientation = isHorizontal ? 'left' : 'top',
+                container = me._$thumbnailContainer[0],
+                size = isHorizontal ? me._$thumbnailContainer.width() : me._$thumbnailContainer.height(),
+                start = $thumbnail.position()[orientation],
+                end = start + (isHorizontal ? $thumbnail.outerWidth() : $thumbnail.outerHeight());
+
+            if (!$.a11y.isKeyboardFocus(event.currentTarget)) {
+                return;
+            }
+
+            // The browser scrolls the clipped container on its own, which would add up to the offset of the slide.
+            container.scrollLeft = 0;
+            container.scrollTop = 0;
+
+            if (start + me._thumbnailOffset < 0) {
+                me.setThumbnailSlidePosition(-start, false);
+            } else if (end + me._thumbnailOffset > size) {
+                me.setThumbnailSlidePosition(size - end, false);
+            }
+
+            me.trackThumbnailControls();
         },
 
         /**
@@ -1340,6 +1389,7 @@
             me._on($el, 'click', function (event) {
                 event.preventDefault();
                 me.slide(i);
+                me.announceSlide();
             });
 
             $.publish('plugin/swImageSlider/onApplyClickEventHandler', [me, index, el]);
@@ -1366,6 +1416,7 @@
             me._$arrowLeft = $('<a>', {
                 class: 'force--3d ' + opts.leftArrowCls + ((opts.loopSlides || me._slideIndex > 0) && me._itemCount > 1 ? '' : hiddenClass)
             }).appendTo(me._$slideContainer);
+            $.a11y.button(me._$arrowLeft, $.a11y.snippet('sliderPrevious', 'Previous'));
 
             /**
              * Right slide arrow element.
@@ -1377,6 +1428,7 @@
             me._$arrowRight = $('<a>', {
                 class: 'force--3d ' + opts.rightArrowCls + ((opts.loopSlides || me._slideIndex < me._itemCount - 1) && me._itemCount > 1 ? '' : hiddenClass)
             }).appendTo(me._$slideContainer);
+            $.a11y.button(me._$arrowRight, $.a11y.snippet('sliderNext', 'Next'));
 
             $.publish('plugin/swImageSlider/onCreateArrows', [me, me._$arrowLeft, me._$arrowRight]);
         },
@@ -1415,6 +1467,9 @@
             me._$thumbnailArrowNext = $('<a>', {
                 class: opts.thumbnailArrowCls + ' ' + nextClass
             }).appendTo(me._$thumbnailContainer);
+
+            // Every thumbnail can be reached with Tab and is moved into view then; the arrows are only for the pointer.
+            me._$thumbnailArrowPrev.add(me._$thumbnailArrowNext).attr('aria-hidden', 'true');
 
             $.publish('plugin/swImageSlider/onCreateThumbnailArrows', [me, me._$thumbnailArrowPrev, me._$thumbnailArrowNext]);
         },
@@ -1507,9 +1562,56 @@
 
             me._$currentImage = $(me._$images[index]);
 
+            me.updateItemStates(index || me._slideIndex);
             me.updateMaxZoomValue();
 
             $.publish('plugin/swImageSlider/onSetIndex', [me, index]);
+        },
+
+        /**
+         * Dots and thumbnails switch the image: buttons with the number of the image, as all images of a product may have
+         * the same text (WCAG 2.4.6, 4.1.2).
+         *
+         * @public
+         * @method nameControls
+         * @param {jQuery} $controls
+         */
+        nameControls: function ($controls) {
+            $controls.each(function (i, el) {
+                var $control = $(el),
+                    alt = $control.find('img[alt]').first().attr('alt'),
+                    fallback = $control.attr('title') || $control.text();
+
+                $.a11y.button($control, $.a11y.format('sliderGoTo', [i + 1, $controls.length], fallback) + (alt ? ': ' + alt : ''));
+            });
+        },
+
+        /**
+         * Only the visible slide can be reached with the keyboard and is read by screen readers (WCAG 1.3.2, 2.4.7).
+         *
+         * @public
+         * @method updateItemStates
+         * @param {Number} index
+         */
+        updateItemStates: function (index) {
+            var me = this;
+
+            me._$items.each(function (i, el) {
+                $(el).attr('inert', i === index ? null : '');
+            });
+        },
+
+        /**
+         * Tells screen reader users which slide is shown after they moved the slider (WCAG 4.1.3).
+         *
+         * @public
+         * @method announceSlide
+         */
+        announceSlide: function () {
+            var me = this,
+                name = me._$items.eq(me._slideIndex).find('img[alt]').first().attr('alt');
+
+            $.a11y.announce($.a11y.format('sliderPosition', [me._slideIndex + 1, me._itemCount]) + (name ? ': ' + name : ''));
         },
 
         /**
@@ -1625,9 +1727,9 @@
                 newPos = Math.max(posA, slideOffset);
             }
 
-            me._$thumbnails.removeClass(activeClass);
+            me._$thumbnails.removeClass(activeClass).removeAttr('aria-current');
 
-            $thumbnail.addClass(activeClass);
+            $thumbnail.addClass(activeClass).attr('aria-current', 'true');
 
             me.setThumbnailSlidePosition(newPos, true);
 
@@ -1646,8 +1748,8 @@
                 $dots = me._$dots;
 
             if (me.opts.dotNavigation && $dots) {
-                $dots.removeClass(me.opts.activeStateClass);
-                $dots.eq(index || me._slideIndex).addClass(me.opts.activeStateClass);
+                $dots.removeClass(me.opts.activeStateClass).removeAttr('aria-current');
+                $dots.eq(index || me._slideIndex).addClass(me.opts.activeStateClass).attr('aria-current', 'true');
             }
 
             $.publish('plugin/swImageSlider/onSetActiveDot', [me, index]);
@@ -1747,6 +1849,10 @@
 
             me.stopAutoSlide(me._slideInterval);
 
+            if (me._autoSlidePause && me._autoSlidePause.isPaused()) {
+                return;
+            }
+
             me._slideInterval = window.setTimeout($.proxy(me.slideNext, me), me.opts.autoSlideInterval);
 
             $.publish('plugin/swImageSlider/onStartAutoSlide', [me, me._slideInterval]);
@@ -1797,7 +1903,7 @@
 
             me.resetTransformation(true, function () {
                 if (transitionProperty && transformProperty) {
-                    slideStyle[transitionProperty] = 'all ' + opts.animationSpeed + 'ms ' + opts.animationEasing;
+                    slideStyle[transitionProperty] = $.a11y.prefersReducedMotion() ? 'none' : 'all ' + opts.animationSpeed + 'ms ' + opts.animationEasing;
                     slideStyle[transformProperty] = 'translateX(' + (index * -100) + '%)';
 
                     if (typeof callback === 'function') {
@@ -1813,12 +1919,15 @@
 
             me._$currentImage = $(me._$images[index]);
 
+            me.updateItemStates(index);
             me.loadNeighbours(index);
             me.updateMaxZoomValue();
 
             if (opts.arrowControls) {
-                me._$arrowLeft.toggleClass(opts.hiddenClass, !opts.loopSlides && index <= 0);
-                me._$arrowRight.toggleClass(opts.hiddenClass, !opts.loopSlides && index >= me._itemCount - 1);
+                $.a11y.keepFocus([me._$arrowLeft, me._$arrowRight], function () {
+                    me._$arrowLeft.toggleClass(opts.hiddenClass, !opts.loopSlides && index <= 0);
+                    me._$arrowRight.toggleClass(opts.hiddenClass, !opts.loopSlides && index >= me._itemCount - 1);
+                });
             }
 
             $.publish('plugin/swImageSlider/onSlide', [me, index, callback]);
@@ -1904,11 +2013,12 @@
             me.resetTransformation(false);
 
             me._$slideContainer = null;
+            me._$items.removeAttr('inert');
             me._$items = null;
             me._$currentImage = null;
 
             if (opts.dotNavigation && me._$dots) {
-                me._$dots.removeClass(me.opts.activeStateClass);
+                $.a11y.removeButton(me._$dots.removeClass(me.opts.activeStateClass).removeAttr('aria-current aria-label'));
                 me._$dotNav = null;
                 me._$dots = null;
             }
@@ -1925,12 +2035,16 @@
                 me._$thumbnailContainer = null;
                 me._$thumbnailSlide = null;
 
-                me._$thumbnails.removeClass(me.opts.activeStateClass);
+                $.a11y.removeButton(me._$thumbnails.removeClass(me.opts.activeStateClass).removeAttr('aria-current aria-label'));
                 me._$thumbnails = null;
             }
 
             if (opts.autoSlide) {
                 me.stopAutoSlide();
+
+                if (me._autoSlidePause) {
+                    me._autoSlidePause.destroy();
+                }
             }
 
             StateManager.off('resize', me.onResize, me);

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {if $sFilterDate && $sFilterDate|@count > 1}
 
     {* Filter by date *}
@@ -6,7 +8,7 @@
 
             {* Filter headline *}
             {block name="frontend_blog_filter_date_headline"}
-                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger">
+                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger" role="heading" aria-level="2">
                     {s name="BlogHeaderFilterDate"}{/s}<span class="filter--expand-collapse collapse--toggler"></span>
                 </div>
             {/block}
@@ -20,7 +22,7 @@
                             {if !$date.removeProperty}
                                 {if $smarty.get.sFilterDate==$date.dateFormatDate}
                                     {$filterDateActive=true}
-                                    <li class="filter--entry is--active"><a href="{$date.link}" class="filter--entry-link is--active is--bold" title="{$date.dateFormatDate|escape}">{$date.dateFormatDate|date_format:$snippetBlogHeaderFilterDateFormat} ({$date.dateCount})</a></li>
+                                    <li class="filter--entry is--active"><a href="{$date.link}" class="filter--entry-link is--active is--bold" aria-current="true" title="{$date.dateFormatDate|escape}">{$date.dateFormatDate|date_format:$snippetBlogHeaderFilterDateFormat} ({$date.dateCount})</a></li>
                                 {else}
                                     <li class="filter--entry{if $date@last} is--last{/if}"><a href="{$date.link}" class="filter--entry-link" title="{$date.dateFormatDate|escape}">{$date.dateFormatDate|date_format:$snippetBlogHeaderFilterDateFormat} ({$date.dateCount})</a></li>
                                 {/if}
@@ -44,7 +46,7 @@
 
             {* Filter headline *}
             {block name="frontend_blog_filter_author_headline"}
-                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger">
+                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger" role="heading" aria-level="2">
                     {s name="BlogHeaderFilterAuthor"}{/s}<span class="filter--expand-collapse collapse--toggler"></span>
                 </div>
             {/block}
@@ -57,9 +59,9 @@
                             {if !$author.removeProperty}
                                 {if $smarty.get.sFilterAuthor==$author.name|urlencode}
                                     {$filterAuthorActive=true}
-                                    <li class="is--active"><a href="{$author.link}" title="{$author.name|escape}" class="filter--entry-link is--active is--bold">{$author.name} ({$author.authorCount})</a></li>
+                                    <li class="is--active"><a href="{$author.link}" title="{$author.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$author.name|escape:'html':'UTF-8':false} ({$author.authorCount})</a></li>
                                 {else}
-                                    <li class="filter--entry{if $author@last} is--last{/if}"><a href="{$author.link}" class="filter--entry-link" title="{$author.name|escape}">{$author.name} ({$author.authorCount})</a></li>
+                                    <li class="filter--entry{if $author@last} is--last{/if}"><a href="{$author.link}" class="filter--entry-link" title="{$author.name|escape}">{$author.name|escape:'html':'UTF-8':false} ({$author.authorCount})</a></li>
                                 {/if}
                             {elseif $filterAuthorActive}
                                 {s name="FilterLinkDefault" namespace="frontend/listing/filter_properties" assign="snippetFilterLinkDefault"}{/s}
@@ -81,7 +83,7 @@
 
             {* Filter headline *}
             {block name="frontend_blog_filter_tags_headline"}
-                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger">
+                <div class="blog--filter-headline blog--sidebar-title collapse--header blog-filter--trigger" role="heading" aria-level="2">
                     {s name="BlogHeaderFilterTags"}{/s}<span class="filter--expand-collapse collapse--toggler"></span>
                 </div>
             {/block}
@@ -94,9 +96,9 @@
                             {if !$tag.removeProperty}
                                 {if $smarty.get.sFilterTags==$tag.name|urlencode}
                                     {$filterTagsActive=true}
-                                    <li class="filter--entry is--active"><a href="{$tag.link}" title="{$tag.name|escape}" class="filter--entry-link is--active is--bold">{$tag.name} ({$tag.tagsCount})</a></li>
+                                    <li class="filter--entry is--active"><a href="{$tag.link}" title="{$tag.name|escape}" class="filter--entry-link is--active is--bold" aria-current="true">{$tag.name|escape:'html':'UTF-8':false} ({$tag.tagsCount})</a></li>
                                 {else}
-                                    <li class="filter--entry{if $tag@last} is--last{/if}"><a href="{$tag.link}" class="filter--entry-link" title="{$tag.name|escape}">{$tag.name} ({$tag.tagsCount})</a></li>
+                                    <li class="filter--entry{if $tag@last} is--last{/if}"><a href="{$tag.link}" class="filter--entry-link" title="{$tag.name|escape}">{$tag.name|escape:'html':'UTF-8':false} ({$tag.tagsCount})</a></li>
                                 {/if}
                             {elseif $filterTagsActive}
                                 {s name="FilterLinkDefault" namespace="frontend/listing/filter_properties" assign="snippetFilterLinkDefault"}{/s}

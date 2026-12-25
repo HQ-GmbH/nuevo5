@@ -28,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Pdf\HtmlToPdfRenderer;
 use Shopware_Components_Config;
 use Shopware_Components_Snippet_Manager;
@@ -204,6 +205,10 @@ class GuaranteeNoticeAttachmentTest extends TestCase
         $snippets = static::createStub(Shopware_Components_Snippet_Manager::class);
         $snippets->method('getNamespace')->willReturn($namespace);
 
-        return new GuaranteeNoticeAttachment($config, $connection, $media, $renderer, $this->events, $snippets, new NullLogger());
+        // A mail can be sent without a shop, e.g. on the command line
+        $context = static::createStub(ContextServiceInterface::class);
+        $context->method('getShopContext')->willThrowException(new RuntimeException('no shop'));
+
+        return new GuaranteeNoticeAttachment($config, $connection, $media, $renderer, $this->events, $snippets, new NullLogger(), $context);
     }
 }

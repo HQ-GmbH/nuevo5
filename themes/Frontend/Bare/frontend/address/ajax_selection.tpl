@@ -1,8 +1,10 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_address_selection_modal'}
     <div class="panel">
 
         {block name="frontend_address_selection_modal_title"}
-            <div class="panel--title is--underline">{s name="ModalTitle"}{/s}</div>
+            <div class="panel--title is--underline" role="heading" aria-level="2">{s name="ModalTitle"}{/s}</div>
         {/block}
 
         {block name="frontend_address_selection_modal_body"}
@@ -62,7 +64,7 @@
 
                                                                 {block name="frontend_address_selection_modal_container_item_extra_data"}
                                                                     {foreach $extraData as $key => $val}
-                                                                        <input type="hidden" name="extraData[{$key}]" value="{$val}" />
+                                                                        <input type="hidden" name="extraData[{$key|escape}]" value="{$val|escape}" />
                                                                     {/foreach}
                                                                 {/block}
 

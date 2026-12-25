@@ -102,8 +102,12 @@ class Enlight_Controller_Plugins_JsonRequest_Bootstrap extends Enlight_Plugin_Bo
         // Parse the json Params
         if (\count($this->parseParams)) {
             foreach ($this->parseParams as $Param) {
-                if (($value = $request->getParam($Param)) !== null) {
-                    $value = Zend_Json::decode($value);
+                if (\is_string($value = $request->getParam($Param))) {
+                    try {
+                        $value = trim($value) === '' ? null : Zend_Json::decode($value);
+                    } catch (Zend_Json_Exception $exception) {
+                        throw new Enlight_Controller_Exception(sprintf('The parameter "%s" is no valid JSON.', $Param), 400, $exception);
+                    }
                     $request->setParam($Param, $value);
                 }
             }

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    NewsletterManager
  * @subpackage View
@@ -180,7 +183,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
                 header: me.snippets.columns.mail,
                 dataIndex: 'address.email',
                 renderer: function(value, metaData, record) {
-                    return record.get('email');
+                    return Ext.String.htmlEncode(record.get('email'));
                 },
                 flex: 1,
                 editor: {

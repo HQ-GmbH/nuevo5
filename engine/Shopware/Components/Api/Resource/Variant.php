@@ -260,6 +260,8 @@ class Variant extends Resource implements BatchInterface
      */
     public function update($id, array $params)
     {
+        $this->checkPrivilege('update');
+
         if (empty($id)) {
             throw new ParameterMissingException('id');
         }
@@ -294,7 +296,9 @@ class Variant extends Resource implements BatchInterface
      */
     public function create(array $params)
     {
-        $productId = $params['articleId'];
+        $this->checkPrivilege('create');
+
+        $productId = $params['articleId'] ?? null;
 
         if (empty($productId)) {
             throw new ParameterMissingException('Passed parameter array does not contain an articleId property');

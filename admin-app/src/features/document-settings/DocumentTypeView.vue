@@ -375,6 +375,7 @@ const { remove, busy, error: deleteError } = useDelete({
               <p><router-link :to="{ name: 'number-ranges' }">{{ t('documentTypes.field.numbersLink') }}</router-link></p>
               <v-select v-model="edit.template" :items="templates" :label="t('documentTypes.field.template')" :hint="t('documentTypes.field.templateHint')" persistent-hint :readonly="readonly" class="mb-3" :error-messages="errorsOf('template')" />
               <v-alert v-if="missingIn.length > 0" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('documentTypes.field.templateMissing', { shops: missingIn.join(', ') }) }}</v-alert>
+              <p class="text-body-2">{{ t('documentTypes.field.accessible') }} {{ t('documentTypes.field.accessibleRules') }}</p>
               <v-text-field v-if="data.keyEditable" v-model="edit.key" autocapitalize="none" :label="t('documentTypes.field.key')" :hint="`${t('documentTypes.field.keyOnce')} ${t('documentTypes.field.keyHint')}`" persistent-hint :readonly="readonly" :maxlength="LIMITS.key" class="mb-3" :error-messages="errorsOf('key')" />
               <p v-else class="text-body-2 text-medium-emphasis">{{ t('documentTypes.field.keyFixed', { key: data.key ?? '', mail: `document_${data.key}` }) }}</p>
               <p v-if="!data.deletable" class="text-body-2 text-medium-emphasis mb-0">{{ data.delivered ? t('documentTypes.whyDelivered') : t('documentTypes.whyUsed', data.documentCount) }}</p>

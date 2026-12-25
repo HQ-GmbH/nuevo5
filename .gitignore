@@ -62,6 +62,8 @@ Thumbs.db
 # nuevo5: built files of the new backend (make admin-build) and its npm packages
 /web/admin/
 /admin-app/node_modules/
+# nuevo5: minified copies of the theme scripts, written by the same build (admin-app/build/theme-javascript.ts)
+/themes/Frontend/Responsive/javascript.min.json
 
 # Log files
 /var/log/*

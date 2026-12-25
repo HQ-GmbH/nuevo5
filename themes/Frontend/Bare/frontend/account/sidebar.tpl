@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {if $sUserLoggedIn || $showSidebar}
     <div class="account--menu is--rounded{if {config name="useSltCookie"} || $sOneTimeAccount} is--personalized{/if}">
         {block name="frontend_account_menu"}
@@ -8,7 +10,7 @@
                         <span class="navigation--headline">
                             {block name="frontend_account_menu_greeting"}
                                 {s name="AccountGreetingBefore"}{/s}
-                                {$userInfo['firstname']}
+                                {$userInfo['firstname']|escape:'html':'UTF-8':false}
                                 {s name="AccountGreetingAfter"}{/s}
                             {/block}
                         </span>
@@ -153,7 +155,7 @@
                                                                 {/block}
 
                                                                 {block name="frontend_account_menu_logout_personalized_link_user_name"}
-                                                                    <span class="logout--user-name blocked--link">{$userInfo['firstname']}?</span>
+                                                                    <span class="logout--user-name blocked--link">{$userInfo['firstname']|escape:'html':'UTF-8':false}?</span>
                                                                 {/block}
                                                         </span>
                                                         {/block}

@@ -31,6 +31,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\ORMInvalidArgumentException;
+use Nuevo5\AdminApi\Media\SvgCheck;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -432,6 +433,10 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         $this->Response()->headers->set('content-type', 'text/plain');
 
         try {
+            if (!SvgCheck::accepts($file)) {
+                throw new Exception('The SVG file is invalid or contains more than a drawing.');
+            }
+
             // Set the upload file into the model. The model saves the file to the directory
             $media->setFile($file);
 

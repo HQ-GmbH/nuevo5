@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\Resource as AbstractResource;
 
 class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
@@ -44,6 +48,11 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
         }
 
         $this->Front()->Plugins()->ViewRenderer()->setNoRender();
+        if ($this->resource instanceof AbstractResource && $this->Request()->isGet()) {
+            foreach (['filter', 'sort'] as $name) {
+                $this->prepareConditions($name);
+            }
+        }
 
         $this->apiBaseUrl = $this->Request()->getScheme()
            . '://'
@@ -87,7 +96,7 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
         $this->resource->setResultMode(AbstractResource::HYDRATE_ARRAY);
         $result = $this->resource->batch($params);
 
-        $this->View()->assign(['success' => true, 'data' => $result]);
+        $this->View()->assign(['success' => true, 'data' => self::withoutTraces($result)]);
     }
 
     /**
@@ -108,6 +117,48 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
         $this->resource->setResultMode(AbstractResource::HYDRATE_ARRAY);
         $result = $this->resource->batchDelete($params);
 
-        $this->View()->assign(['success' => true, 'data' => $result]);
+        $this->View()->assign(['success' => true, 'data' => self::withoutTraces($result)]);
+    }
+
+    /**
+     * Filters and sortings of a list are arrays, also as JSON in the address.
+     *
+     * @throws CustomValidationException
+     */
+    private function prepareConditions(string $name): void
+    {
+        $conditions = $this->Request()->getParam($name);
+        if ($conditions === null) {
+            return;
+        }
+        if (\is_string($conditions)) {
+            $conditions = trim($conditions) === '' ? [] : json_decode($conditions, true);
+            if (\is_array($conditions)) {
+                $this->Request()->setParam($name, $conditions);
+            }
+        }
+        if (!\is_array($conditions)) {
+            throw new CustomValidationException(sprintf('The parameter "%s" must be a list.', $name));
+        }
+        foreach ($conditions as $condition) {
+            $isValid = !\is_array($condition) || !\array_key_exists('property', $condition)
+                || \is_string($condition['property']);
+            foreach (['expression', 'operator', 'direction'] as $key) {
+                $isValid = $isValid && (!\is_array($condition) || !isset($condition[$key]) || \is_scalar($condition[$key]));
+            }
+            if (!$isValid) {
+                throw new CustomValidationException(sprintf('An entry of the parameter "%s" is not valid.', $name));
+            }
+        }
+    }
+
+    /**
+     * @param array<array-key, array<string, mixed>> $results
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
+    private static function withoutTraces(array $results): array
+    {
+        return array_map(static fn (array $result): array => array_diff_key($result, ['trace' => true]), $results);
     }
 }

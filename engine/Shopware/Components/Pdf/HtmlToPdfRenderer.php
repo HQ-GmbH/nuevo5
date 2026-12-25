@@ -20,6 +20,9 @@ use Doctrine\DBAL\Connection;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Mpdf\Mpdf;
+use Nuevo5\Components\Pdf\DocumentLanguage;
+use Nuevo5\Components\Pdf\ElementRoles;
+use Nuevo5\Components\Pdf\TaggedCanvas;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -121,7 +124,7 @@ class HtmlToPdfRenderer
     private const MPDF_BASE_CSS = '<style>body { line-height: 1.04; } table { line-height: 0.94; } td p, th p { margin-top: 0; margin-bottom: 0; } #head_right > strong { font-weight: normal; }</style>';
 
     /**
-     * @var array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null}
+     * @var array{renderer?: string, accessible?: bool, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null}
      */
     private array $config;
 
@@ -142,7 +145,7 @@ class HtmlToPdfRenderer
     private ?array $assetDirectories = null;
 
     /**
-     * @param array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null} $config
+     * @param array{renderer?: string, accessible?: bool, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null} $config
      */
     public function __construct(array $config, string $rootDir, Connection $connection, ?LoggerInterface $logger = null)
     {
@@ -336,6 +339,32 @@ class HtmlToPdfRenderer
         return array_keys($hosts);
     }
 
+    /**
+     * @param array<string, mixed> $mpdfConfig
+     */
+    protected function renderTagged(string $html, array $mpdfConfig, bool $pdfA): string
+    {
+        $options = $this->createOptions();
+        $options->setIsPdfAEnabled($pdfA);
+        // Dompdf accepts the name of a class that is already loaded and creates it again for another paper size
+        class_exists(TaggedCanvas::class);
+        $options->setPdfBackend(TaggedCanvas::class);
+
+        $dompdf = $this->createDompdf($html, $mpdfConfig, $options);
+        $dompdf->setCallbacks(TaggedCanvas::callbacks(new ElementRoles($dompdf->getDom())));
+        $dompdf->render();
+        $canvas = $dompdf->getCanvas();
+        if (!$canvas instanceof TaggedCanvas) {
+            throw new RuntimeException('Dompdf did not use the canvas for the structure');
+        }
+        $findings = $canvas->finish(DocumentLanguage::of($html));
+        if ($findings !== []) {
+            $this->logger?->info('The PDF does not claim PDF/UA-1', ['findings' => $findings]);
+        }
+
+        return $this->output($dompdf);
+    }
+
     private static function convertFontSizes(string $html): string
     {
         return (string) preg_replace_callback(
@@ -346,9 +375,50 @@ class HtmlToPdfRenderer
     }
 
     /**
+     * With structure for screen readers (Nuevo5\Components\Pdf). A template that this way cannot process still gives a
+     * document: first without the colour and font rules of PDF/A, then without structure as before.
+     *
      * @param array<string, mixed> $mpdfConfig
      */
     private function renderWithDompdf(string $html, array $mpdfConfig): string
+    {
+        if ((bool) ($this->config['accessible'] ?? true)) {
+            foreach ([true, false] as $pdfA) {
+                $locale = setlocale(\LC_NUMERIC, '0');
+                $encoding = mb_internal_encoding();
+                $jit = \ini_get('pcre.jit');
+                try {
+                    return $this->renderTagged($html, $mpdfConfig, $pdfA);
+                } catch (Throwable $e) {
+                    // Dompdf does not restore its settings after an error
+                    setlocale(\LC_NUMERIC, (string) $locale);
+                    mb_internal_encoding($encoding);
+                    ini_set('pcre.jit', (string) $jit);
+                    $this->logger?->warning(
+                        $pdfA ? 'PDF not created with PDF/A rules, next try without them' : 'PDF created without structure for screen readers',
+                        ['exception' => $e]
+                    );
+                }
+            }
+        }
+
+        $dompdf = $this->createDompdf($html, $mpdfConfig, $this->createOptions());
+        $dompdf->render();
+
+        return $this->output($dompdf);
+    }
+
+    private function output(Dompdf $dompdf): string
+    {
+        $output = $dompdf->output();
+        if (!\is_string($output) || $output === '') {
+            throw new RuntimeException('Dompdf did not create a PDF document');
+        }
+
+        return $output;
+    }
+
+    private function createOptions(): Options
     {
         $options = new Options();
         $options->setChroot($this->assetDirectories());
@@ -378,6 +448,14 @@ class HtmlToPdfRenderer
             $options->setFontDir($fontCache);
         }
 
+        return $options;
+    }
+
+    /**
+     * @param array<string, mixed> $mpdfConfig
+     */
+    private function createDompdf(string $html, array $mpdfConfig, Options $options): Dompdf
+    {
         $dompdf = new Dompdf($options);
         $this->registerFontAliases($dompdf);
         [$paper, $orientation] = self::paperFromMpdfConfig($mpdfConfig);
@@ -390,14 +468,8 @@ class HtmlToPdfRenderer
         $html = self::prependStyles(self::convertMpdfMarkup($this->localizeShopUrls($html)), $styles);
 
         $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->render();
 
-        $output = $dompdf->output();
-        if (!\is_string($output) || $output === '') {
-            throw new RuntimeException('Dompdf did not create a PDF document');
-        }
-
-        return $output;
+        return $dompdf;
     }
 
     /**

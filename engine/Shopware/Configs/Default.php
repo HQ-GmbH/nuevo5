@@ -466,11 +466,13 @@ return array_replace_recursive([
     'template_security' => [
         'php_modifiers' => include __DIR__ . '/smarty_functions.php',
         'php_functions' => include __DIR__ . '/smarty_functions.php',
-        // nuevo5: exceptions for mail templates only, where fewer commands are allowed (docs/backend/mail-templates.md).
-        // Names of PHP functions, of classes whose static members may be used, and of PHP constants
+        // nuevo5: exceptions for mail templates, documents, product exports, newsletters and SEO templates, where fewer
+        // commands are allowed (docs/backend/mail-templates.md). Names of PHP functions, of classes whose static members
+        // may be used, of PHP constants and of secret settings
         'mail_functions' => [],
         'mail_static_classes' => [],
         'mail_constants' => [],
+        'mail_settings' => [],
     ],
     'search' => [
         'indexer' => [
@@ -491,6 +493,9 @@ return array_replace_recursive([
         // "dompdf" (default, LGPL-2.1, installed) or "mpdf" (GPL-2.0-only, not shipped; only after
         // "composer require mpdf/mpdf" by the shop operator).
         'renderer' => 'dompdf',
+        // Structure for screen readers in documents of Dompdf (headings, tables, alternative texts, language).
+        // false: documents without structure as before
+        'accessible' => true,
         'tempDir' => $this->getCacheDir() . '/pdf/',
         'fontCache' => $this->getCacheDir() . '/pdf/fonts/',
         // Files of the own shops (e.g. the logo) are read from the asset directories, not over the network.

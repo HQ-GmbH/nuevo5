@@ -1,0 +1,161 @@
+/*
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+/*
+Accessibility of the content elements
+==========================================
+Roadmap R5 (WCAG 2.1 AA): sliders, image gallery, shopping worlds, cookie settings. Belongs to
+jquery.accessibility-content.js; imported after the general rules in accessibility.less.
+*/
+
+/*
+Button that stops automatic movement (WCAG 2.2.2)
+------------------------------------------
+Drawn with borders, so that it stays visible in forced colours.
+*/
+.has--pause {
+    position: relative;
+}
+
+.a11y--pause {
+    .unitize-width(32);
+    .unitize-height(32);
+    .unitize(top, 8);
+    .unitize(right, 8);
+    .border-radius(100%);
+    position: absolute;
+    z-index: @zindex-image-slider-arrow + 1;
+    padding: 0;
+    border: 1px solid @text-color-dark;
+    background: #fff;
+    color: @text-color-dark;
+    cursor: pointer;
+
+    &::before {
+        .unitize-width(10);
+        .unitize-height(12);
+        box-sizing: border-box;
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border: 0 solid currentColor;
+        border-width: 0 3px;
+    }
+
+    &.is--stopped::before {
+        .unitize-width(0);
+        border-color: transparent transparent transparent currentColor;
+        border-width: 6px 0 6px 10px;
+        transform: translate(-35%, -50%);
+        forced-color-adjust: none;
+    }
+}
+
+// In shopping worlds the title lies above the upper part of the slider
+.product-slider--title ~ .product-slider--content > .a11y--pause {
+    .unitize(top, 63);
+}
+
+/*
+Focus inside clipped and coloured areas (WCAG 2.4.7, 1.4.11)
+------------------------------------------
+The outline lies inside the element; the white line makes it visible on every picture.
+*/
+.image-slider--container,
+.product-slider--container,
+.image-slider--thumbnails,
+.emotion--banner,
+.emotion--category-teaser,
+.emotion--video {
+    a:focus-visible,
+    [role="button"]:focus-visible {
+        outline-offset: -3px !important;
+        box-shadow: inset 0 0 0 5px #fff;
+    }
+}
+
+/*
+Image gallery (WCAG 2.1.1)
+------------------------------------------
+The button opens the gallery with the keyboard; with the mouse a click on the image is enough.
+*/
+.image-gallery--open {
+    .unitize(left, 10);
+    .unitize(top, 10);
+    position: absolute;
+    z-index: @zindex-image-slider-arrow + 1;
+
+    &:not(:focus) {
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        border: 0;
+    }
+}
+
+.image--gallery [role="button"]:focus-visible {
+    z-index: @zindex-image-slider-arrow + 1;
+}
+
+/*
+Links in the shortened texts on small screens (WCAG 1.4.1)
+------------------------------------------
+*/
+.teaser--text-short .text--offcanvas-link,
+.tab--preview .tab--link {
+    text-decoration: underline;
+}
+
+/*
+Cookie settings (WCAG 2.4.7)
+------------------------------------------
+*/
+.cookie-consent--state-input input:focus-visible + .cookie-consent--state-input-element {
+    outline: @a11y-focus-width solid @a11y-focus-color;
+    outline-offset: 2px;
+}
+
+/*
+Forced colours
+------------------------------------------
+Background colours are dropped there: borders keep buttons and the current entry recognizable.
+*/
+@media (forced-colors: active) {
+    .btn {
+        border: 1px solid ButtonBorder;
+    }
+
+    .dot--link.is--active,
+    .thumbnail--link.is--active,
+    .navigation--link.is--active,
+    .navigation--link.active,
+    .tab--link.is--active {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+    }
+
+    // Stays distinguishable from the marking of the current entry
+    .dot--link.is--active:focus-visible,
+    .thumbnail--link.is--active:focus-visible,
+    .navigation--link.is--active:focus-visible,
+    .navigation--link.active:focus-visible,
+    .tab--link.is--active:focus-visible {
+        outline: 4px double CanvasText;
+    }
+}

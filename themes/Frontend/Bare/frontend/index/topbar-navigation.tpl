@@ -10,7 +10,7 @@
 
                 {* Top bar navigation *}
                 {block name="frontend_index_top_bar_nav"}
-                    <nav class="top-bar--navigation block">
+                    <nav class="top-bar--navigation block" aria-label="{s name="A11yNavService" namespace="frontend/index/accessibility"}{/s}">
 
                         {action module=widgets controller=index action=shopMenu}
 

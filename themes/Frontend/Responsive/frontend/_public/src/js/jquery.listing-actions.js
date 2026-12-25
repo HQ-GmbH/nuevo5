@@ -714,6 +714,11 @@
             var text = $.trim($('<div>').html(label).text()),
                 prefix = $.a11y ? $.a11y.snippet('filterRemove', '') : '';
 
+            // The rating label only consists of icons, its input has the text
+            if (!text.length && $element.attr('data-filter-param') === 'rating') {
+                text = this.$filterForm.find('[name="rating"]:checked').attr('aria-label') || '';
+            }
+
             $element.attr({
                 'role': 'button',
                 'tabindex': '0',
@@ -1420,7 +1425,7 @@
                 params = categoryParams || this.categoryParams;
 
             $.each(this.activeFilterElements, function (key) {
-                if (params[key] === undefined || params[key] === 0) {
+                if (params[key] === undefined || params[key] === 0 || params[key] === '') {
                     me.removeActiveFilter(key);
                 }
             });
@@ -1580,9 +1585,14 @@
                         labelText = $('<span>').text($.trim($slider.find('.filter-panel--title').first().text())).html() + ': ' + labelText;
                     }
                 } else if ($label.is('[data-date-range-label]')) {
+                    // nuevo5 (R5): an empty date is no active filter, so there is nothing to remove
+                    if (!valueString.length) {
+                        return '';
+                    }
+
                     labelText = $label.html() + ' ' + $label.next('[data-date-range-input]').attr('data-display-value');
                 } else if ($label.find('img').length) {
-                    labelText = $label.find('img').attr('alt');
+                    labelText = $('<span>').text($label.find('img').attr('alt') || '').html();
                 } else if ($label.closest(this.opts.filterComponentSelector).is('[data-filter-type="radio"]')) {
                     var activeRadioId = $label.closest(this.opts.filterComponentSelector).find('input:checked').attr('id');
                     labelText = this.$filterForm.find('label[for="' + this.escapeDoubleQuotes(activeRadioId) + '"]').html();

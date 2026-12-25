@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function($) {
     'use strict';
 
@@ -54,9 +56,62 @@
             me.$form = $(me.$el.parents('form')[0]);
 
             // Will be automatically removed when destroy() is called.
-            me._on(me.$el, 'change', $.proxy(me.onChangeSelection, me));
+            me._on(me.$el, 'change', $.proxy(me.onChange, me));
+
+            if (me.$el.is('select')) {
+                me._on(me.$el, 'keydown', $.proxy(me.onKeyDown, me));
+                me._on(me.$el, 'blur', $.proxy(me.submitPending, me));
+            }
 
             $.publish('plugin/swAutoSubmit/onRegisterEvents', [me]);
+        },
+
+        /**
+         * nuevo5 (R5, WCAG 3.2.2): in a closed select every arrow key is a change. The form is then only submitted
+         * with Enter or when the field is left, otherwise nothing but the next option could be reached.
+         */
+        onKeyDown: function (event) {
+            var me = this;
+
+            if (event.key === 'Enter' && me.isPending) {
+                event.preventDefault();
+                me.submitPending();
+                return;
+            }
+
+            if (event.altKey || event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') {
+                return;
+            }
+
+            // The change follows directly after the key; a selection in the open list comes later.
+            me.isStepping = true;
+            window.setTimeout(function () {
+                me.isStepping = false;
+            }, 0);
+        },
+
+        onChange: function () {
+            var me = this;
+
+            if (!me.isStepping) {
+                me.isPending = false;
+                me.onChangeSelection();
+                return;
+            }
+
+            if (!me.isPending) {
+                $.a11y.announce($.a11y.snippet('selectConfirm', ''));
+            }
+            me.isPending = true;
+        },
+
+        submitPending: function () {
+            var me = this;
+
+            if (me.isPending) {
+                me.isPending = false;
+                me.onChangeSelection();
+            }
         },
 
         onChangeSelection: function () {

@@ -4,7 +4,7 @@
 {block name="frontend_index_checkout_actions_notepad"}
     <li class="navigation--entry entry--notepad">
         {s namespace="frontend/index/checkout_actions" name="IndexLinkNotepad" assign="snippetIndexLinkNotepad"}{/s}
-        <a href="{url controller='note'}" title="{$snippetIndexLinkNotepad|escape}" aria-label="{$snippetIndexLinkNotepad|escape}" class="btn">
+        <a href="{url controller='note'}" title="{$snippetIndexLinkNotepad|escape}" aria-label="{$snippetIndexLinkNotepad|escape}{if $sNotesQuantity > 0}: {$sNotesQuantity}{/if}" class="btn">
             <i class="icon--heart"></i>
             {if $sNotesQuantity > 0}
                 <span class="badge notes--quantity">
@@ -30,7 +30,7 @@
                     <span class="account--display navigation--personalized">
                         <span class="account--display-greeting">
                             {s name="AccountGreetingBefore" namespace="frontend/account/sidebar"}{/s}
-                            {$userInfo['firstname']}
+                            {$userInfo['firstname']|escape:'html':'UTF-8':false}
                             {s name="AccountGreetingAfter" namespace="frontend/account/sidebar"}{/s}
                         </span>
                         {s namespace='frontend/index/checkout_actions' name='IndexLinkAccount'}{/s}

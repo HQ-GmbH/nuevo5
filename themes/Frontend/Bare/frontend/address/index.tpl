@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/account/index.tpl"}
 
 {* Breadcrumb *}
@@ -44,7 +46,7 @@
                                         <div class="address--item-body">
                                             {block name="frontend_address_item_content_title"}
                                                 {if $sUserData.additional.user.default_shipping_address_id == $address.id || $sUserData.additional.user.default_billing_address_id == $address.id}
-                                                    <div class="panel--title is--underline">
+                                                    <div class="panel--title is--underline" role="heading" aria-level="2">
                                                         {if $sUserData.additional.user.default_shipping_address_id == $address.id}
                                                             <div>{s name="AddressesTitleDefaultShippingAddress"}Default shipping address{/s}</div>
                                                         {/if}

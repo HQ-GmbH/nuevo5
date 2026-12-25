@@ -39,10 +39,11 @@ final class GuaranteeNoticeDocument
 
     /**
      * @param array{title: string, intro: string, noticeTitle: string, labelsTitle: string, articleNumber: string, years: string} $texts
-     * @param string|null                                                                                                         $notice image of the notice as data URI
+     * @param string|null                                                                                                         $notice    image of the notice as data URI
      * @param list<array{ordernumber: string, name: string, years: string, image: string}>                                        $labels
+     * @param string                                                                                                              $noticeAlt text of the notice for screen readers, "" for its title
      */
-    public static function html(array $texts, ?string $notice, array $labels): string
+    public static function html(array $texts, ?string $notice, array $labels, string $noticeAlt = ''): string
     {
         $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' . self::escape($texts['title']) . '</title>'
             . '<style>'
@@ -60,7 +61,7 @@ final class GuaranteeNoticeDocument
 
         if ($notice !== null) {
             $html .= '<div class="notice"><h2>' . self::escape($texts['noticeTitle']) . '</h2>'
-                . '<img src="' . self::escape($notice) . '" alt="' . self::escape($texts['noticeTitle']) . '"></div>';
+                . '<img src="' . self::escape($notice) . '" alt="' . self::escape($noticeAlt !== '' ? $noticeAlt : $texts['noticeTitle']) . '"></div>';
         }
 
         if ($labels !== []) {

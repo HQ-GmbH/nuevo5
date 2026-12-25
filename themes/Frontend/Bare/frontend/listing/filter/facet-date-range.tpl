@@ -25,8 +25,8 @@
                    data-datepicker="true"
                    data-mode="range"
                    data-enableTime="{$enableTime}"
-                   data-minDate="{$rangeMin}"
-                   data-maxDate="{$rangeMax}"
+                   data-minDate="{$rangeMin|escape}"
+                   data-maxDate="{$rangeMax|escape}"
                    data-rangeStartInput="{$facet->getMinFieldName()|escape:'htmlall'}"
                    data-rangeEndInput="{$facet->getMaxFieldName()|escape:'htmlall'}"
                    data-static="true"
@@ -44,7 +44,7 @@
                    data-date-range-input="min"
                    id="{$facet->getMinFieldName()|escape:'htmlall'}"
                    name="{$facet->getMinFieldName()|escape:'htmlall'}"
-                   value="{if $facet->isActive()}{$startMin}{/if}" />
+                   value="{if $facet->isActive()}{$startMin|escape}{/if}" />
         {/block}
 
         {block name="frontend_listing_filter_facet_date_range_max_label"}
@@ -58,7 +58,7 @@
                    data-date-range-input="max"
                    id="{$facet->getMaxFieldName()|escape:'htmlall'}"
                    name="{$facet->getMaxFieldName()|escape:'htmlall'}"
-                   value="{if $facet->isActive()}{$startMax}{/if}" />
+                   value="{if $facet->isActive()}{$startMax|escape}{/if}" />
         {/block}
     </div>
 {/block}

@@ -57,7 +57,7 @@ Ext.define('Shopware.apps.Supplier.view.main.Edit', {
         var me = this,
             oldTitle = me.title;
 
-        me.title = oldTitle + ': ' + me.record.get('name');
+        me.title = oldTitle + ': ' + Ext.String.htmlEncode(me.record.get('name'));
 
         me.logo = me.getLogo();
         me.dropZone = me.getDropZone();

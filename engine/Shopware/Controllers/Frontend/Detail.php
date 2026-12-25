@@ -242,13 +242,13 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
         $hash = $this->Request()->getParam('sConfirmation');
         if ($hash) {
             $getVote = $this->container->get('db')->fetchRow(
-                'SELECT * FROM s_core_optin WHERE hash = ?',
-                [$hash]
+                'SELECT * FROM s_core_optin WHERE hash = ? AND type = ?',
+                [$hash, 'swProductVote']
             );
             if (!empty($getVote['data'])) {
                 $this->container->get('front')->ensureRequest()->setPost(unserialize($getVote['data'], ['allowed_classes' => false]));
                 $voteConfirmed = true;
-                $this->container->get('db')->query('DELETE FROM s_core_optin WHERE hash = ?', [$hash]);
+                $this->container->get('db')->query('DELETE FROM s_core_optin WHERE hash = ? AND type = ?', [$hash, 'swProductVote']);
             }
         }
 

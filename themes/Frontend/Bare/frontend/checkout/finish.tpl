@@ -1,4 +1,12 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
+
+{* Title *}
+{block name='frontend_index_header_title'}
+    {s name="FinishHeaderThankYou" namespace="frontend/checkout/finish" assign="snippetPageTitle"}{/s}
+    {$snippetPageTitle|escape} {{config name="shopName"}|escapeHtml} | {$smarty.block.parent}
+{/block}
 
 {* Hide sidebar left *}
 {block name='frontend_index_content_left'}
@@ -129,7 +137,7 @@
                                     <div class="panel has--border is--rounded block information--panel finish--billing">
 
                                         {block name='frontend_checkout_finish_information_addresses_equal_panel_title'}
-                                            <div class="panel--title is--underline">
+                                            <div class="panel--title is--underline" role="heading" aria-level="2">
                                                 {s name='ConfirmAddressEqualTitle' namespace="frontend/checkout/confirm"}{/s}
                                             </div>
                                         {/block}
@@ -181,7 +189,7 @@
 
                                         {* Headline *}
                                         {block name='frontend_checkout_finish_information_addresses_billing_panel_title'}
-                                            <div class="panel--title is--underline">
+                                            <div class="panel--title is--underline" role="heading" aria-level="2">
                                                 {s name="ConfirmHeaderBilling" namespace="frontend/checkout/confirm"}{/s}
                                             </div>
                                         {/block}
@@ -226,7 +234,7 @@
 
                                         {* Headline *}
                                         {block name='frontend_checkout_finish_information_addresses_shipping_panel_title'}
-                                            <div class="panel--title is--underline">
+                                            <div class="panel--title is--underline" role="heading" aria-level="2">
                                                 {s name="ConfirmHeaderShipping" namespace="frontend/checkout/confirm"}{/s}
                                             </div>
                                         {/block}
@@ -274,7 +282,7 @@
                             <div class="panel has--border block information--panel payment--panel finish--details">
 
                                 {block name='frontend_checkout_finish_left_payment_method_headline'}
-                                    <div class="panel--title is--underline payment--title">
+                                    <div class="panel--title is--underline payment--title" role="heading" aria-level="2">
                                         {s name="FinishHeaderInformation"}{/s}
                                     </div>
                                 {/block}

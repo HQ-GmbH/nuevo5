@@ -140,9 +140,21 @@ class EmotionAutofill
             && (int) $emotion->getModifiedDate()?->getTimestamp() >= time() - self::PREVIEW_LIFETIME;
     }
 
-    private function isVisible(Emotion $emotion, mixed $secret): bool
+    /**
+     * Whether the shop may show the shopping world: active and within its period, or a preview with its secret.
+     *
+     * @param mixed $secret of the request
+     */
+    public function isVisible(Emotion $emotion, mixed $secret): bool
     {
-        return $emotion->isPreview() ? $this->isPreviewSecret($emotion, $secret) : $emotion->isActive();
+        if ($emotion->isPreview()) {
+            return $this->isPreviewSecret($emotion, $secret);
+        }
+        $now = time();
+
+        return $emotion->isActive()
+            && ($emotion->getValidFrom()?->getTimestamp() ?? $now) <= $now
+            && ($emotion->getValidTo()?->getTimestamp() ?? $now) >= $now;
     }
 
     private function getConfig(Emotion $emotion): ?AutofillConfig

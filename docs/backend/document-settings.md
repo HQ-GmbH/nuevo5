@@ -30,6 +30,10 @@ Links stehen die Bereiche des Belegs, angeordnet wie auf dem Papier, darunter di
 - Rechnung, Lieferschein, Gutschrift und Stornorechnung lassen sich nicht löschen, ebenso Belegarten, zu denen es Belege gibt.
 - Vorhandene Belege sind Dateien. Keine Einstellung ändert sie.
 
+## Barrierefreiheit
+
+Die Seite nennt bei der Vorlagendatei, was für Screenreader im Beleg steckt und was eigene Texte und Vorlagen dafür brauchen. Einzelheiten: [`../plugins/pdf-belege.md`](../plugins/pdf-belege.md). Das Logo aus der Medienverwaltung hat `alt=""` und wird nicht vorgelesen, weil der Name des Shops daneben als Text steht. Wer einen Alternativtext möchte, trägt ihn in der Zusatzansicht ein; danach erscheint für das Logo der Texteditor.
+
 ## Vorschau
 
 `DocumentType\DocumentPreview` benutzt `Shopware_Components_Document` mit den Beispieldaten des Kerns, damit Ereignisse, Theme, Einstellungen und Übersetzung wie im Shop wirken. Der Kern bekommt dafür drei Angaben, die nur in der Vorschau gelten: `_previewShopId`, `_previewDraft` (ungespeicherte Werte) und `_previewElementRenderer`. In diesem Modus vergibt er keine Belegnummer und legt weder Datensatz noch Datei an; `DocumentTypeApiTest` prüft das.

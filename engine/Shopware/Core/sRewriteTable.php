@@ -28,6 +28,7 @@
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\Components\ResultLimit;
+use Nuevo5\Components\Template\StoredTemplates;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\FrontendTypeTranslatorInterface;
@@ -336,7 +337,7 @@ class sRewriteTable implements Enlight_Hook
             return;
         }
         $static = [];
-        $urls = $this->template->fetch('string:' . $seoStaticUrls, $this->data);
+        $urls = StoredTemplates::fetch($this->template, (string) $seoStaticUrls, $this->data);
 
         if (!empty($urls)) {
             foreach (explode("\n", $urls) as $url) {
@@ -376,8 +377,7 @@ class sRewriteTable implements Enlight_Hook
             $categories = \array_slice($categories, $offset, $limit);
         }
 
-        $template = 'string:' . $routerCategoryTemplate;
-        $template = $this->template->createTemplate($template, $this->data);
+        $template = StoredTemplates::createTemplate($this->template, (string) $routerCategoryTemplate, $this->data);
 
         foreach ($categories as $category) {
             if (!empty($category['external'])) {
@@ -452,7 +452,7 @@ class sRewriteTable implements Enlight_Hook
 
         foreach ($result as $row) {
             $this->data->assign('sArticle', $row);
-            $path = $this->template->fetch('string:' . $routerProductTemplate, $this->data);
+            $path = StoredTemplates::fetch($this->template, (string) $routerProductTemplate, $this->data);
             $path = $this->sCleanupPath($path);
 
             $orgPath = 'sViewport=detail&sArticle=' . $row['id'];
@@ -574,7 +574,7 @@ class sRewriteTable implements Enlight_Hook
             }
 
             $this->data->assign('blogArticle', $blogArticle);
-            $path = $this->template->fetch('string:' . $routerBlogTemplate, $this->data);
+            $path = StoredTemplates::fetch($this->template, (string) $routerBlogTemplate, $this->data);
             $path = $this->sCleanupPath($path);
 
             $org_path = 'sViewport=blog&sAction=detail&sCategory=' . $blogArticle['categoryId'] . '&blogArticle=' . $blogArticle['id'];
@@ -604,7 +604,7 @@ class sRewriteTable implements Enlight_Hook
         foreach ($manufacturers as $manufacturer) {
             $manufacturer = json_decode(json_encode($manufacturer), true);
             $this->data->assign('sSupplier', $manufacturer);
-            $path = $this->template->fetch('string:' . $seoSupplierRouteTemplate, $this->data);
+            $path = StoredTemplates::fetch($this->template, (string) $seoSupplierRouteTemplate, $this->data);
             $path = $this->sCleanupPath($path);
 
             $org_path = 'sViewport=listing&sAction=manufacturer&sSupplier=' . (int) $manufacturer['id'];
@@ -687,7 +687,7 @@ class sRewriteTable implements Enlight_Hook
 
         $this->data->assign('campaign', $campaign);
 
-        $path = $this->template->fetch('string:' . $routerCampaignTemplate, $this->data);
+        $path = StoredTemplates::fetch($this->template, (string) $routerCampaignTemplate, $this->data);
         $path = $this->sCleanupPath($path);
 
         $org_path = 'sViewport=campaign&emotionId=' . $campaign['id'];
@@ -754,7 +754,7 @@ class sRewriteTable implements Enlight_Hook
             $criteria->limit = null;
 
             foreach ($repository->findAll($criteria)->items as $item) {
-                $path = $this->template->fetch('string:' . $type->getSeoUrlTemplate(), ['type' => $typeArray, 'item' => $item, 'context' => $context]);
+                $path = StoredTemplates::fetch($this->template, (string) $type->getSeoUrlTemplate(), ['type' => $typeArray, 'item' => $item, 'context' => $context]);
                 $path = $this->sCleanupPath($path);
 
                 $org_path = sprintf('sViewport=%s&sAction=detail&id=%d', $type->getControllerName(), $item['id']);
@@ -1029,7 +1029,7 @@ class sRewriteTable implements Enlight_Hook
             $this->data->assign('form', $form);
 
             $org_path = 'sViewport=forms&sFid=' . $form['id'];
-            $path = $this->template->fetch('string:' . $this->config->get('seoFormRouteTemplate'), $this->data);
+            $path = StoredTemplates::fetch($this->template, (string) $this->config->get('seoFormRouteTemplate'), $this->data);
             $path = $this->sCleanupPath($path);
 
             // Find out if some other form has a URL specific for this subshop
@@ -1069,7 +1069,7 @@ class sRewriteTable implements Enlight_Hook
 
             $org_path = 'sViewport=custom&sCustom=' . $site['id'];
             $this->data->assign('site', $site);
-            $path = $this->template->fetch('string:' . $this->config->get('seoCustomSiteRouteTemplate'), $this->data);
+            $path = StoredTemplates::fetch($this->template, (string) $this->config->get('seoCustomSiteRouteTemplate'), $this->data);
             $path = $this->sCleanupPath($path);
 
             // Find out if some other site has a URL specific for this subshop

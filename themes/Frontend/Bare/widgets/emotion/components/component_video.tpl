@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="widget_emotion_component_video_container"}
     <div class="emotion--video"
          {if $Data.videoMode} data-mode="{$Data.videoMode}"{/if}
@@ -8,7 +10,7 @@
         {block name="widget_emotion_component_video_element"}
             {strip}
             <video class="video--element"
-                   poster=""
+                   aria-label="{s name="A11yVideoLabel" namespace="frontend/index/accessibility"}{/s}" poster=""
                    {if $Data.autobuffer} preload{/if}
                    {if $Data.autoplay} autoplay{/if}
                    {if $Data.loop} loop{/if}
@@ -25,6 +27,7 @@
             {if $Data.fallback_picture}
                 <a href="#play-video"
                    class="video--cover"
+                   aria-label="{s name="A11yVideoPlay" namespace="frontend/index/accessibility"}{/s}"
                    style="background-image: url('{link file=$Data.fallback_picture}');">
                     <i class="video--play-icon icon--play"></i>
                 </a>
@@ -35,6 +38,7 @@
             {if !$Data.controls}
                 <a href="#play-video"
                    class="video--play-btn"
+                   aria-label="{s name="A11yVideoPlay" namespace="frontend/index/accessibility"}{/s}"
                    data-playIconCls="icon--play"
                    data-pauseIconCls="icon--pause">
                     <i class="video--play-icon icon--play"></i>

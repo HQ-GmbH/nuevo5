@@ -145,6 +145,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Webhooks: gespeicherte Änderungen signiert an andere Systeme melden, mit Seite im Backend; Nachrichten anderer Dienste für Plugins annehmen | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-24 | [Webhooks](docs/handbuch/STICHPUNKTE.md#webhooks) |
 | Plugin-SDK: Anleitung mit kleinstem Plugin, Beispiel für jeden Erweiterungspunkt und Vorlagen ohne jQuery | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Eigene Plugins entwickeln](docs/handbuch/STICHPUNKTE.md#plugin-anleitung) |
 | Plugin-SDK: Bestellstatus ändern und Bestand um eine Menge buchen, auch über die Admin-API für angebundene Systeme | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Status und Bestand ändern](docs/handbuch/STICHPUNKTE.md#plugin-status-bestand) |
+| Textdateien mit Brotli, sonst gzip (Apache; nginx-Vorlage mit gzip), Prüfung im neuen Backend | umgesetzt | Betreiber, Hoster | 2026-12-25 | [Komprimierung](docs/handbuch/komprimierung.md) |
 
 ## PDF und Belege
 
@@ -155,12 +156,13 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Belegvorlagen laden kein Logo mehr von Servern der shopware AG (Migration 3002); die alte Tabelle `s_billing_template` enthält kein Bild von shopwaredemo.de mehr (Migration 3010) | umgesetzt | Betreiber | 2026-12-11, erweitert 2026-12-12 | [Belegvorlagen ohne externes Logo](docs/handbuch/STICHPUNKTE.md#belegvorlagen-ohne-externes-logo) |
 | E-Rechnung nach EN 16931 (XRechnung 3.0 oder EN 16931, CII) zu Rechnungen, Gutschriften und Stornorechnungen (Typ 381 mit eigener Nummer), abschaltbar (Standard aus), nur für Firmenkunden und Kunden mit Leitweg-ID; ZUGFeRD/Factur-X als PDF/A-3 (Standard an), Reverse Charge AE mit Hinweis auf der PDF (Einstellung, Standard aus), Steuerbetrag in Euro bei Fremdwährung, bezahlte Bestellungen, Zahlungsart je Bestellung (BT-81, Freitextfeld der Zahlungsart; SEPA-Lastschrift mit Mandat, Barzahlung, Online-Zahlungsdienst wie PayPal); Prüfung der Pflichtangaben, Download und Mailanhang im Backend, Admin-API; Validierung mit dem KoSIT-Validator in der CI (Roadmap R3) | umgesetzt | Betreiber | 2026-12-20 | [E-Rechnung nach EN 16931](docs/handbuch/STICHPUNKTE.md#e-rechnung-nach-en-16931) |
 | DATEV-Export: Rechnungen, Gutschriften und Stornorechnungen als EXTF-Buchungsstapel mit Debitoren im DATEV-Format und Belegpaket mit Beleglink, abschaltbar (Standard aus); Einstellungen mit Vorbelegung SKR 03/04 und Erklärung an jedem Feld, Vorschau, Probeexport und endgültiger Export als Hintergrundlauf, Festschreibung der Belege, OSS-Lieferschwelle mit Warnung, vorbelegte OSS-Steuerregeln je EU-Land (Schalter „OSS anwenden“), Admin-API und Konsole | in Arbeit | Betreiber | 2026-12-20 | [DATEV-Export](docs/handbuch/datev-export.md) |
+| PDF-Belege mit Struktur für Screenreader (Überschriften, Tabellen, Listen, Links, Alternativtexte, Sprache), auch als ZUGFeRD; Kennzeichnung als PDF/UA-1 nur nach eigener Prüfung ohne Fund; Einstellung `pdf.accessible` | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-25 | [PDF-Belege für Screenreader](docs/handbuch/STICHPUNKTE.md#pdf-belege-für-screenreader) |
 
 ## Themes und Frontend
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
-| JavaScript-Komprimierung der Themes mit `matthiasmullie/minify` statt JSMin | umgesetzt | Betreiber | 2026-12-11 | [JavaScript-Komprimierung der Themes](docs/handbuch/STICHPUNKTE.md#javascript-komprimierung-der-themes) |
+| Kleineres JavaScript in der Storefront: minimierte Kopien im Release-Paket, sonst `matthiasmullie/minify`; flatpickr nur bei Bedarf | umgesetzt | Betreiber | 2026-12-25 | [JavaScript-Komprimierung der Themes](docs/handbuch/STICHPUNKTE.md#javascript-komprimierung-der-themes) |
 | JSMin-Kompatibilitätsklasse (`JSMin::minify()` bleibt nutzbar, veraltet) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
 | Theme-Compiler löscht bei frischer Installation die gerade erzeugten Dateien nicht mehr (Prüfung per CI und Entwicklungsserver ausstehend) | umgesetzt | Betreiber, Entwicklung | PR #3 | [Theme-Compiler frische Installation](docs/handbuch/STICHPUNKTE.md#theme-compiler-frische-installation) |
 | Filter- und Sortiernamen im Sprachshop: ausgelieferte Standardnamen erscheinen in der Sprache des Shops (Deutsch, Englisch), geänderte oder übersetzte bleiben | umgesetzt | Betreiber | 2026-12-12 | [Filter- und Sortiernamen im Sprachshop](docs/handbuch/STICHPUNKTE.md#filter--und-sortiernamen-im-sprachshop) |
@@ -178,6 +180,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Einkaufswelten füllen freie Flächen selbst mit Artikeln aus Product Streams oder Kategorien, auch mit Schaltfläche „Weitere Artikel laden“ | in Arbeit | Betreiber, Plugin-Anbieter | 2026-12-23 | [Freie Flächen füllen](docs/handbuch/STICHPUNKTE.md#einkaufswelten-freie-flaechen) |
 | Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
 | Bilder: Hauptbild zuerst, Bilder unterhalb des sichtbaren Bereichs beim Scrollen, Platz im Blog freigehalten | umgesetzt | Betreiber, Theme-Anbieter | 2026-12-25 | [Bilder in Themes](docs/handbuch/STICHPUNKTE.md#bilder-in-themes) |
+| Barrierefreiheit der Storefront, dritter Teil (R5): Bildergalerie, Slider mit Anhalten, Einkaufswelten, erweitertes Menü, Vergleich, Cookie-Einstellungen und Blog per Tastatur und mit Namen für Screenreader; nicht abschaltbar | in Arbeit | Betreiber, Theme- und Plugin-Anbieter | 2026-12-25 | [Barrierefreiheit der Storefront](docs/handbuch/STICHPUNKTE.md#barrierefreiheit-der-storefront) |
 
 ## Demodaten
 

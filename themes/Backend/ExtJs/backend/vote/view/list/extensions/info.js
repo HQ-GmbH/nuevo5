@@ -57,7 +57,7 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Info', {
             '<div class="base-info">',
             '<p ' + rowStyle + '>',
             '<b>{s name="headline"}{/s}:</b> ',
-            '<span>{literal}{headline}{/literal}</span>',
+            '<span>{literal}{headline:htmlEncode}{/literal}</span>',
             '</p>',
             '<p' + rowStyle + '>',
             '<b>{s name="author"}{/s}:</b> ',
@@ -66,12 +66,12 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Info', {
             '<tpl if="email">',
             '<p' + rowStyle + '>',
             '<b>{s name="email"}{/s}:</b> ',
-            '<span>{literal}{email}{/literal}</span>',
+            '<span>{literal}{email:htmlEncode}{/literal}</span>',
             '</p>',
             '</tpl>',
             '<p' + rowStyle + '>',
             '<b>{s name="article"}{/s}:</b> ',
-            '<span>{literal}{articleName}{/literal}</span>',
+            '<span>{literal}{articleName:htmlEncode}{/literal}</span>',
             '</p>',
             '<p' + rowStyle + '>',
             '<b>{s name="date"}{/s}:</b> ',
@@ -95,12 +95,12 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Info', {
             '<p' + rowStyle + '>',
             '<b>{s name="comment"}{/s}:</b> ',
             '<br />',
-            '<span>{literal}{comment}{/literal}</span>',
+            '<span>{literal}{comment:htmlEncode}{/literal}</span>',
             '</p>',
             '<p' + rowStyle + '>',
             '<tpl if="answer"><b>{s name="answer"}{/s}:</b> ',
             '<br />',
-            '<span>{literal}{answer}{/literal}</span></tpl>',
+            '<span>{literal}{[this.plainText(values.answer)]}{/literal}</span></tpl>',
             '</p>',
             '</div>',
             '</div>',
@@ -134,7 +134,16 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Info', {
                     if (!value) {
                         return '{s name=DetailCommentAnonymousName namespace=frontend/detail/comment}{/s}';
                     }
-                    return value;
+                    return Ext.String.htmlEncode(value);
+                },
+
+                /**
+                 * Text of a value with markup
+                 * @param { string } value
+                 * @return { string }
+                 */
+                plainText: function(value) {
+                    return Ext.String.htmlEncode(new DOMParser().parseFromString(value || '', 'text/html').documentElement.textContent);
                 }
             }
         )

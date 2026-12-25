@@ -29,6 +29,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\AdminApi\ImportExport\TableValues;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -1070,7 +1071,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
             if (empty($value)) {
                 continue;
             }
-            fputcsv($fp, $value, ';', '"', '\\');
+            fputcsv($fp, array_map(TableValues::protectCell(...), $value), ';', '"', '\\');
         }
         fclose($fp);
     }

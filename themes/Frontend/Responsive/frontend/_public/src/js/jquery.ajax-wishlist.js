@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 (function ($, window, undefined) {
     'use strict';
 
@@ -173,7 +175,13 @@
          */
         updateCounter: function (count) {
             var $btn = this.$wishlistButton,
+                $link = $btn.find('a').first(),
                 animate = 'transition';
+
+            // nuevo5 (R5, WCAG 2.5.3): the number of the badge is part of the name of the link
+            if ($link.attr('title')) {
+                $link.attr('aria-label', $link.attr('title') + ': ' + count);
+            }
 
             if (this.$counter.length) {
                 this.$counter.html(count);
